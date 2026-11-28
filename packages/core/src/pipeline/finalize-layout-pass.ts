@@ -138,6 +138,7 @@ function legendInputsForLayout(
     bindings: prepared.bindings,
     scales: trained.scalesConfig,
     guides: normalized.guides,
+    labs: normalized.labs,
   });
 }
 

@@ -252,4 +252,40 @@ describe("Legend scene rendering", () => {
     expect(container.querySelector("linearGradient")).toBeNull();
     expect(container.querySelector(".gg-legend-ramp")).toBeNull();
   });
+
+  it("renders a composite line+point legend key when an entry carries both linetype and shape", () => {
+    const legend: SceneDiscreteLegend = {
+      type: "discrete",
+      scale: "color",
+      aesthetics: ["color", "shape"],
+      title: "Cohort",
+      position: "right",
+      direction: "vertical",
+      x: 0,
+      y: 0,
+      width: 120,
+      height: 60,
+      swatchSize: 10,
+      entries: [
+        {
+          value: "a",
+          label: "Control",
+          color: "#1f77b4",
+          hasPaint: true,
+          shape: "circle",
+          linetype: "dashed",
+          y: 18,
+        },
+      ],
+    };
+    const { container } = render(Legend, { legend, theme });
+    const keyGroup = container.querySelector("g.gg-legend-key");
+    expect(keyGroup).not.toBeNull();
+    const line = keyGroup?.querySelector("line");
+    const circle = keyGroup?.querySelector("circle.gg-shape-circle");
+    expect(line?.getAttribute("stroke")).toBe("#1f77b4");
+    expect(line?.getAttribute("stroke-dasharray")).toBe("6 4");
+    expect(circle?.getAttribute("fill")).toBe("#1f77b4");
+    expect(Number(circle?.getAttribute("r"))).toBe(3);
+  });
 });

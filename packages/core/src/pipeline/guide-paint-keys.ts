@@ -104,6 +104,9 @@ function layerConstantLinetype(binding: LayerBinding): Linetype | undefined {
   return "solid";
 }
 
+const MARK_KIND_LINE = 1;
+const MARK_KIND_OTHER = 2;
+
 // Undefined has no contribution. Null records disagreement between contributors.
 type Agreement<T> = T | null | undefined;
 type Contribution = {
@@ -138,11 +141,47 @@ function collectPaintContributions(bindings: readonly LayerBinding[], aesthetic:
     target.shape = combine(target.shape, layerConstantShape(binding));
     if (aesthetic === "color") {
       target.linetype = combine(target.linetype, layerConstantLinetype(binding));
-      // Bit 1 is line-family, bit 2 is any other contributing geom.
-      target.markKinds |= LINE_MARK_GEOMS.has(binding.layer.geom) ? 1 : 2;
+      target.markKinds |= LINE_MARK_GEOMS.has(binding.layer.geom)
+        ? MARK_KIND_LINE
+        : MARK_KIND_OTHER;
     }
   }
   return { broad, byConstant };
+}
+
+/**
+ * Constant or fallback stroke linetype for a colour legend value when at least
+ * one line-family layer contributes to the colour scale. Used by merged
+ * colour+shape legends to draw composite line+point keys without changing
+ * colour-only mixed point+line legends.
+ */
+export function paintLineLinetypeLookup(
+  domain: readonly unknown[],
+  bindings: readonly LayerBinding[],
+): ((value: unknown) => Linetype | undefined) | undefined {
+  const { broad, byConstant } = collectPaintContributions(bindings, "color");
+  if ((broad.markKinds & MARK_KIND_LINE) === 0 && byConstant.size === 0) return undefined;
+
+  const linetypes = new Map<string, Linetype>();
+  for (const value of domain) {
+    let key: string;
+    try {
+      key = encodeKey(value);
+    } catch {
+      continue;
+    }
+    const constant = byConstant.get(key);
+    if (((broad.markKinds | (constant?.markKinds ?? 0)) & MARK_KIND_LINE) === 0) continue;
+    linetypes.set(key, combine(broad.linetype, constant?.linetype) ?? "solid");
+  }
+  if (linetypes.size === 0) return undefined;
+  return (value: unknown): Linetype | undefined => {
+    try {
+      return linetypes.get(encodeKey(value));
+    } catch {
+      return undefined;
+    }
+  };
 }
 
 /** Resolve paint key styles by aggregating shared and typed constant contributions. */
@@ -153,7 +192,12 @@ export function enrichPaintLegendKeys(
   const aesthetic = input.scale;
   if (!isPaintScale(aesthetic)) return input;
   const { broad, byConstant } = collectPaintContributions(bindings, aesthetic);
-  if (byConstant.size === 0 && !broad.shape && !broad.linetype && broad.markKinds !== 1)
+  if (
+    byConstant.size === 0 &&
+    !broad.shape &&
+    !broad.linetype &&
+    broad.markKinds !== MARK_KIND_LINE
+  )
     return input;
 
   const styles = new Map<
@@ -173,7 +217,7 @@ export function enrichPaintLegendKeys(
     const constant = byConstant.get(key);
     const shape = combine(broad.shape, constant?.shape);
     const linetype = combine(broad.linetype, constant?.linetype);
-    const stroke = (broad.markKinds | (constant?.markKinds ?? 0)) === 1;
+    const stroke = (broad.markKinds | (constant?.markKinds ?? 0)) === MARK_KIND_LINE;
     // An agreed linetype still installs the wrapper for mixed geoms even when
     // the key gets no stroke style.
     if (shape || linetype || stroke) {

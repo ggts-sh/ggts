@@ -1,12 +1,19 @@
 /** Resolve guide precedence, visibility, strict merge identity, and ordering. */
-import type { GuideSpec, GuidesSpec, Scales, StyleAesthetic } from "@ggts-sh/spec";
+import {
+  STYLE_AESTHETIC_GEOMS,
+  type GuideSpec,
+  type GuidesSpec,
+  type PortableSpec,
+  type Scales,
+  type StyleAesthetic,
+} from "@ggts-sh/spec";
 
 import type { GuidePlan } from "../layout/guide-plan-types.js";
 import type { DiscreteLegendInput, LegendInput, ResolvedLegendAppearance } from "../legend.js";
 import { encodeKey } from "../scales/state.js";
 import type { ThemeTokens } from "../theme.js";
 
-import { enrichPaintLegendKeys } from "./guide-paint-keys.js";
+import { enrichPaintLegendKeys, paintLineLinetypeLookup } from "./guide-paint-keys.js";
 import { PipelineError, type LayerBinding } from "./types.js";
 
 type GuideAesthetic = "x" | "y" | "color" | "fill" | StyleAesthetic;
@@ -105,24 +112,55 @@ function effectiveGuide(
   } as NonPositionGuide;
 }
 
-function sourceIdentity(
-  aesthetic: NonPositionAesthetic,
+function bindingSource(aesthetic: NonPositionAesthetic, binding: LayerBinding): string | null {
+  const style = binding[aesthetic];
+  if (style.field !== null) return `field:${style.field}`;
+  if ("statColumn" in style && style.statColumn !== null) return `stat:${style.statColumn}`;
+  if (style.scaledConstant !== null) return `constant:${encodeKey(style.scaledConstant)}`;
+  return null;
+}
+
+function isPaintAesthetic(aesthetic: NonPositionAesthetic): aesthetic is "color" | "fill" {
+  return aesthetic === "color" || aesthetic === "fill";
+}
+
+function geomAcceptsAesthetic(aesthetic: NonPositionAesthetic, geom: string): boolean {
+  if (isPaintAesthetic(aesthetic)) return true;
+  return (STYLE_AESTHETIC_GEOMS[aesthetic] as readonly string[]).includes(geom);
+}
+
+/**
+ * Two discrete aesthetics share compatible layer sources when every layer whose
+ * geom accepts both binds them to the same source, and any layer missing one
+ * aesthetic cannot accept it while its other aesthetic binds a source already
+ * mapped by the missing aesthetic (no conflicting fields).
+ */
+function sourcesCompatible(
+  left: NonPositionAesthetic,
+  right: NonPositionAesthetic,
   bindings: readonly LayerBinding[],
-): string {
-  return JSON.stringify(
-    bindings.map((binding) => {
-      const style = binding[aesthetic];
-      let source: string;
-      if (style.field === null) {
-        source =
-          style.scaledConstant === null ? "none" : `constant:${encodeKey(style.scaledConstant)}`;
-        if ("statColumn" in style && style.statColumn !== null) source = `stat:${style.statColumn}`;
-      } else {
-        source = `field:${style.field}`;
-      }
-      return `${String(binding.index)}:${source}`;
-    }),
-  );
+): boolean {
+  const leftSources = bindings.map((binding) => bindingSource(left, binding));
+  const rightSources = bindings.map((binding) => bindingSource(right, binding));
+  if (leftSources.every((source, index) => source === rightSources[index])) return true;
+  if (isPaintAesthetic(left) && isPaintAesthetic(right)) return false;
+
+  const leftMapped = new Set(leftSources.filter((source): source is string => source !== null));
+  const rightMapped = new Set(rightSources.filter((source): source is string => source !== null));
+  if (leftMapped.size === 0 || rightMapped.size === 0) return false;
+
+  for (let index = 0; index < bindings.length; index++) {
+    const ls = leftSources[index]!;
+    const rs = rightSources[index]!;
+    if (ls === rs) continue;
+    const geom = bindings[index]!.layer.geom;
+    if (rs === null && ls !== null && !geomAcceptsAesthetic(right, geom) && rightMapped.has(ls))
+      continue;
+    if (ls === null && rs !== null && !geomAcceptsAesthetic(left, geom) && leftMapped.has(rs))
+      continue;
+    return false;
+  }
+  return true;
 }
 
 function appearanceOf(guide: NonPositionGuide, title: string): ResolvedLegendAppearance {
@@ -176,22 +214,20 @@ function appearanceIdentity(appearance: ResolvedLegendAppearance) {
   };
 }
 
-function mergeIdentity(
+function appearanceIdentityKey(appearance: ResolvedLegendAppearance): string {
+  return JSON.stringify(appearanceIdentity(appearance));
+}
+
+function semanticIdentity(
   input: DiscreteLegendInput,
   plan: Exclude<GuidePlan, { type: "axis" }>,
-  source: string,
-  appearance: ResolvedLegendAppearance,
 ): string {
   if (plan.type !== "discrete" || input.interactive === false) return `unique:${plan.id}`;
   return JSON.stringify({
-    source,
-    family: plan.scaleType,
-    title: appearance.title,
     domain: plan.domain.map(encodeKey),
     labels: plan.entries.map((entry) => entry.label),
     distinguishesNaFromUnknown: encodeKey(plan.naValue) !== encodeKey(plan.unknownValue),
     interactive: input.interactive ?? true,
-    appearance: appearanceIdentity(appearance),
   });
 }
 
@@ -209,8 +245,17 @@ function paintCompatible(
   return left.plan.entries.every((entry, index) => entry.color === rightEntries[index]?.color);
 }
 
-function mergeDiscrete(group: readonly DiscreteLegendInput[]): DiscreteLegendInput {
+function mergeDiscrete(
+  group: readonly DiscreteLegendInput[],
+  bindings: readonly LayerBinding[],
+): DiscreteLegendInput {
   const first = group[0]!;
+  const hasShapeScale = group.some((input) => input.scale === "shape");
+  const colorInput = group.find((input) => input.scale === "color");
+  const lineLinetypeOf =
+    hasShapeScale && colorInput !== undefined
+      ? paintLineLinetypeLookup(colorInput.domain, bindings)
+      : undefined;
   return {
     ...first,
     aesthetics: Object.freeze(group.flatMap((input) => input.aesthetics ?? [input.scale])),
@@ -230,14 +275,24 @@ function mergeDiscrete(group: readonly DiscreteLegendInput[]): DiscreteLegendInp
         if (input.scale === "color" || input.scale === "fill") continue;
         Object.assign(key, input.keyOf?.(value));
       }
+      // A merged color+shape legend on a line+point plot keeps the contributing
+      // line layer's constant/fallback stroke so renderers draw composite keys.
+      if (
+        key.linetype === undefined &&
+        key.linewidth === undefined &&
+        lineLinetypeOf !== undefined
+      ) {
+        const stroke = lineLinetypeOf(value);
+        if (stroke !== undefined) key.linetype = stroke;
+      }
       // Paint enrichment may stamp shape:"circle" onto colour keys. When the
       // same domain also carries linetype (line+point dual layers), keep the
       // dash pattern unless a shape scale is in the merge group — otherwise
-      // renderers prefer shape and hide the stroke key entirely.
+      // the centered shape obscures short dash patterns.
       if (
         key.shape !== undefined &&
         (key.linetype !== undefined || key.linewidth !== undefined) &&
-        !group.some((input) => input.scale === "shape")
+        !hasShapeScale
       ) {
         delete key.shape;
       }
@@ -251,17 +306,22 @@ export function prepareLegendInputs(input: {
   bindings: readonly LayerBinding[];
   scales: Scales;
   guides: GuidesSpec | undefined;
+  labs?: PortableSpec["labs"];
 }): LegendInput[] {
   const prepared = input.items
     .map((item) => prepareLegendItem(item, input))
     .filter((item): item is PreparedLegend => item !== undefined);
-  return mergePreparedLegends(prepared);
+  return mergePreparedLegends(prepared, input.bindings);
 }
 
 type PreparedLegend = {
   input: LegendInput;
   plan: Exclude<GuidePlan, { type: "axis" }>;
-  identity: string;
+  guide: NonPositionGuide;
+  appearance: ResolvedLegendAppearance;
+  appearanceKey: string;
+  hasExplicitTitle: boolean;
+  semanticId: string;
 };
 
 function prepareLegendItem(
@@ -288,17 +348,17 @@ function prepareLegendItem(
     decorated.kind === "discrete" && isPaintLegend(decorated)
       ? enrichPaintLegendKeys(decorated, input.bindings)
       : decorated;
+  const hasExplicitTitle = guide.title !== undefined || input.labs?.[aesthetic] !== undefined;
   return {
     input: withMarkKeys,
     plan: item.plan,
-    identity:
+    guide,
+    appearance,
+    appearanceKey: appearanceIdentityKey(appearance),
+    hasExplicitTitle,
+    semanticId:
       withMarkKeys.kind === "discrete"
-        ? mergeIdentity(
-            withMarkKeys,
-            item.plan,
-            sourceIdentity(aesthetic, input.bindings),
-            appearance,
-          )
+        ? semanticIdentity(withMarkKeys, item.plan)
         : `unique:${item.plan.id}`,
   };
 }
@@ -328,29 +388,61 @@ function singleManualLegend(
   );
 }
 
-function mergePreparedLegends(prepared: readonly PreparedLegend[]): LegendInput[] {
+function inheritPaintGuideAppearance(
+  candidate: PreparedLegend,
+  primary: PreparedLegend,
+): ResolvedLegendAppearance {
+  if (isPaintLegend(candidate.input) || !isPaintLegend(primary.input)) {
+    return candidate.appearance;
+  }
+  const guide = candidate.guide;
+  if (guide.type === "none") return candidate.appearance;
+  return {
+    ...candidate.appearance,
+    ...(guide.position === undefined && { position: primary.appearance.position }),
+    ...(guide.direction === undefined && { direction: primary.appearance.direction }),
+    ...(!candidate.hasExplicitTitle && { title: primary.appearance.title }),
+  };
+}
+
+function mergePreparedLegends(
+  prepared: readonly PreparedLegend[],
+  bindings: readonly LayerBinding[],
+): LegendInput[] {
   const out: LegendInput[] = [];
   const merged = new Set<number>();
   for (let index = 0; index < prepared.length; index++) {
     if (merged.has(index)) continue;
     const current = prepared[index]!;
-    if (current.input.kind !== "discrete" || current.identity.startsWith("unique:")) {
+    if (current.input.kind !== "discrete" || current.semanticId.startsWith("unique:")) {
       out.push(current.input);
       continue;
     }
     const group = [current];
     for (let other = index + 1; other < prepared.length; other++) {
+      if (merged.has(other)) continue;
       const candidate = prepared[other]!;
+      const inheritedAppearance = inheritPaintGuideAppearance(candidate, current);
       if (
-        candidate.identity !== current.identity ||
+        candidate.semanticId !== current.semanticId ||
         candidate.input.kind !== "discrete" ||
-        !group.every((member) => paintCompatible(member, candidate))
+        appearanceIdentityKey(inheritedAppearance) !== current.appearanceKey ||
+        !group.every(
+          (member) =>
+            sourcesCompatible(member.input.scale, candidate.input.scale, bindings) &&
+            paintCompatible(member, candidate),
+        )
       )
         continue;
       merged.add(other);
       group.push(candidate);
     }
-    out.push(mergeDiscrete(group.map((member) => member.input as DiscreteLegendInput)));
+    out.push(
+      mergeDiscrete(
+        group.map((member) => member.input as DiscreteLegendInput),
+        bindings,
+      ),
+    );
   }
   return out.toSorted(
     (left, right) => (left.appearance?.order ?? 0) - (right.appearance?.order ?? 0),
