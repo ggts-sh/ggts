@@ -32,6 +32,73 @@
   );
 </script>
 
+{#snippet pointKey(
+  shape: string | undefined,
+  keyX: number,
+  keyCenterY: number,
+  r: number,
+  keyColor: string,
+  classPrefix: string,
+  opacity: number | undefined,
+)}
+  {#if shape === "square"}
+    <rect
+      class={`${classPrefix}gg-shape-square`}
+      x={keyX - r}
+      y={keyCenterY - r}
+      width={r * 2}
+      height={r * 2}
+      fill={keyColor}
+      {opacity}
+    />
+  {:else if shape === "triangle"}
+    <path
+      class={`${classPrefix}gg-shape-triangle`}
+      d={`M${keyX} ${keyCenterY - r * 1.2}L${keyX + r * 1.1} ${keyCenterY + r * 0.9}L${keyX - r * 1.1} ${keyCenterY + r * 0.9}Z`}
+      fill={keyColor}
+      {opacity}
+    />
+  {:else if shape === "diamond"}
+    <path
+      class={`${classPrefix}gg-shape-diamond`}
+      d={`M${keyX} ${keyCenterY - r * 1.25}L${keyX + r} ${keyCenterY}L${keyX} ${keyCenterY + r * 1.25}L${keyX - r} ${keyCenterY}Z`}
+      fill={keyColor}
+      {opacity}
+    />
+  {:else if shape === "circle-open"}
+    <circle
+      class={`${classPrefix}gg-shape-circle-open`}
+      cx={keyX}
+      cy={keyCenterY}
+      {r}
+      fill="none"
+      stroke={keyColor}
+      stroke-width={Math.max(1, r / 3)}
+      {opacity}
+    />
+  {:else if shape === "plus" || shape === "cross"}
+    <path
+      class={`${classPrefix}gg-shape-${shape}`}
+      d={shape === "plus"
+        ? `M${keyX - r} ${keyCenterY}H${keyX + r}M${keyX} ${keyCenterY - r}V${keyCenterY + r}`
+        : `M${keyX - r * 0.75} ${keyCenterY - r * 0.75}L${keyX + r * 0.75} ${keyCenterY + r * 0.75}M${keyX + r * 0.75} ${keyCenterY - r * 0.75}L${keyX - r * 0.75} ${keyCenterY + r * 0.75}`}
+      fill="none"
+      stroke={keyColor}
+      stroke-width={Math.max(1, r / 2)}
+      {opacity}
+    />
+  {:else}
+    <circle
+      class={`${classPrefix}gg-shape-circle`}
+      cx={keyX}
+      cy={keyCenterY}
+      {r}
+      fill={keyColor}
+      {opacity}
+    />
+  {/if}
+{/snippet}
+
 <g
   class={`gg-legend gg-legend-${legend.scale} gg-legend-${legend.position ?? "right"} gg-legend-${legend.direction ?? "vertical"}`}
   transform={`translate(${legend.x},${legend.y})`}
@@ -60,106 +127,59 @@
       {@const keyY = entry.y + (rowHeight - legend.swatchSize) / 2}
       {@const keyX = baseX + legend.swatchSize / 2}
       {@const keyCenterY = keyY + legend.swatchSize / 2}
+      {@const hasPoint = entry.shape !== undefined || entry.size !== undefined}
+      {@const hasStroke =
+        entry.linetype !== undefined || entry.linewidth !== undefined}
       {@const keyColor =
-        (entry.shape !== undefined ||
-          entry.size !== undefined ||
-          entry.linetype !== undefined ||
-          entry.linewidth !== undefined) &&
+        (hasPoint || hasStroke) &&
         entry.color === "#999999" &&
         entry.hasPaint !== true
           ? ink
           : entry.color}
       <!-- Shape key geometry must match core's pointShape() so SSR/pure-SVG
            and hydrated Svelte legend keys render identical proportions. -->
-      {#if entry.shape === "square"}
-        <rect
-          class="gg-legend-key gg-shape-square"
-          x={keyX -
-            Math.min(
-              legend.swatchSize / 2,
-              entry.size ?? legend.swatchSize / 2,
-            )}
-          y={keyCenterY -
-            Math.min(
-              legend.swatchSize / 2,
-              entry.size ?? legend.swatchSize / 2,
-            )}
-          width={Math.min(
-            legend.swatchSize,
-            (entry.size ?? legend.swatchSize / 2) * 2,
+      {#if hasPoint && hasStroke}
+        {@const linetype = entry.linetype ?? "solid"}
+        {@const dash = LINETYPE_DASHES[LINETYPE_NAMES.indexOf(linetype)] ?? []}
+        {@const r = Math.min(
+          legend.swatchSize / 2,
+          entry.size ?? legend.swatchSize * 0.3,
+        )}
+        <g class="gg-legend-key" opacity={entry.alpha}>
+          <line
+            x1={baseX}
+            y1={keyCenterY}
+            x2={baseX + legend.swatchSize}
+            y2={keyCenterY}
+            stroke={keyColor}
+            stroke-width={entry.linewidth ?? 1.5}
+            stroke-dasharray={dash.length === 0 ? undefined : dash.join(" ")}
+          />
+          {@render pointKey(
+            entry.shape,
+            keyX,
+            keyCenterY,
+            r,
+            keyColor,
+            "",
+            undefined,
           )}
-          height={Math.min(
-            legend.swatchSize,
-            (entry.size ?? legend.swatchSize / 2) * 2,
-          )}
-          fill={keyColor}
-          opacity={entry.alpha}
-        />
-      {:else if entry.shape === "triangle"}
+        </g>
+      {:else if hasPoint}
         {@const r = Math.min(
           legend.swatchSize / 2,
           entry.size ?? legend.swatchSize / 2,
         )}
-        <path
-          class="gg-legend-key gg-shape-triangle"
-          d={`M${keyX} ${keyCenterY - r * 1.2}L${keyX + r * 1.1} ${keyCenterY + r * 0.9}L${keyX - r * 1.1} ${keyCenterY + r * 0.9}Z`}
-          fill={keyColor}
-          opacity={entry.alpha}
-        />
-      {:else if entry.shape === "diamond"}
-        {@const r = Math.min(
-          legend.swatchSize / 2,
-          entry.size ?? legend.swatchSize / 2,
+        {@render pointKey(
+          entry.shape,
+          keyX,
+          keyCenterY,
+          r,
+          keyColor,
+          "gg-legend-key ",
+          entry.alpha,
         )}
-        <path
-          class="gg-legend-key gg-shape-diamond"
-          d={`M${keyX} ${keyCenterY - r * 1.25}L${keyX + r} ${keyCenterY}L${keyX} ${keyCenterY + r * 1.25}L${keyX - r} ${keyCenterY}Z`}
-          fill={keyColor}
-          opacity={entry.alpha}
-        />
-      {:else if entry.shape === "circle-open"}
-        {@const r = Math.min(
-          legend.swatchSize / 2,
-          entry.size ?? legend.swatchSize / 2,
-        )}
-        <circle
-          class="gg-legend-key gg-shape-circle-open"
-          cx={keyX}
-          cy={keyCenterY}
-          {r}
-          fill="none"
-          stroke={keyColor}
-          stroke-width={Math.max(1, r / 3)}
-          opacity={entry.alpha}
-        />
-      {:else if entry.shape === "plus" || entry.shape === "cross"}
-        {@const r = Math.min(
-          legend.swatchSize / 2,
-          entry.size ?? legend.swatchSize / 2,
-        )}
-        <path
-          class={`gg-legend-key gg-shape-${entry.shape}`}
-          d={entry.shape === "plus"
-            ? `M${keyX - r} ${keyCenterY}H${keyX + r}M${keyX} ${keyCenterY - r}V${keyCenterY + r}`
-            : `M${keyX - r * 0.75} ${keyCenterY - r * 0.75}L${keyX + r * 0.75} ${keyCenterY + r * 0.75}M${keyX + r * 0.75} ${keyCenterY - r * 0.75}L${keyX - r * 0.75} ${keyCenterY + r * 0.75}`}
-          fill="none"
-          stroke={keyColor}
-          stroke-width={Math.max(1, r / 2)}
-          opacity={entry.alpha}
-        />
-      {:else if entry.shape !== undefined || entry.size !== undefined}
-        <circle
-          class="gg-legend-key gg-shape-circle"
-          cx={keyX}
-          cy={keyCenterY}
-          r={Math.min(
-            legend.swatchSize / 2,
-            entry.size ?? legend.swatchSize / 2,
-          )}
-          fill={keyColor}
-          opacity={entry.alpha}
-        />
-      {:else if entry.linetype !== undefined || entry.linewidth !== undefined}
+      {:else if hasStroke}
         {@const linetype = entry.linetype ?? "solid"}
         {@const dash = LINETYPE_DASHES[LINETYPE_NAMES.indexOf(linetype)] ?? []}
         <line

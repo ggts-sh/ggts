@@ -10,6 +10,21 @@ import { linetypeDash } from "./mark-style.js";
 import { escapeXML, px } from "./render-svg-format.js";
 import { pointShape } from "./render-svg-marks.js";
 
+function renderLegendStroke(
+  entry: SceneLegendEntry,
+  x: number,
+  centerY: number,
+  size: number,
+  keyColor: string,
+  classAttr: string,
+  opacity: string,
+): string {
+  const linetype = entry.linetype ?? "solid";
+  const dash = linetypeDash(linetype);
+  const dashAttr = dash.length === 0 ? "" : ` stroke-dasharray="${dash.join(" ")}"`;
+  return `<line${classAttr} x1="${px(x)}" y1="${px(centerY)}" x2="${px(x + size)}" y2="${px(centerY)}" stroke="${keyColor}" stroke-width="${px(entry.linewidth ?? 1.5)}"${dashAttr}${opacity}/>`;
+}
+
 function renderDiscreteLegendKey(
   entry: SceneLegendEntry,
   x: number,
@@ -21,23 +36,25 @@ function renderDiscreteLegendKey(
   const centerY = y + size / 2;
   const opacity =
     entry.alpha === undefined || entry.alpha === 1 ? "" : ` opacity="${px(entry.alpha)}"`;
-  const styleKey =
-    entry.shape !== undefined ||
-    entry.size !== undefined ||
-    entry.linetype !== undefined ||
-    entry.linewidth !== undefined;
+  const hasPoint = entry.shape !== undefined || entry.size !== undefined;
+  const hasStroke = entry.linetype !== undefined || entry.linewidth !== undefined;
   const keyColor =
-    styleKey && entry.color === "#999999" && entry.hasPaint !== true ? ink : entry.color;
-  if (entry.shape !== undefined || entry.size !== undefined) {
+    (hasPoint || hasStroke) && entry.color === "#999999" && entry.hasPaint !== true
+      ? ink
+      : entry.color;
+  if (hasPoint && hasStroke) {
+    const shape = entry.shape ?? "circle";
+    const radius = Math.min(size / 2, entry.size ?? size * 0.3);
+    const line = renderLegendStroke(entry, x, centerY, size, keyColor, "", "");
+    return `<g class="gg-legend-key"${opacity}>${line}${pointShape(shape, centerX, centerY, radius, keyColor)}</g>`;
+  }
+  if (hasPoint) {
     const shape = entry.shape ?? "circle";
     const radius = Math.min(size / 2, entry.size ?? size / 2);
     return `<g class="gg-legend-key"${opacity}>${pointShape(shape, centerX, centerY, radius, keyColor)}</g>`;
   }
-  if (entry.linetype !== undefined || entry.linewidth !== undefined) {
-    const linetype = entry.linetype ?? "solid";
-    const dash = linetypeDash(linetype);
-    const dashAttr = dash.length === 0 ? "" : ` stroke-dasharray="${dash.join(" ")}"`;
-    return `<line class="gg-legend-key" x1="${px(x)}" y1="${px(centerY)}" x2="${px(x + size)}" y2="${px(centerY)}" stroke="${keyColor}" stroke-width="${px(entry.linewidth ?? 1.5)}"${dashAttr}${opacity}/>`;
+  if (hasStroke) {
+    return renderLegendStroke(entry, x, centerY, size, keyColor, ' class="gg-legend-key"', opacity);
   }
   return `<rect class="gg-legend-swatch" x="${px(x)}" y="${px(y)}" width="${px(size)}" height="${px(size)}" fill="${entry.color}"${opacity}/>`;
 }

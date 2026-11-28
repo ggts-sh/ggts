@@ -145,6 +145,41 @@ function collectPaintContributions(bindings: readonly LayerBinding[], aesthetic:
   return { broad, byConstant };
 }
 
+/**
+ * Constant or fallback stroke linetype for a colour legend value when at least
+ * one line-family layer contributes to the colour scale. Used by merged
+ * colour+shape legends to draw composite line+point keys without changing
+ * colour-only mixed point+line legends.
+ */
+export function paintLineLinetypeLookup(
+  domain: readonly unknown[],
+  bindings: readonly LayerBinding[],
+): ((value: unknown) => Linetype | undefined) | undefined {
+  const { broad, byConstant } = collectPaintContributions(bindings, "color");
+  if ((broad.markKinds & 1) === 0 && byConstant.size === 0) return undefined;
+
+  const linetypes = new Map<string, Linetype>();
+  for (const value of domain) {
+    let key: string;
+    try {
+      key = encodeKey(value);
+    } catch {
+      continue;
+    }
+    const constant = byConstant.get(key);
+    if (((broad.markKinds | (constant?.markKinds ?? 0)) & 1) === 0) continue;
+    linetypes.set(key, combine(broad.linetype, constant?.linetype) ?? "solid");
+  }
+  if (linetypes.size === 0) return undefined;
+  return (value: unknown): Linetype | undefined => {
+    try {
+      return linetypes.get(encodeKey(value));
+    } catch {
+      return undefined;
+    }
+  };
+}
+
 /** Resolve paint key styles by aggregating shared and typed constant contributions. */
 export function enrichPaintLegendKeys(
   input: DiscreteLegendInput,
