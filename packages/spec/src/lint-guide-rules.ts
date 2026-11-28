@@ -1,10 +1,12 @@
 /**
- * Guide-level spec-lint rules: suppressed-mapped-guide.
+ * Guide-level spec-lint rules: suppressed-mapped-guide, unicode-shape-in-legend-label.
  * Orchestrator: lint.ts.
  */
 import type { Aes, ChannelName } from "./schema.js";
 import type { SpecAdvisory } from "./lint.js";
-import { effectiveChannel } from "./validate-data.js";
+import { configuredColorScaleType } from "./scale-color-helpers.js";
+import { effectiveChannel, type FieldEvidenceMap, type ProfileFieldType } from "./validate-data.js";
+import { hasGeomIntercepts } from "./validate-structure-layer-rule.js";
 
 const NON_POSITION_GUIDE_CHANNELS = [
   "color",
@@ -197,6 +199,268 @@ export function collectSuppressedGuideAdvisories(spec: Record<string, unknown>):
       message: `${channel} maps field "${field}", but its guide is suppressed (type: "none"), hiding the scale key from the reader.`,
       suggestion: {
         description: `Restore the ${channel} guide so readers can decode "${field}", remove the ${channel} data mapping if it adds no signal, or label "${field}" directly on the marks.`,
+      },
+    });
+  }
+
+  return advisories;
+}
+
+const LEGEND_LABEL_CHANNELS = ["color", "fill", "shape", "linetype"] as const;
+type LegendLabelChannel = (typeof LEGEND_LABEL_CHANNELS)[number];
+
+const DISCRETE_FIELD_TYPES: ReadonlySet<ProfileFieldType> = new Set(["nominal", "ordinal"]);
+const FILL_ONLY_GEOMS: ReadonlySet<string> = new Set([
+  "bar",
+  "col",
+  "area",
+  "boxplot",
+  "density",
+  "raster",
+  "histogram",
+]);
+
+/** Unicode geometric shapes and parenthesized line-style tags that duplicate legend keys. */
+const LEGEND_KEY_HACK_RE = /[●○■□▲△▼▽◆◇★☆▪▫]|\((?:solid|dashed|dotted|dotdash|longdash|twodash)\)/i;
+
+function effectiveLayerPlotAes(
+  layer: Record<string, unknown>,
+  plotAes: Aes | undefined,
+): Aes | undefined {
+  const geom = typeof layer["geom"] === "string" ? layer["geom"] : "";
+  const intercepts =
+    (geom === "hline" || geom === "vline" || geom === "rule") && hasGeomIntercepts(geom, layer);
+  return geom === "abline" || intercepts ? undefined : plotAes;
+}
+
+export function effectiveNonPositionGuide(
+  channel: string,
+  guides: Record<string, unknown> | undefined,
+  scales: Record<string, unknown> | undefined,
+): Record<string, unknown> | undefined {
+  const scaleEntry = scales?.[channel];
+  const local =
+    isRecord(scaleEntry) && isRecord(scaleEntry["guide"]) ? scaleEntry["guide"] : undefined;
+  const top = isRecord(guides?.[channel]) ? guides[channel] : undefined;
+  if (local === undefined && top === undefined) return undefined;
+  if (top === undefined) return local;
+  if (local === undefined || local["type"] !== top["type"]) return top;
+  const localTheme = isRecord(local["theme"]) ? local["theme"] : undefined;
+  const topTheme = isRecord(top["theme"]) ? top["theme"] : undefined;
+  return {
+    ...local,
+    ...top,
+    ...(local["type"] !== "none" &&
+      top["type"] !== "none" &&
+      (localTheme !== undefined || topTheme !== undefined) && {
+        theme: { ...localTheme, ...topTheme },
+      }),
+  };
+}
+
+export function isGuideVisible(
+  channel: string,
+  guides: Record<string, unknown> | undefined,
+  scales: Record<string, unknown> | undefined,
+  scaleType: string | undefined,
+): boolean {
+  if (guideSuppressionPath(channel, guides, scales) !== null) return false;
+  const guide = effectiveNonPositionGuide(channel, guides, scales);
+  if (scaleType === "identity") return guide?.["force"] === true;
+  if (scaleType === "manual") {
+    const scaleEntry = scales?.[channel];
+    const domain =
+      isRecord(scaleEntry) && Array.isArray(scaleEntry["domain"])
+        ? scaleEntry["domain"]
+        : undefined;
+    if (domain !== undefined && domain.length < 2 && guide?.["force"] !== true) return false;
+  }
+  return true;
+}
+
+export function effectiveLayerChannel(
+  layer: Record<string, unknown>,
+  plotAes: Aes | undefined,
+  channel: ChannelName,
+): Exclude<Aes[ChannelName], null | undefined> | undefined {
+  const geom = typeof layer["geom"] === "string" ? layer["geom"] : "";
+  if (channel === "color" && FILL_ONLY_GEOMS.has(geom)) return undefined;
+  const layerAes = isRecord(layer["aes"]) ? (layer["aes"] as Aes) : undefined;
+  return effectiveChannel(effectiveLayerPlotAes(layer, plotAes), layerAes, channel);
+}
+
+export interface GuideChannelContext {
+  layers: readonly unknown[];
+  plotAes: Aes | undefined;
+  layerEvidence: readonly (FieldEvidenceMap | null)[] | undefined;
+  plotEvidence: FieldEvidenceMap | null;
+}
+
+export function resolveChannelScaleType(
+  channel: LegendLabelChannel,
+  scaleConfig: Record<string, unknown> | undefined,
+): string | undefined {
+  if (scaleConfig === undefined) return undefined;
+  if (channel === "color" || channel === "fill") return configuredColorScaleType(scaleConfig);
+  return typeof scaleConfig["type"] === "string" ? scaleConfig["type"] : undefined;
+}
+
+function fieldInfoForLayer(field: string, layerIndex: number, ctx: GuideChannelContext) {
+  return ctx.layerEvidence?.[layerIndex]?.get(field) ?? ctx.plotEvidence?.get(field);
+}
+
+export function hasDiscreteLayerEvidence(
+  channel: LegendLabelChannel,
+  ctx: GuideChannelContext,
+  allowScaledConstant: boolean,
+): boolean {
+  for (let i = 0; i < ctx.layers.length; i++) {
+    const layer = ctx.layers[i];
+    if (!isRecord(layer)) continue;
+    const mapped = effectiveLayerChannel(layer, ctx.plotAes, channel);
+    if (!isRecord(mapped)) continue;
+    if (allowScaledConstant && "value" in mapped && mapped.scale === true) return true;
+    if ("field" in mapped && typeof mapped.field === "string") {
+      const info = fieldInfoForLayer(mapped.field, i, ctx);
+      if (info === undefined || (info.type !== null && DISCRETE_FIELD_TYPES.has(info.type))) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function isDiscreteLegendChannel(
+  channel: LegendLabelChannel,
+  scaleType: string | undefined,
+  ctx: GuideChannelContext,
+): boolean {
+  if (scaleType === "sequential" || scaleType === "binned") return false;
+  if (scaleType === "ordinal" || scaleType === "manual" || scaleType === "identity") return true;
+  if (channel === "shape" || channel === "linetype") return true;
+  return hasDiscreteLayerEvidence(channel, ctx, true);
+}
+
+function firstHackString(values: readonly unknown[]): string | null {
+  for (const value of values) {
+    if (typeof value === "string" && LEGEND_KEY_HACK_RE.test(value)) return value;
+  }
+  return null;
+}
+
+function findScaleLabelsHack(rawLabels: unknown): string | null {
+  if (typeof rawLabels === "string") return LEGEND_KEY_HACK_RE.test(rawLabels) ? rawLabels : null;
+  if (Array.isArray(rawLabels)) return firstHackString(rawLabels);
+  if (isRecord(rawLabels)) return firstHackString(Object.values(rawLabels));
+  return null;
+}
+
+interface LegendLabelHit {
+  path: string;
+  sample: string;
+  dataField?: string;
+}
+
+function findScaleLabelHack(
+  channel: LegendLabelChannel,
+  scaleConfig: Record<string, unknown> | undefined,
+): LegendLabelHit | null {
+  if (scaleConfig === undefined) return null;
+  const labelSample = findScaleLabelsHack(scaleConfig["labels"]);
+  if (labelSample !== null) return { path: `/scales/${channel}/labels`, sample: labelSample };
+  if (Array.isArray(scaleConfig["domain"])) {
+    const domainSample = firstHackString(scaleConfig["domain"]);
+    if (domainSample !== null) return { path: `/scales/${channel}/domain`, sample: domainSample };
+  }
+  return null;
+}
+
+function inspectLayerLegendLabel(
+  layer: Record<string, unknown>,
+  layerIndex: number,
+  channel: LegendLabelChannel,
+  ctx: GuideChannelContext,
+  seenDataFields: ReadonlySet<string>,
+): { mapped: boolean; hit: LegendLabelHit | null } {
+  const channelMapping = effectiveLayerChannel(layer, ctx.plotAes, channel);
+  if (!isRecord(channelMapping)) return { mapped: false, hit: null };
+  if ("field" in channelMapping && typeof channelMapping.field === "string") {
+    if (seenDataFields.has(channelMapping.field)) return { mapped: true, hit: null };
+    const info = fieldInfoForLayer(channelMapping.field, layerIndex, ctx);
+    const sample = info === undefined || info.values === null ? null : firstHackString(info.values);
+    const hit =
+      sample === null
+        ? null
+        : { path: `/layers/${layerIndex}/aes/${channel}`, sample, dataField: channelMapping.field };
+    return { mapped: true, hit };
+  }
+  if (
+    "value" in channelMapping &&
+    channelMapping.scale === true &&
+    typeof channelMapping.value === "string"
+  ) {
+    const hit = LEGEND_KEY_HACK_RE.test(channelMapping.value)
+      ? { path: `/layers/${layerIndex}/aes/${channel}`, sample: channelMapping.value }
+      : null;
+    return { mapped: true, hit };
+  }
+  return { mapped: false, hit: null };
+}
+
+function findChannelLegendLabelHack(
+  channel: LegendLabelChannel,
+  scaleConfig: Record<string, unknown> | undefined,
+  ctx: GuideChannelContext,
+  seenDataFields: ReadonlySet<string>,
+): LegendLabelHit | null {
+  let mapped = false;
+  let dataHit: LegendLabelHit | null = null;
+  for (let i = 0; i < ctx.layers.length; i++) {
+    const layer = ctx.layers[i];
+    if (!isRecord(layer)) continue;
+    const result = inspectLayerLegendLabel(layer, i, channel, ctx, seenDataFields);
+    if (result.mapped) mapped = true;
+    dataHit ??= result.hit;
+  }
+  if (!mapped) return null;
+  return findScaleLabelHack(channel, scaleConfig) ?? dataHit;
+}
+
+/** Collect `unicode-shape-in-legend-label` advisories for mapped discrete guides. */
+export function collectUnicodeLegendLabelAdvisories(
+  spec: Record<string, unknown>,
+  layerEvidence: readonly (FieldEvidenceMap | null)[] | null | undefined,
+  plotEvidence: FieldEvidenceMap | null,
+): SpecAdvisory[] {
+  const ctx: GuideChannelContext = {
+    layers: Array.isArray(spec["layers"]) ? (spec["layers"] as unknown[]) : [],
+    plotAes: isRecord(spec["aes"]) ? spec["aes"] : undefined,
+    layerEvidence: layerEvidence ?? undefined,
+    plotEvidence,
+  };
+  const guides = isRecord(spec["guides"]) ? spec["guides"] : undefined;
+  const scales = isRecord(spec["scales"]) ? spec["scales"] : undefined;
+  const seenDataFields = new Set<string>();
+  const advisories: SpecAdvisory[] = [];
+
+  for (const channel of LEGEND_LABEL_CHANNELS) {
+    const rawScale = scales?.[channel];
+    const scaleConfig = isRecord(rawScale) ? rawScale : undefined;
+    const scaleType = resolveChannelScaleType(channel, scaleConfig);
+    if (!isGuideVisible(channel, guides, scales, scaleType)) continue;
+    if (!isDiscreteLegendChannel(channel, scaleType, ctx)) continue;
+
+    const hit = findChannelLegendLabelHack(channel, scaleConfig, ctx, seenDataFields);
+    if (hit === null) continue;
+    if (hit.dataField !== undefined) seenDataFields.add(hit.dataField);
+
+    advisories.push({
+      code: "unicode-shape-in-legend-label",
+      path: hit.path,
+      message: `${channel} discrete legend label ${JSON.stringify(hit.sample)} embeds a Unicode shape symbol or line-style tag, which duplicates the legend key rendered by ggts.`,
+      suggestion: {
+        description:
+          "Use plain category text in labels and map shape or linetype (allowing ggts to merge paint and style guides) instead of embedding glyphs or line-style prose.",
       },
     });
   }

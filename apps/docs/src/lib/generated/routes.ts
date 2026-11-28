@@ -12436,6 +12436,16 @@ export const DOCS_ROUTES = [
         level: 3,
       },
       {
+        id: "unicode-shape-in-legend-label-needs-spec",
+        title: "unicode-shape-in-legend-label (needs: spec)",
+        level: 3,
+      },
+      {
+        id: "unmerged-parallel-guides-needs-spec",
+        title: "unmerged-parallel-guides (needs: spec)",
+        level: 3,
+      },
+      {
         id: "pipeline-heuristic-advisories-ggts-sh-core",
         title: "Pipeline heuristic advisories (@ggts-sh/core)",
         level: 2,

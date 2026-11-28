@@ -2,8 +2,8 @@
  * Spec lint-advisory catalog — pure data for docs and code identity.
  * Runtime SpecAdvisory instances and lintSpec() live in lint.ts;
  * Rule emission sites: lint-layer-rules.ts, lint-bar-end-label.ts, lint-scale-rules.ts,
- * lint-guide-rules.ts, lint-color-scale.ts, lint-node-link.ts, lint-area-period.ts,
- * lint-labs-rules.ts, lint-color-alpha.ts, lint-temporal-prefix.ts.
+ * lint-guide-rules.ts, lint-guide-parallel.ts, lint-color-scale.ts, lint-node-link.ts,
+ * lint-area-period.ts, lint-labs-rules.ts, lint-color-alpha.ts, lint-temporal-prefix.ts.
  */
 
 /** One entry of the lint catalog (docs render straight from it). */
@@ -120,6 +120,20 @@ export const LINT_CATALOG = {
     needs: "spec",
     rationale:
       "Suppressing a guide hides the mapping key from the reader. Restore the guide, drop the data mapping if it adds no signal, or label the mapped field directly on the marks.",
+  },
+  "unicode-shape-in-legend-label": {
+    summary:
+      "A discrete legend label embeds a Unicode geometric shape or line-style tag alongside a mapped paint, shape, or linetype guide.",
+    needs: "spec",
+    rationale:
+      "ggts renders a color swatch, point shape, or stroke key next to each discrete legend label. Embedding shape glyphs or line-style prose such as (dashed) in labels produces duplicate legend keys.",
+  },
+  "unmerged-parallel-guides": {
+    summary:
+      "Two visible discrete guides (color/fill and shape/linetype) map the same field with matching domains but cannot merge into one legend.",
+    needs: "spec",
+    rationale:
+      "When parallel paint and shape/linetype guides diverge in source bindings, scaleType, position, direction, title, labels, or theme, ggts renders duplicate legends. Aligning the mismatched property merges them cleanly without suppressing a guide.",
   },
 } as const satisfies Record<string, LintCatalogEntry>;
 
