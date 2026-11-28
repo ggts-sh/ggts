@@ -133,7 +133,7 @@ export const LINT_CATALOG = {
       "Two visible discrete guides (color/fill and shape/linetype) map the same field with matching domains but cannot merge into one legend.",
     needs: "spec",
     rationale:
-      "When parallel paint and shape/linetype guides diverge in source bindings, scaleType, position, direction, title, labels, or theme, ggts renders duplicate legends. Aligning the mismatched property merges them cleanly without suppressing a guide.",
+      "When parallel paint and shape/linetype guides diverge in source bindings, scaleType, position, direction, title, theme, or naValue/unknownValue, ggts renders duplicate legends. Aligning the mismatched property merges them cleanly without suppressing a guide.",
   },
 } as const satisfies Record<string, LintCatalogEntry>;
 

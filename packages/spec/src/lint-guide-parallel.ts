@@ -1,27 +1,34 @@
 /**
  * Unmerged parallel discrete guide lint rule: `unmerged-parallel-guides`.
  * Mirrors core's post-#2055 guide-merge contract so advisories fire only when
- * two visible discrete guides (color/fill + shape/linetype) truly fail to merge.
+ * two visible discrete guides (color/fill + shape/linetype) fail to merge.
  */
 import { STYLE_AESTHETIC_GEOMS } from "./capabilities.js";
 import { humanizeFieldTitle } from "./humanize-field.js";
 import type { SpecAdvisory } from "./lint.js";
 import type { Aes } from "./schema.js";
+import { LINETYPE_NAMES, POINT_SHAPE_NAMES } from "./schema-names.js";
 import type { FieldEvidenceMap } from "./validate-data.js";
+import { isRecord } from "./validate-structure-layer-shared.js";
 import {
+  effectiveDomainKeys,
   effectiveLayerChannel,
   effectiveNonPositionGuide,
+  encodeDomainKey,
   type GuideChannelContext,
   hasDiscreteLayerEvidence,
-  isGuideVisible,
+  isDiscreteGuideVisible,
+  normalizeHexColor,
   resolveChannelScaleType,
-} from "./lint-guide-rules.js";
+} from "./lint-guide-shared.js";
 
 const PAINT_CHANNELS = ["color", "fill"] as const;
 const STYLE_CHANNELS = ["shape", "linetype"] as const;
 type PaintChannel = (typeof PAINT_CHANNELS)[number];
 type StyleChannel = (typeof STYLE_CHANNELS)[number];
 type ParallelChannel = PaintChannel | StyleChannel;
+
+const DEFAULT_MISSING_COLOR = "#999999";
 
 const GUIDE_THEME_KEYS = [
   "titleSize",
@@ -40,19 +47,6 @@ const GUIDE_SCALAR_PROPS: readonly (readonly [string, unknown])[] = [
   ["collision", null],
   ["force", false],
 ];
-
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
-
-function encodeDomainKey(value: unknown): string {
-  if (typeof value === "string") return `s:${value}`;
-  if (typeof value === "number") return `n:${Object.is(value, -0) ? "0" : String(value)}`;
-  if (typeof value === "boolean") return `b:${String(value)}`;
-  if (value === null) return "null";
-  if (value === undefined) return "undefined";
-  return `o:${JSON.stringify(value) ?? ""}`;
-}
 
 function layerChannelSource(
   layer: Record<string, unknown>,
@@ -151,54 +145,32 @@ function channelMappedFields(
   return fields;
 }
 
-function channelIsDiscreteCandidate(
+function channelDiscreteStatus(
   channel: ParallelChannel,
   scaleType: string | undefined,
   ctx: GuideChannelContext,
-): boolean {
-  if (scaleType === "sequential") return false;
-  if (scaleType === "ordinal" || scaleType === "manual" || scaleType === "identity") return true;
-  if (scaleType === "binned") return channel === "shape" || channel === "linetype";
-  if (channel === "shape" || channel === "linetype") return true;
-  return hasDiscreteLayerEvidence(channel, ctx, false);
-}
-
-function effectiveDomainKeys(
-  channel: ParallelChannel,
-  scaleConfig: Record<string, unknown> | undefined,
-  scaleType: string | undefined,
-  ctx: GuideChannelContext,
-): string[] | null {
-  if (
-    scaleType !== "binned" &&
-    Array.isArray(scaleConfig?.["domain"]) &&
-    scaleConfig["domain"].length > 0
-  ) {
-    return scaleConfig["domain"]
-      .filter((value) => value !== null)
-      .map((value) => encodeDomainKey(value));
+): { eligible: boolean; confirmedDiscrete: boolean } {
+  if (scaleType === "sequential") return { eligible: false, confirmedDiscrete: false };
+  if (scaleType === "ordinal" || scaleType === "manual" || scaleType === "identity") {
+    return { eligible: true, confirmedDiscrete: true };
   }
-  const seen = new Set<string>();
-  const keys: string[] = [];
-  let sawEvidence = false;
-  for (let i = 0; i < ctx.layers.length; i++) {
-    const layer = ctx.layers[i];
-    if (!isRecord(layer)) continue;
-    const mapped = effectiveLayerChannel(layer, ctx.plotAes, channel);
-    if (!isRecord(mapped) || !("field" in mapped) || typeof mapped.field !== "string") continue;
-    const info = ctx.layerEvidence?.[i]?.get(mapped.field) ?? ctx.plotEvidence?.get(mapped.field);
-    if (info === undefined || info.values === null) continue;
-    sawEvidence = true;
-    for (const value of info.values) {
-      if (value === null) continue;
-      const encoded = encodeDomainKey(value);
-      if (!seen.has(encoded)) {
-        seen.add(encoded);
-        keys.push(encoded);
-      }
-    }
+  if (scaleType === "binned") {
+    const isStyle = channel === "shape" || channel === "linetype";
+    return { eligible: isStyle, confirmedDiscrete: isStyle };
   }
-  return sawEvidence ? keys : null;
+  if (channel === "shape" || channel === "linetype") {
+    return { eligible: true, confirmedDiscrete: true };
+  }
+  const confirmed = hasDiscreteLayerEvidence(channel, ctx, {
+    allowScaledConstant: false,
+    assumeDiscreteWithoutEvidence: false,
+  });
+  if (confirmed) return { eligible: true, confirmedDiscrete: true };
+  const assumed = hasDiscreteLayerEvidence(channel, ctx, {
+    allowScaledConstant: false,
+    assumeDiscreteWithoutEvidence: true,
+  });
+  return { eligible: assumed, confirmedDiscrete: false };
 }
 
 function domainsMatch(left: readonly string[] | null, right: readonly string[] | null): boolean {
@@ -213,7 +185,11 @@ function normalizedThemeKey(guide: Record<string, unknown> | undefined): string 
   if (theme === undefined) return "null";
   const obj: Record<string, unknown> = {};
   for (const key of GUIDE_THEME_KEYS) obj[key] = theme[key] ?? null;
-  return JSON.stringify(obj);
+  try {
+    return JSON.stringify(obj);
+  } catch {
+    return "unserializable";
+  }
 }
 
 function resolvedTitle(
@@ -238,30 +214,33 @@ function inheritedStringProp(
   return secondaryValue !== paintValue;
 }
 
-function titleMismatches(
-  paint: PaintChannel,
-  secondary: StyleChannel,
-  paintGuide: Record<string, unknown> | undefined,
-  secondaryGuide: Record<string, unknown> | undefined,
-  paintFirstField: string,
-  secondaryFirstField: string,
-  labs: Record<string, unknown> | undefined,
+function distinguishesNaFromUnknown(
+  channel: ParallelChannel,
+  scaleConfig: Record<string, unknown> | undefined,
 ): boolean {
-  const paintTitle = resolvedTitle(paint, paintGuide, labs, paintFirstField);
-  const secondaryExplicit =
-    typeof secondaryGuide?.["title"] === "string" || typeof labs?.[secondary] === "string";
-  if (!secondaryExplicit) return false;
-  return resolvedTitle(secondary, secondaryGuide, labs, secondaryFirstField) !== paintTitle;
-}
-
-function labelsMismatch(
-  paintScale: Record<string, unknown> | undefined,
-  secondaryScale: Record<string, unknown> | undefined,
-): boolean {
-  const paintLabels = paintScale?.["labels"];
-  const secondaryLabels = secondaryScale?.["labels"];
-  if (paintLabels === undefined && secondaryLabels === undefined) return false;
-  return JSON.stringify(paintLabels) !== JSON.stringify(secondaryLabels);
+  if (channel === "color" || channel === "fill") {
+    const naRaw =
+      typeof scaleConfig?.["naValue"] === "string" ? scaleConfig["naValue"] : DEFAULT_MISSING_COLOR;
+    const unknownRaw =
+      typeof scaleConfig?.["unknownValue"] === "string"
+        ? scaleConfig["unknownValue"]
+        : DEFAULT_MISSING_COLOR;
+    return normalizeHexColor(naRaw) !== normalizeHexColor(unknownRaw);
+  }
+  const rawRange = scaleConfig?.["range"];
+  const defaults = channel === "shape" ? POINT_SHAPE_NAMES : LINETYPE_NAMES;
+  const range: string[] =
+    Array.isArray(rawRange) &&
+    rawRange.length > 0 &&
+    rawRange.every((v): v is string => typeof v === "string")
+      ? [...rawRange]
+      : [...defaults];
+  if (scaleConfig?.["reverse"] === true) range.reverse();
+  const fallback = range[0]!;
+  const naValue = typeof scaleConfig?.["naValue"] === "string" ? scaleConfig["naValue"] : fallback;
+  const unknownValue =
+    typeof scaleConfig?.["unknownValue"] === "string" ? scaleConfig["unknownValue"] : fallback;
+  return naValue !== unknownValue;
 }
 
 interface ParallelChannelState<C extends ParallelChannel> {
@@ -270,8 +249,23 @@ interface ParallelChannelState<C extends ParallelChannel> {
   fieldSet: Set<string>;
   scale: Record<string, unknown> | undefined;
   scaleType: string | undefined;
+  confirmedDiscrete: boolean;
   domain: string[] | null;
   guide: Record<string, unknown> | undefined;
+}
+
+function titleMismatches(
+  paint: ParallelChannelState<PaintChannel>,
+  secondary: ParallelChannelState<StyleChannel>,
+  labs: Record<string, unknown> | undefined,
+): boolean {
+  const paintTitle = resolvedTitle(paint.channel, paint.guide, labs, paint.fields[0]!);
+  const secondaryExplicit =
+    typeof secondary.guide?.["title"] === "string" || typeof labs?.[secondary.channel] === "string";
+  if (!secondaryExplicit) return false;
+  return (
+    resolvedTitle(secondary.channel, secondary.guide, labs, secondary.fields[0]!) !== paintTitle
+  );
 }
 
 function collectMismatches(input: {
@@ -292,20 +286,13 @@ function collectMismatches(input: {
   }
   if (inheritedStringProp("position", paint.guide, secondary.guide)) mismatches.push("position");
   if (inheritedStringProp("direction", paint.guide, secondary.guide)) mismatches.push("direction");
+  if (titleMismatches(paint, secondary, labs)) mismatches.push("title");
   if (
-    titleMismatches(
-      paint.channel,
-      secondary.channel,
-      paint.guide,
-      secondary.guide,
-      paint.fields[0]!,
-      secondary.fields[0]!,
-      labs,
-    )
+    distinguishesNaFromUnknown(paint.channel, paint.scale) !==
+    distinguishesNaFromUnknown(secondary.channel, secondary.scale)
   ) {
-    mismatches.push("title");
+    mismatches.push("naValue/unknownValue");
   }
-  if (labelsMismatch(paint.scale, secondary.scale)) mismatches.push("labels");
   if (normalizedThemeKey(paint.guide) !== normalizedThemeKey(secondary.guide)) {
     mismatches.push("theme");
   }
@@ -322,24 +309,26 @@ function resolveParallelChannel<C extends ParallelChannel>(input: {
   ctx: GuideChannelContext;
   guides: Record<string, unknown> | undefined;
   scales: Record<string, unknown> | undefined;
-  mustOverlap?: ReadonlySet<string>;
 }): ParallelChannelState<C> | null {
-  const { channel, ctx, guides, scales, mustOverlap } = input;
+  const { channel, ctx, guides, scales } = input;
   const fields = channelMappedFields(channel, ctx.layers, ctx.plotAes);
   if (fields.length === 0) return null;
-  if (mustOverlap !== undefined && !fields.some((field) => mustOverlap.has(field))) return null;
   const rawScale = scales?.[channel];
   const scale = isRecord(rawScale) ? rawScale : undefined;
   const scaleType = resolveChannelScaleType(channel, scale);
-  if (!isGuideVisible(channel, guides, scales, scaleType)) return null;
-  if (!channelIsDiscreteCandidate(channel, scaleType, ctx)) return null;
+  const discrete = channelDiscreteStatus(channel, scaleType, ctx);
+  if (!discrete.eligible) return null;
   const domain = effectiveDomainKeys(channel, scale, scaleType, ctx);
+  if (!isDiscreteGuideVisible({ channel, guides, scales, scaleType, effectiveDomain: domain })) {
+    return null;
+  }
   return {
     channel,
     fields,
     fieldSet: new Set(fields),
     scale,
     scaleType,
+    confirmedDiscrete: discrete.confirmedDiscrete,
     domain,
     guide: effectiveNonPositionGuide(channel, guides, scales),
   };
@@ -349,10 +338,22 @@ function secondaryAdvisoryPath(
   secondary: StyleChannel,
   guides: Record<string, unknown> | undefined,
   scales: Record<string, unknown> | undefined,
+  labs: Record<string, unknown> | undefined,
 ): string {
   if (guides?.[secondary] !== undefined) return `/guides/${secondary}`;
   if (scales?.[secondary] !== undefined) return `/scales/${secondary}`;
+  if (labs?.[secondary] !== undefined) return `/labs/${secondary}`;
   return "/guides";
+}
+
+function pairSharesMatchingDomain(
+  paint: ParallelChannelState<PaintChannel>,
+  secondary: ParallelChannelState<StyleChannel>,
+): string | null {
+  if (secondary.scaleType === "binned" && !paint.confirmedDiscrete) return null;
+  const sharedField = secondary.fields.find((field) => paint.fieldSet.has(field));
+  if (sharedField === undefined) return null;
+  return domainsMatch(paint.domain, secondary.domain) ? sharedField : null;
 }
 
 /** Collect `unmerged-parallel-guides` advisories for visible discrete paint + style guide pairs. */
@@ -370,21 +371,27 @@ export function collectUnmergedParallelGuideAdvisories(
   const guides = isRecord(spec["guides"]) ? spec["guides"] : undefined;
   const scales = isRecord(spec["scales"]) ? spec["scales"] : undefined;
   const labs = isRecord(spec["labs"]) ? spec["labs"] : undefined;
+
+  const paints = PAINT_CHANNELS.map((channel) =>
+    resolveParallelChannel({ channel, ctx, guides, scales }),
+  ).filter((state): state is ParallelChannelState<PaintChannel> => state !== null);
+  if (paints.length === 0) return [];
+
   const advisories: SpecAdvisory[] = [];
+  for (const secondaryChannel of STYLE_CHANNELS) {
+    const secondary = resolveParallelChannel({ channel: secondaryChannel, ctx, guides, scales });
+    if (secondary === null) continue;
 
-  for (const paintChannel of PAINT_CHANNELS) {
-    const paint = resolveParallelChannel({ channel: paintChannel, ctx, guides, scales });
-    if (paint === null) continue;
+    let firstFailure: {
+      paint: PaintChannel;
+      sharedField: string;
+      mismatches: string[];
+    } | null = null;
+    let mergedCleanly = false;
 
-    for (const secondaryChannel of STYLE_CHANNELS) {
-      const secondary = resolveParallelChannel({
-        channel: secondaryChannel,
-        ctx,
-        guides,
-        scales,
-        mustOverlap: paint.fieldSet,
-      });
-      if (secondary === null || !domainsMatch(paint.domain, secondary.domain)) continue;
+    for (const paint of paints) {
+      const sharedField = pairSharesMatchingDomain(paint, secondary);
+      if (sharedField === null) continue;
       const mismatches = collectMismatches({
         paint,
         secondary,
@@ -392,19 +399,25 @@ export function collectUnmergedParallelGuideAdvisories(
         layers: ctx.layers,
         plotAes: ctx.plotAes,
       });
-      if (mismatches.length === 0) continue;
-
-      const sharedField = secondary.fields.find((field) => paint.fieldSet.has(field))!;
-      const mismatchList = mismatches.join(", ");
-      advisories.push({
-        code: "unmerged-parallel-guides",
-        path: secondaryAdvisoryPath(secondaryChannel, guides, scales),
-        message: `${paintChannel} and ${secondaryChannel} both map "${sharedField}" with matching domains, but their legends will not merge because ${mismatchList} differs.`,
-        suggestion: {
-          description: `Align ${mismatchList} across ${paintChannel} and ${secondaryChannel} (or leave position, direction, and title unset on ${secondaryChannel} so it inherits from ${paintChannel}) instead of suppressing one guide with type: "none".`,
-        },
-      });
+      if (mismatches.length === 0) {
+        mergedCleanly = true;
+        break;
+      }
+      firstFailure ??= { paint: paint.channel, sharedField, mismatches };
     }
+
+    if (mergedCleanly || firstFailure === null) continue;
+    const { paint, sharedField, mismatches } = firstFailure;
+    const mismatchList = mismatches.join(", ");
+    const verb = mismatches.length === 1 ? "differs" : "differ";
+    advisories.push({
+      code: "unmerged-parallel-guides",
+      path: secondaryAdvisoryPath(secondaryChannel, guides, scales, labs),
+      message: `${paint} and ${secondaryChannel} both map "${sharedField}" with matching domains, but their legends will not merge because ${mismatchList} ${verb}.`,
+      suggestion: {
+        description: `Align ${mismatchList} across ${paint} and ${secondaryChannel} (or leave position, direction, and title unset on ${secondaryChannel} so it inherits from ${paint}) instead of suppressing one guide with type: "none".`,
+      },
+    });
   }
 
   return advisories;

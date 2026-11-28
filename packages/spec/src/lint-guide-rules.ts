@@ -1,12 +1,24 @@
 /**
  * Guide-level spec-lint rules: suppressed-mapped-guide, unicode-shape-in-legend-label.
- * Orchestrator: lint.ts.
+ * Orchestrator: lint.ts. Shared helpers: lint-guide-shared.ts.
  */
 import type { Aes, ChannelName } from "./schema.js";
 import type { SpecAdvisory } from "./lint.js";
-import { configuredColorScaleType } from "./scale-color-helpers.js";
-import { effectiveChannel, type FieldEvidenceMap, type ProfileFieldType } from "./validate-data.js";
-import { hasGeomIntercepts } from "./validate-structure-layer-rule.js";
+import { effectiveChannel, type FieldEvidenceMap } from "./validate-data.js";
+import { isRecord } from "./validate-structure-layer-shared.js";
+import {
+  effectiveDomainKeys,
+  effectiveLayerChannel,
+  fieldInfoForLayer,
+  type GuideChannelContext,
+  guideSuppressionPath,
+  hasDiscreteLayerEvidence,
+  isDiscreteGuideVisible,
+  isValidIdentityValue,
+  LEGEND_LABEL_CHANNELS,
+  type LegendLabelChannel,
+  resolveChannelScaleType,
+} from "./lint-guide-shared.js";
 
 const NON_POSITION_GUIDE_CHANNELS = [
   "color",
@@ -20,10 +32,6 @@ const NON_POSITION_GUIDE_CHANNELS = [
 
 const DIRECT_LABEL_GEOMS: ReadonlySet<string> = new Set(["text", "label", "sf_text", "sf_label"]);
 
-function isRecord(v: unknown): v is Record<string, unknown> {
-  return typeof v === "object" && v !== null && !Array.isArray(v);
-}
-
 function mappedFieldName(
   plotAes: Aes | undefined,
   layerAes: Aes | undefined,
@@ -32,20 +40,6 @@ function mappedFieldName(
   const mapped = effectiveChannel(plotAes, layerAes, channel);
   if (!isRecord(mapped) || !("field" in mapped)) return null;
   return typeof mapped.field === "string" && mapped.field.length > 0 ? mapped.field : null;
-}
-
-function guideSuppressionPath(
-  channel: string,
-  guides: Record<string, unknown> | undefined,
-  scales: Record<string, unknown> | undefined,
-): string | null {
-  const top = guides?.[channel];
-  if (isRecord(top)) {
-    return top["type"] === "none" ? `/guides/${channel}` : null;
-  }
-  const scaleEntry = scales?.[channel];
-  const local = isRecord(scaleEntry) && isRecord(scaleEntry["guide"]) ? scaleEntry["guide"] : null;
-  return local?.["type"] === "none" ? `/scales/${channel}/guide` : null;
 }
 
 function axisLabelsVisible(
@@ -206,129 +200,8 @@ export function collectSuppressedGuideAdvisories(spec: Record<string, unknown>):
   return advisories;
 }
 
-const LEGEND_LABEL_CHANNELS = ["color", "fill", "shape", "linetype"] as const;
-type LegendLabelChannel = (typeof LEGEND_LABEL_CHANNELS)[number];
-
-const DISCRETE_FIELD_TYPES: ReadonlySet<ProfileFieldType> = new Set(["nominal", "ordinal"]);
-const FILL_ONLY_GEOMS: ReadonlySet<string> = new Set([
-  "bar",
-  "col",
-  "area",
-  "boxplot",
-  "density",
-  "raster",
-  "histogram",
-]);
-
 /** Unicode geometric shapes and parenthesized line-style tags that duplicate legend keys. */
 const LEGEND_KEY_HACK_RE = /[●○■□▲△▼▽◆◇★☆▪▫]|\((?:solid|dashed|dotted|dotdash|longdash|twodash)\)/i;
-
-function effectiveLayerPlotAes(
-  layer: Record<string, unknown>,
-  plotAes: Aes | undefined,
-): Aes | undefined {
-  const geom = typeof layer["geom"] === "string" ? layer["geom"] : "";
-  const intercepts =
-    (geom === "hline" || geom === "vline" || geom === "rule") && hasGeomIntercepts(geom, layer);
-  return geom === "abline" || intercepts ? undefined : plotAes;
-}
-
-export function effectiveNonPositionGuide(
-  channel: string,
-  guides: Record<string, unknown> | undefined,
-  scales: Record<string, unknown> | undefined,
-): Record<string, unknown> | undefined {
-  const scaleEntry = scales?.[channel];
-  const local =
-    isRecord(scaleEntry) && isRecord(scaleEntry["guide"]) ? scaleEntry["guide"] : undefined;
-  const top = isRecord(guides?.[channel]) ? guides[channel] : undefined;
-  if (local === undefined && top === undefined) return undefined;
-  if (top === undefined) return local;
-  if (local === undefined || local["type"] !== top["type"]) return top;
-  const localTheme = isRecord(local["theme"]) ? local["theme"] : undefined;
-  const topTheme = isRecord(top["theme"]) ? top["theme"] : undefined;
-  return {
-    ...local,
-    ...top,
-    ...(local["type"] !== "none" &&
-      top["type"] !== "none" &&
-      (localTheme !== undefined || topTheme !== undefined) && {
-        theme: { ...localTheme, ...topTheme },
-      }),
-  };
-}
-
-export function isGuideVisible(
-  channel: string,
-  guides: Record<string, unknown> | undefined,
-  scales: Record<string, unknown> | undefined,
-  scaleType: string | undefined,
-): boolean {
-  if (guideSuppressionPath(channel, guides, scales) !== null) return false;
-  const guide = effectiveNonPositionGuide(channel, guides, scales);
-  if (scaleType === "identity") return guide?.["force"] === true;
-  if (scaleType === "manual") {
-    const scaleEntry = scales?.[channel];
-    const domain =
-      isRecord(scaleEntry) && Array.isArray(scaleEntry["domain"])
-        ? scaleEntry["domain"]
-        : undefined;
-    if (domain !== undefined && domain.length < 2 && guide?.["force"] !== true) return false;
-  }
-  return true;
-}
-
-export function effectiveLayerChannel(
-  layer: Record<string, unknown>,
-  plotAes: Aes | undefined,
-  channel: ChannelName,
-): Exclude<Aes[ChannelName], null | undefined> | undefined {
-  const geom = typeof layer["geom"] === "string" ? layer["geom"] : "";
-  if (channel === "color" && FILL_ONLY_GEOMS.has(geom)) return undefined;
-  const layerAes = isRecord(layer["aes"]) ? (layer["aes"] as Aes) : undefined;
-  return effectiveChannel(effectiveLayerPlotAes(layer, plotAes), layerAes, channel);
-}
-
-export interface GuideChannelContext {
-  layers: readonly unknown[];
-  plotAes: Aes | undefined;
-  layerEvidence: readonly (FieldEvidenceMap | null)[] | undefined;
-  plotEvidence: FieldEvidenceMap | null;
-}
-
-export function resolveChannelScaleType(
-  channel: LegendLabelChannel,
-  scaleConfig: Record<string, unknown> | undefined,
-): string | undefined {
-  if (scaleConfig === undefined) return undefined;
-  if (channel === "color" || channel === "fill") return configuredColorScaleType(scaleConfig);
-  return typeof scaleConfig["type"] === "string" ? scaleConfig["type"] : undefined;
-}
-
-function fieldInfoForLayer(field: string, layerIndex: number, ctx: GuideChannelContext) {
-  return ctx.layerEvidence?.[layerIndex]?.get(field) ?? ctx.plotEvidence?.get(field);
-}
-
-export function hasDiscreteLayerEvidence(
-  channel: LegendLabelChannel,
-  ctx: GuideChannelContext,
-  allowScaledConstant: boolean,
-): boolean {
-  for (let i = 0; i < ctx.layers.length; i++) {
-    const layer = ctx.layers[i];
-    if (!isRecord(layer)) continue;
-    const mapped = effectiveLayerChannel(layer, ctx.plotAes, channel);
-    if (!isRecord(mapped)) continue;
-    if (allowScaledConstant && "value" in mapped && mapped.scale === true) return true;
-    if ("field" in mapped && typeof mapped.field === "string") {
-      const info = fieldInfoForLayer(mapped.field, i, ctx);
-      if (info === undefined || (info.type !== null && DISCRETE_FIELD_TYPES.has(info.type))) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
 
 function isDiscreteLegendChannel(
   channel: LegendLabelChannel,
@@ -338,7 +211,10 @@ function isDiscreteLegendChannel(
   if (scaleType === "sequential" || scaleType === "binned") return false;
   if (scaleType === "ordinal" || scaleType === "manual" || scaleType === "identity") return true;
   if (channel === "shape" || channel === "linetype") return true;
-  return hasDiscreteLayerEvidence(channel, ctx, true);
+  return hasDiscreteLayerEvidence(channel, ctx, {
+    allowScaledConstant: true,
+    assumeDiscreteWithoutEvidence: true,
+  });
 }
 
 function firstHackString(values: readonly unknown[]): string | null {
@@ -361,69 +237,80 @@ interface LegendLabelHit {
   dataField?: string;
 }
 
-function findScaleLabelHack(
+function channelHasAnyMapping(channel: LegendLabelChannel, ctx: GuideChannelContext): boolean {
+  for (const layer of ctx.layers) {
+    if (!isRecord(layer)) continue;
+    const mapped = effectiveLayerChannel(layer, ctx.plotAes, channel);
+    if (!isRecord(mapped)) continue;
+    if ("field" in mapped && typeof mapped.field === "string") return true;
+    if ("value" in mapped && mapped.scale === true) return true;
+  }
+  return false;
+}
+
+function inspectExplicitScaleLabelsOrDomain(
   channel: LegendLabelChannel,
   scaleConfig: Record<string, unknown> | undefined,
-): LegendLabelHit | null {
-  if (scaleConfig === undefined) return null;
-  const labelSample = findScaleLabelsHack(scaleConfig["labels"]);
-  if (labelSample !== null) return { path: `/scales/${channel}/labels`, sample: labelSample };
-  if (Array.isArray(scaleConfig["domain"])) {
+): { handled: boolean; hit: LegendLabelHit | null } {
+  if (scaleConfig === undefined) return { handled: false, hit: null };
+  if (scaleConfig["labels"] !== undefined) {
+    const labelSample = findScaleLabelsHack(scaleConfig["labels"]);
+    return {
+      handled: true,
+      hit: labelSample === null ? null : { path: `/scales/${channel}/labels`, sample: labelSample },
+    };
+  }
+  if (Array.isArray(scaleConfig["domain"]) && scaleConfig["domain"].length > 0) {
     const domainSample = firstHackString(scaleConfig["domain"]);
-    if (domainSample !== null) return { path: `/scales/${channel}/domain`, sample: domainSample };
+    return {
+      handled: true,
+      hit:
+        domainSample === null ? null : { path: `/scales/${channel}/domain`, sample: domainSample },
+    };
   }
-  return null;
+  return { handled: false, hit: null };
 }
 
-function inspectLayerLegendLabel(
-  layer: Record<string, unknown>,
-  layerIndex: number,
-  channel: LegendLabelChannel,
-  ctx: GuideChannelContext,
-  seenDataFields: ReadonlySet<string>,
-): { mapped: boolean; hit: LegendLabelHit | null } {
-  const channelMapping = effectiveLayerChannel(layer, ctx.plotAes, channel);
-  if (!isRecord(channelMapping)) return { mapped: false, hit: null };
-  if ("field" in channelMapping && typeof channelMapping.field === "string") {
-    if (seenDataFields.has(channelMapping.field)) return { mapped: true, hit: null };
-    const info = fieldInfoForLayer(channelMapping.field, layerIndex, ctx);
-    const sample = info === undefined || info.values === null ? null : firstHackString(info.values);
-    const hit =
-      sample === null
-        ? null
-        : { path: `/layers/${layerIndex}/aes/${channel}`, sample, dataField: channelMapping.field };
-    return { mapped: true, hit };
-  }
-  if (
-    "value" in channelMapping &&
-    channelMapping.scale === true &&
-    typeof channelMapping.value === "string"
-  ) {
-    const hit = LEGEND_KEY_HACK_RE.test(channelMapping.value)
-      ? { path: `/layers/${layerIndex}/aes/${channel}`, sample: channelMapping.value }
-      : null;
-    return { mapped: true, hit };
-  }
-  return { mapped: false, hit: null };
-}
+function findDataLegendLabelHack(input: {
+  channel: LegendLabelChannel;
+  scaleType: string | undefined;
+  ctx: GuideChannelContext;
+  seenDataFields: ReadonlySet<string>;
+}): LegendLabelHit | null {
+  const { channel, scaleType, ctx, seenDataFields } = input;
+  const seenColumns = new Set<readonly unknown[]>();
+  const isRenderable = (value: unknown): boolean =>
+    scaleType !== "identity" || isValidIdentityValue(channel, value);
 
-function findChannelLegendLabelHack(
-  channel: LegendLabelChannel,
-  scaleConfig: Record<string, unknown> | undefined,
-  ctx: GuideChannelContext,
-  seenDataFields: ReadonlySet<string>,
-): LegendLabelHit | null {
-  let mapped = false;
-  let dataHit: LegendLabelHit | null = null;
   for (let i = 0; i < ctx.layers.length; i++) {
     const layer = ctx.layers[i];
     if (!isRecord(layer)) continue;
-    const result = inspectLayerLegendLabel(layer, i, channel, ctx, seenDataFields);
-    if (result.mapped) mapped = true;
-    dataHit ??= result.hit;
+    const mapped = effectiveLayerChannel(layer, ctx.plotAes, channel);
+    if (!isRecord(mapped)) continue;
+    if ("field" in mapped && typeof mapped.field === "string") {
+      if (seenDataFields.has(mapped.field)) continue;
+      const info = fieldInfoForLayer(mapped.field, i, ctx);
+      if (info === undefined || info.values === null || seenColumns.has(info.values)) continue;
+      seenColumns.add(info.values);
+      const sample = firstHackString(
+        scaleType === "identity" ? info.values.filter(isRenderable) : info.values,
+      );
+      if (sample !== null) {
+        return { path: `/layers/${i}/aes/${channel}`, sample, dataField: mapped.field };
+      }
+      continue;
+    }
+    if (
+      "value" in mapped &&
+      mapped.scale === true &&
+      typeof mapped.value === "string" &&
+      isRenderable(mapped.value) &&
+      LEGEND_KEY_HACK_RE.test(mapped.value)
+    ) {
+      return { path: `/layers/${i}/aes/${channel}`, sample: mapped.value };
+    }
   }
-  if (!mapped) return null;
-  return findScaleLabelHack(channel, scaleConfig) ?? dataHit;
+  return null;
 }
 
 /** Collect `unicode-shape-in-legend-label` advisories for mapped discrete guides. */
@@ -444,13 +331,21 @@ export function collectUnicodeLegendLabelAdvisories(
   const advisories: SpecAdvisory[] = [];
 
   for (const channel of LEGEND_LABEL_CHANNELS) {
+    if (!channelHasAnyMapping(channel, ctx)) continue;
     const rawScale = scales?.[channel];
     const scaleConfig = isRecord(rawScale) ? rawScale : undefined;
     const scaleType = resolveChannelScaleType(channel, scaleConfig);
-    if (!isGuideVisible(channel, guides, scales, scaleType)) continue;
     if (!isDiscreteLegendChannel(channel, scaleType, ctx)) continue;
+    const effectiveDomain =
+      scaleType === "manual" || scaleType === "identity"
+        ? effectiveDomainKeys(channel, scaleConfig, scaleType, ctx)
+        : null;
+    if (!isDiscreteGuideVisible({ channel, guides, scales, scaleType, effectiveDomain })) continue;
 
-    const hit = findChannelLegendLabelHack(channel, scaleConfig, ctx, seenDataFields);
+    const explicit = inspectExplicitScaleLabelsOrDomain(channel, scaleConfig);
+    const hit = explicit.handled
+      ? explicit.hit
+      : findDataLegendLabelHack({ channel, scaleType, ctx, seenDataFields });
     if (hit === null) continue;
     if (hit.dataField !== undefined) seenDataFields.add(hit.dataField);
 
