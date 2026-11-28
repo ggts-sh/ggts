@@ -165,4 +165,50 @@ describe("@ggts-sh/cli surface (src/index.ts)", () => {
       ),
     ).toBe(true);
   });
+
+  it("emits unicode-shape-in-legend-label and unmerged-parallel-guides on ggts check", async () => {
+    const spec = {
+      data: {
+        values: [
+          { x: 1, y: 2, cohort: "● Control" },
+          { x: 2, y: 4, cohort: "▲ Treatment" },
+        ],
+      },
+      aes: {
+        x: { field: "x" },
+        y: { field: "y" },
+        color: { field: "cohort" },
+        shape: { field: "cohort" },
+      },
+      layers: [{ geom: "point" }],
+      guides: {
+        color: { type: "legend", position: "bottom", title: "Cohort" },
+        shape: { type: "legend", position: "right", title: "Cohort" },
+      },
+      labs: { title: "Legend lint", x: "X", y: "Y" },
+    };
+    const { io, out, err } = makeIO(JSON.stringify(spec));
+    const code = await runCommand(["check"], io);
+    expect(code).toBe(0);
+    expect(out).toEqual([]);
+    const advisories = err.map((line) => JSON.parse(line) as Record<string, unknown>);
+    expect(
+      advisories.some(
+        (row) =>
+          row["kind"] === "advisory" &&
+          row["source"] === "spec-lint" &&
+          row["code"] === "unicode-shape-in-legend-label",
+      ),
+    ).toBe(true);
+    expect(
+      advisories.some(
+        (row) =>
+          row["kind"] === "advisory" &&
+          row["source"] === "spec-lint" &&
+          row["code"] === "unmerged-parallel-guides" &&
+          typeof row["message"] === "string" &&
+          row["message"].includes("position"),
+      ),
+    ).toBe(true);
+  });
 });

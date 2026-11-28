@@ -20553,6 +20553,26 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["suppressed-mapped-guide (needs: spec)"],
   },
   {
+    id: "heading:guide-advisories:unicode-shape-in-legend-label-needs-spec",
+    kind: "heading",
+    title: "unicode-shape-in-legend-label (needs: spec)",
+    summary:
+      "unicode-shape-in-legend-label (needs: spec) in Advisories. Spec-lint advisories and the pipeline's disclosed heuristics.",
+    href: "/guide/advisories#unicode-shape-in-legend-label-needs-spec",
+    keywords: ["Advisories", "Reference"],
+    exact: ["unicode-shape-in-legend-label (needs: spec)"],
+  },
+  {
+    id: "heading:guide-advisories:unmerged-parallel-guides-needs-spec",
+    kind: "heading",
+    title: "unmerged-parallel-guides (needs: spec)",
+    summary:
+      "unmerged-parallel-guides (needs: spec) in Advisories. Spec-lint advisories and the pipeline's disclosed heuristics.",
+    href: "/guide/advisories#unmerged-parallel-guides-needs-spec",
+    keywords: ["Advisories", "Reference"],
+    exact: ["unmerged-parallel-guides (needs: spec)"],
+  },
+  {
     id: "heading:guide-advisories:pipeline-heuristic-advisories-ggts-sh-core",
     kind: "heading",
     title: "Pipeline heuristic advisories (@ggts-sh/core)",
