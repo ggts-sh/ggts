@@ -10,19 +10,22 @@ import { linetypeDash } from "./mark-style.js";
 import { escapeXML, px } from "./render-svg-format.js";
 import { pointShape } from "./render-svg-marks.js";
 
-function renderLegendStroke(
-  entry: SceneLegendEntry,
-  x: number,
-  centerY: number,
-  size: number,
-  keyColor: string,
-  classAttr: string,
-  opacity: string,
-): string {
+function renderLegendStroke(input: {
+  entry: SceneLegendEntry;
+  x: number;
+  centerY: number;
+  size: number;
+  keyColor: string;
+  standalone: boolean;
+  opacity: string;
+}): string {
+  const { entry, x, centerY, size, keyColor, standalone, opacity } = input;
   const linetype = entry.linetype ?? "solid";
   const dash = linetypeDash(linetype);
   const dashAttr = dash.length === 0 ? "" : ` stroke-dasharray="${dash.join(" ")}"`;
-  return `<line${classAttr} x1="${px(x)}" y1="${px(centerY)}" x2="${px(x + size)}" y2="${px(centerY)}" stroke="${keyColor}" stroke-width="${px(entry.linewidth ?? 1.5)}"${dashAttr}${opacity}/>`;
+  const classAttr = standalone ? ' class="gg-legend-key"' : "";
+  const opacityAttr = standalone ? opacity : "";
+  return `<line${classAttr} x1="${px(x)}" y1="${px(centerY)}" x2="${px(x + size)}" y2="${px(centerY)}" stroke="${keyColor}" stroke-width="${px(entry.linewidth ?? 1.5)}"${dashAttr}${opacityAttr}/>`;
 }
 
 function renderDiscreteLegendKey(
@@ -45,7 +48,15 @@ function renderDiscreteLegendKey(
   if (hasPoint && hasStroke) {
     const shape = entry.shape ?? "circle";
     const radius = Math.min(size / 2, entry.size ?? size * 0.3);
-    const line = renderLegendStroke(entry, x, centerY, size, keyColor, "", "");
+    const line = renderLegendStroke({
+      entry,
+      x,
+      centerY,
+      size,
+      keyColor,
+      standalone: false,
+      opacity,
+    });
     return `<g class="gg-legend-key"${opacity}>${line}${pointShape(shape, centerX, centerY, radius, keyColor)}</g>`;
   }
   if (hasPoint) {
@@ -54,7 +65,15 @@ function renderDiscreteLegendKey(
     return `<g class="gg-legend-key"${opacity}>${pointShape(shape, centerX, centerY, radius, keyColor)}</g>`;
   }
   if (hasStroke) {
-    return renderLegendStroke(entry, x, centerY, size, keyColor, ' class="gg-legend-key"', opacity);
+    return renderLegendStroke({
+      entry,
+      x,
+      centerY,
+      size,
+      keyColor,
+      standalone: true,
+      opacity,
+    });
   }
   return `<rect class="gg-legend-swatch" x="${px(x)}" y="${px(y)}" width="${px(size)}" height="${px(size)}" fill="${entry.color}"${opacity}/>`;
 }

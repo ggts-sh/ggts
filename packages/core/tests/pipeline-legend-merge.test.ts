@@ -6,6 +6,7 @@ import {
   guideLegend,
   scaleColorDiscrete,
   scaleColorManual,
+  scaleFillDiscrete,
   scaleShapeDiscrete,
   scaleShapeManual,
 } from "@ggts-sh/spec";
@@ -201,6 +202,24 @@ describe("mixed scale families and primary paint guide inheritance", () => {
     expect(shapeLegend?.position).toBe("right");
   });
 
+  it("merges a secondary guide at most once when color and fill have distinct palettes", () => {
+    const legends = discrete(
+      gg(seriesRows, aes({ x: "x", y: "y", color: "cohort", fill: "cohort", shape: "cohort" }))
+        .geomPoint()
+        .scales({
+          ...scaleColorDiscrete({ range: ["#1f77b4", "#d62728"] }),
+          ...scaleFillDiscrete({ range: ["#2ca02c", "#ff7f0e"] }),
+          ...scaleShapeManual({ domain: ["Control", "Treatment"], values: ["circle", "square"] }),
+        })
+        .guides({
+          color: guideLegend({ position: "bottom", title: "Stroke" }),
+          fill: guideLegend({ position: "right", title: "Fill" }),
+        }),
+    );
+    expect(legends).toHaveLength(2);
+    expect(legends.map((legend) => legend.aesthetics)).toEqual([["color", "shape"], ["fill"]]);
+  });
+
   it("keeps guides separate when secondary guide explicitly sets a different position", () => {
     const legends = discrete(
       gg(seriesRows, aes({ x: "x", y: "y", color: "cohort", shape: "cohort" }))
@@ -295,16 +314,15 @@ describe("composite line+point legend keys and SVG snapshots", () => {
         color: guideLegend({ position: "bottom", direction: "horizontal", title: "Study arm" }),
       });
     const legendSvg = extractLegendSvg(renderToSVGString(plot.spec(), { width: 720, height: 360 }));
-    expect(legendSvg).toContain(
-      'class="gg-legend gg-legend-color gg-legend-bottom gg-legend-horizontal"',
+    expect(legendSvg).toBe(
+      '<g class="gg-legend gg-legend-color gg-legend-bottom gg-legend-horizontal" transform="translate(44,330)">' +
+        '<text class="gg-legend-title" x="4" y="15.68" font-size="11" font-weight="bold" fill="var(--gg-ink, #262626)">Study arm</text>' +
+        '<g class="gg-legend-key"><circle class="gg-shape-circle" cx="65.13" cy="12" r="5" fill="#1f77b4"/></g>' +
+        '<text class="gg-legend-label" x="76.13" y="12" dy="0.32em" font-size="11.5" fill="var(--gg-ink, #262626)">Control</text>' +
+        '<g class="gg-legend-key"><rect class="gg-shape-square" x="121.2" y="7" width="10" height="10" fill="#d62728"/></g>' +
+        '<text class="gg-legend-label" x="137.2" y="12" dy="0.32em" font-size="11.5" fill="var(--gg-ink, #262626)">Treatment</text>' +
+        "</g>",
     );
-    expect(legendSvg).toContain(">Study arm</text>");
-    expect(legendSvg).toContain('<circle class="gg-shape-circle"');
-    expect(legendSvg).toContain('fill="#1f77b4"');
-    expect(legendSvg).toContain('<rect class="gg-shape-square"');
-    expect(legendSvg).toContain('fill="#d62728"');
-    expect(legendSvg).not.toContain("<line ");
-    expect(legendSvg).not.toContain("gg-legend-swatch");
   });
 
   it("renders merged colored point-shape SVG snapshot for GeomSegment + GeomPoint dumbbell", () => {
@@ -332,13 +350,15 @@ describe("composite line+point legend keys and SVG snapshots", () => {
       })
       .guides({ color: guideLegend({ position: "bottom", title: "Period" }) });
     const legendSvg = extractLegendSvg(renderToSVGString(plot.spec(), { width: 720, height: 360 }));
-    expect(legendSvg.match(/class="gg-legend /g)).toHaveLength(1);
-    expect(legendSvg).toContain('class="gg-shape-circle-open"');
-    expect(legendSvg).toContain('stroke="#2563eb"');
-    expect(legendSvg).toContain('class="gg-shape-diamond"');
-    expect(legendSvg).toContain('fill="#ea580c"');
-    expect(legendSvg).not.toContain("<line ");
-    expect(legendSvg).not.toContain("gg-legend-swatch");
+    expect(legendSvg).toBe(
+      '<g class="gg-legend gg-legend-color gg-legend-bottom gg-legend-horizontal" transform="translate(68,330)">' +
+        '<text class="gg-legend-title" x="4" y="15.68" font-size="11" font-weight="bold" fill="var(--gg-ink, #262626)">Period</text>' +
+        '<g class="gg-legend-key"><circle class="gg-shape-circle-open" cx="46.8" cy="12" r="5" fill="none" stroke="#2563eb" stroke-width="1.67"/></g>' +
+        '<text class="gg-legend-label" x="57.8" y="12" dy="0.32em" font-size="11.5" fill="var(--gg-ink, #262626)">Before</text>' +
+        '<g class="gg-legend-key"><path class="gg-shape-diamond" d="M104.68 5.75L109.68 12L104.68 18.25L99.68 12Z" fill="#ea580c"/></g>' +
+        '<text class="gg-legend-label" x="115.68" y="12" dy="0.32em" font-size="11.5" fill="var(--gg-ink, #262626)">After</text>' +
+        "</g>",
+    );
   });
 
   it("renders composite key opacity once on the wrapper group and falls back to theme ink when paintless", () => {

@@ -112,12 +112,12 @@ function effectiveGuide(
   } as NonPositionGuide;
 }
 
-function bindingSource(aesthetic: NonPositionAesthetic, binding: LayerBinding): string {
+function bindingSource(aesthetic: NonPositionAesthetic, binding: LayerBinding): string | null {
   const style = binding[aesthetic];
   if (style.field !== null) return `field:${style.field}`;
   if ("statColumn" in style && style.statColumn !== null) return `stat:${style.statColumn}`;
   if (style.scaledConstant !== null) return `constant:${encodeKey(style.scaledConstant)}`;
-  return "none";
+  return null;
 }
 
 function isPaintAesthetic(aesthetic: NonPositionAesthetic): aesthetic is "color" | "fill" {
@@ -145,8 +145,8 @@ function sourcesCompatible(
   if (leftSources.every((source, index) => source === rightSources[index])) return true;
   if (isPaintAesthetic(left) && isPaintAesthetic(right)) return false;
 
-  const leftMapped = new Set(leftSources.filter((source) => source !== "none"));
-  const rightMapped = new Set(rightSources.filter((source) => source !== "none"));
+  const leftMapped = new Set(leftSources.filter((source): source is string => source !== null));
+  const rightMapped = new Set(rightSources.filter((source): source is string => source !== null));
   if (leftMapped.size === 0 || rightMapped.size === 0) return false;
 
   for (let index = 0; index < bindings.length; index++) {
@@ -154,8 +154,10 @@ function sourcesCompatible(
     const rs = rightSources[index]!;
     if (ls === rs) continue;
     const geom = bindings[index]!.layer.geom;
-    if (rs === "none" && !geomAcceptsAesthetic(right, geom) && rightMapped.has(ls)) continue;
-    if (ls === "none" && !geomAcceptsAesthetic(left, geom) && leftMapped.has(rs)) continue;
+    if (rs === null && ls !== null && !geomAcceptsAesthetic(right, geom) && rightMapped.has(ls))
+      continue;
+    if (ls === null && rs !== null && !geomAcceptsAesthetic(left, geom) && leftMapped.has(rs))
+      continue;
     return false;
   }
   return true;
@@ -418,6 +420,7 @@ function mergePreparedLegends(
     }
     const group = [current];
     for (let other = index + 1; other < prepared.length; other++) {
+      if (merged.has(other)) continue;
       const candidate = prepared[other]!;
       const inheritedAppearance = inheritPaintGuideAppearance(candidate, current);
       if (
