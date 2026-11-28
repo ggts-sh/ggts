@@ -16,6 +16,8 @@ const TITLE_DESCENDER_GAP = 7;
 export const LEGEND_ROW_HEIGHT = 24;
 const SWATCH_SIZE = 10;
 const SWATCH_GAP = 6;
+const ITEM_GAP = 16;
+const ITEM_GAP_KEY_RATIO = 2.5;
 export const PADDING = 4;
 export const BLOCK_GAP = 12;
 const RAMP_WIDTH = 12;
@@ -149,6 +151,7 @@ export interface LegendSettings {
   labelSize: number;
   keySize: number;
   keyGap: number;
+  itemGap: number;
   rowGap: number;
   blockGap: number;
   rampThickness: number;
@@ -160,6 +163,18 @@ type LegendMetrics = Omit<
   "appearance" | "position" | "direction" | "titlePosition"
 >;
 
+function resolveGuideGaps(
+  theme: ResolvedLegendAppearance["theme"],
+): Pick<LegendMetrics, "keyGap" | "itemGap" | "rowGap" | "blockGap"> {
+  const keyGap = theme?.keyGap ?? SWATCH_GAP;
+  return {
+    keyGap,
+    itemGap: theme?.itemGap ?? Math.max(ITEM_GAP, keyGap * ITEM_GAP_KEY_RATIO),
+    rowGap: theme?.rowGap ?? 0,
+    blockGap: theme?.blockGap ?? BLOCK_GAP,
+  };
+}
+
 function legendMetrics(input: LegendInput): LegendMetrics {
   const appearance = input.appearance;
   const theme = appearance?.theme;
@@ -168,9 +183,7 @@ function legendMetrics(input: LegendInput): LegendMetrics {
     titleSize: theme?.titleSize ?? FONT_SIZE,
     labelSize: theme?.labelSize ?? FONT_SIZE,
     keySize: appearance?.keySize ?? SWATCH_SIZE,
-    keyGap: theme?.keyGap ?? SWATCH_GAP,
-    rowGap: theme?.rowGap ?? 0,
-    blockGap: theme?.blockGap ?? BLOCK_GAP,
+    ...resolveGuideGaps(theme),
     rampThickness: theme?.colorbarThickness ?? RAMP_WIDTH,
     rampLength: theme?.colorbarLength ?? HORIZONTAL_RAMP_LENGTH,
   };

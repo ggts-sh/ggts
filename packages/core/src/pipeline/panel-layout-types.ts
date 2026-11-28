@@ -8,6 +8,7 @@ import type {
   TickFormatter,
 } from "../layout/layout.js";
 import type { AxisGuidePlan } from "../layout/temporal-guide.js";
+import type { TextMeasurer } from "../layout/measure.js";
 import type { PositionScale } from "../scales/train.js";
 import { buildLegends } from "../legend.js";
 
@@ -65,6 +66,7 @@ export interface PanelLayoutResult {
   /** Resolved once in layout; scene assembly must not re-resolve. */
   guides: { readonly h: AxisGuideAppearance; readonly v: AxisGuideAppearance };
   displayScales: (p: number) => { h: PositionScale; v: PositionScale };
+  measurer: TextMeasurer;
   legendBlock: ReturnType<typeof buildLegends>;
   guidePlans: readonly AxisGuidePlan[];
   degraded: boolean;

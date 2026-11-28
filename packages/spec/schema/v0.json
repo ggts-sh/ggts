@@ -8407,6 +8407,11 @@
           "minimum": 0,
           "maximum": 32
         },
+        "itemGap": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 64
+        },
         "rowGap": {
           "type": "number",
           "minimum": 0,

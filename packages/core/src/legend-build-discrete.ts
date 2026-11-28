@@ -268,16 +268,17 @@ function buildDiscreteLayout(input: DiscreteLayoutInput): {
       labelWidth = Math.max(labelWidth, presented.width);
       x = startX;
     } else {
-      const itemWidth = keySize + style.keyGap + presented.width + PADDING * 2;
-      if (cursorX > startX && cursorX + itemWidth > rowLimit) {
+      const itemContentWidth = keySize + style.keyGap + presented.width;
+      if (cursorX > startX && cursorX + style.itemGap + itemContentWidth + PADDING > rowLimit) {
         cursorX = startX;
         cursorY += rowHeight + style.rowGap;
         rowHeight = 0;
       }
-      x = cursorX - PADDING;
-      cursorX += itemWidth;
+      const itemStart = cursorX > startX ? cursorX + style.itemGap : cursorX;
+      x = itemStart - PADDING;
+      cursorX = itemStart + itemContentWidth;
       rowHeight = Math.max(rowHeight, entryHeight);
-      rowWidth = Math.max(rowWidth, cursorX);
+      rowWidth = Math.max(rowWidth, cursorX + PADDING);
     }
     entries.push(
       discreteEntry({
@@ -350,11 +351,13 @@ function adaptiveTitlePosition(input: {
   const maxLabelWidth = maxWidth - PADDING * 2 - titleAlloc - keySize - style.keyGap;
   if (maxLabelWidth < 1) return "top";
   let rowWidth = PADDING + titleAlloc;
-  for (const fullLabel of fullLabels) {
-    const labelWidth = measurer.measureWidth(fullLabel, style.labelSize);
+  for (let index = 0; index < fullLabels.length; index++) {
+    const labelWidth = measurer.measureWidth(fullLabels[index]!, style.labelSize);
     if (labelWidth > maxLabelWidth) return "top";
-    rowWidth += keySize + style.keyGap + labelWidth + PADDING * 2;
+    if (index > 0) rowWidth += style.itemGap;
+    rowWidth += keySize + style.keyGap + labelWidth;
   }
+  if (fullLabels.length > 0) rowWidth += PADDING;
   return rowWidth <= maxWidth ? "left" : "top";
 }
 

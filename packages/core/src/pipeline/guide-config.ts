@@ -206,6 +206,7 @@ function appearanceIdentity(appearance: ResolvedLegendAppearance) {
             titleSize: theme.titleSize ?? null,
             labelSize: theme.labelSize ?? null,
             keyGap: theme.keyGap ?? null,
+            itemGap: theme.itemGap ?? null,
             rowGap: theme.rowGap ?? null,
             blockGap: theme.blockGap ?? null,
             colorbarThickness: theme.colorbarThickness ?? null,

@@ -101,7 +101,7 @@ export function finalizeGeometryAndScene(input: {
     hGuide: panelLayout.guides.h,
     vGuide: panelLayout.guides.v,
     coordProjectors,
-    ...(options.measureText !== undefined && { measureText: options.measureText }),
+    measureText: panelLayout.measurer,
     axisTextSize: theme.axisTextSize,
     ...minorBreakOptions(normalized, flip),
     batches,

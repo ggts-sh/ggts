@@ -319,8 +319,8 @@ describe("composite line+point legend keys and SVG snapshots", () => {
         '<text class="gg-legend-title" x="4" y="15.68" font-size="11" font-weight="bold" fill="var(--gg-ink, #262626)">Study arm</text>' +
         '<g class="gg-legend-key"><circle class="gg-shape-circle" cx="65.13" cy="12" r="5" fill="#1f77b4"/></g>' +
         '<text class="gg-legend-label" x="76.13" y="12" dy="0.32em" font-size="11.5" fill="var(--gg-ink, #262626)">Control</text>' +
-        '<g class="gg-legend-key"><rect class="gg-shape-square" x="121.2" y="7" width="10" height="10" fill="#d62728"/></g>' +
-        '<text class="gg-legend-label" x="137.2" y="12" dy="0.32em" font-size="11.5" fill="var(--gg-ink, #262626)">Treatment</text>' +
+        '<g class="gg-legend-key"><rect class="gg-shape-square" x="129.2" y="7" width="10" height="10" fill="#d62728"/></g>' +
+        '<text class="gg-legend-label" x="145.2" y="12" dy="0.32em" font-size="11.5" fill="var(--gg-ink, #262626)">Treatment</text>' +
         "</g>",
     );
   });
@@ -355,8 +355,8 @@ describe("composite line+point legend keys and SVG snapshots", () => {
         '<text class="gg-legend-title" x="4" y="15.68" font-size="11" font-weight="bold" fill="var(--gg-ink, #262626)">Period</text>' +
         '<g class="gg-legend-key"><circle class="gg-shape-circle-open" cx="46.8" cy="12" r="5" fill="none" stroke="#2563eb" stroke-width="1.67"/></g>' +
         '<text class="gg-legend-label" x="57.8" y="12" dy="0.32em" font-size="11.5" fill="var(--gg-ink, #262626)">Before</text>' +
-        '<g class="gg-legend-key"><path class="gg-shape-diamond" d="M104.68 5.75L109.68 12L104.68 18.25L99.68 12Z" fill="#ea580c"/></g>' +
-        '<text class="gg-legend-label" x="115.68" y="12" dy="0.32em" font-size="11.5" fill="var(--gg-ink, #262626)">After</text>' +
+        '<g class="gg-legend-key"><path class="gg-shape-diamond" d="M112.68 5.75L117.68 12L112.68 18.25L107.68 12Z" fill="#ea580c"/></g>' +
+        '<text class="gg-legend-label" x="123.68" y="12" dy="0.32em" font-size="11.5" fill="var(--gg-ink, #262626)">After</text>' +
         "</g>",
     );
   });

@@ -160,15 +160,16 @@ channel). `<GuideLegend channel="color" position="bottom"/>` assembles
   select a separate band-collision path.
 - `GuideThemeSpec` bounds one guide's presentation:
 
-  | Option              | Range  | Controls                        |
-  | ------------------- | ------ | ------------------------------- |
-  | `titleSize`         | 8–32   | Guide title font size           |
-  | `labelSize`         | 8–24   | Guide label font size           |
-  | `keyGap`            | 0–32   | Gap between a key and its label |
-  | `rowGap`            | 0–32   | Gap between legend rows         |
-  | `blockGap`          | 0–64   | Gap between guide blocks        |
-  | `colorbarThickness` | 4–48   | Colorbar thickness              |
-  | `colorbarLength`    | 48–512 | Colorbar length                 |
+  | Option              | Range  | Controls                                              |
+  | ------------------- | ------ | ----------------------------------------------------- |
+  | `titleSize`         | 8–32   | Guide title font size                                 |
+  | `labelSize`         | 8–24   | Guide label font size                                 |
+  | `keyGap`            | 0–32   | Gap between a key and its label                       |
+  | `itemGap`           | 0–64   | Horizontal gap between adjacent discrete legend items |
+  | `rowGap`            | 0–32   | Gap between legend rows                               |
+  | `blockGap`          | 0–64   | Gap between guide blocks                              |
+  | `colorbarThickness` | 4–48   | Colorbar thickness                                    |
+  | `colorbarLength`    | 48–512 | Colorbar length                                       |
 
 - Responsive rule: `auto`-positioned non-position guides move below the panel
   when the viewport is 480px wide or less, or when a right guide would leave
