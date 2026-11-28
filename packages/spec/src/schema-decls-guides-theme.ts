@@ -34,6 +34,7 @@ export const GuidesThemeDecls = {
       titleSize: Type.Optional(Type.Number({ minimum: 8, maximum: 32 })),
       labelSize: Type.Optional(Type.Number({ minimum: 8, maximum: 24 })),
       keyGap: Type.Optional(Type.Number({ minimum: 0, maximum: 32 })),
+      itemGap: Type.Optional(Type.Number({ minimum: 0, maximum: 64 })),
       rowGap: Type.Optional(Type.Number({ minimum: 0, maximum: 32 })),
       blockGap: Type.Optional(Type.Number({ minimum: 0, maximum: 64 })),
       colorbarThickness: Type.Optional(Type.Number({ minimum: 4, maximum: 48 })),

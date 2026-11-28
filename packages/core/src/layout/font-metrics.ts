@@ -22,12 +22,25 @@
 import type { MetricsTable } from "./measure.js";
 import { DEFAULT_FONT_STACK } from "./measure.js";
 
+const GEOMETRIC_SHAPES_START = 0x25a0;
+const GEOMETRIC_SHAPES_END = 0x25ff;
+const SYMBOL_ADVANCE = 100;
+
+function geometricShapeAdvances(): Record<string, number> {
+  const advances: Record<string, number> = {};
+  for (let codePoint = GEOMETRIC_SHAPES_START; codePoint <= GEOMETRIC_SHAPES_END; codePoint++) {
+    advances[String.fromCodePoint(codePoint)] = SYMBOL_ADVANCE;
+  }
+  return advances;
+}
+
 export const FONT_METRICS: MetricsTable = {
   fontStack: DEFAULT_FONT_STACK,
   refSize: 100,
   ascent: 92,
   descent: 23,
   defaultAdvance: 55.615234375,
+  symbolAdvance: SYMBOL_ADVANCE,
   advances: {
     "0": 55.615234375,
     "1": 55.615234375,
@@ -232,5 +245,6 @@ export const FONT_METRICS: MetricsTable = {
     "\u2264": 54.8828125,
     "\u2265": 54.8828125,
     "\u20AC": 74.4140625,
+    ...geometricShapeAdvances(),
   },
 };

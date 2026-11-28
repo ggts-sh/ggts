@@ -40,8 +40,57 @@ export interface MetricsTable {
   descent: number;
   /** Advance used for characters not in the table (px at refSize). */
   defaultAdvance: number;
+  /** Advance used for non-ASCII symbols not in `advances` (px at refSize). */
+  symbolAdvance?: number;
   /** Per-character advance widths in px at refSize. */
   advances: Record<string, number>;
+}
+
+/**
+ * Primary font families whose rendered advance widths match (or are narrower
+ * than) the Helvetica reference table, so no extra width safety factor is needed.
+ */
+const BASELINE_FONT_FAMILIES = new Set([
+  "helvetica",
+  "helvetica neue",
+  "arial",
+  "arial narrow",
+  "roboto condensed",
+]);
+
+/** Sans/serif families systematically ~12-14% wider than Helvetica in Chromium. */
+const WIDE_FONT_FAMILIES = new Set(["dejavu sans", "dejavu serif", "verdana", "tahoma", "geneva"]);
+
+const MONOSPACE_FAMILY_RE =
+  /(?:^|[\s-])mono(?:space)?\b|\b(?:courier|consolas|menlo|monaco|fira code|source code pro)\b/;
+
+const DEFAULT_NON_BASELINE_WIDTH_SCALE = 1.12;
+const WIDE_FAMILY_WIDTH_SCALE = 1.14;
+const MONOSPACE_WIDTH_SCALE = 1.25;
+
+function primaryFontFamily(fontFamily: string): string {
+  const first = fontFamily.split(",")[0] ?? "";
+  return first
+    .trim()
+    .replaceAll(/^["']|["']$/g, "")
+    .trim()
+    .replaceAll(/\s+/g, " ")
+    .toLowerCase();
+}
+
+function fontWidthFactor(fontFamily: string): number {
+  const primary = primaryFontFamily(fontFamily);
+  if (primary === "" || BASELINE_FONT_FAMILIES.has(primary)) return 1;
+  if (MONOSPACE_FAMILY_RE.test(primary)) return MONOSPACE_WIDTH_SCALE;
+  if (WIDE_FONT_FAMILIES.has(primary)) return WIDE_FAMILY_WIDTH_SCALE;
+  return DEFAULT_NON_BASELINE_WIDTH_SCALE;
+}
+
+const NON_ASCII_SYMBOL_RE = /^\p{S}$/u;
+
+function isNonAsciiSymbol(ch: string): boolean {
+  const codePoint = ch.codePointAt(0);
+  return codePoint !== undefined && codePoint > 0x7f && NON_ASCII_SYMBOL_RE.test(ch);
 }
 
 /**
@@ -49,19 +98,32 @@ export interface MetricsTable {
  * reference size, scaled linearly to the requested size. Linear scaling is
  * exact for scalable outline fonts as long as the browser doesn't hint canvas
  * text (Chromium doesn't); residual error is quantified in the drift test.
+ *
+ * When `fontFamily` is supplied and differs from `table.fontStack`, a
+ * conservative per-family width factor prevents under-estimating wider
+ * non-Helvetica fonts (e.g. Mona Sans, Inter, DejaVu Sans).
  */
 export class MetricsTableMeasurer implements TextMeasurer {
-  constructor(private readonly table: MetricsTable) {}
+  private readonly widthScale: number;
+
+  constructor(
+    private readonly table: MetricsTable,
+    fontFamily?: string,
+  ) {
+    this.widthScale =
+      fontFamily === undefined || fontFamily === table.fontStack ? 1 : fontWidthFactor(fontFamily);
+  }
 
   measureWidth(text: string, fontSizePx: number): number {
-    const { advances, defaultAdvance, refSize } = this.table;
+    const { advances, defaultAdvance, symbolAdvance, refSize } = this.table;
     let sum = 0;
-    // Iterate by code point so astral chars count once (they fall back to defaultAdvance).
+    // Iterate by code point so astral chars count once.
     for (const ch of text) {
-      const adv = advances[ch];
-      sum += adv ?? defaultAdvance;
+      sum +=
+        advances[ch] ??
+        (symbolAdvance !== undefined && isNonAsciiSymbol(ch) ? symbolAdvance : defaultAdvance);
     }
-    return (sum * fontSizePx) / refSize;
+    return (sum * fontSizePx * this.widthScale) / refSize;
   }
 
   measureHeight(fontSizePx: number): number {

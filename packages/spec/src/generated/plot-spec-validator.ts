@@ -221,13 +221,13 @@ let External = [
   /^(?:[^%]|%(?:Y|y|m|b|B|d|e|a|A|H|I|M|S|L|p|q|z|Z|%))+$/u,
   /(^mult$|^add$)/,
   /(^type$|^title$|^showTicks$|^showLabels$|^collision$|^theme$)/,
-  /(^titleSize$|^labelSize$|^keyGap$|^rowGap$|^blockGap$|^colorbarThickness$|^colorbarLength$)/,
+  /(^titleSize$|^labelSize$|^keyGap$|^itemGap$|^rowGap$|^blockGap$|^colorbarThickness$|^colorbarLength$)/,
   /(^type$|^title$|^order$|^position$|^direction$|^titlePosition$|^keySize$|^collision$|^force$|^theme$)/,
-  /(^titleSize$|^labelSize$|^keyGap$|^rowGap$|^blockGap$|^colorbarThickness$|^colorbarLength$)/,
+  /(^titleSize$|^labelSize$|^keyGap$|^itemGap$|^rowGap$|^blockGap$|^colorbarThickness$|^colorbarLength$)/,
   /(^type$|^title$|^order$|^position$|^direction$|^showTicks$|^showLabels$|^collision$|^force$|^theme$)/,
-  /(^titleSize$|^labelSize$|^keyGap$|^rowGap$|^blockGap$|^colorbarThickness$|^colorbarLength$)/,
+  /(^titleSize$|^labelSize$|^keyGap$|^itemGap$|^rowGap$|^blockGap$|^colorbarThickness$|^colorbarLength$)/,
   /(^type$|^title$|^order$|^position$|^direction$|^showLabels$|^collision$|^force$|^theme$)/,
-  /(^titleSize$|^labelSize$|^keyGap$|^rowGap$|^blockGap$|^colorbarThickness$|^colorbarLength$)/,
+  /(^titleSize$|^labelSize$|^keyGap$|^itemGap$|^rowGap$|^blockGap$|^colorbarThickness$|^colorbarLength$)/,
   /(^mode$|^angle$|^wrap$)/,
   /(^type$|^transform$|^temporalKind$|^parse$|^parseFailure$|^timezone$|^disambiguation$|^domain$|^domainMode$|^breaks$|^range$|^scheme$|^reverse$|^oob$|^naValue$|^unknownValue$|^onExhaust$|^labels$|^guide$)/,
   /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/u,
@@ -5888,6 +5888,8 @@ const check_360 = (value) =>
     (Number.isFinite(value.labelSize) && value.labelSize <= 24 && value.labelSize >= 8)) &&
   (!("keyGap" in value) ||
     (Number.isFinite(value.keyGap) && value.keyGap <= 32 && value.keyGap >= 0)) &&
+  (!("itemGap" in value) ||
+    (Number.isFinite(value.itemGap) && value.itemGap <= 64 && value.itemGap >= 0)) &&
   (!("rowGap" in value) ||
     (Number.isFinite(value.rowGap) && value.rowGap <= 32 && value.rowGap >= 0)) &&
   (!("blockGap" in value) ||
@@ -5954,6 +5956,8 @@ const check_362 = (value) =>
     (Number.isFinite(value.labelSize) && value.labelSize <= 24 && value.labelSize >= 8)) &&
   (!("keyGap" in value) ||
     (Number.isFinite(value.keyGap) && value.keyGap <= 32 && value.keyGap >= 0)) &&
+  (!("itemGap" in value) ||
+    (Number.isFinite(value.itemGap) && value.itemGap <= 64 && value.itemGap >= 0)) &&
   (!("rowGap" in value) ||
     (Number.isFinite(value.rowGap) && value.rowGap <= 32 && value.rowGap >= 0)) &&
   (!("blockGap" in value) ||
@@ -6014,6 +6018,8 @@ const check_364 = (value) =>
     (Number.isFinite(value.labelSize) && value.labelSize <= 24 && value.labelSize >= 8)) &&
   (!("keyGap" in value) ||
     (Number.isFinite(value.keyGap) && value.keyGap <= 32 && value.keyGap >= 0)) &&
+  (!("itemGap" in value) ||
+    (Number.isFinite(value.itemGap) && value.itemGap <= 64 && value.itemGap >= 0)) &&
   (!("rowGap" in value) ||
     (Number.isFinite(value.rowGap) && value.rowGap <= 32 && value.rowGap >= 0)) &&
   (!("blockGap" in value) ||
@@ -6073,6 +6079,8 @@ const check_366 = (value) =>
     (Number.isFinite(value.labelSize) && value.labelSize <= 24 && value.labelSize >= 8)) &&
   (!("keyGap" in value) ||
     (Number.isFinite(value.keyGap) && value.keyGap <= 32 && value.keyGap >= 0)) &&
+  (!("itemGap" in value) ||
+    (Number.isFinite(value.itemGap) && value.itemGap <= 64 && value.itemGap >= 0)) &&
   (!("rowGap" in value) ||
     (Number.isFinite(value.rowGap) && value.rowGap <= 32 && value.rowGap >= 0)) &&
   (!("blockGap" in value) ||

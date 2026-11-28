@@ -42,7 +42,7 @@ describe("responsive guide authoring API", () => {
               keySize: 14,
               collision: "wrap",
               force: true,
-              theme: { titleSize: 12, labelSize: 11, keyGap: 8, rowGap: 4 },
+              theme: { titleSize: 12, labelSize: 11, keyGap: 8, itemGap: 20, rowGap: 4 },
             },
             fill: { type: "none" },
           },
@@ -50,6 +50,18 @@ describe("responsive guide authoring API", () => {
         ),
       ),
     ).toBe(true);
+    expect(
+      Value.Check(
+        SpecModule.Import("PlotSpec"),
+        portable({ color: { type: "legend", theme: { itemGap: -1 } } }),
+      ),
+    ).toBe(false);
+    expect(
+      Value.Check(
+        SpecModule.Import("PlotSpec"),
+        portable({ color: { type: "legend", theme: { itemGap: 65 } } }),
+      ),
+    ).toBe(false);
     expect(
       Value.Check(
         SpecModule.Import("PlotSpec"),

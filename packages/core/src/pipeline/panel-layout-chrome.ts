@@ -396,7 +396,7 @@ function resolvePanelLayoutLegends(input: {
   legendBlock: ReturnType<typeof buildLegends>;
 } {
   const { theme, options } = input;
-  const measurer = options.measureText ?? new MetricsTableMeasurer(FONT_METRICS);
+  const measurer = options.measureText ?? new MetricsTableMeasurer(FONT_METRICS, theme.fontFamily);
   const layoutTheme = {
     ...DEFAULT_LAYOUT_THEME,
     fontSize: input.layoutAxisTextSize,

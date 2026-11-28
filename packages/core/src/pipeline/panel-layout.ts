@@ -129,6 +129,7 @@ function panelLayoutResultFromChrome(
     freeV: chrome.freeV,
     guides,
     displayScales: chrome.displayScales,
+    measurer: chrome.measurer,
     legendBlock: chrome.legendBlock,
     guidePlans: Object.freeze(guidePlans),
     strip,

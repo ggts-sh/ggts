@@ -7,8 +7,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { BatchInteractionMask, Scene } from "@ggts-sh/core";
-import { sceneLabel } from "@ggts-sh/core";
-import { aes, gg } from "@ggts-sh/spec";
+import { runPipeline, sceneLabel } from "@ggts-sh/core";
+import { aes, gg, guideLegend } from "@ggts-sh/spec";
 
 import SceneView from "../../src/lib/scene/SceneView.svelte";
 import "../../src/lib/host-init.js";
@@ -250,5 +250,65 @@ describe("SceneView panel chrome branches", () => {
       expect(radii[i]).toBeGreaterThan(radii[i - 1]);
     }
     model.dispose();
+  });
+
+  it("keeps >= 12px rendered browser clearance between horizontal legend labels and next keys (#2056)", async () => {
+    const scenarios = [
+      {
+        fontFamily: '"Mona Sans", "DejaVu Sans", sans-serif',
+        labels: ["Opposite party (●)", "Same party (◆)", "Third party (▲)"],
+      },
+      {
+        fontFamily: '"DejaVu Sans", sans-serif',
+        labels: ["Andalusia (solid)", "Spain (dashed)", "Europe (dotted)"],
+      },
+      {
+        fontFamily: 'Inter, "DejaVu Sans", sans-serif',
+        labels: ["Opposite party (●)", "Same party (◆)"],
+      },
+    ];
+
+    await document.fonts.ready;
+    for (const scenario of scenarios) {
+      const data = scenario.labels.map((group, index) => ({ x: index + 1, y: index + 2, group }));
+      const model = runPipeline(
+        gg(data, aes({ x: "x", y: "y", color: "group" }))
+          .geomPoint()
+          .guides({ color: guideLegend({ position: "bottom", direction: "horizontal" }) })
+          .labs({ color: "" })
+          .theme({ fontFamily: scenario.fontFamily, fontSize: 11.5, axisTextSize: 11.5 })
+          .spec(),
+        { width: 640, height: 240 },
+      );
+
+      const { container, unmount } = render(SceneView, { scene: model.scene, mode: "full" });
+      const legend = container.querySelector("g.gg-legend-horizontal");
+      expect(legend).not.toBeNull();
+      const labels = Array.from(legend?.querySelectorAll(".gg-legend-label") ?? []);
+      const keys = Array.from(legend?.querySelectorAll(".gg-legend-key, .gg-legend-swatch") ?? []);
+      expect(labels).toHaveLength(scenario.labels.length);
+      expect(keys).toHaveLength(scenario.labels.length);
+
+      let checkedPairs = 0;
+      for (let i = 0; i + 1 < labels.length; i++) {
+        const currentLabel = labels[i];
+        const nextLabel = labels[i + 1];
+        expect(
+          currentLabel.getAttribute("y"),
+          `${scenario.fontFamily}: items should remain on one horizontal row`,
+        ).toBe(nextLabel.getAttribute("y"));
+        const labelRect = currentLabel.getBoundingClientRect();
+        const nextKeyRect = keys[i + 1].getBoundingClientRect();
+        expect(
+          nextKeyRect.left - labelRect.right,
+          `${scenario.fontFamily}: clearance after "${scenario.labels[i]}"`,
+        ).toBeGreaterThanOrEqual(12);
+        checkedPairs++;
+      }
+      expect(checkedPairs).toBe(scenario.labels.length - 1);
+
+      unmount();
+      model.dispose();
+    }
   });
 });
