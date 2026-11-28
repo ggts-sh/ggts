@@ -1,5 +1,16 @@
 # @ggts-sh/react
 
+## 0.51.0
+
+### Patch Changes
+
+- Updated dependencies [a318ec0]
+- Updated dependencies [1c1363d]
+- Updated dependencies [0ce332d]
+  - @ggts-sh/spec@0.51.0
+  - @ggts-sh/core@0.51.0
+  - @ggts-sh/compose@0.51.0
+
 ## 0.50.0
 
 ### Patch Changes
