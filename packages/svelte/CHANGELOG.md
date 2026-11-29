@@ -1,5 +1,17 @@
 # @ggts-sh/svelte
 
+## 0.51.0
+
+### Patch Changes
+
+- 0ce332d: Merge discrete color/fill and shape/linetype legends across multi-layer line+point and segment+point charts and across mixed ordinal/manual scale families, inherit unset primary paint guide position/direction/title onto matching secondary guides, and render composite line+point legend keys.
+- Updated dependencies [a318ec0]
+- Updated dependencies [1c1363d]
+- Updated dependencies [0ce332d]
+  - @ggts-sh/spec@0.51.0
+  - @ggts-sh/core@0.51.0
+  - @ggts-sh/compose@0.51.0
+
 ## 0.50.0
 
 ### Minor Changes
