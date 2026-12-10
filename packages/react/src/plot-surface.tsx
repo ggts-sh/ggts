@@ -51,6 +51,7 @@ import { usePlotInteractions } from "./plot-interactions.js";
 import { usePlotLegends } from "./plot-legends.js";
 import { usePlotModel } from "./plot-runtime.js";
 import { useHostLayoutEffect } from "./host-effect.js";
+import { useRegistryCommit } from "./registry.js";
 import { destroyAllLives, renderStackHTML, syncStrata } from "./strata-sync.js";
 
 const EMPTY_FILTERS: readonly LegendFilterClause[] = [];
@@ -63,6 +64,7 @@ function usePlotSurface(props: SurfaceProps) {
     registry.getSnapshot,
     registry.getSnapshot,
   );
+  useRegistryCommit(registry, props.pass);
   useInteractionRevision(props.interaction);
   const root = useRef<HTMLDivElement | null>(null);
   const capture = useRef<HTMLDivElement | null>(null);
@@ -85,6 +87,7 @@ function usePlotSurface(props: SurfaceProps) {
     effectiveSpec,
   } = usePlotInputs(props, revision, containerWidth, localZoom);
   const runtime = usePlotModel({
+    stale: () => registry.getSnapshot() !== revision,
     spec: effectiveSpec,
     baselineSpec: zoom === null ? null : assembled,
     width,
@@ -209,6 +212,8 @@ function usePlotSurface(props: SurfaceProps) {
   useHostLayoutEffect(() => {
     const element = stack.current;
     if (element === null) return () => {};
+    // A child committed new props after this render read them: the rerender it scheduled paints.
+    if (registry.getSnapshot() !== revision) return () => {};
     if (model === null) {
       destroyAllLives(lives.current);
       element.replaceChildren();
@@ -243,7 +248,7 @@ function usePlotSurface(props: SurfaceProps) {
     return () => {
       observer.disconnect();
     };
-  }, [model, strata, plotId, label, masks, effectiveSpec]);
+  }, [model, strata, plotId, label, masks, effectiveSpec, registry, revision]);
   useHostLayoutEffect(
     () => () => {
       destroyAllLives(lives.current);
@@ -252,6 +257,7 @@ function usePlotSurface(props: SurfaceProps) {
     [],
   );
   useEffect(() => {
+    if (registry.getSnapshot() !== revision) return;
     const diagnostics = [
       ...config.diagnostics,
       ...keyResolution.diagnostics,
@@ -351,7 +357,12 @@ function usePlotSurface(props: SurfaceProps) {
 }
 
 export function PlotSurface(props: SurfaceProps) {
-  return <PlotSurfaceView state={usePlotSurface(props)} />;
+  props.registry.beginRead(props.pass);
+  try {
+    return <PlotSurfaceView state={usePlotSurface(props)} />;
+  } finally {
+    props.registry.endRead();
+  }
 }
 
 function PlotSurfaceView({ state }: { state: ReturnType<typeof usePlotSurface> }) {

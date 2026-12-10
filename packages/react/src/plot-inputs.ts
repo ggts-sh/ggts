@@ -23,7 +23,7 @@ import { hostDatumKey } from "./plot-host-identity.js";
 import type { usePlotInteractions } from "./plot-interactions.js";
 import type { GGPlotProps, GGPlotHandle } from "./plot-props.js";
 import type { InspectOptions } from "./interaction.js";
-import type { LayerRegistry } from "./registry.js";
+import type { LayerRegistry, RenderPass } from "./registry.js";
 
 const selection = (axis: ReadonlyIntervalDomains["x"]) =>
   axis === undefined
@@ -59,6 +59,7 @@ export function inspectionKeys(
 
 export type SurfaceProps = Omit<GGPlotProps, "key" | "children"> & {
   registry: LayerRegistry;
+  pass: RenderPass;
   plotRef: ForwardedRef<GGPlotHandle>;
 };
 export function usePlotInputs(

@@ -11,7 +11,7 @@ import type {
 } from "@ggts-sh/spec";
 import type { Layer } from "@ggts-sh/compose";
 
-import { useRegisterLayer } from "./registry.js";
+import { usePlotValue, useRegisterLayer } from "./registry.js";
 
 export interface GeomProps {
   aes?: AesInput;
@@ -28,36 +28,35 @@ export function useGeomLayer(geom: GeomName, props: GeomProps): void {
   if (paramKeys === undefined) {
     throw new Error(`useGeomLayer: no GEOM_PARAM_KEYS entry for geom "${geom}"`);
   }
-  const propsRef = useRef(props);
-  propsRef.current = props;
+  const read = usePlotValue(props);
   const layerRef = useRef<Layer | null>(null);
   layerRef.current ??= {
     kind: "mark",
     descriptor: {
       geom,
       get stat() {
-        return propsRef.current.stat;
+        return read().stat;
       },
       get aes() {
-        return propsRef.current.aes;
+        return read().aes;
       },
       get data() {
-        return propsRef.current.data;
+        return read().data;
       },
       get position() {
-        return propsRef.current.position;
+        return read().position;
       },
       get positionParams() {
-        return propsRef.current.positionParams;
+        return read().positionParams;
       },
       get render() {
-        return propsRef.current.render;
+        return read().render;
       },
       get inspect() {
-        return propsRef.current.inspect;
+        return read().inspect;
       },
       get params() {
-        const current = propsRef.current as Record<string, unknown>;
+        const current = read() as Record<string, unknown>;
         const params: Record<string, unknown> = {};
         for (const key of paramKeys) {
           const value = current[key];
@@ -74,13 +73,12 @@ export function usePlotLayerValue<K extends Exclude<Layer["kind"], "mark">>(
   kind: K,
   build: () => Extract<Layer, { kind: K }>["value"],
 ): void {
-  const buildRef = useRef(build);
-  buildRef.current = build;
+  const read = usePlotValue(build);
   const layerRef = useRef<Layer | null>(null);
   layerRef.current ??= {
     kind,
     get value() {
-      return buildRef.current();
+      return read()();
     },
   } as Layer;
   useRegisterLayer(layerRef.current);
