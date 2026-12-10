@@ -56,6 +56,8 @@ export class LayerRegistry {
   readonly #capabilities = new Map<number, CapabilityEntry>();
   readonly #committed = new Map<number, unknown>();
   readonly #pending = new Set<number>();
+  readonly #unclaimed = new Set<number>();
+  #mounted = false;
   #version = 0;
   #capabilityVersion = 0;
   #registrationCount = 0;
@@ -105,17 +107,44 @@ export class LayerRegistry {
     return id;
   }
 
-  /** Mark a live descriptor whose props were updated during render. */
+  #snapshot(id: number): unknown {
+    return snapshotValue(this.#byId.get(id) ?? this.#capabilities.get(id)?.value);
+  }
+
+  /** True once the plot has committed: children then register only from effects. */
+  get mounted(): boolean {
+    return this.#mounted;
+  }
+
+  /** A render-phase registration, dropped at mount unless a committed effect claims it. */
+  provisional(id: number): number {
+    this.#unclaimed.add(id);
+    this.#committed.set(id, this.#snapshot(id));
+    return id;
+  }
+
+  /** Keep a render-phase registration; false when mount already dropped it. */
+  claim(id: number): boolean {
+    this.#unclaimed.delete(id);
+    return this.#byId.has(id) || this.#capabilities.has(id);
+  }
+
+  /** First commit: drop registrations whose render React discarded. */
+  mount(): void {
+    this.#mounted = true;
+    for (const id of this.#unclaimed) this.unregister(id);
+  }
+
+  /** Mark a live descriptor whose committed props may have changed. */
   markPending(id: number): void {
     this.#pending.add(id);
   }
 
-  /** Check descriptors touched during render once, from a layout effect. */
+  /** Check pending descriptors against their last committed snapshot. */
   notify(): void {
     let changed: [number, unknown][] | undefined;
     for (const id of this.#pending) {
-      const value = this.#byId.get(id) ?? this.#capabilities.get(id)?.value;
-      const next = snapshotValue(value);
+      const next = this.#snapshot(id);
       if (sameValue(this.#committed.get(id), next)) continue;
       (changed ??= []).push([id, next]);
     }
@@ -128,6 +157,7 @@ export class LayerRegistry {
 
   unregister(id: number): void {
     this.#pending.delete(id);
+    this.#unclaimed.delete(id);
     this.#committed.delete(id);
     const removedLayer = this.#byId.delete(id);
     const removedCapability = this.#capabilities.delete(id);
@@ -167,52 +197,50 @@ function usePlotRegistry(): LayerRegistry | null {
   return useContext(PlotRegistryContext);
 }
 
-/** Register during render with live getters; unregister on unmount (Strict Mode safe). */
-export function useRegisterLayer(layer: Layer): void {
+/** Holds the first render's value until mount, then only values React committed. */
+export function useCommittedRef<T>(value: T): { readonly current: T } {
+  const ref = useRef(value);
+  useHostLayoutEffect(() => {
+    ref.current = value;
+  });
+  return ref;
+}
+
+// Before the plot first commits, children register during render so SSR, hydration and the
+// first paint include them. A render React discards cannot unregister, so after mount only
+// committed effects register, and mount drops render-phase entries no effect claimed.
+function useRegistration(register: (registry: LayerRegistry) => number): void {
   const registry = usePlotRegistry();
   const idRef = useRef<number | null>(null);
-  if (registry !== null && idRef.current === null) {
-    idRef.current = registry.registerPlotLayer(layer);
+  if (registry !== null && !registry.mounted && idRef.current === null) {
+    idRef.current = registry.provisional(register(registry));
   }
-  if (idRef.current !== null) registry?.markPending(idRef.current);
   useHostLayoutEffect(() => {
-    if (registry !== null && idRef.current === null)
-      idRef.current = registry.registerPlotLayer(layer);
+    if (registry === null) return;
+    const id =
+      idRef.current !== null && registry.claim(idRef.current) ? idRef.current : register(registry);
+    idRef.current = id;
     return () => {
-      if (registry !== null && idRef.current !== null) {
-        registry.unregister(idRef.current);
-        idRef.current = null;
-      }
+      registry.unregister(id);
+      idRef.current = null;
     };
   }, [registry]);
   useHostLayoutEffect(() => {
-    registry?.notify();
+    if (registry === null || idRef.current === null) return;
+    registry.markPending(idRef.current);
+    registry.notify();
   });
+}
+
+/** Register a layer whose getters read committed props (see useCommittedRef). */
+export function useRegisterLayer(layer: Layer): void {
+  useRegistration((registry) => registry.registerPlotLayer(layer));
 }
 
 export function useRegisterCapability<K extends HostCapabilityKind>(
   kind: K,
   getValue: () => HostCapabilityValue[K],
 ): void {
-  const registry = usePlotRegistry();
-  const idRef = useRef<number | null>(null);
-  const getValueRef = useRef(getValue);
-  getValueRef.current = getValue;
-  if (registry !== null && idRef.current === null) {
-    idRef.current = registry.registerCapability(kind, () => getValueRef.current());
-  }
-  if (idRef.current !== null) registry?.markPending(idRef.current);
-  useHostLayoutEffect(() => {
-    if (registry !== null && idRef.current === null)
-      idRef.current = registry.registerCapability(kind, () => getValueRef.current());
-    return () => {
-      if (registry !== null && idRef.current !== null) {
-        registry.unregister(idRef.current);
-        idRef.current = null;
-      }
-    };
-  }, [registry]);
-  useHostLayoutEffect(() => {
-    registry?.notify();
-  });
+  const getValueRef = useCommittedRef(getValue);
+  useRegistration((registry) => registry.registerCapability(kind, () => getValueRef.current()));
 }

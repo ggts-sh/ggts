@@ -11,7 +11,7 @@ import type {
 } from "@ggts-sh/spec";
 import type { Layer } from "@ggts-sh/compose";
 
-import { useRegisterLayer } from "./registry.js";
+import { useCommittedRef, useRegisterLayer } from "./registry.js";
 
 export interface GeomProps {
   aes?: AesInput;
@@ -28,8 +28,7 @@ export function useGeomLayer(geom: GeomName, props: GeomProps): void {
   if (paramKeys === undefined) {
     throw new Error(`useGeomLayer: no GEOM_PARAM_KEYS entry for geom "${geom}"`);
   }
-  const propsRef = useRef(props);
-  propsRef.current = props;
+  const propsRef = useCommittedRef(props);
   const layerRef = useRef<Layer | null>(null);
   layerRef.current ??= {
     kind: "mark",
@@ -74,8 +73,7 @@ export function usePlotLayerValue<K extends Exclude<Layer["kind"], "mark">>(
   kind: K,
   build: () => Extract<Layer, { kind: K }>["value"],
 ): void {
-  const buildRef = useRef(build);
-  buildRef.current = build;
+  const buildRef = useCommittedRef(build);
   const layerRef = useRef<Layer | null>(null);
   layerRef.current ??= {
     kind,

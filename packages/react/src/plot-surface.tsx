@@ -63,6 +63,11 @@ function usePlotSurface(props: SurfaceProps) {
     registry.getSnapshot,
     registry.getSnapshot,
   );
+  // Children render and run layout effects before this sibling, so every committed child has
+  // claimed its render-phase registration by now.
+  useHostLayoutEffect(() => {
+    registry.mount();
+  }, [registry]);
   useInteractionRevision(props.interaction);
   const root = useRef<HTMLDivElement | null>(null);
   const capture = useRef<HTMLDivElement | null>(null);
@@ -209,6 +214,8 @@ function usePlotSurface(props: SurfaceProps) {
   useHostLayoutEffect(() => {
     const element = stack.current;
     if (element === null) return () => {};
+    // A child committed new props after this render read them: the rerender it scheduled paints.
+    if (registry.getSnapshot() !== revision) return () => {};
     if (model === null) {
       destroyAllLives(lives.current);
       element.replaceChildren();
@@ -243,7 +250,7 @@ function usePlotSurface(props: SurfaceProps) {
     return () => {
       observer.disconnect();
     };
-  }, [model, strata, plotId, label, masks, effectiveSpec]);
+  }, [model, strata, plotId, label, masks, effectiveSpec, registry, revision]);
   useHostLayoutEffect(
     () => () => {
       destroyAllLives(lives.current);
@@ -252,6 +259,7 @@ function usePlotSurface(props: SurfaceProps) {
     [],
   );
   useEffect(() => {
+    if (registry.getSnapshot() !== revision) return;
     const diagnostics = [
       ...config.diagnostics,
       ...keyResolution.diagnostics,

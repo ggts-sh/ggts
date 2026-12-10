@@ -8,7 +8,13 @@ const rows = [
   { x: 1, y: 2 },
   { x: 2, y: 3 },
 ];
+const threeRows = [...rows, { x: 3, y: 1 }];
 const aes = { x: "x", y: "y" };
+type Rendered = ReturnType<typeof vi.fn<NonNullable<GGPlotProps["onrender"]>>>;
+const lastSizes = (rendered: Rendered) =>
+  rendered.mock.calls.at(-1)?.[1].layers.map((layer): unknown => layer.params?.size);
+const radii = (container: HTMLElement) =>
+  Array.from(container.querySelectorAll(".gg-points circle"), (point) => point.getAttribute("r"));
 
 describe("React resource lifecycle", () => {
   it("retains the active StrictMode model and releases replaced and unmounted models", async () => {
@@ -137,6 +143,10 @@ describe("React resource lifecycle", () => {
       });
       return Promise.resolve();
     });
+    // The transition is still suspended: only committed props may be published.
+    expect(lastSizes(rendered)).toEqual([8, 2]);
+    expect(radii(view.container)).toEqual(["8", "8", "2", "2"]);
+
     await act(() => {
       flushSync(() => {
         setDeferred({ size: 2, suspend: false });
@@ -144,14 +154,135 @@ describe("React resource lifecycle", () => {
       return Promise.resolve();
     });
 
-    const sizes = rendered.mock.calls
-      .at(-1)?.[1]
-      .layers.map((layer): unknown => layer.params?.size);
-    expect(sizes).toEqual([8, 2]);
-    const radii = Array.from(view.container.querySelectorAll(".gg-points circle"), (point) =>
-      point.getAttribute("r"),
+    expect(lastSizes(rendered)).toEqual([8, 2]);
+    expect(radii(view.container)).toEqual(["8", "8", "2", "2"]);
+  });
+
+  it("drops a layer whose first render never commits", async () => {
+    let updateUrgent: ((size: number) => void) | undefined;
+    let updateShown: ((shown: boolean) => void) | undefined;
+    const attemptedSuspension = vi.fn();
+    const pending = new Promise<void>(() => {
+      // The transition stays suspended until an urgent update abandons it.
+    });
+    const rendered = vi.fn<NonNullable<GGPlotProps["onrender"]>>();
+
+    function Urgent() {
+      const [size, setSize] = useState(4);
+      updateUrgent = setSize;
+      return <GeomPoint size={size} />;
+    }
+    function Blocker() {
+      attemptedSuspension();
+      use(pending);
+      return null;
+    }
+    function Deferred() {
+      const [shown, setShown] = useState(false);
+      updateShown = setShown;
+      if (!shown) return null;
+      return (
+        <>
+          <GeomPoint size={9} />
+          <Blocker />
+        </>
+      );
+    }
+
+    const view = render(
+      <GGPlot data={rows} aes={aes} width={480} height={320} onrender={rendered}>
+        <Urgent />
+        <Suspense fallback={null}>
+          <Deferred />
+        </Suspense>
+      </GGPlot>,
     );
-    expect(radii).toEqual(["8", "8", "2", "2"]);
+    if (updateUrgent === undefined || updateShown === undefined) {
+      throw new Error("Both children must mount");
+    }
+    const setUrgent = updateUrgent;
+    const setShown = updateShown;
+    await act(() => {
+      startTransition(() => {
+        setShown(true);
+      });
+      return Promise.resolve();
+    });
+    await waitFor(() => {
+      expect(attemptedSuspension).toHaveBeenCalled();
+    });
+    await act(() => {
+      flushSync(() => {
+        setShown(false);
+      });
+      return Promise.resolve();
+    });
+    await act(() => {
+      flushSync(() => {
+        setUrgent(8);
+      });
+      return Promise.resolve();
+    });
+
+    expect(lastSizes(rendered)).toEqual([8]);
+    expect(radii(view.container)).toEqual(["8", "8"]);
+  });
+
+  it("keeps one StrictMode layer per declarative child across a child update", async () => {
+    let updateThird: ((size: number) => void) | undefined;
+    const rendered = vi.fn<NonNullable<GGPlotProps["onrender"]>>();
+    function Third() {
+      const [size, setSize] = useState(4);
+      updateThird = setSize;
+      return <GeomPoint size={size} />;
+    }
+    const view = render(
+      <StrictMode>
+        <GGPlot data={threeRows} aes={aes} width={480} height={320} onrender={rendered}>
+          <GeomPoint size={7} />
+          <GeomPoint size={2} />
+          <Third />
+        </GGPlot>
+      </StrictMode>,
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(lastSizes(rendered)).toEqual([7, 2, 4]);
+    expect(radii(view.container)).toHaveLength(9);
+
+    await act(async () => {
+      updateThird?.(5);
+      await Promise.resolve();
+    });
+    expect(lastSizes(rendered)).toEqual([7, 2, 5]);
+    expect(radii(view.container)).toHaveLength(9);
+  });
+
+  it("never reports stale child props when the plot and a child update together", async () => {
+    const rendered = vi.fn<NonNullable<GGPlotProps["onrender"]>>();
+    const chart = (data: typeof rows, size: number) => (
+      <GGPlot data={data} aes={aes} width={480} height={320} onrender={rendered}>
+        <GeomPoint size={size} />
+      </GGPlot>
+    );
+    const view = render(chart(rows, 4));
+    await act(async () => {
+      await Promise.resolve();
+    });
+    rendered.mockClear();
+
+    view.rerender(chart(rows.slice(0, 1), 6));
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    const sizes = rendered.mock.calls.map(([, spec]) =>
+      spec.layers.map((layer): unknown => layer.params?.size),
+    );
+    expect(sizes.length).toBeGreaterThan(0);
+    expect(sizes.every((call) => call.length === 1 && call[0] === 6)).toBe(true);
+    expect(radii(view.container)).toEqual(["6"]);
   });
 
   it("disconnects container and canvas theme observers on unmount", async () => {
