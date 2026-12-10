@@ -1,5 +1,5 @@
 import { useHostLayoutEffect } from "./host-effect.js";
-import { createContext, useContext, useRef } from "react";
+import { createContext, useContext, useRef, useState } from "react";
 
 import type { Layer, MarkLayerDescriptor } from "@ggts-sh/compose";
 
@@ -51,6 +51,9 @@ function sameValue(a: unknown, b: unknown, field?: string): boolean {
 
 let nextId = 0;
 
+/** One GGPlot render. It stays open until React commits it. */
+export type RenderPass = { open: boolean };
+
 export class LayerRegistry {
   readonly #byId = new Map<number, Layer>();
   readonly #capabilities = new Map<number, CapabilityEntry>();
@@ -58,6 +61,8 @@ export class LayerRegistry {
   readonly #pending = new Set<number>();
   readonly #unclaimed = new Set<number>();
   #mounted = false;
+  #pass: RenderPass = { open: false };
+  #reading: RenderPass | null = null;
   #version = 0;
   #capabilityVersion = 0;
   #registrationCount = 0;
@@ -109,6 +114,29 @@ export class LayerRegistry {
 
   #snapshot(id: number): unknown {
     return snapshotValue(this.#byId.get(id) ?? this.#capabilities.get(id)?.value);
+  }
+
+  /** GGPlot render: grammar children that render after this belong to the new pass. */
+  beginPass(): RenderPass {
+    this.#pass = { open: true };
+    return this.#pass;
+  }
+
+  get pass(): RenderPass {
+    return this.#pass;
+  }
+
+  /** PlotSurface render: children from this open pass read their render values. */
+  beginRead(pass: RenderPass): void {
+    this.#reading = pass.open ? pass : null;
+  }
+
+  endRead(): void {
+    this.#reading = null;
+  }
+
+  isReading(pass: RenderPass): boolean {
+    return pass === this.#reading;
   }
 
   /** True once the plot has committed: children then register only from effects. */
@@ -197,13 +225,26 @@ function usePlotRegistry(): LayerRegistry | null {
   return useContext(PlotRegistryContext);
 }
 
-/** Holds the first render's value until mount, then only values React committed. */
-export function useCommittedRef<T>(value: T): { readonly current: T } {
-  const ref = useRef(value);
+/**
+ * A grammar child's value as the plot reads it. PlotSurface reads the value from its own GGPlot
+ * render, so plot and child props stay consistent. Other reads get the value React committed,
+ * never one from a render that is suspended or discarded.
+ */
+export function usePlotValue<T>(value: T): () => T {
+  const registry = usePlotRegistry();
+  const committed = useRef(value);
+  const rendered = useRef({ value, pass: registry?.pass });
+  rendered.current = { value, pass: registry?.pass };
   useHostLayoutEffect(() => {
-    ref.current = value;
+    committed.current = value;
   });
-  return ref;
+  const [read] = useState(() => () => {
+    const { value: renderValue, pass } = rendered.current;
+    return pass !== undefined && registry?.isReading(pass) === true
+      ? renderValue
+      : committed.current;
+  });
+  return read;
 }
 
 // Before the plot first commits, children register during render so SSR, hydration and the
@@ -232,7 +273,7 @@ function useRegistration(register: (registry: LayerRegistry) => number): void {
   });
 }
 
-/** Register a layer whose getters read committed props (see useCommittedRef). */
+/** Register a layer whose getters read through usePlotValue. */
 export function useRegisterLayer(layer: Layer): void {
   useRegistration((registry) => registry.registerPlotLayer(layer));
 }
@@ -241,6 +282,6 @@ export function useRegisterCapability<K extends HostCapabilityKind>(
   kind: K,
   getValue: () => HostCapabilityValue[K],
 ): void {
-  const getValueRef = useCommittedRef(getValue);
-  useRegistration((registry) => registry.registerCapability(kind, () => getValueRef.current()));
+  const read = usePlotValue(getValue);
+  useRegistration((registry) => registry.registerCapability(kind, () => read()()));
 }

@@ -19,10 +19,11 @@ function restWithoutChildren(props: GGPlotProps): Omit<GGPlotProps, "children" |
 export const GGPlot = forwardRef<GGPlotHandle, GGPlotProps>(function GGPlot(props, ref) {
   const registry = useMemo(() => new LayerRegistry(), []);
   const rest = restWithoutChildren(props);
+  const pass = registry.beginPass();
   return (
     <PlotRegistryContext.Provider value={registry}>
       {props.children}
-      <PlotSurface {...rest} registry={registry} plotRef={ref} />
+      <PlotSurface {...rest} registry={registry} pass={pass} plotRef={ref} />
     </PlotRegistryContext.Provider>
   );
 }) as <Row extends Record<string, CellValue> = Record<string, CellValue>>(

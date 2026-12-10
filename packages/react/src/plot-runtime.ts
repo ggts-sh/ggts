@@ -7,6 +7,8 @@ import { useHostLayoutEffect } from "./host-effect.js";
 
 /** The pipeline is memoized by chart inputs, never by transient UI state. */
 export function usePlotModel(input: {
+  /** True when a child commit replaced this render's layers; its scales are never kept. */
+  stale: () => boolean;
   spec: PortableSpec | null;
   baselineSpec: PortableSpec | null;
   width: number;
@@ -46,7 +48,7 @@ export function usePlotModel(input: {
   useHostLayoutEffect(() => {
     if (model === null) return () => {};
     pendingDisposal.current.delete(model);
-    scales.current = model.scales.state;
+    if (!input.stale()) scales.current = model.scales.state;
     return () => {
       const pending = pendingDisposal.current;
       pending.add(model);

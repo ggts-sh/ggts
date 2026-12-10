@@ -285,6 +285,52 @@ describe("React resource lifecycle", () => {
     expect(radii(view.container)).toEqual(["6"]);
   });
 
+  it("reads a child's new mapping in the same render as new plot data", async () => {
+    const rendered = vi.fn<NonNullable<GGPlotProps["onrender"]>>();
+    const chart = (data: Record<string, number>[], x: string) => (
+      <GGPlot data={data} width={480} height={320} onrender={rendered}>
+        <GeomPoint aes={{ x, y: "y" }} />
+      </GGPlot>
+    );
+    const view = render(chart([{ oldX: 1, y: 2 }], "oldX"));
+
+    view.rerender(
+      chart(
+        [
+          { newX: 3, y: 4 },
+          { newX: 4, y: 5 },
+        ],
+        "newX",
+      ),
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(rendered.mock.calls.at(-1)?.[1].layers[0]?.aes?.["x"]).toEqual({ field: "newX" });
+    expect(radii(view.container)).toHaveLength(2);
+  });
+
+  it("keeps no palette slot from a model that a child swap made stale", async () => {
+    const rendered = vi.fn<NonNullable<GGPlotProps["onrender"]>>();
+    const chart = (data: Record<string, string | number>[], color: string) => (
+      <GGPlot data={data} width={480} height={320} onrender={rendered}>
+        <GeomPoint key={color} aes={{ x: "x", y: "y", color }} />
+      </GGPlot>
+    );
+    const view = render(chart([{ x: 1, y: 1, oldGroup: "A", newGroup: "A" }], "oldGroup"));
+
+    view.rerender(chart([{ x: 2, y: 2, oldGroup: "ghost", newGroup: "B" }], "newGroup"));
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(rendered.mock.calls.at(-1)?.[0].scales.state["color"]?.assignments).toEqual([
+      ["A", 0],
+      ["B", 1],
+    ]);
+  });
+
   it("disconnects container and canvas theme observers on unmount", async () => {
     const resizeObserve = vi.spyOn(ResizeObserver.prototype, "observe");
     const resizeDisconnect = vi.spyOn(ResizeObserver.prototype, "disconnect");

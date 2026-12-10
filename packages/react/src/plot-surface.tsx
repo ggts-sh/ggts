@@ -68,6 +68,9 @@ function usePlotSurface(props: SurfaceProps) {
   useHostLayoutEffect(() => {
     registry.mount();
   }, [registry]);
+  useHostLayoutEffect(() => {
+    props.pass.open = false;
+  }, [props.pass]);
   useInteractionRevision(props.interaction);
   const root = useRef<HTMLDivElement | null>(null);
   const capture = useRef<HTMLDivElement | null>(null);
@@ -90,6 +93,7 @@ function usePlotSurface(props: SurfaceProps) {
     effectiveSpec,
   } = usePlotInputs(props, revision, containerWidth, localZoom);
   const runtime = usePlotModel({
+    stale: () => registry.getSnapshot() !== revision,
     spec: effectiveSpec,
     baselineSpec: zoom === null ? null : assembled,
     width,
@@ -359,7 +363,12 @@ function usePlotSurface(props: SurfaceProps) {
 }
 
 export function PlotSurface(props: SurfaceProps) {
-  return <PlotSurfaceView state={usePlotSurface(props)} />;
+  props.registry.beginRead(props.pass);
+  try {
+    return <PlotSurfaceView state={usePlotSurface(props)} />;
+  } finally {
+    props.registry.endRead();
+  }
 }
 
 function PlotSurfaceView({ state }: { state: ReturnType<typeof usePlotSurface> }) {
