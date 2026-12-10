@@ -51,17 +51,17 @@ function sameValue(a: unknown, b: unknown, field?: string): boolean {
 
 let nextId = 0;
 
-/** One GGPlot render. It stays open until React commits it. */
-export type RenderPass = { open: boolean };
+/** One GGPlot render. It is read once PlotSurface renders and stays open until React commits it. */
+export type RenderPass = { open: boolean; read: boolean };
 
 export class LayerRegistry {
   readonly #byId = new Map<number, Layer>();
   readonly #capabilities = new Map<number, CapabilityEntry>();
   readonly #committed = new Map<number, unknown>();
   readonly #pending = new Set<number>();
-  readonly #unclaimed = new Set<number>();
-  #mounted = false;
-  #pass: RenderPass = { open: false };
+  /** Render-phase registrations that no layout effect has claimed, with their render pass. */
+  readonly #unclaimed = new Map<number, RenderPass | null>();
+  #pass: RenderPass = { open: false, read: false };
   #reading: RenderPass | null = null;
   #version = 0;
   #capabilityVersion = 0;
@@ -118,16 +118,18 @@ export class LayerRegistry {
 
   /** GGPlot render: grammar children that render after this belong to the new pass. */
   beginPass(): RenderPass {
-    this.#pass = { open: true };
+    this.#pass = { open: true, read: false };
     return this.#pass;
   }
 
-  get pass(): RenderPass {
-    return this.#pass;
+  /** The pass a child render belongs to, or null when no PlotSurface render can read it. */
+  get renderPass(): RenderPass | null {
+    return this.#pass.open && !this.#pass.read ? this.#pass : null;
   }
 
   /** PlotSurface render: children from this open pass read their render values. */
   beginRead(pass: RenderPass): void {
+    if (pass.open) pass.read = true;
     this.#reading = pass.open ? pass : null;
   }
 
@@ -139,28 +141,38 @@ export class LayerRegistry {
     return pass === this.#reading;
   }
 
-  /** True once the plot has committed: children then register only from effects. */
-  get mounted(): boolean {
-    return this.#mounted;
-  }
-
-  /** A render-phase registration, dropped at mount unless a committed effect claims it. */
+  /** A render-phase registration: only PlotSurface in the same pass sees it until claimed. */
   provisional(id: number): number {
-    this.#unclaimed.add(id);
+    this.#unclaimed.set(id, this.renderPass);
     this.#committed.set(id, this.#snapshot(id));
     return id;
   }
 
-  /** Keep a render-phase registration; false when mount already dropped it. */
+  /** Keep a render-phase registration; false when commit already dropped it. */
   claim(id: number): boolean {
+    const isLayer = this.#byId.has(id);
+    if (!isLayer && !this.#capabilities.has(id)) return false;
+    if (!this.#unclaimed.has(id)) return true;
+    const pass = this.#unclaimed.get(id);
     this.#unclaimed.delete(id);
-    return this.#byId.has(id) || this.#capabilities.has(id);
+    // A PlotSurface render already read this entry; for every other reader it is new.
+    if (pass?.read === true) return true;
+    if (isLayer) this.#version += 1;
+    else this.#capabilityVersion += 1;
+    this.#emit();
+    return true;
   }
 
-  /** First commit: drop registrations whose render React discarded. */
-  mount(): void {
-    this.#mounted = true;
-    for (const id of this.#unclaimed) this.unregister(id);
+  /** PlotSurface commit: close its pass and drop registrations from discarded renders. */
+  commit(pass: RenderPass): void {
+    pass.open = false;
+    for (const id of this.#unclaimed.keys()) this.unregister(id);
+  }
+
+  #visible(id: number): boolean {
+    if (!this.#unclaimed.has(id)) return true;
+    const pass = this.#unclaimed.get(id);
+    return pass !== null && pass === this.#reading;
   }
 
   /** Mark a live descriptor whose committed props may have changed. */
@@ -195,12 +207,14 @@ export class LayerRegistry {
   }
 
   get layers(): readonly Layer[] {
-    return [...this.#byId.values()];
+    const out: Layer[] = [];
+    for (const [id, layer] of this.#byId) if (this.#visible(id)) out.push(layer);
+    return out;
   }
 
   get markLayers(): readonly MarkLayerDescriptor[] {
     const out: MarkLayerDescriptor[] = [];
-    for (const layer of this.#byId.values()) {
+    for (const layer of this.layers) {
       if (layer.kind === "mark") out.push(layer.descriptor);
     }
     return out;
@@ -208,8 +222,8 @@ export class LayerRegistry {
 
   capabilities<K extends HostCapabilityKind>(kind: K): readonly HostCapabilityValue[K][] {
     const out: HostCapabilityValue[K][] = [];
-    for (const entry of this.#capabilities.values()) {
-      if (entry.kind === kind) out.push(entry.value);
+    for (const [id, entry] of this.#capabilities) {
+      if (entry.kind === kind && this.#visible(id)) out.push(entry.value);
     }
     return out;
   }
@@ -233,27 +247,25 @@ function usePlotRegistry(): LayerRegistry | null {
 export function usePlotValue<T>(value: T): () => T {
   const registry = usePlotRegistry();
   const committed = useRef(value);
-  const rendered = useRef({ value, pass: registry?.pass });
-  rendered.current = { value, pass: registry?.pass };
+  const rendered = useRef({ value, pass: registry?.renderPass ?? null });
+  rendered.current = { value, pass: registry?.renderPass ?? null };
   useHostLayoutEffect(() => {
     committed.current = value;
   });
   const [read] = useState(() => () => {
     const { value: renderValue, pass } = rendered.current;
-    return pass !== undefined && registry?.isReading(pass) === true
-      ? renderValue
-      : committed.current;
+    return pass !== null && registry?.isReading(pass) === true ? renderValue : committed.current;
   });
   return read;
 }
 
-// Before the plot first commits, children register during render so SSR, hydration and the
-// first paint include them. A render React discards cannot unregister, so after mount only
-// committed effects register, and mount drops render-phase entries no effect claimed.
+// Children register during render so SSR, hydration and PlotSurface in the same render include
+// them. A render React discards cannot unregister, so until a layout effect claims the entry, only
+// PlotSurface in that render sees it, and the next PlotSurface commit drops it.
 function useRegistration(register: (registry: LayerRegistry) => number): void {
   const registry = usePlotRegistry();
   const idRef = useRef<number | null>(null);
-  if (registry !== null && !registry.mounted && idRef.current === null) {
+  if (registry !== null && idRef.current === null) {
     idRef.current = registry.provisional(register(registry));
   }
   useHostLayoutEffect(() => {

@@ -1,8 +1,15 @@
 import { startTransition, StrictMode, Suspense, use, useState } from "react";
 import { flushSync } from "react-dom";
-import { act, render, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { GGPlot, GeomPoint, type GGPlotProps } from "../src/index.js";
+import {
+  createPlotInteraction,
+  FacetWrap,
+  GGPlot,
+  GeomPoint,
+  GuideLegend,
+  type GGPlotProps,
+} from "../src/index.js";
 
 const rows = [
   { x: 1, y: 2 },
@@ -329,6 +336,64 @@ describe("React resource lifecycle", () => {
       ["A", 0],
       ["B", 1],
     ]);
+  });
+
+  it("reads a facet child that mounts in the same render as a zoom change", () => {
+    const interaction = createPlotInteraction();
+    const data = [
+      { x: 1, y: 2, group: "A" },
+      { x: 2, y: 3, group: "B" },
+    ];
+    const chart = (faceted: boolean) => (
+      <GGPlot
+        data={data}
+        aes={aes}
+        width={480}
+        height={320}
+        zoom={faceted}
+        interaction={interaction}
+        interactionScope={{ keys: "plot" }}
+      >
+        <GeomPoint />
+        {faceted && <FacetWrap field="group" />}
+      </GGPlot>
+    );
+    const view = render(chart(false));
+
+    view.rerender(chart(true));
+
+    expect(radii(view.container)).toHaveLength(2);
+  });
+
+  it("keeps a legend filter when a filter child replaces the plot flag in one render", () => {
+    const onlegendfilter = vi.fn<NonNullable<GGPlotProps["onlegendfilter"]>>();
+    const data = [
+      { x: 1, y: 2, group: "A" },
+      { x: 2, y: 3, group: "B" },
+      { x: 3, y: 1, group: "B" },
+    ];
+    const chart = (child: boolean) => (
+      <GGPlot
+        data={data}
+        aes={{ ...aes, color: "group" }}
+        width={480}
+        height={320}
+        {...(!child && { legendFilter: true })}
+        onlegendfilter={onlegendfilter}
+      >
+        <GeomPoint />
+        {child && <GuideLegend channel="color" filter />}
+      </GGPlot>
+    );
+    const view = render(chart(false));
+    fireEvent.click(view.getByRole("checkbox", { name: "Show A" }));
+    expect(radii(view.container)).toHaveLength(2);
+    onlegendfilter.mockClear();
+
+    view.rerender(chart(true));
+
+    expect(onlegendfilter).not.toHaveBeenCalled();
+    expect(radii(view.container)).toHaveLength(2);
   });
 
   it("disconnects container and canvas theme observers on unmount", async () => {

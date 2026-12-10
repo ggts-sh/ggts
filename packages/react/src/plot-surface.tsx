@@ -66,11 +66,8 @@ function usePlotSurface(props: SurfaceProps) {
   // Children render and run layout effects before this sibling, so every committed child has
   // claimed its render-phase registration by now.
   useHostLayoutEffect(() => {
-    registry.mount();
-  }, [registry]);
-  useHostLayoutEffect(() => {
-    props.pass.open = false;
-  }, [props.pass]);
+    registry.commit(props.pass);
+  }, [registry, props.pass]);
   useInteractionRevision(props.interaction);
   const root = useRef<HTMLDivElement | null>(null);
   const capture = useRef<HTMLDivElement | null>(null);
