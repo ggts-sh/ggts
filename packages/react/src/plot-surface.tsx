@@ -51,6 +51,7 @@ import { usePlotInteractions } from "./plot-interactions.js";
 import { usePlotLegends } from "./plot-legends.js";
 import { usePlotModel } from "./plot-runtime.js";
 import { useHostLayoutEffect } from "./host-effect.js";
+import { useRegistryCommit } from "./registry.js";
 import { destroyAllLives, renderStackHTML, syncStrata } from "./strata-sync.js";
 
 const EMPTY_FILTERS: readonly LegendFilterClause[] = [];
@@ -63,11 +64,7 @@ function usePlotSurface(props: SurfaceProps) {
     registry.getSnapshot,
     registry.getSnapshot,
   );
-  // Children render and run layout effects before this sibling, so every committed child has
-  // claimed its render-phase registration by now. Any commit discards other in-progress renders.
-  useHostLayoutEffect(() => {
-    registry.commit(props.pass);
-  });
+  useRegistryCommit(registry, props.pass);
   useInteractionRevision(props.interaction);
   const root = useRef<HTMLDivElement | null>(null);
   const capture = useRef<HTMLDivElement | null>(null);

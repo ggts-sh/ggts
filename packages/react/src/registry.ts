@@ -239,6 +239,14 @@ function usePlotRegistry(): LayerRegistry | null {
   return useContext(PlotRegistryContext);
 }
 
+// PlotSurface's layout effect runs after every child's, so each committed child has claimed its
+// render-phase entry by then.
+export function useRegistryCommit(registry: LayerRegistry, pass: RenderPass): void {
+  useHostLayoutEffect(() => {
+    registry.commit(pass);
+  });
+}
+
 /**
  * A grammar child's value as the plot reads it. PlotSurface reads the value from its own GGPlot
  * render, so plot and child props stay consistent. Other reads get the value React committed,
@@ -269,7 +277,7 @@ function useRegistration(register: (registry: LayerRegistry) => number): void {
     idRef.current = registry.provisional(register(registry));
   }
   useHostLayoutEffect(() => {
-    if (registry === null) return;
+    if (registry === null) return () => {};
     const id =
       idRef.current !== null && registry.claim(idRef.current) ? idRef.current : register(registry);
     idRef.current = id;
