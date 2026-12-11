@@ -1,5 +1,11 @@
 # @ggts-sh/cli
 
+## 0.51.1
+
+### Patch Changes
+
+- @ggts-sh/core@0.51.1
+
 ## 0.51.0
 
 ### Patch Changes
