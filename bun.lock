@@ -44,7 +44,7 @@
       "devDependencies": {
         "@sveltejs/adapter-static": "^3.0.11",
         "@sveltejs/kit": "^2.70.4",
-        "@sveltejs/vite-plugin-svelte": "^7.3.2",
+        "@sveltejs/vite-plugin-svelte": "^7.3.3",
         "@testing-library/svelte-core": "^1.1.3",
         "@vitest/browser-playwright": "^4.1.12",
         "playwright": "1.61.1",
@@ -91,7 +91,7 @@
         "uplot": "^1.6.32",
       },
       "devDependencies": {
-        "@sveltejs/vite-plugin-svelte": "^7.3.2",
+        "@sveltejs/vite-plugin-svelte": "^7.3.3",
         "@types/react": "^19.2.18",
         "@types/react-dom": "^19.2.5",
         "@vitejs/plugin-react": "^6.0.5",
@@ -111,7 +111,7 @@
         "react-dom": "^19.2.0",
       },
       "devDependencies": {
-        "@sveltejs/vite-plugin-svelte": "^7.3.2",
+        "@sveltejs/vite-plugin-svelte": "^7.3.3",
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.2.0",
         "@vitejs/plugin-react": "^5.1.0",
@@ -206,7 +206,7 @@
       },
       "devDependencies": {
         "@sveltejs/package": "^2.5.8",
-        "@sveltejs/vite-plugin-svelte": "^7.3.2",
+        "@sveltejs/vite-plugin-svelte": "^7.3.3",
         "@testing-library/svelte-core": "^1.1.3",
         "@vitest/browser-playwright": "^4.1.12",
         "@vitest/coverage-v8": "^4.1.12",
@@ -226,7 +226,7 @@
       "name": "@ggts-sh-spike/browser",
       "version": "0.0.0",
       "devDependencies": {
-        "@sveltejs/vite-plugin-svelte": "^7.3.2",
+        "@sveltejs/vite-plugin-svelte": "^7.3.3",
         "@testing-library/svelte-core": "^1.1.3",
         "@vitest/browser-playwright": "^4.1.12",
         "playwright": "1.61.1",
@@ -797,7 +797,7 @@
 
     "@sveltejs/package": ["@sveltejs/package@2.5.8", "", { "dependencies": { "chokidar": "^5.0.0", "kleur": "^4.1.5", "sade": "^1.8.1", "semver": "^7.5.4", "svelte2tsx": "~0.7.55" }, "peerDependencies": { "svelte": "^3.44.0 || ^4.0.0 || ^5.0.0-next.1", "typescript": "*" }, "bin": { "svelte-package": "svelte-package.js" } }, "sha512-zeBbsXYvHiBu56v4gJaGQoEHzg96w0E1j3dOMX8vo56s6vI5eQ57ZEZhudjwjnegnVitRRu5MrmhO0eNvaonIw=="],
 
-    "@sveltejs/vite-plugin-svelte": ["@sveltejs/vite-plugin-svelte@7.3.2", "", { "dependencies": { "deepmerge": "^4.3.1", "obug": "^3.0.0", "vitefu": "^1.1.2" }, "peerDependencies": { "svelte": "^5.46.4", "vite": "^8.0.0-beta.7 || ^8.0.0" } }, "sha512-86J4nBLeTqYYIx/paBIRqYJMFYlpTS2sepUdQ6tUyU1jxqRV72ejOrIV2wsqlOsKlkM+h0G1SgwoHI30N+n9CA=="],
+    "@sveltejs/vite-plugin-svelte": ["@sveltejs/vite-plugin-svelte@7.3.3", "", { "dependencies": { "obug": "^3.0.0", "vitefu": "^1.1.2" }, "peerDependencies": { "svelte": "^5.46.4", "vite": "^8.0.0-beta.7 || ^8.0.0" } }, "sha512-DRlbdAR4JPByiz+9MIUCS101Mx5xLHRAdj85qc0QJurwjsaS+0wt+pyDPqi7iN957mo+LqVqgKeN/F9iv7vqeQ=="],
 
     "@swc/helpers": ["@swc/helpers@0.5.23", "", { "dependencies": { "tslib": "^2.8.0" } }, "sha512-5lSsMOTXURePglDfvuAQUqkGek9Hg2kksOYay2m0+XR++b2NWYL/4sWyuvVBIs8oKnJaxkdi9whaL/sqN13afw=="],
 
@@ -1200,8 +1200,6 @@
     "decode-named-character-reference": ["decode-named-character-reference@1.3.0", "", { "dependencies": { "character-entities": "^2.0.0" } }, "sha512-GtpQYB283KrPp6nRw50q3U9/VfOutZOe103qlN7BPP6Ad27xYnOIWv4lPzo8HCAL+mMZofJ9KEy30fq6MfaK6Q=="],
 
     "dedent-js": ["dedent-js@1.0.1", "", {}, "sha512-OUepMozQULMLUmhxS95Vudo0jb0UchLimi3+pQ2plj61Fcy8axbP9hbiD4Sz6DPqn6XG3kfmziVfQ1rSys5AJQ=="],
-
-    "deepmerge": ["deepmerge@4.3.1", "", {}, "sha512-3sUqbMEc77XqpdNO7FRyRog+eW3ph+GYCbj+rK+uYyRMuwsVy0rMiVtPn+QJlKFvWP/1PYpapqYn0Me2knFn+A=="],
 
     "delaunator": ["delaunator@5.1.0", "", { "dependencies": { "robust-predicates": "^3.0.2" } }, "sha512-AGrQ4QSgssa1NGmWmLPqN5NY2KajF5MqxetNEO+o0n3ZwZZeTmt7bBnvzHWrmkZFxGgr4HdyFgelzgi06otLuQ=="],
 
