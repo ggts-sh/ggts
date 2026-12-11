@@ -38,7 +38,7 @@ jobs:
       - name: actionlint (lockfile-installed wasm build)
         if: steps.content_hash.outputs.hit != 'true'
         run: bun run lint:actions
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: steps.content_hash.outputs.hit != 'true'
       - name: zizmor
         if: steps.content_hash.outputs.hit != 'true'
