@@ -1,5 +1,13 @@
 # @ggts-sh/svelte
 
+## 0.51.1
+
+### Patch Changes
+
+- @ggts-sh/compose@0.51.1
+  - @ggts-sh/core@0.51.1
+  - @ggts-sh/spec@0.51.1
+
 ## 0.51.0
 
 ### Patch Changes

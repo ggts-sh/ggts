@@ -1,5 +1,17 @@
 # @ggts-sh/react
 
+## 0.51.1
+
+### Patch Changes
+
+- c77c0d1: Fix declarative layers in `@ggts-sh/react` so that a chart publishes and paints only child props that React committed, or that render together with the plot's own props. A suspended transition can no longer leak a sibling's pending layer props into an urgent update. A render that React discards can no longer leave a duplicate layer, so React 18 StrictMode in development keeps one layer per child. A model that a child commit replaces is not painted, does not reach `onrender`, and does not keep its palette slots. A plain mount now calls `onrender` once, not twice.
+
+  Migration: none.
+
+- @ggts-sh/compose@0.51.1
+  - @ggts-sh/core@0.51.1
+  - @ggts-sh/spec@0.51.1
+
 ## 0.51.0
 
 ### Patch Changes
