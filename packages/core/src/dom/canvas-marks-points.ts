@@ -74,6 +74,7 @@ function isFilledCircleBatch(batch: PointsBatch): boolean {
 const MAX_CIRCLES_PER_PATH = 2_048;
 const HEX_ALPHA_4 = /^#[\da-f]{3}[\da-e]$/i;
 const HEX_ALPHA_8 = /^#[\da-f]{6}(?!ff$)[\da-f]{2}$/i;
+const COMMA_ALPHA_FN = /^(?:rgb|hsl)\([^,]+,[^,]+,[^,]+,/;
 
 function colorMayHaveAlpha(color: string): boolean {
   const trimmed = color.trim();
@@ -86,7 +87,8 @@ function colorMayHaveAlpha(color: string): boolean {
     lower.includes("/") ||
     lower.startsWith("rgba(") ||
     lower.startsWith("hsla(") ||
-    lower.startsWith("color-mix(")
+    lower.startsWith("color-mix(") ||
+    COMMA_ALPHA_FN.test(lower)
   );
 }
 
@@ -108,14 +110,24 @@ function canBatchPathFill(
   return !circles || count <= MAX_CIRCLES_PER_PATH;
 }
 
-function fillPointList(
+function fillOnePoint(ctx: CanvasRenderingContext2D, batch: PointsBatch, j: number): void {
+  ctx.beginPath();
+  if (isFilledCircleBatch(batch)) {
+    ctx.arc(batch.positions[j * 2]!, batch.positions[j * 2 + 1]!, batch.size, 0, Math.PI * 2);
+  } else {
+    tracePoint(ctx, batch, j);
+  }
+  ctx.fill();
+}
+
+function fillOpaquePointList(
   ctx: CanvasRenderingContext2D,
   batch: PointsBatch,
   resolvedColor: string,
   list: readonly number[],
-  circles: boolean,
 ): void {
   if (list.length === 0) return;
+  const circles = isFilledCircleBatch(batch);
   ctx.fillStyle = resolvedColor;
   if (canBatchPathFill(ctx, resolvedColor, list.length, circles)) {
     ctx.beginPath();
@@ -124,48 +136,8 @@ function fillPointList(
     ctx.fill();
     return;
   }
-  if (circles) {
-    const r = batch.size;
-    const positions = batch.positions;
-    for (let i = 0; i < list.length; i++) {
-      const j = list[i]!;
-      ctx.beginPath();
-      ctx.arc(positions[j * 2]!, positions[j * 2 + 1]!, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    return;
-  }
   for (let i = 0; i < list.length; i++) {
-    ctx.beginPath();
-    tracePoint(ctx, batch, list[i]!);
-    ctx.fill();
-  }
-}
-
-function fillPointRangeIndividually(
-  ctx: CanvasRenderingContext2D,
-  batch: PointsBatch,
-  start: number,
-  end: number,
-  include: ((index: number) => boolean) | null,
-  circles: boolean,
-): void {
-  if (circles) {
-    const r = batch.size;
-    const positions = batch.positions;
-    for (let j = start; j < end; j++) {
-      if (include !== null && !include(j)) continue;
-      ctx.beginPath();
-      ctx.arc(positions[j * 2]!, positions[j * 2 + 1]!, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    return;
-  }
-  for (let j = start; j < end; j++) {
-    if (include !== null && !include(j)) continue;
-    ctx.beginPath();
-    tracePoint(ctx, batch, j);
-    ctx.fill();
+    fillOnePoint(ctx, batch, list[i]!);
   }
 }
 
@@ -176,11 +148,14 @@ function fillPointRange(
   start: number,
   end: number,
   include: ((index: number) => boolean) | null,
-  circles: boolean,
 ): void {
+  const circles = isFilledCircleBatch(batch);
   ctx.fillStyle = resolvedColor;
   if (!canBatchPathFill(ctx, resolvedColor, end - start, circles)) {
-    fillPointRangeIndividually(ctx, batch, start, end, include, circles);
+    for (let j = start; j < end; j++) {
+      if (include !== null && !include(j)) continue;
+      fillOnePoint(ctx, batch, j);
+    }
     return;
   }
   ctx.beginPath();
@@ -197,13 +172,55 @@ function fillPointRange(
   if (traced) ctx.fill();
 }
 
-/** One color bucket per palette entry. `include` is null for the full batch. */
+/**
+ * Draw palette-indexed points in row order so overlapping translucent marks of
+ * different categories blend symmetrically (matching SVG and ggplot2) instead of
+ * painting later categories completely over earlier ones.
+ */
+function drawIndexedPointsInRowOrder(
+  ctx: CanvasRenderingContext2D,
+  batch: PointsBatch,
+  themeInk: string,
+  resolve: ColorResolver,
+  include: ((index: number) => boolean) | null,
+  preResolved?: readonly (string | undefined)[],
+): void {
+  const palette = batch.colorPalette!;
+  const indexes = batch.colorIndexes!;
+  const resolved: (string | undefined)[] =
+    preResolved === undefined ? Array.from({ length: palette.length }) : [...preResolved];
+  const fallback = batch.fill === null ? themeInk : resolve(batch.fill);
+  let lastFill: string | undefined;
+  const n = batch.rowIndex.length;
+  for (let j = 0; j < n; j++) {
+    if (include !== null && !include(j)) continue;
+    const id = indexes[j]!;
+    let color = resolved[id];
+    if (color === undefined) {
+      const raw = palette[id];
+      color = raw === undefined ? fallback : resolve(raw);
+      resolved[id] = color;
+    }
+    if (color !== lastFill) {
+      ctx.fillStyle = color;
+      lastFill = color;
+    }
+    fillOnePoint(ctx, batch, j);
+  }
+}
+
+/** Palette-indexed points: row order when translucent; bucketed by color when opaque. */
 function drawIndexedColorPoints(
   ctx: CanvasRenderingContext2D,
   batch: PointsBatch,
+  themeInk: string,
   resolve: ColorResolver,
   include: ((index: number) => boolean) | null,
 ): void {
+  if (ctx.globalAlpha < 1) {
+    drawIndexedPointsInRowOrder(ctx, batch, themeInk, resolve, include);
+    return;
+  }
   const palette = batch.colorPalette!;
   const indexes = batch.colorIndexes!;
   const n = batch.rowIndex.length;
@@ -213,11 +230,20 @@ function drawIndexedColorPoints(
     const id = indexes[j]!;
     (buckets[id] ??= []).push(j);
   }
-  const circles = isFilledCircleBatch(batch);
+  const resolvedPalette: (string | undefined)[] = Array.from({ length: palette.length });
+  for (let p = 0; p < palette.length; p++) {
+    if (buckets[p]!.length === 0) continue;
+    const color = resolve(palette[p]!);
+    resolvedPalette[p] = color;
+    if (colorMayHaveAlpha(color)) {
+      drawIndexedPointsInRowOrder(ctx, batch, themeInk, resolve, include, resolvedPalette);
+      return;
+    }
+  }
   for (let p = 0; p < palette.length; p++) {
     const list = buckets[p]!;
     if (list.length === 0) continue;
-    fillPointList(ctx, batch, resolve(palette[p]!), list, circles);
+    fillOpaquePointList(ctx, batch, resolvedPalette[p]!, list);
   }
 }
 
@@ -266,15 +292,7 @@ function drawSingleColorPoints(
   include: ((index: number) => boolean) | null,
 ): void {
   const resolvedColor = batch.fill === null ? themeInk : resolve(batch.fill);
-  fillPointRange(
-    ctx,
-    batch,
-    resolvedColor,
-    0,
-    batch.rowIndex.length,
-    include,
-    isFilledCircleBatch(batch),
-  );
+  fillPointRange(ctx, batch, resolvedColor, 0, batch.rowIndex.length, include);
 }
 
 type PointColorBuckets = {
@@ -308,17 +326,55 @@ function bucketPointColors(
   return { uniqueColors, indicesByColor, highCardinality };
 }
 
+function drawColorsInRowOrder(
+  ctx: CanvasRenderingContext2D,
+  batch: PointsBatch,
+  themeInk: string,
+  resolve: ColorResolver,
+  include: ((index: number) => boolean) | null,
+  preResolved?: ReadonlyMap<string, string>,
+): void {
+  const resolved = new Map<string, string>(preResolved);
+  let lastFill: string | undefined;
+  const n = batch.rowIndex.length;
+  for (let j = 0; j < n; j++) {
+    if (include !== null && !include(j)) continue;
+    const raw = batch.colors![j] ?? batch.fill ?? themeInk;
+    let color = resolved.get(raw);
+    if (color === undefined) {
+      color = resolve(raw);
+      resolved.set(raw, color);
+    }
+    if (color !== lastFill) {
+      ctx.fillStyle = color;
+      lastFill = color;
+    }
+    fillOnePoint(ctx, batch, j);
+  }
+}
+
 function drawBucketedPointColors(
   ctx: CanvasRenderingContext2D,
   batch: PointsBatch,
+  themeInk: string,
   resolve: ColorResolver,
   buckets: PointColorBuckets,
+  include: ((index: number) => boolean) | null,
 ): void {
-  const circles = isFilledCircleBatch(batch);
-  for (const color of buckets.uniqueColors) {
-    const list = buckets.indicesByColor.get(color)!;
+  const resolvedColors = new Map<string, string>();
+  for (const raw of buckets.uniqueColors) {
+    if (buckets.indicesByColor.get(raw)!.length === 0) continue;
+    const color = resolve(raw);
+    resolvedColors.set(raw, color);
+    if (colorMayHaveAlpha(color)) {
+      drawColorsInRowOrder(ctx, batch, themeInk, resolve, include, resolvedColors);
+      return;
+    }
+  }
+  for (const raw of buckets.uniqueColors) {
+    const list = buckets.indicesByColor.get(raw)!;
     if (list.length === 0) continue;
-    fillPointList(ctx, batch, resolve(color), list, circles);
+    fillOpaquePointList(ctx, batch, resolvedColors.get(raw)!, list);
   }
 }
 
@@ -330,13 +386,12 @@ function drawPointColorRuns(
   include: ((index: number) => boolean) | null,
 ): void {
   const n = batch.rowIndex.length;
-  const circles = isFilledCircleBatch(batch);
   let runStart = 0;
   while (runStart < n) {
     const color = batch.colors![runStart] ?? batch.fill ?? themeInk;
     let runEnd = runStart + 1;
     while (runEnd < n && (batch.colors![runEnd] ?? batch.fill ?? themeInk) === color) runEnd++;
-    fillPointRange(ctx, batch, resolve(color), runStart, runEnd, include, circles);
+    fillPointRange(ctx, batch, resolve(color), runStart, runEnd, include);
     runStart = runEnd;
   }
 }
@@ -348,11 +403,15 @@ function drawColoredPoints(
   resolve: ColorResolver,
   include: ((index: number) => boolean) | null,
 ): void {
+  if (ctx.globalAlpha < 1) {
+    drawColorsInRowOrder(ctx, batch, themeInk, resolve, include);
+    return;
+  }
   const buckets = bucketPointColors(batch, themeInk, include);
   if (buckets.highCardinality) {
     drawPointColorRuns(ctx, batch, themeInk, resolve, include);
   } else {
-    drawBucketedPointColors(ctx, batch, resolve, buckets);
+    drawBucketedPointColors(ctx, batch, themeInk, resolve, buckets, include);
   }
 }
 
@@ -368,7 +427,7 @@ export function drawPoints(
     return;
   }
   if (batch.colorIndexes !== undefined && batch.colorPalette !== undefined) {
-    drawIndexedColorPoints(ctx, batch, resolve, null);
+    drawIndexedColorPoints(ctx, batch, themeInk, resolve, null);
     return;
   }
   if (batch.colors === undefined) {
@@ -393,7 +452,7 @@ export function drawPointsSubset(
     return;
   }
   if (batch.colorIndexes !== undefined && batch.colorPalette !== undefined) {
-    drawIndexedColorPoints(ctx, batch, resolve, includes);
+    drawIndexedColorPoints(ctx, batch, themeInk, resolve, includes);
     return;
   }
   if (batch.colors === undefined) {

@@ -259,8 +259,9 @@ describe("canvas mapped style vectors", () => {
     expect(target.state.globalAlpha).toBe(0.8);
   });
 
-  it("fills translucent bucketed, run-length, and non-circle filled points individually (#2072)", () => {
-    // Low-cardinality colors array
+  it("fills translucent bucketed, run-length, and non-circle filled points individually in row order (#2072)", () => {
+    // Low-cardinality colors array: translucent points stay in row order so
+    // interleaved categories blend symmetrically instead of later colors covering earlier ones.
     const bucketed: PointsBatch = {
       kind: "points",
       layerIndex: 0,
@@ -276,6 +277,30 @@ describe("canvas mapped style vectors", () => {
     const b = styleContext(1);
     drawBatch(b.ctx, bucketed, theme, resolve);
     expect(b.calls.filter(({ name }) => name === "fill")).toHaveLength(4);
+    expect(b.calls.filter(({ name }) => name === "arc").map(({ args }) => args[0])).toEqual([
+      10, 10, 20, 20,
+    ]);
+
+    // Palette-indexed interleaved points also preserve row order when translucent.
+    const indexed: PointsBatch = {
+      kind: "points",
+      layerIndex: 0,
+      panelIndex: 0,
+      positions: Float32Array.from([1, 1, 2, 2, 3, 3, 4, 4]),
+      rowIndex: Uint32Array.from([0, 1, 2, 3]),
+      size: 4,
+      alpha: 0.25,
+      shape: "circle",
+      fill: null,
+      colorPalette: ["#ff0000", "#0000ff"],
+      colorIndexes: Uint8Array.from([0, 1, 0, 1]),
+    };
+    const ix = styleContext(1);
+    drawBatch(ix.ctx, indexed, theme, resolve);
+    expect(ix.calls.filter(({ name }) => name === "fill")).toHaveLength(4);
+    expect(ix.calls.filter(({ name }) => name === "arc").map(({ args }) => args[0])).toEqual([
+      1, 2, 3, 4,
+    ]);
 
     // High-cardinality colors (>64 unique colors) with a same-color run
     const highColors = Array.from({ length: 67 }, (_, i) =>
@@ -315,7 +340,14 @@ describe("canvas mapped style vectors", () => {
   });
 
   it("fills embedded-alpha CSS colors individually even when batch alpha is 1", () => {
-    for (const fill of ["#0f172a33", "#0008", "rgba(15, 23, 42, 0.2)", "rgb(15 23 42 / 0.2)"]) {
+    for (const fill of [
+      "#0f172a33",
+      "#0008",
+      "rgba(15, 23, 42, 0.2)",
+      "rgb(15, 23, 42, 0.2)",
+      "rgb(15 23 42 / 0.2)",
+      "hsl(210, 50%, 40%, 0.2)",
+    ]) {
       const batch: PointsBatch = {
         kind: "points",
         layerIndex: 0,
