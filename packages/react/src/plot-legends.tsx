@@ -18,8 +18,38 @@ import type {
   LegendFocusEvent,
   PlotInteractionScope,
 } from "@ggts-sh/core/interaction";
+import { tryClient } from "./plot-inputs.js";
 import type { GGPlotProps } from "./plot-props.js";
 import type { LayerRegistry } from "./registry.js";
+
+type LegendCapability = {
+  focus: Map<string, boolean>;
+  filter: Map<string, { mode: "include" | "exclude"; multiple: boolean }>;
+};
+const EMPTY_CAPABILITY: LegendCapability = { focus: new Map(), filter: new Map() };
+
+function readLegendCapabilities(registry: LayerRegistry): LegendCapability {
+  const focus = new Map<string, boolean>();
+  const filter = new Map<string, { mode: "include" | "exclude"; multiple: boolean }>();
+  for (const layer of registry.layers) {
+    if (layer.kind === "legendFocus" && layer.value !== null) {
+      focus.set(
+        layer.value.channel,
+        layer.value.input === true || layer.value.input.preview !== false,
+      );
+    }
+    if (layer.kind === "legendFilter" && layer.value !== null) {
+      const options = layer.value.input === true ? {} : layer.value.input;
+      if (options.mode !== undefined && options.mode !== "include" && options.mode !== "exclude")
+        throw new TypeError("Legend filter mode must be include or exclude");
+      filter.set(layer.value.channel, {
+        mode: options.mode ?? "exclude",
+        multiple: options.multiple ?? true,
+      });
+    }
+  }
+  return { focus, filter };
+}
 
 type LegendState = { scale: string; value: string; keys: readonly PropertyKey[] } | null;
 const same = (state: LegendState, entry: InteractiveLegendEntry) =>
@@ -36,32 +66,18 @@ export function usePlotLegends(input: {
   keyForRow: (index: number) => PropertyKey | null;
   filters: readonly LegendFilterClause[];
   setFilters: (filters: readonly LegendFilterClause[]) => void;
+  suspended: boolean;
 }) {
   const { model, registry, revision, props, scope, keyForRow, filters } = input;
   const [committed, setCommitted] = useState<LegendState>(null);
   const [preview, setPreview] = useState<LegendState>(null);
-  const capability = useMemo(() => {
-    const focus = new Map<string, boolean>();
-    const filter = new Map<string, { mode: "include" | "exclude"; multiple: boolean }>();
-    for (const layer of registry.layers) {
-      if (layer.kind === "legendFocus" && layer.value !== null) {
-        focus.set(
-          layer.value.channel,
-          layer.value.input === true || layer.value.input.preview !== false,
-        );
-      }
-      if (layer.kind === "legendFilter" && layer.value !== null) {
-        const options = layer.value.input === true ? {} : layer.value.input;
-        if (options.mode !== undefined && options.mode !== "include" && options.mode !== "exclude")
-          throw new TypeError("Legend filter mode must be include or exclude");
-        filter.set(layer.value.channel, {
-          mode: options.mode ?? "exclude",
-          multiple: options.multiple ?? true,
-        });
-      }
-    }
-    return { focus, filter };
-  }, [registry, revision]);
+  const capabilityResult = useMemo(
+    () => tryClient(() => readLegendCapabilities(registry), EMPTY_CAPABILITY),
+    [registry, revision],
+  );
+  const capability = capabilityResult.value;
+  const error = capabilityResult.error;
+  const suspended = input.suspended || error !== null;
   const allEntries = useMemo(
     () => (model === null ? [] : buildInteractiveLegendEntries(model.scene.legends)),
     [model],
@@ -83,7 +99,7 @@ export function usePlotLegends(input: {
   );
   const focusEnabled = capability.focus.size > 0 || Boolean(props.legendFocus);
   const selectedEntry = entries.find((entry) => same(preview, entry));
-  const controllerKeys = props.interaction?.emphasized(scope);
+  const controllerKeys = suspended ? undefined : props.interaction?.emphasized(scope);
   const localKeys = committed?.keys ?? [];
   const previewKeys =
     selectedEntry === undefined
@@ -196,7 +212,7 @@ export function usePlotLegends(input: {
     props.oninteraction?.(event);
   };
   useEffect(() => {
-    if (committed === null) return;
+    if (suspended || committed === null) return;
     const entry = entries.find((item) => same(committed, item));
     const keys = entry === undefined ? [] : (index.get(legendIdentityKey(entry.identity)) ?? []);
     if (!samePropertyKeySet(keys, committed.keys)) {
@@ -204,14 +220,15 @@ export function usePlotLegends(input: {
       if (props.interaction === undefined)
         emit({ type: "legend-focus", phase: "clear", source: "programmatic" });
     }
-  }, [model, index]);
+  }, [model, index, suspended]);
   useEffect(() => {
-    if (focusEnabled) return;
+    if (suspended || focusEnabled) return;
     setPreview(null);
     setCommitted(null);
-  }, [focusEnabled]);
+  }, [focusEnabled, suspended]);
   useEffect(() => {
     if (
+      suspended ||
       filters.every((clause) => capability.filter.has(clause.scale) || Boolean(props.legendFilter))
     )
       return;
@@ -226,7 +243,7 @@ export function usePlotLegends(input: {
     };
     props.onlegendfilter?.(event);
     props.oninteraction?.(event);
-  }, [capability.filter, props.legendFilter, filters]);
+  }, [capability.filter, props.legendFilter, filters, suspended]);
   const previewIdentity = entries.find((entry) => same(preview, entry))?.identity ?? null;
   const filterEntries = entries.filter(
     (entry) => capability.filter.has(entry.legend.scale) || Boolean(props.legendFilter),
@@ -239,6 +256,7 @@ export function usePlotLegends(input: {
     (entry) => capability.focus.has(entry.legend.scale) || Boolean(props.legendFocus),
   );
   return {
+    error,
     emphasis,
     entries,
     focusEntries,

@@ -7,7 +7,7 @@ import {
   type IntervalSelection,
 } from "@ggts-sh/core/interaction";
 import { boundsEditorInputForScale, type BoundsEditorInput } from "@ggts-sh/core/interaction";
-import { useMemo, useCallback, useSyncExternalStore } from "react";
+import { useMemo, useCallback, useSyncExternalStore, type RefObject } from "react";
 import type { ForwardedRef } from "react";
 import { isFacetedPlotIntent, resolveInteractionScope } from "@ggts-sh/compose";
 import { sceneLabel } from "@ggts-sh/core";
@@ -16,14 +16,123 @@ import {
   normalizeInteractionConfig,
   applyZoomToSpec,
   filterZoomDomainsByMode,
+  resolveSemanticKeysForPlot,
 } from "@ggts-sh/core/interaction";
-import type { ReadonlyIntervalDomains, ZoomDomains } from "@ggts-sh/core/interaction";
+import type {
+  PlotInteractionScope,
+  ReadonlyIntervalDomains,
+  ResolveSemanticKeysResult,
+  ZoomDomains,
+} from "@ggts-sh/core/interaction";
 import { assembleFromProps } from "./plot-assemble.js";
 import { hostDatumKey } from "./plot-host-identity.js";
+import { useHostLayoutEffect } from "./host-effect.js";
 import type { usePlotInteractions } from "./plot-interactions.js";
 import type { GGPlotProps, GGPlotHandle } from "./plot-props.js";
 import type { InspectOptions } from "./interaction.js";
 import type { LayerRegistry, RenderPass } from "./registry.js";
+
+type CapturedError = { readonly error: unknown };
+
+type ClientResult<T> =
+  | { readonly ok: true; readonly value: T; readonly error: null }
+  | { readonly ok: false; readonly value: T; readonly error: CapturedError };
+
+export function tryClient<T>(run: () => T, fallback: T): ClientResult<T> {
+  try {
+    return { ok: true, value: run(), error: null };
+  } catch (error) {
+    if (typeof window === "undefined") throw error;
+    return { ok: false, value: fallback, error: { error } };
+  }
+}
+
+export function firstCapturedError(
+  ...candidates: readonly (CapturedError | null)[]
+): CapturedError | null {
+  for (const candidate of candidates) {
+    if (candidate !== null) return candidate;
+  }
+  return null;
+}
+
+export function useThrowSettledError(
+  registry: LayerRegistry,
+  revision: number,
+  deferredError: CapturedError | null,
+): void {
+  useHostLayoutEffect(() => {
+    if (deferredError !== null && registry.getSnapshot() === revision) {
+      throw deferredError.error;
+    }
+  });
+}
+
+export function useContainerWidthObserver(
+  root: RefObject<HTMLDivElement | null>,
+  width: GGPlotProps["width"],
+  active: boolean,
+  onMeasure: (measured: number) => void,
+): void {
+  useHostLayoutEffect(() => {
+    const element = root.current;
+    if (typeof width === "number" || element === null) return () => {};
+    const observer = new ResizeObserver((entries) => {
+      const measured = entries[0]?.contentRect.width;
+      if (measured !== undefined) onMeasure(measured);
+    });
+    observer.observe(element);
+    onMeasure(element.getBoundingClientRect().width);
+    return () => {
+      observer.disconnect();
+    };
+  }, [width, active]);
+}
+
+export function hasPlotLegendIntent(
+  registry: LayerRegistry,
+  props: Pick<GGPlotProps, "legendFocus" | "legendFilter">,
+): boolean {
+  return (
+    registry.layers.some(
+      (layer) =>
+        (layer.kind === "legendFocus" || layer.kind === "legendFilter") && layer.value !== null,
+    ) ||
+    Boolean(props.legendFocus) ||
+    Boolean(props.legendFilter)
+  );
+}
+
+const FALLBACK_SCOPE: PlotInteractionScope = Object.freeze({ keys: "default" });
+const EMPTY_KEY_RESOLUTION: ResolveSemanticKeysResult = {
+  keys: new Map<number, PropertyKey | null>(),
+  diagnostics: [],
+};
+
+export function usePlotSemanticKeys(input: {
+  enabled: boolean;
+  model: RenderModel | null;
+  layers: readonly { readonly geom: string; readonly params?: Record<string, unknown> }[];
+  datumKey: ReturnType<typeof hostDatumKey>;
+  priorKeys: Map<string, PropertyKey>;
+}) {
+  return useMemo(
+    () =>
+      tryClient(
+        () =>
+          resolveSemanticKeysForPlot({
+            model: input.enabled ? input.model : null,
+            layers: input.layers,
+            datumKey: input.datumKey,
+            priorKeys: input.priorKeys,
+            dataToken: "data",
+            specToken: "spec",
+          }),
+        EMPTY_KEY_RESOLUTION,
+      ),
+    [input.enabled, input.model, input.layers, input.datumKey, input.priorKeys],
+  );
+}
 
 const selection = (axis: ReadonlyIntervalDomains["x"]) =>
   axis === undefined
@@ -32,7 +141,7 @@ const selection = (axis: ReadonlyIntervalDomains["x"]) =>
       ? { kind: "band" as const, keys: axis.values }
       : { kind: "continuous" as const, domain: axis.domain };
 
-export function intervalPixels(
+function intervalPixels(
   model: RenderModel,
   panelId: string,
   domains: ReadonlyIntervalDomains,
@@ -46,6 +155,32 @@ export function intervalPixels(
 
 export function plotLabel(props: GGPlotProps, model: RenderModel | null): string {
   return props.ariaLabel ?? (model === null ? "Chart" : sceneLabel(model.scene));
+}
+
+export function plotOverlayRectangles(
+  model: RenderModel | null,
+  intervals: readonly PlotInteractionInterval<PropertyKey>[],
+  brush: PlotRect | null,
+): PlotRect[] {
+  const rects =
+    model === null
+      ? []
+      : intervals.flatMap((record) => {
+          const rect = intervalPixels(model, record.panelId, record.domains);
+          return rect === null ? [] : [rect];
+        });
+  return brush === null ? rects : [...rects, brush];
+}
+
+export function isPlotReady(
+  width: GGPlotProps["width"],
+  containerWidth: number,
+  model: RenderModel | null,
+  paintedModel: RenderModel | null,
+): boolean {
+  return (
+    (typeof width === "number" || containerWidth > 0) && model !== null && paintedModel === model
+  );
 }
 
 export function inspectionKeys(
@@ -72,10 +207,11 @@ export function usePlotInputs(
   const width =
     typeof props.width === "number" ? props.width : containerWidth > 0 ? containerWidth : 832;
   const height = props.height ?? 400;
-  const assembled = useMemo(
-    () => assembleFromProps(props, registry),
+  const assembledResult = useMemo(
+    () => tryClient(() => assembleFromProps(props, registry), null),
     [props.spec, props.data, props.aes, props.layers, props.a11y, registry, revision],
   );
+  const assembled = assembledResult.value;
   const inspectChildren = useMemo(() => registry.capabilities("inspect"), [registry, revision]);
   const inspect =
     inspectChildren.length > 0 ? (inspectChildren.at(-1) as InspectOptions) : props.inspect;
@@ -106,21 +242,40 @@ export function usePlotInputs(
       revision,
     ],
   );
-  const scope = useMemo(
+  const scopeResult = useMemo(
     () =>
-      resolveInteractionScope({
-        interaction: props.interaction,
-        ...(props.interactionScope !== undefined && { interactionScope: props.interactionScope }),
-        zoom: props.zoom ?? false,
-        faceted: isFacetedPlotIntent({ assembled }),
-        assembled,
-        datumKey,
-      }),
-    [props.interaction, props.interactionScope, props.zoom, assembled, datumKey],
+      tryClient(
+        () =>
+          assembledResult.ok
+            ? resolveInteractionScope({
+                interaction: props.interaction,
+                ...(props.interactionScope !== undefined && {
+                  interactionScope: props.interactionScope,
+                }),
+                zoom: props.zoom ?? false,
+                faceted: isFacetedPlotIntent({ assembled }),
+                assembled,
+                datumKey,
+              })
+            : FALLBACK_SCOPE,
+        FALLBACK_SCOPE,
+      ),
+    [
+      assembledResult.ok,
+      props.interaction,
+      props.interactionScope,
+      props.zoom,
+      assembled,
+      datumKey,
+    ],
   );
-  const controlledZoom = props.interaction?.zoom(scope);
-  const zoomX = controlledZoom?.x;
-  const zoomY = controlledZoom?.y;
+  const scope = scopeResult.value;
+  const controlledZoomResult = tryClient(
+    () => (assembledResult.ok && scopeResult.ok ? (props.interaction?.zoom(scope) ?? null) : null),
+    null,
+  );
+  const zoomX = controlledZoomResult.value?.x;
+  const zoomY = controlledZoomResult.value?.y;
   const zoom = useMemo(
     () =>
       filterZoomDomainsByMode(
@@ -134,9 +289,14 @@ export function usePlotInputs(
       ),
     [localZoom, props.interaction, zoomX, zoomY, config.zoom?.mode],
   );
+  const error = firstCapturedError(
+    assembledResult.error,
+    scopeResult.error,
+    controlledZoomResult.error,
+  );
   const effectiveSpec = useMemo(
-    () => (assembled === null ? null : applyZoomToSpec(assembled, zoom)),
-    [assembled, zoom],
+    () => (error !== null || assembled === null ? null : applyZoomToSpec(assembled, zoom)),
+    [error, assembled, zoom],
   );
   return {
     width,
@@ -148,6 +308,7 @@ export function usePlotInputs(
     scope,
     zoom,
     effectiveSpec,
+    error,
   };
 }
 

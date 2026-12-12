@@ -1,13 +1,20 @@
 import {
+  firstCapturedError,
+  hasPlotLegendIntent,
+  isPlotReady,
+  useContainerWidthObserver,
   usePlotInputs,
+  usePlotSemanticKeys,
   useInteractionRevision,
+  useThrowSettledError,
   plotBoundsInputs,
   preciseInterval,
-  intervalPixels,
+  plotOverlayRectangles,
   plotLabel,
   inspectionKeys,
   type SurfaceProps,
 } from "./plot-inputs.js";
+import type { ReactElement } from "react";
 import {
   useCallback,
   useEffect,
@@ -25,7 +32,6 @@ import {
   filterScopeChannelsByZoomMode,
   INTERACTION_DIAGNOSTIC_CATALOG,
   iterateCandidates,
-  resolveSemanticKeysForPlot,
   sanitizePartialZoomDomains,
   themeTokensToCssVars,
   createSourceKeysCache,
@@ -57,14 +63,14 @@ import { destroyAllLives, renderStackHTML, syncStrata } from "./strata-sync.js";
 const EMPTY_FILTERS: readonly LegendFilterClause[] = [];
 const NO_MASKS: readonly (BatchInteractionMask | null)[] = [];
 
-function usePlotSurface(props: SurfaceProps) {
+function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean) {
   const { registry } = props;
+  useRegistryCommit(registry, props.pass);
   const revision = useSyncExternalStore(
     registry.subscribe,
     registry.getSnapshot,
     registry.getSnapshot,
   );
-  useRegistryCommit(registry, props.pass);
   useInteractionRevision(props.interaction);
   const root = useRef<HTMLDivElement | null>(null);
   const capture = useRef<HTMLDivElement | null>(null);
@@ -75,6 +81,7 @@ function usePlotSurface(props: SurfaceProps) {
   const [localZoom, setLocalZoom] = useState<ZoomDomains | null>(null);
   const [filters, setFilters] = useState<readonly LegendFilterClause[]>(EMPTY_FILTERS);
   const [paintedModel, setPaintedModel] = useState<RenderModel | null>(null);
+  const inputs = usePlotInputs(props, revision, containerWidth, localZoom);
   const {
     width,
     height,
@@ -85,7 +92,7 @@ function usePlotSurface(props: SurfaceProps) {
     scope,
     zoom,
     effectiveSpec,
-  } = usePlotInputs(props, revision, containerWidth, localZoom);
+  } = inputs;
   const runtime = usePlotModel({
     stale: () => registry.getSnapshot() !== revision,
     spec: effectiveSpec,
@@ -98,26 +105,16 @@ function usePlotSurface(props: SurfaceProps) {
   const label = plotLabel(props, model);
   const rowIdentity = props.data ?? props.spec?.data;
   const priorKeys = useMemo(() => new Map<string, PropertyKey>(), [rowIdentity, datumKey]);
-  const hasLegendIntent =
-    registry.layers.some(
-      (layer) =>
-        (layer.kind === "legendFocus" || layer.kind === "legendFilter") && layer.value !== null,
-    ) ||
-    Boolean(props.legendFocus) ||
-    Boolean(props.legendFilter);
-  const keyResolution = useMemo(
-    () =>
-      resolveSemanticKeysForPlot({
-        model:
-          config.interactive || props.interaction !== undefined || hasLegendIntent ? model : null,
-        layers: assembled?.layers ?? [],
-        datumKey,
-        priorKeys,
-        dataToken: "data",
-        specToken: "spec",
-      }),
-    [model, assembled, datumKey, priorKeys, config.interactive, props.interaction, hasLegendIntent],
-  );
+  const hasLegendIntent = inputs.error === null && hasPlotLegendIntent(registry, props);
+  const keyResolutionResult = usePlotSemanticKeys({
+    enabled: config.interactive || props.interaction !== undefined || hasLegendIntent,
+    model,
+    layers: assembled?.layers ?? [],
+    datumKey,
+    priorKeys,
+  });
+  const keyResolution = keyResolutionResult.value;
+  const preLegendError = firstCapturedError(inputs.error, runtime.error, keyResolutionResult.error);
   const keyForRow = useCallback(
     (index: number) => keyResolution.keys.get(index) ?? null,
     [keyResolution],
@@ -145,6 +142,20 @@ function usePlotSurface(props: SurfaceProps) {
       keys: sourceKeysOf(model.lineage.keys(candidate.lineage)),
     }));
   }, [model, sourceKeysOf, config.interactive, hasLegendIntent, props.interaction]);
+  const legends = usePlotLegends({
+    model,
+    registry,
+    revision,
+    props,
+    scope,
+    keyForRow,
+    filters,
+    setFilters,
+    suspended: preLegendError !== null,
+  });
+  const deferredError = firstCapturedError(preLegendError, legends.error);
+  const suspended = deferredError !== null;
+  useThrowSettledError(registry, revision, deferredError);
   const interactions = usePlotInteractions({
     flipped: assembled?.coord?.type === "flip",
     model,
@@ -157,16 +168,7 @@ function usePlotSurface(props: SurfaceProps) {
     candidates: semanticCandidates,
     zoom,
     onZoom,
-  });
-  const legends = usePlotLegends({
-    model,
-    registry,
-    revision,
-    props,
-    scope,
-    keyForRow,
-    filters,
-    setFilters,
+    suspended,
   });
   const focusKeys = [
     ...legends.emphasis,
@@ -188,30 +190,16 @@ function usePlotSurface(props: SurfaceProps) {
     [model, semanticCandidates, focusToken.current],
   );
   const firstMarkup = useRef<string | null>(null);
-  if (firstMarkup.current === null && model !== null)
+  if (firstMarkup.current === null && !suspended && model !== null)
     firstMarkup.current = renderStackHTML(model.scene, strata, plotId, label);
   const initialHTML = useMemo(() => ({ __html: firstMarkup.current ?? "" }), [firstMarkup.current]);
   const lastPainted = useRef<RenderModel | null>(null);
   const callbacks = useRef(props);
   callbacks.current = props;
-
-  useHostLayoutEffect(() => {
-    const element = root.current;
-    if (typeof props.width === "number" || element === null) return () => {};
-    const observer = new ResizeObserver((entries) => {
-      const measured = entries[0]?.contentRect.width;
-      if (measured !== undefined) setContainerWidth(measured);
-    });
-    observer.observe(element);
-    const measured = element.getBoundingClientRect().width;
-    setContainerWidth(measured);
-    return () => {
-      observer.disconnect();
-    };
-  }, [props.width]);
+  useContainerWidthObserver(root, props.width, !suspended || hasCommittedView, setContainerWidth);
   useHostLayoutEffect(() => {
     const element = stack.current;
-    if (element === null) return () => {};
+    if (element === null || suspended) return () => {};
     // A child committed new props after this render read them: the rerender it scheduled paints.
     if (registry.getSnapshot() !== revision) return () => {};
     if (model === null) {
@@ -248,7 +236,7 @@ function usePlotSurface(props: SurfaceProps) {
     return () => {
       observer.disconnect();
     };
-  }, [model, strata, plotId, label, masks, effectiveSpec, registry, revision]);
+  }, [model, strata, plotId, label, masks, effectiveSpec, registry, revision, suspended]);
   useHostLayoutEffect(
     () => () => {
       destroyAllLives(lives.current);
@@ -257,7 +245,7 @@ function usePlotSurface(props: SurfaceProps) {
     [],
   );
   useEffect(() => {
-    if (registry.getSnapshot() !== revision) return;
+    if (suspended || registry.getSnapshot() !== revision) return;
     const diagnostics = [
       ...config.diagnostics,
       ...keyResolution.diagnostics,
@@ -273,7 +261,7 @@ function usePlotSurface(props: SurfaceProps) {
       ))
         callbacks.current.ondiagnostic?.(diagnostic);
     }
-  }, [config, keyResolution, assembled, registry, revision]);
+  }, [config, keyResolution, assembled, registry, revision, suspended]);
   useImperativeHandle(props.plotRef, () => ({
     resetScales() {
       runtime.resetScales();
@@ -315,22 +303,10 @@ function usePlotSurface(props: SurfaceProps) {
     inspectionLabel(interactions.inspection) ||
     (interactions.selected.length > 0 ? `${interactions.selected.length} selected` : "");
   const interactive = config.availableTools.length > 0;
-  const intervalRects =
-    model === null
-      ? []
-      : interactions.intervals.flatMap((record) => {
-          const rect = intervalPixels(model, record.panelId, record.domains);
-          return rect === null ? [] : [rect];
-        });
-  const rectangles = [
-    ...intervalRects,
-    ...(interactions.brush === null ? [] : [interactions.brush]),
-  ];
+  const rectangles = plotOverlayRectangles(model, interactions.intervals, interactions.brush);
   return {
-    ready:
-      (typeof props.width === "number" || containerWidth > 0) &&
-      model !== null &&
-      paintedModel === model,
+    suspended,
+    ready: isPlotReady(props.width, containerWidth, model, paintedModel),
     props,
     config,
     interactions,
@@ -357,9 +333,15 @@ function usePlotSurface(props: SurfaceProps) {
 }
 
 export function PlotSurface(props: SurfaceProps) {
+  const lastView = useRef<ReactElement | null>(null);
   props.registry.beginRead(props.pass);
   try {
-    return <PlotSurfaceView state={usePlotSurface(props)} />;
+    const state = usePlotSurface(props, lastView.current !== null);
+    const view = state.suspended ? lastView.current : <PlotSurfaceView state={state} />;
+    useHostLayoutEffect(() => {
+      if (!state.suspended) lastView.current = view;
+    });
+    return view;
   } finally {
     props.registry.endRead();
   }
