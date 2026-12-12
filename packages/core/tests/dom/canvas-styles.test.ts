@@ -363,6 +363,46 @@ describe("canvas mapped style vectors", () => {
       drawBatch(ctx, batch, theme, resolve);
       expect(calls.filter(({ name }) => name === "fill")).toHaveLength(3);
     }
+
+    // Embedded alpha in palette-indexed and bucketed colors[] also falls back to row order.
+    const indexedAlpha: PointsBatch = {
+      kind: "points",
+      layerIndex: 0,
+      panelIndex: 0,
+      positions: Float32Array.from([1, 1, 2, 2, 3, 3, 4, 4]),
+      rowIndex: Uint32Array.from([0, 1, 2, 3]),
+      size: 4,
+      alpha: 1,
+      shape: "circle",
+      fill: null,
+      colorPalette: ["#ff0000", "rgba(0, 0, 255, 0.2)"],
+      colorIndexes: Uint8Array.from([0, 1, 0, 1]),
+    };
+    const ix = styleContext(1);
+    drawBatch(ix.ctx, indexedAlpha, theme, resolve);
+    expect(ix.calls.filter(({ name }) => name === "fill")).toHaveLength(4);
+    expect(ix.calls.filter(({ name }) => name === "arc").map(({ args }) => args[0])).toEqual([
+      1, 2, 3, 4,
+    ]);
+
+    const bucketedAlpha: PointsBatch = {
+      kind: "points",
+      layerIndex: 0,
+      panelIndex: 0,
+      positions: Float32Array.from([1, 1, 2, 2, 3, 3, 4, 4]),
+      rowIndex: Uint32Array.from([0, 1, 2, 3]),
+      size: 4,
+      alpha: 1,
+      shape: "circle",
+      fill: null,
+      colors: ["#ff0000", "#0000ff33", "#ff0000", "#0000ff33"],
+    };
+    const bk = styleContext(1);
+    drawBatch(bk.ctx, bucketedAlpha, theme, resolve);
+    expect(bk.calls.filter(({ name }) => name === "fill")).toHaveLength(4);
+    expect(bk.calls.filter(({ name }) => name === "arc").map(({ args }) => args[0])).toEqual([
+      1, 2, 3, 4,
+    ]);
   });
 
   it("draws oversized opaque circle batches per circle without needing ownerDocument or scratch canvas", () => {
