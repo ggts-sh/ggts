@@ -96,6 +96,19 @@ function alphaAttr(alpha: number): string {
   return alpha === 1 ? "" : ` opacity="${px(alpha)}"`;
 }
 
+/**
+ * Inherited paint opacity for point batches (#2072). Unlike group `opacity`,
+ * SVG `fill-opacity` / `stroke-opacity` on `<g>` do not isolate the group into
+ * an offscreen buffer, so overlapping points accumulate opacity individually
+ * without repeating `opacity` on every mark. Every point shape paints either
+ * fill or stroke (never both), so both channels compose cleanly.
+ */
+function pointGroupAlphaAttrs(alpha: number): string {
+  if (alpha === 1) return "";
+  const formatted = px(alpha);
+  return ` fill-opacity="${formatted}" stroke-opacity="${formatted}"`;
+}
+
 function renderPoints(batch: PointsBatch, theme: ThemeTokens): string {
   const n = batch.rowIndex.length;
   const themeInk = themeVar("ink", theme);
@@ -105,7 +118,7 @@ function renderPoints(batch: PointsBatch, theme: ThemeTokens): string {
   // default) emit directly instead of building geometry twice (the old
   // path computed pointShapeGeometry in resolvePointMark AND in
   // pointShape) and running a per-mark opacity .replace.
-  let out = `<g class="gg-batch gg-points" data-layer="${batch.layerIndex}"${alphaAttr(batch.alpha)}>`;
+  let out = `<g class="gg-batch gg-points" data-layer="${batch.layerIndex}"${pointGroupAlphaAttrs(batch.alpha)}>`;
   const positions = batch.positions;
   for (let j = 0; j < n; j++) {
     const size = batch.sizes?.[j] ?? batch.size;

@@ -72,139 +72,178 @@ function isFilledCircleBatch(batch: PointsBatch): boolean {
 
 /** Chromium's fill cost rises sharply beyond this many circle subpaths. */
 const MAX_CIRCLES_PER_PATH = 2_048;
-const OPAQUE_HEX_COLOR = /^#[\da-f]{3}(?:[\da-f]{3})?$/i;
+const HEX_ALPHA_4 = /^#[\da-f]{3}[\da-e]$/i;
+const HEX_ALPHA_8 = /^#[\da-f]{6}(?!ff$)[\da-f]{2}$/i;
+const COMMA_ALPHA_FN = /^(?:rgb|hsl)\([^,]+,[^,]+,[^,]+,/;
 
-type ScratchCanvas = {
-  canvas: HTMLCanvasElement;
-  ctx: CanvasRenderingContext2D;
-};
-
-const scratchByTarget = new WeakMap<CanvasRenderingContext2D, ScratchCanvas>();
-
-function scratchCanvasFor(ctx: CanvasRenderingContext2D): ScratchCanvas | null {
-  if (typeof ctx.getTransform !== "function" || typeof ctx.drawImage !== "function") return null;
-  const target = ctx.canvas;
-  const ownerDocument = target.ownerDocument;
-  if (ownerDocument === null || ownerDocument === undefined) return null;
-  let scratch = scratchByTarget.get(ctx);
-  if (scratch === undefined) {
-    const canvas = ownerDocument.createElement("canvas");
-    const scratchCtx = canvas.getContext("2d");
-    if (scratchCtx === null) return null;
-    scratch = { canvas, ctx: scratchCtx };
-    scratchByTarget.set(ctx, scratch);
+function colorMayHaveAlpha(color: string): boolean {
+  const trimmed = color.trim();
+  if (trimmed.startsWith("#")) {
+    return HEX_ALPHA_4.test(trimmed) || HEX_ALPHA_8.test(trimmed);
   }
-  if (scratch.canvas.width !== target.width) scratch.canvas.width = target.width;
-  if (scratch.canvas.height !== target.height) scratch.canvas.height = target.height;
-  return scratch;
-}
-
-function resolvedOpaquePalette(
-  palette: readonly string[],
-  buckets: readonly number[][],
-  resolve: ColorResolver,
-): (string | undefined)[] | null {
-  const resolved = Array.from<string | undefined>({ length: palette.length });
-  for (let p = 0; p < palette.length; p++) {
-    if (buckets[p]!.length === 0) continue;
-    const color = resolve(palette[p]!);
-    // Per-circle scratch fills preserve one-path alpha semantics only when
-    // the source color itself is opaque. Keep the giant path for every other
-    // CSS color form rather than guessing at embedded alpha.
-    if (!OPAQUE_HEX_COLOR.test(color)) return null;
-    resolved[p] = color;
-  }
-  return resolved;
+  const lower = trimmed.toLowerCase();
+  return (
+    lower === "transparent" ||
+    lower.includes("/") ||
+    lower.startsWith("rgba(") ||
+    lower.startsWith("hsla(") ||
+    lower.startsWith("color-mix(") ||
+    COMMA_ALPHA_FN.test(lower)
+  );
 }
 
 /**
- * Paint each opaque palette color onto a cleared scratch bitmap, then apply
- * the batch alpha once when compositing that color onto the target. This
- * preserves the giant path's same-color overlap semantics without asking
- * Chromium to rasterize tens of thousands of circle subpaths at once.
+ * Multiple marks can share one Canvas path fill only when the draw is fully
+ * opaque (globalAlpha >= 1 and no embedded color alpha) and within Chromium's
+ * circle-subpath cliff. Merging translucent marks into one path flattens
+ * overlapping marks to a single alpha layer instead of accumulating density
+ * per mark (issue #2072).
  */
-function drawIndexedCirclesViaScratch(
+function canBatchPathFill(
   ctx: CanvasRenderingContext2D,
-  batch: PointsBatch,
-  buckets: readonly number[][],
-  resolvedPalette: readonly (string | undefined)[],
-  scratch: ScratchCanvas,
-): void {
-  const targetTransform = ctx.getTransform();
-  const positions = batch.positions;
-  const r = batch.size;
-  const scratchCtx = scratch.ctx;
-  for (let p = 0; p < buckets.length; p++) {
-    const list = buckets[p]!;
-    const color = resolvedPalette[p];
-    if (list.length === 0 || color === undefined) continue;
-    scratchCtx.setTransform(1, 0, 0, 1, 0, 0);
-    scratchCtx.clearRect(0, 0, scratch.canvas.width, scratch.canvas.height);
-    scratchCtx.setTransform(
-      targetTransform.a,
-      targetTransform.b,
-      targetTransform.c,
-      targetTransform.d,
-      targetTransform.e,
-      targetTransform.f,
-    );
-    scratchCtx.globalAlpha = 1;
-    scratchCtx.globalCompositeOperation = "source-over";
-    scratchCtx.fillStyle = color;
-    for (const j of list) {
-      scratchCtx.beginPath();
-      scratchCtx.arc(positions[j * 2]!, positions[j * 2 + 1]!, r, 0, Math.PI * 2);
-      scratchCtx.fill();
-    }
-    // The scratch bitmap is already in device pixels. Reset only the target
-    // transform for drawImage; the target's device-space panel clip survives.
-    ctx.save();
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(scratch.canvas, 0, 0);
-    ctx.restore();
-  }
-  // Retain the element/context but release its full backing bitmap between
-  // draws. High-DPR charts can otherwise pin tens of MB per target canvas.
-  scratch.canvas.width = 0;
-  scratch.canvas.height = 0;
+  resolvedColor: string,
+  count: number,
+  circles: boolean,
+): boolean {
+  if (ctx.globalAlpha < 1) return false;
+  if (colorMayHaveAlpha(resolvedColor)) return false;
+  return !circles || count <= MAX_CIRCLES_PER_PATH;
 }
 
-/** One fill per palette entry. `include` is null for the full batch. */
+function fillOnePoint(ctx: CanvasRenderingContext2D, batch: PointsBatch, j: number): void {
+  ctx.beginPath();
+  if (isFilledCircleBatch(batch)) {
+    ctx.arc(batch.positions[j * 2]!, batch.positions[j * 2 + 1]!, batch.size, 0, Math.PI * 2);
+  } else {
+    tracePoint(ctx, batch, j);
+  }
+  ctx.fill();
+}
+
+function fillOpaquePointList(
+  ctx: CanvasRenderingContext2D,
+  batch: PointsBatch,
+  resolvedColor: string,
+  list: readonly number[],
+): void {
+  if (list.length === 0) return;
+  const circles = isFilledCircleBatch(batch);
+  ctx.fillStyle = resolvedColor;
+  if (canBatchPathFill(ctx, resolvedColor, list.length, circles)) {
+    ctx.beginPath();
+    if (circles) traceFilledCircles(ctx, batch, list);
+    else for (const j of list) tracePoint(ctx, batch, j);
+    ctx.fill();
+    return;
+  }
+  for (let i = 0; i < list.length; i++) {
+    fillOnePoint(ctx, batch, list[i]!);
+  }
+}
+
+function fillPointRange(
+  ctx: CanvasRenderingContext2D,
+  batch: PointsBatch,
+  resolvedColor: string,
+  start: number,
+  end: number,
+  include: ((index: number) => boolean) | null,
+): void {
+  const circles = isFilledCircleBatch(batch);
+  ctx.fillStyle = resolvedColor;
+  if (!canBatchPathFill(ctx, resolvedColor, end - start, circles)) {
+    for (let j = start; j < end; j++) {
+      if (include !== null && !include(j)) continue;
+      fillOnePoint(ctx, batch, j);
+    }
+    return;
+  }
+  ctx.beginPath();
+  let traced = false;
+  for (let j = start; j < end; j++) {
+    if (include !== null && !include(j)) continue;
+    if (circles) {
+      traceFilledCircle(ctx, batch.positions[j * 2]!, batch.positions[j * 2 + 1]!, batch.size);
+    } else {
+      tracePoint(ctx, batch, j);
+    }
+    traced = true;
+  }
+  if (traced) ctx.fill();
+}
+
+/**
+ * Draw palette-indexed points in row order so overlapping translucent marks of
+ * different categories blend symmetrically (matching SVG and ggplot2) instead of
+ * painting later categories completely over earlier ones.
+ */
+function drawIndexedPointsInRowOrder(
+  ctx: CanvasRenderingContext2D,
+  batch: PointsBatch,
+  themeInk: string,
+  resolve: ColorResolver,
+  include: ((index: number) => boolean) | null,
+  preResolved?: readonly (string | undefined)[],
+): void {
+  const palette = batch.colorPalette!;
+  const indexes = batch.colorIndexes!;
+  const resolved: (string | undefined)[] =
+    preResolved === undefined ? Array.from({ length: palette.length }) : [...preResolved];
+  const fallback = batch.fill === null ? themeInk : resolve(batch.fill);
+  let lastFill: string | undefined;
+  const n = batch.rowIndex.length;
+  for (let j = 0; j < n; j++) {
+    if (include !== null && !include(j)) continue;
+    const id = indexes[j]!;
+    let color = resolved[id];
+    if (color === undefined) {
+      const raw = palette[id];
+      color = raw === undefined ? fallback : resolve(raw);
+      resolved[id] = color;
+    }
+    if (color !== lastFill) {
+      ctx.fillStyle = color;
+      lastFill = color;
+    }
+    fillOnePoint(ctx, batch, j);
+  }
+}
+
+/** Palette-indexed points: row order when translucent; bucketed by color when opaque. */
 function drawIndexedColorPoints(
   ctx: CanvasRenderingContext2D,
   batch: PointsBatch,
+  themeInk: string,
   resolve: ColorResolver,
   include: ((index: number) => boolean) | null,
 ): void {
+  if (ctx.globalAlpha < 1) {
+    drawIndexedPointsInRowOrder(ctx, batch, themeInk, resolve, include);
+    return;
+  }
   const palette = batch.colorPalette!;
   const indexes = batch.colorIndexes!;
   const n = batch.rowIndex.length;
   const buckets: number[][] = Array.from({ length: palette.length }, () => []);
-  let largestBucket = 0;
   for (let j = 0; j < n; j++) {
     if (include !== null && !include(j)) continue;
     const id = indexes[j]!;
-    const bucket = (buckets[id] ??= []);
-    bucket.push(j);
-    if (bucket.length > largestBucket) largestBucket = bucket.length;
+    (buckets[id] ??= []).push(j);
   }
-  const circles = isFilledCircleBatch(batch);
-  if (circles && largestBucket > MAX_CIRCLES_PER_PATH) {
-    const resolvedPalette = resolvedOpaquePalette(palette, buckets, resolve);
-    const scratch = resolvedPalette === null ? null : scratchCanvasFor(ctx);
-    if (resolvedPalette !== null && scratch !== null) {
-      drawIndexedCirclesViaScratch(ctx, batch, buckets, resolvedPalette, scratch);
+  const resolvedPalette: (string | undefined)[] = Array.from({ length: palette.length });
+  for (let p = 0; p < palette.length; p++) {
+    if (buckets[p]!.length === 0) continue;
+    const color = resolve(palette[p]!);
+    resolvedPalette[p] = color;
+    if (colorMayHaveAlpha(color)) {
+      drawIndexedPointsInRowOrder(ctx, batch, themeInk, resolve, include, resolvedPalette);
       return;
     }
   }
   for (let p = 0; p < palette.length; p++) {
     const list = buckets[p]!;
     if (list.length === 0) continue;
-    ctx.fillStyle = resolve(palette[p]!);
-    ctx.beginPath();
-    if (circles) traceFilledCircles(ctx, batch, list);
-    else for (const j of list) tracePoint(ctx, batch, j);
-    ctx.fill();
+    fillOpaquePointList(ctx, batch, resolvedPalette[p]!, list);
   }
 }
 
@@ -252,20 +291,8 @@ function drawSingleColorPoints(
   resolve: ColorResolver,
   include: ((index: number) => boolean) | null,
 ): void {
-  ctx.fillStyle = batch.fill === null ? themeInk : resolve(batch.fill);
-  ctx.beginPath();
-  let traced = false;
-  const circles = isFilledCircleBatch(batch);
-  for (let j = 0; j < batch.rowIndex.length; j++) {
-    if (include !== null && !include(j)) continue;
-    if (circles) {
-      traceFilledCircle(ctx, batch.positions[j * 2]!, batch.positions[j * 2 + 1]!, batch.size);
-    } else {
-      tracePoint(ctx, batch, j);
-    }
-    traced = true;
-  }
-  if (traced) ctx.fill();
+  const resolvedColor = batch.fill === null ? themeInk : resolve(batch.fill);
+  fillPointRange(ctx, batch, resolvedColor, 0, batch.rowIndex.length, include);
 }
 
 type PointColorBuckets = {
@@ -299,21 +326,55 @@ function bucketPointColors(
   return { uniqueColors, indicesByColor, highCardinality };
 }
 
+function drawColorsInRowOrder(
+  ctx: CanvasRenderingContext2D,
+  batch: PointsBatch,
+  themeInk: string,
+  resolve: ColorResolver,
+  include: ((index: number) => boolean) | null,
+  preResolved?: ReadonlyMap<string, string>,
+): void {
+  const resolved = new Map<string, string>(preResolved);
+  let lastFill: string | undefined;
+  const n = batch.rowIndex.length;
+  for (let j = 0; j < n; j++) {
+    if (include !== null && !include(j)) continue;
+    const raw = batch.colors![j] ?? batch.fill ?? themeInk;
+    let color = resolved.get(raw);
+    if (color === undefined) {
+      color = resolve(raw);
+      resolved.set(raw, color);
+    }
+    if (color !== lastFill) {
+      ctx.fillStyle = color;
+      lastFill = color;
+    }
+    fillOnePoint(ctx, batch, j);
+  }
+}
+
 function drawBucketedPointColors(
   ctx: CanvasRenderingContext2D,
   batch: PointsBatch,
+  themeInk: string,
   resolve: ColorResolver,
   buckets: PointColorBuckets,
+  include: ((index: number) => boolean) | null,
 ): void {
-  const circles = isFilledCircleBatch(batch);
-  for (const color of buckets.uniqueColors) {
-    const list = buckets.indicesByColor.get(color)!;
+  const resolvedColors = new Map<string, string>();
+  for (const raw of buckets.uniqueColors) {
+    if (buckets.indicesByColor.get(raw)!.length === 0) continue;
+    const color = resolve(raw);
+    resolvedColors.set(raw, color);
+    if (colorMayHaveAlpha(color)) {
+      drawColorsInRowOrder(ctx, batch, themeInk, resolve, include, resolvedColors);
+      return;
+    }
+  }
+  for (const raw of buckets.uniqueColors) {
+    const list = buckets.indicesByColor.get(raw)!;
     if (list.length === 0) continue;
-    ctx.fillStyle = resolve(color);
-    ctx.beginPath();
-    if (circles) traceFilledCircles(ctx, batch, list);
-    else for (const j of list) tracePoint(ctx, batch, j);
-    ctx.fill();
+    fillOpaquePointList(ctx, batch, resolvedColors.get(raw)!, list);
   }
 }
 
@@ -325,25 +386,12 @@ function drawPointColorRuns(
   include: ((index: number) => boolean) | null,
 ): void {
   const n = batch.rowIndex.length;
-  const circles = isFilledCircleBatch(batch);
   let runStart = 0;
   while (runStart < n) {
     const color = batch.colors![runStart] ?? batch.fill ?? themeInk;
     let runEnd = runStart + 1;
     while (runEnd < n && (batch.colors![runEnd] ?? batch.fill ?? themeInk) === color) runEnd++;
-    ctx.fillStyle = resolve(color);
-    ctx.beginPath();
-    let traced = false;
-    for (let j = runStart; j < runEnd; j++) {
-      if (include !== null && !include(j)) continue;
-      if (circles) {
-        traceFilledCircle(ctx, batch.positions[j * 2]!, batch.positions[j * 2 + 1]!, batch.size);
-      } else {
-        tracePoint(ctx, batch, j);
-      }
-      traced = true;
-    }
-    if (traced) ctx.fill();
+    fillPointRange(ctx, batch, resolve(color), runStart, runEnd, include);
     runStart = runEnd;
   }
 }
@@ -355,11 +403,15 @@ function drawColoredPoints(
   resolve: ColorResolver,
   include: ((index: number) => boolean) | null,
 ): void {
+  if (ctx.globalAlpha < 1) {
+    drawColorsInRowOrder(ctx, batch, themeInk, resolve, include);
+    return;
+  }
   const buckets = bucketPointColors(batch, themeInk, include);
   if (buckets.highCardinality) {
     drawPointColorRuns(ctx, batch, themeInk, resolve, include);
   } else {
-    drawBucketedPointColors(ctx, batch, resolve, buckets);
+    drawBucketedPointColors(ctx, batch, themeInk, resolve, buckets, include);
   }
 }
 
@@ -375,7 +427,7 @@ export function drawPoints(
     return;
   }
   if (batch.colorIndexes !== undefined && batch.colorPalette !== undefined) {
-    drawIndexedColorPoints(ctx, batch, resolve, null);
+    drawIndexedColorPoints(ctx, batch, themeInk, resolve, null);
     return;
   }
   if (batch.colors === undefined) {
@@ -400,7 +452,7 @@ export function drawPointsSubset(
     return;
   }
   if (batch.colorIndexes !== undefined && batch.colorPalette !== undefined) {
-    drawIndexedColorPoints(ctx, batch, resolve, includes);
+    drawIndexedColorPoints(ctx, batch, themeInk, resolve, includes);
     return;
   }
   if (batch.colors === undefined) {

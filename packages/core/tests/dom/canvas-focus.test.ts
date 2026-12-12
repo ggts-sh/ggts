@@ -13,13 +13,20 @@ import {
 } from "./canvas-fixtures.ts";
 
 describe("drawStratum focus presentation", () => {
-  it("keeps the unpresented point fast path as one fill", () => {
-    const { ctx, calls } = recordingContext();
-    drawStratum(ctx, scene([points]), [points], resolve);
+  it("keeps the unpresented opaque point fast path as one fill and fills translucent points individually", () => {
+    const opaque: PointsBatch = { ...points, alpha: 1 };
+    const opaqueRun = recordingContext();
+    drawStratum(opaqueRun.ctx, scene([opaque]), [opaque], resolve);
 
-    const fills = calls.filter((call) => call.name === "fill");
-    expect(fills).toHaveLength(1);
-    expect(fills[0]!.alpha).toBe(0.8);
+    const opaqueFills = opaqueRun.calls.filter((call) => call.name === "fill");
+    expect(opaqueFills).toHaveLength(1);
+    expect(opaqueFills[0]!.alpha).toBe(1);
+
+    const translucentRun = recordingContext();
+    drawStratum(translucentRun.ctx, scene([points]), [points], resolve);
+    const translucentFills = translucentRun.calls.filter((call) => call.name === "fill");
+    expect(translucentFills).toHaveLength(3);
+    expect(translucentFills.every((call) => call.alpha === 0.8)).toBe(true);
   });
 
   it("draws muted point primitives before focused primitives", () => {
@@ -35,13 +42,15 @@ describe("drawStratum focus presentation", () => {
       [3, 0.2],
       [2, 0.8],
     ]);
-    expect(calls.filter((call) => call.name === "fill")).toHaveLength(2);
+    // Both passes are translucent (0.2 and 0.8), so each point composites individually.
+    expect(calls.filter((call) => call.name === "fill")).toHaveLength(3);
   });
 
-  it("batches alternating categorical colors during masked draws", () => {
+  it("draws muted translucent marks in row order and batches opaque focused marks by color", () => {
     const count = 100;
     const colored: PointsBatch = {
       ...points,
+      alpha: 1,
       positions: Float32Array.from(
         Array.from({ length: count }, (_, index) => [index, index]).flat(),
       ),
@@ -53,22 +62,25 @@ describe("drawStratum focus presentation", () => {
       focusMasks: [Uint8Array.from({ length: count }, (_, index) => (index % 10 === 0 ? 1 : 0))],
     });
 
-    // Focused indices are 0,10,20,… (all even → red only). Muted has both
-    // colors. Global first-seen order is red→blue within each multi-color pass.
-    expect(calls.filter((call) => call.name === "fill").map((c) => c.fillStyle)).toEqual([
-      "red",
-      "blue",
-      "red",
-    ]);
+    const fills = calls.filter((call) => call.name === "fill");
+    // Muted pass (alpha 0.36) draws each muted mark individually in row order so
+    // overlapping red/blue muted marks blend symmetrically; focused pass (alpha 1)
+    // batches all 10 focused red marks into a single fill.
+    const mutedFills = fills.filter((c) => c.alpha < 1);
+    const focusedFills = fills.filter((c) => c.alpha === 1);
+    expect(mutedFills).toHaveLength(90);
+    expect(mutedFills.slice(0, 4).map((c) => c.fillStyle)).toEqual(["blue", "red", "blue", "red"]);
+    expect(focusedFills.map((c) => c.fillStyle)).toEqual(["red"]);
     expect(calls.filter((call) => call.name === "arc")).toHaveLength(count);
   });
 
-  it("keeps global first-seen color order when the first color is muted-only", () => {
+  it("keeps global first-seen color order for opaque batches when the first color is muted-only", () => {
     // colors: red (index 0, muted), blue (1, focused), red (2, focused).
-    // Global first-seen is still red→blue even though the focused pass only
-    // draws blue then red indices — paint order must not flip to blue→red.
+    // Global first-seen is still red→blue for opaque bucketed fills even though
+    // the focused pass only draws blue then red indices.
     const colored: PointsBatch = {
       ...points,
+      alpha: 1,
       positions: Float32Array.from([0, 0, 1, 1, 2, 2]),
       rowIndex: Uint32Array.from([0, 1, 2]),
       colors: ["red", "blue", "red"],
@@ -78,9 +90,9 @@ describe("drawStratum focus presentation", () => {
       focusMasks: [Uint8Array.from([0, 1, 1])],
       mutedAlpha: 0.25,
     });
-    const focusedFills = calls.filter((call) => call.name === "fill" && call.alpha === 0.8);
+    const focusedFills = calls.filter((call) => call.name === "fill" && call.alpha === 1);
     expect(focusedFills.map((c) => c.fillStyle)).toEqual(["red", "blue"]);
-    const focusedArcs = calls.filter((call) => call.name === "arc" && call.alpha === 0.8);
+    const focusedArcs = calls.filter((call) => call.name === "arc" && call.alpha === 1);
     // red index 2 (x=2) then blue index 1 (x=1) — order follows color groups, not index.
     expect(focusedArcs.map((c) => c.args[0])).toEqual([2, 1]);
   });
@@ -123,8 +135,9 @@ describe("drawStratum focus presentation", () => {
   });
 
   it("keeps an all-focused batch on the normal full-batch drawing path", () => {
+    const opaque: PointsBatch = { ...points, alpha: 1 };
     const { ctx, calls } = recordingContext();
-    drawStratum(ctx, scene([points]), [points], resolve, {
+    drawStratum(ctx, scene([opaque]), [opaque], resolve, {
       focusMasks: [Uint8Array.from([1, 1, 1])],
     });
 

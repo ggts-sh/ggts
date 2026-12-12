@@ -1,5 +1,7 @@
-import { fromAny } from "@total-typescript/shoehorn";
+import { fromAny, fromPartial } from "@total-typescript/shoehorn";
 import { describe, expect, it } from "vitest";
+
+import type { PointsBatch } from "@ggts-sh/core";
 
 import Batch from "../../src/lib/scene/Batch.svelte";
 import { render } from "../helpers/render.js";
@@ -78,5 +80,27 @@ describe("Batch mapped style vectors", () => {
     expect(paths.map((path) => path.getAttribute("stroke-width"))).toEqual(["1", "5"]);
     expect(paths.map((path) => path.getAttribute("stroke-dasharray"))).toEqual([null, "6 4"]);
     expect(paths.map((path) => path.getAttribute("opacity"))).toEqual(["0.3", "0.9"]);
+  });
+
+  it("applies constant point alpha via inherited fill-opacity/stroke-opacity without group opacity (#2072)", () => {
+    const batch: PointsBatch = fromPartial<PointsBatch>({
+      kind: "points",
+      layerIndex: 0,
+      panelIndex: 0,
+      positions: Float32Array.from([20, 20, 20, 20, 60, 20]),
+      rowIndex: Uint32Array.from([0, 1, 2]),
+      size: 6,
+      alpha: 0.2,
+      shape: "circle",
+      fill: "#0f172a",
+    });
+    const { container } = render(Batch, {
+      batch,
+      theme,
+    });
+    const group = container.querySelector("g.gg-batch.gg-points");
+    expect(group?.getAttribute("opacity")).toBeNull();
+    expect(group?.getAttribute("fill-opacity")).toBe("0.2");
+    expect(group?.getAttribute("stroke-opacity")).toBe("0.2");
   });
 });
