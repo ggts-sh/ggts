@@ -48,6 +48,7 @@ export function usePlotInteractions(input: {
   candidates: readonly (CandidateFacts & { keys: readonly PropertyKey[] })[];
   zoom: ZoomDomains | null;
   onZoom: (domains: ZoomDomains | null, source: InteractionSource) => void;
+  deferred: boolean;
 }) {
   const { model, config, props, scope, capture, keyForRow, sourceKeysOf, candidates } = input;
   const [chosenTool, setChosenTool] = useState<InteractionTool>(config.initialTool);
@@ -72,8 +73,12 @@ export function usePlotInteractions(input: {
   const keyboardPoint = useRef<Point | null>(null);
   const tooltipHovered = useRef(false);
   const restoringFocus = useRef(false);
-  const selected = props.interaction?.selected(scope) ?? localSelection;
-  const intervals = props.interaction?.intervals(scope) ?? localIntervals;
+  const selected = input.deferred
+    ? localSelection
+    : (props.interaction?.selected(scope) ?? localSelection);
+  const intervals = input.deferred
+    ? localIntervals
+    : (props.interaction?.intervals(scope) ?? localIntervals);
   const intervalKeys = useMemo(
     () =>
       model === null
@@ -418,11 +423,11 @@ export function usePlotInteractions(input: {
     } else if (event.key === "Enter" || event.key === " ") activateKeyboardCandidate(event);
   };
   useEffect(() => {
-    if (config.inspect === null) closeInspection("programmatic");
-  }, [config.inspect]);
+    if (!input.deferred && config.inspect === null) closeInspection("programmatic");
+  }, [config.inspect, input.deferred]);
   const previousModel = useRef(model);
   useEffect(() => {
-    if (previousModel.current === model) return;
+    if (input.deferred || previousModel.current === model) return;
     previousModel.current = model;
     cancelBrush();
     const current = inspectionRef.current;
@@ -437,7 +442,7 @@ export function usePlotInteractions(input: {
     );
     if (candidate === undefined) closeInspection("programmatic");
     else inspectCandidate(candidate, "programmatic", true);
-  }, [model]);
+  }, [model, input.deferred]);
 
   return {
     seed: seedId.current === null ? null : (model?.candidates.candidate(seedId.current) ?? null),

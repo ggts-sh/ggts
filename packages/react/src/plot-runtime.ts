@@ -4,11 +4,13 @@ import type { RenderModel, RuntimeRowFilterClause, ScaleState } from "@ggts-sh/c
 import type { PortableSpec } from "@ggts-sh/spec";
 
 import { useHostLayoutEffect } from "./host-effect.js";
+import { captureRenderError } from "./render-error.js";
 
 /** The pipeline is memoized by chart inputs, never by transient UI state. */
 export function usePlotModel(input: {
   /** True when a child commit replaced this render's layers; its scales are never kept. */
   stale: () => boolean;
+  deferErrors: boolean;
   spec: PortableSpec | null;
   baselineSpec: PortableSpec | null;
   width: number;
@@ -17,29 +19,46 @@ export function usePlotModel(input: {
 }) {
   const scales = useRef<Record<string, ScaleState> | null>(null);
   const [epoch, setEpoch] = useState(0);
-  const model = useMemo(() => {
-    if (input.spec === null) return null;
-    let previous = scales.current ?? undefined;
-    let baselineDomains: RenderModel["domains"]["effective"] | undefined;
-    if (input.baselineSpec !== null && input.baselineSpec !== input.spec) {
-      const baseline = runPipeline(input.baselineSpec, {
-        width: input.width,
-        height: input.height,
-        ...(previous !== undefined && { prevScales: previous }),
-        ...(input.rowFilters.length > 0 && { rowFilters: input.rowFilters }),
-      });
-      baselineDomains = baseline.domains.effective;
-      previous = baseline.scales.state;
-      baseline.dispose();
-    }
-    return runPipeline(input.spec, {
-      width: input.width,
-      height: input.height,
-      ...(previous !== undefined && { prevScales: previous }),
-      ...(baselineDomains !== undefined && { baselineDomains }),
-      ...(input.rowFilters.length > 0 && { rowFilters: input.rowFilters }),
-    });
-  }, [input.spec, input.baselineSpec, input.width, input.height, input.rowFilters, epoch]);
+  const computed = useMemo(() => {
+    const spec = input.spec;
+    if (spec === null) return { ok: true as const, value: null as RenderModel | null, error: null };
+    return captureRenderError<RenderModel | null>(
+      () => {
+        let previous = scales.current ?? undefined;
+        let baselineDomains: RenderModel["domains"]["effective"] | undefined;
+        if (input.baselineSpec !== null && input.baselineSpec !== spec) {
+          const baseline = runPipeline(input.baselineSpec, {
+            width: input.width,
+            height: input.height,
+            ...(previous !== undefined && { prevScales: previous }),
+            ...(input.rowFilters.length > 0 && { rowFilters: input.rowFilters }),
+          });
+          baselineDomains = baseline.domains.effective;
+          previous = baseline.scales.state;
+          baseline.dispose();
+        }
+        return runPipeline(spec, {
+          width: input.width,
+          height: input.height,
+          ...(previous !== undefined && { prevScales: previous }),
+          ...(baselineDomains !== undefined && { baselineDomains }),
+          ...(input.rowFilters.length > 0 && { rowFilters: input.rowFilters }),
+        });
+      },
+      null,
+      input.deferErrors,
+    );
+  }, [
+    input.spec,
+    input.baselineSpec,
+    input.width,
+    input.height,
+    input.rowFilters,
+    input.deferErrors,
+    epoch,
+  ]);
+  const model = computed.value;
+  const error = computed.error;
   const strata = useMemo(
     () => (model === null ? [] : planStrata(model.scene, model.layerBackends)),
     [model],
@@ -62,6 +81,7 @@ export function usePlotModel(input: {
   return {
     model,
     strata,
+    error,
     resetScales() {
       scales.current = null;
       setEpoch((value) => value + 1);
