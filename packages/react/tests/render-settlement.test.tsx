@@ -1,4 +1,5 @@
 import { Activity, Component, StrictMode, Suspense, use, type ReactNode } from "react";
+import { renderToString } from "react-dom/server";
 import { act, fireEvent, render, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -11,6 +12,19 @@ import {
   Inspect,
   type GGPlotProps,
 } from "../src/index.js";
+
+const oldRows = [
+  { oldX: 1, y: 2 },
+  { oldX: 2, y: 4 },
+];
+const newRows = [
+  { newX: 1, y: 2 },
+  { newX: 2, y: 4 },
+];
+const groupedRows = [
+  { x: 1, y: 2, group: "A" },
+  { x: 2, y: 3, group: "B" },
+];
 
 class ErrorBoundary extends Component<
   { onError: (error: unknown) => void; children: ReactNode },
@@ -38,28 +52,31 @@ async function flushMicrotasks() {
   });
 }
 
+async function expectBoundaryError(
+  run: (
+    onError: (error: unknown) => void,
+  ) => ReturnType<typeof render> | Promise<ReturnType<typeof render>>,
+  pattern: RegExp,
+) {
+  const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    const onError = vi.fn<(error: unknown) => void>();
+    const view = await run(onError);
+    expect(view.getByTestId("fallback")).toBeTruthy();
+    expect(onError).toHaveBeenCalled();
+    expect(String(onError.mock.calls[0]?.[0])).toMatch(pattern);
+  } finally {
+    consoleError.mockRestore();
+  }
+}
+
 describe("React render error settlement (#2069)", () => {
   it("swaps a geom child in the same render as a data change without throwing", async () => {
     const rendered = vi.fn<NonNullable<GGPlotProps["onrender"]>>();
     const onError = vi.fn<(error: unknown) => void>();
     const chart = (swapped: boolean) => (
       <ErrorBoundary onError={onError}>
-        <GGPlot
-          data={
-            swapped
-              ? [
-                  { newX: 1, y: 2 },
-                  { newX: 2, y: 4 },
-                ]
-              : [
-                  { oldX: 1, y: 2 },
-                  { oldX: 2, y: 4 },
-                ]
-          }
-          width={480}
-          height={320}
-          onrender={rendered}
-        >
+        <GGPlot data={swapped ? newRows : oldRows} width={480} height={320} onrender={rendered}>
           {swapped ? (
             <GeomLine key="b" aes={{ x: "newX", y: "y" }} />
           ) : (
@@ -87,14 +104,10 @@ describe("React render error settlement (#2069)", () => {
     const interaction = createPlotInteraction();
     const rendered = vi.fn<NonNullable<GGPlotProps["onrender"]>>();
     const onError = vi.fn<(error: unknown) => void>();
-    const data = [
-      { x: 1, y: 2, group: "A" },
-      { x: 2, y: 3, group: "B" },
-    ];
     const chart = (revealed: boolean) => (
       <ErrorBoundary onError={onError}>
         <GGPlot
-          data={data}
+          data={groupedRows}
           aes={{ x: "x", y: "y" }}
           width={480}
           height={320}
@@ -132,14 +145,10 @@ describe("React render error settlement (#2069)", () => {
     const interaction = createPlotInteraction();
     const rendered = vi.fn<NonNullable<GGPlotProps["onrender"]>>();
     const onError = vi.fn<(error: unknown) => void>();
-    const data = [
-      { x: 1, y: 2, group: "A" },
-      { x: 2, y: 3, group: "B" },
-    ];
     const chart = (revealed: boolean, size: number) => (
       <ErrorBoundary onError={onError}>
         <GGPlot
-          data={data}
+          data={groupedRows}
           aes={{ x: "x", y: "y" }}
           width={480}
           height={320}
@@ -173,26 +182,10 @@ describe("React render error settlement (#2069)", () => {
   });
 
   it("hides a visible Activity geom and reveals its replacement in the same data update", async () => {
-    const rendered = vi.fn<NonNullable<GGPlotProps["onrender"]>>();
     const onError = vi.fn<(error: unknown) => void>();
     const chart = (swapped: boolean) => (
       <ErrorBoundary onError={onError}>
-        <GGPlot
-          data={
-            swapped
-              ? [
-                  { newX: 1, y: 2 },
-                  { newX: 2, y: 4 },
-                ]
-              : [
-                  { oldX: 1, y: 2 },
-                  { oldX: 2, y: 4 },
-                ]
-          }
-          width={480}
-          height={320}
-          onrender={rendered}
-        >
+        <GGPlot data={swapped ? newRows : oldRows} width={480} height={320}>
           <Activity mode={swapped ? "hidden" : "visible"}>
             <GeomPoint aes={{ x: "oldX", y: "y" }} />
           </Activity>
@@ -219,22 +212,20 @@ describe("React render error settlement (#2069)", () => {
   it("preserves active legend filter and focus across a transient render error", async () => {
     const onlegendfilter = vi.fn<NonNullable<GGPlotProps["onlegendfilter"]>>();
     const onError = vi.fn<(error: unknown) => void>();
+    const oldGrouped = [
+      { oldX: 1, y: 2, group: "A" },
+      { oldX: 2, y: 3, group: "B" },
+      { oldX: 3, y: 1, group: "B" },
+    ];
+    const newGrouped = [
+      { newX: 1, y: 2, group: "A" },
+      { newX: 2, y: 3, group: "B" },
+      { newX: 3, y: 1, group: "B" },
+    ];
     const chart = (swapped: boolean) => (
       <ErrorBoundary onError={onError}>
         <GGPlot
-          data={
-            swapped
-              ? [
-                  { newX: 1, y: 2, group: "A" },
-                  { newX: 2, y: 3, group: "B" },
-                  { newX: 3, y: 1, group: "B" },
-                ]
-              : [
-                  { oldX: 1, y: 2, group: "A" },
-                  { oldX: 2, y: 3, group: "B" },
-                  { oldX: 3, y: 1, group: "B" },
-                ]
-          }
+          data={swapped ? newGrouped : oldGrouped}
           width={480}
           height={320}
           legendFilter
@@ -269,14 +260,14 @@ describe("React render error settlement (#2069)", () => {
     const onError = vi.fn<(error: unknown) => void>();
     const chart = (shown: boolean) => (
       <ErrorBoundary onError={onError}>
-        <GGPlot data={shown ? [{ oldX: 1, y: 2 }] : [{ newX: 1, y: 2 }]} width={480} height={320}>
+        <GGPlot data={shown ? oldRows : newRows} width={480} height={320}>
           {shown && <GeomPoint aes={{ x: "oldX", y: "y" }} />}
         </GGPlot>
       </ErrorBoundary>
     );
 
     const view = render(chart(true));
-    expect(view.container.querySelectorAll(".gg-points circle")).toHaveLength(1);
+    expect(view.container.querySelectorAll(".gg-points circle")).toHaveLength(2);
 
     view.rerender(chart(false));
     await flushMicrotasks();
@@ -293,6 +284,10 @@ describe("React render error settlement (#2069)", () => {
     const pending = new Promise<void>(() => {
       // Stays pending so Suspense falls back to null.
     });
+    function Blocker() {
+      use(pending);
+      return null;
+    }
     function SuspendedChild() {
       return (
         <>
@@ -300,10 +295,6 @@ describe("React render error settlement (#2069)", () => {
           <Blocker />
         </>
       );
-    }
-    function Blocker() {
-      use(pending);
-      return null;
     }
 
     let view!: ReturnType<typeof render>;
@@ -368,38 +359,69 @@ describe("React render error settlement (#2069)", () => {
     expect(view.container.querySelectorAll(".gg-points circle")).toHaveLength(1);
   });
 
-  it("delivers a settled mount error to the nearest ErrorBoundary under StrictMode", () => {
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      const onError = vi.fn<(error: unknown) => void>();
-      const view = render(
-        <StrictMode>
-          <ErrorBoundary onError={onError}>
-            <GGPlot data={[{ x: 1, y: 2 }]} width={480} height={320}>
-              <GeomPoint aes={{ x: "missing", y: "y" }} />
-            </GGPlot>
-          </ErrorBoundary>
-        </StrictMode>,
-      );
-      expect(view.getByTestId("fallback")).toBeTruthy();
-      expect(onError).toHaveBeenCalled();
-      expect(String(onError.mock.calls[0]?.[0])).toMatch(/Unknown field "missing"/);
-    } finally {
-      consoleError.mockRestore();
-    }
+  it("does not reuse a disposed model when an outer Activity hides and reveals GGPlot", async () => {
+    const onError = vi.fn<(error: unknown) => void>();
+    const chart = (mode: "visible" | "hidden", swapped: boolean) => (
+      <ErrorBoundary onError={onError}>
+        <Activity mode={mode}>
+          <GGPlot data={swapped ? newRows : oldRows} width={480} height={320}>
+            {swapped ? (
+              <GeomLine key="b" aes={{ x: "newX", y: "y" }} />
+            ) : (
+              <GeomPoint key="a" aes={{ x: "oldX", y: "y" }} />
+            )}
+          </GGPlot>
+        </Activity>
+      </ErrorBoundary>
+    );
+
+    const view = render(chart("visible", false));
+    expect(view.container.querySelectorAll(".gg-points circle")).toHaveLength(2);
+
+    view.rerender(chart("hidden", false));
+    await flushMicrotasks();
+
+    view.rerender(chart("visible", true));
+    await flushMicrotasks();
+
+    expect(onError).not.toHaveBeenCalled();
+    expect(view.queryByTestId("fallback")).toBeNull();
+    expect(view.container.querySelectorAll(".gg-points circle")).toHaveLength(0);
+    expect(view.container.querySelectorAll(".gg-paths path")).toHaveLength(1);
+  });
+
+  it("throws synchronously from renderToString even when window is defined", () => {
+    expect(typeof window).toBe("object");
+    expect(() =>
+      renderToString(
+        <GGPlot data={[{ x: 1, y: 2 }]} width={480} height={320}>
+          <GeomPoint aes={{ x: "missing", y: "y" }} />
+        </GGPlot>,
+      ),
+    ).toThrow(/Unknown field "missing"/);
+  });
+
+  it("delivers a settled mount error to the nearest ErrorBoundary under StrictMode", async () => {
+    await expectBoundaryError(
+      (onError) =>
+        render(
+          <StrictMode>
+            <ErrorBoundary onError={onError}>
+              <GGPlot data={[{ x: 1, y: 2 }]} width={480} height={320}>
+                <GeomPoint aes={{ x: "missing", y: "y" }} />
+              </GGPlot>
+            </ErrorBoundary>
+          </StrictMode>,
+        ),
+      /Unknown field "missing"/,
+    );
   });
 
   it("delivers the settled child's error when a swapped child still fails", async () => {
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      const onError = vi.fn<(error: unknown) => void>();
+    await expectBoundaryError(async (onError) => {
       const chart = (swapped: boolean) => (
         <ErrorBoundary onError={onError}>
-          <GGPlot
-            data={swapped ? [{ newX: 1, y: 2 }] : [{ oldX: 1, y: 2 }]}
-            width={480}
-            height={320}
-          >
+          <GGPlot data={swapped ? newRows : oldRows} width={480} height={320}>
             {swapped ? (
               <GeomLine key="b" aes={{ x: "stillMissing", y: "y" }} />
             ) : (
@@ -411,26 +433,17 @@ describe("React render error settlement (#2069)", () => {
       const view = render(chart(false));
       view.rerender(chart(true));
       await flushMicrotasks();
-      expect(view.getByTestId("fallback")).toBeTruthy();
-      expect(onError).toHaveBeenCalled();
-      expect(String(onError.mock.calls[0]?.[0])).toMatch(/Unknown field "stillMissing"/);
-    } finally {
-      consoleError.mockRestore();
-    }
+      return view;
+    }, /Unknown field "stillMissing"/);
   });
 
   it("delivers controlled zoom error when a hidden Activity FacetWrap stays hidden", async () => {
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
+    await expectBoundaryError(async (onError) => {
       const interaction = createPlotInteraction();
-      const onError = vi.fn<(error: unknown) => void>();
       const chart = (zoom: boolean) => (
         <ErrorBoundary onError={onError}>
           <GGPlot
-            data={[
-              { x: 1, y: 2, group: "A" },
-              { x: 2, y: 3, group: "B" },
-            ]}
+            data={groupedRows}
             aes={{ x: "x", y: "y" }}
             width={480}
             height={320}
@@ -449,40 +462,27 @@ describe("React render error settlement (#2069)", () => {
       await flushMicrotasks();
       view.rerender(chart(true));
       await flushMicrotasks();
-      expect(view.getByTestId("fallback")).toBeTruthy();
-      expect(onError).toHaveBeenCalled();
-      expect(String(onError.mock.calls[0]?.[0])).toMatch(
-        /Controlled x zoom requires interactionScope\.x/,
-      );
-    } finally {
-      consoleError.mockRestore();
-    }
+      return view;
+    }, /Controlled x zoom requires interactionScope\.x/);
   });
 
-  it("delivers an invalid GuideLegend filter mode error to the nearest ErrorBoundary", () => {
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-    try {
-      const onError = vi.fn<(error: unknown) => void>();
-      const view = render(
-        <ErrorBoundary onError={onError}>
-          <GGPlot
-            data={[{ x: 1, y: 2, group: "A" }]}
-            aes={{ x: "x", y: "y", color: "group" }}
-            width={480}
-            height={320}
-          >
-            <GeomPoint />
-            <GuideLegend channel="color" filter={{ mode: "invalid" }} />
-          </GGPlot>
-        </ErrorBoundary>,
-      );
-      expect(view.getByTestId("fallback")).toBeTruthy();
-      expect(onError).toHaveBeenCalled();
-      expect(String(onError.mock.calls[0]?.[0])).toMatch(
-        /Legend filter mode must be include or exclude/,
-      );
-    } finally {
-      consoleError.mockRestore();
-    }
+  it("delivers an invalid GuideLegend filter mode error to the nearest ErrorBoundary", async () => {
+    await expectBoundaryError(
+      (onError) =>
+        render(
+          <ErrorBoundary onError={onError}>
+            <GGPlot
+              data={groupedRows.slice(0, 1)}
+              aes={{ x: "x", y: "y", color: "group" }}
+              width={480}
+              height={320}
+            >
+              <GeomPoint />
+              <GuideLegend channel="color" filter={{ mode: "invalid" }} />
+            </GGPlot>
+          </ErrorBoundary>,
+        ),
+      /Legend filter mode must be include or exclude/,
+    );
   });
 });

@@ -27,56 +27,21 @@ import type {
 import { assembleFromProps } from "./plot-assemble.js";
 import { hostDatumKey } from "./plot-host-identity.js";
 import { useHostLayoutEffect } from "./host-effect.js";
+import { captureRenderError, firstCapturedError } from "./render-error.js";
 import type { usePlotInteractions } from "./plot-interactions.js";
 import type { GGPlotProps, GGPlotHandle } from "./plot-props.js";
 import type { InspectOptions } from "./interaction.js";
 import type { LayerRegistry, RenderPass } from "./registry.js";
 
-type CapturedError = { readonly error: unknown };
-
-type ClientResult<T> =
-  | { readonly ok: true; readonly value: T; readonly error: null }
-  | { readonly ok: false; readonly value: T; readonly error: CapturedError };
-
-export function tryClient<T>(run: () => T, fallback: T): ClientResult<T> {
-  try {
-    return { ok: true, value: run(), error: null };
-  } catch (error) {
-    if (typeof window === "undefined") throw error;
-    return { ok: false, value: fallback, error: { error } };
-  }
-}
-
-export function firstCapturedError(
-  ...candidates: readonly (CapturedError | null)[]
-): CapturedError | null {
-  for (const candidate of candidates) {
-    if (candidate !== null) return candidate;
-  }
-  return null;
-}
-
-export function useThrowSettledError(
-  registry: LayerRegistry,
-  revision: number,
-  deferredError: CapturedError | null,
-): void {
-  useHostLayoutEffect(() => {
-    if (deferredError !== null && registry.getSnapshot() === revision) {
-      throw deferredError.error;
-    }
-  });
-}
-
 export function useContainerWidthObserver(
   root: RefObject<HTMLDivElement | null>,
   width: GGPlotProps["width"],
-  active: boolean,
+  enabled: boolean,
   onMeasure: (measured: number) => void,
 ): void {
   useHostLayoutEffect(() => {
     const element = root.current;
-    if (typeof width === "number" || element === null) return () => {};
+    if (!enabled || typeof width === "number" || element === null) return () => {};
     const observer = new ResizeObserver((entries) => {
       const measured = entries[0]?.contentRect.width;
       if (measured !== undefined) onMeasure(measured);
@@ -86,7 +51,7 @@ export function useContainerWidthObserver(
     return () => {
       observer.disconnect();
     };
-  }, [width, active]);
+  }, [width, enabled, onMeasure]);
 }
 
 export function hasPlotLegendIntent(
@@ -111,6 +76,7 @@ const EMPTY_KEY_RESOLUTION: ResolveSemanticKeysResult = {
 
 export function usePlotSemanticKeys(input: {
   enabled: boolean;
+  deferErrors: boolean;
   model: RenderModel | null;
   layers: readonly { readonly geom: string; readonly params?: Record<string, unknown> }[];
   datumKey: ReturnType<typeof hostDatumKey>;
@@ -118,7 +84,7 @@ export function usePlotSemanticKeys(input: {
 }) {
   return useMemo(
     () =>
-      tryClient(
+      captureRenderError(
         () =>
           resolveSemanticKeysForPlot({
             model: input.enabled ? input.model : null,
@@ -129,8 +95,9 @@ export function usePlotSemanticKeys(input: {
             specToken: "spec",
           }),
         EMPTY_KEY_RESOLUTION,
+        input.deferErrors,
       ),
-    [input.enabled, input.model, input.layers, input.datumKey, input.priorKeys],
+    [input.enabled, input.deferErrors, input.model, input.layers, input.datumKey, input.priorKeys],
   );
 }
 
@@ -202,14 +169,15 @@ export function usePlotInputs(
   revision: number,
   containerWidth: number,
   localZoom: ZoomDomains | null,
+  deferErrors: boolean,
 ) {
   const { registry } = props;
   const width =
     typeof props.width === "number" ? props.width : containerWidth > 0 ? containerWidth : 832;
   const height = props.height ?? 400;
   const assembledResult = useMemo(
-    () => tryClient(() => assembleFromProps(props, registry), null),
-    [props.spec, props.data, props.aes, props.layers, props.a11y, registry, revision],
+    () => captureRenderError(() => assembleFromProps(props, registry), null, deferErrors),
+    [props.spec, props.data, props.aes, props.layers, props.a11y, registry, revision, deferErrors],
   );
   const assembled = assembledResult.value;
   const inspectChildren = useMemo(() => registry.capabilities("inspect"), [registry, revision]);
@@ -244,7 +212,7 @@ export function usePlotInputs(
   );
   const scopeResult = useMemo(
     () =>
-      tryClient(
+      captureRenderError(
         () =>
           assembledResult.ok
             ? resolveInteractionScope({
@@ -259,6 +227,7 @@ export function usePlotInputs(
               })
             : FALLBACK_SCOPE,
         FALLBACK_SCOPE,
+        deferErrors,
       ),
     [
       assembledResult.ok,
@@ -267,12 +236,14 @@ export function usePlotInputs(
       props.zoom,
       assembled,
       datumKey,
+      deferErrors,
     ],
   );
   const scope = scopeResult.value;
-  const controlledZoomResult = tryClient(
+  const controlledZoomResult = captureRenderError(
     () => (assembledResult.ok && scopeResult.ok ? (props.interaction?.zoom(scope) ?? null) : null),
     null,
+    deferErrors,
   );
   const zoomX = controlledZoomResult.value?.x;
   const zoomY = controlledZoomResult.value?.y;

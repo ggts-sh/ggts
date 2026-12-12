@@ -18,7 +18,7 @@ import type {
   LegendFocusEvent,
   PlotInteractionScope,
 } from "@ggts-sh/core/interaction";
-import { tryClient } from "./plot-inputs.js";
+import { captureRenderError } from "./render-error.js";
 import type { GGPlotProps } from "./plot-props.js";
 import type { LayerRegistry } from "./registry.js";
 
@@ -66,18 +66,24 @@ export function usePlotLegends(input: {
   keyForRow: (index: number) => PropertyKey | null;
   filters: readonly LegendFilterClause[];
   setFilters: (filters: readonly LegendFilterClause[]) => void;
-  suspended: boolean;
+  deferErrors: boolean;
+  deferred: boolean;
 }) {
   const { model, registry, revision, props, scope, keyForRow, filters } = input;
   const [committed, setCommitted] = useState<LegendState>(null);
   const [preview, setPreview] = useState<LegendState>(null);
   const capabilityResult = useMemo(
-    () => tryClient(() => readLegendCapabilities(registry), EMPTY_CAPABILITY),
-    [registry, revision],
+    () =>
+      captureRenderError(
+        () => readLegendCapabilities(registry),
+        EMPTY_CAPABILITY,
+        input.deferErrors,
+      ),
+    [registry, revision, input.deferErrors],
   );
   const capability = capabilityResult.value;
   const error = capabilityResult.error;
-  const suspended = input.suspended || error !== null;
+  const deferred = input.deferred || error !== null;
   const allEntries = useMemo(
     () => (model === null ? [] : buildInteractiveLegendEntries(model.scene.legends)),
     [model],
@@ -99,7 +105,7 @@ export function usePlotLegends(input: {
   );
   const focusEnabled = capability.focus.size > 0 || Boolean(props.legendFocus);
   const selectedEntry = entries.find((entry) => same(preview, entry));
-  const controllerKeys = suspended ? undefined : props.interaction?.emphasized(scope);
+  const controllerKeys = deferred ? undefined : props.interaction?.emphasized(scope);
   const localKeys = committed?.keys ?? [];
   const previewKeys =
     selectedEntry === undefined
@@ -212,7 +218,7 @@ export function usePlotLegends(input: {
     props.oninteraction?.(event);
   };
   useEffect(() => {
-    if (suspended || committed === null) return;
+    if (deferred || committed === null) return;
     const entry = entries.find((item) => same(committed, item));
     const keys = entry === undefined ? [] : (index.get(legendIdentityKey(entry.identity)) ?? []);
     if (!samePropertyKeySet(keys, committed.keys)) {
@@ -220,15 +226,15 @@ export function usePlotLegends(input: {
       if (props.interaction === undefined)
         emit({ type: "legend-focus", phase: "clear", source: "programmatic" });
     }
-  }, [model, index, suspended]);
+  }, [model, index, deferred]);
   useEffect(() => {
-    if (suspended || focusEnabled) return;
+    if (deferred || focusEnabled) return;
     setPreview(null);
     setCommitted(null);
-  }, [focusEnabled, suspended]);
+  }, [focusEnabled, deferred]);
   useEffect(() => {
     if (
-      suspended ||
+      deferred ||
       filters.every((clause) => capability.filter.has(clause.scale) || Boolean(props.legendFilter))
     )
       return;
@@ -243,7 +249,7 @@ export function usePlotLegends(input: {
     };
     props.onlegendfilter?.(event);
     props.oninteraction?.(event);
-  }, [capability.filter, props.legendFilter, filters, suspended]);
+  }, [capability.filter, props.legendFilter, filters, deferred]);
   const previewIdentity = entries.find((entry) => same(preview, entry))?.identity ?? null;
   const filterEntries = entries.filter(
     (entry) => capability.filter.has(entry.legend.scale) || Boolean(props.legendFilter),
