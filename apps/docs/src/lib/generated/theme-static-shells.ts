@@ -36,7 +36,7 @@ export const THEME_STATIC_SHELLS = [
     id: "theme-ggplot2",
     filename: "theme-ggplot2.svg",
     path: "/theme-shells/theme-ggplot2.svg",
-    sha256: "664034573dcf58c0d96d57ff2e4f16caf0947df79c2fcf33d502ae48ebed6190",
+    sha256: "9201687f0ab963ab34c2157a4795d3ad60cf26882bb587d89b2aad5d13feddaa",
   },
   {
     id: "theme-classic",
@@ -138,7 +138,7 @@ export const THEME_STATIC_SHELLS = [
     id: "theme-solarized_2",
     filename: "theme-solarized_2.svg",
     path: "/theme-shells/theme-solarized_2.svg",
-    sha256: "dd419c9c29756837c229c0fc4a3a800d4e026b57a2d58b6bf776572ac641fa1c",
+    sha256: "f827f817143b589e3c2949d32197cf7c369a33c53515288920f9da17d4ffb10a",
   },
   {
     id: "theme-solarized_2dark",
@@ -168,7 +168,7 @@ export const THEME_STATIC_SHELLS = [
     id: "theme-pander",
     filename: "theme-pander.svg",
     path: "/theme-shells/theme-pander.svg",
-    sha256: "5e699ab93888bbb4d5ce0b162c7c987fa411c99cf628482f6c1f46320dad2f08",
+    sha256: "3a59236fb0386dd66e5e8d72fb014087e101ae5c07cf58a53bbf02192d693ab8",
   },
   {
     id: "theme-base",
@@ -180,7 +180,7 @@ export const THEME_STATIC_SHELLS = [
     id: "theme-igray",
     filename: "theme-igray.svg",
     path: "/theme-shells/theme-igray.svg",
-    sha256: "8296f1335298af8bbaf970fc7039f1b303f69fdf8d8f75f825cf2739475f8cd6",
+    sha256: "b8f16fe734a332c8a1cc1a638ddbf6e9dc1eaab940ba7397239fd22bc13ab00b",
   },
   {
     id: "theme-map",

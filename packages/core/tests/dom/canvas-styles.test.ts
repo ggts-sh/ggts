@@ -5,12 +5,12 @@ import { drawBatch } from "../../src/dom/canvas-marks.ts";
 import type { PathsBatch, PointsBatch } from "../../src/scene.ts";
 import type { ThemeTokens } from "../../src/theme.ts";
 
-function styleContext() {
+function styleContext(initialAlpha = 0.8) {
   const calls: { name: string; alpha: number; width: number; dash: number[]; args: number[] }[] =
     [];
   let dash: number[] = [];
   const state = {
-    globalAlpha: 0.8,
+    globalAlpha: initialAlpha,
     fillStyle: "",
     strokeStyle: "",
     lineWidth: 7,
@@ -132,9 +132,9 @@ describe("canvas mapped style vectors", () => {
     expect(dash()).toEqual([]);
   });
 
-  it("buckets interleaved categorical colors into one fill per color", () => {
+  it("buckets opaque interleaved categorical colors into one fill per color", () => {
     // Competitive scatter-color data is series-i%5 interleaved — contiguous
-    // runs would be length 1 and cost one fill per point.
+    // runs would be length 1 and cost one fill per point when opaque.
     const n = 10;
     const positions = new Float32Array(n * 2);
     const colors: string[] = [];
@@ -150,18 +150,18 @@ describe("canvas mapped style vectors", () => {
       positions,
       rowIndex: Uint32Array.from({ length: n }, (_, i) => i),
       size: 1.5,
-      alpha: 0.7,
+      alpha: 1,
       shape: "circle",
       fill: null,
       colors,
     };
-    const { ctx, calls } = styleContext();
+    const { ctx, calls } = styleContext(1);
     drawBatch(ctx, batch, theme, resolve);
     expect(calls.filter(({ name }) => name === "fill")).toHaveLength(5);
     expect(calls.filter(({ name }) => name === "arc")).toHaveLength(n);
   });
 
-  it("buckets palette-index colors into one fill per palette entry", () => {
+  it("buckets opaque palette-index colors into one fill per palette entry", () => {
     const n = 10;
     const positions = new Float32Array(n * 2);
     const indexes = new Uint8Array(n);
@@ -177,19 +177,41 @@ describe("canvas mapped style vectors", () => {
       positions,
       rowIndex: Uint32Array.from({ length: n }, (_, i) => i),
       size: 1.5,
-      alpha: 0.7,
+      alpha: 1,
       shape: "circle",
       fill: null,
       colorPalette: ["c0", "c1", "c2", "c3", "c4"],
       colorIndexes: indexes,
     };
-    const { ctx, calls } = styleContext();
+    const { ctx, calls } = styleContext(1);
     drawBatch(ctx, batch, theme, resolve);
     expect(calls.filter(({ name }) => name === "fill")).toHaveLength(5);
     expect(calls.filter(({ name }) => name === "arc")).toHaveLength(n);
   });
 
-  it("composites oversized indexed-circle batches by palette without changing alpha order", () => {
+  it("fills translucent single-color points individually so overplotted density accumulates (#2072)", () => {
+    const batch: PointsBatch = {
+      kind: "points",
+      layerIndex: 0,
+      panelIndex: 0,
+      positions: Float32Array.from([10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 50, 10]),
+      rowIndex: Uint32Array.from([0, 1, 2, 3, 4, 5]),
+      size: 6,
+      alpha: 0.2,
+      shape: "circle",
+      fill: "#0f172a",
+    };
+    const { ctx, calls, state } = styleContext(1);
+    drawBatch(ctx, batch, theme, resolve);
+
+    const fills = calls.filter(({ name }) => name === "fill");
+    expect(fills).toHaveLength(6);
+    expect(fills.every(({ alpha }) => alpha === 0.2)).toBe(true);
+    expect(calls.filter(({ name }) => name === "arc")).toHaveLength(6);
+    expect(state.globalAlpha).toBe(1);
+  });
+
+  it("fills translucent indexed-circle batches directly per circle instead of flattening on a scratch bitmap (#2072)", () => {
     const colors = ["#000001", "#000002", "#000003", "#000004", "#000005"];
     const perColor = 2_049;
     const n = colors.length * perColor;
@@ -227,43 +249,91 @@ describe("canvas mapped style vectors", () => {
       return color;
     });
 
-    const composites = target.calls.filter(({ name }) => name === "drawImage");
-    expect(composites).toHaveLength(colors.length);
-    expect(composites.map(({ alpha }) => alpha)).toEqual(colors.map(() => 0.8 * 0.7));
-    expect(target.calls.filter(({ name }) => name === "fill")).toHaveLength(0);
-    expect(scratch.calls.filter(({ name }) => name === "clearRect")).toHaveLength(colors.length);
-    expect(scratch.calls.filter(({ name }) => name === "arc")).toHaveLength(n);
-    expect(scratch.calls.filter(({ name }) => name === "fill")).toHaveLength(n);
+    expect(target.calls.filter(({ name }) => name === "drawImage")).toHaveLength(0);
+    expect(scratch.calls).toHaveLength(0);
+    const targetFills = target.calls.filter(({ name }) => name === "fill");
+    expect(targetFills).toHaveLength(n);
+    expect(targetFills[0]?.alpha).toBeCloseTo(0.8 * 0.7);
+    expect(target.calls.filter(({ name }) => name === "arc")).toHaveLength(n);
     expect(resolved.slice(1)).toEqual(colors);
     expect(target.state.globalAlpha).toBe(0.8);
   });
 
-  it("uses one compositing strategy when only one indexed palette bucket is oversized", () => {
-    const n = 2_050;
-    const indexes = new Uint8Array(n);
-    indexes[n - 1] = 1;
-    const batch: PointsBatch = {
+  it("fills translucent bucketed, run-length, and non-circle filled points individually (#2072)", () => {
+    // Low-cardinality colors array
+    const bucketed: PointsBatch = {
       kind: "points",
       layerIndex: 0,
       panelIndex: 0,
-      positions: new Float32Array(n * 2),
-      rowIndex: Uint32Array.from({ length: n }, (_, i) => i),
-      size: 1.5,
-      alpha: 0.7,
+      positions: Float32Array.from([10, 10, 10, 10, 20, 20, 20, 20]),
+      rowIndex: Uint32Array.from([0, 1, 2, 3]),
+      size: 4,
+      alpha: 0.25,
       shape: "circle",
       fill: null,
-      colorPalette: ["#000001", "#000002"],
-      colorIndexes: indexes,
+      colors: ["#111111", "#222222", "#111111", "#222222"],
     };
-    const { scratch, target } = styleContextsWithScratch();
+    const b = styleContext(1);
+    drawBatch(b.ctx, bucketed, theme, resolve);
+    expect(b.calls.filter(({ name }) => name === "fill")).toHaveLength(4);
 
-    drawBatch(target.ctx, batch, theme, resolve);
+    // High-cardinality colors (>64 unique colors) with a same-color run
+    const highColors = Array.from({ length: 67 }, (_, i) =>
+      i < 3 ? "#111111" : `#0000${String(i).padStart(2, "0")}`,
+    );
+    const runs: PointsBatch = {
+      kind: "points",
+      layerIndex: 0,
+      panelIndex: 0,
+      positions: new Float32Array(highColors.length * 2),
+      rowIndex: Uint32Array.from({ length: highColors.length }, (_, i) => i),
+      size: 3,
+      alpha: 0.3,
+      shape: "circle",
+      fill: null,
+      colors: highColors,
+    };
+    const r = styleContext(1);
+    drawBatch(r.ctx, runs, theme, resolve);
+    expect(r.calls.filter(({ name }) => name === "fill")).toHaveLength(highColors.length);
 
-    expect(target.calls.filter(({ name }) => name === "drawImage")).toHaveLength(2);
-    expect(scratch.calls.filter(({ name }) => name === "fill")).toHaveLength(n);
+    // Translucent squares (non-circle filled shape)
+    const squares: PointsBatch = {
+      kind: "points",
+      layerIndex: 0,
+      panelIndex: 0,
+      positions: Float32Array.from([10, 10, 10, 10, 10, 10]),
+      rowIndex: Uint32Array.from([0, 1, 2]),
+      size: 4,
+      alpha: 0.2,
+      shape: "square",
+      fill: "#0f172a",
+    };
+    const sq = styleContext(1);
+    drawBatch(sq.ctx, squares, theme, resolve);
+    expect(sq.calls.filter(({ name }) => name === "fill")).toHaveLength(3);
   });
 
-  it("falls back without crashing when the target canvas has no ownerDocument", () => {
+  it("fills embedded-alpha CSS colors individually even when batch alpha is 1", () => {
+    for (const fill of ["#0f172a33", "#0008", "rgba(15, 23, 42, 0.2)", "rgb(15 23 42 / 0.2)"]) {
+      const batch: PointsBatch = {
+        kind: "points",
+        layerIndex: 0,
+        panelIndex: 0,
+        positions: Float32Array.from([10, 10, 10, 10, 10, 10]),
+        rowIndex: Uint32Array.from([0, 1, 2]),
+        size: 5,
+        alpha: 1,
+        shape: "circle",
+        fill,
+      };
+      const { ctx, calls } = styleContext(1);
+      drawBatch(ctx, batch, theme, resolve);
+      expect(calls.filter(({ name }) => name === "fill")).toHaveLength(3);
+    }
+  });
+
+  it("draws oversized opaque circle batches per circle without needing ownerDocument or scratch canvas", () => {
     const n = 2_049;
     const batch: PointsBatch = {
       kind: "points",
@@ -278,43 +348,18 @@ describe("canvas mapped style vectors", () => {
       colorPalette: ["#000001"],
       colorIndexes: new Uint8Array(n),
     };
-    const target = styleContext();
+    const target = styleContext(1);
     const targetRecord = target.ctx as unknown as Record<string, unknown>;
     targetRecord["canvas"] = { width: 800, height: 500 };
-    targetRecord["getTransform"] = () => ({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 });
-    targetRecord["drawImage"] = () => {};
 
     expect(() => {
       drawBatch(target.ctx, batch, theme, resolve);
     }).not.toThrow();
-    expect(target.calls.filter(({ name }) => name === "fill")).toHaveLength(1);
-  });
-
-  it("keeps the giant path for oversized palette colors with embedded alpha", () => {
-    const n = 2_049;
-    const batch: PointsBatch = {
-      kind: "points",
-      layerIndex: 0,
-      panelIndex: 0,
-      positions: new Float32Array(n * 2),
-      rowIndex: Uint32Array.from({ length: n }, (_, i) => i),
-      size: 1.5,
-      alpha: 0.7,
-      shape: "circle",
-      fill: null,
-      colorPalette: ["#00000080"],
-      colorIndexes: new Uint8Array(n),
-    };
-    const { target } = styleContextsWithScratch();
-
-    drawBatch(target.ctx, batch, theme, resolve);
-
-    expect(target.calls.filter(({ name }) => name === "drawImage")).toHaveLength(0);
-    expect(target.calls.filter(({ name }) => name === "fill")).toHaveLength(1);
+    expect(target.calls.filter(({ name }) => name === "fill")).toHaveLength(n);
     expect(target.calls.filter(({ name }) => name === "arc")).toHaveLength(n);
   });
 
-  it("traces constant-size circles with moveTo(x+r,y) + arc, no per-point style objects", () => {
+  it("traces opaque constant-size circles with moveTo(x+r,y) + arc, no per-point style objects", () => {
     const batch: PointsBatch = {
       kind: "points",
       layerIndex: 0,
@@ -326,7 +371,7 @@ describe("canvas mapped style vectors", () => {
       shape: "circle",
       fill: "red",
     };
-    const { ctx, calls } = styleContext();
+    const { ctx, calls } = styleContext(1);
     drawBatch(ctx, batch, theme, resolve);
     const moves = calls.filter(({ name }) => name === "moveTo");
     const arcs = calls.filter(({ name }) => name === "arc");

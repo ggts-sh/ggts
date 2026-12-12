@@ -343,3 +343,70 @@ describe("sceneToSVGString panel batch routing", () => {
     expect(panel1Block).not.toContain("clip-path=");
   });
 });
+
+describe("renderToSVGString — point constant alpha (issue #2072)", () => {
+  const overplotRows = [
+    { x: 1, y: 1 },
+    { x: 1, y: 1 },
+    { x: 1, y: 1 },
+    { x: 1, y: 1 },
+    { x: 1, y: 1 },
+    { x: 2, y: 1 },
+  ];
+
+  it("uses inherited fill-opacity and stroke-opacity instead of isolating group opacity", () => {
+    const svg = renderToSVGString(
+      gg(overplotRows, aes({ x: "x", y: "y" })).geomPoint({ size: 6, alpha: 0.2 }),
+      { width: 400, height: 200 },
+    );
+    const groupOpen = svg.match(/<g class="gg-batch gg-points"[^>]*>/)?.[0];
+    expect(groupOpen).toBeDefined();
+    expect(groupOpen).toContain('fill-opacity="0.2"');
+    expect(groupOpen).toContain('stroke-opacity="0.2"');
+    expect(groupOpen).not.toMatch(/\sopacity="/);
+    const circles = [...svg.matchAll(/<circle\b[^>]*\/>/g)].map((m) => m[0]);
+    expect(circles).toHaveLength(6);
+    for (const circle of circles) {
+      expect(circle).not.toContain("opacity=");
+    }
+  });
+
+  it("omits fill-opacity and stroke-opacity when constant alpha is 1", () => {
+    const svg = renderToSVGString(
+      gg(overplotRows, aes({ x: "x", y: "y" })).geomPoint({ size: 6, alpha: 1 }),
+      { width: 400, height: 200 },
+    );
+    const groupOpen = svg.match(/<g class="gg-batch gg-points"[^>]*>/)?.[0];
+    expect(groupOpen).toBe('<g class="gg-batch gg-points" data-layer="0">');
+  });
+
+  it("inherits stroke-opacity for stroked point shapes without group opacity", () => {
+    for (const shape of ["circle-open", "plus", "cross"] as const) {
+      const svg = renderToSVGString(
+        gg(overplotRows, aes({ x: "x", y: "y" })).geomPoint({ size: 6, alpha: 0.25, shape }),
+        { width: 400, height: 200 },
+      );
+      const groupOpen = svg.match(/<g class="gg-batch gg-points"[^>]*>/)?.[0];
+      expect(groupOpen).toContain('fill-opacity="0.25"');
+      expect(groupOpen).toContain('stroke-opacity="0.25"');
+      expect(groupOpen).not.toMatch(/\sopacity="/);
+    }
+  });
+
+  it("keeps mapped aes.alpha on individual marks without group fill-opacity or stroke-opacity", () => {
+    const mappedRows = [
+      { x: 1, y: 1, a: 0.2 },
+      { x: 2, y: 1, a: 0.8 },
+    ];
+    const svg = renderToSVGString(
+      gg(mappedRows, aes({ x: "x", y: "y", alpha: "a" }))
+        .geomPoint({ size: 6 })
+        .scaleAlphaIdentity(),
+      { width: 400, height: 200 },
+    );
+    const groupOpen = svg.match(/<g class="gg-batch gg-points"[^>]*>/)?.[0];
+    expect(groupOpen).toBe('<g class="gg-batch gg-points" data-layer="0">');
+    expect(svg).toContain('opacity="0.2"');
+    expect(svg).toContain('opacity="0.8"');
+  });
+});

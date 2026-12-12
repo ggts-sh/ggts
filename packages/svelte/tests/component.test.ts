@@ -208,9 +208,13 @@ describe("declaration-only children (sugar)", () => {
 
   it("children prop updates flow into the scene without re-registration", async () => {
     const { container, rerender } = render(ChildrenPlot, { data: rows, alpha: 0.8 });
-    expect(container.querySelector(".gg-points")?.getAttribute("opacity")).toBe("0.8");
+    expect(container.querySelector(".gg-points")?.getAttribute("opacity")).toBeNull();
+    expect(container.querySelector(".gg-points")?.getAttribute("fill-opacity")).toBe("0.8");
+    expect(container.querySelector(".gg-points")?.getAttribute("stroke-opacity")).toBe("0.8");
     await rerender({ alpha: 0.4 });
-    expect(container.querySelector(".gg-points")?.getAttribute("opacity")).toBe("0.4");
+    expect(container.querySelector(".gg-points")?.getAttribute("opacity")).toBeNull();
+    expect(container.querySelector(".gg-points")?.getAttribute("fill-opacity")).toBe("0.4");
+    expect(container.querySelector(".gg-points")?.getAttribute("stroke-opacity")).toBe("0.4");
   });
 
   it("new-geom children render the same SVG as the equivalent props (equivalence gate)", () => {

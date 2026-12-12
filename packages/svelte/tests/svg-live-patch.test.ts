@@ -385,6 +385,48 @@ describe("svg-live patch parity", () => {
     container.remove();
   });
 
+  test("point constant alpha updates patch fill-opacity and stroke-opacity without group opacity (#2072)", () => {
+    const a = scatter(40);
+    const specWithAlpha = (alpha: number): SpecInput => ({
+      data: { columns: a },
+      aes: { x: "x", y: "y", color: "cls" },
+      layers: [{ geom: "point", params: { size: 3, alpha } }],
+    });
+    const scene08 = runScene(specWithAlpha(0.8), { width: W, height: H });
+    const scene04 = runScene(specWithAlpha(0.4), { width: W, height: H });
+    const scene10 = runScene(specWithAlpha(1), { width: W, height: H });
+    const scene02 = runScene(specWithAlpha(0.2), { width: W, height: H });
+    const container = freshContainer();
+    const live = mountSceneSvg(container, scene08);
+    const svg = container.querySelector("svg")!;
+    const group = svg.querySelector(".gg-points")!;
+    expect(group.getAttribute("opacity")).toBeNull();
+    expect(group.getAttribute("fill-opacity")).toBe("0.8");
+    expect(group.getAttribute("stroke-opacity")).toBe("0.8");
+
+    live.update(scene04);
+    expect(container.querySelector("svg")).toBe(svg);
+    expect(group.getAttribute("opacity")).toBeNull();
+    expect(group.getAttribute("fill-opacity")).toBe("0.4");
+    expect(group.getAttribute("stroke-opacity")).toBe("0.4");
+    expect(svg.isEqualNode(freshSvg(scene04))).toBe(true);
+
+    live.update(scene10);
+    expect(group.getAttribute("opacity")).toBeNull();
+    expect(group.getAttribute("fill-opacity")).toBeNull();
+    expect(group.getAttribute("stroke-opacity")).toBeNull();
+    expect(svg.isEqualNode(freshSvg(scene10))).toBe(true);
+
+    live.update(scene02);
+    expect(group.getAttribute("opacity")).toBeNull();
+    expect(group.getAttribute("fill-opacity")).toBe("0.2");
+    expect(group.getAttribute("stroke-opacity")).toBe("0.2");
+    expect(svg.isEqualNode(freshSvg(scene02))).toBe(true);
+
+    live.destroy();
+    container.remove();
+  });
+
   test("destroy clears the container", () => {
     const sceneA = runScene(scatterSpec(scatter(10)), { width: W, height: H });
     const container = freshContainer();

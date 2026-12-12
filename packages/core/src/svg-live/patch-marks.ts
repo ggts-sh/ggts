@@ -35,16 +35,24 @@ import { patchSegments } from "./patch-segments.js";
 
 export type { BatchPatchContext } from "./patch-attrs.js";
 
-/** Group attrs every batch emitter writes (opacity; filter for glow kinds). */
+/** Group attrs every batch emitter writes (opacity / point paint-opacity; filter for glow kinds). */
 function patchGroupAttrs(
   group: SVGGElement,
   prev: GeometryBatch,
   next: GeometryBatch,
   ctx: BatchPatchContext,
 ): void {
-  const opacity = next.alpha === 1 ? "" : px(next.alpha);
-  const prevOpacity = prev.alpha === 1 ? "" : px(prev.alpha);
-  writeAttrs(group, { opacity }, { opacity: prevOpacity });
+  const alpha = next.alpha === 1 ? "" : px(next.alpha);
+  const prevAlpha = prev.alpha === 1 ? "" : px(prev.alpha);
+  if (next.kind === "points") {
+    writeAttrs(
+      group,
+      { "fill-opacity": alpha, "stroke-opacity": alpha },
+      { "fill-opacity": prevAlpha, "stroke-opacity": prevAlpha },
+    );
+    return;
+  }
+  writeAttrs(group, { opacity: alpha }, { opacity: prevAlpha });
   const glowOf = (b: GeometryBatch): string => {
     if (b.kind !== "paths" && b.kind !== "segments") return "";
     const glow = b.glow;

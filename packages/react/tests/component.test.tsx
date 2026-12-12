@@ -180,13 +180,17 @@ describe("declaration-only children", () => {
         <GeomPoint alpha={0.8} />
       </GGPlot>,
     );
-    expect(container.querySelector(".gg-points")?.getAttribute("opacity")).toBe("0.8");
+    expect(container.querySelector(".gg-points")?.getAttribute("opacity")).toBeNull();
+    expect(container.querySelector(".gg-points")?.getAttribute("fill-opacity")).toBe("0.8");
+    expect(container.querySelector(".gg-points")?.getAttribute("stroke-opacity")).toBe("0.8");
     rerender(
       <GGPlot data={rows} aes={{ x: "x", y: "y" }} width={480} height={320}>
         <GeomPoint alpha={0.4} />
       </GGPlot>,
     );
-    expect(container.querySelector(".gg-points")?.getAttribute("opacity")).toBe("0.4");
+    expect(container.querySelector(".gg-points")?.getAttribute("opacity")).toBeNull();
+    expect(container.querySelector(".gg-points")?.getAttribute("fill-opacity")).toBe("0.4");
+    expect(container.querySelector(".gg-points")?.getAttribute("stroke-opacity")).toBe("0.4");
   });
 });
 

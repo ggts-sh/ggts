@@ -51,7 +51,8 @@
   <g
     class="gg-batch gg-points"
     data-layer={batch.layerIndex}
-    opacity={presentation.alpha}
+    fill-opacity={presentation.alpha}
+    stroke-opacity={presentation.alpha}
   >
     {#each presentationOrder(presentation.points) as presented (presented.item.index)}
       {@const p = presented.item}
