@@ -23,13 +23,33 @@
 }
 
 .site-brand {
+  display: inline-flex;
+  width: fit-content;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.5rem;
   color: var(--ink);
   font-family: var(--display-font);
-  font-size: 1.45rem;
+  font-size: 1.55rem;
   font-weight: 700;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
   line-height: 1;
   text-decoration: none;
+}
+
+.site-brand--footer {
+  min-height: 0;
+  font-size: 1.35rem;
+}
+
+.site-brand__mark {
+  display: block;
+  flex-shrink: 0;
+}
+
+.site-brand__wordmark {
+  display: inline-block;
+  transform: translateY(-0.04em);
 }
 
 .site-brand:visited {
