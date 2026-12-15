@@ -108,7 +108,7 @@
     "axe-core": "^4.13.0",
     "highlight.js": "^11.12.0",
     "knip": "6.37.0",
-    "markdownlint-cli2": "0.23.2",
+    "markdownlint-cli2": "0.24.2",
     "oxfmt": "0.82.0",
     "oxlint": "1.91.0",
     "oxlint-tsgolint": "7.0.2005",
@@ -118,7 +118,7 @@
     "publint": "0.3.24",
     "tsrs": "0.20.1-ts7.1.0-beta",
     "typescript": "7.1.0-beta",
-    "wrangler": "4.152.0"
+    "wrangler": "4.173.1"
   },
   "overrides": {
     "vite": "^8.0.0"
