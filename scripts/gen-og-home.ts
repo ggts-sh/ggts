@@ -5,10 +5,10 @@
  * framed for the standard 1200×630 social card crop used by WhatsApp, Slack,
  * iMessage, Discord, Facebook, LinkedIn, and X.
  *
- *   bun scripts/gen-og-home.ts          # rewrite apps/docs/static/og/home-v5.png
+ *   bun scripts/gen-og-home.ts          # rewrite apps/docs/static/og/home-v7.png
  *   bun scripts/gen-og-home.ts --check  # assert committed PNG dimensions + IHDR
  *
- * Bump OG_HOME_FILENAME in docs-seo-image.ts (home-v5.png …) when iterating the
+ * Bump OG_HOME_FILENAME in docs-seo-image.ts (home-v7.png …) when iterating the
  * design so scrapers cannot serve a stale cached card after deploy.
  */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -18,6 +18,7 @@ import { pathToFileURL } from "node:url";
 
 import { chromium } from "@playwright/test";
 import { registerAll, renderToSVGString } from "@ggts-sh/core";
+import { BRAND_MARK_PATHS, BRAND_MARK_VIEWBOX } from "../apps/docs/src/lib/brand-mark";
 import { SANDBOX_SPEC } from "./agent-quickstart";
 
 import {
@@ -30,8 +31,19 @@ import {
 
 const ROOT = resolve(import.meta.dir, "..");
 const OUT_FILE = join(ROOT, "apps", "docs", "static", "og", OG_HOME_FILENAME);
+const FONTS_DIR = join(ROOT, "packages", "svelte", "src", "lib", "fonts");
+
+function loadFontDataUri(filename: string): string {
+  const bytes = readFileSync(join(FONTS_DIR, filename));
+  return `data:font/ttf;base64,${bytes.toString("base64")}`;
+}
+
+const BRAND_MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="${BRAND_MARK_VIEWBOX}" fill="currentColor" aria-hidden="true">${BRAND_MARK_PATHS.map((d) => `<path d="${d}"/>`).join("")}</svg>`;
 
 function cardHtml(chartSvg: string): string {
+  const rcLight = loadFontDataUri("RobotoCondensed-Light.ttf");
+  const rcRegular = loadFontDataUri("RobotoCondensed-Regular.ttf");
+  const rcBold = loadFontDataUri("RobotoCondensed-Bold.ttf");
   // Render the same complete chart used in the sandbox quickstart.
   return `<!doctype html>
 <html lang="en">
@@ -41,9 +53,23 @@ function cardHtml(chartSvg: string): string {
     @font-face {
       font-family: "Roboto Condensed";
       font-style: normal;
-      font-weight: 300 700;
+      font-weight: 300;
       font-display: block;
-      src: local("Roboto Condensed"), local("Arial Narrow"), local("Arial");
+      src: url("${rcLight}") format("truetype");
+    }
+    @font-face {
+      font-family: "Roboto Condensed";
+      font-style: normal;
+      font-weight: 400;
+      font-display: block;
+      src: url("${rcRegular}") format("truetype");
+    }
+    @font-face {
+      font-family: "Roboto Condensed";
+      font-style: normal;
+      font-weight: 700;
+      font-display: block;
+      src: url("${rcBold}") format("truetype");
     }
     * { box-sizing: border-box; }
     html, body {
@@ -67,11 +93,23 @@ function cardHtml(chartSvg: string): string {
       padding: 56px 64px;
     }
     .brand {
-      font-size: 22px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 28px;
       font-weight: 700;
       letter-spacing: -0.02em;
+      line-height: 1;
       margin: 0 0 28px;
-      color: #1a1a1a;
+      color: #172033;
+    }
+    .brand svg {
+      display: block;
+      flex-shrink: 0;
+    }
+    .brand span {
+      display: inline-block;
+      transform: translateY(-0.04em);
     }
     h1 {
       margin: 0;
@@ -126,7 +164,7 @@ function cardHtml(chartSvg: string): string {
 <body>
   <div class="card">
     <div class="copy">
-      <p class="brand">ggts</p>
+      <p class="brand">${BRAND_MARK_SVG}<span>ggts</span></p>
       <h1>ggplot2’s grammar for <span class="fast">TypeScript</span></h1>
       <p class="url">Built for coding agents.<br>CLI · React · Svelte<br><br>ggts.sh</p>
     </div>

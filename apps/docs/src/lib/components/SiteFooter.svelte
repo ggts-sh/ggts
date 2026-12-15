@@ -1,11 +1,20 @@
 <script lang="ts">
   import { base } from "$app/paths";
+
+  import BrandMark from "./BrandMark.svelte";
 </script>
 
 <footer class="site-footer site-chrome">
   <div class="site-footer__inner">
     <div>
-      <a class="site-brand" href={`${base}/`}>ggts</a>
+      <a
+        class="site-brand site-brand--footer"
+        href={`${base}/`}
+        aria-label="ggts home"
+      >
+        <BrandMark size={24} class="site-brand__mark" />
+        <span class="site-brand__wordmark">ggts</span>
+      </a>
       <p>
         ggts is a fast agent-native implementation of the layered grammar of
         graphics, inspired by ggplot2

@@ -13,6 +13,8 @@
   import type { DocsRouteMetadata } from "$lib/route-types";
   import type { Component } from "svelte";
 
+  import BrandMark from "./BrandMark.svelte";
+
   type SiteSearchApi = { open: (trigger: HTMLElement) => void };
 
   const { path, route }: { path: string; route?: DocsRouteMetadata } = $props();
@@ -81,7 +83,10 @@
 
 <header class="site-header site-chrome">
   <div class="site-header__inner">
-    <a class="site-brand" href={`${base}/`} aria-label="ggts home">ggts</a>
+    <a class="site-brand" href={`${base}/`} aria-label="ggts home">
+      <BrandMark size={28} class="site-brand__mark" />
+      <span class="site-brand__wordmark">ggts</span>
+    </a>
 
     <nav class="desktop-nav" aria-label="Primary">
       {#each links as link (link.href)}

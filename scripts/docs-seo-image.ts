@@ -8,7 +8,7 @@
 import { EXAMPLES } from "../examples/manifest";
 
 /** Cache-busting path: bump the version segment when the card content changes. */
-export const OG_HOME_FILENAME = "home-v6.png";
+export const OG_HOME_FILENAME = "home-v7.png";
 export const OG_HOME_PATH = `/og/${OG_HOME_FILENAME}`;
 export const OG_HOME_WIDTH = 1200;
 export const OG_HOME_HEIGHT = 630;
