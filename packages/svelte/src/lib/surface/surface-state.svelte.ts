@@ -87,11 +87,15 @@ export type SurfaceStateOptions = {
     | "cycleCoincident"
     | "resetTraversalIndex"
   >;
-  readonly interval: () => Pick<IntervalState, "finishBrushSelect" | "committedInterval">;
+  readonly interval: () => Pick<
+    IntervalState,
+    "finishBrushSelect" | "clearIntervalSelection" | "committedInterval"
+  >;
   readonly zoom: () => Pick<PlotZoomState, "applyBrushZoom">;
   /** Selection controller write paths. */
   readonly emitSelection: (event: PlotSelection) => void;
   readonly togglePointKeys: (keys: readonly PropertyKey[], source: InteractionSource) => void;
+  readonly clearPointSelection: (source: InteractionSource) => void;
 };
 
 export type SurfaceState = {
@@ -150,6 +154,7 @@ export function createSurfaceState(
     zoom: options.zoom,
     emitSelection: options.emitSelection,
     togglePointKeys: options.togglePointKeys,
+    clearPointSelection: options.clearPointSelection,
     pointSelectEnabled: options.pointSelectEnabled,
   });
 

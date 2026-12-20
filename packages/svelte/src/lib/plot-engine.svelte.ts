@@ -368,17 +368,12 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
     inspectionFocus: () => states.inspection.presentationFocus,
   });
   // ------------------------------------------------- plot chrome
-  // All host bindings earlier-declared; pure construction-time deriveds. Tools
-  // stay chrome-owned for UI (#1082), same helpers as surfaceAvailableTools.
+  // All host bindings earlier-declared; pure construction-time deriveds.
   const chromeState = createPlotChromeState({
     model: () => runtime.model,
     zoomConfig: () => interactionConfig().zoom,
-    selectConfig: () => interactionConfig().select,
-    configuredAvailableTools: () => interactionConfig().availableTools,
     interactionDiagnostics: () => interactionConfig().diagnostics,
     interactive,
-    effectiveZoomDomains: () => states.zoom.effectiveZoomDomains,
-    effectiveIntervals: () => states.interval.effectiveIntervals,
     effectiveSelectedKeys: () => states.selection.effectiveSelectedKeys,
     effectiveEmphasisKeys: () => legendFocusState.effectiveEmphasisKeys,
     legendFocusEnabled,

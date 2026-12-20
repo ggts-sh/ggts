@@ -22,7 +22,6 @@ import {
 import type { CandidateFacts, CellValue, PlotRect, RenderModel } from "@ggts-sh/core";
 import type {
   InteractionSource,
-  InteractionTool,
   IntervalSelection,
   PlotInteractionInterval,
   PlotInteractionScope,
@@ -51,13 +50,10 @@ export function usePlotInteractions(input: {
   deferred: boolean;
 }) {
   const { model, config, props, scope, capture, keyForRow, sourceKeysOf, candidates } = input;
-  const [chosenTool, setChosenTool] = useState<InteractionTool>(config.initialTool);
   const activeTool =
     props.tool !== undefined && config.availableTools.includes(props.tool)
       ? props.tool
-      : config.availableTools.includes(chosenTool)
-        ? chosenTool
-        : config.initialTool;
+      : config.initialTool;
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const inspectionRef = useRef(inspection);
   inspectionRef.current = inspection;
@@ -256,6 +252,7 @@ export function usePlotInteractions(input: {
     origin.current = { start: point, end: point, panelId: panel.id, source: sourceOf(event) };
     if (area) {
       event.preventDefault();
+      closeInspection(sourceOf(event));
       if (event.nativeEvent.isTrusted) event.currentTarget.setPointerCapture?.(event.pointerId);
       setBrush(origin.current);
       brushRef.current = origin.current;
@@ -282,7 +279,6 @@ export function usePlotInteractions(input: {
       return;
     }
     if (
-      activeTool !== "inspect" ||
       config.inspect === null ||
       inspectionRef.current?.state === "pinned" ||
       event.pointerType === "touch"
@@ -456,18 +452,13 @@ export function usePlotInteractions(input: {
     clearIntervals,
     commitInterval,
     closeInspection,
-    chooseTool(this: void, tool: InteractionTool) {
-      setChosenTool(tool);
-      props.ontoolchange?.(tool);
-      cancelBrush();
-    },
     onPointerDown,
     onPointerMove,
     onPointerUp,
     onPointerCancel: cancelBrush,
     onLostPointerCapture: cancelBrush,
     onPointerLeave(this: void) {
-      if (!area && inspectionRef.current?.state !== "pinned")
+      if (origin.current === null && inspectionRef.current?.state !== "pinned")
         queueMicrotask(() => {
           if (!tooltipHovered.current) closeInspection("pointer");
         });

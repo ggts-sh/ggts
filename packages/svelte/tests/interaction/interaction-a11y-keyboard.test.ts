@@ -7,17 +7,19 @@ import { until } from "../helpers/until.js";
 import { rows, size } from "./interaction-harness.js";
 
 describe("accessible keyboard instructions", () => {
-  it("describes inspect, select-area, and zoom-area truthfully", async () => {
-    const { container } = render(GGPlot, {
+  it("describes inspect, select-area, and zoom-area truthfully via controlled tool prop", async () => {
+    const base = {
       data: rows,
       aes: { x: "x", y: "y" },
-      layers: [{ geom: "point" }],
+      layers: [{ geom: "point" as const }],
       key: "x",
       inspect: true,
-      select: { type: "interval" },
+      select: { type: "interval" as const },
       zoom: true,
       ...size,
-    });
+    };
+    const view = render(GGPlot, { ...base, tool: "inspect" });
+    const { container } = view;
     const capture = container.querySelector<HTMLElement>(".gg-capture")!;
     const description = () => {
       const id = capture.getAttribute("aria-describedby")?.split(" ")[0];
@@ -28,18 +30,15 @@ describe("accessible keyboard instructions", () => {
     expect(description()).toContain("Use Arrow keys to inspect data");
     expect(description()).toContain("Enter or Space to pin");
 
-    const tool = (label: string) =>
-      [...container.querySelectorAll<HTMLButtonElement>(".gg-tool-rail button")].find(
-        (button) => button.textContent?.trim() === label,
-      )!;
-    tool("Select area").click();
+    await view.rerender({ ...base, tool: "select-area" });
     await until(() => description().includes("selection corner"));
     expect(description()).toContain("Enter or Space");
     expect(description()).toContain("Arrow keys");
     expect(description()).toContain("Shift");
     expect(description()).toContain("Escape to cancel");
+    expect(description()).toContain("Delete to clear");
 
-    tool("Zoom area").click();
+    await view.rerender({ ...base, tool: "zoom-area" });
     await until(() => description().includes("zoom corner"));
     expect(description()).toContain("Enter or Space");
     expect(description()).toContain("Arrow keys");

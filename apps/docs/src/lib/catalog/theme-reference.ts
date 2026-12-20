@@ -99,7 +99,7 @@ export const THEME_COLOR_ROLES = [
   {
     name: "interactionInk",
     kind: "color",
-    affects: "Primary interaction-control and overlay ink (tool rail, clear, overlays).",
+    affects: "Primary interaction-control and overlay ink (legend clear, overlays).",
     css: "--gg-interactionInk / --gg-theme-interactionInk",
   },
   {
@@ -154,7 +154,7 @@ export const THEME_COLOR_ROLES = [
   {
     name: "toolActive",
     kind: "color",
-    affects: "Active tool text and underline on the tool rail.",
+    affects: "Reserved interaction theme color token (defaults to theme ink).",
     css: "--gg-toolActive / --gg-theme-toolActive",
   },
 ] as const satisfies readonly ThemeRoleRef[];

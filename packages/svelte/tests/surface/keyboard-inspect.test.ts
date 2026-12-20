@@ -107,11 +107,42 @@ describe("Enter / Space priority", () => {
   });
 });
 
+describe("Delete / Backspace clear", () => {
+  it("clears interval selection on Delete or Backspace in select-area tool", () => {
+    for (const key of ["Delete", "Backspace"] as const) {
+      expect(resolveSurfaceKeyAction(base({ key, activeTool: "select-area" }))).toEqual({
+        preventDefault: true,
+        action: { type: "clear-intervals" },
+      });
+    }
+  });
+
+  it("clears point selection on Delete or Backspace in point tool", () => {
+    for (const key of ["Delete", "Backspace"] as const) {
+      expect(resolveSurfaceKeyAction(base({ key, activeTool: "point" }))).toEqual({
+        preventDefault: true,
+        action: { type: "clear-point-selection" },
+      });
+    }
+  });
+
+  it("ignores Delete in inspect or zoom-area tools", () => {
+    expect(resolveSurfaceKeyAction(base({ key: "Delete", activeTool: "inspect" }))).toEqual({
+      preventDefault: false,
+      action: { type: "none" },
+    });
+    expect(resolveSurfaceKeyAction(base({ key: "Delete", activeTool: "zoom-area" }))).toEqual({
+      preventDefault: false,
+      action: { type: "none" },
+    });
+  });
+});
+
 describe("Escape", () => {
-  it("returns to inspect when area tool has no draft", () => {
+  it("keeps the active area tool when idle (no tool rail to switch back)", () => {
     expect(resolveSurfaceKeyAction(base({ key: "Escape", activeTool: "select-area" }))).toEqual({
       preventDefault: true,
-      action: { type: "escape", returnToInspect: true },
+      action: { type: "escape", returnToInspect: false },
     });
   });
 

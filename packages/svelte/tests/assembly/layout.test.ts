@@ -5,7 +5,6 @@ import {
   CLEAR_CONTROL_HEIGHT_PX,
   isContainerWidthProp,
   isDockedTooltipWidth,
-  isNarrowToolsWidth,
   isTooltipDocked,
   plotRootInlineStyle,
   plotTooltipDomId,
@@ -75,11 +74,6 @@ describe("resolvePlotSize", () => {
 });
 
 describe("breakpoint helpers", () => {
-  it("narrow tools is width < 560", () => {
-    expect(isNarrowToolsWidth(559)).toBe(true);
-    expect(isNarrowToolsWidth(560)).toBe(false);
-  });
-
   it("docked tooltip is width < 480", () => {
     expect(isDockedTooltipWidth(479)).toBe(true);
     expect(isDockedTooltipWidth(480)).toBe(false);

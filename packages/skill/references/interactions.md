@@ -136,7 +136,7 @@ cannot route both audiences).
 | `filter`       | `boolean \| LegendFilterOptions` on `<GuideLegend>`                      | Data-changing filtering on **that aesthetic's** discrete legend: changes included rows and reruns the grammar while preserving stable color identity. Options: `mode` (`"exclude" \| "include"`), `multiple`. Combine with focus: `<GuideLegend channel="color" focus filter />`.                                                                                                                                               |
 | `identity`     | column or `(row, index) => PropertyKey` on Inspect / Select / controller | Durable row identity for public interaction payloads. **Default:** `id` column when present, else row index (order-stable only). Prefer this over plot-level `key`.                                                                                                                                                                                                                                                             |
 | `key`          | column or accessor on `<GGPlot>` (**deprecated** since 0.21)             | Dual-read until 0.22. Prefer `identity` on Inspect / Select / `createPlotInteraction`.                                                                                                                                                                                                                                                                                                                                          |
-| `tool`         | `"inspect" \| "point" \| "select-area" \| "zoom-area"`                   | Controlled initial/active tool; observe changes with `ontoolchange`.                                                                                                                                                                                                                                                                                                                                                            |
+| `tool`         | `"inspect" \| "point" \| "select-area" \| "zoom-area"`                   | Controlled active tool when combining conflicting gestures (e.g. interval select + zoom). GGPlot renders no built-in tool rail; bind `tool` from your own UI when needed.                                                                                                                                                                                                                                                       |
 | `ariaLabel`    | `string`                                                                 | Accessible chart name; falls back to the plot title or a generated label.                                                                                                                                                                                                                                                                                                                                                       |
 | `a11y`         | `A11yMode`                                                               | `"force-svg"` keeps every layer as SVG marks.                                                                                                                                                                                                                                                                                                                                                                                   |
 
@@ -146,7 +146,11 @@ Since 0.19.0, use `<GuideLegend channel="color" focus />` and
 `<GuideLegend channel="color" filter />`. The old GGPlot props still dual-read
 and emit `DEPRECATED_PLOT_PROP` — never teach them as the current API.
 
-After an interval or zoom commit, accessible controls accept exact bounds.
+GGPlot renders no built-in tool rail. Direct gestures compose without mode
+tabs (`<Inspect>` hover works alongside `select="point"`, `select="interval"`,
+and `zoom`; `Delete`/`Backspace` clears selection; double-click resets zoom).
+Render external controls and bind `tool` or `createPlotInteraction()` when an
+application needs mode buttons or reset controls.
 
 ## Faceted interval presets
 

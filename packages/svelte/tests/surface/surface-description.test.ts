@@ -8,7 +8,7 @@ import { buildSurfaceDescription } from "../../src/lib/surface/surface-descripti
 describe("buildSurfaceDescription", () => {
   it("describes select-area brush keyboard flow", () => {
     expect(buildSurfaceDescription("select-area", false)).toBe(
-      "Press Enter or Space to set the first selection corner. Use Arrow keys to move the opposite corner; hold Shift for larger steps. Press Enter or Space to complete the selection. Press Escape to cancel.",
+      "Press Enter or Space to set the first selection corner. Use Arrow keys to move the opposite corner; hold Shift for larger steps. Press Enter or Space to complete the selection. Press Escape to cancel. Press Delete to clear selection.",
     );
     // pin flag ignored for non-inspect tools
     expect(buildSurfaceDescription("select-area", true)).toBe(
@@ -24,7 +24,7 @@ describe("buildSurfaceDescription", () => {
 
   it("describes point selection keyboard flow", () => {
     expect(buildSurfaceDescription("point", false)).toBe(
-      "Use Arrow keys to inspect data. Press Enter or Space to toggle the focused point selection. Press Escape to dismiss.",
+      "Use Arrow keys to inspect data. Press Enter or Space to toggle the focused point selection. Press Delete to clear selection. Press Escape to dismiss.",
     );
   });
 

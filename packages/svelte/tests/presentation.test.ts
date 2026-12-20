@@ -27,7 +27,7 @@ function pointer(capture: Element, type: "pointerdown" | "pointermove", x: numbe
 }
 
 describe("DESIGN.md interaction presentation", () => {
-  it("uses a borderless underline rail and theme-role variables", () => {
+  it("exposes theme-role variables on plot root without mounting a tool rail", () => {
     const { container } = render(GGPlot, {
       data: rows,
       aes: { x: "x", y: "y" },
@@ -40,12 +40,9 @@ describe("DESIGN.md interaction presentation", () => {
       height: 320,
     });
     const root = container.querySelector<HTMLElement>(".gg-plot-root")!;
-    const active = container.querySelector<HTMLElement>(".gg-tool-rail button.active")!;
     expect(root.getAttribute("style")).toContain("--gg-theme-interactionInk");
-    expect(getComputedStyle(active).backgroundColor).toBe("rgba(0, 0, 0, 0)");
-    expect(getComputedStyle(active).borderTopWidth).toBe("0px");
-    expect(getComputedStyle(active).borderBottomWidth).toBe("2px");
-    expect(active.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    expect(container.querySelector(".gg-tool-rail")).toBeNull();
+    expect(root.classList.contains("gg-with-tool-rail")).toBe(false);
   });
 
   it("refreshes mixed SVG and canvas strata when the explicit chart theme changes", async () => {
@@ -97,21 +94,21 @@ describe("DESIGN.md interaction presentation", () => {
   });
 
   it("renders a solid translucent select draft and outline-only labelled zoom draft", async () => {
-    const { container } = render(GGPlot, {
+    const base = {
       data: rows,
       aes: { x: "x", y: "y" },
-      layers: [{ geom: "point" }],
+      layers: [{ geom: "point" as const }],
       key: "id",
       inspect: true,
-      select: "interval",
+      select: "interval" as const,
       zoom: true,
       width: 480,
       height: 320,
-    });
+    };
+    const view = render(GGPlot, { ...base, tool: "select-area" });
+    const { container } = view;
     const capture = container.querySelector(".gg-capture")!;
-    const buttons = [...container.querySelectorAll<HTMLButtonElement>(".gg-tool-rail button")];
 
-    buttons.find((button) => button.textContent === "Select area")!.click();
     pointer(capture, "pointerdown", 120, 100);
     pointer(capture, "pointermove", 260, 220);
     await expect.poll(() => container.querySelector(".gg-area-draft-select")).not.toBeNull();
@@ -120,7 +117,7 @@ describe("DESIGN.md interaction presentation", () => {
     expect(selectDraft.getAttribute("fill")).not.toBe("none");
 
     capture.dispatchEvent(new PointerEvent("pointercancel", { bubbles: true, pointerId: 1 }));
-    buttons.find((button) => button.textContent === "Zoom area")!.click();
+    await view.rerender({ ...base, tool: "zoom-area" });
     pointer(capture, "pointerdown", 140, 110);
     pointer(capture, "pointermove", 280, 230);
     await expect.poll(() => container.querySelector(".gg-area-draft-zoom")).not.toBeNull();
@@ -192,24 +189,7 @@ describe("DESIGN.md interaction presentation", () => {
     }
   });
 
-  it("keeps extracted tool rail and overlay positioned as plot-root siblings", async () => {
-    const narrow = render(GGPlot, {
-      data: rows,
-      aes: { x: "x", y: "y" },
-      layers: [{ geom: "point" }],
-      key: "id",
-      inspect: true,
-      select: "interval",
-      zoom: true,
-      width: 400,
-      height: 280,
-    });
-    const narrowRoot = narrow.container.querySelector(".gg-plot-root")!;
-    const rail = narrow.container.querySelector<HTMLElement>(".gg-tool-rail")!;
-    expect(rail.parentElement).toBe(narrowRoot);
-    expect(rail.classList.contains("gg-tool-rail-narrow")).toBe(true);
-    expect(getComputedStyle(rail).position).toBe("absolute");
-
+  it("keeps interaction overlay positioned as a plot-root sibling before capture", async () => {
     const wide = render(GGPlot, {
       data: rows,
       aes: { x: "x", y: "y" },
@@ -251,7 +231,7 @@ describe("DESIGN.md interaction presentation", () => {
     );
     expect(empty.container.textContent).toContain("Empty chart");
 
-    const unavailable = render(
+    const faceted = render(
       GGPlot,
       withGrammarAsSpec({
         data: rows.map((row) => ({ ...row, facet: row.id })),
@@ -263,8 +243,11 @@ describe("DESIGN.md interaction presentation", () => {
         height: 320,
       }),
     );
-    expect(unavailable.container.querySelector(".gg-capability-status")).toBeNull();
-    expect(unavailable.container.textContent).toContain("Select area");
+    expect(faceted.container.querySelector(".gg-capability-status")).toBeNull();
+    expect(faceted.container.querySelector(".gg-tool-rail")).toBeNull();
+    expect(faceted.container.querySelector(".gg-capture")?.classList.contains("gg-area-tool")).toBe(
+      true,
+    );
   });
 
   it("keeps all 1,000 pinned members in labelled, navigable DOM", () => {

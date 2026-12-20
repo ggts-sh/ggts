@@ -160,23 +160,24 @@ properties:
 | `tooltipPaper`     | Opaque tooltip surface              | Derived from paper, then panel; **some complete themes override** to an adjacent palette step so the tip reads as a floating card when paper and panel share a surface. Object ThemeSpecs inherit an elevated named package unless they set tip roles or the named base is pure-derived (then tip re-derives from the merged foundation). |
 | `tooltipInk`       | Tooltip foreground                  | Theme ink by default; **may step to a stronger body tone** on low-contrast bases (e.g. Solarized base01/base1). Same sticky-when-elevated object-path rule.                                                                                                                                                                               |
 | `tooltipBorder`    | Tooltip hairline keyline            | grid color; `transparent` only for unframed gridless themes (tufte/void); framed gridless (few/classic) keep panelBorder; complete themes may set an explicit keyline for card separation. Same sticky-when-elevated object-path rule.                                                                                                    |
-| `toolActive`       | Active tool text and underline      | theme ink                                                                                                                                                                                                                                                                                                                                 |
+| `toolActive`       | Legacy interaction token (reserved) | theme ink                                                                                                                                                                                                                                                                                                                                 |
 
-`interactionMuted` is a **number** (mark alpha). Host pages that restyle the
-tool rail / status chrome should override **`--gg-toolActive`** and
-**`--gg-toolInactive`** (colors), not `--gg-interactionMuted` — that custom
-property is reserved for `themeVar("interactionMuted")` opacity fallbacks.
-`--gg-theme-interactionMuted` on the plot root is the same numeric token
-published for interaction chrome CSS.
+`interactionMuted` is a **number** (mark alpha). Host pages that restyle status
+chrome should override **`--gg-toolInactive`** (color), not
+`--gg-interactionMuted` — that custom property is reserved for
+`themeVar("interactionMuted")` opacity fallbacks. `--gg-theme-interactionMuted`
+on the plot root is the same numeric token published for interaction chrome CSS.
 
 Custom theme objects may override any relationship. Prefer relational defaults over a
 universal black, white, or blue because each theme must remain internally coherent.
 
 ### Controls and overlays
 
-- Render a transparent, borderless tool rail only when a mode choice or recovery action
-  exists. Use short text labels, 44px minimum hit height, and a restrained 2px active
-  underline. Keep recovery actions visually quieter and separate from mode controls.
+- Do not render a built-in tool rail above or inside the chart. Direct gestures
+  compose without mode tabs (`<Inspect>` hover works alongside click point
+  selection and drag area tools). When an application wants mode buttons or
+  recovery buttons (such as Reset zoom or Clear selection), the application
+  renders its own controls and binds `tool` or `createPlotInteraction()`.
 - Draw crosshairs as solid hairlines no heavier than an axis guide. Back only value-label
   text with opaque theme paper.
 - Draw active marks with a small unfilled halo separated from the mark. Do not recolor the
@@ -198,15 +199,12 @@ universal black, white, or blue because each theme must remain internally cohere
 Composition responds to the chart container, never the viewport. The plot clips marks
 and overlays to its own bounds.
 
-- At 560px and wider, modes lead one tool-rail row and recovery actions trail it.
-- Below 560px, modes and recovery actions become deterministic full-width rows. Labels
-  remain visible; do not move them into a menu or horizontal scroller.
 - Below 480px, pinned tooltip content docks directly below the plot. Crosshair and focus
   halo remain inside the panel.
 - Floating pointer tooltips keep an 8px gap from the plot-root edge. Touch opens pinned,
   docked content.
-- Narrow layouts spend vertical space on controls and pinned content. Never shrink axis
-  labels or hide data to preserve a desktop silhouette.
+- Narrow layouts spend vertical space on pinned content. Never shrink axis labels or
+  hide data to preserve a desktop silhouette.
 
 Use a 4px spacing base. Prefer compact multiples of 4 and reserve larger gaps for
 separating title, plot, caption, and external content. Corner radii are hierarchical:
@@ -215,27 +213,25 @@ pill shapes.
 
 ## Visible states
 
-- **SSR/hydration:** show the static chart, never a blocking spinner. If a tool rail will
-  exist, reserve its footprint and keep controls disabled and busy until exact layout is
-  ready.
+- **SSR/hydration:** show the static chart, never a blocking spinner.
 - **Empty data:** preserve title and axes and place `No data to display` in the panel.
-- **No inspectable marks:** keep an inspect-only chart rail-free and show a slim status
-  line below the plot.
+- **No inspectable marks:** show a slim status line below the plot.
 - **Unavailable capability:** preserve the chart, disable only that capability, show a
   short reason, and send the developer fix through diagnostics.
 - **Draft area:** show an anchor, live rectangle, and `Choose opposite corner`; canceling
   removes the draft without mutating the prior selection or zoom.
 - **Success:** one resolved semantic target drives mark treatment, crosshair, labels,
-  narration, and tooltip. Persistent selection gets a visible Clear action; zoom gets a
-  separate Reset action.
+  narration, and tooltip. Delete or Backspace clears point and interval selections;
+  double-click resets zoom; external application controls can also drive
+  `createPlotInteraction()` or `resetScales()`.
 - **No nearby target:** show no overlay and no error.
 
 ## Accessibility and motion
 
 - Provide one focusable chart surface with virtual datum navigation rather than one tab
-  stop per mark. Tool, legend, tooltip, clear, and reset controls remain intentional tab
-  stops with native semantics.
-- Primary tools and free-standing recovery controls use 44 by 44 CSS-pixel hit regions.
+  stop per mark. Legend, tooltip, and clear controls remain intentional tab stops with
+  native semantics.
+- Free-standing recovery controls use 44 by 44 CSS-pixel hit regions.
   Dense legend rows may use the WCAG 2.2 24 by 24 minimum when adjacent targets do not
   overlap; a visible hairline may use a larger invisible target.
 - Focus is always visible and must not be obscured by a tooltip. Escape dismisses or
@@ -244,7 +240,7 @@ pill shapes.
   pin state once. Complete grouped details stay in labelled, navigable DOM rather than
   being spoken automatically.
 - Under `forced-colors`, remove unreliable translucent fills, map focus/selection outlines
-  to system colors, and preserve active-tool, zoom-label, and outline distinctions.
+  to system colors, and preserve zoom-label and outline distinctions.
 - Chart marks and plot furniture use no decorative entrance or continuous animation.
   Short opacity feedback is allowed only when reduced motion is not requested; meaning
   never depends on motion.

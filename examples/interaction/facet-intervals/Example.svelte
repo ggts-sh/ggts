@@ -17,7 +17,9 @@
     "cross-panel",
   ];
   let preset = $state<FacetIntervalPreset>("independent");
-  let status = $state("Choose Select area, then draw inside any facet.");
+  let status = $state(
+    "Drag inside any facet to select an interval (Delete clears).",
+  );
 
   const descriptions: Record<FacetIntervalPreset, string> = {
     independent: "The newest interval replaces only its origin panel.",
@@ -30,7 +32,7 @@
 <div class="facet-interval-demo">
   <fieldset class="gg-demo-chrome">
     <legend>Facet interval behavior</legend>
-    {#each presets as option}
+    {#each presets as option (option)}
       <label>
         <input
           type="radio"

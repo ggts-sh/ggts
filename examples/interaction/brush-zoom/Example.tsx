@@ -1,24 +1,97 @@
 "use client";
 
-import { useState } from "react";
-import { GGPlot, GeomPoint, Inspect, Labs, ThemeLight } from "@ggts-sh/react";
+import { useState, useSyncExternalStore } from "react";
+import {
+  createPlotInteraction,
+  GGPlot,
+  GeomPoint,
+  Inspect,
+  Labs,
+  ThemeLight,
+  type InteractionTool,
+} from "@ggts-sh/react";
 import { palmerPenguins } from "@ggts-sh/core/data";
 
+const scope = {
+  keys: "brush-zoom-penguins",
+  intervals: "brush-zoom-intervals",
+  x: "brush-zoom-x",
+  y: "brush-zoom-y",
+} as const;
+
 export default function SelectAndZoom() {
-  const [selection, setSelection] = useState(
-    "Choose Select area, then drag a rectangle or set its bounds.",
+  const [interaction] = useState(() => createPlotInteraction<string>());
+  useSyncExternalStore(
+    (listener) => interaction.subscribe(listener),
+    () => interaction.revision,
+    () => 0,
   );
-  const [zoom, setZoom] = useState(
-    "Choose Zoom area to rescale, then Reset zoom to restore the view.",
-  );
+  const [activeTool, setActiveTool] = useState<InteractionTool>("select-area");
+  const [selection, setSelection] = useState("Drag a rectangle to select an interval.");
+  const [zoom, setZoom] = useState("Switch to Zoom area to rescale, then Reset zoom.");
+  const hasIntervals = interaction.intervals(scope).length > 0;
+  const hasZoom = interaction.zoom(scope) !== null;
+
   return (
     <div>
+      <div
+        role="group"
+        aria-label="Demo interaction mode"
+        style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 8 }}
+      >
+        {(
+          [
+            ["select-area", "Select area"],
+            ["zoom-area", "Zoom area"],
+            ["inspect", "Inspect"],
+          ] as const
+        ).map(([tool, label]) => (
+          <button
+            key={tool}
+            type="button"
+            style={{ minHeight: 44 }}
+            aria-pressed={activeTool === tool}
+            onClick={() => {
+              setActiveTool(tool);
+            }}
+          >
+            {label}
+          </button>
+        ))}
+        {hasIntervals && (
+          <button
+            type="button"
+            style={{ minHeight: 44 }}
+            onClick={() => {
+              interaction.clearIntervals({ scope, source: "pointer" });
+              setSelection("Selection cleared.");
+            }}
+          >
+            Clear selection
+          </button>
+        )}
+        {hasZoom && (
+          <button
+            type="button"
+            style={{ minHeight: 44 }}
+            onClick={() => {
+              interaction.resetZoom({ scope, source: "pointer" });
+              setZoom("Zoom reset.");
+            }}
+          >
+            Reset zoom
+          </button>
+        )}
+      </div>
       <GGPlot
         data={palmerPenguins}
         aes={{ x: "billLengthMm", y: "bodyMassG", color: "species" }}
         identity="id"
         select={{ type: "interval", mode: "xy", persistent: true }}
         zoom={{ mode: "xy" }}
+        tool={activeTool}
+        interaction={interaction}
+        interactionScope={scope}
         height={400}
         ariaLabel="Select an interval or zoom through penguin measurements"
         onselect={(event) => {
@@ -33,7 +106,7 @@ export default function SelectAndZoom() {
           setZoom(
             event.phase === "clear"
               ? "Zoom reset."
-              : `Zoom applied (${event.source}). Use Reset zoom to restore the view.`,
+              : `Zoom applied (${event.source}). Use Reset zoom or double-click to restore the view.`,
           );
         }}
       >

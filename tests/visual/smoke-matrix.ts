@@ -14,7 +14,6 @@ export type InteractionHandlerId =
   | "tooltip-pinned"
   | "legend-focus-committed"
   | "interval-selected"
-  | "tool-rail"
   | "forced-colors"
   | "dark-tooltip";
 
@@ -65,7 +64,7 @@ function interaction(
 }
 
 /**
- * 16 seats: 10 example lights + 1 example dark + 5 interaction (incl. 1 dark).
+ * 15 seats: 10 example lights + 1 example dark + 4 interaction (incl. 1 dark).
  * Keep count in [15, 18] and ≥2 dark (see smoke-matrix.test.ts).
  */
 export const SMOKE_SCENARIOS: readonly SmokeScenario[] = [
@@ -88,7 +87,6 @@ export const SMOKE_SCENARIOS: readonly SmokeScenario[] = [
   interaction("tooltip-pinned", "interaction-tooltip-pinned-light.png", "light"),
   interaction("legend-focus-committed", "interaction-legend-focus-committed-light.png", "light"),
   interaction("interval-selected", "interaction-interval-selected-light.png", "light"),
-  interaction("tool-rail", "interaction-tool-rail-460-light.png", "light"),
   interaction("dark-tooltip", "interaction-tooltip-dark.png", "dark"),
   interaction("forced-colors", "interaction-zoom-draft-forced-colors.png", "light"),
 ] as const;
@@ -99,7 +97,6 @@ export const INTERACTION_HANDLERS: readonly InteractionHandlerId[] = [
   "tooltip-pinned",
   "legend-focus-committed",
   "interval-selected",
-  "tool-rail",
   "forced-colors",
   "dark-tooltip",
 ];

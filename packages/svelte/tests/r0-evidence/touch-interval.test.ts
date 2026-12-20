@@ -6,7 +6,7 @@ import type { RenderModel } from "@ggts-sh/core";
 import GGPlot from "../../src/lib/GGPlot.svelte";
 import "../../src/lib/host-init.js";
 import { render } from "../helpers/render.js";
-import { dragArea, nextFrame, pointEvent, rows, size, tool } from "./fixtures.js";
+import { dragArea, nextFrame, pointEvent, rows, size } from "./fixtures.js";
 
 describe("R0 touch-interval evidence", () => {
   it("coalesces area changes to one per frame and pointerup ends with the latest point", async () => {
@@ -26,11 +26,6 @@ describe("R0 touch-interval evidence", () => {
       }) => events.push(event),
       ...size,
     });
-    await expect.poll(() => tool(container, "Select area").disabled).toBe(false);
-    tool(container, "Select area").click();
-    await expect
-      .poll(() => tool(container, "Select area").getAttribute("aria-pressed"))
-      .toBe("true");
     const capture = container.querySelector(".gg-capture")!;
     pointEvent(capture, "pointerdown", 100, 80);
     events.length = 0;
@@ -128,11 +123,6 @@ describe("R0 touch-interval evidence", () => {
       onselect: (event: { phase: string; source: string }) => events.push(event),
       ...size,
     });
-    await expect.poll(() => tool(container, "Select area").disabled).toBe(false);
-    tool(container, "Select area").click();
-    await expect
-      .poll(() => tool(container, "Select area").getAttribute("aria-pressed"))
-      .toBe("true");
     const capture = container.querySelector<HTMLElement>(".gg-capture")!;
     expect(getComputedStyle(capture).touchAction).toBe("none");
     const down = pointEvent(capture, "pointerdown", 100, 80, "touch", 17);
@@ -161,11 +151,6 @@ describe("R0 touch-interval evidence", () => {
           selections.push(event),
         ...size,
       });
-      await expect.poll(() => tool(container, "Select area").disabled).toBe(false);
-      tool(container, "Select area").click();
-      await expect
-        .poll(() => tool(container, "Select area").getAttribute("aria-pressed"))
-        .toBe("true");
       const capture = container.querySelector(".gg-capture")!;
       pointEvent(capture, "pointerdown", 110, 90, pointerType, 2);
       pointEvent(capture, "pointerup", 110, 90, pointerType, 2);
@@ -179,7 +164,7 @@ describe("R0 touch-interval evidence", () => {
     },
   );
 
-  it("completes an interval with Enter, arrows, and Enter and returns an idle area tool to Inspect", async () => {
+  it("completes an interval with Enter, arrows, and Enter and keeps select-area active after Escape", async () => {
     const selections: Array<{ phase: string; source: string }> = [];
     const { container } = render(GGPlot, {
       data: rows,
@@ -191,11 +176,6 @@ describe("R0 touch-interval evidence", () => {
       onselect: (event: { phase: string; source: string }) => selections.push(event),
       ...size,
     });
-    await expect.poll(() => tool(container, "Select area").disabled).toBe(false);
-    tool(container, "Select area").click();
-    await expect
-      .poll(() => tool(container, "Select area").getAttribute("aria-pressed"))
-      .toBe("true");
     const surface = container.querySelector<HTMLElement>(".gg-capture")!;
     surface.focus();
     for (const key of ["Enter", "ArrowRight", "ArrowDown", "Enter"])
@@ -203,7 +183,8 @@ describe("R0 touch-interval evidence", () => {
     await expect.poll(() => selections.some((event) => event.phase === "end")).toBe(true);
     expect(selections.find((event) => event.phase === "end")?.source).toBe("keyboard");
     surface.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    await expect.poll(() => tool(container, "Inspect").getAttribute("aria-pressed")).toBe("true");
+    await nextFrame();
+    expect(surface.classList.contains("gg-area-tool")).toBe(true);
   });
 
   it("keeps keyed band interval selection with inclusive categorical endpoints", async () => {
@@ -232,7 +213,7 @@ describe("R0 touch-interval evidence", () => {
       },
       ...size,
     });
-    await dragArea(container, { x: 45, y: 50 }, { x: 470, y: 280 });
+    dragArea(container, { x: 45, y: 50 }, { x: 470, y: 280 });
     await expect.poll(() => selections.length).toBe(1);
     expect(selections[0].keys).toHaveLength(2);
     expect(selections[0].domain.x).toEqual(["A", "B"]);
@@ -242,7 +223,7 @@ describe("R0 touch-interval evidence", () => {
     expect(container.querySelector(".gg-capability-status")).toBeNull();
   });
 
-  it("disables band-only zoom with matching diagnostic and tool rail", async () => {
+  it("disables band-only zoom with matching diagnostic and capability status", async () => {
     const diagnostics: Array<{ code: string; prop: string }> = [];
     const { container } = render(GGPlot, {
       data: [
@@ -260,11 +241,11 @@ describe("R0 touch-interval evidence", () => {
         diagnostics.some((item) => item.code === "INTERACTION_INTERVAL_SCALE_UNSUPPORTED"),
       )
       .toBe(true);
-    expect(container.querySelectorAll(".gg-tool-rail button")).toHaveLength(0);
+    expect(container.querySelector(".gg-tool-rail")).toBeNull();
     expect(container.querySelector(".gg-capability-status")?.textContent).toContain("unavailable");
   });
 
-  it("disables empty area tools and exposes an accessible first-corner instruction", async () => {
+  it("reports empty state without a tool rail and exposes an accessible first-corner instruction", async () => {
     const { container } = render(GGPlot, {
       data: [],
       aes: { x: "x", y: "y" },
@@ -274,13 +255,8 @@ describe("R0 touch-interval evidence", () => {
       zoom: true,
       ...size,
     });
-    for (const label of ["Select area", "Zoom area"]) {
-      const button = tool(container, label);
-      expect(button.disabled).toBe(true);
-      expect(Number(getComputedStyle(button).fontSize.replace("px", ""))).toBeGreaterThanOrEqual(
-        14,
-      );
-    }
+    expect(container.querySelector(".gg-tool-rail")).toBeNull();
+    expect(container.querySelector(".gg-empty-state")?.textContent).toBe("No data to display");
 
     const populated = render(GGPlot, {
       data: rows,
@@ -289,11 +265,6 @@ describe("R0 touch-interval evidence", () => {
       select: "interval",
       ...size,
     });
-    await expect.poll(() => tool(populated.container, "Select area").disabled).toBe(false);
-    tool(populated.container, "Select area").click();
-    await expect
-      .poll(() => tool(populated.container, "Select area").getAttribute("aria-pressed"))
-      .toBe("true");
     const capture = populated.container.querySelector(".gg-capture")!;
     pointEvent(capture, "pointerdown", 120, 100);
     pointEvent(capture, "pointerup", 120, 100);
@@ -307,20 +278,23 @@ describe("R0 touch-interval evidence", () => {
     const selections: unknown[] = [];
     const zooms: unknown[] = [];
     let model: RenderModel | null = null;
-    const { container } = render(GGPlot, {
+    const base = {
       data: rows,
       aes: { x: "x", y: "y" },
-      layers: [{ geom: "point" }],
+      layers: [{ geom: "point" as const }],
       key: "id",
       inspect: true,
-      select: "interval",
+      select: "interval" as const,
       zoom: true,
       onrender: (next: RenderModel) => (model = next),
       onselect: (event: unknown) => selections.push(event),
       onzoom: (event: unknown) => zooms.push(event),
       ...size,
-    });
-    await dragArea(container, { x: 100, y: 80 }, { x: 320, y: 240 });
+    };
+    const view = render(GGPlot, { ...base, tool: "select-area" });
+    const { container } = view;
+    dragArea(container, { x: 100, y: 80 }, { x: 320, y: 240 });
+    await expect.poll(() => selections.length).toBeGreaterThan(0);
     const selection = selections.at(-1) as {
       domain: object;
       pixels: object;
@@ -331,16 +305,19 @@ describe("R0 touch-interval evidence", () => {
     expect(Object.isFrozen(selection.pixels)).toBe(true);
     expect(Object.isFrozen(selection.keys)).toBe(true);
 
-    await dragArea(container, { x: 120, y: 90 }, { x: 340, y: 250 }, "Zoom area");
+    await view.rerender({ ...base, tool: "zoom-area" });
+    dragArea(container, { x: 120, y: 90 }, { x: 340, y: 250 });
+    await expect.poll(() => zooms.length).toBeGreaterThan(0);
     const zoom = zooms.at(-1) as { domains: object };
     expect(Object.isFrozen(zoom)).toBe(true);
     expect(Object.isFrozen(zoom.domains)).toBe(true);
 
     // This arbitrary pixel window can contain no rows now that scale limits
-    // censor before stats. Reset to the natural baseline before touch inspect.
-    tool(container, "Reset zoom").click();
+    // censor before stats. Reset to the natural baseline via double-click.
+    const capture = container.querySelector(".gg-capture")!;
+    capture.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
     await expect.poll(() => model!.candidates.size).toBeGreaterThan(0);
-    tool(container, "Inspect").click();
+    await view.rerender({ ...base, tool: "inspect" });
     // Pre-stat limit censoring may leave sparse candidate ids after zoom; use
     // the first surviving semantic candidate rather than assuming id 0.
     let seed = null;
@@ -349,7 +326,6 @@ describe("R0 touch-interval evidence", () => {
       if (seed !== null) break;
     }
     if (seed === null) throw new Error("expected a surviving zoom candidate");
-    const capture = container.querySelector(".gg-capture")!;
     pointEvent(capture, "pointerdown", seed.x, seed.y, "touch", 31);
     pointEvent(capture, "pointerup", seed.x, seed.y, "touch", 31);
     await expect
@@ -412,7 +388,7 @@ describe("R0 touch-interval evidence", () => {
           ...size,
         }),
       );
-      await dragArea(view.container, { x: 120, y: 80 }, { x: 360, y: 250 });
+      dragArea(view.container, { x: 120, y: 80 }, { x: 360, y: 250 });
       await expect.poll(() => ends.length).toBe(1);
       const domain = ends[0].domain[value.channel];
       expect(domain).toHaveLength(2);
@@ -452,7 +428,7 @@ describe("R0 touch-interval evidence", () => {
     const rendered = model as RenderModel | null;
     if (rendered === null) throw new Error("expected a rendered flip model");
     const panel = rendered.scene.panels[0];
-    await dragArea(
+    dragArea(
       container,
       { x: panel.x + panel.width * 0.1, y: panel.y + panel.height * 0.25 },
       { x: panel.x + panel.width * 0.2, y: panel.y + panel.height * 0.75 },

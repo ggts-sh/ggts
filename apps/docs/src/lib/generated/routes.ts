@@ -10820,8 +10820,8 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "precise-bounds-without-dragging",
-        title: "Precise bounds without dragging",
+        id: "recovery-and-external-controls",
+        title: "Recovery and external controls",
         level: 2,
       },
       {
@@ -12603,8 +12603,8 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "experimental-231",
-        title: "experimental (231)",
+        id: "experimental-217",
+        title: "experimental (217)",
         level: 3,
       },
       {
@@ -12748,6 +12748,16 @@ export const DOCS_ROUTES = [
         id: "five-minute-path",
         title: "Five-minute path",
         level: 2,
+      },
+      {
+        id: "0-51-to-0-52",
+        title: "0.51 to 0.52",
+        level: 2,
+      },
+      {
+        id: "removed-the-built-in-tool-rail",
+        title: "Removed the built-in tool rail",
+        level: 3,
       },
       {
         id: "0-44-to-0-45",

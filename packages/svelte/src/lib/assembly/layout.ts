@@ -1,10 +1,9 @@
 /**
  * Pure plot-root layout chrome: inline size/theme style, responsive
  * breakpoint helpers, tooltip viewport clamp, and legend clear-control
- * anchor lookup. Hosts own class bindings and tool-rail visibility.
+ * anchor lookup.
  */
 
-const NARROW_TOOLS_MAX_WIDTH_PX = 560;
 const DOCKED_TOOLTIP_MAX_WIDTH_PX = 480;
 /**
  * Pre-measure fallback for container-width plots (SSR and collapsed hosts).
@@ -54,11 +53,6 @@ export function resolvePlotSize(input: ResolvePlotSizeInput): {
     : input.width;
   const height = input.height ?? input.assembledHeight ?? DEFAULT_PLOT_HEIGHT_PX;
   return { width, height };
-}
-
-/** True when the tool rail should use the narrow layout (width < 560). */
-export function isNarrowToolsWidth(widthPx: number): boolean {
-  return widthPx < NARROW_TOOLS_MAX_WIDTH_PX;
 }
 
 /**

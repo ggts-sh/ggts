@@ -111,11 +111,6 @@ export function createInteractionAssembly(
 
       interval = createIntervalState(context, {
         consumptionCandidates: phase2.interval.consumptionCandidates,
-        effectiveZoomDomains: () => zoom.effectiveZoomDomains,
-        commitZoom: (domains, source) => {
-          zoom.commitZoom(domains, source);
-        },
-        inspectionPanel: () => inspection.inspectionPanel,
         emitSelection: (event) => {
           selection.emitSelection(event);
         },
@@ -131,6 +126,9 @@ export function createInteractionAssembly(
         },
         togglePointKeys: (keys, source) => {
           selection.togglePointKeys(keys, source);
+        },
+        clearPointSelection: (source) => {
+          selection.clearPointSelection(source);
         },
       });
 

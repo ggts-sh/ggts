@@ -111,16 +111,28 @@ describe("interaction capability normalization", () => {
     expect(keyed.diagnostics).toEqual([]);
   });
 
-  it("starts interval capabilities in Inspect and never arms a drag implicitly", () => {
+  it("activates the primary selection or zoom tool by default without a tool rail", () => {
     const resolved = normalizeInteractionConfig({
       inspect: true,
       select: "interval",
       zoom: true,
     });
-    expect(resolved.initialTool).toBe("inspect");
+    expect(resolved.initialTool).toBe("select-area");
     expect(resolved.availableTools).toEqual(["inspect", "select-area", "zoom-area"]);
     expect(resolved.select).toMatchObject({ type: "interval", mode: "xy" });
     expect(resolved.zoom).toMatchObject({ mode: "xy", trigger: "brush" });
+
+    expect(normalizeInteractionConfig({ inspect: true, select: "point" }).initialTool).toBe(
+      "point",
+    );
+    expect(normalizeInteractionConfig({ select: "interval" })).toMatchObject({
+      availableTools: ["select-area"],
+      initialTool: "select-area",
+    });
+    expect(normalizeInteractionConfig({ zoom: true })).toMatchObject({
+      availableTools: ["zoom-area"],
+      initialTool: "zoom-area",
+    });
   });
 
   it("enables faceted interval selection and diagnoses only faceted brush zoom", () => {

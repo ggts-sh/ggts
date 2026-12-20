@@ -165,6 +165,7 @@ describe("createSurfaceState construction", () => {
           togglePointKeys: () => {
             togglePointKeysCalls++;
           },
+          clearPointSelection: () => {},
         },
       ),
     );
@@ -280,22 +281,23 @@ describe("createSurfaceState construction", () => {
           zoom: () => stubZoom,
           emitSelection: () => {},
           togglePointKeys: () => {},
+          clearPointSelection: () => {},
         },
       ),
     );
 
     flushSync();
     inspectConfigCalls = 0;
-    expect(state.activeTool).toBe("inspect");
-    void state.surfaceDescription;
-    expect(inspectConfigCalls).toBeGreaterThan(0);
-
-    state.chooseTool("select-area");
-    flushSync();
-    inspectConfigCalls = 0;
+    expect(state.activeTool).toBe("select-area");
     void state.surfaceDescription;
     expect(inspectConfigCalls).toBe(0);
     expect(state.surfaceDescription).toContain("selection corner");
+
+    state.chooseTool("inspect");
+    flushSync();
+    inspectConfigCalls = 0;
+    void state.surfaceDescription;
+    expect(inspectConfigCalls).toBeGreaterThan(0);
 
     destroy();
   });
@@ -304,13 +306,12 @@ describe("createSurfaceState construction", () => {
 describe("createSurfaceState tool cycle", () => {
   it("uncontrolled chooseTool applies set-tool, clears draft/queue, fires ontoolchange", () => {
     const h = mountSurfaceComposite({ registerEffects: false });
-    // Start on inspect (initial), then switch to select-area.
-    expect(h.surface.activeTool).toBe("inspect");
-
-    h.surface.chooseTool("select-area");
-    flushSync();
     expect(h.surface.activeTool).toBe("select-area");
-    expect(h.toolChanges).toEqual(["select-area"]);
+
+    h.surface.chooseTool("zoom-area");
+    flushSync();
+    expect(h.surface.activeTool).toBe("zoom-area");
+    expect(h.toolChanges).toEqual(["zoom-area"]);
     expect(h.surface.brushRect).toBeNull();
 
     h.destroy();
@@ -332,10 +333,10 @@ describe("createSurfaceState tool cycle", () => {
   it("ignores chooseTool for tools not in availableTools", () => {
     // Default harness enables inspect + interval + zoom — not point selection.
     const h = mountSurfaceComposite({ registerEffects: false });
-    expect(h.surface.activeTool).toBe("inspect");
+    expect(h.surface.activeTool).toBe("select-area");
     h.surface.chooseTool("point");
     flushSync();
-    expect(h.surface.activeTool).toBe("inspect");
+    expect(h.surface.activeTool).toBe("select-area");
     expect(h.toolChanges).toEqual([]);
     h.destroy();
   });

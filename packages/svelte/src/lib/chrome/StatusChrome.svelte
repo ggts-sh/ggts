@@ -81,7 +81,7 @@
     top: 50%;
     transform: translate(-50%, -50%);
     /* --gg-theme-interactionMuted is a numeric alpha token — invalid in a
-       color position (see ToolRail.svelte). Inactive chrome uses --gg-toolInactive. */
+       color position. Muted status chrome uses --gg-toolInactive. */
     color: var(--gg-toolInactive, currentColor);
     font: 12px/1.4 var(--gg-font-family, sans-serif);
     pointer-events: none;
@@ -92,7 +92,7 @@
     top: calc(100% + 4px);
     left: 0;
     margin: 0;
-    /* Numeric alpha token — invalid in a color position (see ToolRail). */
+    /* Numeric alpha token — invalid in a color position. */
     color: var(--gg-toolInactive, currentColor);
     font: 11px/1.4 var(--gg-font-family, sans-serif);
   }

@@ -261,20 +261,14 @@ test("R3 filter, cross-panel interval, and precise bounds commits meet separate 
   );
 
   const facetPlot = page.locator('[data-perf-plot="facet"]');
-  await facetPlot.getByRole("button", { name: "Set x selection bounds" }).click();
-  const selectionEditor = facetPlot.locator(".gg-bounds-editor");
-  await selectionEditor.getByLabel("Lower bound").fill("100");
-  await selectionEditor.getByLabel("Upper bound").fill("110");
   await expect(fixture).toHaveAttribute("data-facet-pipeline-commits", "1");
   await expect(fixture).toHaveAttribute("data-interval-interaction-commits", "0");
   await expect(fixture).toHaveAttribute("data-interval-interaction-revision", "0");
 
   const selectionApplyMs = await page.evaluate(async () => {
     const fixtureElement = document.querySelector<HTMLElement>("[data-r3-perf-fixture]");
-    const apply = document.querySelector<HTMLButtonElement>(
-      '[data-perf-plot="facet"] .gg-bounds-editor button[type="submit"]',
-    );
-    if (!fixtureElement || !apply) throw new Error("R3 selection bounds editor is incomplete");
+    const apply = document.querySelector<HTMLButtonElement>("[data-perf-apply-interval]");
+    if (!fixtureElement || !apply) throw new Error("R3 interval perf trigger is incomplete");
     const completed = new Promise<void>((resolve) => {
       const observer = new MutationObserver(() => {
         if (fixtureElement.dataset["intervalInteractionCommits"] !== "1") return;
@@ -319,21 +313,14 @@ test("R3 filter, cross-panel interval, and precise bounds commits meet separate 
   });
   expect(selectedByPanel).toEqual([44, 44, 44]);
 
-  const zoomPlot = page.locator('[data-perf-plot="zoom"]');
-  await zoomPlot.getByRole("button", { name: "Set x zoom bounds" }).click();
-  const zoomEditor = zoomPlot.locator(".gg-bounds-editor");
-  await zoomEditor.getByLabel("Lower bound").fill("200");
-  await zoomEditor.getByLabel("Upper bound").fill("800");
   await expect(fixture).toHaveAttribute("data-zoom-pipeline-commits", "1");
   await expect(fixture).toHaveAttribute("data-zoom-interaction-commits", "0");
   await expect(fixture).toHaveAttribute("data-zoom-interaction-revision", "0");
 
   const zoomApplyMs = await page.evaluate(async () => {
     const fixtureElement = document.querySelector<HTMLElement>("[data-r3-perf-fixture]");
-    const apply = document.querySelector<HTMLButtonElement>(
-      '[data-perf-plot="zoom"] .gg-bounds-editor button[type="submit"]',
-    );
-    if (!fixtureElement || !apply) throw new Error("R3 zoom bounds editor is incomplete");
+    const apply = document.querySelector<HTMLButtonElement>("[data-perf-apply-zoom]");
+    if (!fixtureElement || !apply) throw new Error("R3 zoom perf trigger is incomplete");
     const completed = new Promise<void>((resolve) => {
       const observer = new MutationObserver(() => {
         if (

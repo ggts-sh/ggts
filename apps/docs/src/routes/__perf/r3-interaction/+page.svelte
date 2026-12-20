@@ -41,6 +41,7 @@
 
   let filterPipelineCommits = $state(0);
   let facetPipelineCommits = $state(0);
+  let facetOriginPanelId = $state<string | null>(null);
   let intervalInteractionCommits = $state(0);
   let lastIntervalInteractionKind = $state("none");
   let zoomPipelineCommits = $state(0);
@@ -90,6 +91,24 @@
   </section>
 
   <section data-perf-plot="facet">
+    <button
+      type="button"
+      data-perf-apply-interval
+      onclick={() => {
+        if (facetOriginPanelId === null) return;
+        facetInteraction.setInterval(
+          {
+            panelId: facetOriginPanelId,
+            preset: "cross-panel",
+            domains: {
+              x: { kind: "linear", transform: "identity", domain: [100, 110] },
+            },
+            keys: [],
+          },
+          { scope: facetScope, source: "keyboard" },
+        );
+      }}>Apply x interval</button
+    >
     <GGPlot
       data={facetData}
       aes={mapping}
@@ -99,14 +118,27 @@
       interactionScope={facetScope}
       width={900}
       height={420}
-      onrender={() => (facetPipelineCommits += 1)}
+      onrender={(model) => {
+        facetPipelineCommits += 1;
+        facetOriginPanelId = model.scene.panels[0]?.id ?? null;
+      }}
     >
       <Facet wrap="facet" ncol={3} />
-      <Labs title="R3 cross-panel interval and precise bounds" />
+      <Labs title="R3 cross-panel interval projection" />
     </GGPlot>
   </section>
 
   <section data-perf-plot="zoom">
+    <button
+      type="button"
+      data-perf-apply-zoom
+      onclick={() => {
+        zoomInteraction.setZoom(
+          { x: [200, 800] },
+          { scope: zoomScope, source: "keyboard" },
+        );
+      }}>Apply x zoom</button
+    >
     <GGPlot
       data={facetData.slice(0, 4_000)}
       aes={mapping}
@@ -118,7 +150,7 @@
       height={420}
       onrender={() => (zoomPipelineCommits += 1)}
     >
-      <Labs title="R3 precise zoom bounds" />
+      <Labs title="R3 zoom respec" />
     </GGPlot>
   </section>
 </main>

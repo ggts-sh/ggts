@@ -5,8 +5,6 @@ import {
   usePlotInputs,
   usePlotSemanticKeys,
   useInteractionRevision,
-  plotBoundsInputs,
-  preciseInterval,
   plotOverlayRectangles,
   plotLabel,
   inspectionKeys,
@@ -36,12 +34,7 @@ import {
   createSourceKeysCache,
 } from "@ggts-sh/core/interaction";
 import type { BatchInteractionMask, RenderModel } from "@ggts-sh/core";
-import type {
-  InteractionSource,
-  LegendFilterClause,
-  PreciseBoundsApplyEvent,
-  ZoomDomains,
-} from "@ggts-sh/core/interaction";
+import type { InteractionSource, LegendFilterClause, ZoomDomains } from "@ggts-sh/core/interaction";
 import type { LiveSvgHandle } from "@ggts-sh/core/svg-live";
 import {
   CanvasAccessibility,
@@ -51,7 +44,6 @@ import {
 } from "./plot-accessibility.js";
 import { PlotOverlay } from "./plot-overlay.js";
 import { ReactLegendChrome } from "./plot-legend-chrome.js";
-import { ReactPlotControls } from "./plot-tool-rail.js";
 import { usePlotInteractions } from "./plot-interactions.js";
 import { usePlotLegends } from "./plot-legends.js";
 import { usePlotModel } from "./plot-runtime.js";
@@ -274,27 +266,6 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean) {
       onZoom({ ...zoom, ...domains }, "programmatic");
     },
   }));
-  const boundsInputs = useMemo(
-    () => plotBoundsInputs(model, config),
-    [model, config.select, config.zoom],
-  );
-  const applyBounds = (panelId: string, event: PreciseBoundsApplyEvent) => {
-    if (model === null) return;
-    if (event.action === "zoom") {
-      if (event.scale !== "band")
-        onZoom({ ...zoom, [event.axis]: [...event.bounds] }, event.inputSource);
-      return;
-    }
-    const selection = preciseInterval(
-      model,
-      panelId,
-      event,
-      interactions.intervals,
-      semanticCandidates,
-      config.select?.mode,
-    );
-    if (selection !== null) interactions.commitInterval(selection.event, selection.domains);
-  };
   const canvasBatches = useMemo(
     () =>
       strata
@@ -316,8 +287,6 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean) {
     legends,
     zoom,
     onZoom,
-    boundsInputs,
-    applyBounds,
     root,
     capture,
     stack,
@@ -381,7 +350,6 @@ function PlotSurfaceView({ state }: { state: ReturnType<typeof usePlotSurface> }
   } = state;
   return (
     <div>
-      <ReactPlotControls {...state} />
       <div
         ref={root}
         className={`gg-plot-root${typeof props.width === "number" ? "" : " gg-container-width"}`}
@@ -459,6 +427,7 @@ function PlotSurfaceView({ state }: { state: ReturnType<typeof usePlotSurface> }
               id={`${plotId}-tooltip`}
               inspection={interactions.inspection}
               options={config.inspect}
+              canPin={interactions.activeTool === "inspect"}
               model={model}
               spec={assembled}
               onClose={interactions.closeInspection}

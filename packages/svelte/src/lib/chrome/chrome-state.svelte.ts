@@ -1,34 +1,27 @@
 /**
  * Plot chrome controller extracted from GGPlot for S8.
  *
- * Owns the fifteen construction-time chrome deriveds (tool rail, capability
- * status, precise axes, theme/root style, etc.) plus `markLabel` as a
+ * Owns construction-time chrome deriveds (capability status, empty plot,
+ * theme/root style, area/legend diagnostics) plus `markLabel` as a
  * derived-FUNCTION accessor and `datumLabel` as a plain method.
  *
- * Pure deriveds only — no $state, no handlers, no effects. Every construction
- * input is earlier-declared at the host factory site (original line 581).
+ * Pure deriveds only — no $state, no handlers, no effects.
  */
 import type { CellValue, RenderModel } from "@ggts-sh/core";
 
 import {
   INTERACTION_DIAGNOSTIC_CATALOG,
   type InteractionDiagnostic,
-  type InteractionTool,
-  type PlotInteractionInterval,
   type ResolvedInteractionConfig,
 } from "../interaction/interaction.js";
 import {
   bandChannelsForZoom,
-  canPublishPointSelection as canPublishPointSelectionFromSelect,
   capabilityStatusText,
   isEmptyPlotScene,
   legendFocusDiscreteOnlyDiagnostics,
-  resolveFilteredAvailableTools,
-  shouldShowToolRail,
   zoomScaleDiagnosticsFromChannels,
   zoomSupportsChannel,
 } from "../interaction/capability.js";
-import type { ContinuousZoomDomains } from "../scene/geometry.js";
 import {
   datumLabel as datumLabelFor,
   labelFromFields,
@@ -46,15 +39,9 @@ export type PlotChromeStateDeps = {
   model: () => RenderModel | null;
   /** Narrow getter over `interactionConfig.zoom`. */
   zoomConfig: () => ResolvedInteractionConfig["zoom"];
-  /** Narrow getter over `interactionConfig.select`. */
-  selectConfig: () => ResolvedInteractionConfig["select"];
-  /** Configured (unfiltered) available tools from normalizeInteractionConfig. */
-  configuredAvailableTools: () => readonly InteractionTool[];
   /** Interaction config diagnostics (facet-unsupported, etc.). */
   interactionDiagnostics: () => readonly InteractionDiagnostic[];
   interactive: () => boolean;
-  effectiveZoomDomains: () => ContinuousZoomDomains | null;
-  effectiveIntervals: () => readonly PlotInteractionInterval<PropertyKey>[];
   /** Host alias over the selection controller. */
   effectiveSelectedKeys: () => readonly PropertyKey[];
   effectiveEmphasisKeys: () => readonly PropertyKey[];
@@ -67,14 +54,7 @@ export type PlotChromeStateDeps = {
 };
 
 export type PlotChromeState = {
-  readonly availableTools: readonly InteractionTool[];
-  readonly canPublishPointSelection: boolean;
-  readonly hasPointSelection: boolean;
-  readonly hasIntervalSelection: boolean;
-  readonly showToolRail: boolean;
   readonly emptyPlot: boolean;
-  readonly preciseIntervalAxes: readonly ("x" | "y")[];
-  readonly preciseZoomAxes: readonly ("x" | "y")[];
   readonly areaScaleDiagnostics: readonly InteractionDiagnostic[];
   readonly legendDiagnostics: readonly InteractionDiagnostic[];
   readonly capabilityStatus: string | null;
@@ -105,60 +85,9 @@ export function createPlotChromeState(deps: PlotChromeStateDeps): PlotChromeStat
     return zoomSupportsChannel(zoom.mode, model.scales);
   });
 
-  const availableTools = $derived(
-    resolveFilteredAvailableTools(
-      deps.configuredAvailableTools(),
-      deps.zoomConfig(),
-      deps.model()?.scales ?? null,
-    ),
-  );
-
-  const canPublishPointSelection = $derived(
-    canPublishPointSelectionFromSelect(deps.selectConfig()),
-  );
-
-  // Shared by tool-rail visibility and ToolRail recovery props (avoid dual calc).
-  const hasPointSelection = $derived(
-    canPublishPointSelection && deps.effectiveSelectedKeys().length > 0,
-  );
-
-  // R3: interval presence covers dormant panel intervals, not just the
-  // committed one (effectiveIntervals), so recovery controls stay reachable.
-  const hasIntervalSelection = $derived(deps.effectiveIntervals().length > 0);
-
-  const hasZoomDomains = $derived(deps.effectiveZoomDomains() !== null);
-
-  const showToolRail = $derived(
-    shouldShowToolRail({
-      interactive: deps.interactive(),
-      availableToolCount: availableTools.length,
-      canPublishPointSelection,
-      selectedKeyCount: deps.effectiveSelectedKeys().length,
-      hasIntervalSelection,
-      hasZoomDomains,
-    }),
-  );
-
   const emptyPlot = $derived.by(() => {
     const model = deps.model();
     return model !== null && isEmptyPlotScene(model.scene.batches);
-  });
-
-  const preciseIntervalAxes = $derived.by((): readonly ("x" | "y")[] => {
-    const selectOptions = deps.selectConfig();
-    if (selectOptions === null || selectOptions.type !== "interval") return [];
-    return (["x", "y"] as const).filter(
-      (axis) => selectOptions.mode === "xy" || selectOptions.mode === axis,
-    );
-  });
-
-  const preciseZoomAxes = $derived.by((): readonly ("x" | "y")[] => {
-    const zoom = deps.zoomConfig();
-    const model = deps.model();
-    if (zoom === null || model === null) return [];
-    return (["x", "y"] as const).filter(
-      (axis) => (zoom.mode === "xy" || zoom.mode === axis) && model.scales[axis].type !== "band",
-    );
   });
 
   const areaScaleDiagnostics = $derived.by(() => {
@@ -232,29 +161,8 @@ export function createPlotChromeState(deps: PlotChromeStateDeps): PlotChromeStat
   }
 
   return {
-    get availableTools() {
-      return availableTools;
-    },
-    get canPublishPointSelection() {
-      return canPublishPointSelection;
-    },
-    get hasPointSelection() {
-      return hasPointSelection;
-    },
-    get hasIntervalSelection() {
-      return hasIntervalSelection;
-    },
-    get showToolRail() {
-      return showToolRail;
-    },
     get emptyPlot() {
       return emptyPlot;
-    },
-    get preciseIntervalAxes() {
-      return preciseIntervalAxes;
-    },
-    get preciseZoomAxes() {
-      return preciseZoomAxes;
     },
     get areaScaleDiagnostics() {
       return areaScaleDiagnostics;

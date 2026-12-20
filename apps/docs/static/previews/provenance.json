@@ -178,13 +178,13 @@
     },
     "interaction/brush-zoom": {
       "filename": "interaction-brush-zoom-light.png",
-      "sourceSha256": "2398b6adbb620c35aaeece1fbebd871e8372392135c662dbed717d2669066e1b",
-      "pngSha256": "dc48ea054ab092e2ca5302babecdbfdd1d5bf59bf1a88094fa50aca8b6d136ee"
+      "sourceSha256": "cc62167cfc992637bb9277e26e4e93f9b9d670e6f8bb9230e18d06a62a4e3158",
+      "pngSha256": "c97613dddbf2e6bd199091f84e8960bb7c088d6b3fe4103cf8e93c8a2ebf07d6"
     },
     "interaction/facet-intervals": {
       "filename": "interaction-facet-intervals-light.png",
-      "sourceSha256": "eac83c068af592a5959f6eedae23f9994a088b777e2b4e613b11386d9c976981",
-      "pngSha256": "f7af882057728ceff6f054cff8f2fc6c9f01a247b860f49f279c7d31c4cde211"
+      "sourceSha256": "dc99880f2c7b47f0b8f8adfc56c4eb87410c10af943ddda129dacd4c2d757350",
+      "pngSha256": "460906c34774119e26abcc5501e6fb3256ba8f91c9df1f3ec9acc4f204ce3f10"
     },
     "interaction/legend-filter": {
       "filename": "interaction-legend-filter-light.png",
