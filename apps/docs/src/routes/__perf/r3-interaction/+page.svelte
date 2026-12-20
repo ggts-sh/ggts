@@ -120,7 +120,7 @@
       height={420}
       onrender={(model) => {
         facetPipelineCommits += 1;
-        facetOriginPanelId = model.scene.panels[0]?.id ?? null;
+        facetOriginPanelId = model.viewport.panels[0]?.id ?? null;
       }}
     >
       <Facet wrap="facet" ncol={3} />

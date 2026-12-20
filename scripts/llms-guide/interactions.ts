@@ -222,8 +222,8 @@ view when each facet needs a zoomed inspection surface.
 GGPlot does not inject a built-in toolbar above the chart. Keyboard and pointer
 shortcuts cover common recovery paths directly:
 
-- Press \`Delete\` or \`Backspace\` on the focused chart to clear point or
-  interval selection.
+- Press \`Delete\` or \`Backspace\` on the focused chart to clear the active
+  selection when point or interval selection mode is active.
 - Double-click the chart to reset brush zoom.
 - Press \`Escape\` to dismiss inspection or cancel an in-progress brush draft.
 
@@ -382,7 +382,7 @@ export const INTERACTION_REFERENCE_INDEX: readonly InteractionReferenceEntry[] =
     name: "Controlled tool",
     summary: "Bind active Inspect / Select area / Zoom area to Svelte state.",
     href: "/guide/interaction-reference#controlled-tool",
-    keywords: ["tool", "ontoolchange", "state"],
+    keywords: ["tool", "state", "mode"],
   },
   {
     id: "shared-controller",

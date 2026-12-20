@@ -134,6 +134,7 @@ export function usePlotInteractions(input: {
     props.oninteraction?.(event);
   };
   const clearSelection = (source: InteractionSource = "programmatic") => {
+    if (selected.length === 0) return;
     setLocalSelection([]);
     props.interaction?.clearSelection({ scope, source });
     const event = {
@@ -165,6 +166,7 @@ export function usePlotInteractions(input: {
     props.interaction?.setInterval(record, { scope, source: event.source });
   };
   const clearIntervals = (source: InteractionSource = "programmatic") => {
+    if (intervals.length === 0) return;
     setLocalIntervals([]);
     props.interaction?.clearIntervals({ scope, source });
     const event: IntervalSelection = {
@@ -394,9 +396,13 @@ export function usePlotInteractions(input: {
       return;
     }
     if (event.key === "Delete" || event.key === "Backspace") {
-      event.preventDefault();
-      if (activeTool === "select-area") clearIntervals("keyboard");
-      else if (activeTool === "point") clearSelection("keyboard");
+      if (activeTool === "select-area") {
+        event.preventDefault();
+        clearIntervals("keyboard");
+      } else if (activeTool === "point") {
+        event.preventDefault();
+        clearSelection("keyboard");
+      }
       return;
     }
     const arrows = {
@@ -418,6 +424,9 @@ export function usePlotInteractions(input: {
       navigate(event.key === "PageDown" ? "next" : "previous", 10);
     } else if (event.key === "Enter" || event.key === " ") activateKeyboardCandidate(event);
   };
+  useEffect(() => {
+    cancelBrush();
+  }, [activeTool]);
   useEffect(() => {
     if (!input.deferred && config.inspect === null) closeInspection("programmatic");
   }, [config.inspect, input.deferred]);

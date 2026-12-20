@@ -19,20 +19,7 @@
   } as const;
   const interaction = createPlotInteraction<number>();
 
-  function initialDemoTool(): InteractionTool {
-    if (typeof window === "undefined") return "select-area";
-    const param = new URLSearchParams(window.location.search).get("tool");
-    if (
-      param === "inspect" ||
-      param === "select-area" ||
-      param === "zoom-area"
-    ) {
-      return param;
-    }
-    return "select-area";
-  }
-
-  let activeTool = $state<InteractionTool>(initialDemoTool());
+  let activeTool = $state<InteractionTool>("select-area");
   let selectionStatus = $state("Drag a rectangle to select an interval.");
   let zoomStatus = $state(
     "Switch to Zoom area to rescale, then double-click or Reset zoom.",

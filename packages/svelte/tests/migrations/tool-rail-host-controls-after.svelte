@@ -28,7 +28,6 @@
 <GGPlot
   data={rows}
   aes={{ x: "x", y: "y" }}
-  key="id"
   select={{ type: "interval" }}
   zoom={{ mode: "xy" }}
   tool={activeTool}
@@ -36,5 +35,5 @@
   interactionScope={scope}
 >
   <GeomPoint />
-  <Inspect />
+  <Inspect identity="id" />
 </GGPlot>

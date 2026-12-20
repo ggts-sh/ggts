@@ -112,8 +112,9 @@ const INTERACTION_HANDLERS: Record<
 
   async "forced-colors"(page, scenario) {
     await page.emulateMedia({ forcedColors: "active" });
-    await page.goto("/examples/interaction/brush-zoom?vr&theme=light&tool=zoom-area");
+    await page.goto("/examples/interaction/brush-zoom?vr&theme=light");
     await settleVisualState(page);
+    await page.locator(".gg-demo-chrome button", { hasText: "Zoom area" }).dispatchEvent("click");
     const capture = page.locator(".gg-capture");
     const box = await capture.boundingBox();
     if (box === null) throw new Error("expected an area capture surface");

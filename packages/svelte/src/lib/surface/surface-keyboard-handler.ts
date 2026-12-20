@@ -3,7 +3,8 @@
  * surface-handlers.svelte.ts so pointer and keyboard handlers stay cohesive
  * and under the complexity and LOC budgets.
  */
-import type { InteractionSource } from "../interaction/interaction.js";
+import type { InteractionContext } from "../interaction/interaction-context.svelte.js";
+import type { InteractionSource, InteractionTool } from "../interaction/interaction.js";
 import { applyInspectionDismissSideEffects } from "../interaction/transition-owner.js";
 import { BRUSH_SECOND_CORNER_ANNOUNCEMENT } from "../assembly/labels.js";
 import { panelBoundsFrom } from "../scene/geometry.js";
@@ -14,10 +15,22 @@ import {
   type SurfaceKeyAction,
   type SurfaceKeyboardInput,
 } from "./keyboard.js";
-import type { SurfaceHandlersPorts } from "./surface-handlers.svelte.js";
+import type { BrushRect, InteractionReducer, SurfaceStateOptions } from "./surface-state.svelte.js";
+
+type SurfaceKeyboardPorts = {
+  readonly context: InteractionContext;
+  readonly reducer: () => InteractionReducer;
+  readonly activeTool: () => InteractionTool;
+  readonly getBrushRect: () => BrushRect | null;
+  readonly setBrushRect: (rect: BrushRect | null) => void;
+  readonly chooseTool: (next: InteractionTool) => void;
+} & Pick<
+  SurfaceStateOptions,
+  "inspection" | "interval" | "togglePointKeys" | "clearPointSelection"
+>;
 
 export interface SurfaceKeyboardDeps {
-  readonly ports: SurfaceHandlersPorts;
+  readonly ports: SurfaceKeyboardPorts;
   readonly panelAtPoint: (
     point: Readonly<{ x: number; y: number }>,
   ) => { readonly id: string } | null;
@@ -26,7 +39,7 @@ export interface SurfaceKeyboardDeps {
 
 function buildSurfaceKeyInput(
   event: KeyboardEvent,
-  ports: SurfaceHandlersPorts,
+  ports: SurfaceKeyboardPorts,
 ): SurfaceKeyboardInput {
   const inspection = ports.inspection();
   const focus = inspection.inspection?.focus;

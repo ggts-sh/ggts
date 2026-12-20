@@ -221,9 +221,9 @@ pill shapes.
 - **Draft area:** show an anchor, live rectangle, and `Choose opposite corner`; canceling
   removes the draft without mutating the prior selection or zoom.
 - **Success:** one resolved semantic target drives mark treatment, crosshair, labels,
-  narration, and tooltip. Delete or Backspace clears point and interval selections;
-  double-click resets zoom; external application controls can also drive
-  `createPlotInteraction()` or `resetScales()`.
+  narration, and tooltip. Delete or Backspace clears the active selection when point or
+  interval selection mode is active; double-click resets zoom; external application
+  controls can also drive `createPlotInteraction()` or `resetScales()`.
 - **No nearby target:** show no overlay and no error.
 
 ## Accessibility and motion

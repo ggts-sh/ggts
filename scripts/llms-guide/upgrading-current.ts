@@ -27,9 +27,13 @@ rather than creating a second policy.
 
 \`<GGPlot>\` in \`@ggts-sh/svelte\` and \`@ggts-sh/react\` no longer renders a
 built-in tool rail (\`.gg-tool-rail\` / \`.gg-plot-controls\`) or inline
-bounds-editor form (\`.gg-bounds-editor\`). \`shouldShowToolRail\`,
-\`ShowToolRailInput\`, \`boundsEditorInputForScale\`, \`formatBoundsDraft\`,
-and \`validateBoundsDraft\` are removed from \`@ggts-sh/core/interaction\`.
+bounds-editor form (\`.gg-bounds-editor\`). The following exports are removed
+from \`@ggts-sh/core/interaction\`: \`shouldShowToolRail\`,
+\`ShowToolRailInput\`, \`boundsEditorInputForScale\`, \`BoundsEditorInput\`,
+\`BoundsEditorInputForScaleOptions\`, \`formatBoundsDraft\`,
+\`validateBoundsDraft\`, \`BoundsDraft\`, \`BoundsDraftErrors\`,
+\`BoundsDraftValidation\`, \`BoundsAxis\`, \`BoundsAction\`,
+\`BoundsInputSource\`, and \`PreciseBoundsApplyEvent\`.
 
 Direct gestures now work without switching modes first:
 
@@ -37,11 +41,35 @@ Direct gestures now work without switching modes first:
   while clicks and Enter toggle point selection.
 - \`select="interval"\` and \`zoom\` arm immediately on drag without clicking a
   toolbar button.
-- Press \`Delete\` or \`Backspace\` on the focused chart to clear point or
-  interval selection; double-click to reset brush zoom.
+- Press \`Delete\` or \`Backspace\` on the focused chart to clear the active
+  selection when point or interval selection mode is active; double-click to
+  reset brush zoom.
 - When a chart needs mode tabs, clear/reset buttons, or numeric range inputs,
   render them in application UI and bind \`tool\`, \`resetScales()\`,
   \`setZoom()\`, or \`createPlotInteraction()\`.
+
+\`\`\`svelte fragment
+<script lang="ts">
+  import { GeomPoint, GGPlot, Inspect } from "@ggts-sh/svelte";
+
+  const rows = [
+    { id: "a", x: 1, y: 10 },
+    { id: "b", x: 2, y: 20 },
+    { id: "c", x: 3, y: 15 },
+  ];
+</script>
+
+<!-- Before 0.52: GGPlot mounted a built-in tool rail to switch modes and reset zoom. -->
+<GGPlot
+  data={rows}
+  aes={{ x: "x", y: "y" }}
+  select={{ type: "interval" }}
+  zoom={{ mode: "xy" }}
+>
+  <GeomPoint />
+  <Inspect identity="id" />
+</GGPlot>
+\`\`\`
 
 \`\`\`svelte fragment
 <script lang="ts">
@@ -74,7 +102,6 @@ Direct gestures now work without switching modes first:
 <GGPlot
   data={rows}
   aes={{ x: "x", y: "y" }}
-  key="id"
   select={{ type: "interval" }}
   zoom={{ mode: "xy" }}
   tool={activeTool}
@@ -82,7 +109,7 @@ Direct gestures now work without switching modes first:
   interactionScope={scope}
 >
   <GeomPoint />
-  <Inspect />
+  <Inspect identity="id" />
 </GGPlot>
 \`\`\`
 

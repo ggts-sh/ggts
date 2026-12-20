@@ -110,14 +110,13 @@ describe("resolvePointerMoveAction", () => {
     ).toEqual({ type: "queue-area-move", source: "pointer" });
   });
 
-  it("returns none when brushing/draft diverge without inspect config", () => {
+  it("returns none when brushing/draft diverge even with inspect configured", () => {
     expect(
       resolvePointerMoveAction(
         move({
           activeTool: "select-area",
           brushing: true,
           hasBrushDraft: false,
-          inspect: null,
         }),
       ),
     ).toEqual({ type: "none" });
@@ -128,7 +127,6 @@ describe("resolvePointerMoveAction", () => {
           activeTool: "select-area",
           brushing: false,
           hasBrushDraft: true,
-          inspect: null,
         }),
       ),
     ).toEqual({ type: "none" });

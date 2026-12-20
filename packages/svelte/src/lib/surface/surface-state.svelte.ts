@@ -61,9 +61,9 @@ export type SurfaceStateOptions = {
   readonly initialTool: () => ResolvedInteractionConfig["initialTool"];
   readonly availableTools: () => readonly InteractionTool[];
   /**
-   * Host point-select enablement (`select?.type === "point"`). Host-derived
-   * before this factory so surface does not close over later chromeState
-   * (#1082). Same formula as chrome `canPublishPointSelection`.
+   * Host point-select enablement (`select?.type === "point"` with a stable row
+   * key). Host-derived before this factory so surface does not close over later
+   * chromeState (#1082).
    */
   readonly pointSelectEnabled: () => boolean;
   /**
@@ -263,6 +263,7 @@ export function createSurfaceState(
       options.toolProp() ?? options.initialTool(),
       options.availableTools(),
     );
+    if (next !== reducer.state.tool) brushRect = null;
     reducer.dispatch({ type: "set-tool", tool: next });
   });
 

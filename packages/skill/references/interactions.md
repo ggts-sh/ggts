@@ -195,10 +195,9 @@ A `<GGPlot>` component instance also exports `resetScales()` and
 ## Handlers
 
 `oninspect`, `onselect`, `onzoom`, `onlegendfocus`, `onlegendfilter`,
-`oninteraction` (union of all five event types), `ondiagnostic`,
-`ontoolchange`, and `onrender(model, spec)` — called after each committed
-render with the RenderModel (warnings, advisories, scales) and the normalized
-PortableSpec.
+`oninteraction` (union of all five event types), `ondiagnostic`, and
+`onrender(model, spec)` — called after each committed render with the
+RenderModel (warnings, advisories, scales) and the normalized PortableSpec.
 
 A handler without its matching capability (for example `onselect` without
 `select` or an enabled capability child), or `interactionScope` without an
