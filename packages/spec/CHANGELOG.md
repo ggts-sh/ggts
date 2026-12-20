@@ -1,5 +1,9 @@
 # @ggts-sh/spec
 
+## 0.52.0
+
+No changes in this release.
+
 ## 0.51.2
 
 No changes in this release.
