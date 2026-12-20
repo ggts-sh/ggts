@@ -17,7 +17,6 @@ import {
   createIntervalState,
   type IntervalStateOptions,
 } from "../../src/lib/interval/interval-state.svelte.js";
-import type { ContinuousZoomDomains } from "../../src/lib/scene/geometry.js";
 import { buildIntervalSelection } from "../../src/lib/interval/interval.js";
 import { withFlushedEffectRoot } from "../helpers/effect-root.svelte.js";
 import { identityCandidateKeys, testInteractionContext } from "../helpers/interaction-context.js";
@@ -144,12 +143,9 @@ export function mountIntervalController(
     interaction?: () => MaybeController;
     resolvedInteractionScope?: () => PlotInteractionScope;
     selectConfig?: () => SelectConfig;
-    effectiveZoomDomains?: () => ContinuousZoomDomains | null;
-    commitZoom?: IntervalStateOptions["commitZoom"];
     captureSurface?: () => HTMLDivElement | null;
     candidateSemanticKeys?: (candidate: CandidateFacts) => PropertyKey[];
     consumptionCandidates?: IntervalStateOptions["consumptionCandidates"];
-    inspectionPanel?: () => Readonly<{ id: string }> | null;
     emitSelection?: (event: PlotSelection) => void;
     announce?: (message: string) => void;
   } = {},
@@ -168,8 +164,6 @@ export function mountIntervalController(
         announce: options.announce ?? (() => {}),
       }),
       {
-        effectiveZoomDomains: options.effectiveZoomDomains ?? (() => null),
-        commitZoom: options.commitZoom ?? (() => {}),
         consumptionCandidates:
           options.consumptionCandidates ??
           (() => {
@@ -187,7 +181,6 @@ export function mountIntervalController(
             }
             return candidates;
           }),
-        inspectionPanel: options.inspectionPanel ?? (() => null),
         emitSelection: options.emitSelection ?? (() => {}),
       },
     ),
@@ -197,5 +190,4 @@ export function mountIntervalController(
 }
 
 export { createIntervalState, createPlotInteraction, modelFor, buildIntervalSelection };
-export type { ContinuousZoomDomains };
 export type { InteractionSource, IntervalSelection, PlotInteractionScope, PlotSelection };

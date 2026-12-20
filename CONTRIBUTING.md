@@ -285,10 +285,10 @@ The Svelte package is organized by feature under `packages/svelte/src/lib/`:
 | `surface/`              | Capture surface controller (pointer/keyboard/brush)                                                                                                      |
 | `inspection/`           | Tooltip, inspection coordinator/resolver, inspection state                                                                                               |
 | `selection/`            | Point-selection state                                                                                                                                    |
-| `interval/`             | Interval selection, bounds editor, query                                                                                                                 |
+| `interval/`             | Interval selection, query                                                                                                                                |
 | `zoom/`                 | Brush-zoom state                                                                                                                                         |
 | `legend/`               | Legend filter/focus controllers, targets, pure surface helpers                                                                                           |
-| `chrome/`               | Tool rail, status chrome, theme CSS, chrome state                                                                                                        |
+| `chrome/`               | Status chrome, theme CSS, chrome state                                                                                                                   |
 | `fonts/`                | Packaged font assets (not TypeScript sources)                                                                                                            |
 | `GGPlot.svelte`         | Public component shell                                                                                                                                   |
 | `plot-engine.svelte.ts` | Host wiring: builds the InteractionContext, delegates controller construction to the interaction-states assembly, owns host-level deriveds + diagnostics |

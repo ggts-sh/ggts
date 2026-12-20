@@ -222,13 +222,13 @@ export const GALLERY_PREVIEWS = [
     id: "interaction/brush-zoom",
     filename: "interaction-brush-zoom-light.png",
     path: "/previews/interaction-brush-zoom-light.png",
-    sha256: "dc48ea054ab092e2ca5302babecdbfdd1d5bf59bf1a88094fa50aca8b6d136ee",
+    sha256: "c97613dddbf2e6bd199091f84e8960bb7c088d6b3fe4103cf8e93c8a2ebf07d6",
   },
   {
     id: "interaction/facet-intervals",
     filename: "interaction-facet-intervals-light.png",
     path: "/previews/interaction-facet-intervals-light.png",
-    sha256: "f7af882057728ceff6f054cff8f2fc6c9f01a247b860f49f279c7d31c4cde211",
+    sha256: "460906c34774119e26abcc5501e6fb3256ba8f91c9df1f3ec9acc4f204ce3f10",
   },
   {
     id: "interaction/legend-filter",

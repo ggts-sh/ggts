@@ -86,29 +86,33 @@ The plot prop \`legendFilter={true}\` is deprecated since 0.19.0 (removed in
 
 ## Controlled tool
 
-\`tool\` and \`ontoolchange\` control the active Inspect, Select area, or Zoom
-area mode. Keep the value in Svelte state when application controls and the
-plot tool rail must stay synchronized:
+\`tool\` controls the active \`"inspect"\`, \`"point"\`, \`"select-area"\`, or
+\`"zoom-area"\` mode when a chart enables conflicting gestures (such as both
+interval selection and brush zoom). GGPlot renders no built-in tool rail; bind
+\`tool\` to your own controls when your UI switches modes:
 
 \`\`\`svelte fragment
 <script lang="ts">
   import { GGPlot, Inspect, type InteractionTool } from "@ggts-sh/svelte";
 
-  let activeTool = $state<InteractionTool>("inspect");
+  let activeTool = $state<InteractionTool>("select-area");
 </script>
 
 <GGPlot
   select={{ type: "interval" }}
+  zoom={{ mode: "xy" }}
   tool={activeTool}
-  ontoolchange={(next) => (activeTool = next)}
 >
   <Inspect />
 </GGPlot>
 \`\`\`
 
-A controlled unavailable tool requests a change and emits a diagnostic; it
-does not silently arm a different drag behavior. The active tool remains local
-to one chart; shared controllers coordinate data semantics, not UI modes.
+Without \`tool\`, point selection defaults to \`"point"\` (hover still inspects
+when \`<Inspect>\` is enabled), interval selection defaults to
+\`"select-area"\`, and zoom defaults to \`"zoom-area"\`. An unavailable \`tool\`
+emits \`INTERACTION_TOOL_UNAVAILABLE\` and falls back to the chart's default
+tool. The active tool remains local to one chart; shared controllers coordinate
+data semantics, not UI modes.
 
 ## Shared controller
 
@@ -201,16 +205,12 @@ ${interactionDiagnostics}
 ## Accessibility
 
 The plot surface is named and keyboard focusable when interaction is enabled.
-Arrow keys or brackets traverse data; Enter or Space pins or commits the active
-tool; Escape dismisses. A polite live region announces concise state while
-pinned HTML remains labelled, navigable DOM. Area tools remain explicit so
-ordinary page scrolling is available until a user chooses a drag mode.
-
-Committed interval and zoom state exposes precise Edit-bounds buttons in the
-tool rail. Their inline form uses labelled native inputs, stages drafts until
-Apply, validates log/time/category constraints, restores trigger focus after
-Apply or Cancel, and supports Escape. Linear and reversed domains use ascending
-data values; time uses ISO 8601 text; band intervals use inclusive native
-selects. Clear panel selection, Clear all selections, Reset zoom, and Reset
-legend filters remain separate operations.
+Arrow keys or brackets traverse data; Enter or Space pins inspection, toggles
+point selection, or sets the two corners of an area; Delete or Backspace clears
+point or interval selection; double-click resets zoom; Escape dismisses
+inspection or cancels a draft brush. A polite live region announces concise
+state while pinned HTML remains labelled, navigable DOM. Applications that need
+explicit mode switches, reset buttons, or numeric domain inputs render those
+controls outside the chart and drive \`tool\`, \`setZoom()\`, \`resetScales()\`,
+or \`createPlotInteraction()\`.
 `;

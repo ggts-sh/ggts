@@ -2,8 +2,6 @@
  * Shared R0 interaction evidence fixtures and pointer helpers.
  * Production-neutral; used only by r0-evidence/* suites.
  */
-import { expect } from "vitest";
-
 export const rows = [
   { id: "a", x: 1, y: 10, group: "one" },
   { id: "b", x: 2, y: 20, group: "two" },
@@ -41,21 +39,11 @@ export async function nextFrame(): Promise<void> {
   });
 }
 
-export function tool(container: HTMLElement, label: string): HTMLButtonElement {
-  return [...container.querySelectorAll<HTMLButtonElement>(".gg-tool-rail button")].find(
-    (button) => button.textContent === label,
-  )!;
-}
-
-export async function dragArea(
+export function dragArea(
   container: HTMLElement,
   from: { x: number; y: number },
   to: { x: number; y: number },
-  label = "Select area",
-): Promise<void> {
-  await expect.poll(() => tool(container, label).disabled).toBe(false);
-  tool(container, label).click();
-  await expect.poll(() => tool(container, label).getAttribute("aria-pressed")).toBe("true");
+): void {
   const capture = container.querySelector(".gg-capture")!;
   pointEvent(capture, "pointerdown", from.x, from.y);
   pointEvent(capture, "pointermove", to.x, to.y);

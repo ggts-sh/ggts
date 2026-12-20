@@ -439,9 +439,9 @@ export const EXAMPLES: readonly ExampleManifestEntry[] = [
     docsSection: "Interaction",
     vrHeight: 640,
     journey: {
-      pointer: "Choose Select area or Zoom area, then drag across the points. Use Inspect for ordinary hovering.",
-      keyboard: "Tab to the chart or tool rail. In a drawing tool, press Enter to set a corner, move with the Arrow keys (Shift moves farther), press Enter to finish, and Escape to cancel.",
-      touch: "Choose a tool, then drag or tap two corners. Inspect mode leaves ordinary page scrolling available.",
+      pointer: "Drag across the points to select an interval, or switch the demo mode control to Zoom area or Inspect. Double-click resets zoom.",
+      keyboard: "Tab to the chart or mode controls. In a drawing mode, press Enter to set a corner, move with the Arrow keys (Shift moves farther), press Enter to finish, Escape to cancel, and Delete to clear.",
+      touch: "Drag or tap two corners to select or zoom. Switch to Inspect mode to leave ordinary page scrolling available.",
       references: [
         { label: "Interaction guide and event reference", href: "/guide/interactions" },
         { label: "Inspect and pin data example", href: "/examples/interaction/tooltip" },
@@ -462,9 +462,9 @@ export const EXAMPLES: readonly ExampleManifestEntry[] = [
     docsSection: "Interaction",
     vrHeight: 760,
     journey: {
-      pointer: "Choose a facet preset, choose Select area, and drag inside one panel. Union accumulates independently drawn panel intervals; cross-panel projects one domain through every compatible panel.",
-      keyboard: "Choose a preset, tab to Select area, press Enter for the first corner, move with Arrow keys, and press Enter again to commit.",
-      touch: "Choose Select area, then drag or tap two corners inside one facet panel. Use Clear selection without resetting zoom or filters.",
+      pointer: "Choose a facet preset and drag inside one panel. Union accumulates independently drawn panel intervals; cross-panel projects one domain through every compatible panel.",
+      keyboard: "Choose a preset, focus the chart, press Enter for the first corner, move with Arrow keys, press Enter again to commit, and Delete to clear.",
+      touch: "Drag or tap two corners inside one facet panel to select an interval.",
       references: [
         { label: "Interaction guide", href: "/guide/interactions" },
         { label: "Selection and zoom", href: "/examples/interaction/brush-zoom" },

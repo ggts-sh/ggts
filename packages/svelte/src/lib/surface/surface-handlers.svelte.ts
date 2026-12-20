@@ -24,14 +24,13 @@ import type {
 } from "../interaction/interaction.js";
 import { resolveTarget } from "../interaction/target.js";
 import { resolveSurfaceBlurAction } from "../inspection/teardown.js";
-import { applyInspectionDismissSideEffects } from "../interaction/transition-owner.js";
 import {
   buildIntervalSelectionFromScene,
   intervalQuerySceneFromModel,
   type IntervalQueryScene,
 } from "../interval/query.js";
 import { BRUSH_SECOND_CORNER_ANNOUNCEMENT } from "../assembly/labels.js";
-import { normalizedRect, panelBoundsFrom } from "../scene/geometry.js";
+import { normalizedRect } from "../scene/geometry.js";
 import {
   advanceTouchInspectMoved,
   resolveCaptureClickAction,
@@ -42,9 +41,9 @@ import {
   shouldClearInspectionOnPointerLeave,
   TOUCH_INSPECT_CLICK_SUPPRESS_MS,
 } from "./pointer.js";
-import { brushAtPoint, brushWithEnd } from "./area-brush.js";
+import { brushWithEnd } from "./area-brush.js";
 import type { FinishBrushAction } from "./brush-finish.js";
-import { resolveSurfaceKeyAction } from "./keyboard.js";
+import { handleSurfaceKeyDown } from "./surface-keyboard-handler.js";
 import type { BrushRect, InteractionReducer, SurfaceStateOptions } from "./surface-state.svelte.js";
 
 /** Live ports for the handlers; sibling ports re-picked from SurfaceStateOptions. */
@@ -64,7 +63,13 @@ export type SurfaceHandlersPorts = {
   readonly chooseTool: (next: InteractionTool) => void;
 } & Pick<
   SurfaceStateOptions,
-  "inspection" | "interval" | "zoom" | "emitSelection" | "togglePointKeys" | "pointSelectEnabled"
+  | "inspection"
+  | "interval"
+  | "zoom"
+  | "emitSelection"
+  | "togglePointKeys"
+  | "clearPointSelection"
+  | "pointSelectEnabled"
 >;
 
 export function createSurfaceHandlers(ports: SurfaceHandlersPorts) {
@@ -336,84 +341,7 @@ export function createSurfaceHandlers(ports: SurfaceHandlersPorts) {
   }
 
   function onSurfaceKeyDown(event: KeyboardEvent): void {
-    // Decision table is pure (surface/keyboard); this switch owns side
-    // effects only. brushCorners is the draft source of truth (not reducer
-    // brushing); nudge/complete-area carry pure payloads so host only applies.
-    const inspection = ports.inspection();
-    const { action, preventDefault } = resolveSurfaceKeyAction({
-      key: event.key,
-      shiftKey: event.shiftKey,
-      activeTool: ports.activeTool(),
-      brushCorners: ports.getBrushRect(),
-      hasInspection: inspection.inspection !== null,
-      pinEnabled: context.inspectConfig()?.pin === true,
-      focusKey: inspection.inspection?.focus.key ?? null,
-      sourceKeys: inspection.inspection?.focus.sourceKeys ?? [],
-      inspectionAnchor: inspection.inspection?.focus.anchor ?? null,
-      inspectionPanel: inspection.inspectionPanel,
-      // Viewport is the sole panel authority — not scene.panels[0] (#1038).
-      firstPanel: (() => {
-        const panel = context.model()?.viewport.panels[0];
-        return panel === undefined ? undefined : panelBoundsFrom(panel.bounds);
-      })(),
-    });
-    if (preventDefault) event.preventDefault();
-    switch (action.type) {
-      case "nudge-brush": {
-        // Pure table owns clamp panel policy and free-corner nudge.
-        ports.setBrushRect(action.corners);
-        reducerOf().dispatch({
-          type: "move-area",
-          point: { x: action.corners.x1, y: action.corners.y1 },
-        });
-        return;
-      }
-      case "begin-area": {
-        // Pure table owns inspection-anchor vs panel-center policy.
-        // R3: the brush is panel-scoped — anchor to the panel under it.
-        const originPanel = panelAtPoint(action.anchor);
-        if (originPanel === null) return;
-        ports.setBrushRect(brushAtPoint(action.anchor));
-        reducerOf().dispatch({
-          type: "begin-area",
-          point: action.anchor,
-          panelId: originPanel.id,
-        });
-        context.announce(BRUSH_SECOND_CORNER_ANNOUNCEMENT);
-        return;
-      }
-      case "complete-area": {
-        // finish payload is pure-owned (normalize + select/zoom/end routing).
-        applyFinishBrush(action.finish, "keyboard");
-        return;
-      }
-      case "cycle-coincident":
-        inspection.cycleCoincident(action.delta);
-        return;
-      case "navigate-direction":
-        inspection.navigateDirection(action.dx, action.dy);
-        return;
-      case "toggle-point-keys":
-        ports.togglePointKeys(action.keys, "keyboard");
-        return;
-      case "toggle-pin":
-        inspection.toggleInspectionPin("keyboard");
-        return;
-      case "escape": {
-        const plan = inspection.dismissInspection("escape", "keyboard", {
-          returnToInspect: action.returnToInspect,
-        });
-        applyInspectionDismissSideEffects(plan, {
-          clearBrush: () => {
-            ports.setBrushRect(null);
-          },
-          chooseTool: ports.chooseTool,
-        });
-        break;
-      }
-      case "none":
-        break;
-    }
+    handleSurfaceKeyDown(event, { ports, panelAtPoint, applyFinishBrush });
   }
 
   function onCaptureClick(event: MouseEvent): void {

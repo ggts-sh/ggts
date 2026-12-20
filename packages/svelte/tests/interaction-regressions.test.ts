@@ -26,29 +26,26 @@ function drag(capture: Element, x0: number, y0: number, x1: number, y1: number):
 }
 
 describe("interaction prelanding regressions", () => {
-  it("requests but does not locally apply a controlled tool change", async () => {
-    const changed = vi.fn<(tool: string) => void>();
-    const { container } = render(GGPlot, {
+  it("honors controlled tool prop switching without mounting a tool rail", async () => {
+    const base = {
       data: [{ id: "a", x: 1, y: 1 }],
       aes: { x: "x", y: "y" },
-      layers: [{ geom: "point" }],
+      layers: [{ geom: "point" as const }],
       key: "id",
       inspect: true,
-      select: "interval",
-      tool: "inspect",
-      ontoolchange: changed,
+      select: "interval" as const,
       ...size,
-    });
-    const inspect = container.querySelector<HTMLButtonElement>(
-      '.gg-tool-rail button[aria-pressed="true"]',
-    )!;
-    const select = [...container.querySelectorAll<HTMLButtonElement>(".gg-tool-rail button")].find(
-      (button) => button.textContent?.trim() === "Select area",
-    )!;
-    select.click();
-    await expect.poll(() => changed).toHaveBeenCalledWith("select-area");
-    expect(inspect.getAttribute("aria-pressed")).toBe("true");
-    expect(select.getAttribute("aria-pressed")).toBe("false");
+    };
+    const view = render(GGPlot, { ...base, tool: "inspect" });
+    expect(view.container.querySelector(".gg-tool-rail")).toBeNull();
+    expect(view.container.querySelector(".gg-capture")?.classList.contains("gg-area-tool")).toBe(
+      false,
+    );
+
+    await view.rerender({ ...base, tool: "select-area" });
+    expect(view.container.querySelector(".gg-capture")?.classList.contains("gg-area-tool")).toBe(
+      true,
+    );
   });
 
   it("diagnoses and falls back from a controlled unavailable tool", () => {
@@ -84,7 +81,6 @@ describe("interaction prelanding regressions", () => {
       ...size,
     });
     const candidates = [model!.candidates.candidate(0)!, model!.candidates.candidate(1)!];
-    container.querySelector<HTMLButtonElement>(".gg-tool-rail button:nth-child(2)")!.click();
     drag(
       container.querySelector(".gg-capture")!,
       candidates[0].x - 4,
@@ -101,35 +97,6 @@ describe("interaction prelanding regressions", () => {
     expect(event.domain).not.toHaveProperty("y");
   });
 
-  it("scrolls overflowing recovery actions instead of overlapping the mode tabs", async () => {
-    let model: RenderModel | null = null;
-    const { container } = render(GGPlot, {
-      data: [
-        { id: "a", x: 1, y: 1 },
-        { id: "b", x: 2, y: 2 },
-      ],
-      aes: { x: "x", y: "y" },
-      layers: [{ geom: "point" }],
-      key: "id",
-      select: { type: "interval", mode: "xy" },
-      onrender: (next: RenderModel) => (model = next),
-      ...size,
-    });
-    await expect.poll(() => model !== null).toBe(true);
-    await expect
-      .poll(() => container.querySelectorAll(".gg-tool-recovery-actions button").length)
-      .toBeGreaterThan(0);
-
-    // R3 bounds/recovery buttons can outgrow any plot width; the actions
-    // track scrolls while the mode tabs keep their full labels.
-    const actions = container.querySelector<HTMLElement>(".gg-tool-recovery-actions")!;
-    expect(getComputedStyle(actions).overflowX).toBe("auto");
-    for (const button of container.querySelectorAll<HTMLButtonElement>(".gg-tool-modes button")) {
-      expect(getComputedStyle(button).whiteSpace).toBe("nowrap");
-      expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth + 1);
-    }
-  });
-
   it("x zoom writes only the configured x domain", async () => {
     const zoomed = vi.fn<(event: ZoomEvent) => void>();
     const { container } = render(GGPlot, {
@@ -144,7 +111,6 @@ describe("interaction prelanding regressions", () => {
       onzoom: zoomed,
       ...size,
     });
-    container.querySelector<HTMLButtonElement>(".gg-tool-rail button:nth-child(2)")!.click();
     drag(container.querySelector(".gg-capture")!, 150, 100, 340, 220);
     await expect.poll(() => zoomed).toHaveBeenCalled();
     expect(zoomed.mock.calls.at(-1)?.[0].domains).toHaveProperty("x");
@@ -160,7 +126,6 @@ describe("interaction prelanding regressions", () => {
       select: "interval",
       ...size,
     });
-    container.querySelector<HTMLButtonElement>(".gg-tool-rail button:nth-child(2)")!.click();
     const capture = container.querySelector(".gg-capture")!;
     drag(capture, 160, 140, 160, 140);
     capture.dispatchEvent(new PointerEvent("lostpointercapture", { bubbles: true, pointerId: 7 }));
@@ -186,7 +151,6 @@ describe("interaction prelanding regressions", () => {
     });
     expect(model!.candidates.size).toBeGreaterThan(0);
     expect(model!.lineage.count(model!.candidates.candidate(0)!.lineage)).toBe(3);
-    container.querySelector<HTMLButtonElement>(".gg-tool-rail button:nth-child(2)")!.click();
     drag(container.querySelector(".gg-capture")!, 0, 0, 479, 319);
     await expect
       .poll(() => selected.mock.calls.some(([event]) => event.phase === "end"))

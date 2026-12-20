@@ -316,7 +316,12 @@ export function resolvePointerMoveAction(input: SurfacePointerMoveInput): Surfac
     return { type: "queue-area-move", source: pointerSource(pointerType) };
   }
 
-  if (activeTool === "inspect" && inspect !== null) {
+  if (
+    !brushing &&
+    !hasBrushDraft &&
+    inspect !== null &&
+    (activeTool === "inspect" || pointerType !== "touch")
+  ) {
     return {
       type: "queue-inspect",
       source: pointerSource(pointerType),

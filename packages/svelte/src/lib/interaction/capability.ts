@@ -61,8 +61,6 @@ export type ChooseToolAction =
   | { readonly type: "request" }
   | { readonly type: "apply" };
 
-export { shouldShowToolRail } from "@ggts-sh/core/interaction";
-
 /** True when every batch has zero rows (including an empty batches list). */
 export function isEmptyPlotScene(
   batches: readonly { readonly rowIndex: { readonly length: number } }[],

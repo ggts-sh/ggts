@@ -97,21 +97,26 @@ describe("copyable React gallery examples", () => {
     expect(focusDebt.getAttribute("aria-pressed")).toBe("true");
   });
 
-  it("commits precise interval and zoom bounds through the gallery callbacks", async () => {
+  it("switches between interval selection and brush zoom via host controls without a built-in rail", async () => {
     const view = render(
       <div style={{ width: 800 }}>
         <SelectAndZoom />
       </div>,
     );
-    fireEvent.click(await view.findByRole("button", { name: "Set x selection bounds" }));
-    fireEvent.change(view.getByLabelText("Lower bound"), { target: { value: "40" } });
-    fireEvent.change(view.getByLabelText("Upper bound"), { target: { value: "50" } });
-    fireEvent.click(view.getByRole("button", { name: "Apply" }));
+    expect(view.container.querySelector(".gg-plot-controls")).toBeNull();
+    const capture = await view.findByRole("group", {
+      name: "Select an interval or zoom through penguin measurements",
+    });
+    fireEvent.keyDown(capture, { key: "Enter" });
+    fireEvent.keyDown(capture, { key: "ArrowRight" });
+    fireEvent.keyDown(capture, { key: "ArrowDown" });
+    fireEvent.keyDown(capture, { key: "Enter" });
     await view.findByText(/penguins selected \(keyboard\)/);
-    fireEvent.click(view.getByRole("button", { name: "Set x zoom bounds" }));
-    fireEvent.change(view.getByLabelText("Lower bound"), { target: { value: "40" } });
-    fireEvent.change(view.getByLabelText("Upper bound"), { target: { value: "50" } });
-    fireEvent.click(view.getByRole("button", { name: "Apply" }));
+    fireEvent.click(view.getByRole("button", { name: "Zoom area" }));
+    fireEvent.keyDown(capture, { key: "Enter" });
+    fireEvent.keyDown(capture, { key: "ArrowRight" });
+    fireEvent.keyDown(capture, { key: "ArrowDown" });
+    fireEvent.keyDown(capture, { key: "Enter" });
     await view.findByText(/Zoom applied \(keyboard\)/);
     fireEvent.click(view.getByRole("button", { name: "Reset zoom" }));
     await view.findByText("Zoom reset.");

@@ -5,9 +5,9 @@
   "docsSection": "Interaction",
   "vrHeight": 640,
   "journey": {
-    "pointer": "Choose Select area or Zoom area, then drag across the points. Use Inspect for ordinary hovering.",
-    "keyboard": "Tab to the chart or tool rail. In a drawing tool, press Enter to set a corner, move with the Arrow keys (Shift moves farther), press Enter to finish, and Escape to cancel.",
-    "touch": "Choose a tool, then drag or tap two corners. Inspect mode leaves ordinary page scrolling available.",
+    "pointer": "Drag across the points to select an interval, or switch the demo mode control to Zoom area or Inspect. Double-click resets zoom.",
+    "keyboard": "Tab to the chart or mode controls. In a drawing mode, press Enter to set a corner, move with the Arrow keys (Shift moves farther), press Enter to finish, Escape to cancel, and Delete to clear.",
+    "touch": "Drag or tap two corners to select or zoom. Switch to Inspect mode to leave ordinary page scrolling available.",
     "references": [
       {
         "label": "Interaction guide and event reference",

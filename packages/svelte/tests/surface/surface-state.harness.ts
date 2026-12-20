@@ -218,6 +218,7 @@ export type SurfaceHarness = {
   selectionOrderLog: string[];
   toolChanges: InteractionTool[];
   toggleCalls: { keys: readonly PropertyKey[]; source: InteractionSource }[];
+  clearPointCalls: InteractionSource[];
   announcements: string[];
   destroy: () => void;
   setToolProp: (tool: InteractionTool | undefined) => void;
@@ -249,6 +250,7 @@ export function mountSurfaceComposite(
   const selectionOrderLog: string[] = [];
   const toolChanges: InteractionTool[] = [];
   const toggleCalls: { keys: readonly PropertyKey[]; source: InteractionSource }[] = [];
+  const clearPointCalls: InteractionSource[] = [];
   const announcements: string[] = [];
 
   const toolPropBox = reactiveBox<InteractionTool | undefined>(options.toolProp);
@@ -340,14 +342,13 @@ export function mountSurfaceComposite(
       togglePointKeys: (keys, source) => {
         toggleCalls.push({ keys, source });
       },
+      clearPointSelection: (source) => {
+        clearPointCalls.push(source);
+      },
     });
 
     // 4. interval AFTER surface (production order — deferred surface→interval)
     interval = createIntervalState(context, {
-      effectiveZoomDomains: () => zoom.effectiveZoomDomains,
-      commitZoom: (domains, source) => {
-        zoom.commitZoom(domains, source);
-      },
       consumptionCandidates: () => {
         const candidates = [];
         for (let id = 0; id < model.candidates.size; id++) {
@@ -362,7 +363,6 @@ export function mountSurfaceComposite(
         }
         return candidates;
       },
-      inspectionPanel: () => inspection.inspectionPanel,
       emitSelection: (event) => {
         if (event.phase === "end") {
           selectionOrderLog.push(
@@ -397,6 +397,7 @@ export function mountSurfaceComposite(
     selectionOrderLog,
     toolChanges,
     toggleCalls,
+    clearPointCalls,
     announcements,
     setToolProp: (tool) => {
       toolPropBox.set(tool);

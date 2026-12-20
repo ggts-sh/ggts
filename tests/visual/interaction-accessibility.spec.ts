@@ -75,7 +75,6 @@ test("interval example supports the two-tap touch journey", async ({ page }) => 
   await page.goto("/examples/interactions/interval-selection");
   await settleVisualState(page);
   await expect(page.locator("[aria-live='polite']")).toHaveCount(1);
-  await page.getByRole("button", { name: "Select area" }).click();
   const capture = page.locator(".gg-capture");
   const box = await capture.boundingBox();
   if (box === null) throw new Error("expected an interval capture surface");

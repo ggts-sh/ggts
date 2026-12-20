@@ -21,6 +21,98 @@ The accepted lifecycle and deprecation policy remains in
 [Lifecycle and editions](/guide/lifecycle#lifecycle-tags); this page applies it
 rather than creating a second policy.
 
+## 0.51 to 0.52
+
+### Removed the built-in tool rail
+
+\`<GGPlot>\` in \`@ggts-sh/svelte\` and \`@ggts-sh/react\` no longer renders a
+built-in tool rail (\`.gg-tool-rail\` / \`.gg-plot-controls\`) or inline
+bounds-editor form (\`.gg-bounds-editor\`). The following exports are removed
+from \`@ggts-sh/core/interaction\`: \`shouldShowToolRail\`,
+\`ShowToolRailInput\`, \`boundsEditorInputForScale\`, \`BoundsEditorInput\`,
+\`BoundsEditorInputForScaleOptions\`, \`formatBoundsDraft\`,
+\`validateBoundsDraft\`, \`BoundsDraft\`, \`BoundsDraftErrors\`,
+\`BoundsDraftValidation\`, \`BoundsAxis\`, \`BoundsAction\`,
+\`BoundsInputSource\`, and \`PreciseBoundsApplyEvent\`.
+
+Direct gestures now work without switching modes first:
+
+- Combining \`<Inspect />\` with \`select="point"\` keeps hover tooltips active
+  while clicks and Enter toggle point selection.
+- \`select="interval"\` and \`zoom\` arm immediately on drag without clicking a
+  toolbar button.
+- Press \`Delete\` or \`Backspace\` on the focused chart to clear the active
+  selection when point or interval selection mode is active; double-click to
+  reset brush zoom.
+- When a chart needs mode tabs, clear/reset buttons, or numeric range inputs,
+  render them in application UI and bind \`tool\`, \`resetScales()\`,
+  \`setZoom()\`, or \`createPlotInteraction()\`.
+
+\`\`\`svelte fragment
+<script lang="ts">
+  import { GeomPoint, GGPlot, Inspect } from "@ggts-sh/svelte";
+
+  const rows = [
+    { id: "a", x: 1, y: 10 },
+    { id: "b", x: 2, y: 20 },
+    { id: "c", x: 3, y: 15 },
+  ];
+</script>
+
+<!-- Before 0.52: GGPlot mounted a built-in tool rail to switch modes and reset zoom. -->
+<GGPlot
+  data={rows}
+  aes={{ x: "x", y: "y" }}
+  select={{ type: "interval" }}
+  zoom={{ mode: "xy" }}
+>
+  <GeomPoint />
+  <Inspect identity="id" />
+</GGPlot>
+\`\`\`
+
+\`\`\`svelte fragment
+<script lang="ts">
+  import {
+    createPlotInteraction,
+    GeomPoint,
+    GGPlot,
+    Inspect,
+    type InteractionTool,
+  } from "@ggts-sh/svelte";
+
+  const rows = [
+    { id: "a", x: 1, y: 10 },
+    { id: "b", x: 2, y: 20 },
+    { id: "c", x: 3, y: 15 },
+  ];
+  const interaction = createPlotInteraction<string>();
+  const scope = { keys: "rows", intervals: "range", x: "x", y: "y" } as const;
+  let activeTool = $state<InteractionTool>("select-area");
+</script>
+
+<button type="button" onclick={() => (activeTool = "select-area")}
+  >Select</button
+>
+<button type="button" onclick={() => (activeTool = "zoom-area")}>Zoom</button>
+<button type="button" onclick={() => interaction.resetZoom({ scope })}
+  >Reset zoom</button
+>
+
+<GGPlot
+  data={rows}
+  aes={{ x: "x", y: "y" }}
+  select={{ type: "interval" }}
+  zoom={{ mode: "xy" }}
+  tool={activeTool}
+  {interaction}
+  interactionScope={scope}
+>
+  <GeomPoint />
+  <Inspect identity="id" />
+</GGPlot>
+\`\`\`
+
 ## 0.44 to 0.45
 
 ### Removed the \`magma\` sequential scheme

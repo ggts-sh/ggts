@@ -77,7 +77,7 @@ function availableInteractionTools<Row, Key>(
   zoom: ResolvedInteractionConfig["zoom"],
 ): InteractionTool[] {
   const tools: InteractionTool[] = [];
-  if (inspect !== null || select?.type === "interval" || zoom !== null) tools.push("inspect");
+  if (inspect !== null) tools.push("inspect");
   if (select?.type === "point") tools.push("point");
   if (select?.type === "interval") tools.push("select-area");
   if (zoom !== null) tools.push("zoom-area");
@@ -128,7 +128,14 @@ export function normalizeInteractionConfig<Row, Key>(
   }
 
   const availableTools = availableInteractionTools(inspect, select, zoom);
-  const fallbackTool = select?.type === "point" && inspect === null ? "point" : "inspect";
+  const fallbackTool: InteractionTool =
+    select?.type === "point"
+      ? "point"
+      : select?.type === "interval"
+        ? "select-area"
+        : zoom === null
+          ? "inspect"
+          : "zoom-area";
   const requestedTool = input.tool ?? fallbackTool;
   const initialTool = availableTools.includes(requestedTool) ? requestedTool : fallbackTool;
   if (input.tool !== undefined && !availableTools.includes(input.tool)) {

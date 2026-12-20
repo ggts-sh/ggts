@@ -4,8 +4,8 @@
  * real Svelte source, not prose). Fixtures under
  * packages/svelte/tests/migrations/ are the source of truth; the guide embeds
  * them verbatim modulo one normalization (the public import specifier
- * "@ggsvelte/svelte" — fixtures import "../../src/lib/index.js" because the
- * workspace has no self-link for the package name).
+ * "@ggts-sh/svelte" — or legacy "@ggsvelte/svelte" in pre-0.43 sections —
+ * because fixtures import "../../src/lib/index.js" inside the workspace).
  */
 import { describe, expect, it } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
@@ -41,7 +41,9 @@ describe("upgrading-guide migration fixtures", () => {
 
   it("embeds each fixture verbatim in the guide (modulo the public import specifier)", () => {
     const normalized = blocks.map((block) =>
-      block.replaceAll('"@ggsvelte/svelte"', '"../../src/lib/index.js"'),
+      block
+        .replaceAll('"@ggts-sh/svelte"', '"../../src/lib/index.js"')
+        .replaceAll('"@ggsvelte/svelte"', '"../../src/lib/index.js"'),
     );
     for (const [name, content] of svelteFixtures) {
       expect(normalized, `fixture ${name} must appear as a guide code block`).toContain(content);
@@ -50,7 +52,7 @@ describe("upgrading-guide migration fixtures", () => {
 
   it("guide examples show the public import specifier, never repo-relative paths", () => {
     for (const block of blocks) {
-      expect(block).toContain('from "@ggsvelte/svelte"');
+      expect(block).toMatch(/from "@(?:ggts-sh|ggsvelte)\/svelte"/);
       expect(block).not.toContain("src/lib");
     }
   });

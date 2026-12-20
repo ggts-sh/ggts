@@ -282,7 +282,7 @@
    * Reserve height while the shell upgrades. Use unitless --example-vr-w/h —
    * aspect-ratio rejects length tokens (…px), which made the prior declaration
    * invalid and collapsed the frame when both children were absolute (#1363).
-   * Drop the ratio once live so tool-rail / a11y chrome are not clipped.
+   * Drop the ratio once live so legend / a11y chrome are not clipped.
    */
   .gg-example-frame:not(.live-ready) {
     aspect-ratio: var(--example-vr-w) / var(--example-vr-h);

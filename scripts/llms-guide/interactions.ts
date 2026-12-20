@@ -6,8 +6,10 @@ export const INTERACTIONS_MD = `# Interactions
 
 Static by default. Opt in with \`<Inspect>\`, \`select\`, \`zoom\`, and GuideLegend
 \`focus\` / \`filter\` (or the legacy GGPlot \`inspect\` prop, and deprecated plot
-props \`legendFocus\` / \`legendFilter\`). With more than one draw tool, an
-accessible tool rail keeps gestures from competing.
+props \`legendFocus\` / \`legendFilter\`). Charts never render a built-in tool
+rail: hover inspection composes directly with point selection and drag tools,
+and applications bind \`tool\` or \`createPlotInteraction()\` when they want
+their own mode or recovery controls.
 
 Without a controller, state is private to one chart and callbacks report
 changes. Pass \`createPlotInteraction()\` when plots, controls, or tables share
@@ -199,9 +201,11 @@ emphasis. The plot prop \`legendFilter\` is deprecated since 0.19.0. See the
 ## Brush zoom
 
 \`zoom={true}\` enables two-dimensional brush zoom. Set \`zoom={{ mode: "x" }}\`
-or \`zoom={{ mode: "y" }}\` for a single axis. The tool rail separates Zoom area
-from Select area when both are enabled. A completed zoom emits explicit
-domains; Reset zoom or double-click emits a clear event.
+or \`zoom={{ mode: "y" }}\` for a single axis. When both \`select="interval"\`
+and \`zoom\` are enabled on one chart, pass \`tool="select-area"\` or
+\`tool="zoom-area"\` from your own controls to choose which drag gesture is
+active. A completed zoom emits explicit domains; double-click, \`resetScales()\`,
+or \`interaction.resetZoom({ scope })\` emits a clear event.
 Faceted interval selection is supported, but faceted brush zoom remains
 disabled with \`INTERACTION_INTERVAL_FACET_UNSUPPORTED\`; use a linked detail
 view when each facet needs a zoomed inspection surface.
@@ -213,25 +217,23 @@ view when each facet needs a zoomed inspection surface.
 />
 \`\`\`
 
-## Precise bounds without dragging
+## Recovery and external controls
 
-After an interval selection or zoom is committed, the tool rail exposes Edit x
-or y bounds alongside its drag controls. The inline HTML form stages edits:
-typing does not rerun the chart, Apply commits once, Cancel or Escape discards
-the draft, and validation focuses the first invalid field. This provides a
-keyboard and assistive-technology path to the same semantic result as brushing.
+GGPlot does not inject a built-in toolbar above the chart. Keyboard and pointer
+shortcuts cover common recovery paths directly:
 
-- Linear and reversed scales accept ascending data-space numbers. Reversal is
-  presentation only, so do not enter screen order.
-- Log scales accept positive ascending numbers.
-- Time scales accept ISO 8601 dates or date-times with \`Z\` or an explicit
-  offset; events store Unix milliseconds.
-- Band scales use two native selects and include both endpoint categories.
+- Press \`Delete\` or \`Backspace\` on the focused chart to clear the active
+  selection when point or interval selection mode is active.
+- Double-click the chart to reset brush zoom.
+- Press \`Escape\` to dismiss inspection or cancel an in-progress brush draft.
 
-Recovery actions are deliberately separate: Clear panel selection removes one
-facet interval, Clear all selections removes interval state, Reset zoom restores
-natural domains, and Reset legend filters restores excluded rows. None of these
-controls silently performs another reset.
+When your application wants explicit buttons or numeric range inputs (Reset
+zoom, Clear selection, Clear panel selection, or mode tabs), render them in
+your own UI and wire them to \`tool\`, \`resetScales()\`, \`setZoom()\`, or
+\`createPlotInteraction()\`. Recovery operations stay separate:
+\`clearInterval\` removes one facet interval, \`clearIntervals\` clears all
+intervals, \`clearSelection\` clears point keys, \`resetZoom\` restores natural
+domains, and legend filter controls restore excluded rows.
 
 ## Event reference
 
@@ -380,7 +382,7 @@ export const INTERACTION_REFERENCE_INDEX: readonly InteractionReferenceEntry[] =
     name: "Controlled tool",
     summary: "Bind active Inspect / Select area / Zoom area to Svelte state.",
     href: "/guide/interaction-reference#controlled-tool",
-    keywords: ["tool", "ontoolchange", "state"],
+    keywords: ["tool", "state", "mode"],
   },
   {
     id: "shared-controller",
@@ -413,8 +415,8 @@ export const INTERACTION_REFERENCE_INDEX: readonly InteractionReferenceEntry[] =
   {
     id: "accessibility",
     name: "Accessibility",
-    summary: "Keyboard traversal, bounds form, live region, labelled DOM, explicit tools.",
+    summary: "Keyboard traversal, Delete clear, live region, labelled DOM, controlled tools.",
     href: "/guide/interaction-reference#accessibility",
-    keywords: ["screen reader", "keyboard", "live region", "focus", "bounds", "ISO 8601"],
+    keywords: ["screen reader", "keyboard", "live region", "focus", "delete", "escape"],
   },
 ];

@@ -20,14 +20,6 @@ function keydown(target: Element, key: string): void {
   target.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
 }
 
-function button(container: ParentNode, label: string): HTMLButtonElement {
-  const match = [...container.querySelectorAll<HTMLButtonElement>("button")].find(
-    (candidate) => candidate.textContent === label,
-  );
-  if (match === undefined) throw new Error(`Missing ${label} button`);
-  return match;
-}
-
 function pointer(
   target: Element,
   type: "pointerdown" | "pointermove" | "pointerup",
@@ -87,7 +79,7 @@ describe("final R-1/R0 evidence locks", () => {
   });
 
   it("uses one live region for area instructions, completion, clear, zoom, and reset", async () => {
-    const { container } = render(GGPlot, {
+    const view = render(GGPlot, {
       data: [
         { id: "a", x: 1, y: 1 },
         { id: "b", x: 2, y: 2 },
@@ -100,9 +92,10 @@ describe("final R-1/R0 evidence locks", () => {
       zoom: true,
       ...size,
     });
+    const { container } = view;
+    expect(container.querySelector(".gg-tool-rail")).toBeNull();
     expect(container.querySelectorAll("[aria-live], [role='status']")).toHaveLength(1);
     const surface = container.querySelector<HTMLElement>(".gg-capture")!;
-    button(container, "Select area").click();
     surface.focus();
     keydown(surface, "Enter");
     await tick();
@@ -116,18 +109,18 @@ describe("final R-1/R0 evidence locks", () => {
     expect(container.querySelector("[aria-live='polite']")?.textContent).toMatch(
       /^Selection complete, /,
     );
-    button(container, "Clear panel selection").click();
+    keydown(surface, "Delete");
     await tick();
     expect(container.querySelector("[aria-live='polite']")?.textContent).toBe("Selection cleared.");
 
-    button(container, "Zoom area").click();
+    await view.rerender(fromPartial({ tool: "zoom-area" }));
     keydown(surface, "Enter");
     keydown(surface, "ArrowRight");
     keydown(surface, "ArrowDown");
     keydown(surface, "Enter");
     await tick();
     expect(container.querySelector("[aria-live='polite']")?.textContent).toBe("Zoom complete.");
-    button(container, "Reset zoom").click();
+    surface.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
     await tick();
     expect(container.querySelector("[aria-live='polite']")?.textContent).toBe("Zoom reset.");
   });
@@ -323,7 +316,7 @@ describe("final R-1/R0 evidence locks", () => {
     await expect.poll(() => pointEvents).toHaveLength(1);
     expect(Object.isFrozen(pointEvents[0])).toBe(true);
     expect(Object.isFrozen(pointEvents[0].keys)).toBe(true);
-    button(pointView.container, "Clear selection").click();
+    keydown(pointSurface, "Delete");
     await expect.poll(() => pointEvents).toHaveLength(2);
     expect(Object.isFrozen(pointEvents[1])).toBe(true);
     expect(Object.isFrozen(pointEvents[1].keys)).toBe(true);
@@ -341,14 +334,13 @@ describe("final R-1/R0 evidence locks", () => {
       onselect: (event: IntervalSelection<string>) => intervalEvents.push(event),
       ...size,
     });
-    await expect.poll(() => button(intervalView.container, "Select area").disabled).toBe(false);
-    button(intervalView.container, "Select area").click();
+    expect(intervalView.container.querySelector(".gg-tool-rail")).toBeNull();
     const intervalSurface = intervalView.container.querySelector(".gg-capture")!;
     pointer(intervalSurface, "pointerdown", 100, 80);
     pointer(intervalSurface, "pointermove", 340, 250);
     pointer(intervalSurface, "pointerup", 340, 250);
     await expect.poll(() => intervalEvents.some((event) => event.phase === "end")).toBe(true);
-    button(intervalView.container, "Clear panel selection").click();
+    keydown(intervalSurface, "Delete");
     await expect.poll(() => intervalEvents.some((event) => event.phase === "clear")).toBe(true);
     const clear = intervalEvents.find((event) => event.phase === "clear")!;
     expect(Object.isFrozen(clear)).toBe(true);

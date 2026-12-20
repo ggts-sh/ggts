@@ -7,7 +7,7 @@ import type { RenderModel } from "@ggts-sh/core";
 
 import GGPlot from "../../src/lib/GGPlot.svelte";
 import { render } from "../helpers/render.js";
-import { nextFrame, pointEvent, rows, size, tool } from "./fixtures.js";
+import { nextFrame, pointEvent, rows, size } from "./fixtures.js";
 
 describe("R0 pointer-inspect evidence", () => {
   it("coalesces pointer inspection to the last event per animation frame and cancels on leave", async () => {
@@ -95,11 +95,7 @@ describe("R0 pointer-inspect evidence", () => {
       [...container.querySelectorAll(".gg-tooltip dd")].some((value) => value.textContent !== "–"),
     ).toBe(true);
 
-    await expect.poll(() => tool(container, "Select point").disabled).toBe(false);
-    tool(container, "Select point").click();
-    await expect
-      .poll(() => tool(container, "Select point").getAttribute("aria-pressed"))
-      .toBe("true");
+    expect(container.querySelector(".gg-tool-rail")).toBeNull();
     const rect = capture.getBoundingClientRect();
     capture.dispatchEvent(
       new MouseEvent("click", {

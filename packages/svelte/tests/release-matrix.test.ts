@@ -28,14 +28,6 @@ async function nextFrame(): Promise<void> {
   });
 }
 
-function tool(container: ParentNode, label: string): HTMLButtonElement {
-  const button = [...container.querySelectorAll<HTMLButtonElement>(".gg-tool-rail button")].find(
-    (candidate) => candidate.textContent === label,
-  );
-  if (button === undefined) throw new Error(`Missing ${label} tool`);
-  return button;
-}
-
 function pointer(
   target: Element,
   type: "pointerdown" | "pointermove" | "pointerup",
@@ -292,8 +284,6 @@ describe("R-1/R0 release matrix", () => {
       onselect: selected,
       ...size,
     });
-    await expect.poll(() => tool(container, "Select area").disabled).toBe(false);
-    tool(container, "Select area").click();
     const capture = container.querySelector(".gg-capture")!;
     pointer(capture, "pointerdown", { x: 100, y: 80 });
     pointer(capture, "pointermove", { x: 300, y: 220 });
@@ -318,8 +308,6 @@ describe("R-1/R0 release matrix", () => {
       },
       ...size,
     });
-    await expect.poll(() => tool(container, "Select area").disabled).toBe(false);
-    tool(container, "Select area").click();
     const capture = container.querySelector(".gg-capture")!;
     drag(capture, { x: 100, y: 80 }, { x: 340, y: 250 }, "mouse");
     await expect.poll(() => ends).toHaveLength(1);
@@ -331,20 +319,20 @@ describe("R-1/R0 release matrix", () => {
   it("arbitrates combined capabilities so one gesture has exactly one result", async () => {
     const selected = vi.fn<(event: IntervalSelection<string>) => void>();
     const zoomed = vi.fn<(event: ZoomEvent) => void>();
-    const { container } = render(GGPlot, {
+    const base = {
       data: rows,
       aes: { x: "x", y: "y" },
-      layers: [{ geom: "point" }],
+      layers: [{ geom: "point" as const }],
       key: "id",
       inspect: true,
-      select: "interval",
+      select: "interval" as const,
       zoom: true,
       onselect: selected,
       onzoom: zoomed,
       ...size,
-    });
-    await expect.poll(() => tool(container, "Select area").disabled).toBe(false);
-    tool(container, "Select area").click();
+    };
+    const view = render(GGPlot, { ...base, tool: "select-area" });
+    const { container } = view;
     const capture = container.querySelector(".gg-capture")!;
     drag(capture, { x: 100, y: 80 }, { x: 320, y: 230 });
     await expect
@@ -353,7 +341,7 @@ describe("R-1/R0 release matrix", () => {
     expect(zoomed).not.toHaveBeenCalled();
 
     const selectionEnds = selected.mock.calls.filter(([event]) => event.phase === "end").length;
-    tool(container, "Zoom area").click();
+    await view.rerender({ ...base, tool: "zoom-area" });
     drag(capture, { x: 130, y: 90 }, { x: 350, y: 250 });
     await expect.poll(() => zoomed).toHaveBeenCalledTimes(1);
     expect(selected.mock.calls.filter(([event]) => event.phase === "end")).toHaveLength(

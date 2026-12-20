@@ -55,7 +55,7 @@ export type SurfaceKeyboardInput = {
   readonly firstPanel: PanelBounds | undefined;
 };
 
-type SurfaceKeyAction =
+export type SurfaceKeyAction =
   | {
       readonly type: "nudge-brush";
       /** Clamped draft after free-corner nudge; host assigns brushRect. */
@@ -87,6 +87,8 @@ type SurfaceKeyAction =
       readonly keys: readonly PropertyKey[];
     }
   | { readonly type: "toggle-pin" }
+  | { readonly type: "clear-intervals" }
+  | { readonly type: "clear-point-selection" }
   | { readonly type: "escape"; readonly returnToInspect: boolean }
   | { readonly type: "none" };
 
@@ -195,12 +197,23 @@ export function resolveSurfaceKeyAction(input: SurfaceKeyboardInput): SurfaceKey
     if (activation !== null) return activation;
   }
 
+  if (key === "Delete" || key === "Backspace") {
+    if (activeTool === "select-area") {
+      return { preventDefault: true, action: { type: "clear-intervals" } };
+    }
+    if (activeTool === "point") {
+      return { preventDefault: true, action: { type: "clear-point-selection" } };
+    }
+  }
+
   if (key === "Escape") {
     return {
       preventDefault: true,
       action: {
         type: "escape",
-        returnToInspect: !hasDraft && area,
+        // Without a built-in tool rail, Escape must never switch an idle area
+        // tool to inspect (the user would have no built-in way to switch back).
+        returnToInspect: false,
       },
     };
   }

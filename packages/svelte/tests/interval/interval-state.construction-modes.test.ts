@@ -4,7 +4,6 @@
 import { flushSync } from "svelte";
 import { describe, expect, it } from "vitest";
 
-import type { RenderModel } from "@ggts-sh/core";
 import { encodeKey } from "@ggts-sh/core";
 
 import { withEffectRoot } from "../helpers/effect-root.svelte.js";
@@ -31,9 +30,7 @@ import {
 describe("createIntervalState construction", () => {
   it("does not invoke armed later-declared getters during construction (before first flush)", () => {
     let emitCalls = 0;
-    let commitZoomCalls = 0;
     let announceCalls = 0;
-    let inspectionPanelCalls = 0;
     let candidateSemanticKeysCalls = 0;
     // One stable model, as the host getter supplies (a fresh pipeline run per
     // read is not production-shaped and would defeat identity assertions).
@@ -47,10 +44,6 @@ describe("createIntervalState construction", () => {
           resolvedInteractionScope: () => defaultScope,
           selectConfig: persistentSelect,
           captureSurface: () => null,
-          // Issue #165 history: under the retired eager-SSR floor, a
-          // pre-populated non-union controller + non-null model reached this
-          // at construction. Deriveds are lazy at the 5.33.1 floor, so this
-          // guard pins the common empty-intervals construction path only.
           candidateSemanticKeys: (candidate) => {
             candidateSemanticKeysCalls++;
             return identityCandidateKeys(candidate);
@@ -60,16 +53,8 @@ describe("createIntervalState construction", () => {
           },
         }),
         {
-          effectiveZoomDomains: () => null,
-          commitZoom: () => {
-            commitZoomCalls++;
-          },
           consumptionCandidates: () => {
             throw new Error("consumptionCandidates must remain lazy for empty intervals");
-          },
-          inspectionPanel: () => {
-            inspectionPanelCalls++;
-            return null;
           },
           emitSelection: () => {
             emitCalls++;
@@ -79,26 +64,14 @@ describe("createIntervalState construction", () => {
     );
 
     expect(emitCalls).toBe(0);
-    expect(commitZoomCalls).toBe(0);
     expect(announceCalls).toBe(0);
-    expect(inspectionPanelCalls).toBe(0);
     expect(candidateSemanticKeysCalls).toBe(0);
-    // Deriveds are lazy on client and server at the 5.33.1 floor, so this
-    // guard proves the exposed accessors reach no armed getter (reads + one
-    // flush below) — the construction-read discipline. Direct (non-derived)
-    // construction-time reads of armed deps would throw right here.
     expect(state.committedInterval).toBeNull();
     expect(state.effectiveIntervals).toEqual([]);
     expect(state.effectiveIntervalKeys).toEqual([]);
-    expect(state.currentIntervalTargetLabel).toBeUndefined();
-    expect(state.boundsEditorInput).toBeNull();
-    expect(state.boundsReturnFocus).toBeNull();
-    expect(state.intervalBoundsTargetAvailable).toBe(true);
     flushSync();
     expect(emitCalls).toBe(0);
-    expect(commitZoomCalls).toBe(0);
     expect(announceCalls).toBe(0);
-    expect(inspectionPanelCalls).toBe(0);
     expect(candidateSemanticKeysCalls).toBe(0);
     destroy();
   });
@@ -296,16 +269,6 @@ describe("createIntervalState controller mode", () => {
     flushSync();
     expect(controller.intervals(defaultScope)).toHaveLength(2);
 
-    // clearCurrentPanelInterval → interaction.clearInterval(panelId): only
-    // the current (south) record leaves the shared controller.
-    events.length = 0;
-    state.clearCurrentPanelInterval("pointer");
-    flushSync();
-    expect(controller.intervals(defaultScope)).toHaveLength(1);
-    expect(controller.intervals(defaultScope)[0]?.panelId).toBe(north.id);
-    expect(events).toHaveLength(1);
-    expect(events[0]?.panelId).toBe(south.id);
-
     // clearIntervalSelection → interaction.clearIntervals(scope): all gone.
     events.length = 0;
     state.clearIntervalSelection("keyboard");
@@ -314,117 +277,6 @@ describe("createIntervalState controller mode", () => {
     expect(state.effectiveIntervals).toEqual([]);
     expect(events).toHaveLength(1);
     expect(events[0]?.phase).toBe("clear");
-
-    destroy();
-  });
-});
-
-describe("createIntervalState clearCurrentPanelInterval", () => {
-  it("clears only the target panel's record and emits once; no-op when nothing current", () => {
-    const model = modelFor(facetSpec());
-    const north = model.scene.panels[0];
-    const south = model.scene.panels[1];
-    if (north === undefined || south === undefined) {
-      throw new Error("expected two facet panels");
-    }
-    const events: PlotSelection[] = [];
-
-    const { state, destroy } = mountIntervalController({
-      model: () => model,
-      selectConfig: persistentSelect,
-      emitSelection: (event) => {
-        // Write-before-emit (host order: null committed state, THEN emit) —
-        // the sink must observe the already-cleared committed rect.
-        if (event.phase === "clear") {
-          expect(state.committedInterval).toBeNull();
-        }
-        events.push(event);
-      },
-    });
-
-    state.finishBrushSelect(
-      brushEvent(model, {
-        panelId: north.id,
-        domain: { x: [0.5, 1.5], y: [0.5, 1.5] },
-        keys: ["north"],
-      }),
-      "pointer",
-    );
-    state.finishBrushSelect(
-      brushEvent(model, {
-        panelId: south.id,
-        domain: { x: [1.5, 2.5], y: [1.5, 2.5] },
-        keys: ["south"],
-      }),
-      "pointer",
-    );
-    flushSync();
-    expect(state.effectiveIntervals).toHaveLength(2);
-    // Last brush is current (committedInterval follows the latest end event).
-    expect(state.committedInterval?.panelId).toBe(south.id);
-
-    events.length = 0;
-    state.clearCurrentPanelInterval("pointer");
-    flushSync();
-    expect(events).toHaveLength(1);
-    expect(events[0]?.panelId).toBe(south.id);
-    expect(events[0]?.phase).toBe("clear");
-    expect(state.effectiveIntervals).toHaveLength(1);
-    expect(state.effectiveIntervals[0]?.panelId).toBe(north.id);
-    expect(state.committedInterval).toBeNull();
-
-    // After south is cleared, currentIntervalRecord falls back to the first
-    // remaining record (north) — a second clearCurrentPanelInterval would
-    // clear it. True no-op requires nothing current AND no residual records.
-    state.clearIntervalSelection("programmatic");
-    flushSync();
-    events.length = 0;
-    state.clearCurrentPanelInterval("pointer");
-    flushSync();
-    expect(events).toEqual([]);
-    expect(state.effectiveIntervals).toEqual([]);
-
-    destroy();
-  });
-});
-
-describe("createIntervalState interval target availability", () => {
-  it("panel loss flips intervalBoundsTargetAvailable false and labels the target unavailable", () => {
-    const facetModel = modelFor(facetSpec());
-    const north = facetModel.scene.panels[0];
-    if (north === undefined) throw new Error("expected facet panel");
-    const swappedModel = modelFor(continuousSpec());
-    // Precondition for the swap below: the replacement model must not reuse
-    // the facet panel's id, or the lookup would still succeed.
-    expect(swappedModel.scene.panels[0]?.id).not.toBe(north.id);
-    const modelBox = reactiveBox<RenderModel | null>(facetModel);
-
-    const { state, destroy } = mountIntervalController({
-      model: () => modelBox.value,
-      selectConfig: persistentSelect,
-    });
-
-    state.finishBrushSelect(
-      brushEvent(facetModel, {
-        panelId: north.id,
-        domain: { x: [0.5, 1.5], y: [0.5, 1.5] },
-        keys: ["north"],
-      }),
-      "pointer",
-    );
-    flushSync();
-    // Record present and its panel exists → target available, facet label.
-    expect(state.intervalBoundsTargetAvailable).toBe(true);
-    expect(state.currentIntervalTargetLabel).toContain("North");
-
-    // Swap to a model without that panel: the LOCAL record survives (records
-    // are model-independent), but the panel lookup now fails — ToolRail must
-    // see the precise-bounds target as unavailable.
-    modelBox.set(swappedModel);
-    flushSync();
-    expect(state.effectiveIntervals).toHaveLength(1);
-    expect(state.intervalBoundsTargetAvailable).toBe(false);
-    expect(state.currentIntervalTargetLabel).toBe("unavailable panel");
 
     destroy();
   });

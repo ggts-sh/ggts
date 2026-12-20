@@ -130,14 +130,7 @@ export {
   filterDomainBySelectMode,
 } from "./interval-selection.js";
 export { consumeIntervalKeys, recomputePanelIntervalProjection } from "./interval-consumption.js";
-export { boundsEditorInputForScale, semanticAxisFromBounds } from "./precise-bounds.js";
-export { formatBoundsDraft, validateBoundsDraft } from "./bounds-editor.js";
-export type {
-  BoundsEditorInput,
-  BoundsDraft,
-  BoundsDraftErrors,
-  PreciseBoundsApplyEvent,
-} from "./bounds-editor.js";
+export { semanticAxisFromBounds } from "./precise-bounds.js";
 
 export {
   applyZoomToSpec,
@@ -222,15 +215,7 @@ export {
   type PanelIntervalLookupCandidate,
   type RecomputePanelIntervalFromLookupInput,
 } from "./interval-consumption.js";
-export { type BoundsEditorInputForScaleOptions } from "./precise-bounds.js";
-export {
-  type BoundsAxis,
-  type BoundsAction,
-  type BoundsScale,
-  type BoundsInputSource,
-  type BoundsCategoryValue,
-  type BoundsDraftValidation,
-} from "./bounds-editor.js";
+export { type BoundsScale, type BoundsCategoryValue } from "./precise-bounds.js";
 export {
   type ZoomMode,
   type ScopedZoomChannel,
@@ -267,8 +252,6 @@ export {
   inspectGuideAxes,
   type TooltipPinHintInput,
   shouldShowTooltipPinHint,
-  type ShowToolRailInput,
-  shouldShowToolRail,
   CLEAR_CONTROL_GAP_PX,
   CLEAR_CONTROL_HEIGHT_PX,
   type ClearControlLayoutInput,

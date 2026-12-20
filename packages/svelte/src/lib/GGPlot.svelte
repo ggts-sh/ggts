@@ -46,14 +46,12 @@
   import { resolveInteractionLiveText } from "./assembly/labels.js";
   import {
     isContainerWidthProp,
-    isNarrowToolsWidth,
     isTooltipDocked,
     plotTooltipDomId,
     resolveCaptureAriaControls,
     resolveClearControlLayout,
     tooltipViewportSize,
   } from "./assembly/layout.js";
-  import BoundsEditor from "./interval/BoundsEditor.svelte";
   import type { EnginePlotProps, GGPlotProps } from "./plot-props.js";
   import { widenPlotProps } from "./plot-props.js";
   import { createPlotEngine } from "./plot-engine.svelte.js";
@@ -64,7 +62,6 @@
   import SceneOverlays from "./scene/SceneOverlays.svelte";
   import StatusChrome from "./chrome/StatusChrome.svelte";
   import Tooltip from "./inspection/Tooltip.svelte";
-  import ToolRail from "./chrome/ToolRail.svelte";
 
   // Do not destructure $props — later destructure freezes values (#1040 / Claude).
   // Markup reads props.width / props.ariaLabel / props.children; engine gets a
@@ -96,7 +93,6 @@
     runtime,
     inspectionState,
     surfaceState,
-    selectionState,
     legendFocusState,
     intervalState,
     chromeState,
@@ -140,10 +136,8 @@
   bind:this={root}
   class="gg-plot-root"
   class:gg-container-width={isContainerWidthProp(props.width)}
-  class:gg-with-tool-rail={chromeState.showToolRail}
   class:gg-with-legend-clear={engine.legendClearActive}
   class:gg-with-legend-filters={engine.filterableLegendEntries.length > 0}
-  class:gg-narrow-tools={isNarrowToolsWidth(runtime.resolvedWidth)}
   class:gg-with-docked-tooltip={isTooltipDocked({
     inspectionState: inspectionState.inspection?.state,
     widthPx: runtime.resolvedWidth,
@@ -151,42 +145,6 @@
   data-gg-ready={runtime.ready ? "true" : "false"}
   style={chromeState.rootStyle}
 >
-  {#if chromeState.showToolRail}
-    <ToolRail
-      availableTools={chromeState.availableTools}
-      activeTool={surfaceState.activeTool}
-      ready={runtime.ready}
-      emptyPlot={chromeState.emptyPlot}
-      narrow={isNarrowToolsWidth(runtime.resolvedWidth)}
-      zoomDomains={zoomState.effectiveZoomDomains}
-      hasPointSelection={chromeState.hasPointSelection}
-      hasIntervalSelection={chromeState.hasIntervalSelection}
-      intervalTargetLabel={intervalState.currentIntervalTargetLabel}
-      canSetIntervalBounds={!chromeState.emptyPlot &&
-        chromeState.preciseIntervalAxes.length > 0 &&
-        intervalState.intervalBoundsTargetAvailable}
-      canSetZoomBounds={!chromeState.emptyPlot &&
-        chromeState.preciseZoomAxes.length > 0}
-      intervalAxes={chromeState.preciseIntervalAxes}
-      zoomAxes={chromeState.preciseZoomAxes}
-      onChooseTool={surfaceState.chooseTool}
-      onResetZoom={zoomState.resetZoom}
-      onClearPointSelection={selectionState.clearPointSelection}
-      onClearIntervalSelection={intervalState.clearIntervalSelection}
-      onClearCurrentInterval={intervalState.clearCurrentPanelInterval}
-      onEditBounds={intervalState.openBoundsEditor}
-    />
-  {/if}
-  {#if intervalState.boundsEditorInput !== null}
-    <div class="gg-precise-bounds">
-      <BoundsEditor
-        input={intervalState.boundsEditorInput}
-        returnFocus={intervalState.boundsReturnFocus}
-        onapply={intervalState.applyPreciseBounds}
-        oncancel={intervalState.cancelBoundsEditor}
-      />
-    </div>
-  {/if}
   {#if runtime.model !== null}
     {@const currentModel = runtime.model}
     <MarkStrata
@@ -335,7 +293,8 @@
             : "none"}
           labs={engine.assembled?.labs ?? null}
           fontSizePx={currentModel.scene.theme.fontSize}
-          pin={engine.interactionConfig.inspect?.pin ?? true}
+          pin={surfaceState.activeTool === "inspect" &&
+            (engine.interactionConfig.inspect?.pin ?? true)}
           tooltipBorder={currentModel.scene.theme.tooltipBorder}
           axisFormatters={currentModel.axisFormatters}
           tooltipTotal={engine.interactionConfig.inspect?.tooltipTotal ??
@@ -374,7 +333,8 @@
           motion="exit"
           labs={engine.assembled?.labs ?? null}
           fontSizePx={currentModel.scene.theme.fontSize}
-          pin={engine.interactionConfig.inspect?.pin ?? true}
+          pin={surfaceState.activeTool === "inspect" &&
+            (engine.interactionConfig.inspect?.pin ?? true)}
           tooltipBorder={currentModel.scene.theme.tooltipBorder}
           axisFormatters={currentModel.axisFormatters}
           tooltipTotal={engine.interactionConfig.inspect?.tooltipTotal ??
@@ -412,22 +372,6 @@
 </div>
 
 <style>
-  .gg-precise-bounds {
-    position: absolute;
-    /* Above the transparent legend hit targets (z-index 5): the open editor
-       must be the top interactive layer or invisible legend buttons
-       intercept pointer input meant for its fields. */
-    z-index: 6;
-    top: 8px;
-    left: 8px;
-    right: 8px;
-    max-width: 560px;
-    padding: 8px;
-    background: var(--gg-panelBg, var(--gg-theme-panelBg, Canvas));
-    box-shadow: 0 2px 12px color-mix(in srgb, currentColor 18%, transparent);
-    pointer-events: auto;
-  }
-
   .gg-plot-root {
     position: relative;
     display: inline-block;
@@ -439,12 +383,6 @@
   .gg-container-width {
     display: block;
     width: 100%;
-  }
-
-  /* Keep controls in their own row so they never obscure titles, legends,
-     marks, or axes. The plot retains its exact scene coordinate system. */
-  .gg-with-tool-rail {
-    margin-top: 52px;
   }
 
   /* Clear sits top-right inside the scene (absolute) — no layout margin.
@@ -465,18 +403,6 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-  }
-
-  @container gg-plot (max-width: 559px) {
-    .gg-with-tool-rail {
-      margin-top: 96px;
-    }
-  }
-
-  /* ResizeObserver-backed fallback for engines that do not apply a query to
-     descendants of a component-owned named container during hydration. */
-  .gg-narrow-tools.gg-with-tool-rail {
-    margin-top: 96px;
   }
 
   @media (prefers-reduced-motion: reduce) {

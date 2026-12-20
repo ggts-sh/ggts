@@ -81,7 +81,7 @@ describe("createSurfaceState keyboard surface", () => {
   });
 
   it("Enter/Space pin when inspect tool has pin; Escape dismisses and clears brush draft", () => {
-    const h = mountSurfaceComposite({ registerEffects: false });
+    const h = mountSurfaceComposite({ toolProp: "inspect", registerEffects: false });
     const candidate = firstCandidate(h.model);
     h.inspection.setInspection(candidate, "keyboard", "transient", "xy");
     flushSync();
@@ -91,7 +91,7 @@ describe("createSurfaceState keyboard surface", () => {
     expect(h.inspection.inspection?.state).toBe("pinned");
 
     // Brush draft + Escape while select-area clears draft via dismiss path.
-    h.surface.chooseTool("select-area");
+    h.setToolProp("select-area");
     flushSync();
     h.surface.onSurfaceKeyDown(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     flushSync();
@@ -168,7 +168,7 @@ describe("createSurfaceState onSurfaceBlur", () => {
 
 describe("createSurfaceState touch inspect path", () => {
   it("touch tap pins/inspects and suppressClickUntil gates capture click", () => {
-    const h = mountSurfaceComposite({ registerEffects: false });
+    const h = mountSurfaceComposite({ toolProp: "inspect", registerEffects: false });
     const candidate = firstCandidate(h.model);
     const point = { x: candidate.x, y: candidate.y };
 
@@ -211,7 +211,7 @@ describe("createSurfaceState touch inspect path", () => {
   });
 
   it("touch drag past the sticky threshold cancels the tap-inspect (drag-ignore)", () => {
-    const h = mountSurfaceComposite({ registerEffects: false });
+    const h = mountSurfaceComposite({ toolProp: "inspect", registerEffects: false });
     const candidate = firstCandidate(h.model);
     const start = { x: candidate.x, y: candidate.y };
 

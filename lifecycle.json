@@ -5493,39 +5493,7 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
-        "BoundsAction": {
-          "kind": "type",
-          "lifecycle": "experimental"
-        },
-        "BoundsAxis": {
-          "kind": "type",
-          "lifecycle": "experimental"
-        },
         "BoundsCategoryValue": {
-          "kind": "type",
-          "lifecycle": "experimental"
-        },
-        "BoundsDraft": {
-          "kind": "type",
-          "lifecycle": "experimental"
-        },
-        "BoundsDraftErrors": {
-          "kind": "type",
-          "lifecycle": "experimental"
-        },
-        "BoundsDraftValidation": {
-          "kind": "type",
-          "lifecycle": "experimental"
-        },
-        "BoundsEditorInput": {
-          "kind": "type",
-          "lifecycle": "experimental"
-        },
-        "BoundsEditorInputForScaleOptions": {
-          "kind": "type",
-          "lifecycle": "experimental"
-        },
-        "BoundsInputSource": {
           "kind": "type",
           "lifecycle": "experimental"
         },
@@ -5853,10 +5821,6 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
-        "PreciseBoundsApplyEvent": {
-          "kind": "type",
-          "lifecycle": "experimental"
-        },
         "PresentationAnchor": {
           "kind": "type",
           "lifecycle": "experimental"
@@ -5945,10 +5909,6 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
-        "ShowToolRailInput": {
-          "kind": "type",
-          "lifecycle": "experimental"
-        },
         "SourceKeysOf": {
           "kind": "type",
           "lifecycle": "experimental"
@@ -6018,10 +5978,6 @@
           "lifecycle": "experimental"
         },
         "applyZoomToSpec": {
-          "kind": "value",
-          "lifecycle": "experimental"
-        },
-        "boundsEditorInputForScale": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -6134,10 +6090,6 @@
           "lifecycle": "experimental"
         },
         "findLegendPressedIdentity": {
-          "kind": "value",
-          "lifecycle": "experimental"
-        },
-        "formatBoundsDraft": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -6357,10 +6309,6 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
-        "shouldShowToolRail": {
-          "kind": "value",
-          "lifecycle": "experimental"
-        },
         "shouldShowTooltipPinHint": {
           "kind": "value",
           "lifecycle": "experimental"
@@ -6390,10 +6338,6 @@
           "lifecycle": "experimental"
         },
         "uniqueKeysFromRowIndexes": {
-          "kind": "value",
-          "lifecycle": "experimental"
-        },
-        "validateBoundsDraft": {
           "kind": "value",
           "lifecycle": "experimental"
         },

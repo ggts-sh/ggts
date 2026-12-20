@@ -22,7 +22,6 @@ import {
 import type { CandidateFacts, CellValue, PlotRect, RenderModel } from "@ggts-sh/core";
 import type {
   InteractionSource,
-  InteractionTool,
   IntervalSelection,
   PlotInteractionInterval,
   PlotInteractionScope,
@@ -51,13 +50,10 @@ export function usePlotInteractions(input: {
   deferred: boolean;
 }) {
   const { model, config, props, scope, capture, keyForRow, sourceKeysOf, candidates } = input;
-  const [chosenTool, setChosenTool] = useState<InteractionTool>(config.initialTool);
   const activeTool =
     props.tool !== undefined && config.availableTools.includes(props.tool)
       ? props.tool
-      : config.availableTools.includes(chosenTool)
-        ? chosenTool
-        : config.initialTool;
+      : config.initialTool;
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const inspectionRef = useRef(inspection);
   inspectionRef.current = inspection;
@@ -138,6 +134,7 @@ export function usePlotInteractions(input: {
     props.oninteraction?.(event);
   };
   const clearSelection = (source: InteractionSource = "programmatic") => {
+    if (selected.length === 0) return;
     setLocalSelection([]);
     props.interaction?.clearSelection({ scope, source });
     const event = {
@@ -169,6 +166,7 @@ export function usePlotInteractions(input: {
     props.interaction?.setInterval(record, { scope, source: event.source });
   };
   const clearIntervals = (source: InteractionSource = "programmatic") => {
+    if (intervals.length === 0) return;
     setLocalIntervals([]);
     props.interaction?.clearIntervals({ scope, source });
     const event: IntervalSelection = {
@@ -256,6 +254,7 @@ export function usePlotInteractions(input: {
     origin.current = { start: point, end: point, panelId: panel.id, source: sourceOf(event) };
     if (area) {
       event.preventDefault();
+      closeInspection(sourceOf(event));
       if (event.nativeEvent.isTrusted) event.currentTarget.setPointerCapture?.(event.pointerId);
       setBrush(origin.current);
       brushRef.current = origin.current;
@@ -282,7 +281,6 @@ export function usePlotInteractions(input: {
       return;
     }
     if (
-      activeTool !== "inspect" ||
       config.inspect === null ||
       inspectionRef.current?.state === "pinned" ||
       event.pointerType === "touch"
@@ -398,9 +396,13 @@ export function usePlotInteractions(input: {
       return;
     }
     if (event.key === "Delete" || event.key === "Backspace") {
-      event.preventDefault();
-      if (activeTool === "select-area") clearIntervals("keyboard");
-      else if (activeTool === "point") clearSelection("keyboard");
+      if (activeTool === "select-area") {
+        event.preventDefault();
+        clearIntervals("keyboard");
+      } else if (activeTool === "point") {
+        event.preventDefault();
+        clearSelection("keyboard");
+      }
       return;
     }
     const arrows = {
@@ -422,6 +424,9 @@ export function usePlotInteractions(input: {
       navigate(event.key === "PageDown" ? "next" : "previous", 10);
     } else if (event.key === "Enter" || event.key === " ") activateKeyboardCandidate(event);
   };
+  useEffect(() => {
+    cancelBrush();
+  }, [activeTool]);
   useEffect(() => {
     if (!input.deferred && config.inspect === null) closeInspection("programmatic");
   }, [config.inspect, input.deferred]);
@@ -456,18 +461,13 @@ export function usePlotInteractions(input: {
     clearIntervals,
     commitInterval,
     closeInspection,
-    chooseTool(this: void, tool: InteractionTool) {
-      setChosenTool(tool);
-      props.ontoolchange?.(tool);
-      cancelBrush();
-    },
     onPointerDown,
     onPointerMove,
     onPointerUp,
     onPointerCancel: cancelBrush,
     onLostPointerCapture: cancelBrush,
     onPointerLeave(this: void) {
-      if (!area && inspectionRef.current?.state !== "pinned")
+      if (origin.current === null && inspectionRef.current?.state !== "pinned")
         queueMicrotask(() => {
           if (!tooltipHovered.current) closeInspection("pointer");
         });

@@ -209,6 +209,89 @@ describe("React chrome policies", () => {
     );
   });
 
+  it("never mounts a built-in tool rail and composes hover inspect with click point selection", () => {
+    const oninspect = vi.fn<NonNullable<GGPlotProps["oninspect"]>>();
+    const onselect = vi.fn<NonNullable<GGPlotProps["onselect"]>>();
+    const view = render(
+      <GGPlot
+        data={rows}
+        aes={{ x: "x", y: "y" }}
+        width={480}
+        height={320}
+        select="point"
+        oninspect={oninspect}
+        onselect={onselect}
+      >
+        <GeomPoint />
+        <Inspect mode="exact" />
+      </GGPlot>,
+    );
+    expect(view.container.querySelector(".gg-plot-controls")).toBeNull();
+    expect(view.queryByRole("group", { name: "Chart interaction tools" })).toBeNull();
+
+    hoverFirstMark(view.container);
+    const tooltip = view.container.querySelector(".gg-tooltip");
+    expect(tooltip).not.toBeNull();
+    expect(tooltip?.textContent).not.toContain("Click to pin");
+    expect(oninspect).toHaveBeenCalled();
+
+    const capture = view.container.querySelector(".gg-capture")!;
+    const box = view.container.querySelector(".gg-points circle")!.getBoundingClientRect();
+    const clientX = box.left + box.width / 2;
+    const clientY = box.top + box.height / 2;
+    fireEvent.pointerDown(capture, { clientX, clientY });
+    fireEvent.pointerUp(capture, { clientX, clientY });
+    expect(onselect.mock.calls.at(-1)?.[0]).toMatchObject({ phase: "end", keys: ["a"] });
+    expect(view.container.querySelector(".gg-plot-controls")).toBeNull();
+
+    fireEvent.keyDown(capture, { key: "Delete" });
+    expect(onselect.mock.calls.at(-1)?.[0]).toMatchObject({ phase: "clear", keys: [] });
+
+    const countAfterClear = onselect.mock.calls.length;
+    fireEvent.keyDown(capture, { key: "Delete" });
+    expect(onselect).toHaveBeenCalledTimes(countAfterClear);
+  });
+
+  it("does not swallow Delete or emit clear when tool is inspect or zoom-area", () => {
+    const onselect = vi.fn<NonNullable<GGPlotProps["onselect"]>>();
+    const view = render(
+      <GGPlot
+        data={rows}
+        aes={{ x: "x", y: "y" }}
+        width={480}
+        height={320}
+        select="interval"
+        zoom
+        tool="zoom-area"
+        onselect={onselect}
+      >
+        <GeomPoint />
+        <Inspect />
+      </GGPlot>,
+    );
+    const capture = view.container.querySelector(".gg-capture")!;
+    const keyEvent = new KeyboardEvent("keydown", {
+      key: "Delete",
+      bubbles: true,
+      cancelable: true,
+    });
+    capture.dispatchEvent(keyEvent);
+    expect(keyEvent.defaultPrevented).toBe(false);
+    expect(onselect).not.toHaveBeenCalled();
+  });
+
+  it("never mounts a built-in tool rail when combining inspect, interval selection, and zoom", () => {
+    const view = render(
+      <GGPlot data={rows} aes={{ x: "x", y: "y" }} width={480} height={320} select="interval" zoom>
+        <GeomPoint />
+        <Inspect />
+      </GGPlot>,
+    );
+    expect(view.container.querySelector(".gg-plot-controls")).toBeNull();
+    expect(view.queryByRole("group", { name: "Chart interaction tools" })).toBeNull();
+    expect(view.container.querySelector(".gg-bounds-editor")).toBeNull();
+  });
+
   it("does not mount an inspect-only rail for a sibling's selection", () => {
     const interaction = createPlotInteraction();
     const scope = { keys: "rows" };

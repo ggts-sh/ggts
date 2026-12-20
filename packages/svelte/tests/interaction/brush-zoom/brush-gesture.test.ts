@@ -53,11 +53,6 @@ describe("brush gesture select", () => {
     const second = model!.candidates.candidate(1)!;
     const halfGap = Math.abs(second.x - first.x) / 2;
     const capture = container.querySelector(".gg-capture")!;
-    const selectArea = [
-      ...container.querySelectorAll<HTMLButtonElement>(".gg-tool-rail button"),
-    ].find((button) => button.textContent === "Select area")!;
-    selectArea.click();
-    await until(() => selectArea.getAttribute("aria-pressed") === "true");
     drag(capture, first.x - halfGap + 1, first.y - 8, first.x + halfGap - 1, first.y + 8);
     await until(() => ended.length === 1);
 
@@ -91,11 +86,6 @@ describe("brush gesture select", () => {
     });
     await until(() => model !== null);
     const capture = container.querySelector(".gg-capture")!;
-    const selectArea = [
-      ...container.querySelectorAll<HTMLButtonElement>(".gg-tool-rail button"),
-    ].find((button) => button.textContent === "Select area")!;
-    selectArea.click();
-    await until(() => selectArea.getAttribute("aria-pressed") === "true");
     const first = model!.candidates.candidate(0)!;
     const last = model!.candidates.candidate(2)!;
     drag(capture, first.x - 5, first.y - 10, last.x + 5, last.y + 10);
@@ -130,11 +120,6 @@ describe("brush gesture select", () => {
     });
     await until(() => model !== null);
     const capture = container.querySelector(".gg-capture")!;
-    const selectArea = [
-      ...container.querySelectorAll<HTMLButtonElement>(".gg-tool-rail button"),
-    ].find((button) => button.textContent === "Select area")!;
-    selectArea.click();
-    await until(() => selectArea.getAttribute("aria-pressed") === "true");
     const first = model!.candidates.candidate(0)!;
     const last = model!.candidates.candidate(2)!;
     drag(capture, first.x - 5, first.y - 10, last.x + 5, last.y + 10);
@@ -197,11 +182,6 @@ describe("brush gesture select", () => {
     const empty = model!.scene.panels.find((panel) => panel.strip === "r1 / c2")!;
     expect(empty).not.toBeUndefined();
     const capture = container.querySelector(".gg-capture")!;
-    const selectArea = [
-      ...container.querySelectorAll<HTMLButtonElement>(".gg-tool-rail button"),
-    ].find((button) => button.textContent === "Select area")!;
-    selectArea.click();
-    await until(() => selectArea.getAttribute("aria-pressed") === "true");
     drag(
       capture,
       empty.x + empty.width / 4,
@@ -214,10 +194,10 @@ describe("brush gesture select", () => {
     expect(interaction.intervals(interactionScope)).toEqual([]);
   });
 
-  it("brush selects row indices via the hit-index rect query", async () => {
+  it("brush selects row indices via the hit-index rect query and Delete clears", async () => {
     let model: RenderModel | null = null;
     let renderCount = 0;
-    const selections: PropertyKey[][] = [];
+    const selections: Array<{ phase: string; keys: PropertyKey[] }> = [];
     const { container } = render(GGPlot, {
       data: rows,
       aes: { x: "x", y: "y" },
@@ -225,7 +205,9 @@ describe("brush gesture select", () => {
       key: "x",
       select: "interval",
       onselect: (event: { phase: string; keys: readonly PropertyKey[] }) => {
-        if (event.phase === "end") selections.push([...event.keys]);
+        if (event.phase === "end" || event.phase === "clear") {
+          selections.push({ phase: event.phase, keys: [...event.keys] });
+        }
       },
       onrender: (m: RenderModel) => {
         renderCount += 1;
@@ -239,20 +221,6 @@ describe("brush gesture select", () => {
     const batch = scene.batches[0];
     if (batch === undefined || batch.kind !== "points") throw new Error("unreachable");
     const capture = container.querySelector(".gg-capture")!;
-    const selectArea = [
-      ...container.querySelectorAll<HTMLButtonElement>(".gg-tool-rail button"),
-    ].find((button) => button.textContent === "Select area")!;
-    selectArea.click();
-    // A locally chosen tool must survive the next reactive flush. This guards
-    // against configuration synchronization accidentally subscribing to and
-    // resetting the user's active-tool state.
-    await until(() => selectArea.getAttribute("aria-pressed") === "true");
-    await new Promise<void>((resolve) => {
-      requestAnimationFrame(() => {
-        resolve();
-      });
-    });
-    expect(selectArea.getAttribute("aria-pressed")).toBe("true");
     // Rect around the first two points only.
     const xs = [0, 1].map((j) => panel.x + (batch.positions[j * 2] ?? 0));
     const ys = [0, 1].map((j) => panel.y + (batch.positions[j * 2 + 1] ?? 0));
@@ -264,27 +232,14 @@ describe("brush gesture select", () => {
       Math.min(...ys) - 5,
     );
     await until(() => selections.length > 0);
-    expect(selections[0]).toHaveLength(2);
-    expect(new Set(selections[0])).toEqual(new Set([1, 2]));
+    expect(selections[0]?.keys).toHaveLength(2);
+    expect(new Set(selections[0]?.keys)).toEqual(new Set([1, 2]));
 
     const rendersAfterBrush = renderCount;
-    const editBounds = [
-      ...container.querySelectorAll<HTMLButtonElement>(".gg-tool-rail button"),
-    ].find((button) => button.textContent === "Edit x selection bounds")!;
-    editBounds.click();
-    await until(() => container.querySelector('.gg-bounds-editor input[id$="-lower"]') !== null);
-    const upper = container.querySelector<HTMLInputElement>(
-      '.gg-bounds-editor input[id$="-upper"]',
-    )!;
-    upper.value = "1.5";
-    upper.dispatchEvent(new InputEvent("input", { bubbles: true }));
-    await Promise.resolve();
-    expect(renderCount).toBe(rendersAfterBrush);
-    container.querySelector<HTMLButtonElement>('.gg-bounds-editor button[type="submit"]')!.click();
+    capture.dispatchEvent(new KeyboardEvent("keydown", { key: "Delete", bubbles: true }));
     await until(() => selections.length === 2);
-    expect(selections[1]).toEqual([1]);
+    expect(selections[1]).toEqual({ phase: "clear", keys: [] });
     expect(renderCount).toBe(rendersAfterBrush);
-    expect(document.activeElement).toBe(editBounds);
   });
 
   it("keeps the first facet as origin during two-corner pointer selection", async () => {
@@ -317,11 +272,6 @@ describe("brush gesture select", () => {
     const second = panels[1];
     if (first === undefined || second === undefined) throw new Error("expected two facet panels");
     const capture = container.querySelector(".gg-capture")!;
-    const selectArea = [
-      ...container.querySelectorAll<HTMLButtonElement>(".gg-tool-rail button"),
-    ].find((button) => button.textContent === "Select area")!;
-    selectArea.click();
-    await until(() => selectArea.getAttribute("aria-pressed") === "true");
 
     const bounds = capture.getBoundingClientRect();
     const pointer = (type: "pointerdown" | "pointerup", x: number, y: number) =>

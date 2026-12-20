@@ -110,7 +110,7 @@ describe("resolvePointerMoveAction", () => {
     ).toEqual({ type: "queue-area-move", source: "pointer" });
   });
 
-  it("returns none when brushing/draft diverge", () => {
+  it("returns none when brushing/draft diverge even with inspect configured", () => {
     expect(
       resolvePointerMoveAction(
         move({
@@ -160,8 +160,31 @@ describe("resolvePointerMoveAction", () => {
     ).toEqual({ type: "none" });
   });
 
-  it("returns none for non-inspect tools without brush", () => {
-    expect(resolvePointerMoveAction(move({ activeTool: "point" }))).toEqual({
+  it("queues mouse hover inspect on non-inspect tools when inspect is enabled", () => {
+    expect(
+      resolvePointerMoveAction(
+        move({
+          activeTool: "point",
+          pointerType: "mouse",
+          inspect: { mode: "exact", maxDistance: 24, pin: true },
+        }),
+      ),
+    ).toEqual({
+      type: "queue-inspect",
+      source: "pointer",
+      mode: "exact",
+      maxDistance: 24,
+    });
+    expect(
+      resolvePointerMoveAction(
+        move({
+          activeTool: "point",
+          pointerType: "touch",
+          inspect: { mode: "exact", maxDistance: 24, pin: true },
+        }),
+      ),
+    ).toEqual({ type: "none" });
+    expect(resolvePointerMoveAction(move({ activeTool: "point", inspect: null }))).toEqual({
       type: "none",
     });
   });

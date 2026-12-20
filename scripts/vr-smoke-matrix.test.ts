@@ -56,7 +56,6 @@ describe("SMOKE_SCENARIOS inventory", () => {
       "interaction-tooltip-pinned-light.png",
       "interaction-legend-focus-committed-light.png",
       "interaction-interval-selected-light.png",
-      "interaction-tool-rail-460-light.png",
       "interaction-tooltip-dark.png",
       "interaction-zoom-draft-forced-colors.png",
     ]);

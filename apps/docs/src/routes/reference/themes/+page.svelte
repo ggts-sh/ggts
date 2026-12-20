@@ -106,8 +106,8 @@
     These props are CSS colors (or, for <code>interactionMuted</code>, a 0–1
     opacity). Color roles ride <code>--gg-*</code> custom properties so a host
     can restyle without re-authoring the plot. Interaction roles also publish
-    <code>--gg-theme-*</code> on the plot root for tool rails, tooltips, focus
-    rings, and selection chrome — keep <code>tooltipPaper</code> /
+    <code>--gg-theme-*</code> on the plot root for tooltips, focus rings, legend
+    clear controls, and selection chrome — keep <code>tooltipPaper</code> /
     <code>tooltipInk</code> and <code>interactionInk</code> contrasty so
     recovery controls like legend <strong>Clear</strong> stay readable on dark bases.
   </p>

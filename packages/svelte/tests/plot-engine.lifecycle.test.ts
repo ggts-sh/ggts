@@ -254,15 +254,15 @@ describe("createPlotEngine construction-order contract (#1082)", () => {
       void engine.intervalState.effectiveIntervals;
       void engine.surfaceState.activeTool;
       void engine.legendFocusState.effectiveEmphasisKeys;
-      void engine.chromeState.availableTools;
-      void engine.chromeState.canPublishPointSelection;
+      void engine.chromeState.capabilityStatus;
+      void engine.chromeState.rootStyle;
       void engine.announcer;
     }).not.toThrow();
 
     destroy();
   });
 
-  it("keeps surface activeTool inside chrome availableTools when select/zoom toggle", () => {
+  it("keeps surface activeTool inside configured availableTools when select/zoom toggle", () => {
     // select is "point" | false — boolean true is not a valid SelectInput.
     const select = reactiveBox<"point" | false>("point");
     const zoom = reactiveBox(true);
@@ -288,21 +288,20 @@ describe("createPlotEngine construction-order contract (#1082)", () => {
       ),
     );
 
-    expect(engine.chromeState.canPublishPointSelection).toBe(true);
-    expect(engine.chromeState.availableTools).toEqual(
+    expect(engine.interactionConfig.availableTools).toEqual(
       expect.arrayContaining(["inspect", "point", "zoom-area"]),
     );
-    expect(engine.chromeState.availableTools).toContain(engine.surfaceState.activeTool);
+    expect(engine.interactionConfig.availableTools).toContain(engine.surfaceState.activeTool);
+    expect(engine.surfaceState.activeTool).toBe("point");
 
     select.set(false);
     flushSync();
-    expect(engine.chromeState.canPublishPointSelection).toBe(false);
-    expect(engine.chromeState.availableTools).not.toContain("point");
-    expect(engine.chromeState.availableTools).toContain(engine.surfaceState.activeTool);
+    expect(engine.interactionConfig.availableTools).not.toContain("point");
+    expect(engine.surfaceState.activeTool).toBe("zoom-area");
 
     zoom.set(false);
     flushSync();
-    expect(engine.chromeState.availableTools).toEqual(["inspect"]);
+    expect(engine.interactionConfig.availableTools).toEqual(["inspect"]);
     expect(engine.surfaceState.activeTool).toBe("inspect");
 
     destroy();

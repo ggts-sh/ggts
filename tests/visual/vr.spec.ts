@@ -85,9 +85,6 @@ const INTERACTION_HANDLERS: Record<
   async "interval-selected"(page, scenario) {
     await page.goto("/examples/interaction/brush-zoom?vr&theme=light");
     await settleVisualState(page);
-    const selectArea = page.getByRole("button", { name: "Select area" });
-    await selectArea.click();
-    await expect(selectArea).toHaveAttribute("aria-pressed", "true");
     const capture = page.locator(".gg-capture");
     const box = await capture.boundingBox();
     if (box === null) throw new Error("expected an interval capture surface");
@@ -96,29 +93,6 @@ const INTERACTION_HANDLERS: Record<
     await page.mouse.move(box.x + box.width * 0.7, box.y + box.height * 0.75);
     await page.mouse.up();
     await expect(page.locator(".gg-selection")).toBeVisible();
-    await expect(page.locator(".gg-example-frame")).toHaveScreenshot(scenario.basename);
-  },
-
-  async "tool-rail"(page, scenario) {
-    await page.setViewportSize({ width: 460, height: 820 });
-    await page.goto("/examples/interaction/brush-zoom?vr&theme=light");
-    await settleVisualState(page);
-    await page.locator(".gg-example-frame").evaluate((element) => {
-      (element as HTMLElement).style.setProperty("width", "440px", "important");
-    });
-    await expect(page.locator(".gg-plot-root")).toHaveClass(/gg-narrow-tools/);
-    await expect(page.locator("svg.gg-plot").first()).toHaveAttribute("width", "440");
-    const rail = page.locator(".gg-tool-rail");
-    await expect(rail).toBeVisible();
-    await page.getByRole("button", { name: "Select area" }).click();
-    const capture = page.locator(".gg-capture");
-    const captureBox = await capture.boundingBox();
-    if (captureBox === null) throw new Error("expected an interval capture surface");
-    await page.mouse.move(captureBox.x + 80, captureBox.y + 80);
-    await page.mouse.down();
-    await page.mouse.move(captureBox.x + 180, captureBox.y + 180);
-    await page.mouse.up();
-    await expect(page.getByRole("button", { name: "Clear all selections" })).toBeVisible();
     await expect(page.locator(".gg-example-frame")).toHaveScreenshot(scenario.basename);
   },
 
@@ -140,9 +114,7 @@ const INTERACTION_HANDLERS: Record<
     await page.emulateMedia({ forcedColors: "active" });
     await page.goto("/examples/interaction/brush-zoom?vr&theme=light");
     await settleVisualState(page);
-    const zoomArea = page.getByRole("button", { name: "Zoom area" });
-    await zoomArea.click();
-    await expect(zoomArea).toHaveAttribute("aria-pressed", "true");
+    await page.locator(".gg-demo-chrome button", { hasText: "Zoom area" }).dispatchEvent("click");
     const capture = page.locator(".gg-capture");
     const box = await capture.boundingBox();
     if (box === null) throw new Error("expected an area capture surface");

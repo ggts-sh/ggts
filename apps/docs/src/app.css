@@ -19,13 +19,10 @@
   --surface: #f6f8fa;
   --border: #d0d7de;
   --accent: #4269d0;
-  /* Tool-rail / status chrome sit in the frame, not on chart paper. Site
-     appearance is independent of chart theme, so publish consumer color
-     overrides here — otherwise --gg-theme-toolActive follows the (often
-     light) chart ink and fails contrast on a dark frame (#651).
-     --gg-toolInactive is the inactive *color* override; do not reuse
-     --gg-interactionMuted here (that name is themeVar mark-opacity). */
-  --gg-toolActive: var(--fg);
+  /* Status chrome sits in the frame, not on chart paper. Site appearance is
+     independent of chart theme, so publish consumer color overrides here.
+     --gg-toolInactive is the muted status-chrome *color* override; do not
+     reuse --gg-interactionMuted here (that name is themeVar mark-opacity). */
   --gg-toolInactive: var(--muted);
 
   min-width: 0;

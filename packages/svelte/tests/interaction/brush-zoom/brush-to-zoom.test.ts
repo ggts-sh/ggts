@@ -9,48 +9,6 @@ import { until } from "../../helpers/until.js";
 import { drag, rows, size, requireModel } from "../interaction-harness.js";
 
 describe("brush-to-zoom", () => {
-  it("starts zoom from precise bounds and preserves pointer modality", async () => {
-    const zooms: Array<{ source: string; domains: unknown }> = [];
-    const { container } = render(GGPlot, {
-      data: rows,
-      aes: { x: "x", y: "y" },
-      layers: [{ geom: "point" }],
-      zoom: { mode: "x" },
-      onzoom: (event: { source: string; domains: unknown }) => zooms.push(event),
-      ...size,
-    });
-    const setBounds = [
-      ...container.querySelectorAll<HTMLButtonElement>(".gg-tool-rail button"),
-    ].find((button) => button.textContent?.trim() === "Set x zoom bounds")!;
-    setBounds.click();
-    await until(() => container.querySelector('.gg-bounds-editor input[id$="-lower"]') !== null);
-    const [lower, upper] = [
-      ...container.querySelectorAll<HTMLInputElement>(".gg-bounds-editor input"),
-    ];
-    lower.value = "1.5";
-    lower.dispatchEvent(new InputEvent("input", { bubbles: true }));
-    upper.value = "2.5";
-    upper.dispatchEvent(new InputEvent("input", { bubbles: true }));
-    const apply = container.querySelector<HTMLButtonElement>(
-      '.gg-bounds-editor button[type="submit"]',
-    )!;
-    apply.dispatchEvent(
-      new PointerEvent("pointerdown", {
-        bubbles: true,
-        pointerType: "touch",
-      }),
-    );
-    apply.click();
-    await until(() => zooms.length === 1);
-
-    expect(zooms[0]).toEqual({
-      type: "zoom",
-      phase: "end",
-      source: "touch",
-      domains: { x: [1.5, 2.5] },
-    });
-  });
-
   it("brush zoom replaces explicit coordinate limits with the brushed viewport", async () => {
     let model: RenderModel | null = null;
     const { container } = render(
@@ -75,11 +33,6 @@ describe("brush-to-zoom", () => {
     const before = requireModel(model);
     const panel = before.scene.panels[0];
     const capture = container.querySelector(".gg-capture")!;
-    const zoomArea = [
-      ...container.querySelectorAll<HTMLButtonElement>(".gg-tool-rail button"),
-    ].find((button) => button.textContent === "Zoom area")!;
-    zoomArea.click();
-    await until(() => zoomArea.getAttribute("aria-pressed") === "true");
     drag(
       capture,
       panel.x + panel.width / 3,
@@ -122,9 +75,6 @@ describe("brush-to-zoom", () => {
 
     const panel = before.scene.panels[0];
     const capture = container.querySelector(".gg-capture")!;
-    [...container.querySelectorAll<HTMLButtonElement>(".gg-tool-rail button")]
-      .find((button) => button.textContent === "Zoom area")!
-      .click();
     // Zoom into the right half (x in ~[2.5, 4]) -> rows 0 (x=1) drops out.
     drag(
       capture,

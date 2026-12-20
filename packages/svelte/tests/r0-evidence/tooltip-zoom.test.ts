@@ -10,7 +10,7 @@ import LongTooltipPlot from "../fixtures/LongTooltipPlot.svelte";
 import ProgrammaticZoomPlot from "../fixtures/ProgrammaticZoomPlot.svelte";
 import { expectAccessible } from "../helpers/accessibility.js";
 import { render } from "../helpers/render.js";
-import { dragArea, nextFrame, pointEvent, rows, size, tool } from "./fixtures.js";
+import { dragArea, nextFrame, pointEvent, rows, size } from "./fixtures.js";
 
 describe("R0 tooltip-zoom evidence", () => {
   it("renders a custom interactive tooltip; Close and Escape restore chart focus; outside dismisses", async () => {
@@ -112,7 +112,7 @@ describe("R0 tooltip-zoom evidence", () => {
     expect(changes.at(-1)?.focus.key).toBe("b");
   });
 
-  it("stays busy and interaction-disabled at initial zero width, then becomes ready", async () => {
+  it("stays unready at initial zero width, then becomes ready when sized", async () => {
     const { container } = render(GGPlot, {
       data: rows,
       aes: { x: "x", y: "y" },
@@ -127,16 +127,10 @@ describe("R0 tooltip-zoom evidence", () => {
     await nextFrame();
     const root = container.querySelector<HTMLElement>(".gg-plot-root")!;
     expect(root.dataset["ggReady"]).toBe("false");
-    expect(container.querySelector("[role='toolbar']")?.getAttribute("aria-busy")).toBe("true");
-    expect(
-      [...container.querySelectorAll<HTMLButtonElement>(".gg-tool-rail button")].every(
-        (button) => button.disabled,
-      ),
-    ).toBe(true);
+    expect(container.querySelector(".gg-tool-rail")).toBeNull();
 
     container.style.width = "400px";
     await expect.poll(() => root.dataset["ggReady"]).toBe("true");
-    expect(container.querySelector("[role='toolbar']")?.getAttribute("aria-busy")).toBe("false");
   });
 
   it("measures and clamps long custom floating tooltips at every transformed plot edge", async () => {
@@ -176,7 +170,7 @@ describe("R0 tooltip-zoom evidence", () => {
     }
   });
 
-  it("updates the natural baseline after data replacement while zoomed and visible Reset returns to it", async () => {
+  it("updates the natural baseline after data replacement while zoomed and double-click resets to it", async () => {
     let model: RenderModel | null = null;
     const view = render(GGPlot, {
       data: rows,
@@ -188,11 +182,10 @@ describe("R0 tooltip-zoom evidence", () => {
       ...size,
     });
     const before = model!;
-    await dragArea(
+    dragArea(
       view.container,
       { x: before.scene.panels[0].x + before.scene.panels[0].width / 2, y: 80 },
       { x: before.scene.panels[0].x + before.scene.panels[0].width, y: 250 },
-      "Zoom area",
     );
     await expect.poll(() => model?.runId).not.toBe(before.runId);
     const zoomed = model!;
@@ -204,9 +197,9 @@ describe("R0 tooltip-zoom evidence", () => {
     await view.rerender(fromPartial({ data: replacement }));
     await expect.poll(() => model?.runId).not.toBe(zoomed.runId);
     expect(model!.domains.baseline.x.at(-1)).toBeGreaterThanOrEqual(400);
-    const reset = tool(view.container, "Reset zoom");
-    expect(reset.getBoundingClientRect().width).toBeGreaterThan(0);
-    reset.click();
+    view.container
+      .querySelector(".gg-capture")!
+      .dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
     await expect.poll(() => model!.domains.effective.x.at(-1)).toBeGreaterThanOrEqual(400);
     expect(model!.domains.effective.x).toEqual(model!.domains.baseline.x);
   });

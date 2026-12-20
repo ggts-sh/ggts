@@ -1,8 +1,8 @@
 /**
- * Interaction expositions are live demos of the interaction system (tool rails,
- * linked controllers, facet interval presets). They are not chart gallery
- * specimens — ugly demo chrome bleeds into previews and they are wrong to
- * feature next to marks/stats examples.
+ * Interaction expositions are live demos of the interaction system (external
+ * mode controls, linked controllers, facet interval presets). They are not
+ * chart gallery specimens — demo chrome bleeds into previews and they do not
+ * belong next to marks/stats examples.
  *
  * Public routes live under /examples/interaction/* (same as the corpus).
  * Gallery listing excludes these ids via isInteractionExposition.

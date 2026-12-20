@@ -39,26 +39,6 @@ export function shouldShowTooltipPinHint(input: TooltipPinHintInput): boolean {
   return border !== "transparent" && border !== "none";
 }
 
-export type ShowToolRailInput = {
-  readonly interactive: boolean;
-  readonly availableToolCount: number;
-  readonly canPublishPointSelection: boolean;
-  readonly selectedKeyCount: number;
-  readonly hasIntervalSelection: boolean;
-  readonly hasZoomDomains: boolean;
-};
-
-/** Multi-tool mode, or a visible recovery control, requires the tool rail. */
-export function shouldShowToolRail(input: ShowToolRailInput): boolean {
-  return (
-    input.interactive &&
-    (input.availableToolCount > 1 ||
-      (input.canPublishPointSelection && input.selectedKeyCount > 0) ||
-      input.hasIntervalSelection ||
-      input.hasZoomDomains)
-  );
-}
-
 export const CLEAR_CONTROL_GAP_PX = 4;
 export const CLEAR_CONTROL_HEIGHT_PX = 24;
 const CLEAR_CONTROL_WIDTH_PX = 44;

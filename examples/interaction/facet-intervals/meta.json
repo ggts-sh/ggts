@@ -5,9 +5,9 @@
   "docsSection": "Interaction",
   "vrHeight": 760,
   "journey": {
-    "pointer": "Choose a facet preset, choose Select area, and drag inside one panel. Union accumulates independently drawn panel intervals; cross-panel projects one domain through every compatible panel.",
-    "keyboard": "Choose a preset, tab to Select area, press Enter for the first corner, move with Arrow keys, and press Enter again to commit.",
-    "touch": "Choose Select area, then drag or tap two corners inside one facet panel. Use Clear selection without resetting zoom or filters.",
+    "pointer": "Choose a facet preset and drag inside one panel. Union accumulates independently drawn panel intervals; cross-panel projects one domain through every compatible panel.",
+    "keyboard": "Choose a preset, focus the chart, press Enter for the first corner, move with Arrow keys, press Enter again to commit, and Delete to clear.",
+    "touch": "Drag or tap two corners inside one facet panel to select an interval.",
     "references": [
       {
         "label": "Interaction guide",

@@ -197,6 +197,7 @@ export function PlotTooltip({
   id,
   inspection,
   options,
+  canPin = true,
   model,
   spec,
   onClose,
@@ -206,6 +207,7 @@ export function PlotTooltip({
   id: string;
   inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey>;
   options: InspectOptions;
+  canPin?: boolean;
   model: RenderModel;
   spec: PortableSpec;
   onClose: (source: InteractionSource) => void;
@@ -215,7 +217,7 @@ export function PlotTooltip({
   ensureReactPlotChrome();
   const pinned = inspection.state === "pinned";
   const interactive = options.contentMode === "interactive" && pinned;
-  const pin = options.pin ?? true;
+  const pin = (options.pin ?? true) && canPin;
   const tooltipBorder = model.scene.theme.tooltipBorder ?? "#b8b8b8";
   const showPinHint = shouldShowTooltipPinHint({ pin, tooltipBorder });
   const [node, setNode] = useState<HTMLDivElement | null>(null);

@@ -1,12 +1,3 @@
-import { encodeKey, type CandidateFacts } from "@ggts-sh/core";
-import {
-  semanticAxisFromBounds,
-  recomputePanelIntervalProjection,
-  type PreciseBoundsApplyEvent,
-  type PlotInteractionInterval,
-  type IntervalSelection,
-} from "@ggts-sh/core/interaction";
-import { boundsEditorInputForScale, type BoundsEditorInput } from "@ggts-sh/core/interaction";
 import { useMemo, useCallback, useSyncExternalStore, type RefObject } from "react";
 import type { ForwardedRef } from "react";
 import { isFacetedPlotIntent, resolveInteractionScope } from "@ggts-sh/compose";
@@ -19,6 +10,7 @@ import {
   resolveSemanticKeysForPlot,
 } from "@ggts-sh/core/interaction";
 import type {
+  PlotInteractionInterval,
   PlotInteractionScope,
   ReadonlyIntervalDomains,
   ResolveSemanticKeysResult,
@@ -280,71 +272,6 @@ export function usePlotInputs(
     zoom,
     effectiveSpec,
     error,
-  };
-}
-
-export function plotBoundsInputs(
-  model: RenderModel | null,
-  config: ReturnType<typeof usePlotInputs>["config"],
-) {
-  if (model === null) return [];
-  const result: { panelId: string; input: BoundsEditorInput }[] = [];
-  for (const panel of model.viewport.panels) {
-    for (const action of ["select", "zoom"] as const) {
-      const mode =
-        action === "select"
-          ? config.select?.type === "interval"
-            ? config.select.mode
-            : null
-          : (config.zoom?.mode ?? null);
-      if (mode === null) continue;
-      for (const axis of ["x", "y"] as const) {
-        if (mode !== "xy" && mode !== axis) continue;
-        const scale = panel.axisEditModel(axis);
-        if (action === "zoom" && scale.kind === "band") continue;
-        const input = boundsEditorInputForScale({ axis, action, scale });
-        if (input !== null) result.push({ panelId: panel.id, input });
-      }
-    }
-  }
-  return result;
-}
-
-export function preciseInterval(
-  model: RenderModel,
-  panelId: string,
-  event: PreciseBoundsApplyEvent,
-  intervals: readonly PlotInteractionInterval<PropertyKey>[],
-  candidates: readonly (CandidateFacts & { keys: readonly PropertyKey[] })[],
-  mode: "x" | "y" | "xy" | undefined,
-): { event: IntervalSelection; domains: ReadonlyIntervalDomains } | null {
-  const panel = model.viewport.panel(panelId);
-  if (panel === null) return null;
-  const scale = panel.axisEditModel(event.axis);
-  const values = scale.kind === "band" ? scale.slice(event.bounds) : undefined;
-  if (scale.kind === "band" && values === undefined) return null;
-  const axis =
-    scale.kind === "band"
-      ? { kind: "band" as const, values: values!.map((value) => encodeKey(value)) }
-      : semanticAxisFromBounds(scale.type, scale.transform, event.bounds);
-  const previous = intervals.find((record) => record.panelId === panelId);
-  const domains = { ...previous?.domains, [event.axis]: axis };
-  const pixels = intervalPixels(model, panelId, domains);
-  if (pixels === null) return null;
-  const projection = recomputePanelIntervalProjection({ panelId, domains, candidates });
-  return {
-    domains,
-    event: {
-      type: "select",
-      phase: "end",
-      mode: mode ?? event.axis,
-      panelId,
-      domain: panel.invert(pixels),
-      pixels,
-      keys: projection.keys,
-      lineageCount: projection.lineageCount,
-      source: event.inputSource,
-    },
   };
 }
 
