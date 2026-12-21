@@ -187,7 +187,10 @@ describe("GuideColorsteps focus and filter", () => {
         container.querySelectorAll("[data-plot-a] .gg-legend-target").length === 2 &&
         container.querySelectorAll("[data-plot-b] .gg-legend-target").length === 2,
     );
-    const before = { ...linkedDataset(container) };
+    const before = {
+      rendersA: linkedDataset(container).rendersA,
+      rendersB: linkedDataset(container).rendersB,
+    };
     const lowA = legendTarget(container, "[data-plot-a]", "0–10");
     lowA.dispatchEvent(clickEvent());
     await until(() => linkedDataset(container).transitions === "1");

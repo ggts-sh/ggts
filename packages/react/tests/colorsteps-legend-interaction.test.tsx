@@ -53,8 +53,8 @@ function hoverMark(container: HTMLElement, index: number): void {
 }
 
 function target(container: HTMLElement, label: string): HTMLElement {
-  const found = [...container.querySelectorAll<HTMLElement>(".gg-legend-target")].find((node) =>
-    node.getAttribute("aria-label")?.includes(label),
+  const found = [...container.querySelectorAll<HTMLElement>(".gg-legend-target")].find(
+    (node) => node.getAttribute("aria-label")?.includes(label) === true,
   );
   if (found === undefined) throw new Error(`missing legend target ${label}`);
   return found;
@@ -94,7 +94,7 @@ describe("React GuideColorsteps interaction", () => {
     expect(steps).toHaveLength(3);
     targets.forEach((item, index) => {
       const targetRect = item.getBoundingClientRect();
-      const stepRect = steps[index]!.getBoundingClientRect();
+      const stepRect = steps[index].getBoundingClientRect();
       expect(stepRect.left).toBeGreaterThanOrEqual(targetRect.left - 1.5);
       expect(stepRect.right).toBeLessThanOrEqual(targetRect.right + 1.5);
       expect(stepRect.top).toBeGreaterThanOrEqual(targetRect.top - 1.5);
