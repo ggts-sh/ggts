@@ -308,6 +308,9 @@ export function resolveTheme(
   const resolved = themed(mergeFoundation(theme, base));
   const pureFromBase = themed(foundationFromTokens(base));
   const stripTextPinned = base.stripText !== pureFromBase.stripText;
+  // Only the web default derives subtitles from axisText; legacy themes use ink.
+  const subtitleDefaultsToAxisText =
+    base.subtitleColor === base.axisText && base.subtitleColor !== base.ink;
   return {
     ...resolved,
     stripFill:
@@ -321,12 +324,16 @@ export function resolveTheme(
       resolved.stripText,
       pureFromBase.stripText,
     ),
-    subtitleColor: pickDerivedRole(
-      theme.subtitleColor,
-      base.subtitleColor,
-      resolved.subtitleColor,
-      pureFromBase.subtitleColor,
-    ),
+    subtitleColor:
+      theme.subtitleColor ??
+      (subtitleDefaultsToAxisText
+        ? resolved.axisText
+        : pickDerivedRole(
+            undefined,
+            base.subtitleColor,
+            resolved.subtitleColor,
+            pureFromBase.subtitleColor,
+          )),
     interactionInk: theme.interactionInk ?? resolved.interactionInk,
     interactionMuted: theme.interactionMuted ?? resolved.interactionMuted,
     focusRing: theme.focusRing ?? resolved.focusRing,

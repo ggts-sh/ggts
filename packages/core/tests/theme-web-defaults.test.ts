@@ -77,6 +77,16 @@ describe("web-native appearance edition (#2090)", () => {
     expect(model.scene.axes.y.titleOffset).toBeGreaterThan(baseline.scene.axes.y.titleOffset!);
   });
 
+  it("defaults subtitleColor to the resolved axisText unless explicitly overridden", () => {
+    const derived = runPipeline({ ...chart(), theme: { axisText: "#767676" } }, RUN).scene.theme;
+    const explicit = runPipeline(
+      { ...chart(), theme: { axisText: "#767676", subtitleColor: "#111111" } },
+      RUN,
+    ).scene.theme;
+    expect(derived.subtitleColor).toBe("#767676");
+    expect(explicit.subtitleColor).toBe("#111111");
+  });
+
   it("passes an inherited browser font through to SVG", () => {
     const svg = renderToSVGString({ ...chart(), theme: { fontFamily: "inherit" } }, RUN);
     expect(svg).toContain('font-family="inherit"');
