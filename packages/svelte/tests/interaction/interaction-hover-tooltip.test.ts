@@ -134,6 +134,41 @@ describe("hover + tooltip (overlays, never a pipeline re-run)", () => {
     }
   });
 
+  it("geom_segment hover shows tooltip without a midpoint ring (#2085)", async () => {
+    let model: RenderModel | null = null;
+    const { container } = render(GGPlot, {
+      data: [
+        { item: "Alpha", zero: 0, value: 42 },
+        { item: "Beta", zero: 0, value: 87 },
+      ],
+      coord: { type: "flip" },
+      layers: [
+        { geom: "segment", aes: { x: "item", xend: "item", y: "zero", yend: "value" } },
+        { geom: "point", aes: { x: "item", y: "value" } },
+      ],
+      inspect: "exact",
+      onrender: (m: RenderModel) => {
+        model = m;
+      },
+      ...size,
+    });
+    const m = requireModel(model);
+    let seed: CandidateFacts | null = null;
+    for (let id = 0; id < m.candidates.size; id++) {
+      const candidate = m.candidates.candidate(id);
+      if (candidate?.kind === "segments") {
+        seed = candidate;
+        break;
+      }
+    }
+    if (seed === null || seed.kind !== "segments") throw new Error("expected segment candidate");
+    const capture = container.querySelector(".gg-capture")!;
+    pointerMoveAt(capture, seed.x, seed.y);
+    await until(() => container.querySelector(".gg-tooltip") !== null);
+    // #2085: a segment anchors at its midpoint, where no data vertex exists.
+    expect(container.querySelector(".gg-hover-ring")).toBeNull();
+  });
+
   it("geom_col hover mutes siblings when inspect.muteSiblings is true (#633)", async () => {
     let model: RenderModel | null = null;
     const colRows = [

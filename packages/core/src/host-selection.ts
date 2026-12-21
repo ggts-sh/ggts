@@ -51,17 +51,18 @@ export function presentationChromeForKind(kind?: string | null): PresentationChr
 
 /**
  * Hover overlay chrome (hover ring/box + gapped crosshair).
- * Keep rings for points and OPEN path strokes (line inspect anchors at a
- * vertex, and the ring gaps the guides there). Closed path fills (area,
- * density, polygon) are region marks like rects — mute-only, continuous
- * crosshair, no point-circle (#1270). Glyphs use a box.
- * Missing kind keeps ring so crosshair gap works before the seed attaches.
+ * Presentation chrome for every kind, with two exceptions: OPEN path strokes
+ * keep a ring (line inspect anchors at a vertex, and the ring gaps the guides
+ * there), and a missing kind defaults to a ring so the crosshair gap works
+ * before the seed attaches. Closed path fills (area, density, polygon) are
+ * region marks like rects — mute-only, continuous crosshair, no point-circle
+ * (#1270). Segments mute too: their anchor is the midpoint, not a data
+ * vertex (#2085).
  */
 export function hoverChromeForKind(kind?: string | null, closedPath = false): PresentationChrome {
-  if (kind === "rects") return "none";
-  if (kind === "paths" && closedPath) return "none";
-  if (kind === "glyphs") return "box";
-  return "ring";
+  if (kind === "paths") return closedPath ? "none" : "ring";
+  if (kind === null || kind === undefined) return "ring";
+  return presentationChromeForKind(kind);
 }
 
 /** Chrome preference when two marks share a pixel (higher wins). */
