@@ -122,8 +122,8 @@ export function tooltipViewportSize(input: TooltipViewportSizeInput): {
 export type PlotRootStyleInput = {
   /**
    * When true, emit the full size box (`height`, plus `width:100%` for
-   * container-width plots) before theme tokens: the svg is out of flow and
-   * overlays need a definite box.
+   * container-width plots) before theme tokens: canvas strata are out of
+   * flow and overlays need a definite box.
    * Host: hasCanvas || interactive || emphasis || selection.
    */
   readonly needsSizedBox: boolean;
