@@ -8,6 +8,10 @@
  * Pure deriveds only — no $state, no handlers, no effects.
  */
 import type { CellValue, RenderModel } from "@ggts-sh/core";
+import {
+  legendFocusDiscreteOnlyDiagnostics,
+  type LegendChannelSet,
+} from "@ggts-sh/core/interaction";
 
 import {
   INTERACTION_DIAGNOSTIC_CATALOG,
@@ -18,7 +22,6 @@ import {
   bandChannelsForZoom,
   capabilityStatusText,
   isEmptyPlotScene,
-  legendFocusDiscreteOnlyDiagnostics,
   zoomScaleDiagnosticsFromChannels,
   zoomSupportsChannel,
 } from "../interaction/capability.js";
@@ -46,6 +49,9 @@ export type PlotChromeStateDeps = {
   effectiveSelectedKeys: () => readonly PropertyKey[];
   effectiveEmphasisKeys: () => readonly PropertyKey[];
   legendFocusEnabled: () => boolean;
+  legendFilterEnabled?: () => boolean;
+  legendFocusChannels?: () => LegendChannelSet;
+  legendFilterChannels?: () => LegendChannelSet;
   hasCanvas: () => boolean;
   /** Width prop (number | "container" | undefined). */
   width: () => number | "container" | undefined;
@@ -103,7 +109,20 @@ export function createPlotChromeState(deps: PlotChromeStateDeps): PlotChromeStat
   const legendDiagnostics = $derived.by(() => {
     const model = deps.model();
     if (model === null) return [] as InteractionDiagnostic[];
-    return legendFocusDiscreteOnlyDiagnostics(deps.legendFocusEnabled(), model.scene.legends);
+    const focusEnabled = deps.legendFocusEnabled();
+    const filterEnabled = deps.legendFilterEnabled?.() ?? false;
+    if (!focusEnabled && !filterEnabled) return [] as InteractionDiagnostic[];
+    const focusChannels: LegendChannelSet = focusEnabled
+      ? (deps.legendFocusChannels?.() ?? "all")
+      : new Set();
+    const filterChannels: LegendChannelSet = filterEnabled
+      ? (deps.legendFilterChannels?.() ?? "all")
+      : new Set();
+    const channels: LegendChannelSet =
+      focusChannels === "all" || filterChannels === "all"
+        ? "all"
+        : new Set([...focusChannels, ...filterChannels]);
+    return legendFocusDiscreteOnlyDiagnostics(true, model.scene.legends, channels);
   });
 
   const capabilityStatus = $derived.by(() => {

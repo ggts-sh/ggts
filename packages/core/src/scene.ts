@@ -20,6 +20,11 @@ import type { ResolvedGlow, ResolvedGradientPaint } from "./mark-paint.js";
 import type { Linetype, PointShape } from "./scales/style.js";
 import type { CellValue } from "./table.js";
 import type { ThemeTokens } from "./theme.js";
+import type { SceneStepsLegendEntry } from "./scene-legend-steps.js";
+export type {
+  SceneInteractiveStepsLegendEntry,
+  SceneStepsLegendEntry,
+} from "./scene-legend-steps.js";
 
 // Interaction identity boundary (keep in sync with the implementation plan):
 // source/spec -> pipeline geometry + interned lineage -> Scene + CandidateStore
@@ -449,7 +454,7 @@ export interface SceneStepsLegend {
   y: number;
   width: number;
   height: number;
-  entries: { label: string; fullLabel?: string; color: string; x?: number; y: number }[];
+  entries: SceneStepsLegendEntry[];
   stepWidth: number;
   stepHeight: number;
 }

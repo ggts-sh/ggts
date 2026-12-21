@@ -37,7 +37,6 @@ import {
 import type { BatchInteractionMask, RenderModel } from "@ggts-sh/core";
 import type { InteractionSource, LegendFilterClause, ZoomDomains } from "@ggts-sh/core/interaction";
 import { exportPlotPng, exportPlotSvg } from "@ggts-sh/core/dom";
-import type { PlotExportInput } from "@ggts-sh/core/dom";
 import type { LiveSvgHandle } from "@ggts-sh/core/svg-live";
 import {
   CanvasAccessibility,
@@ -50,6 +49,13 @@ import { PlotOverlay } from "./plot-overlay.js";
 import { ReactLegendChrome } from "./plot-legend-chrome.js";
 import { usePlotInteractions } from "./plot-interactions.js";
 import { usePlotLegends } from "./plot-legends.js";
+import {
+  legendInspectionForPreview,
+  plotExportInput,
+  resolveFocusPreviewInspect,
+  surfaceInteractive,
+  type PlotSurfaceState,
+} from "./plot-surface-state.js";
 import { usePlotModel } from "./plot-runtime.js";
 import { useHostLayoutEffect } from "./host-effect.js";
 import { useRegistryCommit } from "./registry.js";
@@ -58,26 +64,7 @@ import { destroyAllLives, renderStackHTML, syncStrata } from "./strata-sync.js";
 const EMPTY_FILTERS: readonly LegendFilterClause[] = [];
 const NO_MASKS: readonly (BatchInteractionMask | null)[] = [];
 
-function plotExportInput(
-  root: HTMLDivElement | null,
-  spec: PlotExportInput["spec"] | null,
-  model: RenderModel | null,
-  rowFilters: PlotExportInput["rowFilters"],
-): PlotExportInput {
-  if (root === null || spec === null || model === null) {
-    throw new Error("Plot export requires a rendered plot.");
-  }
-  return {
-    root,
-    spec,
-    width: model.scene.width,
-    height: model.scene.height,
-    prevScales: model.scales.state,
-    rowFilters,
-  };
-}
-
-function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean) {
+function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSurfaceState {
   const { registry } = props;
   useRegistryCommit(registry, props.pass);
   let serverSnapshot = false;
@@ -159,21 +146,17 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean) {
       keys: sourceKeysOf(model.lineage.keys(candidate.lineage)),
     }));
   }, [model, sourceKeysOf, config.interactive, hasLegendIntent, props.interaction]);
-  const legends = usePlotLegends({
-    model,
-    registry,
-    revision,
-    props,
-    scope,
-    keyForRow,
-    filters,
-    setFilters,
-    deferErrors,
-    deferred: preLegendError !== null,
-  });
-  const deferredError = firstCapturedError(preLegendError, legends.error);
-  const deferred = deferredError !== null;
-  useThrowSettledError(registry, revision, deferredError);
+  const focusPreviewInspect = useMemo(
+    () =>
+      resolveFocusPreviewInspect({
+        model,
+        registry,
+        legendFocus: props.legendFocus,
+        inspectProp: props.inspect,
+        inspectChildren,
+      }),
+    [model, registry, revision, props.legendFocus, props.inspect, inspectChildren],
+  );
   const interactions = usePlotInteractions({
     flipped: assembled?.coord?.type === "flip",
     model,
@@ -186,9 +169,26 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean) {
     candidates: semanticCandidates,
     zoom,
     onZoom,
-    deferred,
+    deferred: preLegendError !== null,
+    focusPreviewInspect,
   });
   const inspectedKeys = inspectionKeys(config, interactions);
+  const legends = usePlotLegends({
+    model,
+    registry,
+    revision,
+    props,
+    scope,
+    keyForRow,
+    filters,
+    setFilters,
+    inspection: legendInspectionForPreview(interactions),
+    deferErrors,
+    deferred: preLegendError !== null,
+  });
+  const deferredError = firstCapturedError(preLegendError, legends.error);
+  const deferred = deferredError !== null;
+  useThrowSettledError(registry, revision, deferredError);
   // Memoized so a pointer move does not copy and compare every selected key (#1919).
   const focusKeys = useMemo(
     () => [
@@ -270,6 +270,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean) {
       ...config.diagnostics,
       ...keyResolution.diagnostics,
       ...collectCompositionDiagnostics(registry.layers),
+      ...legends.diagnostics,
     ];
     if (inspectChildren.length > 1)
       diagnostics.push(INTERACTION_DIAGNOSTIC_CATALOG.INTERACTION_DUPLICATE_INSPECT_CAPABILITY);
@@ -281,7 +282,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean) {
       ))
         callbacks.current.ondiagnostic?.(diagnostic);
     }
-  }, [config, keyResolution, assembled, registry, revision, deferred]);
+  }, [config, keyResolution, assembled, registry, revision, deferred, legends.diagnostics]);
   useImperativeHandle(props.plotRef, () => ({
     resetScales() {
       runtime.resetScales();
@@ -307,7 +308,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean) {
   const liveText =
     inspectionLabel(interactions.inspection) ||
     (interactions.selected.length > 0 ? `${interactions.selected.length} selected` : "");
-  const interactive = config.availableTools.length > 0;
+  const interactive = surfaceInteractive(config, focusPreviewInspect);
   const rectangles = plotOverlayRectangles(model, interactions.intervals, interactions.brush);
   return {
     deferred,
@@ -356,7 +357,7 @@ export function PlotSurface(props: SurfaceProps) {
   }
 }
 
-function PlotSurfaceView({ state }: { state: ReturnType<typeof usePlotSurface> }) {
+function PlotSurfaceView({ state }: { state: PlotSurfaceState }) {
   const {
     ready,
     props,

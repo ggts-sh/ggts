@@ -2,6 +2,7 @@
  * Layer-frame construction: run per-panel stats to produce LayerFrames,
  * remap facet-local rows to source indices, and re-export candidate helpers.
  */
+import type { RuntimeRowFilterClause } from "../runtime-filter.js";
 import type { ColumnTable } from "../table.js";
 
 import type { Advisory, LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
@@ -54,6 +55,7 @@ export function buildFrame(
   functionDomain?: [number, number],
   datasets?: import("@ggts-sh/spec").PortableSpec["datasets"],
   xDiscreteRisk = false,
+  rowFilters?: readonly RuntimeRowFilterClause[],
 ): LayerFrame {
   // Annotation frames are rowless (n=0, empty inputGroups). Do not derive or
   // overwrite pre-stat groups — identity index would otherwise retain O(n)
@@ -84,6 +86,7 @@ export function buildFrame(
     advisories,
     binRange,
     functionDomain,
+    rowFilters,
   );
   if (nonIdentity !== null) return { ...nonIdentity, inputGroups };
 

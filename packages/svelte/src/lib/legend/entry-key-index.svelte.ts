@@ -49,6 +49,7 @@ export function createLegendEntryKeyIndex(deps: LegendEntryKeyIndexDeps): Legend
               candidates: model.candidates,
               layerFields: model.layerFields,
               layerScaledConstants: model.layerScaledConstants,
+              scales: model.scales,
               lineage: model.lineage,
               row: (rowIndex) => model.row(rowIndex),
             },

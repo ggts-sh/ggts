@@ -13,6 +13,19 @@ export interface CollectedColorChannel {
   anyField: boolean;
 }
 
+/** Unfiltered post-stat catalogs retained by aggregate frame builders. */
+export function collectColorFrameCatalogValues(
+  name: "color" | "fill",
+  frames: readonly LayerFrame[],
+): CellValue[] {
+  const values: CellValue[] = [];
+  for (const frame of frames) {
+    const frameValues = name === "color" ? frame.colorCatalogValues : frame.fillCatalogValues;
+    if (frameValues !== null && frameValues !== undefined) values.push(...frameValues);
+  }
+  return values;
+}
+
 export function collectColorChannelValues(
   name: "color" | "fill",
   frames: readonly LayerFrame[],

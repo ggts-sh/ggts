@@ -203,12 +203,36 @@ function assembleIdentityCandidateDatum(
     xValue,
     yValue,
     ...resolveCandidateStyleValues(located),
+    ...resolveCandidatePaintValues(located),
     seriesId: attrs.group,
     seriesRank: attrs.seriesRank,
     sourceOrder: attrs.sourceOrder,
     lineage: attrs.lineageKey,
     ...(attrs.autoMode === undefined ? {} : { autoMode: attrs.autoMode }),
   };
+}
+
+function resolveCandidatePaintValues(
+  located: LocatedIdentityCandidate,
+): Pick<CandidateDatum, "colorValue" | "fillValue"> {
+  const binding = located.frame?.binding;
+  const stat = binding?.layer.stat ?? "identity";
+  const valueOf = (channel: "color" | "fill"): CellValue => {
+    const paint = binding?.[channel];
+    if (paint === undefined) return null;
+    if (stat === "identity" && located.sourceRow !== null && paint.field !== null) {
+      return located.sourceValue(paint.field);
+    }
+    const frameValues =
+      channel === "color" ? located.frame?.colorValues : located.frame?.fillValues;
+    const frameValue = frameValues?.[located.frameRow];
+    if (frameValue !== undefined) return frameValue;
+    if (located.sourceRow !== null && paint.field !== null) {
+      return located.sourceValue(paint.field);
+    }
+    return paint.scaledConstant ?? paint.constant;
+  };
+  return { colorValue: valueOf("color"), fillValue: valueOf("fill") };
 }
 
 function resolveCandidateStyleValues(

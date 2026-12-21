@@ -6,6 +6,7 @@
  * `@ggts-sh/core/render` entry registers nothing extra so identity charts
  * (scatter, plain line) do not pull those modules into the client graph.
  */
+import type { RuntimeRowFilterClause } from "../runtime-filter.js";
 import type { ColumnTable } from "../table.js";
 
 import type { Advisory, LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
@@ -18,6 +19,7 @@ export type StatFrameBuilder = (
   advisories: Advisory[],
   binRange: [number, number] | undefined,
   functionDomain: [number, number] | undefined,
+  filters?: readonly RuntimeRowFilterClause[],
 ) => LayerFrame | null;
 
 const builders = new Map<string, StatFrameBuilder>();

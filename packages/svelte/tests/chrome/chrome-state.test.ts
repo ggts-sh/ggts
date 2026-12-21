@@ -6,6 +6,7 @@ import { flushSync } from "svelte";
 import { describe, expect, it } from "vitest";
 
 import type { RenderModel } from "@ggts-sh/core";
+import type { LegendChannelSet } from "@ggts-sh/core/interaction";
 import { aes, gg, type PortableSpec } from "@ggts-sh/spec";
 
 import type {
@@ -60,6 +61,9 @@ function mountChrome(
     effectiveSelectedKeys?: () => readonly PropertyKey[];
     effectiveEmphasisKeys?: () => readonly PropertyKey[];
     legendFocusEnabled?: () => boolean;
+    legendFilterEnabled?: () => boolean;
+    legendFocusChannels?: () => LegendChannelSet;
+    legendFilterChannels?: () => LegendChannelSet;
     hasCanvas?: () => boolean;
     width?: () => number | "container" | undefined;
     resolvedWidth?: () => number;
@@ -76,6 +80,15 @@ function mountChrome(
       effectiveSelectedKeys: options.effectiveSelectedKeys ?? (() => []),
       effectiveEmphasisKeys: options.effectiveEmphasisKeys ?? (() => []),
       legendFocusEnabled: options.legendFocusEnabled ?? (() => false),
+      ...(options.legendFilterEnabled !== undefined && {
+        legendFilterEnabled: options.legendFilterEnabled,
+      }),
+      ...(options.legendFocusChannels !== undefined && {
+        legendFocusChannels: options.legendFocusChannels,
+      }),
+      ...(options.legendFilterChannels !== undefined && {
+        legendFilterChannels: options.legendFilterChannels,
+      }),
       hasCanvas: options.hasCanvas ?? (() => false),
       width: options.width ?? (() => 400),
       resolvedWidth: options.resolvedWidth ?? (() => 400),
@@ -124,6 +137,54 @@ describe("createPlotChromeState value smoke", () => {
     });
     expect(xOnly.state.capabilityStatus).toContain("Zoom unavailable:");
     xOnly.destroy();
+  });
+});
+
+describe("createPlotChromeState legend advisory wiring", () => {
+  const rampAndDiscreteRows = [
+    { id: "a", x: 1, y: 1, score: 1, group: "north" },
+    { id: "b", x: 2, y: 2, score: 2, group: "south" },
+  ];
+  const rampAndDiscreteSpec = (): PortableSpec =>
+    gg([...rampAndDiscreteRows], aes({ x: "x", y: "y", color: "score", fill: "group" }))
+      .geomPoint()
+      .spec();
+
+  it("emits the continuous colorbar advisory for filter-only capability", () => {
+    const model = modelFor(rampAndDiscreteSpec());
+    const { state, destroy } = mountChrome({
+      model: () => model,
+      legendFilterEnabled: () => true,
+      legendFilterChannels: () => new Set(["color"]),
+    });
+    expect(state.legendDiagnostics).toHaveLength(1);
+    expect(state.legendDiagnostics[0]?.code).toBe("INTERACTION_LEGEND_DISCRETE_ONLY");
+    expect(state.legendDiagnostics[0]?.actual).toEqual(["ramp"]);
+    model.dispose();
+    destroy();
+  });
+
+  it("unions active focus/filter channels so an unrelated discrete channel does not suppress it", () => {
+    const model = modelFor(rampAndDiscreteSpec());
+    const focusOnly = mountChrome({
+      model: () => model,
+      legendFocusEnabled: () => true,
+      legendFocusChannels: () => new Set(["color"]),
+    });
+    expect(focusOnly.state.legendDiagnostics).toHaveLength(1);
+    expect(focusOnly.state.legendDiagnostics[0]?.actual).toEqual(["ramp"]);
+    focusOnly.destroy();
+
+    const unioned = mountChrome({
+      model: () => model,
+      legendFocusEnabled: () => true,
+      legendFocusChannels: () => new Set(["color"]),
+      legendFilterEnabled: () => true,
+      legendFilterChannels: () => new Set(["fill"]),
+    });
+    expect(unioned.state.legendDiagnostics).toEqual([]);
+    unioned.destroy();
+    model.dispose();
   });
 });
 

@@ -195,6 +195,7 @@ export function buildSteps(
       ),
       height: titleHeight + STEP_HEIGHT + (showLabels ? LEGEND_ROW_HEIGHT : 0) + PADDING * 2,
       entries: source.map((entry, index) => ({
+        ...entry,
         label: presentedContinuousLabel({
           fullLabel: entry.label,
           availableWidth: Math.max(1, stepWidth - PADDING),
@@ -226,7 +227,14 @@ export function buildSteps(
       scale: input.scale,
     });
     labelWidth = Math.max(labelWidth, measurer.measureWidth(label, style.labelSize));
-    return { label, fullLabel: entry.label, color: entry.color, x: 0, y: index * STEP_HEIGHT };
+    return {
+      ...entry,
+      label,
+      fullLabel: entry.label,
+      color: entry.color,
+      x: 0,
+      y: index * STEP_HEIGHT,
+    };
   });
   return {
     type: "steps",

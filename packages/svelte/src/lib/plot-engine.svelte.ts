@@ -143,6 +143,7 @@ export type PlotEngine = {
   readonly interactionMasks: readonly (BatchInteractionMask | null)[];
   readonly interactiveLegendEntries: InteractiveLegendEntry[];
   readonly effectiveLegendPressed: LegendEntryIdentity | null;
+  readonly legendPreviewIdentity: LegendEntryIdentity | null;
   readonly legendClearActive: boolean;
   readonly filterableLegendEntries: FilterableLegendEntry[];
 
@@ -377,6 +378,9 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
     effectiveSelectedKeys: () => states.selection.effectiveSelectedKeys,
     effectiveEmphasisKeys: () => legendFocusState.effectiveEmphasisKeys,
     legendFocusEnabled,
+    legendFilterEnabled: () => legendFilterState.options !== null,
+    legendFocusChannels: () => capabilityResolution.legendFocus().channels,
+    legendFilterChannels: () => capabilityResolution.legendFilter().channels,
     hasCanvas: () => runtime.hasCanvas,
     width: () => host.props.width,
     resolvedWidth: () => runtime.resolvedWidth,
@@ -474,6 +478,9 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
     },
     get effectiveLegendPressed() {
       return hostDeriveds.effectiveLegendPressed();
+    },
+    get legendPreviewIdentity() {
+      return hostDeriveds.legendPreviewIdentity();
     },
     get legendClearActive() {
       return hostDeriveds.legendClearActive();

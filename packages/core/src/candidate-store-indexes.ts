@@ -78,6 +78,8 @@ export function buildCandidateStoreIndexes(
   // subtraction unstable; tracked here so coincident grouping can pick a
   // finite-only fast path.
   let anyNonFiniteAnchor = false;
+  const colorValues: CellValue[] = [];
+  const fillValues: CellValue[] = [];
   const sizeValues: CellValue[] = [];
   const linewidthValues: CellValue[] = [];
   const alphaValues: CellValue[] = [];
@@ -155,6 +157,8 @@ export function buildCandidateStoreIndexes(
     yDates: yDatesBuf,
     invalidX,
     invalidY,
+    colorValues,
+    fillValues,
     sizeValues,
     linewidthValues,
     alphaValues,
@@ -217,6 +221,8 @@ export function buildCandidateStoreIndexes(
       y: ys[id]!,
       xValue: logicalValue(id, "x"),
       yValue: logicalValue(id, "y"),
+      colorValue: colorValues[id] ?? null,
+      fillValue: fillValues[id] ?? null,
       sizeValue: sizeValues[id] ?? null,
       linewidthValue: linewidthValues[id] ?? null,
       alphaValue: alphaValues[id] ?? null,

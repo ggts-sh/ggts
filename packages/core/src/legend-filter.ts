@@ -1,4 +1,52 @@
 import { encodeKey, type CellValue } from "./index.js";
+import type { LegendFilterBin } from "./interaction-types.js";
+
+function legendFilterBinKey(bin: LegendFilterBin): string {
+  return `${bin.lower}:${bin.upper}:${bin.upperInclusive ? "1" : "0"}`;
+}
+
+/** Whether one stepped bin is selected by an include/exclude clause. */
+export function isLegendBinVisible(
+  bins: readonly LegendFilterBin[],
+  target: LegendFilterBin,
+  mode: "exclude" | "include",
+): boolean {
+  const key = legendFilterBinKey(target);
+  const present = bins.some((bin) => legendFilterBinKey(bin) === key);
+  return mode === "include" ? present : !present;
+}
+
+/** Reconcile selected bins after the available colorsteps catalog changes. */
+export function reconcileLegendFilterBins(
+  bins: readonly LegendFilterBin[],
+  catalog: readonly LegendFilterBin[],
+): readonly LegendFilterBin[] {
+  const keys = new Set(catalog.map((bin) => legendFilterBinKey(bin)));
+  return Object.freeze(bins.filter((bin) => keys.has(legendFilterBinKey(bin))));
+}
+
+/** Toggle one stepped bin with the same include/exclude semantics as values. */
+export function nextLegendFilterBins(
+  current: readonly LegendFilterBin[],
+  target: LegendFilterBin,
+  catalog: readonly LegendFilterBin[],
+  mode: "exclude" | "include",
+  multiple: boolean,
+): readonly LegendFilterBin[] {
+  const key = legendFilterBinKey(target);
+  if (!multiple)
+    return Object.freeze(
+      mode === "include"
+        ? [target]
+        : catalog.filter((candidate) => legendFilterBinKey(candidate) !== key),
+    );
+  const found = current.some((candidate) => legendFilterBinKey(candidate) === key);
+  return Object.freeze(
+    found
+      ? current.filter((candidate) => legendFilterBinKey(candidate) !== key)
+      : [...current, target],
+  );
+}
 
 /** Build encodeKey membership once per clause for O(1) visibility checks. */
 export function legendFilterValueKeys(values: readonly CellValue[]): ReadonlySet<string> {

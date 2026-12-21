@@ -4586,6 +4586,10 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
+        "SceneInteractiveStepsLegendEntry": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
         "SceneLegend": {
           "kind": "type",
           "lifecycle": "experimental"
@@ -4603,6 +4607,10 @@
           "lifecycle": "experimental"
         },
         "SceneStepsLegend": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "SceneStepsLegendEntry": {
           "kind": "type",
           "lifecycle": "experimental"
         },
@@ -4971,6 +4979,10 @@
           "lifecycle": "experimental"
         },
         "isInspectIntentMode": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "isInteractiveStepsLegendEntry": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -5693,11 +5705,19 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
+        "LegendChannelSet": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
         "LegendEntryAction": {
           "kind": "type",
           "lifecycle": "experimental"
         },
         "LegendEntryIdentity": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "LegendFilterBin": {
           "kind": "type",
           "lifecycle": "experimental"
         },
@@ -5746,6 +5766,10 @@
           "lifecycle": "experimental"
         },
         "LegendKeyIndexPlotModel": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "LegendTypeRef": {
           "kind": "type",
           "lifecycle": "experimental"
         },
@@ -6065,6 +6089,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "createLegendMarkPreview": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "createPlotInteraction": {
           "kind": "value",
           "lifecycle": "experimental"
@@ -6165,6 +6193,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "isLegendBinVisible": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "isLegendValueKeyVisible": {
           "kind": "value",
           "lifecycle": "experimental"
@@ -6182,6 +6214,10 @@
           "lifecycle": "experimental"
         },
         "legendFilterValueKeys": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "legendFocusDiscreteOnlyDiagnostics": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -6206,6 +6242,10 @@
           "lifecycle": "experimental"
         },
         "moveLegendRovingIndex": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "nextLegendFilterBins": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -6250,6 +6290,10 @@
           "lifecycle": "experimental"
         },
         "recomputePanelIntervalProjection": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "reconcileLegendFilterBins": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -7927,6 +7971,10 @@
         "Legend": {
           "kind": "value",
           "lifecycle": "stable-intent"
+        },
+        "LegendFilterBin": {
+          "kind": "type",
+          "lifecycle": "experimental"
         },
         "LegendFilterClause": {
           "kind": "type",

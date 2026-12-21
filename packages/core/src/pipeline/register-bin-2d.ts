@@ -24,7 +24,9 @@ export function registerBin2d(): void {
   registerGeomBatch("bin_2d", (frame, fx, color, fill, styles, warnings) =>
     single(edgeRectsBatch(frame, fx, fill, color, styles, warnings)),
   );
-  registerStatFrame("bin_2d", (binding, table, groups, warnings, advisories) =>
-    buildBin2dFrame(binding, table, groups, warnings, advisories),
+  registerStatFrame(
+    "bin_2d",
+    (binding, table, groups, warnings, advisories, _binRange, _functionDomain, filters) =>
+      buildBin2dFrame(binding, table, groups, warnings, advisories, filters),
   );
 }

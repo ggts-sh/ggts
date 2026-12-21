@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { legendFocusDiscreteOnlyDiagnostics } from "@ggts-sh/core/interaction";
 
 import {
   bandChannelsForZoom,
   canPublishPointSelection,
   capabilityStatusText,
   filterAvailableTools,
-  legendFocusDiscreteOnlyDiagnostics,
   resolveChooseToolAction,
   resolveEffectiveTool,
   resolveFilteredAvailableTools,
@@ -302,6 +302,29 @@ describe("legendFocusDiscreteOnlyDiagnostics", () => {
     ).toEqual([]);
   });
 
+  it("suppresses the advisory for interactive colorsteps but not legacy steps", () => {
+    const interactiveSteps = {
+      type: "steps",
+      entries: [
+        { value: 0, lower: 0, upper: 10, upperInclusive: false, label: "0–10" },
+        { value: 10, lower: 10, upper: 20, upperInclusive: true, label: "10–20" },
+      ],
+    };
+    expect(legendFocusDiscreteOnlyDiagnostics(true, [interactiveSteps, { type: "ramp" }])).toEqual(
+      [],
+    );
+    expect(legendFocusDiscreteOnlyDiagnostics(true, [{ type: "steps" }])).toEqual([]);
+
+    const legacySteps = {
+      type: "steps",
+      entries: [{ value: undefined, label: "legacy", y: 0 }],
+    };
+    expect(legendFocusDiscreteOnlyDiagnostics(true, [legacySteps])[0]).toMatchObject({
+      code: "INTERACTION_LEGEND_DISCRETE_ONLY",
+      actual: ["steps"],
+    });
+  });
+
   it("advises when every legend is non-discrete (ramp or unknown)", () => {
     const rampOnly = legendFocusDiscreteOnlyDiagnostics(true, [{ type: "ramp" }]);
     expect(rampOnly).toHaveLength(1);
@@ -323,5 +346,26 @@ describe("legendFocusDiscreteOnlyDiagnostics", () => {
       code: "INTERACTION_LEGEND_DISCRETE_ONLY",
       actual: ["ramp", "continuous"],
     });
+  });
+
+  it("evaluates only enabled channels so unrelated discrete/steps channels do not suppress it", () => {
+    const colorRamp = { type: "ramp", scale: "color", aesthetics: ["color"] };
+    const fillDiscrete = { type: "discrete", scale: "fill", aesthetics: ["fill"] };
+    const fillSteps = {
+      type: "steps",
+      scale: "fill",
+      aesthetics: ["fill"],
+      entries: [{ value: 0, lower: 0, upper: 10, upperInclusive: false }],
+    };
+    expect(
+      legendFocusDiscreteOnlyDiagnostics(true, [colorRamp, fillDiscrete], new Set(["color"])),
+    ).toHaveLength(1);
+    expect(
+      legendFocusDiscreteOnlyDiagnostics(true, [colorRamp, fillSteps], new Set(["color"])),
+    ).toHaveLength(1);
+    expect(
+      legendFocusDiscreteOnlyDiagnostics(true, [colorRamp, fillDiscrete], new Set(["fill"])),
+    ).toEqual([]);
+    expect(legendFocusDiscreteOnlyDiagnostics(true, [colorRamp, fillDiscrete], "all")).toEqual([]);
   });
 });

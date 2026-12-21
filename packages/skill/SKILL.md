@@ -175,8 +175,9 @@ require a mounted host's `ondiagnostic`.
 
 Opt-in host capabilities: `<Inspect />` for tooltips and crosshairs;
 `select` / `zoom` on `<GGPlot>`; legend emphasis and data-changing filter via
-`<GuideLegend channel="color" focus />` / `filter` (per aesthetic; host-only,
-not in `guideLegend()` / PortableSpec). Row identity for selection, legend
+`<GuideLegend channel="color" focus />` / `filter` or
+`<GuideColorsteps channel="fill" focus />` / `filter` (per aesthetic; host-only,
+not in guide helpers / PortableSpec). Row identity for selection, legend
 focus, and linked views **defaults** to an `id` column when present, else
 the row index (order-stable only) — ordinary charts omit custom identity.
 Override with `identity` on `<Inspect>`, object-form `select`, or

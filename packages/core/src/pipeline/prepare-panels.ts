@@ -3,6 +3,7 @@
  */
 import type { NormalizedSpec, PortableSpec } from "@ggts-sh/spec";
 
+import type { RuntimeRowFilterScaleConfigs } from "../runtime-filter.js";
 import { ColumnTable, type CellValue } from "../table.js";
 
 import { bindLayer } from "./bind-layer.js";
@@ -91,20 +92,31 @@ function layerMapsLegendFilter(
   return "field" in mapped && mapped.field === clause.field;
 }
 
+/** Normalized color/fill configs for semantic binned row-filter membership. */
+function runtimeFilterScaleConfigs(
+  scales: NormalizedSpec["scales"] | undefined,
+): RuntimeRowFilterScaleConfigs {
+  return {
+    ...(scales?.color !== undefined && { color: scales.color }),
+    ...(scales?.fill !== undefined && { fill: scales.fill }),
+  };
+}
+
 /** Apply rowFilters only for clauses this layer maps on the matching scale. */
 function filterLayerTable(
   table: ColumnTable,
   clauses: RunOptions["rowFilters"],
-  layer?: NormalizedSpec["layers"][number],
-  plotAes?: PortableSpec["aes"],
+  layer: NormalizedSpec["layers"][number] | undefined,
+  plotAes: PortableSpec["aes"] | undefined,
+  scaleConfigs: RuntimeRowFilterScaleConfigs,
 ): { table: ColumnTable; sourceRows: number[] | null } {
   if (clauses === undefined || clauses.length === 0) return { table, sourceRows: null };
   const applicable = clauses.filter((c) => {
-    if (!table.has(c.field)) return false;
+    if (c.source === "stat" || !table.has(c.field)) return false;
     if (layer === undefined) return true;
     return layerMapsLegendFilter(layer, plotAes, c);
   });
-  return applyRuntimeRowFilters(table, applicable);
+  return applyRuntimeRowFilters(table, applicable, scaleConfigs);
 }
 
 function buildLayerContexts(
@@ -112,6 +124,7 @@ function buildLayerContexts(
   options: RunOptions,
   plotSource: ColumnTable | null,
   registry: SourceRegistry,
+  scaleConfigs: RuntimeRowFilterScaleConfigs,
 ): LayerDataContext[] {
   const namedTableCache = new Map<string, ColumnTable>();
   const plotData = normalized.data;
@@ -146,7 +159,13 @@ function buildLayerContexts(
         namedTableCache.set(layerData.name, sourceTable);
     }
     const sourceId = registry.register(sourceTable);
-    const filtered = filterLayerTable(sourceTable, options.rowFilters, layer, normalized.aes);
+    const filtered = filterLayerTable(
+      sourceTable,
+      options.rowFilters,
+      layer,
+      normalized.aes,
+      scaleConfigs,
+    );
     layerContexts.push({
       sourceTable,
       filteredTable: filtered.table,
@@ -248,7 +267,8 @@ export function preparePanels(
 ): PreparedPanels {
   const registry = new SourceRegistry();
   const plotSource = bindPlotData(normalized, options);
-  const layerContexts = buildLayerContexts(normalized, options, plotSource, registry);
+  const scaleConfigs = runtimeFilterScaleConfigs(normalized.scales);
+  const layerContexts = buildLayerContexts(normalized, options, plotSource, registry, scaleConfigs);
 
   // Primary table: plot source when present, else first layer source (for
   // legacy prepared.table / prepared.sourceTable consumers).
@@ -256,7 +276,7 @@ export function preparePanels(
   const table =
     plotSource === null
       ? (layerContexts[0]?.filteredTable ?? ColumnTable.fromRows([]))
-      : filterLayerTable(plotSource, options.rowFilters).table;
+      : filterLayerTable(plotSource, options.rowFilters, undefined, undefined, scaleConfigs).table;
 
   const emptyData = layerContexts.every((ctx) => ctx.filteredTable.rowCount === 0);
   if (emptyData) warnEmptyData(warnings);
@@ -302,6 +322,7 @@ export function preparePanels(
       warnings,
       advisories,
       conversions,
+      ...(options.rowFilters !== undefined && { rowFilters: options.rowFilters }),
     });
     bindings = built.bindings;
     panelFrames = built.panelFrames;

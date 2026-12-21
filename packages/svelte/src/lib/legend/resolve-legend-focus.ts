@@ -24,6 +24,8 @@ type LegendFocusChannel = "color" | "fill" | "size" | "linewidth" | "alpha" | "s
 export type LegendFocusLayerValue = {
   readonly channel: LegendFocusChannel;
   readonly input: Exclude<LegendFocusInput, false>;
+  /** GuideColorsteps focus opts into inspected-mark preview when no Inspect is declared. */
+  readonly markPreview?: true;
 } | null;
 
 export type LegendFocusChannelSet = LegendChannelSet;
@@ -41,6 +43,8 @@ export type ResolvedLegendFocusCapability = {
    * Otherwise only legends whose aesthetics intersect this set get targets.
    */
   readonly channels: LegendFocusChannelSet;
+  /** True when an enabled GuideColorsteps focus child contributed focus. */
+  readonly markPreview?: true;
 };
 
 type LegendFocusLayerLike = {
@@ -73,12 +77,23 @@ export function resolveLegendFocusCapability(input: {
   readonly plotProp: LegendFocusInput | undefined;
   readonly layers: readonly LegendFocusLayerLike[];
 }): ResolvedLegendFocusCapability {
-  return resolveLegendChannelCapability<LegendFocusInput>({
+  const resolved = resolveLegendChannelCapability<LegendFocusInput>({
     plotProp: input.plotProp,
     layers: input.layers,
     layerKind: "legendFocus",
     mergeChildrenConfig: (plotProp, children) => toConfigInput(resolvePreview(plotProp, children)),
   });
+  const hasColorstepsMarkPreview = input.layers.some((layer) => {
+    if (layer.kind !== "legendFocus") return false;
+    const value = layer.value as LegendFocusLayerValue | null | undefined;
+    return (
+      value !== null &&
+      value !== undefined &&
+      isLegendFocusPropEnabled(value.input) &&
+      value.markPreview === true
+    );
+  });
+  return hasColorstepsMarkPreview ? { ...resolved, markPreview: true } : resolved;
 }
 
 /**

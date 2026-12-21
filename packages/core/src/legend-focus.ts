@@ -12,7 +12,14 @@
  * Hosts own local/controller emphasis state, DOM handlers, announcements,
  * and event emission (`focus-state.svelte.ts`).
  */
-import type { SceneLegend, SceneLegendEntry } from "./index.js";
+import { isInteractiveStepsLegendEntry } from "./scene-legend-steps.js";
+import type {
+  SceneDiscreteLegend,
+  SceneInteractiveStepsLegendEntry,
+  SceneLegend,
+  SceneLegendEntry,
+  SceneStepsLegend,
+} from "./scene.js";
 
 import type { InteractionSource, LegendFocusChange } from "./interaction-types.js";
 
@@ -20,6 +27,19 @@ import type { InteractionSource, LegendFocusChange } from "./interaction-types.j
 export interface LegendEntryIdentity {
   scale: LegendFocusChange["scale"];
   entryIndex: number;
+}
+
+/** Narrow a public scene legend scale string to the interactive aesthetic union. */
+export function isInteractiveLegendScale(scale: string): scale is LegendEntryIdentity["scale"] {
+  return (
+    scale === "color" ||
+    scale === "fill" ||
+    scale === "size" ||
+    scale === "linewidth" ||
+    scale === "alpha" ||
+    scale === "shape" ||
+    scale === "linetype"
+  );
 }
 
 export type LegendInteractionSource = "pointer" | "touch" | "focus" | "keyboard";
@@ -30,12 +50,18 @@ export interface LegendEntryAction {
   source: LegendInteractionSource;
 }
 
-/** One discrete legend entry flattened for hit targets / roving focus. */
-export interface InteractiveLegendEntry {
-  readonly legend: Extract<SceneLegend, { type: "discrete" }>;
-  readonly entry: SceneLegendEntry;
-  readonly identity: LegendEntryIdentity;
-}
+/** One interactive legend entry flattened for hit targets / roving focus. */
+export type InteractiveLegendEntry =
+  | {
+      readonly legend: SceneDiscreteLegend;
+      readonly entry: SceneLegendEntry;
+      readonly identity: LegendEntryIdentity;
+    }
+  | {
+      readonly legend: SceneStepsLegend & { readonly scale: LegendEntryIdentity["scale"] };
+      readonly entry: SceneInteractiveStepsLegendEntry;
+      readonly identity: LegendEntryIdentity;
+    };
 
 /** Map identity to the stable index key used by the entry-key map. */
 export function legendIdentityKey(identity: LegendEntryIdentity): string {
@@ -43,21 +69,31 @@ export function legendIdentityKey(identity: LegendEntryIdentity): string {
 }
 
 /**
- * Flatten discrete scene legends into interactive targets.
- * Ramp legends are excluded. Order is legend order, then entryIndex order.
+ * Flatten discrete and fully described stepped scene legends into targets.
+ * Ramp legends and legacy steps without bin bounds are excluded.
  */
 export function buildInteractiveLegendEntries(
   legends: readonly SceneLegend[],
 ): InteractiveLegendEntry[] {
-  return legends.flatMap((sceneLegend) =>
-    sceneLegend.type === "discrete" && sceneLegend.interactive !== false
-      ? sceneLegend.entries.map((entry, entryIndex) => ({
-          legend: sceneLegend,
-          entry,
-          identity: { scale: sceneLegend.scale, entryIndex },
-        }))
-      : [],
-  );
+  return legends.flatMap<InteractiveLegendEntry>((sceneLegend) => {
+    if (sceneLegend.type === "discrete")
+      return sceneLegend.interactive === false
+        ? []
+        : sceneLegend.entries.map((entry, entryIndex) => ({
+            legend: sceneLegend,
+            entry,
+            identity: { scale: sceneLegend.scale, entryIndex },
+          }));
+    if (sceneLegend.type !== "steps" || !isInteractiveLegendScale(sceneLegend.scale)) return [];
+    const stepsLegend = sceneLegend as SceneStepsLegend & {
+      readonly scale: LegendEntryIdentity["scale"];
+    };
+    return sceneLegend.entries.flatMap((entry, entryIndex) =>
+      isInteractiveStepsLegendEntry(entry)
+        ? [{ legend: stepsLegend, entry, identity: { scale: stepsLegend.scale, entryIndex } }]
+        : [],
+    );
+  });
 }
 
 /**

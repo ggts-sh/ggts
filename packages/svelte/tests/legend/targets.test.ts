@@ -350,6 +350,127 @@ describe("LegendTargets", () => {
     expect(targets.item(1)?.style.width).toBe("70px");
   });
 
+  it("aligns vertical colorsteps targets to their swatches below the title band", () => {
+    const steps = {
+      type: "steps" as const,
+      scale: "fill" as const,
+      title: "Score",
+      titleHeight: 18,
+      labelSize: 11,
+      x: 100,
+      y: 12,
+      width: 80,
+      height: 84,
+      direction: "vertical" as const,
+      stepWidth: 12,
+      stepHeight: 24,
+      entries: [
+        {
+          value: 10,
+          lower: 10,
+          upper: 20,
+          upperInclusive: true,
+          label: "10–20",
+          color: "#eee",
+          x: 0,
+          y: 0,
+        },
+        {
+          value: 0,
+          lower: 0,
+          upper: 10,
+          upperInclusive: false,
+          label: "0–10",
+          color: "#111",
+          x: 0,
+          y: 24,
+        },
+      ],
+    };
+    const stepEntries: InteractiveLegendEntry[] = steps.entries.map((entry, index) => ({
+      legend: steps,
+      entry,
+      identity: { scale: "fill", entryIndex: index },
+    }));
+    const { container } = render(LegendTargets, {
+      entries: stepEntries,
+      sceneWidth: 400,
+      sceneHeight: 300,
+      clearLayout: null,
+      ...noopHandlers,
+    });
+    const targets = container.querySelectorAll<HTMLButtonElement>("[data-gg-legend-target]");
+    expect(targets.item(0)?.style.left).toBe("104px");
+    expect(targets.item(0)?.style.top).toBe("30px");
+    expect(targets.item(0)?.style.width).toBe("24px");
+    expect(targets.item(0)?.style.height).toBe("24px");
+    expect(targets.item(1)?.style.top).toBe("54px");
+  });
+
+  it("keeps horizontal colorsteps targets swatch-sized so labels below do not overlap", () => {
+    const steps = {
+      type: "steps" as const,
+      scale: "fill" as const,
+      title: "Score",
+      titleHeight: 18,
+      labelSize: 11,
+      x: 100,
+      y: 12,
+      width: 160,
+      height: 68,
+      direction: "horizontal" as const,
+      stepWidth: 48,
+      stepHeight: 24,
+      entries: [
+        {
+          value: 0,
+          lower: 0,
+          upper: 10,
+          upperInclusive: false,
+          label: "0–10 wide label",
+          color: "#111",
+          x: 0,
+          y: 0,
+        },
+        {
+          value: 10,
+          lower: 10,
+          upper: 20,
+          upperInclusive: true,
+          label: "10–20 wide label",
+          color: "#eee",
+          x: 48,
+          y: 0,
+        },
+      ],
+    };
+    const stepEntries: InteractiveLegendEntry[] = steps.entries.map((entry, index) => ({
+      legend: steps,
+      entry,
+      identity: { scale: "fill", entryIndex: index },
+    }));
+    const { container } = render(LegendTargets, {
+      entries: stepEntries,
+      sceneWidth: 400,
+      sceneHeight: 300,
+      clearLayout: null,
+      ...noopHandlers,
+    });
+    const targets = container.querySelectorAll<HTMLButtonElement>("[data-gg-legend-target]");
+    expect(targets.item(0)?.style.left).toBe("104px");
+    expect(targets.item(0)?.style.top).toBe("30px");
+    expect(targets.item(0)?.style.width).toBe("48px");
+    expect(targets.item(0)?.style.height).toBe("24px");
+    expect(targets.item(1)?.style.left).toBe("152px");
+    expect(targets.item(1)?.style.top).toBe("30px");
+    expect(targets.item(1)?.style.width).toBe("48px");
+    expect(targets.item(1)?.style.height).toBe("24px");
+    expect(Number(targets.item(1)?.style.left.replace("px", ""))).toBeGreaterThanOrEqual(
+      Number(targets.item(0)?.style.left.replace("px", "")) +
+        Number(targets.item(0)?.style.width.replace("px", "")),
+    );
+  });
+
   it("wires preview enter for non-touch pointers", () => {
     const onPreviewIndex = vi.fn();
     const { container } = render(LegendTargets, {

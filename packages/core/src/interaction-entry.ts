@@ -36,6 +36,7 @@ export type {
   ScopedInteractionDomain,
   PlotInteractionSnapshot,
   PlotInteractionTransition,
+  LegendFilterBin,
   LegendFilterClause,
   LegendFilterOptions,
   LegendFilterInput,
@@ -113,6 +114,12 @@ export {
   anchorsFromCandidateKeys,
 } from "./host-selection.js";
 export { buildInteractiveLegendEntries, legendIdentityKey } from "./legend-focus.js";
+export { createLegendMarkPreview } from "./legend-mark-preview.js";
+export {
+  legendFocusDiscreteOnlyDiagnostics,
+  type LegendChannelSet,
+  type LegendTypeRef,
+} from "./legend-capability.js";
 export type { InteractiveLegendEntry, LegendEntryIdentity } from "./legend-focus.js";
 export { buildLegendEntryKeyIndexForPlot } from "./legend-entry-key-index.js";
 export {
@@ -188,7 +195,13 @@ export {
   type LegendKeyIndexPlotModel,
   buildLegendEntryKeyIndex,
 } from "./legend-entry-key-index.js";
-export { legendFilterValueKeys, isLegendValueKeyVisible } from "./legend-filter.js";
+export {
+  legendFilterValueKeys,
+  isLegendValueKeyVisible,
+  isLegendBinVisible,
+  nextLegendFilterBins,
+  reconcileLegendFilterBins,
+} from "./legend-filter.js";
 export {
   BRUSH_MIN_SPAN_PX,
   persistentSelectionOrNull,

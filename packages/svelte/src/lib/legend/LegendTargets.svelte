@@ -168,6 +168,7 @@
    * actual key glyph so title text stays outside the hit area.
    */
   function targetStart(target: InteractiveLegendEntry): number {
+    if (target.legend.type === "steps") return 4 + (target.entry.x ?? 0);
     const { titleHeight, titleX, entries: legendEntries } = target.legend;
     const leading =
       titleHeight === 0 && titleX === 4 && (legendEntries[0]?.x ?? 0) > 0
@@ -180,8 +181,26 @@
     return target.legend.x + targetStart(target);
   }
 
+  /** Steps draw their swatches below the title band and after PADDING (4). */
+  function targetTop(target: InteractiveLegendEntry): number {
+    if (target.legend.type !== "steps") return target.legend.y + target.entry.y;
+    const contentTop =
+      target.legend.title === "" ? 0 : (target.legend.titleHeight ?? 18);
+    return target.legend.y + contentTop + target.entry.y;
+  }
+
+  function targetHeight(target: InteractiveLegendEntry): number {
+    return Math.max(
+      24,
+      target.legend.type === "steps"
+        ? target.legend.stepHeight
+        : (target.entry.height ?? 24),
+    );
+  }
+
   /** Right-hand titles occupy the box beyond this x; hit targets stop before it. */
   function contentRight(target: InteractiveLegendEntry): number {
+    if (target.legend.type === "steps") return target.legend.width;
     const { titleHeight, titleX, width } = target.legend;
     return titleHeight === 0 && titleX !== undefined && titleX > 4
       ? Math.min(width, titleX)
@@ -189,6 +208,10 @@
   }
 
   function targetWidth(target: InteractiveLegendEntry, index: number): number {
+    // Step targets stay on their swatch: horizontal labels sit below and must
+    // not widen or stack hit areas across adjacent bins.
+    if (target.legend.type === "steps")
+      return Math.max(24, target.legend.stepWidth);
     const start = targetStart(target);
     if (target.legend.direction !== "horizontal")
       return Math.max(24, contentRight(target) - start);
@@ -228,9 +251,9 @@
             data-gg-legend-target
             data-index={index}
             style:left={`${targetLeft(target)}px`}
-            style:top={`${target.legend.y + target.entry.y}px`}
+            style:top={`${targetTop(target)}px`}
             style:width={`${targetWidth(target, index)}px`}
-            style:height={`${Math.max(24, target.entry.height ?? 24)}px`}
+            style:height={`${targetHeight(target)}px`}
             onpointerenter={(event) => {
               pinChrome();
               if (event.pointerType !== "touch")

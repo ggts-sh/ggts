@@ -3,6 +3,7 @@
  */
 import { configuredColorScaleType, type NormalizedSpec, type PortableSpec } from "@ggts-sh/spec";
 
+import type { RuntimeRowFilterClause } from "../runtime-filter.js";
 import type { ColumnTable } from "../table.js";
 
 import { bindLayer } from "./bind-layer.js";
@@ -195,6 +196,7 @@ export function buildPanelFrames(input: {
   warnings: PipelineWarning[];
   advisories: Advisory[];
   conversions: Readonly<{ x: PositionConversionContext; y: PositionConversionContext }>;
+  rowFilters?: readonly RuntimeRowFilterClause[] | undefined;
 }): {
   bindings: LayerBinding[];
   /** All frames are lineage-finalized (annotation frames use an empty map). */
@@ -215,6 +217,7 @@ export function buildPanelFrames(input: {
     warnings,
     advisories,
     conversions,
+    rowFilters,
   } = input;
 
   const bindings: LayerBinding[] = [];
@@ -330,6 +333,7 @@ export function buildPanelFrames(input: {
     functionDomains,
     datasets: normalized.datasets,
     xDiscreteRisk,
+    rowFilters,
   });
   warnEmptyLayers(bindings, panelFrames, warnings);
 
@@ -386,6 +390,7 @@ function buildPanelFrameGrid(input: {
   functionDomains: ReturnType<typeof computeFunctionPeerDomains>;
   datasets: NormalizedSpec["datasets"];
   xDiscreteRisk: ReturnType<typeof xDiscreteRiskOf>;
+  rowFilters?: readonly RuntimeRowFilterClause[] | undefined;
 }): void {
   const {
     facetPanels,
@@ -398,6 +403,7 @@ function buildPanelFrameGrid(input: {
     functionDomains,
     datasets,
     xDiscreteRisk,
+    rowFilters,
   } = input;
   for (let p = 0; p < facetPanels.length; p++) {
     for (let index = 0; index < bindings.length; index++) {
@@ -411,6 +417,7 @@ function buildPanelFrameGrid(input: {
         functionDomains[index],
         datasets,
         xDiscreteRisk,
+        rowFilters,
       );
       applyPosition(frame, advisories, slice.table);
       const finalized = finalizePanelFrame(bindings[index]!, frame, slice);

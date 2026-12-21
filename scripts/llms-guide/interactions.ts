@@ -171,13 +171,16 @@ pixels or renderer indices.
 ## Legend focus
 
 \`<GuideLegend channel="color" focus />\` adds real HTML controls over that
-aesthetic's discrete legend. Hover and DOM focus preview one chart without
+aesthetic's discrete legend. \`<GuideColorsteps channel="fill" focus />\` adds
+the same controls to binned steps. Hover and DOM focus preview one chart without
 mutating shared state. Click, touch, Enter, or Space commits the matching
 stable row keys; the active entry or Escape clears them. Arrow keys traverse
 entries in rendered legend order, with Home and End moving to the boundaries.
+Hovering or inspecting a mark previews its containing colorsteps bin; no
+\`Inspect\` declaration is required. Set \`preview: false\` to disable this.
 
 \`focus={{ preview: false }}\` keeps committed activation but disables transient
-previews. Continuous ramps remain static. A stable \`key\` is required: encoded
+previews. Continuous colorbar ramps remain static. A stable \`key\` is required: encoded
 legend values are reported as values, never used as controller keys. Focused
 and muted marks share one semantic mask across SVG and canvas, and the mask
 does not retrain scales, recompute statistics, change layout, or reassign
@@ -191,14 +194,17 @@ colors. Author discrete legend appearance with
 
 GuideLegend \`focus\` is presentation emphasis only — it does not change data.
 \`<GuideLegend channel="color" filter />\` adds Show-group checkboxes on that
-aesthetic's discrete legend and filters rows before facets, stats, scales,
-layout, and render. Hidden groups stay in the legend catalog and keep the same
-categorical color when shown again.
+aesthetic's discrete legend. \`<GuideColorsteps channel="fill" filter />\` adds
+them to binned steps. Both filter rows before facets, stats, scales, layout,
+and render; \`GeomBin2d\` count clauses instead apply immediately after its
+stat. Hidden groups stay in the legend catalog and keep the same categorical
+color when shown again.
 
 Use \`filter={{ mode: "exclude", multiple: true }}\` for the default independent
 checkboxes. \`mode: "include"\` stores the shown values instead; \`multiple:
 false\` makes a toggle isolate one group. \`onlegendfilter\` reports the raw
-typed values and field in a \`LegendFilterClause\`. Reset legend filters
+typed values and field in a \`LegendFilterClause\`; colorsteps clauses carry
+\`bins\` with numeric \`lower\`, \`upper\`, and \`upperInclusive\` fields. Reset legend filters
 restores the data pipeline; Clear legend focus only removes presentation
 emphasis. The plot prop \`legendFilter\` is deprecated since 0.19.0. See the
 [stable-color example](/examples/interaction/legend-filter).
