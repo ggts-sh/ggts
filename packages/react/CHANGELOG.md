@@ -1,5 +1,31 @@
 # @ggts-sh/react
 
+## 0.53.0
+
+### Minor Changes
+
+- 0c77ce9: Add x/y crosshair axis readouts and crosshair-only inspection (#2086). `mode="xy"` now paints both axis readouts at the crosshair edges, and every `PlotInspectionChange` carries `axisLabels` (`{ x, y }`), the focus position formatted by the trained axis formatters. A new `crosshair` option on `<Inspect>` / `InspectOptions` (`"x" | "y" | "xy" | "none"`, default follows `mode`) picks the painted guides independently of hit resolution: `crosshair="xy"` with `mode="x"` locks pointer hits to the x axis while painting both guides and readouts. A new `tooltip` option (default `true`) mounts no tooltip card when `false`, so crosshair-only inspection needs no CSS override; pinning, keyboard traversal, and `oninspect` are unchanged.
+
+  Migration: none — additive; both new options are optional and `axisLabels` only adds a field to inspection events.
+
+### Patch Changes
+
+- ebcdc9e: Stop repainting every canvas mark on each pointer move when `muteSiblings` is set and the pointer crosses points, paths, segments, or glyphs in `@ggts-sh/react`. The host applied the option to every mark kind, where the Svelte host and the `InspectOptions` documentation apply it to sibling bars and columns only. On 100,000 points, a hover move went from 70 ms to 0.9 ms in a headless Chromium test. Hovering those marks with `muteSiblings` now shows the tooltip and hover chrome only. Rect marks such as bars, columns, and tiles keep the sibling de-emphasis, and their hover cost does not change.
+
+  The keys behind the interaction masks are also memoized on their inputs, so a pointer move with a large selection no longer copies and compares every selected key.
+
+  Migration: none for bars and columns. A React chart that set `muteSiblings` on another mark kind no longer mutes the other marks on hover. This includes a chart with a legend entry emphasized: Svelte lifts a hovered mark of any kind out of that mute, and `@ggts-sh/react` now leaves points, paths, segments, and glyphs muted there, where it lifted them before.
+
+- a3e9c71: Fix hovering a `segment` mark so it no longer paints a hollow `gg-hover-ring` at the geometric midpoint of the stem, where no data vertex exists (#2085). `hoverChromeForKind("segments")` now returns `"none"`, matching `presentationChromeForKind("segments")`, so lollipop, dumbbell, and milestone-stem layers draw no hover chrome, like rects and other region marks, instead of a floating point ring. The function now derives its result from `presentationChromeForKind` so the hover and selection chrome mappings cannot drift apart again; open path strokes and a missing kind keep their ring.
+
+  Migration: none.
+
+- Updated dependencies [0c77ce9]
+- Updated dependencies [a3e9c71]
+  - @ggts-sh/core@0.53.0
+  - @ggts-sh/compose@0.53.0
+  - @ggts-sh/spec@0.53.0
+
 ## 0.52.0
 
 ### Minor Changes
