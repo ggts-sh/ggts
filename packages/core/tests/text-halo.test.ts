@@ -15,7 +15,10 @@ function glyphsGroup(svg: string): string {
 }
 
 function textSpec(theme?: PortableSpec["theme"]): PortableSpec {
-  return { ...gg(rows, mapping).geomText({ halo: true }).spec(), ...(theme && { theme }) };
+  return {
+    ...gg(rows, mapping).geomText({ halo: true }).spec(),
+    ...(theme === undefined ? {} : { theme }),
+  };
 }
 
 describe("text halo SVG rendering", () => {

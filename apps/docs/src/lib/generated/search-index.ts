@@ -20832,14 +20832,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/core"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-401",
+    id: "heading:guide-lifecycle:experimental-403",
     kind: "heading",
-    title: "experimental (401)",
+    title: "experimental (403)",
     summary:
-      "experimental (401) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-401",
+      "experimental (403) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-403",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (401)"],
+    exact: ["experimental (403)"],
   },
   {
     id: "heading:guide-lifecycle:stable-intent-2",
@@ -33274,6 +33274,15 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["ResolvedGlow"],
   },
   {
+    id: "api:ggts-sh-core:ResolvedGlyphHalo",
+    kind: "api",
+    title: "ResolvedGlyphHalo",
+    summary: "@ggts-sh/core · type · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core",
+    keywords: ["@ggts-sh/core", ".", "type", "experimental"],
+    exact: ["ResolvedGlyphHalo"],
+  },
+  {
     id: "api:ggts-sh-core:ResolvedGlyphMark",
     kind: "api",
     title: "ResolvedGlyphMark",
@@ -35252,6 +35261,15 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-core",
     keywords: ["@ggts-sh/core", ".", "value", "experimental"],
     exact: ["resolveEditionDefaults"],
+  },
+  {
+    id: "api:ggts-sh-core:resolveGlyphHalo",
+    kind: "api",
+    title: "resolveGlyphHalo",
+    summary: "@ggts-sh/core · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core",
+    keywords: ["@ggts-sh/core", ".", "value", "experimental"],
+    exact: ["resolveGlyphHalo"],
   },
   {
     id: "api:ggts-sh-core:resolveGlyphMark",
