@@ -83,7 +83,9 @@ Read [Choosing inspect mode and interaction contracts](interactions.md)
 before enabling Inspect, selection, zoom, or linked charts. Its grammar and
 event semantics are shared; translate Svelte template syntax into JSX.
 Pass functions as React props, use React state for application state, and
-use a ref for `resetScales()` and `setZoom()`.
+use a ref for `resetScales()`, `setZoom()`, `exportSvg()`, and `exportPng()`.
+Exports accept optional `width` and `height`; PNG also accepts `scale` (default
+`2`). Both omit interaction chrome and elements marked `data-export-exclude`.
 
 - `<Inspect />` declares inspection. Keep its mode, pinning, identity, and
   custom content on this child. Treat Svelte snippets and React render

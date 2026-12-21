@@ -6947,6 +6947,18 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
+        "ExportPngOptions": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "ExportSvgOptions": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "PlotExportInput": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
         "PrimitiveFocusMask": {
           "kind": "type",
           "lifecycle": "experimental"
@@ -6968,6 +6980,14 @@
           "lifecycle": "experimental"
         },
         "drawStratum": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "exportPlotPng": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "exportPlotSvg": {
           "kind": "value",
           "lifecycle": "experimental"
         },
