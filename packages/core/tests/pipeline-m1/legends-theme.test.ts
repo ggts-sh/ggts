@@ -93,9 +93,12 @@ describe("theme wiring", () => {
 
   it("edition-2 default uses the hrbr-style paper and ink roles", () => {
     const svg = renderToSVGString(
-      gg(salesRows, aes({ x: "city", y: "sales" }))
-        .geomCol()
-        .spec(),
+      {
+        ...gg(salesRows, aes({ x: "city", y: "sales" }))
+          .geomCol()
+          .spec(),
+        edition: 2,
+      },
       size,
     );
     expect(svg).toContain('class="gg-paper"');

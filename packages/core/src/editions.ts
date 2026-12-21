@@ -23,7 +23,11 @@
  */
 import { VIRIDIS_RAMP_10 } from "./scales/viridis-ramp.js";
 import { CATEGORICAL_PALETTE_10 } from "./scales/train.js";
-import { BUILTIN_THEMES, LEGACY_BUILTIN_THEMES } from "./theme-builtins.js";
+import {
+  BUILTIN_THEMES,
+  EDITION_2_BUILTIN_THEMES,
+  LEGACY_BUILTIN_THEMES,
+} from "./theme-builtins.js";
 import {
   resolveEditionDefaults as resolveEditionDefaultsAgainst,
   type EditionDefaults,
@@ -40,6 +44,11 @@ export const EDITION_DEFAULTS: Readonly<Record<number, EditionDefaults>> = Objec
     themes: LEGACY_BUILTIN_THEMES,
   }),
   2: Object.freeze({
+    categoricalPalette: CATEGORICAL_PALETTE_10,
+    sequentialRamp: VIRIDIS_RAMP_10,
+    themes: EDITION_2_BUILTIN_THEMES,
+  }),
+  3: Object.freeze({
     categoricalPalette: CATEGORICAL_PALETTE_10,
     sequentialRamp: VIRIDIS_RAMP_10,
     themes: BUILTIN_THEMES,

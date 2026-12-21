@@ -117,6 +117,7 @@ function renderScenePanels(
 
 function renderHeading(scene: Scene, titleX: number, ink: string): string[] {
   const parts: string[] = [];
+  const subtitleInk = themeVar("subtitleColor", scene.theme);
   if (scene.title !== "") {
     parts.push(
       `<text class="gg-title" x="${px(titleX)}" y="${px(scene.theme.titleSize)}" font-size="${px(scene.theme.titleSize)}" font-weight="${scene.theme.titleWeight}" fill="${ink}">${escapeXML(scene.title)}</text>`,
@@ -128,7 +129,7 @@ function renderHeading(scene: Scene, titleX: number, ink: string): string[] {
         ? scene.theme.subtitleSize
         : scene.theme.titleSize + scene.theme.subtitleSize + 3;
     parts.push(
-      `<text class="gg-subtitle" x="${px(titleX)}" y="${px(y)}" font-size="${px(scene.theme.subtitleSize)}" font-weight="${scene.theme.subtitleWeight}" fill="${ink}">${escapeXML(scene.subtitle)}</text>`,
+      `<text class="gg-subtitle" x="${px(titleX)}" y="${px(y)}" font-size="${px(scene.theme.subtitleSize)}" font-weight="${scene.theme.subtitleWeight}" fill="${subtitleInk}">${escapeXML(scene.subtitle)}</text>`,
     );
   }
   return parts;
@@ -167,7 +168,7 @@ export function sceneToSVGString(scene: Scene, options: SceneSVGOptions = {}): s
   const titleX = panel.allocation?.x ?? panel.x;
   const layoutAttribute = sceneLayoutAttribute(scene);
   parts.push(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${px(scene.width)}" height="${px(scene.height)}" viewBox="0 0 ${px(scene.width)} ${px(scene.height)}" role="img" aria-label="${escapeXML(label)}" class="gg-plot"${layoutAttribute} font-family="${escapeXML(scene.theme.fontFamily)}" font-size="${px(scene.theme.fontSize)}" font-weight="${scene.theme.fontWeight}" text-rendering="optimizeLegibility" shape-rendering="geometricPrecision">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${px(scene.width)}" height="${px(scene.height)}" viewBox="0 0 ${px(scene.width)} ${px(scene.height)}" role="img" aria-label="${escapeXML(label)}" class="gg-plot"${layoutAttribute} font-family="${escapeXML(scene.theme.fontFamily)}" font-size="${px(scene.theme.fontSize)}" font-weight="${scene.theme.fontWeight}" font-variant-numeric="tabular-nums" text-rendering="optimizeLegibility" shape-rendering="geometricPrecision">`,
     `<title>${escapeXML(label)}</title>`,
   );
   if (bottom && theme.paper !== "none") {

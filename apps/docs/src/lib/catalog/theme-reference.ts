@@ -67,6 +67,12 @@ export const THEME_COLOR_ROLES = [
     css: "--gg-axisText",
   },
   {
+    name: "subtitleColor",
+    kind: "color",
+    affects: "Plot subtitle color.",
+    css: "--gg-subtitleColor",
+  },
+  {
     name: "axisLine",
     kind: "color",
     affects: "Axis baseline color.",

@@ -9092,6 +9092,10 @@
           "type": "string",
           "description": "Axis tick-label color (CSS color)."
         },
+        "subtitleColor": {
+          "type": "string",
+          "description": "Plot subtitle color (CSS color)."
+        },
         "axisLine": {
           "type": "string",
           "description": "Axis-line color (CSS color)."
@@ -9767,7 +9771,7 @@
         "edition": {
           "type": "integer",
           "minimum": 1,
-          "description": "Defaults edition this spec was authored against (currently 2). normalize() stamps the current edition when absent, so a spec keeps ITS edition's default look (theme roles, categorical palette) even after ggts's defaults improve in a later edition. Explicit theme/scale settings always win over edition defaults."
+          "description": "Defaults edition this spec was authored against (currently 3). normalize() stamps the current edition when absent, so a spec keeps ITS edition's default look (theme roles, categorical palette) even after ggts's defaults improve in a later edition. Explicit theme/scale settings always win over edition defaults."
         },
         "data": {
           "$ref": "#/$defs/DataRef",

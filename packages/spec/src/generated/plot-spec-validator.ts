@@ -241,7 +241,7 @@ let External = [
   /(^x$|^y$|^color$|^fill$|^size$|^linewidth$|^alpha$|^shape$|^linetype$)/,
   /(^order$)/,
   /(^title$|^subtitle$|^caption$|^x$|^y$|^color$|^fill$|^size$|^linewidth$|^alpha$|^shape$|^linetype$)/,
-  /(^name$|^ink$|^paper$|^accent$|^grid$|^panel$|^panelAspect$|^letterboxFill$|^axisText$|^axisLine$|^tickColor$|^panelBorder$|^stripFill$|^stripText$|^interactionInk$|^interactionMuted$|^focusRing$|^crosshair$|^selectionFill$|^selectionStroke$|^tooltipPaper$|^tooltipInk$|^tooltipBorder$|^toolActive$|^fontFamily$|^fontSize$|^axisTextSize$|^fontWeight$|^titleSize$|^titleWeight$|^subtitleSize$|^subtitleWeight$|^axisTitleSize$|^axisTitleWeight$|^guideTitleSize$|^legendTitlePosition$|^legendKeySize$|^legendKeyGap$|^legendRowGap$|^guideBlockGap$|^colorbarThickness$|^colorbarLengthMin$|^captionSize$|^stripSize$|^stripWeight$|^axisLineWidth$|^tickWidth$|^tickLength$|^gridWidth$|^panelBorderWidth$|^gridDasharray$|^axisLineX$|^axisLineY$|^ticksX$|^ticksY$|^labelsX$|^labelsY$|^gridX$|^gridY$|^showPanelBorder$)/,
+  /(^name$|^ink$|^paper$|^accent$|^grid$|^panel$|^panelAspect$|^letterboxFill$|^axisText$|^subtitleColor$|^axisLine$|^tickColor$|^panelBorder$|^stripFill$|^stripText$|^interactionInk$|^interactionMuted$|^focusRing$|^crosshair$|^selectionFill$|^selectionStroke$|^tooltipPaper$|^tooltipInk$|^tooltipBorder$|^toolActive$|^fontFamily$|^fontSize$|^axisTextSize$|^fontWeight$|^titleSize$|^titleWeight$|^subtitleSize$|^subtitleWeight$|^axisTitleSize$|^axisTitleWeight$|^guideTitleSize$|^legendTitlePosition$|^legendKeySize$|^legendKeyGap$|^legendRowGap$|^guideBlockGap$|^colorbarThickness$|^colorbarLengthMin$|^captionSize$|^stripSize$|^stripWeight$|^axisLineWidth$|^tickWidth$|^tickLength$|^gridWidth$|^panelBorderWidth$|^gridDasharray$|^axisLineX$|^axisLineY$|^ticksX$|^ticksY$|^labelsX$|^labelsY$|^gridX$|^gridY$|^showPanelBorder$)/,
 ];
 
 // @ts-ignore
@@ -7269,6 +7269,7 @@ const check_392 = (value) =>
     (typeof value.panelAspect === "string" && value.panelAspect === "free")) &&
   (!("letterboxFill" in value) || typeof value.letterboxFill === "string") &&
   (!("axisText" in value) || typeof value.axisText === "string") &&
+  (!("subtitleColor" in value) || typeof value.subtitleColor === "string") &&
   (!("axisLine" in value) || typeof value.axisLine === "string") &&
   (!("tickColor" in value) || typeof value.tickColor === "string") &&
   (!("panelBorder" in value) || typeof value.panelBorder === "string") &&

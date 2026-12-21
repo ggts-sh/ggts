@@ -206,6 +206,7 @@
   font-family={scene.theme.fontFamily}
   font-size={scene.theme.fontSize}
   font-weight={scene.theme.fontWeight}
+  style:font-variant-numeric="tabular-nums"
   text-rendering="optimizeLegibility"
   shape-rendering="geometricPrecision"
 >
@@ -255,7 +256,7 @@
         : scene.theme.titleSize + scene.theme.subtitleSize + 3}
       font-size={scene.theme.subtitleSize}
       font-weight={scene.theme.subtitleWeight}
-      fill={ink}>{scene.subtitle}</text
+      fill={themeVar("subtitleColor", scene.theme)}>{scene.subtitle}</text
     >
   {/if}
   {#if drawMarks}

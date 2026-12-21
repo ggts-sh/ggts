@@ -19,6 +19,8 @@ export interface ThemeTokens {
   letterboxFill: string;
   /** Axis tick-label color. */
   axisText: string;
+  /** Plot subtitle color. */
+  subtitleColor: string;
   /** Axis baseline color. */
   axisLine: string;
   /** Tick-mark color. */
@@ -107,6 +109,7 @@ export type FoundationThemeTokens = Omit<
   | "letterboxFill"
   | "stripFill"
   | "stripText"
+  | "subtitleColor"
 >;
 
 const HRBR_BASE: FoundationThemeTokens = {
@@ -190,11 +193,13 @@ export type StripRoleOverrides = {
 export function themed(
   overrides: Partial<FoundationThemeTokens> & {
     letterboxFill?: string;
+    subtitleColor?: string;
   } & StripRoleOverrides &
     TooltipRoleOverrides,
 ): ThemeTokens {
   const {
     letterboxFill,
+    subtitleColor: subtitleColorOverride,
     stripFill: stripFillOverride,
     stripText: stripTextOverride,
     tooltipPaper: tooltipPaperOverride,
@@ -234,6 +239,7 @@ export function themed(
     letterboxFill: letterboxFill ?? foundation.paper,
     stripFill: stripFillOverride ?? foundation.grid,
     stripText: stripTextOverride ?? foundation.ink,
+    subtitleColor: subtitleColorOverride ?? foundation.ink,
     interactionInk: foundation.ink,
     interactionMuted: 0.36,
     focusRing: foundation.accent,
@@ -246,6 +252,20 @@ export function themed(
     toolActive: foundation.ink,
   });
 }
+
+/** Edition-3 web-native default. Named print-parity themes keep HRBR_BASE. */
+export const WEB_DEFAULT_THEME: ThemeTokens = themed({
+  fontFamily:
+    'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+  fontWeight: 400,
+  titleWeight: 600,
+  subtitleWeight: 400,
+  subtitleColor: "#4d4d4d",
+  captionSize: 11,
+  gridX: false,
+  gridDasharray: "2 4",
+  axisLineX: true,
+});
 
 /** Edition-1 foundation (no interaction/tooltip roles). */
 export const LEGACY_BASE_FOUNDATION = {

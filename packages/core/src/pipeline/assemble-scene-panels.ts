@@ -258,6 +258,7 @@ export function assembleScenePanels(input: {
   vTitle: string;
   coordProjectors: readonly PanelCoordProjector[];
   measureText?: TextMeasurer | undefined;
+  fontFamily?: string | undefined;
   axisTextSize: number;
   /** Theme strip font size used to cap rotated side-strip labels (#611). */
   stripSize?: number;
@@ -282,7 +283,7 @@ export function assembleScenePanels(input: {
   yAxis: SceneAxis;
 } {
   const { placements, hTitle, vTitle } = input;
-  const measurer = input.measureText ?? new MetricsTableMeasurer(FONT_METRICS);
+  const measurer = input.measureText ?? new MetricsTableMeasurer(FONT_METRICS, input.fontFamily);
   const stripSize = input.stripSize ?? 12;
 
   const scenePanels: ScenePanel[] = placements.map((_, p) =>

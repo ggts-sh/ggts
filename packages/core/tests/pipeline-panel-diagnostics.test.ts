@@ -26,9 +26,12 @@ const unequalFacetRows = [
   { x: 5, y: "B3", g: "B" },
 ];
 
-const plainSpec = gg(rows, aes({ x: "x", y: "y" }))
-  .geomPoint()
-  .spec();
+const plainSpec = {
+  ...gg(rows, aes({ x: "x", y: "y" }))
+    .geomPoint()
+    .spec(),
+  edition: 2,
+};
 
 const facetGridRows = Array.from({ length: 8 }, (_, index) => ({
   x: index,

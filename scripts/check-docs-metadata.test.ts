@@ -3,6 +3,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
+import { CURRENT_EDITION } from "@ggts-sh/spec";
+
 import type { DocsBuildConfig } from "../apps/docs/build-mode.ts";
 import sveltePackage from "../packages/svelte/package.json";
 import { validateDocsBuildMetadata } from "./check-docs-metadata.ts";
@@ -47,7 +49,7 @@ function fixture(html: string): string {
   );
   const facts = [
     `Package version: ${sveltePackage.version}`,
-    "Defaults edition: 2",
+    `Defaults edition: ${CURRENT_EDITION}`,
     "Registered chart themes (33): default, light, dark, minimal, ggplot2, classic, bw, hrbr, few, clean, fivethirtyeight, economist, tufte, linedraw, void, stata, stata_s1color, solarized, solarizeddark, economist_white, solarized_2, solarized_2dark, wsj, hc, hcdark, pander, base, igray, map, solid, grey, gray, test",
     "[Docs](https://ggts.sh/docs)",
   ].join("\n");
