@@ -107,10 +107,10 @@ describe("presentationChromeForKind", () => {
 });
 
 describe("hoverChromeForKind", () => {
-  it("keeps rings for strokes and points; boxes glyphs; rects mute only", () => {
+  it("keeps rings for strokes and points; boxes glyphs; rects and segments mute only", () => {
     expect(hoverChromeForKind("points")).toBe("ring");
     expect(hoverChromeForKind("paths")).toBe("ring");
-    expect(hoverChromeForKind("segments")).toBe("ring");
+    expect(hoverChromeForKind("segments")).toBe("none");
     expect(hoverChromeForKind("glyphs")).toBe("box");
     expect(hoverChromeForKind()).toBe("ring");
     expect(hoverChromeForKind(null)).toBe("ring");
