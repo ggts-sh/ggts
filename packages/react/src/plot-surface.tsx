@@ -37,7 +37,6 @@ import {
 import type { BatchInteractionMask, RenderModel } from "@ggts-sh/core";
 import type { InteractionSource, LegendFilterClause, ZoomDomains } from "@ggts-sh/core/interaction";
 import { exportPlotPng, exportPlotSvg } from "@ggts-sh/core/dom";
-import type { PlotExportInput } from "@ggts-sh/core/dom";
 import type { LiveSvgHandle } from "@ggts-sh/core/svg-live";
 import {
   CanvasAccessibility,
@@ -52,6 +51,7 @@ import { usePlotInteractions } from "./plot-interactions.js";
 import { usePlotLegends } from "./plot-legends.js";
 import {
   legendInspectionForPreview,
+  plotExportInput,
   resolveFocusPreviewInspect,
   surfaceInteractive,
   type PlotSurfaceState,
@@ -63,25 +63,6 @@ import { destroyAllLives, renderStackHTML, syncStrata } from "./strata-sync.js";
 
 const EMPTY_FILTERS: readonly LegendFilterClause[] = [];
 const NO_MASKS: readonly (BatchInteractionMask | null)[] = [];
-
-function plotExportInput(
-  root: HTMLDivElement | null,
-  spec: PlotExportInput["spec"] | null,
-  model: RenderModel | null,
-  rowFilters: PlotExportInput["rowFilters"],
-): PlotExportInput {
-  if (root === null || spec === null || model === null) {
-    throw new Error("Plot export requires a rendered plot.");
-  }
-  return {
-    root,
-    spec,
-    width: model.scene.width,
-    height: model.scene.height,
-    prevScales: model.scales.state,
-    rowFilters,
-  };
-}
 
 function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSurfaceState {
   const { registry } = props;

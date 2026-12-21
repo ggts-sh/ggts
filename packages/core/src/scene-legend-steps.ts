@@ -1,4 +1,24 @@
-import type { SceneInteractiveStepsLegendEntry } from "./scene.js";
+import type { SceneLegendEntry } from "./scene.js";
+
+export interface SceneStepsLegendEntry {
+  /** Bin lower bound, also used as the public focus-event value. */
+  value?: number;
+  lower?: number;
+  upper?: number;
+  upperInclusive?: boolean;
+  label: string;
+  fullLabel?: string;
+  color: string;
+  x?: number;
+  y: number;
+}
+
+export interface SceneInteractiveStepsLegendEntry extends SceneLegendEntry {
+  value: number;
+  lower: number;
+  upper: number;
+  upperInclusive: boolean;
+}
 
 /** True when a stepped scene entry retains the bounds needed for interaction. */
 export function isInteractiveStepsLegendEntry(entry: {

@@ -1,6 +1,7 @@
 import type { RefObject } from "react";
 import type { PortableSpec } from "@ggts-sh/spec";
 import type { CandidateFacts, GeometryBatch, PlotRect, RenderModel } from "@ggts-sh/core";
+import type { PlotExportInput } from "@ggts-sh/core/dom";
 import type { InteractionSource, ZoomDomains } from "@ggts-sh/core/interaction";
 import type { ResolvedInteractionConfig } from "./interaction.js";
 import type { PlotInteractionsState } from "./plot-interactions-state.js";
@@ -34,6 +35,25 @@ export type PlotSurfaceState = {
   readonly liveText: string;
   readonly canvasBatches: GeometryBatch[];
 };
+
+export function plotExportInput(
+  root: HTMLDivElement | null,
+  spec: PlotExportInput["spec"] | null,
+  model: RenderModel | null,
+  rowFilters: PlotExportInput["rowFilters"],
+): PlotExportInput {
+  if (root === null || spec === null || model === null) {
+    throw new Error("Plot export requires a rendered plot.");
+  }
+  return {
+    root,
+    spec,
+    width: model.scene.width,
+    height: model.scene.height,
+    prevScales: model.scales.state,
+    rowFilters,
+  };
+}
 
 export function resolveFocusPreviewInspect(input: {
   model: RenderModel | null;

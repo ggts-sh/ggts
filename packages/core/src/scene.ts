@@ -20,6 +20,11 @@ import type { ResolvedGlow, ResolvedGradientPaint } from "./mark-paint.js";
 import type { Linetype, PointShape } from "./scales/style.js";
 import type { CellValue } from "./table.js";
 import type { ThemeTokens } from "./theme.js";
+import type { SceneStepsLegendEntry } from "./scene-legend-steps.js";
+export type {
+  SceneInteractiveStepsLegendEntry,
+  SceneStepsLegendEntry,
+} from "./scene-legend-steps.js";
 
 // Interaction identity boundary (keep in sync with the implementation plan):
 // source/spec -> pipeline geometry + interned lineage -> Scene + CandidateStore
@@ -432,26 +437,6 @@ export interface SceneRampLegend {
   /** Ramp bar size in px. */
   rampWidth: number;
   rampHeight: number;
-}
-
-export interface SceneStepsLegendEntry {
-  /** Bin lower bound, also used as the public focus-event value. */
-  value?: number;
-  lower?: number;
-  upper?: number;
-  upperInclusive?: boolean;
-  label: string;
-  fullLabel?: string;
-  color: string;
-  x?: number;
-  y: number;
-}
-
-export interface SceneInteractiveStepsLegendEntry extends SceneLegendEntry {
-  value: number;
-  lower: number;
-  upper: number;
-  upperInclusive: boolean;
 }
 
 export interface SceneStepsLegend {
