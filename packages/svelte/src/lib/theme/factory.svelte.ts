@@ -24,6 +24,7 @@ const THEME_ROLE_KEYS = [
   "panel",
   "letterboxFill",
   "axisText",
+  "subtitleColor",
   "axisLine",
   "tickColor",
   "panelBorder",

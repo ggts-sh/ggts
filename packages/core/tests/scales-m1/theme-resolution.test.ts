@@ -21,9 +21,10 @@ describe("theme registry", () => {
     "toolActive",
   ] as const;
 
-  it("resolves the edition-2 typography and structural theme tokens", () => {
+  it("resolves the current typography and structural theme tokens", () => {
     expect(resolveTheme()).toBe(BUILTIN_THEMES.default);
-    expect(resolveTheme("default").fontFamily).toContain("Roboto Condensed");
+    expect(resolveTheme("default").fontFamily).toContain("system-ui");
+    expect(resolveTheme("default").fontFamily).not.toContain("Roboto Condensed");
     expect(resolveTheme("hrbr").axisLineX).toBe(false);
     expect(resolveTheme("classic").axisLineX).toBe(true);
     expect(resolveTheme("dark").paper).toBe("#16181d");

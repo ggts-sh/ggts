@@ -106,6 +106,14 @@ describe("SceneView ARIA surface", () => {
     dispose();
   });
 
+  it("full mode: SVG root uses tabular numerals", () => {
+    const { scene, dispose } = liveScene();
+    const { container } = render(SceneView, { scene, mode: "full" });
+    const svg = container.querySelector("svg.gg-plot");
+    expect(svg?.style.fontVariantNumeric).toBe("tabular-nums");
+    dispose();
+  });
+
   it("renders caption text when scene.caption is non-empty (drawTop modes)", () => {
     const { scene, dispose } = liveScene();
     expect(scene.caption).toBe("Plot caption");
@@ -113,6 +121,26 @@ describe("SceneView ARIA surface", () => {
     const caption = container.querySelector("text.gg-caption");
     expect(caption?.textContent).toBe("Plot caption");
     expect(caption?.getAttribute("text-anchor")).toBe("end");
+    dispose();
+  });
+
+  it("paints subtitles with subtitleColor while title and caption stay on ink", () => {
+    const { scene, dispose } = liveScene();
+    const subtitleScene = {
+      ...scene,
+      subtitle: "Plot subtitle",
+      theme: { ...scene.theme, subtitleColor: "#5a5a5a" },
+    };
+    const { container } = render(SceneView, { scene: subtitleScene, mode: "full" });
+    expect(container.querySelector("text.gg-title")?.getAttribute("fill")).toBe(
+      `var(--gg-ink, ${scene.theme.ink})`,
+    );
+    expect(container.querySelector("text.gg-subtitle")?.getAttribute("fill")).toBe(
+      "var(--gg-subtitleColor, #5a5a5a)",
+    );
+    expect(container.querySelector("text.gg-caption")?.getAttribute("fill")).toBe(
+      `var(--gg-ink, ${scene.theme.ink})`,
+    );
     dispose();
   });
 });

@@ -171,6 +171,7 @@ export function mountSceneSvg(
       y: number,
       size: number,
       weight: number,
+      fill = ink,
     ): void => {
       const el = svg.querySelector(`:scope > text.${cls}`);
       if (el === null) return; // presence is signature-stable
@@ -178,7 +179,7 @@ export function mountSceneSvg(
       writeNumAttr(el, "y", y);
       writeNumAttr(el, "font-size", size);
       writeIfChanged(el, "font-weight", String(weight));
-      writeIfChanged(el, "fill", ink);
+      writeIfChanged(el, "fill", fill);
       writeText(el, text);
     };
     if (next.title !== "") {
@@ -186,7 +187,14 @@ export function mountSceneSvg(
     }
     if (next.subtitle !== "") {
       const y = next.title === "" ? theme.subtitleSize : theme.titleSize + theme.subtitleSize + 3;
-      patchHeadline("gg-subtitle", next.subtitle, y, theme.subtitleSize, theme.subtitleWeight);
+      patchHeadline(
+        "gg-subtitle",
+        next.subtitle,
+        y,
+        theme.subtitleSize,
+        theme.subtitleWeight,
+        themeVar("subtitleColor", theme),
+      );
     }
     if (next.caption !== "") {
       const el = svg.querySelector(":scope > text.gg-caption");

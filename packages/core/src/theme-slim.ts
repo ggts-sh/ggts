@@ -3,7 +3,12 @@
  */
 import type { ThemeName } from "@ggts-sh/spec";
 
-import { LEGACY_BASE_FOUNDATION, themed, type ThemeTokens } from "./theme-construct.js";
+import {
+  LEGACY_BASE_FOUNDATION,
+  themed,
+  WEB_DEFAULT_THEME,
+  type ThemeTokens,
+} from "./theme-construct.js";
 
 const THEME_DEFAULT = themed({});
 
@@ -35,5 +40,11 @@ export const SLIM_THEMES: Readonly<Partial<Record<ThemeName, ThemeTokens>>> = Ob
 /** Edition-1 lean table: legacy default + void. */
 export const SLIM_THEMES_LEGACY: Readonly<Partial<Record<ThemeName, ThemeTokens>>> = Object.freeze({
   default: THEME_DEFAULT_LEGACY,
+  void: THEME_VOID,
+});
+
+/** Edition-3 lean table: web-native default + void. */
+export const SLIM_THEMES_WEB: Readonly<Partial<Record<ThemeName, ThemeTokens>>> = Object.freeze({
+  default: WEB_DEFAULT_THEME,
   void: THEME_VOID,
 });

@@ -33,9 +33,12 @@ const rows = [
 ];
 
 function lineSpec() {
-  return gg(rows, aes({ x: "x", y: "y" }))
-    .geomLine({ linewidth: 4 })
-    .spec();
+  return {
+    ...gg(rows, aes({ x: "x", y: "y" }))
+      .geomLine({ linewidth: 4 })
+      .spec(),
+    edition: 2,
+  };
 }
 
 /** Gradient + glow paint, left-side facet strips, and a continuous ramp legend. */

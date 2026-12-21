@@ -7,7 +7,7 @@
  * theme-construct.ts; resolution is theme-resolve.ts.
  */
 import type { ThemeName } from "@ggts-sh/spec";
-import type { ThemeTokens } from "./theme-construct.js";
+import { WEB_DEFAULT_THEME, type ThemeTokens } from "./theme-construct.js";
 import { CORE_BUILTIN_THEMES } from "./theme-builtins-core.js";
 import { SOLARIZED_BUILTIN_THEMES } from "./theme-builtins-ggthemes.js";
 import { PUBLICATION_BUILTIN_THEMES } from "./theme-builtins-publication.js";
@@ -16,16 +16,18 @@ import { legacyBuiltinThemes } from "./theme-builtins-legacy.js";
 export type { ThemeTokens } from "./theme-construct.js";
 export { themed } from "./theme-construct.js";
 
-/**
- * Built-in themes for edition 2, frozen in the documented registration order:
- * core defaults, ggthemes ports (Stata/Solarized/Economist), then publication
- * styles through the pinned test chrome.
- */
-export const BUILTIN_THEMES: Readonly<Record<ThemeName, ThemeTokens>> = Object.freeze({
+/** Edition-2 catalog, retained for specs stamped before the web-native default. */
+export const EDITION_2_BUILTIN_THEMES: Readonly<Record<ThemeName, ThemeTokens>> = Object.freeze({
   ...CORE_BUILTIN_THEMES,
   ...SOLARIZED_BUILTIN_THEMES,
   ...PUBLICATION_BUILTIN_THEMES,
 });
 
+/** Current edition-3 catalog; only the unnamed default changes from edition 2. */
+export const BUILTIN_THEMES: Readonly<Record<ThemeName, ThemeTokens>> = Object.freeze({
+  ...EDITION_2_BUILTIN_THEMES,
+  default: WEB_DEFAULT_THEME,
+});
+
 export const LEGACY_BUILTIN_THEMES: Readonly<Record<ThemeName, ThemeTokens>> =
-  legacyBuiltinThemes(BUILTIN_THEMES);
+  legacyBuiltinThemes(EDITION_2_BUILTIN_THEMES);

@@ -262,6 +262,9 @@ export const GuidesThemeDecls = {
         }),
       ),
       axisText: Type.Optional(Type.String({ description: "Axis tick-label color (CSS color)." })),
+      subtitleColor: Type.Optional(
+        Type.String({ description: "Plot subtitle color (CSS color)." }),
+      ),
       axisLine: Type.Optional(Type.String({ description: "Axis-line color (CSS color)." })),
       tickColor: Type.Optional(Type.String({ description: "Axis-tick color (CSS color)." })),
       panelBorder: Type.Optional(Type.String({ description: "Panel-border color (CSS color)." })),

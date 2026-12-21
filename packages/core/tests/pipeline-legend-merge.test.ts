@@ -262,7 +262,7 @@ describe("composite line+point legend keys and SVG snapshots", () => {
     expect(legends[0]?.entries.map((entry) => entry.linetype)).toEqual(["solid", "solid"]);
     expect(legends[0]?.entries.map((entry) => entry.shape)).toEqual(["circle", "triangle"]);
 
-    const svg = renderToSVGString(plot.spec(), { width: 720, height: 360 });
+    const svg = renderToSVGString({ ...plot.spec(), edition: 2 }, { width: 720, height: 360 });
     const legendSvg = extractLegendSvg(svg);
     expect(legendSvg).not.toContain("gg-legend-swatch");
     // Exact legend SVG snapshot: two composite <g class="gg-legend-key"> groups,
@@ -313,7 +313,9 @@ describe("composite line+point legend keys and SVG snapshots", () => {
       .guides({
         color: guideLegend({ position: "bottom", direction: "horizontal", title: "Study arm" }),
       });
-    const legendSvg = extractLegendSvg(renderToSVGString(plot.spec(), { width: 720, height: 360 }));
+    const legendSvg = extractLegendSvg(
+      renderToSVGString({ ...plot.spec(), edition: 2 }, { width: 720, height: 360 }),
+    );
     expect(legendSvg).toBe(
       '<g class="gg-legend gg-legend-color gg-legend-bottom gg-legend-horizontal" transform="translate(44,330)">' +
         '<text class="gg-legend-title" x="4" y="15.68" font-size="11" font-weight="bold" fill="var(--gg-ink, #262626)">Study arm</text>' +
@@ -349,7 +351,9 @@ describe("composite line+point legend keys and SVG snapshots", () => {
         ...scaleShapeManual({ domain: ["Before", "After"], values: ["circle-open", "diamond"] }),
       })
       .guides({ color: guideLegend({ position: "bottom", title: "Period" }) });
-    const legendSvg = extractLegendSvg(renderToSVGString(plot.spec(), { width: 720, height: 360 }));
+    const legendSvg = extractLegendSvg(
+      renderToSVGString({ ...plot.spec(), edition: 2 }, { width: 720, height: 360 }),
+    );
     expect(legendSvg).toBe(
       '<g class="gg-legend gg-legend-color gg-legend-bottom gg-legend-horizontal" transform="translate(68,330)">' +
         '<text class="gg-legend-title" x="4" y="15.68" font-size="11" font-weight="bold" fill="var(--gg-ink, #262626)">Period</text>' +

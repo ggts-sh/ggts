@@ -321,6 +321,12 @@ export function resolveTheme(
       resolved.stripText,
       pureFromBase.stripText,
     ),
+    subtitleColor: pickDerivedRole(
+      theme.subtitleColor,
+      base.subtitleColor,
+      resolved.subtitleColor,
+      pureFromBase.subtitleColor,
+    ),
     interactionInk: theme.interactionInk ?? resolved.interactionInk,
     interactionMuted: theme.interactionMuted ?? resolved.interactionMuted,
     focusRing: theme.focusRing ?? resolved.focusRing,
@@ -357,6 +363,7 @@ export type ThemeColorRole =
   | "panel"
   | "letterboxFill"
   | "axisText"
+  | "subtitleColor"
   | "axisLine"
   | "tickColor"
   | "panelBorder"

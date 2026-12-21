@@ -90,7 +90,7 @@ export const GEOM_ALIASES = {
  * so when a future edition improves the defaults, already-stamped specs keep
  * their edition-1 look. Explicit theme/scale settings always win regardless.
  */
-export const CURRENT_EDITION = 2;
+export const CURRENT_EDITION = 3;
 
 /** Aesthetic channel names known to this schema version. */
 export const CHANNELS = [

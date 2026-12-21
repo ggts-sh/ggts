@@ -9,7 +9,12 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { ADVISORY_CATALOG, CLI_DIAGNOSTIC_CATALOG, PIPELINE_WARNING_CATALOG } from "@ggts-sh/core";
-import { ERROR_CATALOG, LINT_CATALOG, PIPELINE_ERROR_CATALOG } from "@ggts-sh/spec";
+import {
+  CURRENT_EDITION,
+  ERROR_CATALOG,
+  LINT_CATALOG,
+  PIPELINE_ERROR_CATALOG,
+} from "@ggts-sh/spec";
 import { INTERACTION_DIAGNOSTIC_CATALOG } from "../../packages/svelte/src/lib/interaction/interaction.ts";
 import { QUICKSTART_PAGE_SVELTE, SAKURA_STEPS } from "../quickstart.ts";
 import {
@@ -85,7 +90,7 @@ describe("guide sections cover their catalogs", () => {
     for (const s of lifecycle.surfaces) expect(md).toContain(s.package);
     expect(md).toContain("`normalize`");
     expect(md).toContain("stable-intent");
-    expect(md).toContain("edition: 2");
+    expect(md).toContain(`edition: ${CURRENT_EDITION}`);
     expect(md).not.toContain("stamps `edition: 1`");
   });
 

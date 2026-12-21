@@ -151,6 +151,7 @@ export function assembleScene(input: AssembleSceneInput): Scene {
     vTitle,
     coordProjectors,
     ...(measureText !== undefined && { measureText }),
+    fontFamily: theme.fontFamily,
     axisTextSize,
     stripSize: theme.stripSize,
     hAxisTextSize: hGuide.theme?.labelSize ?? axisTextSize,

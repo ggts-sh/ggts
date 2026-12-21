@@ -8,7 +8,7 @@ import { EDITION_DEFAULTS } from "../src/editions.ts";
 import { EDITION_DEFAULTS_SLIM } from "../src/editions-slim.ts";
 import { runPipeline as runPipelineHeadless } from "../src/pipeline/run-pipeline.ts";
 import { runPipeline } from "../src/pipeline.ts";
-import { SLIM_THEMES } from "../src/theme-slim.ts";
+import { SLIM_THEMES, SLIM_THEMES_WEB } from "../src/theme-slim.ts";
 import { resolveTheme as resolveThemeAgainst, UnknownThemeError } from "../src/theme-resolve.ts";
 import { BUILTIN_THEMES, resolveTheme } from "../src/theme.ts";
 
@@ -20,8 +20,8 @@ const rows = [
 
 describe("slim theme resolve", () => {
   it("resolves default and void from the slim table", () => {
-    expect(resolveThemeAgainst(undefined, SLIM_THEMES)).toBe(SLIM_THEMES.default);
-    expect(resolveThemeAgainst("void", SLIM_THEMES)).toBe(SLIM_THEMES.void);
+    expect(resolveThemeAgainst(undefined, SLIM_THEMES)).toBe(SLIM_THEMES.default!);
+    expect(resolveThemeAgainst("void", SLIM_THEMES)).toBe(SLIM_THEMES.void!);
     expect(resolveThemeAgainst("void", SLIM_THEMES).labelsX).toBe(false);
   });
 
@@ -80,5 +80,11 @@ describe("headless vs full runPipeline theme tables", () => {
   it("slim edition-2 table has default and void only", () => {
     const names = Object.keys(EDITION_DEFAULTS_SLIM[2]!.themes).toSorted();
     expect(names).toEqual(["default", "void"]);
+  });
+
+  it("slim edition 3 uses the web-native default without loading the catalog", () => {
+    expect(EDITION_DEFAULTS_SLIM[3]!.themes.default).toBe(SLIM_THEMES_WEB.default);
+    expect(SLIM_THEMES_WEB.default?.fontFamily).toContain("system-ui");
+    expect(Object.keys(EDITION_DEFAULTS_SLIM[3]!.themes).toSorted()).toEqual(["default", "void"]);
   });
 });
