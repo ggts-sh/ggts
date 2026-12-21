@@ -12,7 +12,7 @@ import { styleBinExtent } from "./frame-group-columns.js";
 import { buildFrame } from "./frame.js";
 import { xDiscreteRiskOf } from "./frame-stats-align.js";
 import { finalizeFrameSourceRows } from "./source-row-lineage.js";
-import { createLayerPanelSlicer } from "./layer-panel-data.js";
+import { createLayerPanelSlicer, type LayerPanelMembership } from "./layer-panel-data.js";
 import { applyPosition } from "./position.js";
 import { resolveColumnTransform } from "./position-program.js";
 import { assertInferredTemporalTransform } from "./scale-config-preflight.js";
@@ -303,15 +303,21 @@ export function buildPanelFrames(input: {
   const binRanges = computePanelBinRanges(bindings, filteredLayerTables, faceted, freeX);
   const functionDomains = computeFunctionPeerDomains(bindings, filteredLayerTables);
   const xDiscreteRisk = xDiscreteRiskOf(bindings, filteredLayerTables, normalized.scales?.x?.type);
+  const membershipCache = new WeakMap<ColumnTable, LayerPanelMembership>();
   const layerSlicers = layerContexts.map((ctx) =>
-    createLayerPanelSlicer({
-      filteredTable: ctx.filteredTable,
-      filteredToSource: ctx.filteredToSource,
-      sourceId: ctx.sourceId,
-      registry,
-      facetFields,
-      faceted,
-    }),
+    createLayerPanelSlicer(
+      {
+        filteredTable: ctx.filteredTable,
+        filteredToSource: ctx.filteredToSource,
+        sourceId: ctx.sourceId,
+        registry,
+        facetFields,
+        faceted,
+      },
+      ctx.filteredTable === ctx.sourceTable && ctx.filteredToSource === null
+        ? membershipCache
+        : undefined,
+    ),
   );
   buildPanelFrameGrid({
     facetPanels,

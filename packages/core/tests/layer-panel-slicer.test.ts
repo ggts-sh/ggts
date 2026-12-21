@@ -290,6 +290,45 @@ describe("createLayerPanelSlicer cost", () => {
     expect(reads).toBeLessThan(3 * N);
   });
 
+  it("reuses membership across layers without sharing materialized subsets", () => {
+    const N = 200;
+    let reads = 0;
+    const counted = new Proxy(
+      Array.from({ length: N }, (_, i) => `g${i % 4}`),
+      {
+        get(target, prop) {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) reads += 1;
+          return Reflect.get(target, prop) as unknown;
+        },
+      },
+    );
+    const table = ColumnTable.fromColumns({
+      g: counted,
+      v: Array.from({ length: N }, (_, i) => i),
+    });
+    const registry = new SourceRegistry();
+    const sourceId = registry.register(table);
+    const cache = new WeakMap();
+    const slicers = Array.from({ length: 4 }, () =>
+      createLayerPanelSlicer(
+        {
+          filteredTable: table,
+          filteredToSource: null,
+          sourceId,
+          registry,
+          facetFields: ["g"],
+          faceted: true,
+        },
+        cache,
+      ),
+    );
+    const slices = slicers.map((slicer) => slicer(wrapPanel("g", "g1")));
+
+    expect(reads).toBeLessThan(3 * N);
+    expect(new Set(slices.map((slice) => slice.table)).size).toBe(4);
+    for (const slice of slices) expect(slice.table.rowCount).toBe(N / 4);
+  });
+
   it("builds the shared source-row array once on the replicate path", () => {
     // A layer carrying no facet field replicates into every panel. That path
     // reads no facet column, so the guard above cannot see it: count the

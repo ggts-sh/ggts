@@ -4,7 +4,9 @@
 import { describe, expect, it } from "bun:test";
 import { aes, gg } from "@ggts-sh/spec";
 import { pointFills } from "../../src/mark-style.ts";
+import { registerGeomBatch } from "../../src/headless-register-entry.ts";
 import { PipelineError, runPipeline } from "../../src/pipeline.ts";
+import { getGeomBatchBuilder } from "../../src/pipeline/geometry-registry.ts";
 import type { PointsBatch, RectsBatch } from "../../src/scene.ts";
 import { STRIP_BAND } from "../../src/scene.ts";
 import { size, wrapRows, wrapSpec } from "./fixtures.ts";
@@ -35,6 +37,33 @@ describe("facet wrap — panel grid", () => {
     const panels = model.scene.panels;
     expect(panels).toHaveLength(3);
     expect(new Set(panels.map((p) => p.y)).size).toBe(1); // one row
+  });
+
+  it("keeps layer subsets isolated when a custom geom mutates its frame", () => {
+    const originalPoint = getGeomBatchBuilder("point")!;
+    registerGeomBatch("point", (frame, fx, color, fill, styles, warnings) => {
+      if (frame.binding.index === 0 && frame.binding.layer.params?.["mutate"] === true) {
+        frame.xNumeric![0] = 1_000;
+        return [];
+      }
+      return originalPoint(frame, fx, color, fill, styles, warnings);
+    });
+    const spec = wrapSpec();
+    const layer = spec.layers[0]!;
+    const observed = (mutate: boolean) => {
+      spec.layers = [{ ...layer, params: { mutate } }, { ...layer }];
+      return runPipeline(spec, size)
+        .scene.batches.filter(
+          (batch): batch is PointsBatch => batch.kind === "points" && batch.layerIndex === 1,
+        )
+        .map((batch) => [...batch.positions]);
+    };
+
+    try {
+      expect(observed(true)).toEqual(observed(false));
+    } finally {
+      registerGeomBatch("point", originalPoint);
+    }
   });
 
   it("each panel gets only its own rows (partition BEFORE geometry)", () => {
