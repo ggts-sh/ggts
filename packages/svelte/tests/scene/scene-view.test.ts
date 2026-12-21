@@ -109,7 +109,7 @@ describe("SceneView ARIA surface", () => {
   it("full mode: SVG root uses tabular numerals", () => {
     const { scene, dispose } = liveScene();
     const { container } = render(SceneView, { scene, mode: "full" });
-    const svg = container.querySelector("svg.gg-plot");
+    const svg = container.querySelector<SVGSVGElement>("svg.gg-plot");
     expect(svg?.style.fontVariantNumeric).toBe("tabular-nums");
     dispose();
   });
