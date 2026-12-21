@@ -28,6 +28,9 @@ export function glyphsBatch(
     padding?: number;
     radius?: number;
     linewidth?: number;
+    halo?: boolean;
+    haloWidth?: number;
+    haloColor?: string;
   };
   const wantsColors =
     color !== null && (frame.colorValues !== null || binding.color.scaledConstant !== null);

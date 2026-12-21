@@ -77,6 +77,9 @@ export function packGlyphsBatch(input: {
     padding?: number;
     radius?: number;
     linewidth?: number;
+    halo?: boolean;
+    haloWidth?: number;
+    haloColor?: string;
   };
   /** When true, attach label background box fields (geom_label / geom_sf_label). */
   withBox?: boolean;
@@ -115,6 +118,11 @@ export function packGlyphsBatch(input: {
     batch.alphas = alphas;
   }
   if (wantsColors && emitted.colors !== null) batch.colors = emitted.colors;
+  if (params.halo === true) {
+    batch.halo = true;
+    if (params.haloWidth !== undefined) batch.haloWidth = params.haloWidth;
+    if (params.haloColor !== undefined) batch.haloColor = params.haloColor;
+  }
 
   // Inspect hover/pin chrome and hit AABB need measured text boxes. Visual
   // label fill/stroke stays opt-in via withBox (geom_label).

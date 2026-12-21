@@ -233,6 +233,12 @@ export interface GlyphsBatch {
   /** Font size in px. */
   size: number;
   sizes?: Float32Array;
+  /** Paint a rounded stroke behind each glyph's fill. */
+  halo?: boolean;
+  /** Halo stroke width in px; renderer default 3. */
+  haloWidth?: number;
+  /** Explicit halo color; otherwise resolved from the current theme. */
+  haloColor?: string;
   anchor: "start" | "middle" | "end";
   alpha: number;
   alphas?: Float32Array;

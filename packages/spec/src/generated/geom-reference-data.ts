@@ -891,6 +891,25 @@ export const GEOM_REFERENCE_DATA = {
         typeSummary: "boolean",
         required: false,
       },
+      {
+        name: "halo",
+        description: "Draw a rounded stroke behind the text fill. Default false.",
+        typeSummary: "boolean",
+        required: false,
+      },
+      {
+        name: "haloWidth",
+        description: "Halo stroke width in px when halo is true. Default 3.",
+        typeSummary: "number",
+        required: false,
+      },
+      {
+        name: "haloColor",
+        description:
+          'Halo stroke CSS color when halo is true. Default theme.panel, falling back to theme.paper when panel is "none", then #ffffff.',
+        typeSummary: "string",
+        required: false,
+      },
     ],
   },
   label: {
@@ -960,6 +979,25 @@ export const GEOM_REFERENCE_DATA = {
         name: "linewidth",
         description: "Box outline stroke width in px. Default 0.5.",
         typeSummary: "number",
+        required: false,
+      },
+      {
+        name: "halo",
+        description: "Draw a rounded stroke behind the text fill. Default false.",
+        typeSummary: "boolean",
+        required: false,
+      },
+      {
+        name: "haloWidth",
+        description: "Halo stroke width in px when halo is true. Default 3.",
+        typeSummary: "number",
+        required: false,
+      },
+      {
+        name: "haloColor",
+        description:
+          'Halo stroke CSS color when halo is true. Default theme.panel, falling back to theme.paper when panel is "none", then #ffffff.',
+        typeSummary: "string",
         required: false,
       },
     ],
@@ -2668,6 +2706,25 @@ export const GEOM_REFERENCE_DATA = {
         description:
           "Vertical offset in px applied after positioning (positive = down). Default 0.",
         typeSummary: "number",
+        required: false,
+      },
+      {
+        name: "halo",
+        description: "Draw a rounded stroke behind the text fill. Default false.",
+        typeSummary: "boolean",
+        required: false,
+      },
+      {
+        name: "haloWidth",
+        description: "Halo stroke width in px when halo is true. Default 3.",
+        typeSummary: "number",
+        required: false,
+      },
+      {
+        name: "haloColor",
+        description:
+          'Halo stroke CSS color when halo is true. Default theme.panel, falling back to theme.paper when panel is "none", then #ffffff.',
+        typeSummary: "string",
         required: false,
       },
     ],

@@ -8,6 +8,7 @@ import {
   pointFillAt,
   pointShapeGeometry,
   pointShapePathD,
+  resolveGlyphHalo,
   resolveGlyphMark,
   resolvePathMark,
   resolveRectMark,
@@ -343,6 +344,11 @@ function renderGlyphs(batch: GlyphsBatch, theme: ThemeTokens): string {
   const n = batch.texts.length;
   const themeInk = themeVar("ink", theme);
   const themePaper = themeVar("paper", theme);
+  const halo = resolveGlyphHalo(batch, theme);
+  const haloAttrs =
+    halo === undefined
+      ? ""
+      : ` paint-order="stroke" stroke-linejoin="round" stroke="${halo.stroke}" stroke-width="${px(halo.width)}"`;
   // Measured extents alone do not paint a label box (geom_text measures for
   // inspect hover/hit). Visual chrome is geom_label / sf_label only.
   const hasBox =
@@ -354,7 +360,7 @@ function renderGlyphs(batch: GlyphsBatch, theme: ThemeTokens): string {
       batch.boxStroke !== undefined ||
       batch.boxStrokes !== undefined);
   for (let j = 0; j < n; j++) {
-    out += renderGlyph(batch, j, themeInk, themePaper, hasBox);
+    out += renderGlyph(batch, j, themeInk, themePaper, hasBox, haloAttrs);
   }
   out += "</g>";
   return out;
@@ -366,6 +372,7 @@ function renderGlyph(
   themeInk: string,
   themePaper: string,
   hasBox: boolean,
+  haloAttrs: string,
 ): string {
   const mark = resolveGlyphMark(batch, index, themeInk);
   const size = batch.sizes === undefined ? undefined : mark.size;
@@ -373,7 +380,7 @@ function renderGlyph(
   const tx = batch.positions[index * 2]!;
   const ty = batch.positions[index * 2 + 1]!;
   const box = hasBox ? renderGlyphBox(batch, index, tx, ty, alpha, themeInk, themePaper) : "";
-  return `${box}<text x="${px(tx)}" y="${px(ty)}" dy="0.32em" fill="${mark.fill}"${size === undefined ? "" : ` font-size="${px(size)}"`}${alpha === undefined ? "" : alphaAttr(alpha)}>${escapeXML(batch.texts[index]!)}</text>`;
+  return `${box}<text x="${px(tx)}" y="${px(ty)}" dy="0.32em" fill="${mark.fill}"${haloAttrs}${size === undefined ? "" : ` font-size="${px(size)}"`}${alpha === undefined ? "" : alphaAttr(alpha)}>${escapeXML(batch.texts[index]!)}</text>`;
 }
 
 function renderGlyphBox(
