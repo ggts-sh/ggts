@@ -98,7 +98,14 @@ export function resolveBinnedColorScale(input: {
       kind: "steps",
       scale: name,
       title: legendTitle,
-      entries: steps.map(({ label, color }) => ({ label, color })),
+      entries: steps.map(({ label, color, lower, upper, upperInclusive }) => ({
+        value: lower,
+        lower,
+        upper,
+        upperInclusive,
+        label,
+        color,
+      })),
     },
     guidePlan: Object.freeze({
       type: "colorsteps" as const,

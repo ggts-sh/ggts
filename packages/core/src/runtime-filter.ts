@@ -1,5 +1,6 @@
+import type { LegendFilterBin } from "./interaction-types.js";
 import { encodeKey } from "./scales/state.js";
-import type { CellValue } from "./table.js";
+import { cellToNumber, type CellValue } from "./table.js";
 
 export type RuntimeRowFilterMode = "exclude" | "include";
 
@@ -11,6 +12,7 @@ export interface RuntimeRowFilterClause {
   readonly scale: "color" | "fill" | "size" | "linewidth" | "alpha" | "shape" | "linetype";
   readonly field: string;
   readonly values: readonly CellValue[];
+  readonly bins?: readonly LegendFilterBin[];
   readonly mode: RuntimeRowFilterMode;
 }
 
@@ -40,13 +42,31 @@ export function compileRuntimeRowIndexFilter(
       column: values,
       mode: clause.mode,
       values: new Set(clause.values.map(encodeKey)),
+      bins: clause.bins?.toSorted((a, b) => a.lower - b.lower),
+      semanticOf: cellToNumber,
     };
   });
   if (compiled.length === 0) return () => true;
   return (rowIndex) =>
     compiled.every((clause) => {
-      const value = rowIndex < clause.column.length ? clause.column[rowIndex] : null;
-      const included = clause.values.has(encodeKey(value));
+      const value = rowIndex < clause.column.length ? clause.column[rowIndex]! : null;
+      let included: boolean;
+      if (clause.bins === undefined) {
+        included = clause.values.has(encodeKey(value));
+      } else {
+        const numeric = clause.semanticOf(value);
+        if (numeric === undefined || !Number.isFinite(numeric)) return clause.mode === "exclude";
+        let low = 0;
+        let high = clause.bins.length;
+        while (low < high) {
+          const middle = (low + high) >>> 1;
+          if (numeric < clause.bins[middle]!.lower) high = middle;
+          else low = middle + 1;
+        }
+        const bin = clause.bins[low - 1];
+        included =
+          bin !== undefined && numeric <= bin.upper && (numeric < bin.upper || bin.upperInclusive);
+      }
       return clause.mode === "include" ? included : !included;
     });
 }

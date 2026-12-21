@@ -6,20 +6,31 @@
  * Construction-time deriveds must NOT read `model` (declared later;
  * construction-order DAG — model is used only from late catalog effects).
  */
-import type { CellValue, RenderModel, SceneDiscreteLegend, SceneLegendEntry } from "@ggts-sh/core";
-import { encodeKey } from "@ggts-sh/core";
+import type { CellValue, RenderModel } from "@ggts-sh/core";
+import { encodeKey, isInteractiveStepsLegendEntry } from "@ggts-sh/core";
 import type { PortableSpec } from "@ggts-sh/spec";
 
 import {
+  isLegendBinVisible,
   isLegendValueKeyVisible,
   isLegendValueVisible,
   legendFilterValueKeys,
+  nextLegendFilterBins,
   nextLegendFilterValues,
+  reconcileLegendFilterBins,
   reconcileLegendFilterValues,
   type LegendFilterClause,
   type LegendFilterEvent,
   type LegendFilterInput,
 } from "./filter.js";
+import {
+  collectLegendFilterCatalogs,
+  filterFieldFor,
+  hasScaledConstantEntry,
+  stepBin,
+  type FilterableLegendEntry,
+} from "./filter-entries.js";
+export type { FilterableLegendEntry } from "./filter-entries.js";
 // ---------------------------------------------------------------------------
 // Public types
 // ---------------------------------------------------------------------------
@@ -37,13 +48,6 @@ const FILTERABLE_LEGEND_SCALES = [
 type ResolvedLegendFilterOptions = {
   readonly mode: "exclude" | "include";
   readonly multiple: boolean;
-};
-
-export type FilterableLegendEntry = {
-  readonly legend: SceneDiscreteLegend;
-  readonly entry: SceneLegendEntry;
-  readonly field: string;
-  readonly visible: boolean;
 };
 
 export type LegendFilterStateDeps = {
@@ -178,57 +182,59 @@ export function createLegendFilterState(deps: LegendFilterStateDeps): LegendFilt
 
   function computeEntries(model: RenderModel | null): FilterableLegendEntry[] {
     if (model === null || legendFilterOptions === null) return [];
-    return model.scene.legends.flatMap((sceneLegend) => {
-      if (sceneLegend.type !== "discrete" || sceneLegend.interactive === false) return [];
+    return model.scene.legends.flatMap((sceneLegend): FilterableLegendEntry[] => {
+      if (sceneLegend.type === "discrete") {
+        if (sceneLegend.interactive === false) return [];
+        if (!FILTERABLE_LEGEND_SCALES.some((scale) => scale === sceneLegend.scale)) return [];
+        const field = filterFieldFor(model, sceneLegend.scale);
+        if (field === null) return [];
+        if (hasScaledConstantEntry(model, sceneLegend)) return [];
+        const current = localLegendFilters.find(
+          (clause) => clause.scale === sceneLegend.scale && clause.field === field,
+        );
+        if (current === undefined) {
+          return sceneLegend.entries.map((entry) => ({
+            legend: sceneLegend,
+            entry,
+            field,
+            visible: true,
+          }));
+        }
+        // One Set per clause, then O(1) membership per entry (O(E+V) not O(E×V)).
+        const valueKeys = legendFilterValueKeys(current.values);
+        const mode = current.mode;
+        return sceneLegend.entries.map((entry) => ({
+          legend: sceneLegend,
+          entry,
+          field,
+          visible: isLegendValueKeyVisible(valueKeys, entry.value as CellValue, mode),
+        }));
+      }
+      if (sceneLegend.type !== "steps") return [];
       if (!FILTERABLE_LEGEND_SCALES.some((scale) => scale === sceneLegend.scale)) return [];
-      const fields = new Set(
-        model.layerFields
-          .flat()
-          .filter((mapped) => mapped.channel === sceneLegend.scale && mapped.source !== "stat")
-          .map((mapped) => mapped.field),
-      );
-      const field = fields.values().next().value;
-      // One combined scale fed by unlike fields has no honest one-toggle
-      // filtering semantics. Keep the static legend rather than filtering
-      // only whichever field happened to be encountered first.
-      if (field === undefined || fields.size !== 1) return [];
-      // A scaled constant (aes { value, scale: true }) feeds this legend
-      // without a field: toggling its entry would filter an unrelated field
-      // while the constant-colored layer stays rendered. Keep it static —
-      // but only when that constant is actually a *visible* legend entry.
-      // Rowless annotation constants train the scale and appear on
-      // layerScaledConstants for focus/index, yet are excluded from the
-      // interactive legend domain (#598); those must not disable filters.
-      const scaledConstantKeys = new Set(
-        model.layerScaledConstants
-          .map((constants) => constants[sceneLegend.scale])
-          .filter((value): value is CellValue => value !== undefined)
-          .map((value) => encodeKey(value)),
-      );
-      if (
-        scaledConstantKeys.size > 0 &&
-        sceneLegend.entries.some((entry) => scaledConstantKeys.has(encodeKey(entry.value)))
-      )
-        return [];
+      const entries = sceneLegend.entries.filter(isInteractiveStepsLegendEntry);
+      if (entries.length === 0) return [];
+      const field = filterFieldFor(model, sceneLegend.scale);
+      if (field === null) return [];
+      if (hasScaledConstantEntry(model, sceneLegend)) return [];
       const current = localLegendFilters.find(
         (clause) => clause.scale === sceneLegend.scale && clause.field === field,
       );
-      if (current === undefined) {
-        return sceneLegend.entries.map((entry) => ({
+      if (current === undefined || current.bins === undefined) {
+        return entries.map((entry) => ({
           legend: sceneLegend,
           entry,
           field,
           visible: true,
         }));
       }
-      // One Set per clause, then O(1) membership per entry (O(E+V) not O(E×V)).
-      const valueKeys = legendFilterValueKeys(current.values);
+      const bins = current.bins;
       const mode = current.mode;
-      return sceneLegend.entries.map((entry) => ({
+      return entries.map((entry) => ({
         legend: sceneLegend,
         entry,
         field,
-        visible: isLegendValueKeyVisible(valueKeys, entry.value as CellValue, mode),
+        visible: isLegendBinVisible(bins, stepBin(entry), mode),
       }));
     });
   }
@@ -244,25 +250,48 @@ export function createLegendFilterState(deps: LegendFilterStateDeps): LegendFilt
     // the click event. Delegated/async handlers can miss that window — the
     // host forces input.checked from the returned visibility.
     event.preventDefault();
-    const catalog = target.legend.entries.map((entry) => entry.value as CellValue);
+    const mode = legendFilterOptions.mode;
+    const multiple = legendFilterOptions.multiple;
     const index = localLegendFilters.findIndex(
       (clause) => clause.scale === target.legend.scale && clause.field === target.field,
     );
     const current = localLegendFilters[index];
-    const baseline = current?.values ?? (legendFilterOptions.mode === "include" ? catalog : []);
-    const values = nextLegendFilterValues(
-      baseline,
-      target.entry.value as CellValue,
-      catalog,
-      legendFilterOptions.mode,
-      legendFilterOptions.multiple,
-    );
-    const clause: LegendFilterClause = Object.freeze({
-      scale: target.legend.scale,
-      field: target.field,
-      values,
-      mode: legendFilterOptions.mode,
-    });
+    let clause: LegendFilterClause;
+    let visible: boolean;
+    if (target.legend.type === "steps") {
+      if (!isInteractiveStepsLegendEntry(target.entry)) return target.visible;
+      const catalog = target.legend.entries
+        .filter((entry) => isInteractiveStepsLegendEntry(entry))
+        .map((entry) => stepBin(entry));
+      const targetBin = stepBin(target.entry);
+      const baseline = current?.bins ?? (mode === "include" ? catalog : []);
+      const bins = nextLegendFilterBins(baseline, targetBin, catalog, mode, multiple);
+      clause = Object.freeze({
+        scale: target.legend.scale,
+        field: target.field,
+        values: [],
+        bins,
+        mode,
+      });
+      visible = isLegendBinVisible(bins, targetBin, mode);
+    } else {
+      const catalog = target.legend.entries.map((entry) => entry.value as CellValue);
+      const baseline = current?.values ?? (mode === "include" ? catalog : []);
+      const values = nextLegendFilterValues(
+        baseline,
+        target.entry.value as CellValue,
+        catalog,
+        mode,
+        multiple,
+      );
+      clause = Object.freeze({
+        scale: target.legend.scale,
+        field: target.field,
+        values,
+        mode,
+      });
+      visible = isLegendValueVisible(values, target.entry.value as CellValue, mode);
+    }
     localLegendFilters =
       index < 0
         ? [...localLegendFilters, clause]
@@ -271,11 +300,6 @@ export function createLegendFilterState(deps: LegendFilterStateDeps): LegendFilt
           );
     const source = legendFilterSource(event);
     legendFilterPointerType = null;
-    const visible = isLegendValueVisible(
-      values,
-      target.entry.value as CellValue,
-      legendFilterOptions.mode,
-    );
     const filterEvent: LegendFilterEvent = Object.freeze({
       type: "legend-filter",
       phase: "change",
@@ -307,17 +331,11 @@ export function createLegendFilterState(deps: LegendFilterStateDeps): LegendFilt
     legendFilterPointerType = type;
   }
 
-  // Catalog changes prune values that no longer exist. An emptied clause is
-  // removed, so a category that disappears and later returns is visible by
+  // Catalog changes prune values/bins that no longer exist. An emptied clause
+  // is removed, so a category that disappears and later returns is visible by
   // default. resetScales() deliberately does not alter this filter state.
   $effect(() => {
-    const catalogs = new Map<string, CellValue[]>();
-    for (const target of deps.catalogEntries()) {
-      const key = `${target.legend.scale}:${target.field}`;
-      const catalog = catalogs.get(key) ?? [];
-      catalog.push(target.entry.value as CellValue);
-      catalogs.set(key, catalog);
-    }
+    const catalogs = collectLegendFilterCatalogs(deps.catalogEntries());
     let next = localLegendFilters;
     const reconciled: Array<{
       clause: LegendFilterClause;
@@ -325,7 +343,7 @@ export function createLegendFilterState(deps: LegendFilterStateDeps): LegendFilt
     }> = [];
     // A clause whose field is still mapped but whose legend stopped being
     // filterable (second unlike field on the scale, a scaled constant, a
-    // non-discrete legend) has no checkbox or reset control left — remove it
+    // non-interactive legend) has no checkbox or reset control left — remove it
     // rather than filtering rows invisibly. Unmapped fields are handled by
     // the capability reset above.
     if (deps.model() !== null && legendFilterOptions !== null) {
@@ -339,24 +357,41 @@ export function createLegendFilterState(deps: LegendFilterStateDeps): LegendFilt
       }
     }
     for (const [key, catalog] of catalogs) {
-      const fingerprint = JSON.stringify(catalog.map((value) => encodeKey(value)));
+      const fingerprint =
+        catalog.kind === "bins"
+          ? `b:${JSON.stringify(
+              catalog.bins.map(
+                (bin) => `${bin.lower}:${bin.upper}:${bin.upperInclusive ? "1" : "0"}`,
+              ),
+            )}`
+          : `v:${JSON.stringify(catalog.values.map((value) => encodeKey(value)))}`;
       const priorFingerprint = legendCatalogFingerprints.get(key);
       legendCatalogFingerprints.set(key, fingerprint);
       if (priorFingerprint === undefined || priorFingerprint === fingerprint) continue;
       const index = next.findIndex((clause) => `${clause.scale}:${clause.field}` === key);
       if (index < 0) continue;
       const clause = next[index]!;
-      const values = reconcileLegendFilterValues(clause.values, catalog);
-      reconciled.push({
-        clause: Object.freeze({ ...clause, values }),
-        removed: values.length === 0,
-      });
-      next =
-        values.length === 0
-          ? next.filter((_, candidateIndex) => candidateIndex !== index)
-          : next.map((candidate, candidateIndex) =>
-              candidateIndex === index ? Object.freeze({ ...candidate, values }) : candidate,
-            );
+      const nextClause: LegendFilterClause =
+        catalog.kind === "bins"
+          ? Object.freeze({
+              ...clause,
+              values: [],
+              bins: reconcileLegendFilterBins(clause.bins ?? [], catalog.bins),
+            })
+          : Object.freeze({
+              ...clause,
+              values: reconcileLegendFilterValues(clause.values, catalog.values),
+            });
+      const removed =
+        catalog.kind === "bins"
+          ? (nextClause.bins?.length ?? 0) === 0
+          : nextClause.values.length === 0;
+      reconciled.push({ clause: nextClause, removed });
+      next = removed
+        ? next.filter((_, candidateIndex) => candidateIndex !== index)
+        : next.map((candidate, candidateIndex) =>
+            candidateIndex === index ? nextClause : candidate,
+          );
     }
     for (const key of legendCatalogFingerprints.keys())
       if (!catalogs.has(key)) legendCatalogFingerprints.delete(key);

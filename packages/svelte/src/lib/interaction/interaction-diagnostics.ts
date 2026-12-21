@@ -144,12 +144,12 @@ export const INTERACTION_DIAGNOSTIC_CATALOG: Readonly<
     severity: "advisory",
     code: "INTERACTION_LEGEND_DISCRETE_ONLY",
     message:
-      "Legend focus currently applies to discrete color and fill legends; continuous ramps remain static.",
+      "Legend focus applies to discrete and binned colorsteps legends; continuous colorbar ramps remain static.",
     prop: "focus",
     suggestions: [
       'Enable focus on a discrete guide: <GuideLegend channel="color" focus />',
-      "Use a discrete color or fill mapping",
-      "Keep the continuous ramp static",
+      'Enable focus on a binned guide: <GuideColorsteps channel="color" focus />',
+      "Keep the continuous colorbar ramp static",
     ],
     docUrl: "https://ggts.sh/guide/interaction-reference#interaction-legend-discrete-only",
   },

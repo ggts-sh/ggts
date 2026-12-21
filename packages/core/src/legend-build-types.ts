@@ -68,7 +68,14 @@ export interface StepsLegendInput {
   aesthetics?: readonly ("color" | "fill")[];
   appearance?: ResolvedLegendAppearance;
   title: string;
-  entries: readonly Readonly<{ label: string; color: string }>[];
+  entries: readonly Readonly<{
+    value?: number;
+    lower?: number;
+    upper?: number;
+    upperInclusive?: boolean;
+    label: string;
+    color: string;
+  }>[];
 }
 
 export type LegendInput = DiscreteLegendInput | RampLegendInput | StepsLegendInput;

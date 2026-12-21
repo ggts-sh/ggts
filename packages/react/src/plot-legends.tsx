@@ -4,16 +4,19 @@ import {
   buildInteractiveLegendEntries,
   buildLegendEntryKeyIndexForPlot,
   findLegendPressedIdentity,
+  isLegendBinVisible,
   isLegendValueKeyVisible,
   legendFilterValueKeys,
   legendIdentityKey,
+  nextLegendFilterBins,
   nextLegendFilterValues,
   samePropertyKeySet,
 } from "@ggts-sh/core/interaction";
-import type { CellValue, RenderModel } from "@ggts-sh/core";
+import type { CellValue, RenderModel, SceneStepsLegendEntry } from "@ggts-sh/core";
 import type {
   InteractiveLegendEntry,
   InteractionSource,
+  LegendEntryIdentity,
   LegendFilterClause,
   LegendFocusEvent,
   PlotInteractionScope,
@@ -52,6 +55,35 @@ function readLegendCapabilities(registry: LayerRegistry): LegendCapability {
   return { focus, filter };
 }
 
+type LegendFilterBin = NonNullable<LegendFilterClause["bins"]>[number];
+
+function isStepsTarget(
+  entry: InteractiveLegendEntry,
+): entry is Extract<InteractiveLegendEntry, { legend: { type: "steps" } }> {
+  return entry.legend.type === "steps";
+}
+
+function stepFilterBin(entry: {
+  readonly lower: number;
+  readonly upper: number;
+  readonly upperInclusive: boolean;
+}): LegendFilterBin {
+  return { lower: entry.lower, upper: entry.upper, upperInclusive: entry.upperInclusive };
+}
+
+function stepFilterCatalog(entries: readonly SceneStepsLegendEntry[]): LegendFilterBin[] {
+  const bins: LegendFilterBin[] = [];
+  for (const entry of entries) {
+    if (
+      typeof entry.value === "number" &&
+      typeof entry.upper === "number" &&
+      typeof entry.upperInclusive === "boolean"
+    )
+      bins.push({ lower: entry.value, upper: entry.upper, upperInclusive: entry.upperInclusive });
+  }
+  return bins;
+}
+
 type LegendState = { scale: string; value: string; keys: readonly PropertyKey[] } | null;
 const same = (state: LegendState, entry: InteractiveLegendEntry) =>
   state !== null &&
@@ -67,10 +99,11 @@ export function usePlotLegends(input: {
   keyForRow: (index: number) => PropertyKey | null;
   filters: readonly LegendFilterClause[];
   setFilters: (filters: readonly LegendFilterClause[]) => void;
+  inspectionKeys: readonly PropertyKey[];
   deferErrors: boolean;
   deferred: boolean;
 }) {
-  const { model, registry, revision, props, scope, keyForRow, filters } = input;
+  const { model, registry, revision, props, scope, keyForRow, filters, inspectionKeys } = input;
   const [committed, setCommitted] = useState<LegendState>(null);
   const [preview, setPreview] = useState<LegendState>(null);
   const capabilityResult = useMemo(
@@ -89,12 +122,16 @@ export function usePlotLegends(input: {
     () => (model === null ? [] : buildInteractiveLegendEntries(model.scene.legends)),
     [model],
   );
-  const entries = allEntries.filter(
-    (entry) =>
-      capability.focus.has(entry.legend.scale) ||
-      capability.filter.has(entry.legend.scale) ||
-      Boolean(props.legendFocus) ||
-      Boolean(props.legendFilter),
+  const entries = useMemo(
+    () =>
+      allEntries.filter(
+        (entry) =>
+          capability.focus.has(entry.legend.scale) ||
+          capability.filter.has(entry.legend.scale) ||
+          Boolean(props.legendFocus) ||
+          Boolean(props.legendFilter),
+      ),
+    [allEntries, capability, props.legendFocus, props.legendFilter],
   );
   const index = useMemo(
     () =>
@@ -104,6 +141,41 @@ export function usePlotLegends(input: {
       }),
     [model, keyForRow, entries.length],
   );
+  const stepEntries = useMemo(() => entries.filter((entry) => isStepsTarget(entry)), [entries]);
+  const stepKeyOwner = useMemo(() => {
+    const owners = new Map<PropertyKey, LegendEntryIdentity | null>();
+    for (const entry of stepEntries) {
+      for (const key of index.get(legendIdentityKey(entry.identity)) ?? []) {
+        const existing = owners.get(key);
+        if (existing === undefined) owners.set(key, entry.identity);
+        else if (
+          existing !== null &&
+          legendIdentityKey(existing) !== legendIdentityKey(entry.identity)
+        )
+          owners.set(key, null);
+      }
+    }
+    return owners;
+  }, [stepEntries, index]);
+  const markPreviewIdentity = useMemo(() => {
+    if (inspectionKeys.length === 0 || stepEntries.length === 0) return null;
+    const exact = findLegendPressedIdentity({
+      keys: inspectionKeys,
+      entries: stepEntries,
+      keyIndex: index,
+      committed: null,
+    });
+    if (exact !== null) return exact;
+    let match: LegendEntryIdentity | null = null;
+    for (const key of new Set(inspectionKeys)) {
+      const owner = stepKeyOwner.get(key);
+      if (owner === undefined) continue;
+      if (owner === null) return null;
+      if (match === null) match = owner;
+      else if (legendIdentityKey(match) !== legendIdentityKey(owner)) return null;
+    }
+    return match;
+  }, [inspectionKeys, stepEntries, stepKeyOwner, index]);
   const focusEnabled = capability.focus.size > 0 || Boolean(props.legendFocus);
   const selectedEntry = entries.find((entry) => same(preview, entry));
   const controllerKeys = deferred ? undefined : props.interaction?.emphasized(scope);
@@ -201,15 +273,28 @@ export function usePlotLegends(input: {
     const prior = filters.find(
       (clause) => clause.scale === entry.legend.scale && clause.field === field,
     );
-    const catalog = entry.legend.entries.map((value) => value.value as CellValue);
-    const values = nextLegendFilterValues(
-      prior?.values ?? (mode === "include" ? catalog : []),
-      entry.entry.value as CellValue,
-      catalog,
-      mode,
-      options.multiple ?? true,
-    );
-    const clause = { scale: entry.legend.scale, field, values, mode };
+    let clause: LegendFilterClause;
+    if (isStepsTarget(entry)) {
+      const catalog = stepFilterCatalog(entry.legend.entries);
+      const bins = nextLegendFilterBins(
+        prior?.bins ?? (mode === "include" ? catalog : []),
+        stepFilterBin(entry.entry),
+        catalog,
+        mode,
+        options.multiple ?? true,
+      );
+      clause = { scale: entry.legend.scale, field, values: [], bins, mode };
+    } else {
+      const catalog = entry.legend.entries.map((value) => value.value as CellValue);
+      const values = nextLegendFilterValues(
+        prior?.values ?? (mode === "include" ? catalog : []),
+        entry.entry.value as CellValue,
+        catalog,
+        mode,
+        options.multiple ?? true,
+      );
+      clause = { scale: entry.legend.scale, field, values, mode };
+    }
     input.setFilters([
       ...filters.filter((value) => value.scale !== clause.scale || value.field !== field),
       clause,
@@ -251,13 +336,20 @@ export function usePlotLegends(input: {
     props.onlegendfilter?.(event);
     props.oninteraction?.(event);
   }, [capability.filter, props.legendFilter, filters, deferred]);
-  const previewIdentity = entries.find((entry) => same(preview, entry))?.identity ?? null;
+  const previewIdentity =
+    entries.find((entry) => same(preview, entry))?.identity ?? markPreviewIdentity;
   const filterEntries = entries.filter(
     (entry) => capability.filter.has(entry.legend.scale) || Boolean(props.legendFilter),
   );
   const filterControls = new Map<
     string,
-    { visibility: { keys: ReadonlySet<string>; mode: LegendFilterClause["mode"] } | null } | null
+    {
+      visibility: {
+        keys: ReadonlySet<string>;
+        bins: readonly LegendFilterBin[];
+        mode: LegendFilterClause["mode"];
+      } | null;
+    } | null
   >();
   const focusEntries = entries.filter(
     (entry) => capability.focus.has(entry.legend.scale) || Boolean(props.legendFocus),
@@ -297,6 +389,7 @@ export function usePlotLegends(input: {
                       ? null
                       : {
                           keys: legendFilterValueKeys(clause.values),
+                          bins: clause.bins ?? [],
                           mode: clause.mode,
                         },
                 };
@@ -307,11 +400,13 @@ export function usePlotLegends(input: {
             const { visibility } = control;
             const visible =
               visibility === null ||
-              isLegendValueKeyVisible(
-                visibility.keys,
-                entry.entry.value as CellValue,
-                visibility.mode,
-              );
+              (isStepsTarget(entry)
+                ? isLegendBinVisible(visibility.bins, stepFilterBin(entry.entry), visibility.mode)
+                : isLegendValueKeyVisible(
+                    visibility.keys,
+                    entry.entry.value as CellValue,
+                    visibility.mode,
+                  ));
             return (
               <label
                 key={identity}

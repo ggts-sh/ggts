@@ -264,10 +264,18 @@ export interface PlotInteractionTransition<Key extends PropertyKey> {
   readonly snapshot: PlotInteractionSnapshot<Key>;
 }
 
+export interface LegendFilterBin {
+  readonly lower: number;
+  readonly upper: number;
+  readonly upperInclusive: boolean;
+}
+
 export interface LegendFilterClause {
   readonly scale: "color" | "fill" | "size" | "linewidth" | "alpha" | "shape" | "linetype";
   readonly field: string;
   readonly values: readonly CellValue[];
+  /** Selected semantic ranges for colorsteps; discrete clauses omit this field. */
+  readonly bins?: readonly LegendFilterBin[];
   readonly mode: "exclude" | "include";
 }
 

@@ -5,6 +5,7 @@ import {
   usePlotInputs,
   usePlotSemanticKeys,
   useInteractionRevision,
+  NO_KEYS,
   plotOverlayRectangles,
   plotLabel,
   inspectionKeys,
@@ -34,8 +35,13 @@ import {
   themeTokensToCssVars,
   createSourceKeysCache,
 } from "@ggts-sh/core/interaction";
-import type { BatchInteractionMask, RenderModel } from "@ggts-sh/core";
-import type { InteractionSource, LegendFilterClause, ZoomDomains } from "@ggts-sh/core/interaction";
+import type { BatchInteractionMask, CellValue, RenderModel } from "@ggts-sh/core";
+import type {
+  InteractionSource,
+  LegendFilterClause,
+  PlotInspectionChange,
+  ZoomDomains,
+} from "@ggts-sh/core/interaction";
 import { exportPlotPng, exportPlotSvg } from "@ggts-sh/core/dom";
 import type { PlotExportInput } from "@ggts-sh/core/dom";
 import type { LiveSvgHandle } from "@ggts-sh/core/svg-live";
@@ -75,6 +81,12 @@ function plotExportInput(
     prevScales: model.scales.state,
     rowFilters,
   };
+}
+
+function legendInspectionKeys(
+  inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null,
+): readonly PropertyKey[] {
+  return inspection?.focus.sourceKeys ?? NO_KEYS;
 }
 
 function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean) {
@@ -159,21 +171,6 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean) {
       keys: sourceKeysOf(model.lineage.keys(candidate.lineage)),
     }));
   }, [model, sourceKeysOf, config.interactive, hasLegendIntent, props.interaction]);
-  const legends = usePlotLegends({
-    model,
-    registry,
-    revision,
-    props,
-    scope,
-    keyForRow,
-    filters,
-    setFilters,
-    deferErrors,
-    deferred: preLegendError !== null,
-  });
-  const deferredError = firstCapturedError(preLegendError, legends.error);
-  const deferred = deferredError !== null;
-  useThrowSettledError(registry, revision, deferredError);
   const interactions = usePlotInteractions({
     flipped: assembled?.coord?.type === "flip",
     model,
@@ -186,9 +183,26 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean) {
     candidates: semanticCandidates,
     zoom,
     onZoom,
-    deferred,
+    deferred: preLegendError !== null,
   });
   const inspectedKeys = inspectionKeys(config, interactions);
+  const inspectionPreviewKeys = legendInspectionKeys(interactions.inspection);
+  const legends = usePlotLegends({
+    model,
+    registry,
+    revision,
+    props,
+    scope,
+    keyForRow,
+    filters,
+    setFilters,
+    inspectionKeys: inspectionPreviewKeys,
+    deferErrors,
+    deferred: preLegendError !== null,
+  });
+  const deferredError = firstCapturedError(preLegendError, legends.error);
+  const deferred = deferredError !== null;
+  useThrowSettledError(registry, revision, deferredError);
   // Memoized so a pointer move does not copy and compare every selected key (#1919).
   const focusKeys = useMemo(
     () => [

@@ -9,6 +9,7 @@ import {
   guideColorsteps,
   guideLegend,
   guideNone,
+  type ColorstepsGuideOptions,
   type CoordFixedOptions,
   type CoordPolarOptions,
   type CoordRadialOptions,
@@ -176,11 +177,38 @@ export function GuideColorbar(
 }
 
 export function GuideColorsteps(
-  props: { channel: NonPositionGuideChannel } & Record<string, unknown>,
+  props: ColorstepsGuideOptions & {
+    channel: NonPositionGuideChannel;
+    focus?: boolean | { preview?: boolean };
+    filter?: boolean | { mode?: string; multiple?: boolean };
+  },
 ): ReactNode {
   usePlotLayerValue("guides", () => {
-    const { channel, ...options } = definedProps(props);
+    const defined = definedProps(props);
+    const { focus: _f, filter: _fi, channel, ...options } = defined;
+    if (
+      Object.keys(options).length === 0 &&
+      (_f === true || typeof _f === "object" || _fi === true || typeof _fi === "object")
+    ) {
+      return {};
+    }
     return { [channel]: guideColorsteps(options) };
+  });
+  usePlotLayerValue("legendFocus", () => {
+    const defined = definedProps(props);
+    if (defined.focus !== true && typeof defined.focus !== "object") return null;
+    return {
+      channel: defined.channel,
+      input: defined.focus === true ? true : defined.focus,
+    };
+  });
+  usePlotLayerValue("legendFilter", () => {
+    const defined = definedProps(props);
+    if (defined.filter !== true && typeof defined.filter !== "object") return null;
+    return {
+      channel: defined.channel,
+      input: defined.filter === true ? true : defined.filter,
+    };
   });
   return null;
 }

@@ -226,6 +226,8 @@ export type PlotEngineHostDerivedsInput = {
 export type PlotEngineHostDeriveds = {
   interactiveLegendEntries: () => InteractiveLegendEntry[];
   effectiveLegendPressed: () => LegendEntryIdentity | null;
+  /** Legend pointer/keyboard preview, else the inspected mark's legend target. */
+  legendPreviewIdentity: () => LegendEntryIdentity | null;
   legendClearActive: () => boolean;
   filterableLegendEntries: () => FilterableLegendEntry[];
   hoverGlyphExtents: () => {
@@ -251,6 +253,15 @@ export function createPlotEngineHostDeriveds(
 
   const effectiveLegendPressed: LegendEntryIdentity | null = $derived(
     input.legendFocusState.computeLegendPressed(input.runtime.model),
+  );
+
+  const markPreviewIdentity: LegendEntryIdentity | null = $derived(
+    input.legendFocusState.computeMarkPreviewIdentity(input.inspection.inspection),
+  );
+  // Legend pointer/keyboard preview overrides mark hover. Read-only: never
+  // mutates emphasis or emits focus events.
+  const legendPreviewIdentity: LegendEntryIdentity | null = $derived(
+    input.legendFocusState.previewIdentity ?? markPreviewIdentity,
   );
 
   // Signal that the legend clear control is visible (right of the scene).
@@ -295,6 +306,7 @@ export function createPlotEngineHostDeriveds(
   return {
     interactiveLegendEntries: () => interactiveLegendEntries,
     effectiveLegendPressed: () => effectiveLegendPressed,
+    legendPreviewIdentity: () => legendPreviewIdentity,
     legendClearActive: () => legendClearActive,
     filterableLegendEntries: () => filterableLegendEntries,
     hoverGlyphExtents,

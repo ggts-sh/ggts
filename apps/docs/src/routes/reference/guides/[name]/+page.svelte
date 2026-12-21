@@ -198,15 +198,17 @@
     </p>
   {/if}
 
-  {#if entry.name === "legend"}
+  {#if entry.name === "legend" || entry.name === "colorsteps"}
     <h2 id="legend-focus">Legend focus and filter</h2>
     <p>
       Opt in per aesthetic with <code>focus</code> and/or
-      <code>filter</code> on this component (for example
-      <code>&lt;GuideLegend channel="color" focus filter /&gt;</code>). Discrete
-      color and fill legends host HTML controls for preview/commit focus and
-      Show-group filter checkboxes. Clear legend focus removes presentation
-      emphasis only — it does not reset filter clauses or data. See the
+      <code>filter</code> on <code>GuideLegend</code> or
+      <code>GuideColorsteps</code> (for example
+      <code>&lt;GuideColorsteps channel="fill" focus filter /&gt;</code>).
+      Discrete color and fill legends and binned colorsteps host HTML controls
+      for preview/commit focus and filter checkboxes. Continuous colorbar ramps
+      remain static. Clear legend focus removes presentation emphasis only — it
+      does not reset filter clauses or data. See the
       <a href={`${base}/guide/interaction-reference#legendfocus`}
         >interaction reference</a
       >

@@ -398,6 +398,7 @@ export type {
   FocusedPrimitive,
   SemanticCandidateKeys,
 } from "./interaction-mask.js";
+export { isInteractiveStepsLegendEntry } from "./scene-legend-steps.js";
 export { PANEL_SPACING, STRIP_BAND } from "./scene.js";
 export { letterboxGutterRects } from "./letterbox-gutters.js";
 export type { LetterboxRect } from "./letterbox-gutters.js";
@@ -420,6 +421,8 @@ export type {
   SceneDiscreteLegend,
   SceneLegend,
   SceneLegendEntry,
+  SceneStepsLegendEntry,
+  SceneInteractiveStepsLegendEntry,
   ScenePanel,
   SceneRampLegend,
   SceneStepsLegend,

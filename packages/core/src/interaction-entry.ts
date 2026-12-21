@@ -36,6 +36,7 @@ export type {
   ScopedInteractionDomain,
   PlotInteractionSnapshot,
   PlotInteractionTransition,
+  LegendFilterBin,
   LegendFilterClause,
   LegendFilterOptions,
   LegendFilterInput,
@@ -188,7 +189,13 @@ export {
   type LegendKeyIndexPlotModel,
   buildLegendEntryKeyIndex,
 } from "./legend-entry-key-index.js";
-export { legendFilterValueKeys, isLegendValueKeyVisible } from "./legend-filter.js";
+export {
+  legendFilterValueKeys,
+  isLegendValueKeyVisible,
+  isLegendBinVisible,
+  nextLegendFilterBins,
+  reconcileLegendFilterBins,
+} from "./legend-filter.js";
 export {
   BRUSH_MIN_SPAN_PX,
   persistentSelectionOrNull,

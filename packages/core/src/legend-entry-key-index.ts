@@ -4,7 +4,9 @@
  * Reactive service: `entry-key-index.svelte.ts`. Identity/roving helpers: `focus.ts`.
  */
 import type { CellValue, SceneLegend, SceneLegendEntry } from "./index.js";
-import { encodeKey } from "./index.js";
+import { cellToNumber, encodeKey } from "./index.js";
+import { type SceneDiscreteLegend, type SceneStepsLegend } from "./scene.js";
+import { isInteractiveStepsLegendEntry } from "./scene-legend-steps.js";
 
 import { iterateCandidates, type CandidateLookup } from "./host-selection.js";
 import { legendIdentityKey } from "./legend-focus.js";
@@ -166,23 +168,70 @@ function indexLayerFieldsByChannel(
   return byChannel;
 }
 
+type InteractiveKeyLegend = SceneDiscreteLegend | SceneStepsLegend;
+type StepLookupEntry = {
+  readonly entryIndex: number;
+  readonly lower: number;
+  readonly upper: number;
+  readonly upperInclusive: boolean;
+};
+
+function buildStepLookup(
+  entries: readonly SceneStepsLegend["entries"][number][],
+): StepLookupEntry[] {
+  return entries
+    .flatMap((entry, entryIndex) =>
+      isInteractiveStepsLegendEntry(entry) ? [{ ...entry, entryIndex }] : [],
+    )
+    .toSorted((left, right) => left.lower - right.lower);
+}
+
+function stepEntryIndex(lookup: readonly StepLookupEntry[], value: unknown): number | undefined {
+  const numeric = cellToNumber(value as CellValue);
+  if (!Number.isFinite(numeric)) return undefined;
+  let low = 0;
+  let high = lookup.length;
+  while (low < high) {
+    const middle = (low + high) >>> 1;
+    if (numeric < lookup[middle]!.lower) high = middle;
+    else low = middle + 1;
+  }
+  const entry = lookup[low - 1];
+  if (
+    entry === undefined ||
+    numeric > entry.upper ||
+    (numeric === entry.upper && !entry.upperInclusive)
+  )
+    return undefined;
+  return entry.entryIndex;
+}
+
 export function buildLegendEntryKeyIndex(
   adapter: LegendKeyIndexAdapter,
 ): ReadonlyMap<string, readonly PropertyKey[]> {
   const index = new Map<string, PropertyKey[]>();
-  /** Discrete legends only — ramp legends never contribute buckets. */
-  const discreteLegends: Extract<SceneLegend, { type: "discrete" }>[] = [];
+  /** Discrete and fully described stepped legends; ramps never contribute. */
+  const interactiveLegends: InteractiveKeyLegend[] = [];
   /** Per discrete legend: value-token → first matching entryIndex. */
-  const entryLookupByLegend = new Map<
-    Extract<SceneLegend, { type: "discrete" }>,
-    ReadonlyMap<string, number>
-  >();
+  const entryLookupByLegend = new Map<SceneDiscreteLegend, ReadonlyMap<string, number>>();
+  /** Per steps legend: lower-bound sorted display-entry indexes. */
+  const stepLookupByLegend = new Map<SceneStepsLegend, readonly StepLookupEntry[]>();
   for (const sceneLegend of adapter.legends) {
-    if (sceneLegend.type !== "discrete" || sceneLegend.interactive === false) continue;
-    discreteLegends.push(sceneLegend);
-    for (let entryIndex = 0; entryIndex < sceneLegend.entries.length; entryIndex++)
-      index.set(legendIdentityKey({ scale: sceneLegend.scale, entryIndex }), []);
-    entryLookupByLegend.set(sceneLegend, buildEntryIndexByToken(sceneLegend.entries));
+    if (sceneLegend.type === "discrete") {
+      if (sceneLegend.interactive === false) continue;
+      interactiveLegends.push(sceneLegend);
+      for (let entryIndex = 0; entryIndex < sceneLegend.entries.length; entryIndex++)
+        index.set(legendIdentityKey({ scale: sceneLegend.scale, entryIndex }), []);
+      entryLookupByLegend.set(sceneLegend, buildEntryIndexByToken(sceneLegend.entries));
+      continue;
+    }
+    if (sceneLegend.type !== "steps") continue;
+    const lookup = buildStepLookup(sceneLegend.entries);
+    if (lookup.length === 0) continue;
+    interactiveLegends.push(sceneLegend);
+    stepLookupByLegend.set(sceneLegend, lookup);
+    for (const entry of lookup)
+      index.set(legendIdentityKey({ scale: sceneLegend.scale, entryIndex: entry.entryIndex }), []);
   }
   // Lazy: layerIndex → channel → first non-stat field (O(F) once per layer).
   const fieldsByLayer = new Map<number, ReadonlyMap<string, string>>();
@@ -215,7 +264,7 @@ export function buildLegendEntryKeyIndex(
   };
 
   const indexRow = (input: {
-    sceneLegend: Extract<SceneLegend, { type: "discrete" }>;
+    sceneLegend: InteractiveKeyLegend;
     field: string | undefined;
     scaledConstant: unknown;
     rowIndex: number;
@@ -225,13 +274,16 @@ export function buildLegendEntryKeyIndex(
     if (key === null || key === undefined) return;
     const matched = resolveLegendMatchValue(adapter, field, scaledConstant, rowIndex);
     if (matched.skip) return;
-    const entryIndex = entryLookupByLegend.get(sceneLegend)!.get(legendValueToken(matched.value));
+    const entryIndex =
+      sceneLegend.type === "discrete"
+        ? entryLookupByLegend.get(sceneLegend)!.get(legendValueToken(matched.value))
+        : stepEntryIndex(stepLookupByLegend.get(sceneLegend)!, matched.value);
     if (entryIndex === undefined) return;
     index.get(legendIdentityKey({ scale: sceneLegend.scale, entryIndex }))?.push(key);
   };
 
   const indexAesthetic = (input: {
-    sceneLegend: Extract<SceneLegend, { type: "discrete" }>;
+    sceneLegend: InteractiveKeyLegend;
     candidate: LegendKeyCandidate;
     aesthetic: string;
     sharedRows: () => Set<number>;
@@ -264,7 +316,7 @@ export function buildLegendEntryKeyIndex(
       return shared;
     };
 
-    for (const sceneLegend of discreteLegends) {
+    for (const sceneLegend of interactiveLegends) {
       for (const aesthetic of sceneLegend.aesthetics ?? [sceneLegend.scale])
         indexAesthetic({ sceneLegend, candidate, aesthetic, sharedRows });
     }

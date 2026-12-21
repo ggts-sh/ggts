@@ -192,7 +192,7 @@
     />
     <LegendTargets
       entries={engine.interactiveLegendEntries}
-      previewIdentity={legendFocusState.previewIdentity}
+      previewIdentity={engine.legendPreviewIdentity}
       pressedIdentity={engine.effectiveLegendPressed}
       rovingIndex={legendFocusState.rovingIndex}
       sceneWidth={currentModel.scene.width}

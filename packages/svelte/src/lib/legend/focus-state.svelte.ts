@@ -15,6 +15,7 @@ import type { PlotInteractionController } from "../interaction/controller.svelte
 import type {
   InteractionSource,
   LegendFocusEvent,
+  PlotInspectionChange,
   PlotInteractionEvent,
   PlotInteractionScope,
 } from "../interaction/interaction.js";
@@ -27,6 +28,7 @@ import {
   samePropertyKeySet,
 } from "./focus.js";
 import type { InteractiveLegendEntry, LegendEntryAction, LegendEntryIdentity } from "./focus.js";
+import { createLegendMarkPreview } from "./mark-preview.js";
 import { resolveLegendEmphasisKeys, resolveLegendPreviewKeysDecision } from "./focus-emphasis.js";
 import {
   installLegendFocusReconcileEffects,
@@ -85,6 +87,14 @@ export type LegendFocusState = {
   readonly rovingIndex: number;
   computeInteractiveEntries(model: RenderModel | null): InteractiveLegendEntry[];
   computeLegendPressed(model: RenderModel | null): LegendEntryIdentity | null;
+  /**
+   * Mark hover → matching legend bin, without mutating emphasis or
+   * emitting focus events. Source keys win; a single focus key is the fallback
+   * when an aggregate lineage spans unlike entries.
+   */
+  computeMarkPreviewIdentity(
+    inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null,
+  ): LegendEntryIdentity | null;
   onPreviewIndex(index: number): void;
   onPreviewClear(): void;
   onLegendFocus(index: number): void;
@@ -243,6 +253,14 @@ export function createLegendFocusState(deps: LegendFocusStateDeps): LegendFocusS
       keyIndex: deps.entryKeys().legendEntryKeyIndex,
       committed: legendCommitted,
     });
+  }
+
+  const markPreview = createLegendMarkPreview();
+
+  function computeMarkPreviewIdentity(
+    inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null,
+  ): LegendEntryIdentity | null {
+    return markPreview(inspection, deps.entries(), deps.entryKeys().legendEntryKeyIndex);
   }
 
   function commitLegend(action: LegendEntryAction): void {
@@ -440,6 +458,7 @@ export function createLegendFocusState(deps: LegendFocusStateDeps): LegendFocusS
     },
     computeInteractiveEntries,
     computeLegendPressed,
+    computeMarkPreviewIdentity,
     onPreviewIndex,
     onPreviewClear,
     onLegendFocus,

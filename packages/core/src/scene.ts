@@ -434,9 +434,29 @@ export interface SceneRampLegend {
   rampHeight: number;
 }
 
+export interface SceneStepsLegendEntry {
+  /** Bin lower bound, also used as the public focus-event value. */
+  value?: number;
+  lower?: number;
+  upper?: number;
+  upperInclusive?: boolean;
+  label: string;
+  fullLabel?: string;
+  color: string;
+  x?: number;
+  y: number;
+}
+
+export interface SceneInteractiveStepsLegendEntry extends SceneLegendEntry {
+  value: number;
+  lower: number;
+  upper: number;
+  upperInclusive: boolean;
+}
+
 export interface SceneStepsLegend {
   type: "steps";
-  scale: string;
+  scale: "color" | "fill";
   aesthetics?: readonly string[];
   position?: "right" | "bottom";
   direction?: "vertical" | "horizontal";
@@ -449,7 +469,7 @@ export interface SceneStepsLegend {
   y: number;
   width: number;
   height: number;
-  entries: { label: string; fullLabel?: string; color: string; x?: number; y: number }[];
+  entries: SceneStepsLegendEntry[];
   stepWidth: number;
   stepHeight: number;
 }
