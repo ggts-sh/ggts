@@ -1,6 +1,8 @@
 import { registerContinuousLegend } from "../legend-register-continuous.js";
 import { registerDiscreteLegend } from "../legend-register-discrete.js";
+import { registerBinnedRuntimeSemantics } from "./runtime-binned-semantics.js";
 import { resolveBinnedColorScale } from "./scale-color-binned.js";
+import { createBinnedRuntimeSemantics } from "./scale-color-binned-runtime.js";
 import { resolveIdentityColorScale } from "./scale-color-identity.js";
 import { resolveManualColorScale } from "./scale-color-manual.js";
 import { resolveOrdinalColorScale } from "./scale-color-ordinal.js";
@@ -20,6 +22,7 @@ export function registerAllColorKinds(): void {
   registered = true;
   registerDiscreteLegend();
   registerContinuousLegend();
+  registerBinnedRuntimeSemantics(createBinnedRuntimeSemantics);
   registerColorScaleResolver("ordinal", (input) => {
     const domainValues = input.catalogValues.length > 0 ? input.catalogValues : input.values;
     return resolveOrdinalColorScale({

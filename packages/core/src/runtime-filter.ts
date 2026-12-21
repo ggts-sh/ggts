@@ -2,10 +2,10 @@ import type { ColorScaleSpec } from "@ggts-sh/spec";
 
 import type { LegendFilterBin } from "./interaction-types.js";
 import {
-  createBinnedRuntimeSemantics,
   findSortedBinIndex,
   type BinnedRuntimeSemantics,
 } from "./pipeline/scale-color-binned-core.js";
+import { createRegisteredBinnedRuntimeSemantics } from "./pipeline/runtime-binned-semantics.js";
 import { encodeKey } from "./scales/state.js";
 import { cellToNumber, type CellValue } from "./table.js";
 
@@ -65,7 +65,7 @@ export function compileRuntimeRowIndexFilter(
         const cacheKey = `${binnedName}:${clause.field}`;
         let semantics = binnedByScaleField.get(cacheKey);
         if (semantics === undefined) {
-          semantics = createBinnedRuntimeSemantics({
+          semantics = createRegisteredBinnedRuntimeSemantics({
             name: binnedName,
             config,
             column: values,
