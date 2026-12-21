@@ -70,6 +70,12 @@ type RowBuckets =
   | { fields: 1; byA: Map<string, number[]> }
   | { fields: 2; byAB: Map<string, Map<string, number[]>> };
 
+export interface LayerPanelMembership {
+  allGlobals: number[];
+  presentFields: string[];
+  buckets: RowBuckets | null;
+}
+
 /**
  * Prepare a layer for slicing into every panel of a facet layout.
  *
@@ -84,48 +90,58 @@ type RowBuckets =
  */
 export function createLayerPanelSlicer(
   input: LayerPanelSlicerInput,
+  cache?: WeakMap<ColumnTable, LayerPanelMembership>,
 ): (panel: FacetPanelDef) => LayerPanelSlice {
   const { filteredTable, filteredToSource, sourceId, registry, facetFields, faceted } = input;
 
-  // Indexed by filtered-table row, not panel row: panel slices index into this
-  // through their kept-row list.
-  const allGlobals: number[] = [];
-  const count = filteredTable.rowCount;
-  // A valid last row proves the unfiltered local indexes map to one contiguous range.
-  const last = filteredToSource ? NO_ROW : registry.toGlobal(sourceId, count - 1);
-  for (let i = 0; i < count; i++) {
-    allGlobals.push(
-      last === NO_ROW
-        ? registry.toGlobal(sourceId, filteredToSource?.[i] ?? i)
-        : last - count + 1 + i,
-    );
-  }
+  let membership = cache?.get(filteredTable);
+  if (membership === undefined) {
+    // Indexed by filtered-table row, not panel row: panel slices index into this
+    // through their kept-row list.
+    const allGlobals: number[] = [];
+    const count = filteredTable.rowCount;
+    // A valid last row proves the unfiltered local indexes map to one contiguous range.
+    const last = filteredToSource ? NO_ROW : registry.toGlobal(sourceId, count - 1);
+    for (let i = 0; i < count; i++) {
+      allGlobals.push(
+        last === NO_ROW
+          ? registry.toGlobal(sourceId, filteredToSource?.[i] ?? i)
+          : last - count + 1 + i,
+      );
+    }
 
-  const presentFields =
-    faceted && facetFields.length > 0 ? facetFields.filter((f) => filteredTable.has(f)) : [];
+    const presentFields =
+      faceted && facetFields.length > 0 ? facetFields.filter((f) => filteredTable.has(f)) : [];
+
+    // Both impossible-by-construction cases fail loudly rather than one throwing
+    // and the other silently dropping fields: see the RowBuckets note above.
+    if (presentFields.length > 2) {
+      throw new Error(
+        `layer partitions on ${presentFields.length} facet fields; wrap XOR grid allows at most 2`,
+      );
+    }
+    const buckets: RowBuckets | null =
+      presentFields.length === 0
+        ? null
+        : presentFields.length === 1
+          ? { fields: 1, byA: partitionByField(filteredTable, presentFields[0]!) }
+          : {
+              fields: 2,
+              byAB: partitionByFields(filteredTable, presentFields[0]!, presentFields[1]!),
+            };
+    membership = { allGlobals, presentFields, buckets };
+    cache?.set(filteredTable, membership);
+  }
+  const { allGlobals, presentFields } = membership;
 
   // Unfaceted, or no facet field on this layer → every panel takes the whole
   // table. finalizeFrameSourceRows copies globalSourceRows, so one shared slice
   // cannot leak between panels.
-  if (presentFields.length === 0) {
+  if (membership.buckets === null) {
     const whole: LayerPanelSlice = { table: filteredTable, globalSourceRows: allGlobals };
     return () => whole;
   }
-
-  // Both impossible-by-construction cases fail loudly rather than one throwing
-  // and the other silently dropping fields: see the RowBuckets note above.
-  if (presentFields.length > 2) {
-    throw new Error(
-      `layer partitions on ${presentFields.length} facet fields; wrap XOR grid allows at most 2`,
-    );
-  }
-  const buckets: RowBuckets =
-    presentFields.length === 1
-      ? { fields: 1, byA: partitionByField(filteredTable, presentFields[0]!) }
-      : {
-          fields: 2,
-          byAB: partitionByFields(filteredTable, presentFields[0]!, presentFields[1]!),
-        };
+  const buckets = membership.buckets;
 
   return (panel: FacetPanelDef): LayerPanelSlice => {
     const panelEncoded = panelFacetEncodedValues(panel);
