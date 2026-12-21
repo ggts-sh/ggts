@@ -1,5 +1,12 @@
 # @ggts-sh/cli
 
+## 0.55.0
+
+### Patch Changes
+
+- Updated dependencies [b97a717]
+  - @ggts-sh/core@0.55.0
+
 ## 0.54.0
 
 ### Patch Changes
