@@ -121,7 +121,9 @@ export function tooltipViewportSize(input: TooltipViewportSizeInput): {
 
 export type PlotRootStyleInput = {
   /**
-   * When true, emit width/height CSS before theme tokens.
+   * When true, emit the full size box (`height`, plus `width:100%` for
+   * container-width plots) before theme tokens: the svg is out of flow and
+   * overlays need a definite box.
    * Host: hasCanvas || interactive || emphasis || selection.
    */
   readonly needsSizedBox: boolean;
@@ -135,13 +137,18 @@ export type PlotRootStyleInput = {
 
 /**
  * Root `style` attribute value.
- * Sized box: `width:…;height:…;` then raw `themeStyle` (no extra separator).
+ * A fixed-width root always carries `width`: `container-type: inline-size`
+ * zeroes its intrinsic inline size, so the svg cannot size it (#2084).
+ * Sized box adds `height` (or `width:100%` for container-width plots), then
+ * raw `themeStyle` (no extra separator).
  * Empty concatenation → `undefined` (matches host `… || undefined`).
  */
 export function plotRootInlineStyle(input: PlotRootStyleInput): string | undefined {
   const sizeCss = input.needsSizedBox
     ? `width:${input.containerWidth ? "100%" : `${input.sceneWidth}px`};height:${input.sceneHeight}px;`
-    : "";
+    : input.containerWidth
+      ? ""
+      : `width:${input.sceneWidth}px;`;
   return `${sizeCss}${input.themeStyle}` || undefined;
 }
 

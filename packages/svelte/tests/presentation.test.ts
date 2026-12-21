@@ -260,3 +260,32 @@ describe("DESIGN.md interaction presentation", () => {
     expect(tooltip.querySelector("button")?.textContent).toBe("Close");
   });
 });
+
+describe("plot root layout", () => {
+  // `container: gg-plot / inline-size` drops the root's intrinsic inline size,
+  // so a fixed-width root must carry its own `width` (#2084).
+  it("keeps a static fixed-width plot at its scene size under a responsive svg rule", () => {
+    const style = document.createElement("style");
+    style.textContent = "svg { max-width: 100%; height: auto; }";
+    document.head.append(style);
+    try {
+      const { container } = render(GGPlot, {
+        data: rows,
+        aes: { x: "x", y: "y" },
+        layers: [{ geom: "point" }],
+        width: 600,
+        height: 360,
+      });
+      container.style.width = "600px";
+      const box = (element: Element) => {
+        const { width, height } = element.getBoundingClientRect();
+        return [Math.round(width), Math.round(height)];
+      };
+      const root = container.querySelector(".gg-plot-root")!;
+      expect(box(root)).toEqual([600, 360]);
+      expect(box(root.querySelector("svg")!)).toEqual([600, 360]);
+    } finally {
+      style.remove();
+    }
+  });
+});
