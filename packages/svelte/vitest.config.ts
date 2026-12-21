@@ -15,7 +15,21 @@ export default defineConfig({
   // runtime for the component imports while @testing-library/svelte-core
   // loads the source copy -> two runtimes -> effect_orphan errors.
   resolve: { dedupe: ["svelte"] },
-  optimizeDeps: { exclude: ["svelte", "@testing-library/svelte-core"] },
+  // Include every browser-used core entry: root-only pre-bundling leaves the
+  // subpath entries and their relative imports as hundreds of separate modules.
+  optimizeDeps: {
+    include: [
+      "@ggts-sh/core",
+      "@ggts-sh/core/data",
+      "@ggts-sh/core/dom",
+      "@ggts-sh/core/headless",
+      "@ggts-sh/core/headless/register",
+      "@ggts-sh/core/interaction",
+      "@ggts-sh/core/svg-live",
+      "@ggts-sh/core/temporal",
+    ],
+    exclude: ["svelte", "@testing-library/svelte-core"],
+  },
   test: {
     include: ["tests/**/*.test.ts"],
     exclude: ["tests/**/*.ssr.test.ts"],
