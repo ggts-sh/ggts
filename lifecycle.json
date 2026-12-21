@@ -4470,6 +4470,10 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
+        "ResolvedGlyphHalo": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
         "ResolvedGlyphMark": {
           "kind": "type",
           "lifecycle": "experimental"
@@ -5347,6 +5351,10 @@
           "lifecycle": "stable-intent"
         },
         "resolveEditionDefaults": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "resolveGlyphHalo": {
           "kind": "value",
           "lifecycle": "experimental"
         },
