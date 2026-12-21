@@ -195,6 +195,19 @@ describe("SVG hosts of a canvas chart", () => {
 
 describe("work on a mask-only paint", () => {
   const rebuilds = () => vi.mocked(sceneToSVGString).mock.calls.length;
+  /** Six pointer moves across the plot, each over a different mark. */
+  const hoverAcross = (capture: HTMLElement) => {
+    const box = capture.getBoundingClientRect();
+    for (let i = 0; i < 6; i++) {
+      act(() => {
+        fireEvent.pointerMove(capture, {
+          clientX: box.left + box.width * (0.2 + 0.1 * i),
+          clientY: box.top + box.height * (0.3 + 0.1 * i),
+          pointerType: "mouse",
+        });
+      });
+    }
+  };
 
   it("builds no SVG markup when emphasis changes", () => {
     const interaction = createPlotInteraction();
@@ -223,23 +236,45 @@ describe("work on a mask-only paint", () => {
       </GGPlot>,
     );
     const capture = view.container.querySelector(".gg-capture")!;
-    const box = capture.getBoundingClientRect();
     vi.mocked(sceneToSVGString).mockClear();
     const paints = vi.spyOn(CanvasRenderingContext2D.prototype, "fillRect");
-    for (let i = 0; i < 6; i++) {
-      act(() => {
-        fireEvent.pointerMove(capture, {
-          clientX: box.left + box.width * (0.2 + 0.1 * i),
-          clientY: box.top + box.height * 0.6,
-          pointerType: "mouse",
-        });
-      });
-    }
+    hoverAcross(capture);
     const painted = paints.mock.calls.length;
     paints.mockRestore();
     // Without a repaint this test would pass on any code.
     expect(painted).toBeGreaterThan(0);
     expect(rebuilds()).toBe(0);
+  });
+
+  it("repaints no canvas marks when a muteSiblings hover or key moves over points", () => {
+    const oninspect = vi.fn(() => {});
+    const view = render(
+      <GGPlot
+        data={canvasRows}
+        aes={{ x: "x", y: "y" }}
+        width={640}
+        height={400}
+        identity="id"
+        oninspect={oninspect}
+      >
+        <GeomPoint />
+        <Inspect muteSiblings />
+      </GGPlot>,
+    );
+    const capture = view.container.querySelector(".gg-capture")!;
+    expect(view.container.querySelector("canvas")).not.toBeNull();
+    const repaints = vi.spyOn(CanvasRenderingContext2D.prototype, "clearRect");
+    hoverAcross(capture);
+    for (let i = 0; i < 3; i++) {
+      act(() => {
+        fireEvent.keyDown(capture, { key: "ArrowRight" });
+      });
+    }
+    const repainted = repaints.mock.calls.length;
+    repaints.mockRestore();
+    // Without a hit this test would pass on any code.
+    expect(oninspect).toHaveBeenCalledTimes(9);
+    expect(repainted).toBe(0);
   });
 
   it("builds SVG markup again for new data", () => {
