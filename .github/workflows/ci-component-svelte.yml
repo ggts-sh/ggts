@@ -105,9 +105,10 @@ jobs:
           GGTS_BROWSER_DIAGNOSTICS: "1"
           # Chromium keeps one deleted shared-memory file (and its file
           # descriptor) for each module that a test iframe loads, until a
-          # garbage collection runs. Each iframe of this shard adds about 600
-          # descriptors. In the failing runs the renderer exited at 16300 to
-          # 16500 open descriptors, and vitest reported "Browser connection
+          # garbage collection runs. Pre-bundling @ggts-sh/core reduced this
+          # shard from about 668 to 239 module requests per iframe, but hundreds
+          # of descriptors remain. In the failing runs the renderer exited at
+          # 16300 to 16500 open descriptors, and vitest reported "Browser connection
           # was closed". Why Chromium fails at that count is unknown.
           # Vitest runs the collection after each test file when free space
           # in /tmp is below this many GB, so a value above any disk size
