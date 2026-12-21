@@ -1,5 +1,29 @@
 # @ggts-sh/svelte
 
+## 0.54.0
+
+### Minor Changes
+
+- bcb0985: Add client-side `exportSvg()` and `exportPng()` instance methods to `<GGPlot>` in both adapters. Exports re-render at optional dimensions, resolve host theme variables, omit interaction chrome and `data-export-exclude` elements, and rasterize PNGs at a configurable scale (default `2`).
+
+  Migration: none — additive client export APIs; existing plots require no changes.
+
+- acd24d2: Add `halo`, `haloWidth`, and `haloColor` to text, label, and sf-text layers (#2094). Halos use SVG `paint-order="stroke"` with rounded joins; the default 3px stroke follows `theme.panel`, then `theme.paper`, then white for transparent themes. Portable specs, fluent builders, Svelte, and React all forward the same settings.
+
+  Migration: none — additive; halos remain off by default.
+
+### Patch Changes
+
+- 76a2d13: Thin high-cardinality band axes as one unit: when automatic label layout hides a category's label, omit its grid line, tick group, and standalone SVG `<title>` too. Retained ticks keep their complete label in `<title>` for assistive technology, and the semantic guide plan still contains every category. Explicit label-only modes keep their grid and tick chrome. Axis DOM now scales with the labels that fit the panel rather than the number of categories.
+- Updated dependencies [bcb0985]
+- Updated dependencies [76a2d13]
+- Updated dependencies [6a141aa]
+- Updated dependencies [acd24d2]
+- Updated dependencies [5fa8d01]
+  - @ggts-sh/core@0.54.0
+  - @ggts-sh/spec@0.54.0
+  - @ggts-sh/compose@0.54.0
+
 ## 0.53.0
 
 ### Minor Changes
