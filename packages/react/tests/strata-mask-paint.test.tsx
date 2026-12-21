@@ -195,6 +195,19 @@ describe("SVG hosts of a canvas chart", () => {
 
 describe("work on a mask-only paint", () => {
   const rebuilds = () => vi.mocked(sceneToSVGString).mock.calls.length;
+  /** Six pointer moves across the plot, each over a different mark. */
+  const hoverAcross = (capture: HTMLElement) => {
+    const box = capture.getBoundingClientRect();
+    for (let i = 0; i < 6; i++) {
+      act(() => {
+        fireEvent.pointerMove(capture, {
+          clientX: box.left + box.width * (0.2 + 0.1 * i),
+          clientY: box.top + box.height * (0.3 + 0.1 * i),
+          pointerType: "mouse",
+        });
+      });
+    }
+  };
 
   it("builds no SVG markup when emphasis changes", () => {
     const interaction = createPlotInteraction();
@@ -223,18 +236,9 @@ describe("work on a mask-only paint", () => {
       </GGPlot>,
     );
     const capture = view.container.querySelector(".gg-capture")!;
-    const box = capture.getBoundingClientRect();
     vi.mocked(sceneToSVGString).mockClear();
     const paints = vi.spyOn(CanvasRenderingContext2D.prototype, "fillRect");
-    for (let i = 0; i < 6; i++) {
-      act(() => {
-        fireEvent.pointerMove(capture, {
-          clientX: box.left + box.width * (0.2 + 0.1 * i),
-          clientY: box.top + box.height * 0.6,
-          pointerType: "mouse",
-        });
-      });
-    }
+    hoverAcross(capture);
     const painted = paints.mock.calls.length;
     paints.mockRestore();
     // Without a repaint this test would pass on any code.
@@ -242,7 +246,7 @@ describe("work on a mask-only paint", () => {
     expect(rebuilds()).toBe(0);
   });
 
-  it("repaints no canvas marks when a muteSiblings hover moves over points", () => {
+  it("repaints no canvas marks when a muteSiblings hover or key moves over points", () => {
     const oninspect = vi.fn(() => {});
     const view = render(
       <GGPlot
@@ -258,21 +262,18 @@ describe("work on a mask-only paint", () => {
       </GGPlot>,
     );
     const capture = view.container.querySelector(".gg-capture")!;
-    const box = capture.getBoundingClientRect();
+    expect(view.container.querySelector("canvas")).not.toBeNull();
     const repaints = vi.spyOn(CanvasRenderingContext2D.prototype, "clearRect");
-    for (let i = 0; i < 6; i++) {
+    hoverAcross(capture);
+    for (let i = 0; i < 3; i++) {
       act(() => {
-        fireEvent.pointerMove(capture, {
-          clientX: box.left + box.width * (0.2 + 0.1 * i),
-          clientY: box.top + box.height * (0.3 + 0.1 * i),
-          pointerType: "mouse",
-        });
+        fireEvent.keyDown(capture, { key: "ArrowRight" });
       });
     }
     const repainted = repaints.mock.calls.length;
     repaints.mockRestore();
     // Without a hit this test would pass on any code.
-    expect(oninspect).toHaveBeenCalledTimes(6);
+    expect(oninspect).toHaveBeenCalledTimes(9);
     expect(repainted).toBe(0);
   });
 

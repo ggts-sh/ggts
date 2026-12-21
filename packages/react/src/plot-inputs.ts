@@ -145,8 +145,10 @@ export function isPlotReady(
 export const NO_KEYS: readonly PropertyKey[] = [];
 
 /**
- * `muteSiblings` de-emphasizes sibling rect marks only, as in the Svelte host (#633).
- * Other kinds keep tooltip and hover chrome: a mask repaint is O(marks) on canvas (#1919).
+ * `muteSiblings` de-emphasizes sibling rect marks only, the rule `mergePresentationFocusKeys`
+ * gives the Svelte host without legend emphasis (#633). Other kinds keep tooltip and hover
+ * chrome, because a mask change repaints every canvas mark (#1919). This host does not add a
+ * hovered mark to a non-empty legend emphasis, so it does not call that helper.
  */
 export function inspectionKeys(
   config: ReturnType<typeof usePlotInputs>["config"],

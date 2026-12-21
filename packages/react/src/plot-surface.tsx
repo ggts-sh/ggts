@@ -166,16 +166,16 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean) {
     onZoom,
     deferred,
   });
-  const inspection = inspectionKeys(config, interactions);
+  const inspectedKeys = inspectionKeys(config, interactions);
   // Memoized so a pointer move does not copy and compare every selected key (#1919).
   const focusKeys = useMemo(
     () => [
       ...legends.emphasis,
       ...interactions.selected,
       ...interactions.intervalKeys,
-      ...inspection,
+      ...inspectedKeys,
     ],
-    [legends.emphasis, interactions.selected, interactions.intervalKeys, inspection],
+    [legends.emphasis, interactions.selected, interactions.intervalKeys, inspectedKeys],
   );
   const focusToken = useRef<readonly PropertyKey[]>(focusKeys);
   if (focusToken.current !== focusKeys && !sameOrderedPropertyKeys(focusToken.current, focusKeys))
