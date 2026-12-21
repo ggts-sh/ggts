@@ -48,6 +48,27 @@ describe("client plot export", () => {
     expect(exported.querySelector(".gg-paper")?.getAttribute("fill")).toBe("#fafafa");
   });
 
+  it("preserves nested color-function fallbacks when host variables override them", () => {
+    const plot = createRef<GGPlotHandle>();
+    const view = render(
+      <GGPlot
+        ref={plot}
+        spec={{
+          edition: 1,
+          data: { values: rows },
+          aes: { x: { field: "x" }, y: { field: "y" } },
+          layers: [{ geom: "point" }],
+        }}
+        width={480}
+        height={320}
+      />,
+    );
+    view.container.style.setProperty("--gg-grid", "#654321");
+
+    const exported = new DOMParser().parseFromString(plot.current!.exportSvg(), "image/svg+xml");
+    expect(exported.querySelector(".gg-grid")?.getAttribute("stroke")).toBe("#654321");
+  });
+
   it("rasterizes reflowed SVG at the requested pixel scale", async () => {
     const { plot } = renderPlot();
     const blob = await plot.exportPng({ width: 1200, height: 800, scale: 2 });

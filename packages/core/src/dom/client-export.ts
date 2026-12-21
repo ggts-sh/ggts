@@ -23,8 +23,6 @@ export interface PlotExportInput {
   rowFilters?: RenderSVGOptions["rowFilters"];
 }
 
-const GG_VAR_RE = /var\(--gg-[\w-]+\s*,\s*[^)]+\)/g;
-
 function serializeSvg(source: string, root: Element, background?: string): string {
   const document = new DOMParser().parseFromString(source, "image/svg+xml");
   if (document.querySelector("parsererror") !== null) {
@@ -33,8 +31,8 @@ function serializeSvg(source: string, root: Element, background?: string): strin
   const resolve = cssColorResolver(root);
   for (const element of document.querySelectorAll("*")) {
     for (const attribute of element.attributes) {
-      if (attribute.value.includes("var(--gg-")) {
-        attribute.value = attribute.value.replaceAll(GG_VAR_RE, (value) => resolve(value));
+      if (attribute.value.startsWith("var(--gg-")) {
+        attribute.value = resolve(attribute.value);
       } else if (attribute.value === "currentColor") {
         attribute.value = resolve(attribute.value);
       }
