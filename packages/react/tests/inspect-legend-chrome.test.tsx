@@ -30,6 +30,13 @@ function hoverFirstMark(container: HTMLElement): void {
   });
 }
 
+/** Guides are gapped into segments, so count orientations, not `<line>` nodes. */
+function expectGuides(container: HTMLElement): void {
+  const lines = [...container.querySelectorAll<SVGLineElement>(".gg-crosshair")];
+  expect(lines.some((line) => line.getAttribute("x1") === line.getAttribute("x2"))).toBe(true);
+  expect(lines.some((line) => line.getAttribute("y1") === line.getAttribute("y2"))).toBe(true);
+}
+
 function expectContains(outer: DOMRect, inner: DOMRect, tolerance = 1.5): void {
   expect(inner.left).toBeGreaterThanOrEqual(outer.left - tolerance);
   expect(inner.top).toBeGreaterThanOrEqual(outer.top - tolerance);
@@ -135,6 +142,51 @@ describe("React inspection crosshair", () => {
     const label = view.container.querySelector(".gg-crosshair-axis-label-x")!;
     expect(label.textContent).toBe("1.0");
     expect(label.getAttribute("x")).toBe(guide.getAttribute("x1"));
+  });
+
+  it("displays both axis values for xy inspection (#2086)", () => {
+    const view = render(
+      <GGPlot data={rows} aes={{ x: "x", y: "y" }} width={480} height={320}>
+        <GeomPoint />
+        <Inspect mode="xy" maxDistance={48} />
+      </GGPlot>,
+    );
+    hoverFirstMark(view.container);
+    expectGuides(view.container);
+    expect(view.container.querySelector(".gg-crosshair-axis-label-x")?.textContent).toBe("1.0");
+    expect(view.container.querySelector(".gg-crosshair-axis-label-y")?.textContent).toBe("10");
+  });
+
+  it("paints both guides and readouts over x scrubbing with crosshair xy (#2086)", () => {
+    const view = render(
+      <GGPlot data={rows} aes={{ x: "x", y: "y" }} width={480} height={320}>
+        <GeomPoint />
+        <Inspect mode="x" crosshair="xy" maxDistance={48} />
+      </GGPlot>,
+    );
+    hoverFirstMark(view.container);
+    expectGuides(view.container);
+    expect(view.container.querySelector(".gg-crosshair-axis-label-x")?.textContent).toBe("1.0");
+    expect(view.container.querySelector(".gg-crosshair-axis-label-y")?.textContent).toBe("10");
+  });
+
+  it("keeps crosshair-only inspection free of any tooltip card (#2086)", () => {
+    const view = render(
+      <GGPlot data={rows} aes={{ x: "x", y: "y" }} width={480} height={320}>
+        <GeomPoint />
+        <Inspect mode="xy" tooltip={false} contentMode="interactive" maxDistance={48} />
+      </GGPlot>,
+    );
+    const capture = view.container.querySelector(".gg-capture")!;
+    const box = view.container.querySelector(".gg-points circle")!.getBoundingClientRect();
+    const clientX = box.left + box.width / 2;
+    const clientY = box.top + box.height / 2;
+    hoverFirstMark(view.container);
+    expect(view.container.querySelector(".gg-crosshair-axis-label-y")?.textContent).toBe("10");
+    fireEvent.pointerDown(capture, { clientX, clientY });
+    fireEvent.pointerUp(capture, { clientX, clientY });
+    expect(view.container.querySelector(".gg-tooltip")).toBeNull();
+    expect(capture.getAttribute("aria-controls")).toBeNull();
   });
 
   it("unpins from a different mark and immediately resumes free inspection", () => {

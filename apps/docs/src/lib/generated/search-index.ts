@@ -20862,14 +20862,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/core (./interaction)"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-217",
+    id: "heading:guide-lifecycle:experimental-218",
     kind: "heading",
-    title: "experimental (217)",
+    title: "experimental (218)",
     summary:
-      "experimental (217) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-217",
+      "experimental (218) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-218",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (217)"],
+    exact: ["experimental (218)"],
   },
   {
     id: "heading:guide-lifecycle:ggts-sh-core-data",
@@ -21042,14 +21042,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/svelte"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-548",
+    id: "heading:guide-lifecycle:experimental-549",
     kind: "heading",
-    title: "experimental (548)",
+    title: "experimental (549)",
     summary:
-      "experimental (548) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-548",
+      "experimental (549) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-549",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (548)"],
+    exact: ["experimental (549)"],
   },
   {
     id: "heading:guide-lifecycle:stable-intent-238",
@@ -35830,6 +35830,15 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["INTERACTION_DIAGNOSTIC_CATALOG"],
   },
   {
+    id: "api:ggts-sh-core-interaction:InspectCrosshair",
+    kind: "api",
+    title: "InspectCrosshair",
+    summary: "@ggts-sh/core ./interaction · type · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core-interaction",
+    keywords: ["@ggts-sh/core", "./interaction", "type", "experimental"],
+    exact: ["InspectCrosshair"],
+  },
+  {
     id: "api:ggts-sh-core-interaction:InspectGuideAxes",
     kind: "api",
     title: "InspectGuideAxes",
@@ -40661,6 +40670,15 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-svelte",
     keywords: ["@ggts-sh/svelte", ".", "value", "experimental"],
     exact: ["Inspect"],
+  },
+  {
+    id: "api:ggts-sh-svelte:InspectCrosshair",
+    kind: "api",
+    title: "InspectCrosshair",
+    summary: "@ggts-sh/svelte · type · experimental.",
+    href: "/guide/lifecycle#ggts-sh-svelte",
+    keywords: ["@ggts-sh/svelte", ".", "type", "experimental"],
+    exact: ["InspectCrosshair"],
   },
   {
     id: "api:ggts-sh-svelte:InspectInput",

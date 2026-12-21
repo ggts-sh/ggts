@@ -4,6 +4,8 @@ import type { PositionTransformName } from "./scales/transform.js";
 export type InteractionSource = "pointer" | "keyboard" | "touch" | "programmatic";
 export type InspectMode = "auto" | "exact" | "x" | "y" | "xy";
 export type TooltipTotal = "auto" | "off" | "top" | "bottom";
+/** Crosshair guides inspection paints; unset follows the resolved `mode`. */
+export type InspectCrosshair = "x" | "y" | "xy" | "none";
 
 export type ResolvedInspectMode = Exclude<InspectMode, "auto">;
 export type AreaMode = "x" | "y" | "xy";
@@ -64,6 +66,13 @@ interface PlotInspectionBase<Row, Key> {
 
   readonly focus: PlotDatum<Row, Key>;
   readonly members: NonEmptyReadonlyArray<PlotDatum<Row, Key>>;
+  /**
+   * Scale-aware readouts of the focus datum's position, formatted by the
+   * trained axis formatters (`"–"` when an axis value is null). Crosshair
+   * guides paint these at their panel edge; `axisLabel` (axis-group modes)
+   * repeats the grouped axis one.
+   */
+  readonly axisLabels: Readonly<{ readonly x: string; readonly y: string }>;
 }
 
 export type PlotInspectionChange<Row, Key> =

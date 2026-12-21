@@ -90,6 +90,34 @@ describe("inspection snapshot resolve", () => {
     expect(inspection.focus.lineageCount).toBe(1);
     model.dispose();
   });
+  it("carries scale-aware x and y readouts of the focus on every mode (#2086)", () => {
+    const data = [
+      { id: "a1", x: 1, y: 3, series: "a" },
+      { id: "b1", x: 1, y: 7, series: "b" },
+    ];
+    const model = runPipeline(
+      {
+        data: { values: data },
+        aes: { x: "x", y: "y", color: "series" },
+        layers: [{ geom: "point" }],
+        scales: { x: { labels: ".1f" }, y: { labels: ".1f" } },
+      },
+      { width: 480, height: 320 },
+    );
+    const seed = model.candidates.candidate(0)!;
+    for (const mode of ["exact", "xy", "x", "y"] as const) {
+      const inspection = resolveInspection({
+        model,
+        seed,
+        mode,
+        state: "transient",
+        source: "pointer",
+        keyOf: (row) => row.id as string,
+      });
+      expect(inspection.axisLabels).toEqual({ x: "1.0", y: "3.0" });
+    }
+    model.dispose();
+  });
   it("falls back to a single-member snapshot when axis grouping has no bucket", () => {
     const model = runPipeline(
       gg([{ id: "a", x: 1, y: 2 }], aes({ x: "x", y: "y" }))

@@ -4,7 +4,8 @@
    *
    * Presence enables inspection (tooltip, crosshair, pin, keyboard). Props
    * match InspectOptions (mode, pin, maxDistance, contentMode, muteSiblings,
-   * tooltipTotal, content). Empty `<Inspect />` ≡ `inspect={true}` on GGPlot.
+   * tooltipTotal, crosshair, tooltip, content). Empty `<Inspect />` ≡
+   * `inspect={true}` on GGPlot.
    *
    * Host-only: not folded into PortableSpec. Mark eligibility remains
    * `inspect={false}` on individual geoms.
@@ -17,6 +18,7 @@
   import type { CellValue } from "@ggts-sh/core";
 
   import type {
+    InspectCrosshair,
     InspectMode,
     PlotInspectionChange,
     TooltipTotal,
@@ -32,6 +34,8 @@
     contentMode?: "informational" | "interactive";
     muteSiblings?: boolean;
     tooltipTotal?: TooltipTotal;
+    crosshair?: InspectCrosshair;
+    tooltip?: boolean;
 
     /**
      * Durable row identity (column or accessor). Preferred over deprecated
@@ -56,6 +60,8 @@
     "identity",
     "content",
     "tooltipTotal",
+    "crosshair",
+    "tooltip",
   ]);
 
   const props: Props = $props();

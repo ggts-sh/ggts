@@ -13,7 +13,11 @@ import {
   panelBoundsFrom,
   HOVER_CROSSHAIR_GAP_RADIUS,
 } from "@ggts-sh/core/interaction";
-import type { PlotInspectionChange, PresentationAnchor } from "@ggts-sh/core/interaction";
+import type {
+  InspectCrosshair,
+  PlotInspectionChange,
+  PresentationAnchor,
+} from "@ggts-sh/core/interaction";
 
 function Anchor({
   anchor,
@@ -57,9 +61,17 @@ function hoverGuides(
   inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null,
   seed: CandidateFacts | null,
   flipped: boolean,
+  crosshair: InspectCrosshair | undefined,
 ) {
   if (inspection === null)
-    return { hover: null, lines: [], vertical: false, horizontal: false, panel: null };
+    return {
+      hover: null,
+      lines: [],
+      vertical: false,
+      horizontal: false,
+      panel: null,
+      readouts: null,
+    };
   const focus = inspection.focus;
   const panel = model.viewport.panelAtOrOnly(focus.anchor);
   const batch = seed === null ? undefined : model.scene.batches[seed.batchIndex];
@@ -67,9 +79,11 @@ function hoverGuides(
   const chrome = hoverChromeForKind(seed?.kind, closedPath);
   const dimensions = seed === null ? null : candidateExtent(model, seed);
   const hover = { ...focus.anchor, chrome, ...dimensions };
-  if (panel === null) return { hover, lines: [], vertical: false, horizontal: false, panel: null };
-  if (inspection.mode === "exact") {
-    return { hover, lines: [], vertical: false, horizontal: false, panel };
+  if (panel === null)
+    return { hover, lines: [], vertical: false, horizontal: false, panel: null, readouts: null };
+  const { vertical, horizontal } = inspectGuideAxes(crosshair ?? inspection.mode, flipped);
+  if (!vertical && !horizontal) {
+    return { hover, lines: [], vertical: false, horizontal: false, panel, readouts: null };
   }
   const obstacles = crosshairGlyphObstacles(model.scene.batches, model.scene.panels, panel.id);
   const gap =
@@ -78,7 +92,6 @@ function hoverGuides(
       : chrome === "box"
         ? crosshairGapForBox(dimensions?.width ?? 12, dimensions?.height ?? 12)
         : 0;
-  const { vertical, horizontal } = inspectGuideAxes(inspection.mode, flipped);
   const bounds = panelBoundsFrom(panel.bounds);
   const lines = [
     ...(vertical
@@ -88,7 +101,7 @@ function hoverGuides(
       ? gappedCrosshairSegmentsWithObstacles("horizontal", focus.anchor, bounds, gap, obstacles)
       : []),
   ];
-  return { hover, lines, vertical, horizontal, panel };
+  return { hover, lines, vertical, horizontal, panel, readouts: inspection.axisLabels };
 }
 
 /** Call inside `useMemo`: React does not render a mark again when its element is unchanged. */
@@ -109,6 +122,7 @@ export function PlotOverlay({
   emphasized,
   rectangles,
   flipped,
+  crosshair,
 }: {
   model: RenderModel;
   inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null;
@@ -118,6 +132,8 @@ export function PlotOverlay({
   emphasized: readonly PropertyKey[];
   rectangles: readonly PlotRect[];
   flipped: boolean;
+  /** Guides to paint; unset follows `inspection.mode`. */
+  crosshair?: InspectCrosshair | undefined;
 }) {
   const hasKeys = selected.length > 0 || emphasized.length > 0;
   const presented = useMemo(
@@ -140,13 +156,16 @@ export function PlotOverlay({
   );
   const selectedMarks = useMemo(() => anchorMarks(anchors, "gg-selected-ring", 8), [anchors]);
   const emphasisMarks = useMemo(() => anchorMarks(emphasis, "gg-emphasis-ring", 7), [emphasis]);
-  const { hover, lines, vertical, horizontal, panel } = hoverGuides(
+  const { hover, lines, vertical, horizontal, panel, readouts } = hoverGuides(
     model,
     inspection,
     seed,
     flipped,
+    crosshair,
   );
-  const axisLabel = inspection !== null && "axisLabel" in inspection ? inspection.axisLabel : null;
+  // A vertical guide tracks the screen x axis, the y aesthetic under coord flip.
+  const verticalAxis = flipped ? "y" : "x";
+  const horizontalAxis = flipped ? "x" : "y";
   if (
     inspection === null &&
     anchors.length === 0 &&
@@ -173,9 +192,9 @@ export function PlotOverlay({
           vectorEffect="non-scaling-stroke"
         />
       ))}
-      {axisLabel !== null && vertical && panel !== null && (
+      {readouts !== null && vertical && panel !== null && (
         <text
-          className={`gg-crosshair-axis-label gg-crosshair-axis-label-${inspection!.mode}`}
+          className={`gg-crosshair-axis-label gg-crosshair-axis-label-${verticalAxis}`}
           x={inspection!.focus.anchor.x}
           y={panel.bounds.y1 - 4}
           textAnchor="middle"
@@ -187,12 +206,12 @@ export function PlotOverlay({
           strokeWidth={3}
           strokeLinejoin="round"
         >
-          {axisLabel}
+          {readouts[verticalAxis]}
         </text>
       )}
-      {axisLabel !== null && horizontal && panel !== null && (
+      {readouts !== null && horizontal && panel !== null && (
         <text
-          className={`gg-crosshair-axis-label gg-crosshair-axis-label-${inspection!.mode}`}
+          className={`gg-crosshair-axis-label gg-crosshair-axis-label-${horizontalAxis}`}
           x={panel.bounds.x0 + 4}
           y={inspection!.focus.anchor.y - 4}
           fill="var(--gg-interactionInk, var(--gg-theme-interactionInk, currentColor))"
@@ -203,7 +222,7 @@ export function PlotOverlay({
           strokeWidth={3}
           strokeLinejoin="round"
         >
-          {axisLabel}
+          {readouts[horizontalAxis]}
         </text>
       )}
       {hover !== null && <Anchor anchor={hover} className="gg-hover-ring" radius={6} />}

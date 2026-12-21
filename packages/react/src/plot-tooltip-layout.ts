@@ -1,3 +1,10 @@
+import type { InspectOptions } from "./interaction.js";
+
+/** Inspect options when they mount a tooltip card; `tooltip: false` keeps crosshair-only readouts (#2086). */
+export function tooltipOptions(inspect: InspectOptions | null): InspectOptions | null {
+  return inspect !== null && inspect.tooltip !== false ? inspect : null;
+}
+
 export function tooltipCardPosition(input: {
   anchorX: number;
   anchorY: number;

@@ -33,8 +33,14 @@ import {
   themeTokensToCssVars,
   createSourceKeysCache,
 } from "@ggts-sh/core/interaction";
-import type { BatchInteractionMask, RenderModel } from "@ggts-sh/core";
-import type { InteractionSource, LegendFilterClause, ZoomDomains } from "@ggts-sh/core/interaction";
+import type { BatchInteractionMask, CellValue, RenderModel } from "@ggts-sh/core";
+import type {
+  InteractionSource,
+  LegendFilterClause,
+  PlotInspectionChange,
+  ZoomDomains,
+} from "@ggts-sh/core/interaction";
+import type { PortableSpec } from "@ggts-sh/spec";
 import type { LiveSvgHandle } from "@ggts-sh/core/svg-live";
 import {
   CanvasAccessibility,
@@ -43,6 +49,7 @@ import {
   visuallyHidden,
 } from "./plot-accessibility.js";
 import { PlotOverlay } from "./plot-overlay.js";
+import { tooltipOptions } from "./plot-tooltip-layout.js";
 import { ReactLegendChrome } from "./plot-legend-chrome.js";
 import { usePlotInteractions } from "./plot-interactions.js";
 import { usePlotLegends } from "./plot-legends.js";
@@ -50,6 +57,7 @@ import { usePlotModel } from "./plot-runtime.js";
 import { useHostLayoutEffect } from "./host-effect.js";
 import { useRegistryCommit } from "./registry.js";
 import { destroyAllLives, renderStackHTML, syncStrata } from "./strata-sync.js";
+import type { InspectOptions } from "./interaction.js";
 
 const EMPTY_FILTERS: readonly LegendFilterClause[] = [];
 const NO_MASKS: readonly (BatchInteractionMask | null)[] = [];
@@ -325,6 +333,45 @@ export function PlotSurface(props: SurfaceProps) {
   }
 }
 
+/** Default tooltip card. `tooltip: false` keeps crosshair guides and readouts, no card. */
+function InspectTooltip({
+  model,
+  assembled,
+  inspect,
+  inspection,
+  canPin,
+  plotId,
+  onClose,
+  onEnter,
+  onLeave,
+}: {
+  model: RenderModel | null;
+  assembled: PortableSpec | null;
+  inspect: InspectOptions | null;
+  inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null;
+  canPin: boolean;
+  plotId: string;
+  onClose: (source: InteractionSource) => void;
+  onEnter: () => void;
+  onLeave: () => void;
+}) {
+  const options = tooltipOptions(inspect);
+  if (model === null || assembled === null || inspection === null || options === null) return null;
+  return (
+    <PlotTooltip
+      id={`${plotId}-tooltip`}
+      inspection={inspection}
+      options={options}
+      canPin={canPin}
+      model={model}
+      spec={assembled}
+      onClose={onClose}
+      onEnter={onEnter}
+      onLeave={onLeave}
+    />
+  );
+}
+
 function PlotSurfaceView({ state }: { state: ReturnType<typeof usePlotSurface> }) {
   const {
     ready,
@@ -377,6 +424,7 @@ function PlotSurfaceView({ state }: { state: ReturnType<typeof usePlotSurface> }
             emphasized={legends.emphasis}
             rectangles={rectangles}
             flipped={assembled?.coord?.type === "flip"}
+            crosshair={config.inspect?.crosshair}
           />
         )}
         {interactive && (
@@ -387,7 +435,11 @@ function PlotSurfaceView({ state }: { state: ReturnType<typeof usePlotSurface> }
             tabIndex={0}
             aria-label={label}
             aria-describedby={`${plotId}-description ${plotId}-active`}
-            aria-controls={interactions.inspection === null ? undefined : `${plotId}-tooltip`}
+            aria-controls={
+              tooltipOptions(config.inspect) !== null && interactions.inspection !== null
+                ? `${plotId}-tooltip`
+                : undefined
+            }
             style={{
               position: "absolute",
               inset: 0,
@@ -419,22 +471,17 @@ function PlotSurfaceView({ state }: { state: ReturnType<typeof usePlotSurface> }
             clearFocus={legends.clearFocus}
           />
         )}
-        {model !== null &&
-          assembled !== null &&
-          config.inspect !== null &&
-          interactions.inspection !== null && (
-            <PlotTooltip
-              id={`${plotId}-tooltip`}
-              inspection={interactions.inspection}
-              options={config.inspect}
-              canPin={interactions.activeTool === "inspect"}
-              model={model}
-              spec={assembled}
-              onClose={interactions.closeInspection}
-              onEnter={interactions.onTooltipEnter}
-              onLeave={interactions.onTooltipLeave}
-            />
-          )}
+        <InspectTooltip
+          model={model}
+          assembled={assembled}
+          inspect={config.inspect}
+          inspection={interactions.inspection}
+          canPin={interactions.activeTool === "inspect"}
+          plotId={plotId}
+          onClose={interactions.closeInspection}
+          onEnter={interactions.onTooltipEnter}
+          onLeave={interactions.onTooltipLeave}
+        />
         {interactive && (
           <>
             <p id={`${plotId}-description`} style={visuallyHidden}>

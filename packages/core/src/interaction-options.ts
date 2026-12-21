@@ -1,6 +1,7 @@
 import type { CellValue } from "./table.js";
 import type {
   InspectMode,
+  InspectCrosshair,
   AreaMode,
   InteractionTool,
   TooltipTotal,
@@ -35,6 +36,19 @@ export interface InspectOptions<
    * - `"top"` / `"bottom"`: force Total when a numeric group total exists.
    */
   readonly tooltipTotal?: TooltipTotal;
+  /**
+   * Which crosshair guides inspection paints. Default: every guide the
+   * resolved `mode` paints (`x`/`y` one, `xy` both, `exact` none). Set
+   * `"xy"` with `mode: "x"` to lock pointer hits to the x axis while still
+   * painting both guides and their axis readouts (#2086).
+   */
+  readonly crosshair?: InspectCrosshair;
+  /**
+   * False mounts no tooltip card: inspection paints only crosshair guides,
+   * their axis readouts, and hover chrome. Pinning, keyboard traversal, and
+   * `oninspect` events are unchanged (default true, #2086).
+   */
+  readonly tooltip?: boolean;
 
   /**
    * Durable row identity for interaction payloads (pin rebind, selection
@@ -85,8 +99,8 @@ export interface ResolvedInteractionConfig<
 > {
   readonly interactive: boolean;
   readonly inspect: Readonly<
-    Required<Omit<InspectOptions<Row, Key, Content>, "content" | "identity">> &
-      Pick<InspectOptions<Row, Key, Content>, "content">
+    Required<Omit<InspectOptions<Row, Key, Content>, "content" | "identity" | "crosshair">> &
+      Pick<InspectOptions<Row, Key, Content>, "content" | "crosshair">
   > | null;
   /** Select config without `identity` (identity is resolved separately for row keys). */
   readonly select: Readonly<Required<Omit<SelectOptions, "identity">>> | null;

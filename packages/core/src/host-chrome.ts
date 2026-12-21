@@ -5,10 +5,14 @@ export type InspectGuideAxes = {
   readonly horizontal: boolean;
 };
 
-/** Which screen-space crosshairs an inspect mode paints. */
-export function inspectGuideAxes(mode: ResolvedInspectMode, flipped: boolean): InspectGuideAxes {
+/** Which screen-space crosshairs an inspect mode (or explicit crosshair) paints. */
+export function inspectGuideAxes(
+  mode: ResolvedInspectMode | "none",
+  flipped: boolean,
+): InspectGuideAxes {
   switch (mode) {
     case "exact":
+    case "none":
       return { vertical: false, horizontal: false };
     case "xy":
       return { vertical: true, horizontal: true };

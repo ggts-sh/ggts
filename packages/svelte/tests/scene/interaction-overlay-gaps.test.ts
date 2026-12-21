@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import type { InspectCrosshair } from "../../src/lib/interaction/interaction.js";
 import InteractionOverlay from "../../src/lib/scene/InteractionOverlay.svelte";
 import {
   CROSSHAIR_BOX_GAP_PAD,
@@ -31,6 +32,7 @@ function modeInspection(mode: "exact" | "x" | "y" | "xy", focus: { x: number; y:
     mode,
     focus: emptyDatum(focus),
     members: [emptyDatum(focus)] as const,
+    axisLabels: { x: "1.0", y: "10.0" },
   };
 }
 
@@ -167,7 +169,11 @@ describe("InteractionOverlay inspect guide axes", () => {
   const panel = { x: 40, y: 20, width: 200, height: 160 };
   const focus = { x: 120, y: 100 };
 
-  function countGuides(mode: "exact" | "x" | "y" | "xy", coordFlipped: boolean) {
+  function countGuides(
+    mode: "exact" | "x" | "y" | "xy",
+    coordFlipped: boolean,
+    crosshair?: InspectCrosshair,
+  ) {
     const { container } = render(InteractionOverlay, {
       width: 280,
       height: 220,
@@ -175,6 +181,7 @@ describe("InteractionOverlay inspect guide axes", () => {
       inspection: modeInspection(mode, focus),
       inspectionPanel: panel,
       coordFlipped,
+      crosshair,
       hoverChrome: "none",
     });
     const lines = [...container.querySelectorAll<SVGLineElement>(".gg-crosshair")];
@@ -200,5 +207,35 @@ describe("InteractionOverlay inspect guide axes", () => {
     expect(countGuides("y", false).horizontal).toBeGreaterThan(0);
     expect(countGuides("y", true).vertical).toBeGreaterThan(0);
     expect(countGuides("y", true).horizontal).toBe(0);
+  });
+
+  it("lets crosshair override the mode's guides and reads out each screen axis (#2086)", () => {
+    expect(countGuides("x", false, "xy")).toEqual({ vertical: 1, horizontal: 1 });
+    expect(countGuides("xy", false, "none")).toEqual({ vertical: 0, horizontal: 0 });
+    for (const coordFlipped of [false, true]) {
+      const { container } = render(InteractionOverlay, {
+        width: 280,
+        height: 220,
+        interactive: true,
+        inspection: modeInspection("x", focus),
+        inspectionPanel: panel,
+        coordFlipped,
+        crosshair: "xy",
+        hoverChrome: "none",
+      });
+      // A vertical guide tracks screen x: the y aesthetic under coord flip.
+      const verticalAxis = coordFlipped ? "y" : "x";
+      const horizontalAxis = coordFlipped ? "x" : "y";
+      const labels = container.querySelectorAll(".gg-crosshair-axis-label");
+      expect(labels).toHaveLength(2);
+      const verticalLabel = container.querySelector(`.gg-crosshair-axis-label-${verticalAxis}`)!;
+      expect(verticalLabel.getAttribute("x")).toBe(String(focus.x));
+      expect(verticalLabel.textContent).toBe(verticalAxis === "x" ? "1.0" : "10.0");
+      const horizontalLabel = container.querySelector(
+        `.gg-crosshair-axis-label-${horizontalAxis}`,
+      )!;
+      expect(horizontalLabel.getAttribute("y")).toBe(String(focus.y - 4));
+      expect(horizontalLabel.textContent).toBe(horizontalAxis === "x" ? "1.0" : "10.0");
+    }
   });
 });

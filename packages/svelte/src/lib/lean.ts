@@ -39,7 +39,12 @@ export type { ReadonlyZoomDomains, ResolvedInspectMode } from "./interaction/int
 export type { AreaMode, InteractionSource, LegendFocusOptions } from "./interaction/interaction.js";
 export type { IntervalSelection, LegendFocusChange, PlotDatum } from "./interaction/interaction.js";
 export type { InspectMode, LegendFocusClear, LegendFocusEvent } from "./interaction/interaction.js";
-export type { InspectInput, InteractionTool, LegendFocusInput } from "./interaction/interaction.js";
+export type {
+  InspectCrosshair,
+  InspectInput,
+  InteractionTool,
+  LegendFocusInput,
+} from "./interaction/interaction.js";
 export type { TooltipTotal } from "./interaction/interaction.js";
 
 export type { BrushSelection, InspectOptions, PlotInspection } from "./interaction/interaction.js";

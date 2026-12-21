@@ -55,6 +55,14 @@ describe("interaction capability normalization", () => {
     ).toMatchObject({ tooltipTotal: "bottom" });
   });
 
+  it("defaults tooltip on and leaves crosshair following the mode (#2086)", () => {
+    expect(normalizeInteractionConfig({ inspect: true }).inspect).toMatchObject({ tooltip: true });
+    expect(normalizeInteractionConfig({ inspect: true }).inspect).not.toHaveProperty("crosshair");
+    expect(
+      normalizeInteractionConfig({ inspect: { tooltip: false, crosshair: "xy" } }).inspect,
+    ).toMatchObject({ tooltip: false, crosshair: "xy" });
+  });
+
   it("keeps legend focus opt-in and enables previews by default", () => {
     expect(normalizeInteractionConfig({ legendFocus: true })).toMatchObject({
       interactive: true,

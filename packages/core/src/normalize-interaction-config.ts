@@ -39,8 +39,10 @@ function resolveInspect<Row, Key, Content>(
     contentMode: value.contentMode ?? "informational",
     muteSiblings: value.muteSiblings ?? false,
     tooltipTotal: value.tooltipTotal ?? "auto",
+    tooltip: value.tooltip ?? true,
 
     ...(value.content !== undefined && { content: value.content }),
+    ...(value.crosshair !== undefined && { crosshair: value.crosshair }),
   });
 }
 
