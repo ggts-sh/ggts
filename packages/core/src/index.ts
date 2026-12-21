@@ -446,6 +446,7 @@ export {
   markLinetype,
   pointShapeGeometry,
   pointShapePathD,
+  resolveGlyphHalo,
   resolveGlyphMark,
   resolvePathMark,
   resolvePointMark,
@@ -454,6 +455,7 @@ export {
 } from "./mark-style.js";
 export type {
   PointShapeGeometry,
+  ResolvedGlyphHalo,
   ResolvedGlyphMark,
   ResolvedPathMark,
   ResolvedPointMark,

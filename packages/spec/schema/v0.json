@@ -2804,6 +2804,20 @@
         "checkOverlap": {
           "type": "boolean",
           "description": "Drop labels that overlap an earlier retained label in the same layer and panel (greedy, draw order). Default false: labels draw exactly where placed. Overlaps emit a text-label-overlap warning naming the layer index and overlapping mark count."
+        },
+        "halo": {
+          "type": "boolean",
+          "description": "Draw a rounded stroke behind the text fill. Default false."
+        },
+        "haloWidth": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Halo stroke width in px when halo is true. Default 3."
+        },
+        "haloColor": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Halo stroke CSS color when halo is true. Default theme.panel, falling back to theme.paper when panel is \"none\", then #ffffff."
         }
       },
       "additionalProperties": false,
@@ -2866,6 +2880,20 @@
           "type": "number",
           "minimum": 0,
           "description": "Box outline stroke width in px. Default 0.5."
+        },
+        "halo": {
+          "type": "boolean",
+          "description": "Draw a rounded stroke behind the text fill. Default false."
+        },
+        "haloWidth": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Halo stroke width in px when halo is true. Default 3."
+        },
+        "haloColor": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Halo stroke CSS color when halo is true. Default theme.panel, falling back to theme.paper when panel is \"none\", then #ffffff."
         }
       },
       "additionalProperties": false,
@@ -5034,6 +5062,20 @@
         "dy": {
           "type": "number",
           "description": "Vertical offset in px applied after positioning (positive = down). Default 0."
+        },
+        "halo": {
+          "type": "boolean",
+          "description": "Draw a rounded stroke behind the text fill. Default false."
+        },
+        "haloWidth": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Halo stroke width in px when halo is true. Default 3."
+        },
+        "haloColor": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Halo stroke CSS color when halo is true. Default theme.panel, falling back to theme.paper when panel is \"none\", then #ffffff."
         }
       },
       "additionalProperties": false,

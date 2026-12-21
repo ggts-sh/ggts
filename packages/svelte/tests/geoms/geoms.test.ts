@@ -456,3 +456,20 @@ describe("GeomLabel box chrome (Svelte scene parity)", () => {
     expect(container.querySelectorAll(".gg-glyphs rect").length).toBe(0);
   });
 });
+
+describe("GeomText halo (Svelte scene parity)", () => {
+  it("paints a rounded stroke behind live SVG text", () => {
+    const { container } = render(SingleGeomPlot, {
+      Geom: GeomText,
+      geomProps: { halo: true, haloWidth: 4, haloColor: "#f8fafc" },
+      data: xy,
+      aes: { x: "x", y: "y", label: "label" },
+    });
+
+    const text = container.querySelector(".gg-glyphs text");
+    expect(text?.getAttribute("paint-order")).toBe("stroke");
+    expect(text?.getAttribute("stroke-linejoin")).toBe("round");
+    expect(text?.getAttribute("stroke")).toBe("#f8fafc");
+    expect(text?.getAttribute("stroke-width")).toBe("4");
+  });
+});

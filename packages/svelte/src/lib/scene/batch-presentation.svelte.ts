@@ -12,11 +12,13 @@ import type {
   GeometryBatch,
   PointShape,
   PointShapeGeometry,
+  ResolvedGlyphHalo,
   ThemeTokens,
 } from "@ggts-sh/core";
 import {
   pathData,
   pointShapeGeometry,
+  resolveGlyphHalo,
   resolveGlyphMark,
   resolvePathMark,
   resolvePointMark,
@@ -147,6 +149,7 @@ export type BatchPresentation = {
   readonly rects: Rect[];
   readonly segments: Segment[];
   readonly glyphs: Glyph[];
+  readonly glyphHalo: ResolvedGlyphHalo | undefined;
   /** Batch-level opacity; undefined = SVG default (1). */
   readonly alpha: number | undefined;
   readonly pointsFocusable: boolean;
@@ -168,6 +171,7 @@ export function createBatchPresentation(deps: BatchPresentationDeps): BatchPrese
 
   const ink = $derived(themeVar("ink", theme));
   const accent = $derived(themeVar("accent", theme));
+  const glyphHalo = $derived(batch.kind === "glyphs" ? resolveGlyphHalo(batch, theme) : undefined);
 
   const points: Point[] = $derived.by(() => {
     if (batch.kind !== "points") return [];
@@ -353,6 +357,9 @@ export function createBatchPresentation(deps: BatchPresentationDeps): BatchPrese
     },
     get glyphs() {
       return glyphs;
+    },
+    get glyphHalo() {
+      return glyphHalo;
     },
     get alpha() {
       return alpha;

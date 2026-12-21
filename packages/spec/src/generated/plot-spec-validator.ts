@@ -85,11 +85,11 @@ let External = [
   /(^geom$|^stat$|^position$|^positionParams$|^render$|^aes$|^data$|^params$|^inspect$)/,
   /(^width$|^height$|^seed$|^x$|^y$)/,
   /(^x$|^y$|^color$|^fill$|^size$|^linewidth$|^alpha$|^shape$|^linetype$|^group$|^label$|^weight$|^sample$|^ymin$|^ymax$|^xmin$|^xmax$|^xend$|^yend$|^width$|^height$|^z$|^map_id$|^angle$|^radius$)/,
-  /(^alpha$|^size$|^anchor$|^dx$|^dy$|^checkOverlap$)/,
+  /(^alpha$|^size$|^anchor$|^dx$|^dy$|^checkOverlap$|^halo$|^haloWidth$|^haloColor$)/,
   /(^geom$|^stat$|^position$|^positionParams$|^render$|^aes$|^data$|^params$|^inspect$)/,
   /(^width$|^height$|^seed$|^x$|^y$)/,
   /(^x$|^y$|^color$|^fill$|^size$|^linewidth$|^alpha$|^shape$|^linetype$|^group$|^label$|^weight$|^sample$|^ymin$|^ymax$|^xmin$|^xmax$|^xend$|^yend$|^width$|^height$|^z$|^map_id$|^angle$|^radius$)/,
-  /(^alpha$|^size$|^anchor$|^dx$|^dy$|^checkOverlap$|^padding$|^radius$|^linewidth$)/,
+  /(^alpha$|^size$|^anchor$|^dx$|^dy$|^checkOverlap$|^padding$|^radius$|^linewidth$|^halo$|^haloWidth$|^haloColor$)/,
   /(^geom$|^stat$|^position$|^render$|^aes$|^data$|^params$|^inspect$)/,
   /(^x$|^y$|^color$|^fill$|^size$|^linewidth$|^alpha$|^shape$|^linetype$|^group$|^label$|^weight$|^sample$|^ymin$|^ymax$|^xmin$|^xmax$|^xend$|^yend$|^width$|^height$|^z$|^map_id$|^angle$|^radius$)/,
   /(^method$|^se$|^level$|^span$|^degree$|^n$|^linewidth$|^alpha$|^strokePaint$|^glow$)/,
@@ -190,7 +190,7 @@ let External = [
   /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/u,
   /(^geom$|^stat$|^position$|^render$|^aes$|^data$|^params$|^inspect$)/,
   /(^x$|^y$|^color$|^fill$|^size$|^linewidth$|^alpha$|^shape$|^linetype$|^group$|^label$|^weight$|^sample$|^ymin$|^ymax$|^xmin$|^xmax$|^xend$|^yend$|^width$|^height$|^z$|^map_id$|^angle$|^radius$)/,
-  /(^geometry$|^alpha$|^size$|^anchor$|^dx$|^dy$)/,
+  /(^geometry$|^alpha$|^size$|^anchor$|^dx$|^dy$|^halo$|^haloWidth$|^haloColor$)/,
   /(^geom$|^stat$|^position$|^render$|^aes$|^data$|^params$|^inspect$)/,
   /(^x$|^y$|^color$|^fill$|^size$|^linewidth$|^alpha$|^shape$|^linetype$|^group$|^label$|^weight$|^sample$|^ymin$|^ymax$|^xmin$|^xmax$|^xend$|^yend$|^width$|^height$|^z$|^map_id$|^angle$|^radius$)/,
   /(^geometry$|^alpha$|^size$|^anchor$|^dx$|^dy$|^padding$|^radius$|^linewidth$)/,
@@ -2242,7 +2242,11 @@ const check_133 = (value) =>
     (typeof value.anchor === "string" && value.anchor === "end")) &&
   (!("dx" in value) || Number.isFinite(value.dx)) &&
   (!("dy" in value) || Number.isFinite(value.dy)) &&
-  (!("checkOverlap" in value) || typeof value.checkOverlap === "boolean");
+  (!("checkOverlap" in value) || typeof value.checkOverlap === "boolean") &&
+  (!("halo" in value) || typeof value.halo === "boolean") &&
+  (!("haloWidth" in value) || (Number.isFinite(value.haloWidth) && value.haloWidth > 0)) &&
+  (!("haloColor" in value) ||
+    (typeof value.haloColor === "string" && Guard.IsMinLength(value.haloColor, 1)));
 
 // @ts-ignore
 const check_134 = (value) =>
@@ -2344,7 +2348,11 @@ const check_139 = (value) =>
   (!("checkOverlap" in value) || typeof value.checkOverlap === "boolean") &&
   (!("padding" in value) || (Number.isFinite(value.padding) && value.padding > 0)) &&
   (!("radius" in value) || (Number.isFinite(value.radius) && value.radius >= 0)) &&
-  (!("linewidth" in value) || (Number.isFinite(value.linewidth) && value.linewidth >= 0));
+  (!("linewidth" in value) || (Number.isFinite(value.linewidth) && value.linewidth >= 0)) &&
+  (!("halo" in value) || typeof value.halo === "boolean") &&
+  (!("haloWidth" in value) || (Number.isFinite(value.haloWidth) && value.haloWidth > 0)) &&
+  (!("haloColor" in value) ||
+    (typeof value.haloColor === "string" && Guard.IsMinLength(value.haloColor, 1)));
 
 // @ts-ignore
 const check_140 = (value) =>
@@ -5122,7 +5130,11 @@ const check_318 = (value) =>
     (typeof value.anchor === "string" && value.anchor === "middle") ||
     (typeof value.anchor === "string" && value.anchor === "end")) &&
   (!("dx" in value) || Number.isFinite(value.dx)) &&
-  (!("dy" in value) || Number.isFinite(value.dy));
+  (!("dy" in value) || Number.isFinite(value.dy)) &&
+  (!("halo" in value) || typeof value.halo === "boolean") &&
+  (!("haloWidth" in value) || (Number.isFinite(value.haloWidth) && value.haloWidth > 0)) &&
+  (!("haloColor" in value) ||
+    (typeof value.haloColor === "string" && Guard.IsMinLength(value.haloColor, 1)));
 
 // @ts-ignore
 const check_319 = (value) =>

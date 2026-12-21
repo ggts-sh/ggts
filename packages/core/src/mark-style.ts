@@ -8,6 +8,7 @@ import { LINETYPE_NAMES, POINT_SHAPE_NAMES } from "@ggts-sh/spec";
 
 import type { GlyphsBatch, PathsBatch, PointsBatch, RectsBatch, SegmentsBatch } from "./scene.js";
 import { LINETYPE_DASHES, type Linetype, type PointShape } from "./scales/style.js";
+import { themeVar, type ThemeTokens } from "./theme.js";
 
 /** Renderer-neutral point-shape geometry (one proportion table). */
 export type PointShapeGeometry =
@@ -285,6 +286,27 @@ export interface ResolvedGlyphMark {
   fill: string;
   size: number;
   alpha: number;
+}
+
+export interface ResolvedGlyphHalo {
+  stroke: string;
+  width: number;
+}
+
+/** Resolve theme-dependent glyph halo paint for SVG serializers. */
+export function resolveGlyphHalo(
+  batch: GlyphsBatch,
+  theme: ThemeTokens,
+): ResolvedGlyphHalo | undefined {
+  if (batch.halo !== true) return undefined;
+  const stroke =
+    batch.haloColor ??
+    (theme.panel === "none"
+      ? theme.paper === "none"
+        ? "#ffffff"
+        : themeVar("paper", theme)
+      : themeVar("panel", theme));
+  return { stroke, width: batch.haloWidth ?? 3 };
 }
 
 /** Resolve one glyph's fill/size for any serializer (label box chrome stays

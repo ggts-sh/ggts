@@ -225,6 +225,14 @@
         y={glyph.y}
         dy="0.32em"
         fill={glyph.fill}
+        paint-order={presentation.glyphHalo === undefined
+          ? undefined
+          : "stroke"}
+        stroke-linejoin={presentation.glyphHalo === undefined
+          ? undefined
+          : "round"}
+        stroke={presentation.glyphHalo?.stroke}
+        stroke-width={presentation.glyphHalo?.width}
         font-size={glyph.size}
         opacity={itemOpacity(glyph.alpha, presented.focused)}
         data-gg-focused={focusMask === null ? undefined : presented.focused}

@@ -245,6 +245,24 @@ export const ParamsCurveLabelDecls = {
             "Drop labels that overlap an earlier retained label in the same layer and panel (greedy, draw order). Default false: labels draw exactly where placed. Overlaps emit a text-label-overlap warning naming the layer index and overlapping mark count.",
         }),
       ),
+      halo: Type.Optional(
+        Type.Boolean({
+          description: "Draw a rounded stroke behind the text fill. Default false.",
+        }),
+      ),
+      haloWidth: Type.Optional(
+        Type.Number({
+          exclusiveMinimum: 0,
+          description: "Halo stroke width in px when halo is true. Default 3.",
+        }),
+      ),
+      haloColor: Type.Optional(
+        Type.String({
+          minLength: 1,
+          description:
+            'Halo stroke CSS color when halo is true. Default theme.panel, falling back to theme.paper when panel is "none", then #ffffff.',
+        }),
+      ),
     },
     {
       additionalProperties: false,
@@ -307,6 +325,24 @@ export const ParamsCurveLabelDecls = {
         Type.Number({
           minimum: 0,
           description: "Box outline stroke width in px. Default 0.5.",
+        }),
+      ),
+      halo: Type.Optional(
+        Type.Boolean({
+          description: "Draw a rounded stroke behind the text fill. Default false.",
+        }),
+      ),
+      haloWidth: Type.Optional(
+        Type.Number({
+          exclusiveMinimum: 0,
+          description: "Halo stroke width in px when halo is true. Default 3.",
+        }),
+      ),
+      haloColor: Type.Optional(
+        Type.String({
+          minLength: 1,
+          description:
+            'Halo stroke CSS color when halo is true. Default theme.panel, falling back to theme.paper when panel is "none", then #ffffff.',
         }),
       ),
     },
