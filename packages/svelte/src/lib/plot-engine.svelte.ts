@@ -444,8 +444,9 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
     },
     get hoverChrome() {
       // Hover chrome is separate from selection/emphasis anchor rings: open
-      // path strokes still gap the crosshair; rects and closed path fills
-      // (areas) mute (#1270). Null inspection → default ring.
+      // path strokes still gap the crosshair; rects, segments, and closed
+      // path fills (areas) draw no hover chrome (#1270, #2085). Null
+      // inspection → default ring.
       const focus = states.inspection.presentationFocus;
       if (focus === null) return "ring";
       const seed = states.inspection.inspectionSeed;

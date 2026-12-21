@@ -146,7 +146,7 @@ describe("hover + tooltip (overlays, never a pipeline re-run)", () => {
         { geom: "segment", aes: { x: "item", xend: "item", y: "zero", yend: "value" } },
         { geom: "point", aes: { x: "item", y: "value" } },
       ],
-      inspect: "exact",
+      inspect: { mode: "exact" },
       onrender: (m: RenderModel) => {
         model = m;
       },
