@@ -1,5 +1,17 @@
 # @ggts-sh/spec
 
+## 0.54.0
+
+### Minor Changes
+
+- acd24d2: Add `halo`, `haloWidth`, and `haloColor` to text, label, and sf-text layers (#2094). Halos use SVG `paint-order="stroke"` with rounded joins; the default 3px stroke follows `theme.panel`, then `theme.paper`, then white for transparent themes. Portable specs, fluent builders, Svelte, and React all forward the same settings.
+
+  Migration: none — additive; halos remain off by default.
+
+- 5fa8d01: Add appearance edition 3 with a system-ui default font, readable web-native typography and grid defaults, and a `subtitleColor` theme role. SVG output now uses tabular numerals, and fallback scene measurement respects the resolved font family. Existing edition-stamped specs and explicit print-parity themes retain their appearance. Fixes #2090.
+
+  Migration: none — additive; existing edition-stamped specs keep their current appearance.
+
 ## 0.53.0
 
 No changes in this release.
