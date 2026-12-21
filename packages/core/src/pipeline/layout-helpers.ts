@@ -310,6 +310,9 @@ export function axisTicks(
   const out: SceneTick[] = [];
   for (let index = 0; index < ticks.length; index++) {
     const tick = ticks[index]!;
+    // A thinned band tick has no visible label, so omit its grid, tick chrome,
+    // and standalone title together. The semantic guide plan keeps every category.
+    if (scale.type === "band" && !tick.labeled) continue;
     // Band ticks carry their typed domain position because explicit breaks
     // may filter or reorder presentation ticks independently of the domain.
     const semanticValue =

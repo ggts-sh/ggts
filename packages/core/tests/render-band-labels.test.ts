@@ -16,6 +16,11 @@ const spec: SpecInput = {
   labs: { x: "Tipo de resolución" },
 };
 
+const dailyRows = Array.from({ length: 2555 }, (_, i) => ({
+  day: new Date(Date.UTC(2020, 0, i + 1)).toISOString().slice(0, 10),
+  count: 1,
+}));
+
 describe("band label rendering (#387)", () => {
   it("wraps long categorical x labels into <tspan> lines at a readable width", () => {
     const svg = renderToSVGString(spec, { width: 560, height: 300 });
@@ -48,6 +53,23 @@ describe("band label rendering (#387)", () => {
     expect(svg).toContain("Corrección");
     expect(svg).toContain("(errores o erratas)");
     expect(svg).not.toContain("Corrección (errores o err…");
+  });
+
+  it("thins band grids, tick chrome, and accessible titles together (#1922)", () => {
+    const denseSpec: SpecInput = {
+      data: { values: dailyRows },
+      layers: [{ geom: "col", aes: { x: { field: "day" }, y: { field: "count" } } }],
+    };
+    const svg = renderToSVGString(denseSpec, { width: 800, height: 400 });
+    const tickCount = (svg.match(/<g class="gg-tick/g) ?? []).length;
+    const grid = svg.match(/<g class="gg-grid"[\s\S]*?<\/g>/)?.[0] ?? "";
+    const gridLineCount = (grid.match(/<line/g) ?? []).length;
+
+    expect(tickCount).toBeGreaterThan(1);
+    expect(tickCount).toBeLessThan(100);
+    expect(gridLineCount).toBeLessThan(100);
+    // Only rendered ticks expose a standalone title; the plot has one root title.
+    expect((svg.match(/<title>/g) ?? []).length).toBe(tickCount + 1);
   });
 
   it("keeps single-line rendering unchanged for short labels", () => {
