@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import { inspectGuideAxes } from "../../src/lib/inspection/inspect-guide-axes.js";
-import type { ResolvedInspectMode } from "../../src/lib/interaction/interaction.js";
 
 const cases: readonly {
-  mode: ResolvedInspectMode;
+  mode: Parameters<typeof inspectGuideAxes>[0];
   flipped: boolean;
   vertical: boolean;
   horizontal: boolean;
@@ -17,13 +16,25 @@ const cases: readonly {
   { mode: "y", flipped: true, vertical: true, horizontal: false },
   { mode: "xy", flipped: false, vertical: true, horizontal: true },
   { mode: "xy", flipped: true, vertical: true, horizontal: true },
+  { mode: "none", flipped: false, vertical: false, horizontal: false },
+  { mode: "none", flipped: true, vertical: false, horizontal: false },
 ];
 
 describe("inspectGuideAxes", () => {
   it.each(cases)(
     "$mode flipped=$flipped → vertical=$vertical horizontal=$horizontal",
     ({ mode, flipped, vertical, horizontal }) => {
-      expect(inspectGuideAxes(mode, flipped)).toEqual({ vertical, horizontal });
+      expect(inspectGuideAxes(mode, flipped)).toMatchObject({ vertical, horizontal });
+    },
+  );
+
+  it.each([false, true])(
+    "reads screen x on the vertical guide and screen y on the horizontal one (flipped=%s)",
+    (flipped) => {
+      expect(inspectGuideAxes("xy", flipped)).toMatchObject({
+        verticalAxis: flipped ? "y" : "x",
+        horizontalAxis: flipped ? "x" : "y",
+      });
     },
   );
 });

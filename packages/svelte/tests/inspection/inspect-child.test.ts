@@ -47,6 +47,22 @@ describe("<Inspect> capability child", () => {
     });
   });
 
+  it("registers tooltip and crosshair from the Inspect child (#2086)", () => {
+    let registry: LayerRegistry | undefined;
+    render(InspectChildPlot, {
+      useInspect: true,
+      inspectMode: "x",
+      inspectTooltip: false,
+      inspectCrosshair: "xy",
+      captureRegistry: (r: LayerRegistry) => {
+        registry = r;
+      },
+    });
+    expect(registry!.capabilities("inspect")).toEqual([
+      { mode: "x", tooltip: false, crosshair: "xy" },
+    ]);
+  });
+
   it("enables inspect config from child alone (no GGPlot inspect prop)", () => {
     let registry: LayerRegistry | undefined;
     render(InspectChildPlot, {

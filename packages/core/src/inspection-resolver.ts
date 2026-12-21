@@ -299,6 +299,14 @@ function axisLabel(model: RenderModel, mode: "x" | "y", value: CellValue): strin
   return model.axisFormatters[mode](value);
 }
 
+/** Scale-aware readouts of one candidate's position, one per aesthetic axis. */
+function axisLabels(model: RenderModel, seed: CandidateFacts) {
+  return Object.freeze({
+    x: axisLabel(model, "x", seed.xValue),
+    y: axisLabel(model, "y", seed.yValue),
+  });
+}
+
 /**
  * The only rich inspection constructor. Tooltip, crosshair, narration, and
  * callbacks all consume this immutable snapshot; none regroup independently.
@@ -341,6 +349,7 @@ export function resolveInspection<Row extends Record<string, CellValue>, Key ext
         panelId: seed.panelId,
         focus: single,
         members: [single] as const,
+        axisLabels: axisLabels(model, seed),
         groupTotal: compositionGroupTotal(model, seed),
       });
     }
@@ -360,6 +369,7 @@ export function resolveInspection<Row extends Record<string, CellValue>, Key ext
       members: [single] as const,
       axisValue,
       axisLabel: axisLabel(model, mode, axisValue),
+      axisLabels: axisLabels(model, seed),
       groupTotal: additive ? candidateValueContribution(seed, mode) : null,
       // Single-member fallback — one series on the seed layer.
       groupMemberCount: 1,
@@ -395,6 +405,7 @@ export function materializeInspection<
       panelId: seed.panelId,
       focus: single,
       members: [single] as const,
+      axisLabels: axisLabels(model, seed),
       groupTotal: compositionGroupTotal(model, seed),
     });
   }
@@ -437,6 +448,8 @@ export function materializeInspection<
     members: Object.freeze(nonempty),
     axisValue: group.axisValue,
     axisLabel: axisLabel(model, mode, group.axisValue),
+    // The group's focus is always the seed (group.focusId === seed.id).
+    axisLabels: axisLabels(model, seed),
     // Full-group series total + count (deduped across layers) — independent of
     // the hover cap so Total and "+N more" stay honest when members were
     // truncated or the focus layer is a thin overlay (#1274 / #1389).

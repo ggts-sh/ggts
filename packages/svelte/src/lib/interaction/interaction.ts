@@ -22,6 +22,8 @@ export {
 export type InteractionSource = "pointer" | "keyboard" | "touch" | "programmatic";
 export type InspectMode = "auto" | "exact" | "x" | "y" | "xy";
 export type TooltipTotal = "auto" | "off" | "top" | "bottom";
+/** Crosshair guides inspection paints; unset follows the resolved `mode`. */
+export type InspectCrosshair = "x" | "y" | "xy" | "none";
 
 export type ResolvedInspectMode = Exclude<InspectMode, "auto">;
 export type AreaMode = "x" | "y" | "xy";
@@ -71,6 +73,13 @@ interface PlotInspectionBase<Row, Key> {
 
   readonly focus: PlotDatum<Row, Key>;
   readonly members: NonEmptyReadonlyArray<PlotDatum<Row, Key>>;
+  /**
+   * Scale-aware readouts of the focus datum's position, formatted by the
+   * trained axis formatters (`"–"` when an axis value is null). Crosshair
+   * guides paint these at their panel edge; `axisLabel` (axis-group modes)
+   * repeats the grouped axis one.
+   */
+  readonly axisLabels: Readonly<{ readonly x: string; readonly y: string }>;
 }
 
 export type PlotInspectionChange<Row, Key> =
@@ -78,6 +87,7 @@ export type PlotInspectionChange<Row, Key> =
   | (PlotInspectionBase<Row, Key> & {
       readonly mode: "x" | "y";
       readonly axisValue: CellValue;
+      /** Formatted `axisValue`; the same string as `axisLabels` on this mode's axis. */
       readonly axisLabel: string;
       /**
        * Sum of numeric contributions on the value axis for unique series in
@@ -191,6 +201,23 @@ export interface InspectOptions<Row = Record<string, CellValue>, Key = PropertyK
    * - `"top"` / `"bottom"`: force Total when a numeric group total exists.
    */
   readonly tooltipTotal?: TooltipTotal;
+  /**
+   * Which crosshair guides inspection paints. Default: every guide the
+   * resolved `mode` paints (`x`/`y` one, `xy` both, `exact` none). Set
+   * `"xy"` with `mode="x"` to lock pointer hits to the x axis while still
+   * painting both guides and their axis readouts (#2086).
+   *
+   * shortcut: band-geom guide advisories (`INTERACTION_INSPECT_*`) still key
+   * on `mode` only, so an override on bar/col/violin paints silently; upgrade
+   * when such a chart reports a guide nobody advised (#2101).
+   */
+  readonly crosshair?: InspectCrosshair;
+  /**
+   * False mounts no tooltip card: inspection paints only crosshair guides,
+   * their axis readouts, and hover chrome. Pinning, keyboard traversal, and
+   * `oninspect` events are unchanged (default true, #2086).
+   */
+  readonly tooltip?: boolean;
 
   /**
    * Durable row identity for interaction payloads (pin rebind, selection
@@ -237,8 +264,8 @@ export type LegendFocusInput = boolean | LegendFocusOptions;
 export interface ResolvedInteractionConfig<Row = Record<string, CellValue>, Key = PropertyKey> {
   readonly interactive: boolean;
   readonly inspect: Readonly<
-    Required<Omit<InspectOptions<Row, Key>, "content" | "identity">> &
-      Pick<InspectOptions<Row, Key>, "content">
+    Required<Omit<InspectOptions<Row, Key>, "content" | "identity" | "crosshair">> &
+      Pick<InspectOptions<Row, Key>, "content" | "crosshair">
   > | null;
   /** Select config without `identity` (identity is resolved separately for row keys). */
   readonly select: Readonly<Required<Omit<SelectOptions, "identity">>> | null;

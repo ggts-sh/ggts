@@ -140,6 +140,81 @@ describe("R0 pointer-inspect evidence", () => {
     expect(container.querySelector(".gg-crosshair-axis-label-y")?.textContent).toBe("10.0");
   });
 
+  it.each([
+    { mode: "xy", crosshair: undefined },
+    { mode: "x", crosshair: "xy" },
+  ] as const)(
+    "paints x and y axis readouts for mode=$mode crosshair=$crosshair (#2086)",
+    async ({ mode, crosshair }) => {
+      let model: RenderModel | null = null;
+      const { container } = render(
+        GGPlot,
+        withGrammarAsSpec({
+          data: rows,
+          aes: { x: "x", y: "y" },
+          layers: [{ geom: "point" }],
+          scales: { x: { labels: ".1f" }, y: { labels: ".1f" } },
+          inspect: { mode, crosshair },
+          onrender: (next: RenderModel) => (model = next),
+          ...size,
+        }),
+      );
+      const candidate = model!.candidates.candidate(0)!;
+      pointEvent(container.querySelector(".gg-capture")!, "pointermove", candidate.x, candidate.y);
+      await nextFrame();
+      const guides = [...container.querySelectorAll<SVGLineElement>(".gg-crosshair")];
+      expect(guides.some((line) => line.getAttribute("x1") === line.getAttribute("x2"))).toBe(true);
+      expect(guides.some((line) => line.getAttribute("y1") === line.getAttribute("y2"))).toBe(true);
+      expect(container.querySelector(".gg-crosshair-axis-label-x")?.textContent).toBe("1.0");
+      expect(container.querySelector(".gg-crosshair-axis-label-y")?.textContent).toBe("10.0");
+    },
+  );
+
+  it("keeps crosshair-only inspection free of any tooltip card (#2086)", async () => {
+    let model: RenderModel | null = null;
+    let lastState: string | null = null;
+    const { container } = render(GGPlot, {
+      data: rows,
+      aes: { x: "x", y: "y" },
+      layers: [{ geom: "point" }],
+      inspect: { mode: "xy", tooltip: false, contentMode: "interactive" },
+      onrender: (next: RenderModel) => (model = next),
+      oninspect: (event: { phase: string; state?: string }) => {
+        if (event.phase === "change") lastState = event.state ?? null;
+      },
+      width: 400,
+      height: 320,
+    });
+    const capture = container.querySelector<HTMLElement>(".gg-capture")!;
+    const rect = capture.getBoundingClientRect();
+    const candidate = model!.candidates.candidate(0)!;
+    const clientX = rect.left + (candidate.x / 400) * rect.width;
+    const clientY = rect.top + (candidate.y / 320) * rect.height;
+    capture.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        clientX,
+        clientY,
+        pointerId: 1,
+        pointerType: "mouse",
+      }),
+    );
+    await nextFrame();
+    expect(container.querySelectorAll(".gg-crosshair-axis-label")).toHaveLength(2);
+    capture.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX, clientY }));
+    await nextFrame();
+    expect(lastState).toBe("pinned");
+    expect(container.querySelector(".gg-crosshair-axis-label-x")).not.toBeNull();
+    capture.dispatchEvent(new PointerEvent("pointerleave", { bubbles: true }));
+    await nextFrame();
+    await nextFrame();
+    expect(container.querySelector(".gg-tooltip, .gg-tooltip-ghost")).toBeNull();
+    expect(capture.getAttribute("aria-controls")).toBeNull();
+    expect(
+      container.querySelector(".gg-plot-root")?.classList.contains("gg-with-docked-tooltip"),
+    ).toBe(false);
+  });
+
   it.each(["x", "y"] as const)(
     "flips the %s dominant-axis crosshair and edge label with coord flip",
     async (mode) => {

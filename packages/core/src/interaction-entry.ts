@@ -4,6 +4,7 @@
 export type {
   InteractionSource,
   InspectMode,
+  InspectCrosshair,
   TooltipTotal,
   ResolvedInspectMode,
   AreaMode,

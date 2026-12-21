@@ -11,6 +11,7 @@
   import Inspect from "../../src/lib/inspection/Inspect.svelte";
   import type { LayerRegistry } from "../../src/lib/geoms/registry.svelte.js";
   import type {
+    InspectCrosshair,
     InspectMode,
     TooltipTotal,
   } from "../../src/lib/interaction/interaction.js";
@@ -25,6 +26,8 @@
     propInspect,
     inspectIdentity,
     inspectTooltipTotal,
+    inspectTooltip,
+    inspectCrosshair,
 
     captureRegistry,
     onrender,
@@ -38,6 +41,8 @@
     propInspect?: boolean | { mode?: InspectMode; identity?: PropertyKey };
     inspectIdentity?: PropertyKey;
     inspectTooltipTotal?: TooltipTotal;
+    inspectTooltip?: boolean;
+    inspectCrosshair?: InspectCrosshair;
 
     captureRegistry?: (registry: LayerRegistry) => void;
     onrender?: (model: unknown, spec: PortableSpec) => void;
@@ -69,6 +74,8 @@
       mode={inspectMode}
       identity={inspectIdentity}
       tooltipTotal={inspectTooltipTotal}
+      tooltip={inspectTooltip}
+      crosshair={inspectCrosshair}
     />
   {/if}
   {#if useSecondInspect}

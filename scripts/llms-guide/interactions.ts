@@ -55,7 +55,12 @@ containment plus tolerance for \`exact\`. Rect marks (\`geom_col\` / \`geom_bar\
 never draw a point ring; default hover is tooltip-only. Pass
 \`muteSiblings\` on \`<Inspect>\` to mute non-focused bars via the interaction mask.
 \`tooltipTotal="bottom"\` or \`"top"\` adds a stack/fill Total on exact inspection
-without switching \`mode\` to \`"x"\` / \`"y"\`.
+without switching \`mode\` to \`"x"\` / \`"y"\`. \`crosshair\` chooses which guides are
+painted (\`"x"\`, \`"y"\`, \`"xy"\`, or \`"none"\`; the default follows \`mode\`):
+\`crosshair="xy"\` with \`mode="x"\` locks pointer hits to the x axis while painting
+both guides and their axis readouts. \`tooltip={false}\` mounts no tooltip card,
+leaving only the crosshair guides, their axis readouts, and hover chrome;
+pinning and \`oninspect\` are unchanged.
 
 
 For custom HTML, pass a Svelte 5 snippet on \`content\`. Informational content is
@@ -249,6 +254,8 @@ All events carry \`type\`, \`phase\`, and \`source\` (\`pointer\`, \`keyboard\`,
   \`focus\` is the member under direct inspection.
 - \`x\` and \`y\` changes also carry the original logical \`axisValue\` and its
   formatted \`axisLabel\`.
+- Every change carries \`axisLabels\` (\`{ x, y }\`): the focus position formatted
+  by the trained axis formatters, printed at the crosshair guide edges.
 - Dismissal is the small event \`{ type: "inspect", phase: "clear", source }\`.
 
 Each \`PlotDatum\` has \`key\`, source \`row\` when one exists, aggregate

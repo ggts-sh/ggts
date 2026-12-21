@@ -33,9 +33,9 @@ Page scroll is not hijacked by unused tools.
 
 Prefer the declaration child \`<Inspect />\` (or \`<Inspect mode="x" pin />\`,
 etc.). Options match the legacy GGPlot prop: \`mode\`, \`pin\`, \`maxDistance\`,
-\`content\`, \`contentMode\`, \`muteSiblings\`, \`tooltipTotal\`. Empty \`<Inspect />\` equals
-\`inspect={true}\`. The GGPlot \`inspect\` prop still works. The heading id stays
-\`inspect\` for stable deep links.
+\`content\`, \`contentMode\`, \`muteSiblings\`, \`tooltipTotal\`, \`crosshair\`, \`tooltip\`.
+Empty \`<Inspect />\` equals \`inspect={true}\`. The GGPlot \`inspect\` prop still
+works. The heading id stays \`inspect\` for stable deep links.
 
 
 ### Point selection

@@ -39,8 +39,9 @@ import type { InteractionSource, LegendFilterClause, ZoomDomains } from "@ggts-s
 import type { LiveSvgHandle } from "@ggts-sh/core/svg-live";
 import {
   CanvasAccessibility,
+  InspectTooltip,
   inspectionLabel,
-  PlotTooltip,
+  tooltipOptions,
   visuallyHidden,
 } from "./plot-accessibility.js";
 import { PlotOverlay } from "./plot-overlay.js";
@@ -380,6 +381,7 @@ function PlotSurfaceView({ state }: { state: ReturnType<typeof usePlotSurface> }
             emphasized={legends.emphasis}
             rectangles={rectangles}
             flipped={assembled?.coord?.type === "flip"}
+            crosshair={config.inspect?.crosshair}
           />
         )}
         {interactive && (
@@ -390,7 +392,11 @@ function PlotSurfaceView({ state }: { state: ReturnType<typeof usePlotSurface> }
             tabIndex={0}
             aria-label={label}
             aria-describedby={`${plotId}-description ${plotId}-active`}
-            aria-controls={interactions.inspection === null ? undefined : `${plotId}-tooltip`}
+            aria-controls={
+              tooltipOptions(config.inspect) !== null && interactions.inspection !== null
+                ? `${plotId}-tooltip`
+                : undefined
+            }
             style={{
               position: "absolute",
               inset: 0,
@@ -422,22 +428,17 @@ function PlotSurfaceView({ state }: { state: ReturnType<typeof usePlotSurface> }
             clearFocus={legends.clearFocus}
           />
         )}
-        {model !== null &&
-          assembled !== null &&
-          config.inspect !== null &&
-          interactions.inspection !== null && (
-            <PlotTooltip
-              id={`${plotId}-tooltip`}
-              inspection={interactions.inspection}
-              options={config.inspect}
-              canPin={interactions.activeTool === "inspect"}
-              model={model}
-              spec={assembled}
-              onClose={interactions.closeInspection}
-              onEnter={interactions.onTooltipEnter}
-              onLeave={interactions.onTooltipLeave}
-            />
-          )}
+        <InspectTooltip
+          model={model}
+          assembled={assembled}
+          inspect={config.inspect}
+          inspection={interactions.inspection}
+          canPin={interactions.activeTool === "inspect"}
+          plotId={plotId}
+          onClose={interactions.closeInspection}
+          onEnter={interactions.onTooltipEnter}
+          onLeave={interactions.onTooltipLeave}
+        />
         {interactive && (
           <>
             <p id={`${plotId}-description`} style={visuallyHidden}>

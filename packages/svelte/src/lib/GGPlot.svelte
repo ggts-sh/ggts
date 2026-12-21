@@ -105,6 +105,10 @@
   const presence = createTooltipPresenceState({
     getInspection: () => inspectionState.inspection,
   });
+  // `tooltip={false}` keeps crosshair guides and readouts but mounts no card.
+  const tooltipEnabled = $derived(
+    engine.interactionConfig.inspect?.tooltip !== false,
+  );
 
   /**
    * Clear committed grow-mode scale state and any brush zoom so the next
@@ -138,10 +142,11 @@
   class:gg-container-width={isContainerWidthProp(props.width)}
   class:gg-with-legend-clear={engine.legendClearActive}
   class:gg-with-legend-filters={engine.filterableLegendEntries.length > 0}
-  class:gg-with-docked-tooltip={isTooltipDocked({
-    inspectionState: inspectionState.inspection?.state,
-    widthPx: runtime.resolvedWidth,
-  })}
+  class:gg-with-docked-tooltip={tooltipEnabled &&
+    isTooltipDocked({
+      inspectionState: inspectionState.inspection?.state,
+      widthPx: runtime.resolvedWidth,
+    })}
   data-gg-ready={runtime.ready ? "true" : "false"}
   style={chromeState.rootStyle}
 >
@@ -196,6 +201,7 @@
       inspection={inspectionState.inspection}
       inspectionPanel={inspectionState.inspectionPanel}
       coordFlipped={engine.coordFlipped}
+      crosshair={engine.interactionConfig.inspect?.crosshair}
       hoverChrome={engine.hoverChrome}
       hoverBoxWidth={engine.hoverBoxWidth}
       hoverBoxHeight={engine.hoverBoxHeight}
@@ -217,11 +223,13 @@
         ariaLabel={props.ariaLabel ??
           engine.assembled?.labs?.title ??
           sceneLabel(currentModel.scene)}
-        ariaControls={resolveCaptureAriaControls({
-          inspectionState: inspectionState.inspection?.state,
-          contentMode: engine.interactionConfig.inspect?.contentMode,
-          plotId,
-        })}
+        ariaControls={tooltipEnabled
+          ? resolveCaptureAriaControls({
+              inspectionState: inspectionState.inspection?.state,
+              contentMode: engine.interactionConfig.inspect?.contentMode,
+              plotId,
+            })
+          : undefined}
         onFocus={() => {
           if (inspectionState.inspection === null) inspectionState.navigate(1);
           presence.queueSync();
@@ -268,7 +276,7 @@
         }}
         onDblClick={zoomState.onDblClick}
       />
-      {#if inspectionState.inspection !== null}
+      {#if inspectionState.inspection !== null && tooltipEnabled}
         {@const currentInspection = inspectionState.inspection}
         {@const tooltipSize = tooltipViewportSize({
           sceneWidth: currentModel.scene.width,
@@ -313,7 +321,7 @@
           }}
         />
       {/if}
-      {#if presence.ghost !== null}
+      {#if presence.ghost !== null && tooltipEnabled}
         {@const ghostSize = tooltipViewportSize({
           sceneWidth: currentModel.scene.width,
           sceneHeight: currentModel.scene.height,

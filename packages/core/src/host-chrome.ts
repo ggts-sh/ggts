@@ -3,23 +3,34 @@ import type { ResolvedInspectMode } from "./interaction-types.js";
 export type InspectGuideAxes = {
   readonly vertical: boolean;
   readonly horizontal: boolean;
+  /**
+   * Aesthetic axis each guide reads: a vertical guide tracks screen x, which
+   * is the y aesthetic under coord flip.
+   */
+  readonly verticalAxis: "x" | "y";
+  readonly horizontalAxis: "x" | "y";
 };
 
-/** Which screen-space crosshairs an inspect mode paints. */
-export function inspectGuideAxes(mode: ResolvedInspectMode, flipped: boolean): InspectGuideAxes {
+/** Which screen-space crosshairs an inspect mode (or explicit crosshair) paints, and the axis each reads. */
+export function inspectGuideAxes(
+  mode: ResolvedInspectMode | "none",
+  flipped: boolean,
+): InspectGuideAxes {
+  const axes = { verticalAxis: flipped ? "y" : "x", horizontalAxis: flipped ? "x" : "y" } as const;
   switch (mode) {
     case "exact":
-      return { vertical: false, horizontal: false };
+    case "none":
+      return { ...axes, vertical: false, horizontal: false };
     case "xy":
-      return { vertical: true, horizontal: true };
+      return { ...axes, vertical: true, horizontal: true };
     case "x":
       return flipped
-        ? { vertical: false, horizontal: true }
-        : { vertical: true, horizontal: false };
+        ? { ...axes, vertical: false, horizontal: true }
+        : { ...axes, vertical: true, horizontal: false };
     case "y":
       return flipped
-        ? { vertical: true, horizontal: false }
-        : { vertical: false, horizontal: true };
+        ? { ...axes, vertical: true, horizontal: false }
+        : { ...axes, vertical: false, horizontal: true };
     default: {
       const unexpected: never = mode;
       throw new TypeError(`unexpected inspect mode ${String(unexpected)}`);

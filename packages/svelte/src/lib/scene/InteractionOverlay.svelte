@@ -2,6 +2,7 @@
   import type { CellValue } from "@ggts-sh/core";
 
   import type {
+    InspectCrosshair,
     InteractionTool,
     IntervalSelection,
     PlotInspectionChange,
@@ -40,6 +41,7 @@
     inspection = null,
     inspectionPanel = null,
     coordFlipped = false,
+    crosshair,
     hoverChrome = "ring",
     hoverBoxWidth,
     hoverBoxHeight,
@@ -61,6 +63,8 @@
     > | null;
     inspectionPanel?: Panel | null;
     coordFlipped?: boolean;
+    /** Guides to paint; unset follows `inspection.mode`. */
+    crosshair?: InspectCrosshair | undefined;
     /** Circle ring for points; `"none"` for mute-only; `"box"` for text glyphs. */
     hoverChrome?: PresentationChrome;
     /** Measured glyph box when hoverChrome is `"box"`. */
@@ -123,11 +127,6 @@
         )
       : [],
   );
-  const guideAxes = $derived(
-    inspection === null
-      ? { vertical: false, horizontal: false }
-      : inspectGuideAxes(inspection.mode, coordFlipped),
-  );
 </script>
 
 <svg
@@ -138,6 +137,10 @@
   aria-hidden="true"
 >
   {#if interactive && inspection !== null}
+    {@const guideAxes = inspectGuideAxes(
+      crosshair ?? inspection.mode,
+      coordFlipped,
+    )}
     {#if guideAxes.vertical}
       {#if inspectionPanel}
         {#each verticalCrosshair as segment, i (`v-${i}`)}
@@ -149,14 +152,13 @@
             y2={segment.y2}
           />
         {/each}
-        {#if "axisLabel" in inspection}
-          <text
-            class={`gg-crosshair-axis-label gg-crosshair-axis-label-${inspection.mode}`}
-            x={inspection.focus.anchor.x}
-            y={inspectionPanel.y + inspectionPanel.height - 4}
-            text-anchor="middle">{inspection.axisLabel}</text
-          >
-        {/if}
+        <text
+          class={`gg-crosshair-axis-label gg-crosshair-axis-label-${guideAxes.verticalAxis}`}
+          x={inspection.focus.anchor.x}
+          y={inspectionPanel.y + inspectionPanel.height - 4}
+          text-anchor="middle"
+          >{inspection.axisLabels[guideAxes.verticalAxis]}</text
+        >
       {/if}
     {/if}
     {#if guideAxes.horizontal}
@@ -170,13 +172,12 @@
             y2={segment.y2}
           />
         {/each}
-        {#if "axisLabel" in inspection}
-          <text
-            class={`gg-crosshair-axis-label gg-crosshair-axis-label-${inspection.mode}`}
-            x={inspectionPanel.x + 4}
-            y={inspection.focus.anchor.y - 4}>{inspection.axisLabel}</text
-          >
-        {/if}
+        <text
+          class={`gg-crosshair-axis-label gg-crosshair-axis-label-${guideAxes.horizontalAxis}`}
+          x={inspectionPanel.x + 4}
+          y={inspection.focus.anchor.y - 4}
+          >{inspection.axisLabels[guideAxes.horizontalAxis]}</text
+        >
       {/if}
     {/if}
     {#if hoverChrome === "ring"}
@@ -314,6 +315,7 @@
       var(--gg-theme-interactionInk, currentColor)
     );
     font: 11px/1 var(--gg-font-family, sans-serif);
+    font-variant-numeric: tabular-nums;
     paint-order: stroke;
     stroke: var(--gg-tooltipPaper, var(--gg-theme-tooltipPaper, white));
     stroke-width: 3px;

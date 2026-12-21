@@ -18,6 +18,11 @@ import type { PlotInspectionChange } from "@ggts-sh/core/interaction";
 import type { PortableSpec } from "@ggts-sh/spec";
 import type { InspectOptions, InteractionSource } from "./interaction.js";
 
+/** Inspect options when they mount a tooltip card; `tooltip: false` keeps crosshair-only readouts (#2086). */
+export function tooltipOptions(inspect: InspectOptions | null): InspectOptions | null {
+  return inspect !== null && inspect.tooltip !== false ? inspect : null;
+}
+
 export const visuallyHidden: CSSProperties = {
   position: "absolute",
   width: 1,
@@ -193,7 +198,7 @@ function PlotTooltipDefaultBody({
   );
 }
 
-export function PlotTooltip({
+function PlotTooltip({
   id,
   inspection,
   options,
@@ -285,5 +290,44 @@ export function PlotTooltip({
         </button>
       )}
     </div>
+  );
+}
+
+/** Default tooltip card. `tooltip: false` keeps crosshair guides and readouts, no card. */
+export function InspectTooltip({
+  model,
+  assembled,
+  inspect,
+  inspection,
+  canPin,
+  plotId,
+  onClose,
+  onEnter,
+  onLeave,
+}: {
+  model: RenderModel | null;
+  assembled: PortableSpec | null;
+  inspect: InspectOptions | null;
+  inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null;
+  canPin: boolean;
+  plotId: string;
+  onClose: (source: InteractionSource) => void;
+  onEnter: () => void;
+  onLeave: () => void;
+}) {
+  const options = tooltipOptions(inspect);
+  if (model === null || assembled === null || inspection === null || options === null) return null;
+  return (
+    <PlotTooltip
+      id={`${plotId}-tooltip`}
+      inspection={inspection}
+      options={options}
+      canPin={canPin}
+      model={model}
+      spec={assembled}
+      onClose={onClose}
+      onEnter={onEnter}
+      onLeave={onLeave}
+    />
   );
 }

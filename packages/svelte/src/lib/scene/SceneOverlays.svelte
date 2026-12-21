@@ -9,6 +9,7 @@
   import type { CellValue } from "@ggts-sh/core";
 
   import type {
+    InspectCrosshair,
     InteractionTool,
     IntervalSelection,
     PlotInspectionChange,
@@ -41,6 +42,7 @@
     inspection = null,
     inspectionPanel = null,
     coordFlipped = false,
+    crosshair,
     hoverChrome = "ring",
     hoverBoxWidth,
     hoverBoxHeight,
@@ -65,6 +67,8 @@
     > | null;
     inspectionPanel?: Panel | null;
     coordFlipped?: boolean;
+    /** Guides to paint; unset follows `inspection.mode`. */
+    crosshair?: InspectCrosshair | undefined;
     hoverChrome?: PresentationChrome;
     hoverBoxWidth?: number | undefined;
     hoverBoxHeight?: number | undefined;
@@ -95,6 +99,7 @@
     {inspection}
     {inspectionPanel}
     {coordFlipped}
+    {crosshair}
     {hoverChrome}
     {hoverBoxWidth}
     {hoverBoxHeight}

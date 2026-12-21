@@ -5613,6 +5613,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "InspectCrosshair": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
         "InspectGuideAxes": {
           "kind": "type",
           "lifecycle": "experimental"
@@ -7822,6 +7826,10 @@
         },
         "Inspect": {
           "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "InspectCrosshair": {
+          "kind": "type",
           "lifecycle": "experimental"
         },
         "InspectInput": {
@@ -10653,6 +10661,10 @@
         },
         "Inspect": {
           "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "InspectCrosshair": {
+          "kind": "type",
           "lifecycle": "experimental"
         },
         "InspectInput": {
