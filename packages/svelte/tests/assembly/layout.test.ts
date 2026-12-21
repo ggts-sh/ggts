@@ -103,7 +103,7 @@ describe("plotRootInlineStyle", () => {
     ).toBeUndefined();
   });
 
-  it("returns theme alone when no size box is needed", () => {
+  it("emits fixed scene width without height when no size box is needed", () => {
     expect(
       plotRootInlineStyle({
         needsSizedBox: false,
@@ -112,7 +112,7 @@ describe("plotRootInlineStyle", () => {
         sceneHeight: 50,
         themeStyle: "--gg-theme-interactionInk:#111",
       }),
-    ).toBe("--gg-theme-interactionInk:#111");
+    ).toBe("width:100px;--gg-theme-interactionInk:#111");
   });
 
   it("emits container width 100% and scene height when sized", () => {
