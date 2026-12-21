@@ -15,9 +15,18 @@ import {
 } from "@ggts-sh/core/interaction";
 import type {
   InspectCrosshair,
+  InspectGuideAxes,
   PlotInspectionChange,
   PresentationAnchor,
 } from "@ggts-sh/core/interaction";
+
+/** Guides for an absent inspection: nothing painted, so the axis names are never read. */
+const NO_GUIDES: InspectGuideAxes = Object.freeze({
+  vertical: false,
+  horizontal: false,
+  verticalAxis: "x",
+  horizontalAxis: "y",
+});
 
 function Anchor({
   anchor,
@@ -64,14 +73,7 @@ function hoverGuides(
   crosshair: InspectCrosshair | undefined,
 ) {
   if (inspection === null)
-    return {
-      hover: null,
-      lines: [],
-      vertical: false,
-      horizontal: false,
-      panel: null,
-      readouts: null,
-    };
+    return { hover: null, lines: [], guides: NO_GUIDES, panel: null, readouts: null };
   const focus = inspection.focus;
   const panel = model.viewport.panelAtOrOnly(focus.anchor);
   const batch = seed === null ? undefined : model.scene.batches[seed.batchIndex];
@@ -79,11 +81,10 @@ function hoverGuides(
   const chrome = hoverChromeForKind(seed?.kind, closedPath);
   const dimensions = seed === null ? null : candidateExtent(model, seed);
   const hover = { ...focus.anchor, chrome, ...dimensions };
-  if (panel === null)
-    return { hover, lines: [], vertical: false, horizontal: false, panel: null, readouts: null };
-  const { vertical, horizontal } = inspectGuideAxes(crosshair ?? inspection.mode, flipped);
-  if (!vertical && !horizontal) {
-    return { hover, lines: [], vertical: false, horizontal: false, panel, readouts: null };
+  if (panel === null) return { hover, lines: [], guides: NO_GUIDES, panel: null, readouts: null };
+  const guides = inspectGuideAxes(crosshair ?? inspection.mode, flipped);
+  if (!guides.vertical && !guides.horizontal) {
+    return { hover, lines: [], guides: NO_GUIDES, panel, readouts: null };
   }
   const obstacles = crosshairGlyphObstacles(model.scene.batches, model.scene.panels, panel.id);
   const gap =
@@ -94,14 +95,14 @@ function hoverGuides(
         : 0;
   const bounds = panelBoundsFrom(panel.bounds);
   const lines = [
-    ...(vertical
+    ...(guides.vertical
       ? gappedCrosshairSegmentsWithObstacles("vertical", focus.anchor, bounds, gap, obstacles)
       : []),
-    ...(horizontal
+    ...(guides.horizontal
       ? gappedCrosshairSegmentsWithObstacles("horizontal", focus.anchor, bounds, gap, obstacles)
       : []),
   ];
-  return { hover, lines, vertical, horizontal, panel, readouts: inspection.axisLabels };
+  return { hover, lines, guides, panel, readouts: inspection.axisLabels };
 }
 
 /** Call inside `useMemo`: React does not render a mark again when its element is unchanged. */
@@ -156,16 +157,13 @@ export function PlotOverlay({
   );
   const selectedMarks = useMemo(() => anchorMarks(anchors, "gg-selected-ring", 8), [anchors]);
   const emphasisMarks = useMemo(() => anchorMarks(emphasis, "gg-emphasis-ring", 7), [emphasis]);
-  const { hover, lines, vertical, horizontal, panel, readouts } = hoverGuides(
+  const { hover, lines, guides, panel, readouts } = hoverGuides(
     model,
     inspection,
     seed,
     flipped,
     crosshair,
   );
-  // A vertical guide tracks the screen x axis, the y aesthetic under coord flip.
-  const verticalAxis = flipped ? "y" : "x";
-  const horizontalAxis = flipped ? "x" : "y";
   if (
     inspection === null &&
     anchors.length === 0 &&
@@ -192,37 +190,39 @@ export function PlotOverlay({
           vectorEffect="non-scaling-stroke"
         />
       ))}
-      {readouts !== null && vertical && panel !== null && (
+      {readouts !== null && guides.vertical && panel !== null && (
         <text
-          className={`gg-crosshair-axis-label gg-crosshair-axis-label-${verticalAxis}`}
+          className={`gg-crosshair-axis-label gg-crosshair-axis-label-${guides.verticalAxis}`}
           x={inspection!.focus.anchor.x}
           y={panel.bounds.y1 - 4}
           textAnchor="middle"
           fill="var(--gg-interactionInk, var(--gg-theme-interactionInk, currentColor))"
           fontFamily="var(--gg-font-family, sans-serif)"
           fontSize={11}
+          style={{ fontVariantNumeric: "tabular-nums" }}
           paintOrder="stroke"
           stroke="var(--gg-tooltipPaper, var(--gg-theme-tooltipPaper, white))"
           strokeWidth={3}
           strokeLinejoin="round"
         >
-          {readouts[verticalAxis]}
+          {readouts[guides.verticalAxis]}
         </text>
       )}
-      {readouts !== null && horizontal && panel !== null && (
+      {readouts !== null && guides.horizontal && panel !== null && (
         <text
-          className={`gg-crosshair-axis-label gg-crosshair-axis-label-${horizontalAxis}`}
+          className={`gg-crosshair-axis-label gg-crosshair-axis-label-${guides.horizontalAxis}`}
           x={panel.bounds.x0 + 4}
           y={inspection!.focus.anchor.y - 4}
           fill="var(--gg-interactionInk, var(--gg-theme-interactionInk, currentColor))"
           fontFamily="var(--gg-font-family, sans-serif)"
           fontSize={11}
+          style={{ fontVariantNumeric: "tabular-nums" }}
           paintOrder="stroke"
           stroke="var(--gg-tooltipPaper, var(--gg-theme-tooltipPaper, white))"
           strokeWidth={3}
           strokeLinejoin="round"
         >
-          {readouts[horizontalAxis]}
+          {readouts[guides.horizontalAxis]}
         </text>
       )}
       {hover !== null && <Anchor anchor={hover} className="gg-hover-ring" radius={6} />}

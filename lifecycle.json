@@ -10663,6 +10663,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "InspectCrosshair": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
         "InspectInput": {
           "kind": "type",
           "lifecycle": "experimental"

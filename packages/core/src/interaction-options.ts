@@ -41,6 +41,10 @@ export interface InspectOptions<
    * resolved `mode` paints (`x`/`y` one, `xy` both, `exact` none). Set
    * `"xy"` with `mode: "x"` to lock pointer hits to the x axis while still
    * painting both guides and their axis readouts (#2086).
+   *
+   * shortcut: band-geom guide advisories (`INTERACTION_INSPECT_*`) still key
+   * on `mode` only, so an override on bar/col/violin paints silently; upgrade
+   * when such a chart reports a guide nobody advised (#2101).
    */
   readonly crosshair?: InspectCrosshair;
   /**

@@ -87,6 +87,7 @@ export type PlotInspectionChange<Row, Key> =
   | (PlotInspectionBase<Row, Key> & {
       readonly mode: "x" | "y";
       readonly axisValue: CellValue;
+      /** Formatted `axisValue`; the same string as `axisLabels` on this mode's axis. */
       readonly axisLabel: string;
       /**
        * Sum of numeric contributions on the value axis for unique series in
@@ -205,6 +206,10 @@ export interface InspectOptions<Row = Record<string, CellValue>, Key = PropertyK
    * resolved `mode` paints (`x`/`y` one, `xy` both, `exact` none). Set
    * `"xy"` with `mode="x"` to lock pointer hits to the x axis while still
    * painting both guides and their axis readouts (#2086).
+   *
+   * shortcut: band-geom guide advisories (`INTERACTION_INSPECT_*`) still key
+   * on `mode` only, so an override on bar/col/violin paints silently; upgrade
+   * when such a chart reports a guide nobody advised (#2101).
    */
   readonly crosshair?: InspectCrosshair;
   /**

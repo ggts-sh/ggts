@@ -40,6 +40,7 @@ export type {
   AreaMode,
   ControllerDatumIdentity,
   CreatePlotInteractionOptions,
+  InspectCrosshair,
   InspectInput,
   InspectMode,
   InspectOptions,

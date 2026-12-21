@@ -80,6 +80,7 @@ export type PlotInspectionChange<Row, Key> =
   | (PlotInspectionBase<Row, Key> & {
       readonly mode: "x" | "y";
       readonly axisValue: CellValue;
+      /** Formatted `axisValue`; the same string as `axisLabels` on this mode's axis. */
       readonly axisLabel: string;
       /**
        * Sum of numeric contributions on the value axis for unique series in

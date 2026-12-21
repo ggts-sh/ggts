@@ -21072,14 +21072,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/react"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-373",
+    id: "heading:guide-lifecycle:experimental-374",
     kind: "heading",
-    title: "experimental (373)",
+    title: "experimental (374)",
     summary:
-      "experimental (373) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-373",
+      "experimental (374) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-374",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (373)"],
+    exact: ["experimental (374)"],
   },
   {
     id: "heading:guide-lifecycle:stable-intent-1",
@@ -47033,6 +47033,15 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-react",
     keywords: ["@ggts-sh/react", ".", "value", "experimental"],
     exact: ["Inspect"],
+  },
+  {
+    id: "api:ggts-sh-react:InspectCrosshair",
+    kind: "api",
+    title: "InspectCrosshair",
+    summary: "@ggts-sh/react · type · experimental.",
+    href: "/guide/lifecycle#ggts-sh-react",
+    keywords: ["@ggts-sh/react", ".", "type", "experimental"],
+    exact: ["InspectCrosshair"],
   },
   {
     id: "api:ggts-sh-react:InspectInput",

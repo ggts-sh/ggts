@@ -24,7 +24,17 @@ describe("inspectGuideAxes", () => {
   it.each(cases)(
     "$mode flipped=$flipped → vertical=$vertical horizontal=$horizontal",
     ({ mode, flipped, vertical, horizontal }) => {
-      expect(inspectGuideAxes(mode, flipped)).toEqual({ vertical, horizontal });
+      expect(inspectGuideAxes(mode, flipped)).toMatchObject({ vertical, horizontal });
+    },
+  );
+
+  it.each([false, true])(
+    "reads screen x on the vertical guide and screen y on the horizontal one (flipped=%s)",
+    (flipped) => {
+      expect(inspectGuideAxes("xy", flipped)).toMatchObject({
+        verticalAxis: flipped ? "y" : "x",
+        horizontalAxis: flipped ? "x" : "y",
+      });
     },
   );
 });

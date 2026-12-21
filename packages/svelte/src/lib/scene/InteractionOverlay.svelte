@@ -127,14 +127,6 @@
         )
       : [],
   );
-  const guideAxes = $derived(
-    inspection === null
-      ? { vertical: false, horizontal: false }
-      : inspectGuideAxes(crosshair ?? inspection.mode, coordFlipped),
-  );
-  // A vertical guide tracks the screen x axis, the y aesthetic under coord flip.
-  const verticalAxis = $derived(coordFlipped ? "y" : "x");
-  const horizontalAxis = $derived(coordFlipped ? "x" : "y");
 </script>
 
 <svg
@@ -145,6 +137,10 @@
   aria-hidden="true"
 >
   {#if interactive && inspection !== null}
+    {@const guideAxes = inspectGuideAxes(
+      crosshair ?? inspection.mode,
+      coordFlipped,
+    )}
     {#if guideAxes.vertical}
       {#if inspectionPanel}
         {#each verticalCrosshair as segment, i (`v-${i}`)}
@@ -157,10 +153,11 @@
           />
         {/each}
         <text
-          class={`gg-crosshair-axis-label gg-crosshair-axis-label-${verticalAxis}`}
+          class={`gg-crosshair-axis-label gg-crosshair-axis-label-${guideAxes.verticalAxis}`}
           x={inspection.focus.anchor.x}
           y={inspectionPanel.y + inspectionPanel.height - 4}
-          text-anchor="middle">{inspection.axisLabels[verticalAxis]}</text
+          text-anchor="middle"
+          >{inspection.axisLabels[guideAxes.verticalAxis]}</text
         >
       {/if}
     {/if}
@@ -176,10 +173,10 @@
           />
         {/each}
         <text
-          class={`gg-crosshair-axis-label gg-crosshair-axis-label-${horizontalAxis}`}
+          class={`gg-crosshair-axis-label gg-crosshair-axis-label-${guideAxes.horizontalAxis}`}
           x={inspectionPanel.x + 4}
           y={inspection.focus.anchor.y - 4}
-          >{inspection.axisLabels[horizontalAxis]}</text
+          >{inspection.axisLabels[guideAxes.horizontalAxis]}</text
         >
       {/if}
     {/if}
@@ -318,6 +315,7 @@
       var(--gg-theme-interactionInk, currentColor)
     );
     font: 11px/1 var(--gg-font-family, sans-serif);
+    font-variant-numeric: tabular-nums;
     paint-order: stroke;
     stroke: var(--gg-tooltipPaper, var(--gg-theme-tooltipPaper, white));
     stroke-width: 3px;

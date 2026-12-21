@@ -33,23 +33,17 @@ import {
   themeTokensToCssVars,
   createSourceKeysCache,
 } from "@ggts-sh/core/interaction";
-import type { BatchInteractionMask, CellValue, RenderModel } from "@ggts-sh/core";
-import type {
-  InteractionSource,
-  LegendFilterClause,
-  PlotInspectionChange,
-  ZoomDomains,
-} from "@ggts-sh/core/interaction";
-import type { PortableSpec } from "@ggts-sh/spec";
+import type { BatchInteractionMask, RenderModel } from "@ggts-sh/core";
+import type { InteractionSource, LegendFilterClause, ZoomDomains } from "@ggts-sh/core/interaction";
 import type { LiveSvgHandle } from "@ggts-sh/core/svg-live";
 import {
   CanvasAccessibility,
+  InspectTooltip,
   inspectionLabel,
-  PlotTooltip,
+  tooltipOptions,
   visuallyHidden,
 } from "./plot-accessibility.js";
 import { PlotOverlay } from "./plot-overlay.js";
-import { tooltipOptions } from "./plot-tooltip-layout.js";
 import { ReactLegendChrome } from "./plot-legend-chrome.js";
 import { usePlotInteractions } from "./plot-interactions.js";
 import { usePlotLegends } from "./plot-legends.js";
@@ -57,7 +51,6 @@ import { usePlotModel } from "./plot-runtime.js";
 import { useHostLayoutEffect } from "./host-effect.js";
 import { useRegistryCommit } from "./registry.js";
 import { destroyAllLives, renderStackHTML, syncStrata } from "./strata-sync.js";
-import type { InspectOptions } from "./interaction.js";
 
 const EMPTY_FILTERS: readonly LegendFilterClause[] = [];
 const NO_MASKS: readonly (BatchInteractionMask | null)[] = [];
@@ -331,45 +324,6 @@ export function PlotSurface(props: SurfaceProps) {
   } finally {
     props.registry.endRead();
   }
-}
-
-/** Default tooltip card. `tooltip: false` keeps crosshair guides and readouts, no card. */
-function InspectTooltip({
-  model,
-  assembled,
-  inspect,
-  inspection,
-  canPin,
-  plotId,
-  onClose,
-  onEnter,
-  onLeave,
-}: {
-  model: RenderModel | null;
-  assembled: PortableSpec | null;
-  inspect: InspectOptions | null;
-  inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null;
-  canPin: boolean;
-  plotId: string;
-  onClose: (source: InteractionSource) => void;
-  onEnter: () => void;
-  onLeave: () => void;
-}) {
-  const options = tooltipOptions(inspect);
-  if (model === null || assembled === null || inspection === null || options === null) return null;
-  return (
-    <PlotTooltip
-      id={`${plotId}-tooltip`}
-      inspection={inspection}
-      options={options}
-      canPin={canPin}
-      model={model}
-      spec={assembled}
-      onClose={onClose}
-      onEnter={onEnter}
-      onLeave={onLeave}
-    />
-  );
 }
 
 function PlotSurfaceView({ state }: { state: ReturnType<typeof usePlotSurface> }) {

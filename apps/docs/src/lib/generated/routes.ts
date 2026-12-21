@@ -12708,8 +12708,8 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "experimental-373",
-        title: "experimental (373)",
+        id: "experimental-374",
+        title: "experimental (374)",
         level: 3,
       },
       {
