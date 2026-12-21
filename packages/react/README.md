@@ -51,9 +51,11 @@ Children are declaration-only: they register into the plot and render
 nothing themselves. You can also pass a `spec` from `gg()`, or `data` /
 `aes` / `layers` as props. `spec` wins.
 
-Use a ref for `resetScales()` and `setZoom()`. Specialty geoms still
-need their family `register*` (or `registerAll`) when you override
-`stat`. Temporal scale children import `@ggts-sh/core/temporal`.
+Use a ref for `resetScales()`, `setZoom()`, `exportSvg()`, and `exportPng()`.
+Exports accept optional `width` and `height`; PNG also accepts `scale` (default
+`2`). Both omit interaction chrome and elements marked `data-export-exclude`.
+Specialty geoms still need their family `register*` (or `registerAll`) when you
+override `stat`. Temporal scale children import `@ggts-sh/core/temporal`.
 
 ## Smaller bundles: the lean entry
 

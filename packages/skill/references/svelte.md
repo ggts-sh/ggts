@@ -61,7 +61,9 @@ family. Every geom takes aesthetics through one `aes` object prop
 `on*` handlers, and `children`. Plot-level `key` is **deprecated** since
 0.21 — prefer `identity` on `<Inspect>`, object-form `select`, or
 `createPlotInteraction` (default: `id` column when present, else row index).
-Instance methods: `resetScales()`, `setZoom()`.
+Instance methods: `resetScales()`, `setZoom()`, `exportSvg()`, and `exportPng()`.
+Exports accept optional `width` and `height`; PNG also accepts `scale` (default
+`2`). Both omit interaction chrome and elements marked `data-export-exclude`.
 
 Precedence: `spec` wins over everything else. For mark layers, an explicit
 `layers` prop wins over geom children — use it for dynamic layer lists (a keyed

@@ -16,6 +16,9 @@
 export { cssColorResolver, drawClippedToPanel, sizeCanvasForDpr } from "./canvas-dom.js";
 export type { ColorResolver } from "./canvas-dom.js";
 
+export { exportPlotPng, exportPlotSvg } from "./client-export.js";
+export type { ExportPngOptions, ExportSvgOptions, PlotExportInput } from "./client-export.js";
+
 export { drawBatch } from "./canvas-marks.js";
 export type { CanvasFocusPresentation, PrimitiveFocusMask } from "./canvas-marks.js";
 

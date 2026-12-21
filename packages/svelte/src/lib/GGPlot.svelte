@@ -38,6 +38,8 @@
    */
   import type { CellValue } from "@ggts-sh/core";
   import { sceneLabel } from "@ggts-sh/core";
+  import { exportPlotPng, exportPlotSvg } from "@ggts-sh/core/dom";
+  import type { ExportPngOptions, ExportSvgOptions } from "@ggts-sh/core/dom";
 
   import type { ZoomDomains } from "./interaction/interaction.js";
   import { provideRegistry } from "./geoms/registry.svelte.js";
@@ -123,6 +125,32 @@
    *  other channel. This is the controlled linking/programmatic-zoom path. */
   export function setZoom(domains: Partial<ZoomDomains>): void {
     zoomState.setZoomDomains(domains);
+  }
+
+  function exportInput() {
+    const model = runtime.model;
+    const spec = zoomState.effectiveSpec;
+    if (root === null || model === null || spec === null) {
+      throw new Error("Plot export requires a rendered plot.");
+    }
+    return {
+      root,
+      spec,
+      width: model.scene.width,
+      height: model.scene.height,
+      prevScales: model.scales.state,
+      rowFilters: legendFilterState.filters,
+    };
+  }
+
+  /** Return a clean standalone SVG, optionally re-rendered at a new size. */
+  export function exportSvg(options: ExportSvgOptions = {}): string {
+    return exportPlotSvg(exportInput(), options);
+  }
+
+  /** Rasterize a clean standalone SVG at 2× unless scale is specified. */
+  export function exportPng(options: ExportPngOptions = {}): Promise<Blob> {
+    return exportPlotPng(exportInput(), options);
   }
 </script>
 
