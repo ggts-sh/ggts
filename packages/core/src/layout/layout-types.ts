@@ -64,8 +64,10 @@ export interface Tick {
   kind?: "major" | "minor";
   /** Typed band-domain position; avoids indexing filtered/reordered breaks. */
   domainIndex?: number;
-  /** false when band-label thinning hides this tick's label. */
+  /** False when this tick's label is hidden. */
   labeled: boolean;
+  /** True only when automatic density thinning hides this band tick's label. */
+  thinned?: boolean;
   /**
    * Multi-line label: mode "wrapped" (horizontal) or wrap-then-rotate
    * (mode "rotated" + angle + lines).

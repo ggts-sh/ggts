@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
+import { runPipeline } from "../src/pipeline.ts";
 import { renderToSVGString } from "../src/render-svg-full.ts";
 import type { SpecInput } from "@ggts-sh/spec";
 
@@ -15,6 +16,11 @@ const spec: SpecInput = {
   layers: [{ geom: "col", aes: { x: { field: "category" }, y: { field: "count" } } }],
   labs: { x: "Tipo de resolución" },
 };
+
+const dailyRows = Array.from({ length: 2555 }, (_, i) => ({
+  day: new Date(Date.UTC(2020, 0, i + 1)).toISOString().slice(0, 10),
+  count: 1,
+}));
 
 describe("band label rendering (#387)", () => {
   it("wraps long categorical x labels into <tspan> lines at a readable width", () => {
@@ -48,6 +54,40 @@ describe("band label rendering (#387)", () => {
     expect(svg).toContain("Corrección");
     expect(svg).toContain("(errores o erratas)");
     expect(svg).not.toContain("Corrección (errores o err…");
+  });
+
+  it("thins band grids, tick chrome, and accessible titles together (#1922)", () => {
+    const denseSpec: SpecInput = {
+      data: { values: dailyRows },
+      layers: [{ geom: "col", aes: { x: { field: "day" }, y: { field: "count" } } }],
+    };
+    const svg = renderToSVGString(denseSpec, { width: 800, height: 400 });
+    const tickCount = (svg.match(/<g class="gg-tick/g) ?? []).length;
+    const grid = svg.match(/<g class="gg-grid"[\s\S]*?<\/g>/)?.[0] ?? "";
+    const gridLineCount = (grid.match(/<line/g) ?? []).length;
+
+    expect(tickCount).toBeGreaterThan(1);
+    expect(tickCount).toBeLessThan(100);
+    expect(gridLineCount).toBeLessThan(100);
+    // Only rendered ticks expose a standalone title; the plot has one root title.
+    expect((svg.match(/<title>/g) ?? []).length).toBe(tickCount + 1);
+  });
+
+  it("keeps grid and tick chrome when band labels are explicitly hidden", () => {
+    const guideCases = [undefined, { x: { type: "axis", showLabels: false } }] as const;
+    for (const guides of guideCases) {
+      const hiddenLabelsSpec: SpecInput = {
+        data: { values: rows },
+        layers: [{ geom: "col", aes: { x: { field: "category" }, y: { field: "count" } } }],
+        scales: { x: { type: "band", guide: { mode: "off" } } },
+        ...(guides !== undefined && { guides }),
+      };
+      const panel = runPipeline(hiddenLabelsSpec, { width: 480, height: 300 }).scene.panels[0];
+
+      expect(panel?.axisX).toHaveLength(rows.length);
+      expect(panel?.axisX?.every((tick) => tick.label === "")).toBe(true);
+      expect(panel?.grid.x).toHaveLength(rows.length);
+    }
   });
 
   it("keeps single-line rendering unchanged for short labels", () => {

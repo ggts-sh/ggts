@@ -310,6 +310,9 @@ export function axisTicks(
   const out: SceneTick[] = [];
   for (let index = 0; index < ticks.length; index++) {
     const tick = ticks[index]!;
+    // Density-thinned band ticks omit grid, tick chrome, and standalone titles.
+    // Explicit label-only settings have no marker and keep their chrome.
+    if (scale.type === "band" && tick.thinned === true && !tick.labeled) continue;
     // Band ticks carry their typed domain position because explicit breaks
     // may filter or reorder presentation ticks independently of the domain.
     const semanticValue =

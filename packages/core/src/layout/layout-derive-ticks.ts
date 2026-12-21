@@ -75,8 +75,7 @@ export interface DeriveTicksContext {
   fontSize: number;
   marginCapPx: number;
   orthogonalMarginCapPx?: number;
-  /** Tick chrome (tickLength + gap) that layoutPass adds AFTER the label band; the
-   *  band planner subtracts it so the band + chrome together honor the margin cap. */
+  /** Chrome added after the label band; the planner subtracts it from the margin cap. */
   orthogonalChromePx?: number;
   quantum?: number;
   ellipsis?: string;
@@ -340,6 +339,7 @@ function deriveBandTicks(
       fullLabel: tick.fullLabel,
       domainIndex: tick.domainIndex,
       labeled: tick.labeled,
+      ...(plan.labelEvery > 1 && !tick.labeled && { thinned: true }),
       ...(tick.lines !== undefined && { lines: tick.lines }),
       ...(tick.angle !== undefined && { angle: tick.angle }),
     }));
@@ -359,6 +359,7 @@ function deriveBandTicks(
     label: format ? format(value, NaN) : String(value),
     domainIndex,
     labeled: index % labelEvery === 0,
+    ...(labelEvery > 1 && index % labelEvery !== 0 && { thinned: true }),
   }));
   return { ticks, step: NaN, empty: resolved.length === 0 };
 }
