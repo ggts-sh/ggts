@@ -1,5 +1,21 @@
 # @ggts-sh/core
 
+## 0.53.0
+
+### Minor Changes
+
+- 0c77ce9: Add x/y crosshair axis readouts and crosshair-only inspection (#2086). `mode="xy"` now paints both axis readouts at the crosshair edges, and every `PlotInspectionChange` carries `axisLabels` (`{ x, y }`), the focus position formatted by the trained axis formatters. A new `crosshair` option on `<Inspect>` / `InspectOptions` (`"x" | "y" | "xy" | "none"`, default follows `mode`) picks the painted guides independently of hit resolution: `crosshair="xy"` with `mode="x"` locks pointer hits to the x axis while painting both guides and readouts. A new `tooltip` option (default `true`) mounts no tooltip card when `false`, so crosshair-only inspection needs no CSS override; pinning, keyboard traversal, and `oninspect` are unchanged.
+
+  Migration: none — additive; both new options are optional and `axisLabels` only adds a field to inspection events.
+
+### Patch Changes
+
+- a3e9c71: Fix hovering a `segment` mark so it no longer paints a hollow `gg-hover-ring` at the geometric midpoint of the stem, where no data vertex exists (#2085). `hoverChromeForKind("segments")` now returns `"none"`, matching `presentationChromeForKind("segments")`, so lollipop, dumbbell, and milestone-stem layers draw no hover chrome, like rects and other region marks, instead of a floating point ring. The function now derives its result from `presentationChromeForKind` so the hover and selection chrome mappings cannot drift apart again; open path strokes and a missing kind keep their ring.
+
+  Migration: none.
+
+- @ggts-sh/spec@0.53.0
+
 ## 0.52.0
 
 ### Minor Changes
