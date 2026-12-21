@@ -29,6 +29,7 @@ import {
   filterScopeChannelsByZoomMode,
   INTERACTION_DIAGNOSTIC_CATALOG,
   iterateCandidates,
+  sameOrderedPropertyKeys,
   sanitizePartialZoomDomains,
   themeTokensToCssVars,
   createSourceKeysCache,
@@ -165,17 +166,19 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean) {
     onZoom,
     deferred,
   });
-  const focusKeys = [
-    ...legends.emphasis,
-    ...interactions.selected,
-    ...interactions.intervalKeys,
-    ...inspectionKeys(config, interactions),
-  ];
-  const focusToken = useRef<readonly PropertyKey[]>([]);
-  if (
-    focusToken.current.length !== focusKeys.length ||
-    focusKeys.some((key, index) => key !== focusToken.current[index])
-  )
+  const inspection = inspectionKeys(config, interactions);
+  // Memoized so a pointer move does not copy and compare every selected key (#1919).
+  const focusKeys = useMemo(
+    () => [
+      ...legends.emphasis,
+      ...interactions.selected,
+      ...interactions.intervalKeys,
+      ...inspection,
+    ],
+    [legends.emphasis, interactions.selected, interactions.intervalKeys, inspection],
+  );
+  const focusToken = useRef<readonly PropertyKey[]>(focusKeys);
+  if (focusToken.current !== focusKeys && !sameOrderedPropertyKeys(focusToken.current, focusKeys))
     focusToken.current = focusKeys;
   const masks = useMemo(
     () =>

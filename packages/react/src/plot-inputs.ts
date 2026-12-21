@@ -142,13 +142,20 @@ export function isPlotReady(
   );
 }
 
+export const NO_KEYS: readonly PropertyKey[] = [];
+
+/**
+ * `muteSiblings` de-emphasizes sibling rect marks only, as in the Svelte host (#633).
+ * Other kinds keep tooltip and hover chrome: a mask repaint is O(marks) on canvas (#1919).
+ */
 export function inspectionKeys(
   config: ReturnType<typeof usePlotInputs>["config"],
   interactions: ReturnType<typeof usePlotInteractions>,
 ): readonly PropertyKey[] {
-  return config.inspect?.muteSiblings === true
-    ? (interactions.inspection?.focus.sourceKeys ?? [])
-    : [];
+  const { inspection, seed } = interactions;
+  if (config.inspect?.muteSiblings !== true || inspection === null || seed?.kind !== "rects")
+    return NO_KEYS;
+  return inspection.focus.sourceKeys;
 }
 
 export type SurfaceProps = Omit<GGPlotProps, "key" | "children"> & {

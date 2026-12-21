@@ -19,6 +19,7 @@ import type {
   PlotInteractionScope,
 } from "@ggts-sh/core/interaction";
 import { captureRenderError } from "./render-error.js";
+import { NO_KEYS } from "./plot-inputs.js";
 import type { GGPlotProps } from "./plot-props.js";
 import type { LayerRegistry } from "./registry.js";
 
@@ -106,14 +107,14 @@ export function usePlotLegends(input: {
   const focusEnabled = capability.focus.size > 0 || Boolean(props.legendFocus);
   const selectedEntry = entries.find((entry) => same(preview, entry));
   const controllerKeys = deferred ? undefined : props.interaction?.emphasized(scope);
-  const localKeys = committed?.keys ?? [];
+  const localKeys = committed?.keys ?? NO_KEYS;
   const previewKeys =
     selectedEntry === undefined
       ? null
-      : (index.get(legendIdentityKey(selectedEntry.identity)) ?? []);
+      : (index.get(legendIdentityKey(selectedEntry.identity)) ?? NO_KEYS);
   const emphasis = focusEnabled
     ? (previewKeys ?? controllerKeys ?? localKeys)
-    : (controllerKeys ?? []);
+    : (controllerKeys ?? NO_KEYS);
   const pressedKeys = controllerKeys ?? localKeys;
   // The shared rule picks the entry: the committed one wins when its keys still match.
   // Memoized so a pointer move does not rebuild the key set.

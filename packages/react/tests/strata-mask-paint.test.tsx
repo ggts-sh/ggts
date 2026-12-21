@@ -242,6 +242,40 @@ describe("work on a mask-only paint", () => {
     expect(rebuilds()).toBe(0);
   });
 
+  it("repaints no canvas marks when a muteSiblings hover moves over points", () => {
+    const oninspect = vi.fn(() => {});
+    const view = render(
+      <GGPlot
+        data={canvasRows}
+        aes={{ x: "x", y: "y" }}
+        width={640}
+        height={400}
+        identity="id"
+        oninspect={oninspect}
+      >
+        <GeomPoint />
+        <Inspect muteSiblings />
+      </GGPlot>,
+    );
+    const capture = view.container.querySelector(".gg-capture")!;
+    const box = capture.getBoundingClientRect();
+    const repaints = vi.spyOn(CanvasRenderingContext2D.prototype, "clearRect");
+    for (let i = 0; i < 6; i++) {
+      act(() => {
+        fireEvent.pointerMove(capture, {
+          clientX: box.left + box.width * (0.2 + 0.1 * i),
+          clientY: box.top + box.height * (0.3 + 0.1 * i),
+          pointerType: "mouse",
+        });
+      });
+    }
+    const repainted = repaints.mock.calls.length;
+    repaints.mockRestore();
+    // Without a hit this test would pass on any code.
+    expect(oninspect).toHaveBeenCalledTimes(6);
+    expect(repainted).toBe(0);
+  });
+
   it("builds SVG markup again for new data", () => {
     const interaction = createPlotInteraction();
     const view = render(chart({ interaction }));
