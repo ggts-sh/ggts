@@ -56,6 +56,14 @@ export function createRawCandidateDatumResolver(
             localRow < 0 || state.fill === null ? null : state.fill[localRow]!,
           ) ?? -1);
     const autoMode = candidateAutoMode(binding, facts.primitiveIndex);
+    const readPaint = (channel: "color" | "fill"): CellValue => {
+      const paint = binding[channel];
+      if (paint.field !== null) {
+        const column = channel === "color" ? state.color : state.fill;
+        return localRow < 0 || column === null ? null : column[localRow]!;
+      }
+      return paint.scaledConstant ?? paint.constant;
+    };
     return {
       xValue: read(state.x),
       yValue: sourceBackedInspectY(
@@ -69,6 +77,8 @@ export function createRawCandidateDatumResolver(
         },
         read(state.y),
       ),
+      colorValue: readPaint("color"),
+      fillValue: readPaint("fill"),
       sizeValue: readStyle(state.size),
       linewidthValue: readStyle(state.linewidth),
       alphaValue: readStyle(state.alpha),

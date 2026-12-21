@@ -1,23 +1,11 @@
 import { flushSync } from "svelte";
 import { describe, expect, it } from "vitest";
-import { buildInteractionMasks, runPipeline } from "@ggts-sh/core";
-import { iterateCandidates } from "@ggts-sh/core/interaction";
-import { aes, gg } from "@ggts-sh/spec";
-
 import type {
   LegendFilterEvent,
   LegendFocusEvent,
   PlotDiagnostic,
   PortableSpec,
 } from "../../src/lib/index.js";
-import {
-  createLegendFilterState,
-  type LegendFilterState,
-} from "../../src/lib/legend/filter-state.svelte.js";
-import { buildLegendEntryKeyIndexForPlot } from "../../src/lib/legend/entry-key-index.js";
-import { buildInteractiveLegendEntries, keysForLegendEntry } from "../../src/lib/legend/focus.js";
-import { withFlushedEffectRoot } from "../helpers/effect-root.svelte.js";
-import { modelFor } from "../helpers/model.js";
 import { render } from "../helpers/render.js";
 import { until } from "../helpers/until.js";
 import ColorbarColorstepsDiagnosticPlot from "../fixtures/ColorbarColorstepsDiagnosticPlot.svelte";
@@ -241,6 +229,8 @@ describe("GuideColorsteps focus and filter", () => {
     expect(linkedDataset(container).callbacksA).toBe("0");
     expect(linkedDataset(container).callbacksB).toBe("0");
     expect(container.querySelector("[data-plot-a] .gg-legend-clear")).toBeNull();
+    expect(container.querySelector("[data-plot-a] .gg-tooltip")).toBeNull();
+    expect(container.querySelectorAll("[data-plot-a] .gg-crosshair")).toHaveLength(0);
 
     // A legend pointer preview overrides mark hover while it is active.
     high.dispatchEvent(new PointerEvent("pointerenter", { bubbles: true, pointerType: "mouse" }));
@@ -281,245 +271,138 @@ describe("GuideColorsteps focus and filter", () => {
     expect(diagnostic?.message).toMatch(/binned colorsteps/i);
     expect(diagnostic?.suggestions.join(" ")).toMatch(/GuideColorsteps/);
   });
-});
 
-describe("binned colorsteps filters across geoms", () => {
-  const breaks = [0, 10, 20];
-  const range = ["#111111", "#eeeeee"];
-  const polygon = (x: number): string =>
-    JSON.stringify({
-      type: "Polygon",
-      coordinates: [
-        [
-          [x, 0],
-          [x + 1, 0],
-          [x + 0.5, 1],
-          [x, 0],
-        ],
-      ],
+  it("emits the continuous colorbar advisory for filter-only colorsteps", async () => {
+    const diagnostics: PlotDiagnostic[] = [];
+    const { container } = render(ColorbarColorstepsDiagnosticPlot, {
+      focus: false,
+      filter: true,
+      ondiagnostic: (diagnostic: PlotDiagnostic) => diagnostics.push(diagnostic),
     });
-
-  const variants = [
-    {
-      name: "GeomPoint",
-      expectedCandidates: 2,
-      expectedKey: "a",
-      spec: gg(
-        [
-          { id: "a", x: 1, y: 1, score: 5 },
-          { id: "b", x: 2, y: 2, score: 15 },
-        ],
-        aes({ x: "x", y: "y", fill: "score" }),
-      )
-        .geomPoint()
-        .scaleFillBinned({ breaks, range })
-        .spec(),
-    },
-    {
-      name: "GeomTile",
-      expectedCandidates: 2,
-      expectedKey: "a",
-      spec: gg(
-        [
-          { id: "a", x: "A", y: "low", score: 5 },
-          { id: "b", x: "B", y: "low", score: 15 },
-        ],
-        aes({ x: "x", y: "y", fill: "score" }),
-      )
-        .geomTile()
-        .scaleFillBinned({ breaks, range })
-        .spec(),
-    },
-    {
-      name: "GeomSf",
-      expectedCandidates: 6,
-      expectedKey: "a",
-      spec: gg(
-        [
-          { id: "a", geometry: polygon(0), score: 5 },
-          { id: "b", geometry: polygon(2), score: 15 },
-        ],
-        aes({ fill: "score" }),
-      )
-        .geomSf()
-        .scaleFillBinned({ breaks, range })
-        .spec(),
-    },
-    {
-      name: "GeomMap",
-      expectedCandidates: 6,
-      expectedKey: "north",
-      spec: gg(
-        [
-          { id: "north", score: 5 },
-          { id: "south", score: 15 },
-        ],
-        aes({ map_id: "id", fill: "score" }),
-      )
-        .geomMap({
-          map: {
-            values: [
-              { x: 0, y: 0, zone: "north" },
-              { x: 1, y: 0, zone: "north" },
-              { x: 0.5, y: 1, zone: "north" },
-              { x: 2, y: 0, zone: "south" },
-              { x: 3, y: 0, zone: "south" },
-              { x: 2.5, y: 1, zone: "south" },
-            ],
-          },
-          mapId: "zone",
-        })
-        .scaleFillBinned({ breaks, range })
-        .spec(),
-    },
-  ];
-
-  for (const variant of variants) {
-    it(`filters ${variant.name} rows by bin membership`, () => {
-      const model = modelFor(variant.spec);
-      expect(model.scene.legends.find((legend) => legend.type === "steps")).toBeDefined();
-      const interactiveEntries = buildInteractiveLegendEntries(model.scene.legends);
-      expect(interactiveEntries).toHaveLength(2);
-      expect(model.candidates.size).toBe(variant.expectedCandidates);
-      const keyForRow = (rowIndex: number): PropertyKey | null =>
-        (model.row(rowIndex)?.id as PropertyKey | undefined) ?? null;
-      const keyIndex = buildLegendEntryKeyIndexForPlot({ model, semanticKey: keyForRow });
-      const lowerFocus = interactiveEntries.find((entry) => entry.entry.value === 0)!;
-      const emphasis = keysForLegendEntry(keyIndex, lowerFocus.identity);
-      expect(emphasis).toEqual([variant.expectedKey]);
-      const semanticCandidates = [...iterateCandidates(model.candidates)].map((candidate) => ({
-        ...candidate,
-        keys: [...model.lineage.keys(candidate.lineage)]
-          .map((rowIndex) => keyForRow(rowIndex))
-          .filter((key) => key !== null),
-      }));
-      const masks = buildInteractionMasks(model.scene.batches, emphasis, semanticCandidates);
-      expect(masks.reduce((count, mask) => count + (mask?.focusedCount ?? 0), 0)).toBe(1);
-      expect(masks.some((mask) => mask !== null && mask.focusedCount < mask.primitiveCount)).toBe(
-        true,
-      );
-
-      const { value: state, destroy } = withFlushedEffectRoot(() => {
-        let controller!: LegendFilterState;
-        controller = createLegendFilterState({
-          effectiveSpec: () => variant.spec,
-          legendFilterProp: () => true,
-          onlegendfilter: () => {},
-          oninteraction: () => {},
-          announce: () => {},
-          model: () => model,
-          catalogEntries: () => controller.computeEntries(model),
-        });
-        return controller;
-      });
-
-      const entries = state.computeEntries(model);
-      expect(entries).toHaveLength(2);
-      expect(entries.every((entry) => entry.field === "score")).toBe(true);
-      const lower = entries.find(
-        (entry) => entry.legend.type === "steps" && entry.entry.value === 0,
-      )!;
-      expect(lower).toBeDefined();
-      state.toggle(lower, clickEvent());
-      flushSync();
-      expect(state.filters).toEqual([
-        {
-          scale: "fill",
-          field: "score",
-          values: [],
-          bins: [{ lower: 0, upper: 10, upperInclusive: false }],
-          mode: "exclude",
-        },
-      ]);
-
-      const filtered = runPipeline(variant.spec, {
-        width: 360,
-        height: 260,
-        rowFilters: state.filters,
-      });
-      expect(filtered.candidates.size).toBe(variant.expectedCandidates / 2);
-      filtered.dispose();
-      model.dispose();
-      destroy();
-    });
-  }
-
-  it("keeps colorsteps with a scaled constant non-filterable", () => {
-    const spec = gg(
-      [
-        { id: "a", x: 1, y: 1, score: 5 },
-        { id: "b", x: 2, y: 2, score: 15 },
-      ],
-      aes({ x: "x", y: "y" }),
-    )
-      .geomPoint({ aes: { fill: "score" } })
-      .geomPoint({ aes: { fill: { value: 5, scale: true } } })
-      .scaleFillBinned({ breaks, range })
-      .spec();
-    const model = modelFor(spec);
-    const { value: state, destroy } = withFlushedEffectRoot(() =>
-      createLegendFilterState({
-        effectiveSpec: () => spec,
-        legendFilterProp: () => true,
-        onlegendfilter: () => {},
-        oninteraction: () => {},
-        announce: () => {},
-        model: () => model,
-        catalogEntries: () => [],
-      }),
+    await until(
+      () =>
+        container.querySelector(".gg-legend-ramp") !== null &&
+        diagnostics.some((diagnostic) => diagnostic.code === "INTERACTION_LEGEND_DISCRETE_ONLY"),
     );
-
-    expect(state.computeEntries(model)).toEqual([]);
-
-    model.dispose();
-    destroy();
+    expect(
+      diagnostics.find((diagnostic) => diagnostic.code === "INTERACTION_LEGEND_DISCRETE_ONLY"),
+    ).toMatchObject({ actual: ["ramp"] });
+    expect(container.querySelector(".gg-capture")).toBeNull();
   });
 
-  it("uses include mode bins and leaves discrete clauses unchanged", () => {
-    const spec = gg(
-      [
-        { id: "a", x: 1, y: 1, score: 5 },
-        { id: "b", x: 2, y: 2, score: 15 },
-      ],
-      aes({ x: "x", y: "y", fill: "score" }),
-    )
-      .geomPoint()
-      .scaleFillBinned({ breaks, range })
-      .spec();
-    const model = modelFor(spec);
-    const { value: state, destroy } = withFlushedEffectRoot(() => {
-      let controller!: LegendFilterState;
-      controller = createLegendFilterState({
-        effectiveSpec: () => spec,
-        legendFilterProp: () => ({ mode: "include" as const }),
-        onlegendfilter: () => {},
-        oninteraction: () => {},
-        announce: () => {},
-        model: () => model,
-        catalogEntries: () => controller.computeEntries(model),
-      });
-      return controller;
+  it("does not let an unrelated discrete channel suppress the colorbar advisory", async () => {
+    const diagnostics: PlotDiagnostic[] = [];
+    render(ColorbarColorstepsDiagnosticPlot, {
+      unrelatedFill: true,
+      ondiagnostic: (diagnostic: PlotDiagnostic) => diagnostics.push(diagnostic),
     });
+    await until(() =>
+      diagnostics.some((diagnostic) => diagnostic.code === "INTERACTION_LEGEND_DISCRETE_ONLY"),
+    );
+    expect(
+      diagnostics.find((diagnostic) => diagnostic.code === "INTERACTION_LEGEND_DISCRETE_ONLY"),
+    ).toMatchObject({ actual: ["ramp"] });
+  });
 
-    const lower = state
-      .computeEntries(model)
-      .find((entry) => entry.legend.type === "steps" && entry.entry.value === 0)!;
-    state.toggle(lower, clickEvent());
-    flushSync();
-    // Include stores shown bins: toggling 0–10 leaves only 10–20 shown.
-    expect(state.filters).toEqual([
-      {
-        scale: "fill",
-        field: "score",
-        values: [],
-        bins: [{ lower: 10, upper: 20, upperInclusive: true }],
-        mode: "include",
-      },
-    ]);
-    const entries = state.computeEntries(model);
-    expect(entries.find((entry) => entry.entry.value === 0)?.visible).toBe(false);
-    expect(entries.find((entry) => entry.entry.value === 10)?.visible).toBe(true);
-    model.dispose();
-    destroy();
+  it("never produces a focus preview for filter-only colorsteps", async () => {
+    const { container } = render(ColorstepsInteractionPlot, {
+      guideFocus: false,
+      guideFilter: true,
+      showInspect: false,
+    });
+    await until(() => container.querySelectorAll(".gg-legend-filters input").length === 2);
+    expect(container.querySelectorAll(".gg-legend-target")).toHaveLength(0);
+    expect(container.querySelector(".gg-capture")).toBeNull();
+    filterClick(container.querySelector<HTMLInputElement>("input[aria-label='Show 0–10']")!);
+    await until(() => interactionDataset(container).candidates === "2");
+  });
+
+  it("suppresses mark preview when preview is false, with or without explicit Inspect", async () => {
+    const withoutInspect = render(ColorstepsInteractionPlot, {
+      preview: false,
+      showInspect: false,
+    });
+    await until(() => withoutInspect.container.querySelectorAll(".gg-legend-target").length === 2);
+    expect(withoutInspect.container.querySelector(".gg-capture")).toBeNull();
+    const targetWithoutInspect = legendTarget(withoutInspect.container, "", "0–10");
+    targetWithoutInspect.dispatchEvent(
+      new PointerEvent("pointerenter", { bubbles: true, pointerType: "mouse" }),
+    );
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        resolve();
+      });
+    });
+    expect(targetWithoutInspect.classList.contains("gg-legend-target-active")).toBe(false);
+
+    const withInspect = render(ColorstepsInteractionPlot, { preview: false });
+    await until(
+      () =>
+        withInspect.container.querySelectorAll(".gg-legend-target").length === 2 &&
+        withInspect.container.querySelector(".gg-capture") !== null,
+    );
+    const mark = withInspect.container.querySelector<SVGGraphicsElement>(".gg-points circle")!;
+    const bounds = mark.getBoundingClientRect();
+    withInspect.container.querySelector<HTMLElement>(".gg-capture")!.dispatchEvent(
+      new PointerEvent("pointermove", {
+        bubbles: true,
+        clientX: bounds.left + bounds.width / 2,
+        clientY: bounds.top + bounds.height / 2,
+        pointerType: "mouse",
+      }),
+    );
+    await until(() => withInspect.container.querySelector(".gg-tooltip") !== null);
+    expect(withInspect.container.querySelector(".gg-legend-target-active")).toBeNull();
+  });
+
+  it("preserves automatic bins for include-one and exclude-all selections", async () => {
+    const initial = render(ColorstepsInteractionPlot, {
+      breaks: null,
+      filterMode: "include",
+      filterMultiple: false,
+    });
+    await until(() => initial.container.querySelectorAll(".gg-legend-filters input").length === 5);
+    const labelsBefore = [
+      ...initial.container.querySelectorAll<HTMLButtonElement>(".gg-legend-target"),
+    ].map((target) => target.getAttribute("aria-label"));
+    expect(labelsBefore).toHaveLength(5);
+    const includeOne = initial.container.querySelector<HTMLInputElement>(
+      "input[aria-label='Show 8–12']",
+    )!;
+    includeOne.click();
+    await until(() => interactionDataset(initial.container).candidates === "1");
+    expect(
+      [...initial.container.querySelectorAll<HTMLButtonElement>(".gg-legend-target")].map(
+        (target) => target.getAttribute("aria-label"),
+      ),
+    ).toEqual(labelsBefore);
+    expect(initial.container.querySelectorAll(".gg-legend-filters input")).toHaveLength(5);
+    initial.container
+      .querySelector<HTMLButtonElement>("button[aria-label='Reset legend filters']")!
+      .click();
+    await until(() => interactionDataset(initial.container).candidates === "4");
+
+    const empty = render(ColorstepsInteractionPlot, { breaks: null });
+    await until(() => empty.container.querySelectorAll(".gg-legend-filters input").length === 5);
+    const emptyLabelsBefore = [
+      ...empty.container.querySelectorAll<HTMLButtonElement>(".gg-legend-target"),
+    ].map((target) => target.getAttribute("aria-label"));
+    for (const input of empty.container.querySelectorAll<HTMLInputElement>(
+      ".gg-legend-filters input",
+    )) {
+      input.click();
+      flushSync();
+    }
+    await until(() => interactionDataset(empty.container).candidates === "0");
+    expect(
+      [...empty.container.querySelectorAll<HTMLButtonElement>(".gg-legend-target")].map((target) =>
+        target.getAttribute("aria-label"),
+      ),
+    ).toEqual(emptyLabelsBefore);
+    expect(empty.container.querySelectorAll(".gg-legend-filters input")).toHaveLength(5);
+    empty.container
+      .querySelector<HTMLButtonElement>("button[aria-label='Reset legend filters']")!
+      .click();
+    await until(() => interactionDataset(empty.container).candidates === "4");
   });
 });

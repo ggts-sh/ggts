@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { aes, gg } from "@ggts-sh/spec";
 
 import type { LegendFilterEvent } from "../../src/lib/legend/filter.js";
+import { reconcileLegendFilterClause } from "../../src/lib/legend/filter-entries.js";
 import { createLegendFilterState } from "../../src/lib/legend/filter-state.svelte.js";
 import { withEffectRoot, withFlushedEffectRoot } from "../helpers/effect-root.svelte.js";
 import { modelFor } from "../helpers/model.js";
@@ -339,6 +340,49 @@ describe("createLegendFilterState capability and mode reset", () => {
     });
 
     destroy();
+  });
+});
+
+describe("reconcileLegendFilterClause", () => {
+  const bin = { lower: 0, upper: 10, upperInclusive: false };
+
+  it("removes stale bins and stat provenance when the catalog becomes discrete", () => {
+    const result = reconcileLegendFilterClause(
+      {
+        scale: "fill",
+        field: "score",
+        source: "stat",
+        values: ["north"],
+        bins: [bin],
+        mode: "exclude",
+      },
+      { kind: "values", values: ["north", "south"] },
+    );
+    expect(result.removed).toBe(false);
+    expect(result.clause).toEqual({
+      scale: "fill",
+      field: "score",
+      values: ["north"],
+      mode: "exclude",
+    });
+    expect(result.clause).not.toHaveProperty("bins");
+    expect(result.clause).not.toHaveProperty("source");
+  });
+
+  it("clears values and carries stat provenance when the catalog is binned", () => {
+    const result = reconcileLegendFilterClause(
+      { scale: "fill", field: "count", values: ["north"], bins: [bin], mode: "exclude" },
+      { kind: "bins", bins: [bin], source: "stat" },
+    );
+    expect(result.removed).toBe(false);
+    expect(result.clause).toEqual({
+      scale: "fill",
+      field: "count",
+      source: "stat",
+      values: [],
+      bins: [bin],
+      mode: "exclude",
+    });
   });
 });
 

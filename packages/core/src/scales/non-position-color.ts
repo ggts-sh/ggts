@@ -11,6 +11,8 @@ export interface BinnedColorScale {
   naValue: string;
   unknownValue: string;
   temporalKind?: "date" | "datetime";
+  /** Scale-order bin index for a raw value, using this scale's parsing/OOB/transform semantics. */
+  binIndexOf(value: unknown): number | undefined;
   colorOf(value: unknown): string | undefined;
 }
 

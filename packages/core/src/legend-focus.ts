@@ -29,6 +29,19 @@ export interface LegendEntryIdentity {
   entryIndex: number;
 }
 
+/** Narrow a public scene legend scale string to the interactive aesthetic union. */
+export function isInteractiveLegendScale(scale: string): scale is LegendEntryIdentity["scale"] {
+  return (
+    scale === "color" ||
+    scale === "fill" ||
+    scale === "size" ||
+    scale === "linewidth" ||
+    scale === "alpha" ||
+    scale === "shape" ||
+    scale === "linetype"
+  );
+}
+
 export type LegendInteractionSource = "pointer" | "touch" | "focus" | "keyboard";
 
 export interface LegendEntryAction {
@@ -45,7 +58,7 @@ export type InteractiveLegendEntry =
       readonly identity: LegendEntryIdentity;
     }
   | {
-      readonly legend: SceneStepsLegend;
+      readonly legend: SceneStepsLegend & { readonly scale: LegendEntryIdentity["scale"] };
       readonly entry: SceneInteractiveStepsLegendEntry;
       readonly identity: LegendEntryIdentity;
     };
@@ -71,10 +84,13 @@ export function buildInteractiveLegendEntries(
             entry,
             identity: { scale: sceneLegend.scale, entryIndex },
           }));
-    if (sceneLegend.type !== "steps") return [];
+    if (sceneLegend.type !== "steps" || !isInteractiveLegendScale(sceneLegend.scale)) return [];
+    const stepsLegend = sceneLegend as SceneStepsLegend & {
+      readonly scale: LegendEntryIdentity["scale"];
+    };
     return sceneLegend.entries.flatMap((entry, entryIndex) =>
       isInteractiveStepsLegendEntry(entry)
-        ? [{ legend: sceneLegend, entry, identity: { scale: sceneLegend.scale, entryIndex } }]
+        ? [{ legend: stepsLegend, entry, identity: { scale: stepsLegend.scale, entryIndex } }]
         : [],
     );
   });

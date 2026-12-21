@@ -64,6 +64,7 @@
     return {
       channel: defined.channel,
       input: focus === true ? true : focus,
+      markPreview: true,
     };
   });
 

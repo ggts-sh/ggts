@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { encodeKey } from "@ggts-sh/core";
 import {
   buildInteractiveLegendEntries,
   buildLegendEntryKeyIndexForPlot,
+  createLegendMarkPreview,
   findLegendPressedIdentity,
   isLegendBinVisible,
   isLegendValueKeyVisible,
@@ -10,85 +11,64 @@ import {
   legendIdentityKey,
   nextLegendFilterBins,
   nextLegendFilterValues,
+  reconcileLegendFilterBins,
+  reconcileLegendFilterValues,
   samePropertyKeySet,
 } from "@ggts-sh/core/interaction";
-import type { CellValue, RenderModel, SceneStepsLegendEntry } from "@ggts-sh/core";
+import type { CellValue, RenderModel } from "@ggts-sh/core";
 import type {
   InteractiveLegendEntry,
+  InteractionDiagnostic,
   InteractionSource,
   LegendEntryIdentity,
   LegendFilterClause,
   LegendFocusEvent,
+  PlotInspectionChange,
   PlotInteractionScope,
 } from "@ggts-sh/core/interaction";
-import { captureRenderError } from "./render-error.js";
+import { captureRenderError, type CapturedError } from "./render-error.js";
 import { NO_KEYS } from "./plot-inputs.js";
 import type { GGPlotProps } from "./plot-props.js";
 import type { LayerRegistry } from "./registry.js";
-
-type LegendCapability = {
-  focus: Map<string, boolean>;
-  filter: Map<string, { mode: "include" | "exclude"; multiple: boolean }>;
-};
-const EMPTY_CAPABILITY: LegendCapability = { focus: new Map(), filter: new Map() };
-
-function readLegendCapabilities(registry: LayerRegistry): LegendCapability {
-  const focus = new Map<string, boolean>();
-  const filter = new Map<string, { mode: "include" | "exclude"; multiple: boolean }>();
-  for (const layer of registry.layers) {
-    if (layer.kind === "legendFocus" && layer.value !== null) {
-      focus.set(
-        layer.value.channel,
-        layer.value.input === true || layer.value.input.preview !== false,
-      );
-    }
-    if (layer.kind === "legendFilter" && layer.value !== null) {
-      const options = layer.value.input === true ? {} : layer.value.input;
-      if (options.mode !== undefined && options.mode !== "include" && options.mode !== "exclude")
-        throw new TypeError("Legend filter mode must be include or exclude");
-      filter.set(layer.value.channel, {
-        mode: options.mode ?? "exclude",
-        multiple: options.multiple ?? true,
-      });
-    }
-  }
-  return { focus, filter };
-}
-
-type LegendFilterBin = NonNullable<LegendFilterClause["bins"]>[number];
-
-function isStepsTarget(
-  entry: InteractiveLegendEntry,
-): entry is Extract<InteractiveLegendEntry, { legend: { type: "steps" } }> {
-  return entry.legend.type === "steps";
-}
-
-function stepFilterBin(entry: {
-  readonly lower: number;
-  readonly upper: number;
-  readonly upperInclusive: boolean;
-}): LegendFilterBin {
-  return { lower: entry.lower, upper: entry.upper, upperInclusive: entry.upperInclusive };
-}
-
-function stepFilterCatalog(entries: readonly SceneStepsLegendEntry[]): LegendFilterBin[] {
-  const bins: LegendFilterBin[] = [];
-  for (const entry of entries) {
-    if (
-      typeof entry.value === "number" &&
-      typeof entry.upper === "number" &&
-      typeof entry.upperInclusive === "boolean"
-    )
-      bins.push({ lower: entry.value, upper: entry.upper, upperInclusive: entry.upperInclusive });
-  }
-  return bins;
-}
-
+import {
+  collectLegendDiagnostics,
+  EMPTY_CAPABILITY,
+  focusPreviewEntries,
+  legendFocusEnabled,
+  legendFocusPreviewAllowed,
+  readLegendCapabilities,
+} from "./plot-legend-capabilities.js";
+import {
+  buildLegendFilterFields,
+  isStepsTarget,
+  sameLegendFilterClause,
+  stepFilterBin,
+  stepFilterCatalog,
+  type LegendFilterBin,
+} from "./plot-legend-filters.js";
 type LegendState = { scale: string; value: string; keys: readonly PropertyKey[] } | null;
 const same = (state: LegendState, entry: InteractiveLegendEntry) =>
   state !== null &&
   state.scale === entry.legend.scale &&
   state.value === encodeKey(entry.entry.value);
+
+export type PlotLegendsState = {
+  readonly error: CapturedError | null;
+  readonly diagnostics: readonly InteractionDiagnostic[];
+  readonly emphasis: readonly PropertyKey[];
+  readonly entries: readonly InteractiveLegendEntry[];
+  readonly focusEntries: readonly InteractiveLegendEntry[];
+  readonly previewIdentity: LegendEntryIdentity | null;
+  readonly pressedIdentity: LegendEntryIdentity | null;
+  readonly focusEntry: (
+    entry: InteractiveLegendEntry,
+    source: InteractionSource,
+    commit: boolean,
+  ) => void;
+  readonly clearPreview: (source: InteractionSource) => void;
+  readonly clearFocus: (source?: InteractionSource) => void;
+  readonly controls: ReactNode;
+};
 
 export function usePlotLegends(input: {
   model: RenderModel | null;
@@ -99,11 +79,11 @@ export function usePlotLegends(input: {
   keyForRow: (index: number) => PropertyKey | null;
   filters: readonly LegendFilterClause[];
   setFilters: (filters: readonly LegendFilterClause[]) => void;
-  inspectionKeys: readonly PropertyKey[];
+  inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null;
   deferErrors: boolean;
   deferred: boolean;
-}) {
-  const { model, registry, revision, props, scope, keyForRow, filters, inspectionKeys } = input;
+}): PlotLegendsState {
+  const { model, registry, revision, props, scope, keyForRow, filters, inspection } = input;
   const [committed, setCommitted] = useState<LegendState>(null);
   const [preview, setPreview] = useState<LegendState>(null);
   const capabilityResult = useMemo(
@@ -126,13 +106,21 @@ export function usePlotLegends(input: {
     () =>
       allEntries.filter(
         (entry) =>
-          capability.focus.has(entry.legend.scale) ||
+          capability.focus.channels.has(entry.legend.scale) ||
           capability.filter.has(entry.legend.scale) ||
           Boolean(props.legendFocus) ||
           Boolean(props.legendFilter),
       ),
     [allEntries, capability, props.legendFocus, props.legendFilter],
   );
+  const filterEntries = useMemo(
+    () =>
+      entries.filter(
+        (entry) => capability.filter.has(entry.legend.scale) || Boolean(props.legendFilter),
+      ),
+    [entries, capability.filter, props.legendFilter],
+  );
+  const filterFields = buildLegendFilterFields(model, filterEntries);
   const index = useMemo(
     () =>
       buildLegendEntryKeyIndexForPlot({
@@ -141,42 +129,16 @@ export function usePlotLegends(input: {
       }),
     [model, keyForRow, entries.length],
   );
-  const stepEntries = useMemo(() => entries.filter((entry) => isStepsTarget(entry)), [entries]);
-  const stepKeyOwner = useMemo(() => {
-    const owners = new Map<PropertyKey, LegendEntryIdentity | null>();
-    for (const entry of stepEntries) {
-      for (const key of index.get(legendIdentityKey(entry.identity)) ?? []) {
-        const existing = owners.get(key);
-        if (existing === undefined) owners.set(key, entry.identity);
-        else if (
-          existing !== null &&
-          legendIdentityKey(existing) !== legendIdentityKey(entry.identity)
-        )
-          owners.set(key, null);
-      }
-    }
-    return owners;
-  }, [stepEntries, index]);
-  const markPreviewIdentity = useMemo(() => {
-    if (inspectionKeys.length === 0 || stepEntries.length === 0) return null;
-    const exact = findLegendPressedIdentity({
-      keys: inspectionKeys,
-      entries: stepEntries,
-      keyIndex: index,
-      committed: null,
-    });
-    if (exact !== null) return exact;
-    let match: LegendEntryIdentity | null = null;
-    for (const key of new Set(inspectionKeys)) {
-      const owner = stepKeyOwner.get(key);
-      if (owner === undefined) continue;
-      if (owner === null) return null;
-      if (match === null) match = owner;
-      else if (legendIdentityKey(match) !== legendIdentityKey(owner)) return null;
-    }
-    return match;
-  }, [inspectionKeys, stepEntries, stepKeyOwner, index]);
-  const focusEnabled = capability.focus.size > 0 || Boolean(props.legendFocus);
+  const previewEntries = useMemo(
+    () => focusPreviewEntries(entries, capability, props),
+    [entries, capability, props.legendFocus],
+  );
+  const markPreview = useMemo(() => createLegendMarkPreview(), []);
+  const markPreviewIdentity = useMemo(
+    () => markPreview(inspection, previewEntries, index),
+    [markPreview, inspection, previewEntries, index],
+  );
+  const focusEnabled = legendFocusEnabled(capability, props.legendFocus);
   const selectedEntry = entries.find((entry) => same(preview, entry));
   const controllerKeys = deferred ? undefined : props.interaction?.emphasized(scope);
   const localKeys = committed?.keys ?? NO_KEYS;
@@ -215,14 +177,11 @@ export function usePlotLegends(input: {
     commit: boolean,
   ) => {
     if (
-      !capability.focus.has(entry.legend.scale) &&
+      !capability.focus.channels.has(entry.legend.scale) &&
       (props.legendFocus === undefined || props.legendFocus === false)
     )
       return;
-    const previewAllowed =
-      capability.focus.get(entry.legend.scale) ??
-      (typeof props.legendFocus === "object" ? (props.legendFocus.preview ?? true) : true);
-    if (!commit && !previewAllowed) return;
+    if (!commit && !legendFocusPreviewAllowed(capability.focus, props.legendFocus)) return;
     const clear = commit && isPressed(entry);
     const keys = clear ? [] : (index.get(legendIdentityKey(entry.identity)) ?? []);
     const state = clear
@@ -259,13 +218,10 @@ export function usePlotLegends(input: {
     props.interaction?.clearEmphasis({ scope, source });
     emit({ type: "legend-focus", phase: "clear", source });
   };
-  const fieldFor = (entry: InteractiveLegendEntry): string | undefined =>
-    model?.layerFields
-      .flat()
-      .find((field) => field.channel === entry.legend.scale && field.source !== "stat")?.field;
   const filterEntry = (entry: InteractiveLegendEntry, source: InteractionSource) => {
-    const field = fieldFor(entry);
-    if (field === undefined) return;
+    const mapping = filterFields.get(legendIdentityKey(entry.identity)) ?? null;
+    if (mapping === null) return;
+    const { field } = mapping;
     const options =
       capability.filter.get(entry.legend.scale) ??
       (typeof props.legendFilter === "object" ? props.legendFilter : {});
@@ -283,7 +239,14 @@ export function usePlotLegends(input: {
         mode,
         options.multiple ?? true,
       );
-      clause = { scale: entry.legend.scale, field, values: [], bins, mode };
+      clause = {
+        scale: entry.legend.scale,
+        field,
+        ...(mapping.source === "stat" ? { source: mapping.source } : {}),
+        values: [],
+        bins,
+        mode,
+      };
     } else {
       const catalog = entry.legend.entries.map((value) => value.value as CellValue);
       const values = nextLegendFilterValues(
@@ -336,11 +299,79 @@ export function usePlotLegends(input: {
     props.onlegendfilter?.(event);
     props.oninteraction?.(event);
   }, [capability.filter, props.legendFilter, filters, deferred]);
+  useEffect(() => {
+    if (deferred || model === null || filters.length === 0) return;
+    let changed = false;
+    const next = filters.flatMap((clause) => {
+      if (
+        !capability.filter.has(clause.scale) &&
+        props.legendFilter !== true &&
+        typeof props.legendFilter !== "object"
+      )
+        return [clause];
+      const entry = filterEntries.find((candidate) => {
+        if (candidate.legend.scale !== clause.scale) return false;
+        return filterFields.get(legendIdentityKey(candidate.identity))?.field === clause.field;
+      });
+      if (entry === undefined) {
+        changed = true;
+        return [];
+      }
+      const mapping = filterFields.get(legendIdentityKey(entry.identity));
+      if (isStepsTarget(entry)) {
+        const bins = reconcileLegendFilterBins(
+          clause.bins ?? [],
+          stepFilterCatalog(entry.legend.entries),
+        );
+        if (bins.length === 0) {
+          changed = true;
+          return [];
+        }
+        const nextClause: LegendFilterClause = {
+          scale: clause.scale,
+          field: clause.field,
+          ...(mapping?.source === "stat" ? { source: "stat" as const } : {}),
+          values: [],
+          bins,
+          mode: clause.mode,
+        };
+        if (!sameLegendFilterClause(nextClause, clause)) changed = true;
+        return [nextClause];
+      }
+      const values = reconcileLegendFilterValues(
+        clause.values,
+        entry.legend.entries.map((candidate) => candidate.value as CellValue),
+      );
+      if (values.length === 0) {
+        changed = true;
+        return [];
+      }
+      const nextClause: LegendFilterClause = {
+        scale: clause.scale,
+        field: clause.field,
+        values,
+        mode: clause.mode,
+      };
+      if (!sameLegendFilterClause(nextClause, clause)) changed = true;
+      return [nextClause];
+    });
+    if (changed) input.setFilters(next);
+  }, [
+    model,
+    filterEntries,
+    filterFields,
+    filters,
+    capability,
+    props.legendFilter,
+    deferred,
+    input,
+  ]);
+  const diagnostics = useMemo(
+    () => collectLegendDiagnostics(model, capability, props),
+    [model, capability, props.legendFocus, props.legendFilter],
+  );
   const previewIdentity =
     entries.find((entry) => same(preview, entry))?.identity ?? markPreviewIdentity;
-  const filterEntries = entries.filter(
-    (entry) => capability.filter.has(entry.legend.scale) || Boolean(props.legendFilter),
-  );
   const filterControls = new Map<
     string,
     {
@@ -352,10 +383,11 @@ export function usePlotLegends(input: {
     } | null
   >();
   const focusEntries = entries.filter(
-    (entry) => capability.focus.has(entry.legend.scale) || Boolean(props.legendFocus),
+    (entry) => capability.focus.channels.has(entry.legend.scale) || Boolean(props.legendFocus),
   );
   return {
     error,
+    diagnostics,
     emphasis,
     entries,
     focusEntries,
@@ -376,12 +408,12 @@ export function usePlotLegends(input: {
             const scale = entry.legend.scale;
             let control = filterControls.get(scale);
             if (control === undefined) {
-              const field = fieldFor(entry);
-              if (field === undefined) {
+              const mapping = filterFields.get(identity) ?? null;
+              if (mapping === null) {
                 control = null;
               } else {
                 const clause = filters.find(
-                  (value) => value.scale === scale && value.field === field,
+                  (value) => value.scale === scale && value.field === mapping.field,
                 );
                 control = {
                   visibility:

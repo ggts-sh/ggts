@@ -32,6 +32,8 @@ export type CandidateBufferState = {
   yDates: Uint8Array;
   invalidX: Map<number, CellValue>;
   invalidY: Map<number, CellValue>;
+  colorValues: CellValue[];
+  fillValues: CellValue[];
   sizeValues: CellValue[];
   linewidthValues: CellValue[];
   alphaValues: CellValue[];
@@ -107,11 +109,11 @@ function eligiblePrimitives(batch: Scene["batches"][number]): EligiblePrimitives
 
 function writeStyleColumn(
   target: CellValue[],
-  column: CandidateStyleColumn,
+  column: CandidateStyleColumn | undefined,
   batchStart: number,
   count: number,
 ): void {
-  if (column === null) return;
+  if (column === null || column === undefined) return;
   backfillStyle(target, batchStart);
   if (column.kind === "constant") {
     for (let i = 0; i < count; i++) target.push(column.value);
@@ -131,6 +133,8 @@ function writeColumnarBatch(
   state: CandidateBufferState,
 ): void {
   const count = eligible.primitiveIds.length;
+  writeStyleColumn(state.colorValues, columns.colorValue, batchStart, count);
+  writeStyleColumn(state.fillValues, columns.fillValue, batchStart, count);
   writeStyleColumn(state.sizeValues, columns.sizeValue, batchStart, count);
   writeStyleColumn(state.linewidthValues, columns.linewidthValue, batchStart, count);
   writeStyleColumn(state.alphaValues, columns.alphaValue, batchStart, count);
@@ -177,6 +181,8 @@ function writeCallbackBatch(
   options: CandidateStoreOptions,
   state: CandidateBufferState,
 ): void {
+  const colorValues: CellValue[] = [];
+  const fillValues: CellValue[] = [];
   const sizeValues: CellValue[] = [];
   const linewidthValues: CellValue[] = [];
   const alphaValues: CellValue[] = [];
@@ -200,6 +206,8 @@ function writeCallbackBatch(
         x: panel.x + lx,
         y: panel.y + ly,
       }) ?? {};
+    colorValues.push(datum.colorValue ?? null);
+    fillValues.push(datum.fillValue ?? null);
     sizeValues.push(datum.sizeValue ?? null);
     linewidthValues.push(datum.linewidthValue ?? null);
     alphaValues.push(datum.alphaValue ?? null);
@@ -218,6 +226,8 @@ function writeCallbackBatch(
       AUTO_MODE_CODE[datum.autoMode ?? defaultAutoMode(batch, primitiveIndex)];
     state.n++;
   }
+  flushStyle(state.colorValues, colorValues, batchStart);
+  flushStyle(state.fillValues, fillValues, batchStart);
   flushStyle(state.sizeValues, sizeValues, batchStart);
   flushStyle(state.linewidthValues, linewidthValues, batchStart);
   flushStyle(state.alphaValues, alphaValues, batchStart);

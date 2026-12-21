@@ -114,6 +114,12 @@ export {
   anchorsFromCandidateKeys,
 } from "./host-selection.js";
 export { buildInteractiveLegendEntries, legendIdentityKey } from "./legend-focus.js";
+export { createLegendMarkPreview } from "./legend-mark-preview.js";
+export {
+  legendFocusDiscreteOnlyDiagnostics,
+  type LegendChannelSet,
+  type LegendTypeRef,
+} from "./legend-capability.js";
 export type { InteractiveLegendEntry, LegendEntryIdentity } from "./legend-focus.js";
 export { buildLegendEntryKeyIndexForPlot } from "./legend-entry-key-index.js";
 export {

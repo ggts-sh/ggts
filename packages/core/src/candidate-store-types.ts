@@ -18,6 +18,8 @@ export type TraversalDirection =
 export interface CandidateDatum {
   readonly xValue?: CellValue;
   readonly yValue?: CellValue;
+  readonly colorValue?: CellValue;
+  readonly fillValue?: CellValue;
   readonly sizeValue?: CellValue;
   readonly linewidthValue?: CellValue;
   readonly alphaValue?: CellValue;
@@ -81,6 +83,8 @@ export type CandidateStyleColumn =
 export interface CandidateDatumColumns {
   readonly xValue: ArrayLike<CellValue> | null;
   readonly yValue: ArrayLike<CellValue> | null;
+  readonly colorValue?: CandidateStyleColumn;
+  readonly fillValue?: CandidateStyleColumn;
   readonly sizeValue: CandidateStyleColumn;
   readonly linewidthValue: CandidateStyleColumn;
   readonly alphaValue: CandidateStyleColumn;
@@ -129,6 +133,8 @@ export interface CandidateFacts extends CandidateBuildFacts {
   readonly y: number;
   readonly xValue: CellValue;
   readonly yValue: CellValue;
+  readonly colorValue: CellValue;
+  readonly fillValue: CellValue;
   readonly sizeValue: CellValue;
   readonly linewidthValue: CellValue;
   readonly alphaValue: CellValue;

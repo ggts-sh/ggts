@@ -1,10 +1,4 @@
-import {
-  rectangle,
-  expandBrushRect,
-  sourceOf,
-  semanticDomainsForRect,
-  moveKeyboardPoint,
-} from "./plot-gesture.js";
+import { sourceOf, semanticDomainsForRect, moveKeyboardPoint } from "./plot-gesture.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { KeyboardEvent, PointerEvent, RefObject } from "react";
 import {
@@ -19,7 +13,7 @@ import {
   resolvedTarget,
   uniqueKeysFromRowIndexes,
 } from "@ggts-sh/core/interaction";
-import type { CandidateFacts, CellValue, PlotRect, RenderModel } from "@ggts-sh/core";
+import type { CandidateFacts, PlotRect, RenderModel } from "@ggts-sh/core";
 import type {
   InteractionSource,
   IntervalSelection,
@@ -30,11 +24,19 @@ import type {
   ZoomDomains,
 } from "@ggts-sh/core/interaction";
 import type { GGPlotProps } from "./plot-props.js";
-import type { PlotInspectionChange, ResolvedInteractionConfig } from "./interaction.js";
-
-type Point = { x: number; y: number };
-type Inspection = PlotInspectionChange<Record<string, CellValue>, PropertyKey>;
-type Brush = { start: Point; end: Point; panelId: string; source: InteractionSource };
+import type { ResolvedInteractionConfig } from "./interaction.js";
+import {
+  activeInteractionTool,
+  interactionBrushRect,
+  locateInteractionPoint,
+  nearestInteractionCandidate,
+  useFocusPreviewInspection,
+  type Brush,
+  type Inspection,
+  type PlotInteractionsState,
+  type Point,
+} from "./plot-interactions-state.js";
+export type { PlotInteractionsState } from "./plot-interactions-state.js";
 export function usePlotInteractions(input: {
   flipped: boolean;
   model: RenderModel | null;
@@ -48,12 +50,18 @@ export function usePlotInteractions(input: {
   zoom: ZoomDomains | null;
   onZoom: (domains: ZoomDomains | null, source: InteractionSource) => void;
   deferred: boolean;
-}) {
+  focusPreviewInspect: boolean;
+}): PlotInteractionsState {
   const { model, config, props, scope, capture, keyForRow, sourceKeysOf, candidates } = input;
-  const activeTool =
-    props.tool !== undefined && config.availableTools.includes(props.tool)
-      ? props.tool
-      : config.initialTool;
+  const activeTool = activeInteractionTool(props.tool, config);
+  const { previewInspection, updatePreviewInspection, clearPreviewInspection } =
+    useFocusPreviewInspection({
+      model,
+      config,
+      focusPreviewInspect: input.focusPreviewInspect,
+      keyForRow,
+      sourceKeysOf,
+    });
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const inspectionRef = useRef(inspection);
   inspectionRef.current = inspection;
@@ -183,13 +191,8 @@ export function usePlotInteractions(input: {
     props.onselect?.(event);
     props.oninteraction?.(event);
   };
-  const brushRect = (value: Brush): PlotRect => {
-    const rect = rectangle(value.start, value.end);
-    const panel = model?.viewport.panel(value.panelId);
-    const mode = activeTool === "zoom-area" ? config.zoom?.mode : config.select?.mode;
-    if (panel === null || panel === undefined) return rect;
-    return expandBrushRect(rect, panel.bounds, mode, input.flipped);
-  };
+  const brushRect = (value: Brush): PlotRect =>
+    interactionBrushRect({ model, value, activeTool, config, flipped: input.flipped });
   const publishBrush = (value: Brush, phase: "start" | "change") => {
     if (model === null || activeTool !== "select-area" || config.select?.type !== "interval")
       return;
@@ -226,19 +229,10 @@ export function usePlotInteractions(input: {
       commitInterval(event, semanticDomainsForRect(model, value.panelId, rect, config.select.mode));
     }
   };
-  const locate = (event: PointerEvent<HTMLDivElement>): Point | null => {
-    if (model === null) return null;
-    return model.viewport.locate(
-      event.clientX,
-      event.clientY,
-      event.currentTarget.getBoundingClientRect(),
-    );
-  };
-  const hit = (point: Point) =>
-    model?.viewport.panelAtOrOnly(point)?.nearest(point, {
-      mode: config.inspect?.mode ?? "auto",
-      maxDistance: config.inspect?.maxDistance ?? 24,
-    }) ?? null;
+  const locate = (event: PointerEvent<HTMLDivElement>): Point | null =>
+    locateInteractionPoint(model, event);
+  const hit = (point: Point, inspect = config.inspect) =>
+    nearestInteractionCandidate(model, point, inspect);
   const area = activeTool === "select-area" || activeTool === "zoom-area";
   const cancelBrush = () => {
     origin.current = null;
@@ -280,15 +274,16 @@ export function usePlotInteractions(input: {
       publishBrush(next, "change");
       return;
     }
-    if (
-      config.inspect === null ||
-      inspectionRef.current?.state === "pinned" ||
-      event.pointerType === "touch"
-    )
+    if (event.pointerType === "touch") return;
+    const source = sourceOf(event);
+    if (config.inspect !== null) {
+      if (inspectionRef.current?.state === "pinned") return;
+      const candidate = hit(point);
+      if (candidate === null) closeInspection(source);
+      else inspectCandidate(candidate, source);
       return;
-    const candidate = hit(point);
-    if (candidate === null) closeInspection(sourceOf(event));
-    else inspectCandidate(candidate, sourceOf(event));
+    }
+    updatePreviewInspection(point, source);
   };
   const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
     const point = locate(event);
@@ -453,6 +448,7 @@ export function usePlotInteractions(input: {
     seed: seedId.current === null ? null : (model?.candidates.candidate(seedId.current) ?? null),
     activeTool,
     inspection,
+    previewInspection,
     selected,
     intervals,
     intervalKeys,
@@ -467,6 +463,7 @@ export function usePlotInteractions(input: {
     onPointerCancel: cancelBrush,
     onLostPointerCapture: cancelBrush,
     onPointerLeave(this: void) {
+      clearPreviewInspection();
       if (origin.current === null && inspectionRef.current?.state !== "pinned")
         queueMicrotask(() => {
           if (!tooltipHovered.current) closeInspection("pointer");

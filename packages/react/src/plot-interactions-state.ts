@@ -1,0 +1,160 @@
+import { useEffect, useState } from "react";
+import type { KeyboardEvent, PointerEvent } from "react";
+import { expandBrushRect, rectangle } from "./plot-gesture.js";
+import { materializeInspection, resolvedTarget } from "@ggts-sh/core/interaction";
+import type { CandidateFacts, CellValue, PlotRect, RenderModel } from "@ggts-sh/core";
+import type {
+  InteractionSource,
+  InteractionTool,
+  IntervalSelection,
+  PlotInteractionInterval,
+  ReadonlyIntervalDomains,
+  SourceKeysOf,
+} from "@ggts-sh/core/interaction";
+import type { PlotInspectionChange, ResolvedInteractionConfig } from "./interaction.js";
+
+export type Point = { x: number; y: number };
+export type Inspection = PlotInspectionChange<Record<string, CellValue>, PropertyKey>;
+export type Brush = { start: Point; end: Point; panelId: string; source: InteractionSource };
+
+const IMPLICIT_FOCUS_PREVIEW_INSPECT: NonNullable<ResolvedInteractionConfig["inspect"]> =
+  Object.freeze({
+    mode: "exact",
+    pin: false,
+    maxDistance: 24,
+    contentMode: "informational",
+    muteSiblings: false,
+    tooltipTotal: "auto",
+    tooltip: false,
+  });
+
+export type PlotInteractionsState = {
+  readonly seed: CandidateFacts | null;
+  readonly activeTool: InteractionTool;
+  readonly inspection: Inspection | null;
+  readonly previewInspection: Inspection | null;
+  readonly selected: readonly PropertyKey[];
+  readonly intervals: readonly PlotInteractionInterval<PropertyKey>[];
+  readonly intervalKeys: readonly PropertyKey[];
+  readonly brush: PlotRect | null;
+  readonly clearSelection: (source?: InteractionSource) => void;
+  readonly clearIntervals: (source?: InteractionSource) => void;
+  readonly commitInterval: (event: IntervalSelection, domains: ReadonlyIntervalDomains) => void;
+  readonly closeInspection: (source: InteractionSource) => void;
+  readonly onPointerDown: (event: PointerEvent<HTMLDivElement>) => void;
+  readonly onPointerMove: (event: PointerEvent<HTMLDivElement>) => void;
+  readonly onPointerUp: (event: PointerEvent<HTMLDivElement>) => void;
+  readonly onPointerCancel: () => void;
+  readonly onLostPointerCapture: () => void;
+  readonly onPointerLeave: () => void;
+  readonly onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
+  readonly onFocus: () => void;
+  readonly onBlur: (event: { readonly relatedTarget: EventTarget | null }) => void;
+  readonly onTooltipEnter: () => void;
+  readonly onTooltipLeave: () => void;
+};
+
+export function activeInteractionTool(
+  tool: InteractionTool | undefined,
+  config: ResolvedInteractionConfig,
+): InteractionTool {
+  return tool !== undefined && config.availableTools.includes(tool) ? tool : config.initialTool;
+}
+
+export function interactionBrushRect(input: {
+  model: RenderModel | null;
+  value: Brush;
+  activeTool: InteractionTool;
+  config: ResolvedInteractionConfig;
+  flipped: boolean;
+}): PlotRect {
+  const { model, value, activeTool, config, flipped } = input;
+  const rect = rectangle(value.start, value.end);
+  const panel = model?.viewport.panel(value.panelId);
+  const mode = activeTool === "zoom-area" ? config.zoom?.mode : config.select?.mode;
+  if (panel === null || panel === undefined) return rect;
+  return expandBrushRect(rect, panel.bounds, mode, flipped);
+}
+
+export function locateInteractionPoint(
+  model: RenderModel | null,
+  event: PointerEvent<HTMLDivElement>,
+): Point | null {
+  if (model === null) return null;
+  return model.viewport.locate(
+    event.clientX,
+    event.clientY,
+    event.currentTarget.getBoundingClientRect(),
+  );
+}
+
+export function nearestInteractionCandidate(
+  model: RenderModel | null,
+  point: Point,
+  inspect: ResolvedInteractionConfig["inspect"],
+) {
+  return (
+    model?.viewport.panelAtOrOnly(point)?.nearest(point, {
+      mode: inspect?.mode ?? "auto",
+      maxDistance: inspect?.maxDistance ?? 24,
+    }) ?? null
+  );
+}
+
+export function useFocusPreviewInspection(input: {
+  model: RenderModel | null;
+  config: ResolvedInteractionConfig;
+  focusPreviewInspect: boolean;
+  keyForRow: (index: number) => PropertyKey | null;
+  sourceKeysOf: SourceKeysOf<PropertyKey>;
+}): {
+  readonly previewInspection: Inspection | null;
+  readonly updatePreviewInspection: (point: Point, source: InteractionSource) => void;
+  readonly clearPreviewInspection: () => void;
+} {
+  const { model, config, focusPreviewInspect, keyForRow, sourceKeysOf } = input;
+  const inspect =
+    config.inspect === null && focusPreviewInspect ? IMPLICIT_FOCUS_PREVIEW_INSPECT : null;
+  const [previewInspection, setPreviewInspection] = useState<Inspection | null>(null);
+  useEffect(() => {
+    setPreviewInspection(null);
+  }, [model, config.inspect, focusPreviewInspect]);
+  return {
+    previewInspection,
+    updatePreviewInspection: (point, source) => {
+      setPreviewInspection(
+        previewInspectionForPoint({ model, point, source, inspect, keyForRow, sourceKeysOf }),
+      );
+    },
+    clearPreviewInspection: () => {
+      setPreviewInspection(null);
+    },
+  };
+}
+
+function previewInspectionForPoint(input: {
+  model: RenderModel | null;
+  point: Point;
+  source: InteractionSource;
+  inspect: ResolvedInteractionConfig["inspect"];
+  keyForRow: (index: number) => PropertyKey | null;
+  sourceKeysOf: SourceKeysOf<PropertyKey>;
+}): Inspection | null {
+  const { model, point, source, inspect, keyForRow, sourceKeysOf } = input;
+  if (model === null || inspect === null) return null;
+  const candidate =
+    model.viewport.panelAtOrOnly(point)?.nearest(point, {
+      mode: inspect.mode,
+      maxDistance: inspect.maxDistance ?? 24,
+    }) ?? null;
+  if (candidate === null) return null;
+  const target = resolvedTarget(model, candidate, "exact");
+  if (target === null) return null;
+  return materializeInspection(
+    { model, seed: candidate, mode: "exact", state: "transient", source },
+    target,
+    "transient",
+    keyForRow,
+    sourceKeysOf,
+  );
+}

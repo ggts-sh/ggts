@@ -8,25 +8,34 @@ import type {
 } from "@ggts-sh/core";
 import { cellToNumber, encodeKey, isInteractiveStepsLegendEntry } from "@ggts-sh/core";
 
-import type { LegendFilterBin } from "./filter.js";
+import {
+  reconcileLegendFilterBins,
+  reconcileLegendFilterValues,
+  type LegendFilterBin,
+  type LegendFilterClause,
+} from "./filter.js";
+
+type InteractiveLegendScale = LegendFilterClause["scale"];
 
 export type FilterCatalog =
   | { kind: "values"; values: CellValue[] }
-  | { kind: "bins"; bins: LegendFilterBin[] };
+  | { kind: "bins"; bins: LegendFilterBin[]; source?: "stat" };
+
+type FilterableLegendEntryBase = {
+  readonly field: string;
+  readonly source?: "stat";
+  readonly visible: boolean;
+};
 
 export type FilterableLegendEntry =
-  | {
+  | (FilterableLegendEntryBase & {
       readonly legend: SceneDiscreteLegend;
       readonly entry: SceneLegendEntry;
-      readonly field: string;
-      readonly visible: boolean;
-    }
-  | {
-      readonly legend: SceneStepsLegend;
+    })
+  | (FilterableLegendEntryBase & {
+      readonly legend: SceneStepsLegend & { readonly scale: InteractiveLegendScale };
       readonly entry: SceneInteractiveStepsLegendEntry;
-      readonly field: string;
-      readonly visible: boolean;
-    };
+    });
 
 export function stepBin(entry: SceneInteractiveStepsLegendEntry): LegendFilterBin {
   return Object.freeze({
@@ -36,15 +45,25 @@ export function stepBin(entry: SceneInteractiveStepsLegendEntry): LegendFilterBi
   });
 }
 
-/** Every layer mapped to this scale must use one non-stat field. */
-export function filterFieldFor(model: RenderModel, scale: string): string | null {
-  const fields = new Set(
-    model.layerFields
-      .flat()
-      .filter((mapped) => mapped.channel === scale && mapped.source !== "stat")
-      .map((mapped) => mapped.field),
-  );
-  return fields.size === 1 ? (fields.values().next().value ?? null) : null;
+/**
+ * Every layer mapped to this scale must use one field. Non-stat mappings win;
+ * stat mappings are eligible only when `includeStat` is set (colorsteps).
+ */
+export function filterFieldFor(
+  model: RenderModel,
+  scale: string,
+  includeStat = false,
+): { readonly field: string; readonly source?: "stat" } | null {
+  const raw = new Set<string>();
+  const stat = new Set<string>();
+  for (const mapped of model.layerFields.flat()) {
+    if (mapped.channel !== scale) continue;
+    if (mapped.source === "stat") stat.add(mapped.field);
+    else raw.add(mapped.field);
+  }
+  if (raw.size === 1) return { field: raw.values().next().value! };
+  if (raw.size > 1 || !includeStat) return null;
+  return stat.size === 1 ? { field: stat.values().next().value!, source: "stat" } : null;
 }
 
 /**
@@ -64,10 +83,20 @@ export function hasScaledConstantEntry(
     .map((values) => values[legend.scale])
     .filter((value): value is CellValue => value !== undefined);
   if (constants.length === 0) return false;
-  if (legend.type === "steps")
+  if (legend.type === "steps") {
+    const resolved =
+      legend.scale === "color" || legend.scale === "fill" ? model.scales[legend.scale] : null;
     return legend.entries.some((entry) => {
       if (!isInteractiveStepsLegendEntry(entry)) return false;
       return constants.some((value) => {
+        if (resolved?.kind === "binned") {
+          const binIndex = resolved.scale.binIndexOf(value);
+          return (
+            binIndex !== undefined &&
+            resolved.scale.breaks[binIndex] === entry.lower &&
+            resolved.scale.breaks[binIndex + 1] === entry.upper
+          );
+        }
         const numeric = cellToNumber(value);
         return (
           Number.isFinite(numeric) &&
@@ -76,6 +105,7 @@ export function hasScaledConstantEntry(
         );
       });
     });
+  }
   const scaledConstantKeys = new Set(constants.map((value) => encodeKey(value)));
   return legend.entries.some((entry) => scaledConstantKeys.has(encodeKey(entry.value)));
 }
@@ -90,8 +120,16 @@ export function collectLegendFilterCatalogs(
       if (!isInteractiveStepsLegendEntry(target.entry)) continue;
       const bin = stepBin(target.entry);
       const existing = catalogs.get(key);
-      if (existing?.kind === "bins") existing.bins.push(bin);
-      else catalogs.set(key, { kind: "bins", bins: [bin] });
+      if (existing?.kind === "bins") {
+        existing.bins.push(bin);
+        if (target.source === "stat") existing.source = "stat";
+      } else {
+        catalogs.set(key, {
+          kind: "bins",
+          bins: [bin],
+          ...(target.source === "stat" && { source: "stat" as const }),
+        });
+      }
     } else {
       const value = target.entry.value as CellValue;
       const existing = catalogs.get(key);
@@ -100,4 +138,38 @@ export function collectLegendFilterCatalogs(
     }
   }
   return catalogs;
+}
+
+/**
+ * Reconcile one clause against the current catalog. A discrete catalog drops
+ * stale bins and stat provenance; a binned catalog always clears values.
+ */
+export function reconcileLegendFilterClause(
+  clause: LegendFilterClause,
+  catalog: FilterCatalog,
+): { readonly clause: LegendFilterClause; readonly removed: boolean } {
+  if (catalog.kind === "bins") {
+    const bins = reconcileLegendFilterBins(clause.bins ?? [], catalog.bins);
+    return {
+      clause: Object.freeze({
+        scale: clause.scale,
+        field: clause.field,
+        ...(catalog.source === "stat" && { source: "stat" as const }),
+        values: [],
+        bins,
+        mode: clause.mode,
+      }),
+      removed: bins.length === 0,
+    };
+  }
+  const values = reconcileLegendFilterValues(clause.values, catalog.values);
+  return {
+    clause: Object.freeze({
+      scale: clause.scale,
+      field: clause.field,
+      values,
+      mode: clause.mode,
+    }),
+    removed: values.length === 0,
+  };
 }

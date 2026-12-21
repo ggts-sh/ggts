@@ -5705,6 +5705,10 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
+        "LegendChannelSet": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
         "LegendEntryAction": {
           "kind": "type",
           "lifecycle": "experimental"
@@ -5762,6 +5766,10 @@
           "lifecycle": "experimental"
         },
         "LegendKeyIndexPlotModel": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "LegendTypeRef": {
           "kind": "type",
           "lifecycle": "experimental"
         },
@@ -6081,6 +6089,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "createLegendMarkPreview": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "createPlotInteraction": {
           "kind": "value",
           "lifecycle": "experimental"
@@ -6202,6 +6214,10 @@
           "lifecycle": "experimental"
         },
         "legendFilterValueKeys": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "legendFocusDiscreteOnlyDiagnostics": {
           "kind": "value",
           "lifecycle": "experimental"
         },

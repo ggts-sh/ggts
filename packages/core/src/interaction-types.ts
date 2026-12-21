@@ -273,6 +273,8 @@ export interface LegendFilterBin {
 export interface LegendFilterClause {
   readonly scale: "color" | "fill" | "size" | "linewidth" | "alpha" | "shape" | "linetype";
   readonly field: string;
+  /** Post-stat field membership for aggregate marks such as GeomBin2d. */
+  readonly source?: "stat";
   readonly values: readonly CellValue[];
   /** Selected semantic ranges for colorsteps; discrete clauses omit this field. */
   readonly bins?: readonly LegendFilterBin[];

@@ -1,0 +1,64 @@
+import type { RefObject } from "react";
+import type { PortableSpec } from "@ggts-sh/spec";
+import type { CandidateFacts, GeometryBatch, PlotRect, RenderModel } from "@ggts-sh/core";
+import type { InteractionSource, ZoomDomains } from "@ggts-sh/core/interaction";
+import type { ResolvedInteractionConfig } from "./interaction.js";
+import type { PlotInteractionsState } from "./plot-interactions-state.js";
+import { needsImplicitFocusPreviewInspect } from "./plot-legend-capabilities.js";
+import type { PlotLegendsState } from "./plot-legends.js";
+import type { SurfaceProps } from "./plot-inputs.js";
+
+export type PlotSurfaceState = {
+  readonly deferred: boolean;
+  readonly ready: boolean;
+  readonly props: SurfaceProps;
+  readonly config: ResolvedInteractionConfig;
+  readonly interactions: PlotInteractionsState;
+  readonly legends: PlotLegendsState;
+  readonly zoom: ZoomDomains | null;
+  readonly onZoom: (domains: ZoomDomains | null, source: InteractionSource) => void;
+  readonly root: RefObject<HTMLDivElement | null>;
+  readonly capture: RefObject<HTMLDivElement | null>;
+  readonly stack: RefObject<HTMLDivElement | null>;
+  readonly model: RenderModel | null;
+  readonly height: number;
+  readonly initialHTML: { readonly __html: string };
+  readonly semanticCandidates: readonly (CandidateFacts & {
+    readonly keys: readonly PropertyKey[];
+  })[];
+  readonly rectangles: PlotRect[];
+  readonly assembled: PortableSpec | null;
+  readonly interactive: boolean;
+  readonly plotId: string;
+  readonly label: string;
+  readonly liveText: string;
+  readonly canvasBatches: GeometryBatch[];
+};
+
+export function resolveFocusPreviewInspect(input: {
+  model: RenderModel | null;
+  registry: SurfaceProps["registry"];
+  legendFocus: SurfaceProps["legendFocus"];
+  inspectProp: SurfaceProps["inspect"];
+  inspectChildren: readonly unknown[];
+}): boolean {
+  return needsImplicitFocusPreviewInspect({
+    model: input.model,
+    registry: input.registry,
+    legendFocus: input.legendFocus,
+    hasExplicitInspect: input.inspectChildren.length > 0 || input.inspectProp !== undefined,
+  });
+}
+
+export function legendInspectionForPreview(
+  interactions: PlotInteractionsState,
+): PlotInteractionsState["inspection"] {
+  return interactions.inspection ?? interactions.previewInspection;
+}
+
+export function surfaceInteractive(
+  config: ResolvedInteractionConfig,
+  focusPreviewInspect: boolean,
+): boolean {
+  return config.availableTools.length > 0 || focusPreviewInspect;
+}

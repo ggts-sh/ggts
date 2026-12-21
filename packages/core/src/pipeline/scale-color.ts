@@ -11,6 +11,7 @@ import {
   collectColorCatalogValues,
   collectColorChannelFlags,
   collectColorChannelValues,
+  collectColorFrameCatalogValues,
   countNullColorChannelValues,
 } from "./scale-color-collect.js";
 import {
@@ -65,7 +66,7 @@ export function resolveColorScale(
     name,
     bindings,
     catalogTable,
-    configuredType === "ordinal" || configuredType === "manual",
+    configuredType === "ordinal" || configuredType === "manual" || configuredType === "binned",
   );
   const flags = collectColorChannelFlags(name, frames, table);
   const anyDiscreteField = flags.anyDiscreteField || catalog.anyDiscreteField;
@@ -87,9 +88,11 @@ export function resolveColorScale(
     configuredType === undefined && type === "ordinal"
       ? collectColorCatalogValues(name, bindings, catalogTable).catalogValues
       : catalog.catalogValues;
+  const frameCatalogValues = type === "binned" ? collectColorFrameCatalogValues(name, frames) : [];
   const shared = {
     name,
-    catalogValues,
+    catalogValues:
+      frameCatalogValues.length === 0 ? catalogValues : [...catalogValues, ...frameCatalogValues],
     anyDiscreteField,
     config,
     prevState,

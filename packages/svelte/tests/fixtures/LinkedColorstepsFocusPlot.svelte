@@ -4,7 +4,6 @@
     GeomPoint,
     GGPlot,
     GuideColorsteps,
-    Inspect,
     ScaleFillBinned,
   } from "../../src/lib/index.js";
 
@@ -49,7 +48,6 @@
       onlegendfocus={() => (callbacksA += 1)}
       onrender={() => (rendersA += 1)}
     >
-      <Inspect mode="exact" />
       <GeomPoint size={4} />
       <ScaleFillBinned breaks={[0, 10, 20]} range={["#111111", "#eeeeee"]} />
       <GuideColorsteps channel="fill" focus />

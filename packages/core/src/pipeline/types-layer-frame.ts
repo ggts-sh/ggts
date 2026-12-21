@@ -98,6 +98,9 @@ interface LayerFrameCore {
   rowIndex: Uint32Array;
   colorValues: readonly CellValue[] | null;
   fillValues: readonly CellValue[] | null;
+  /** Unfiltered post-stat catalog for stable binned scale training. */
+  colorCatalogValues?: readonly CellValue[] | null;
+  fillCatalogValues?: readonly CellValue[] | null;
   sizeValues: StyleValueColumn | null;
   linewidthValues: StyleValueColumn | null;
   alphaValues: StyleValueColumn | null;

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { legendFocusDiscreteOnlyDiagnostics } from "@ggts-sh/core/interaction";
 
 import {
   bandChannelsForZoom,
   canPublishPointSelection,
   capabilityStatusText,
   filterAvailableTools,
-  legendFocusDiscreteOnlyDiagnostics,
   resolveChooseToolAction,
   resolveEffectiveTool,
   resolveFilteredAvailableTools,
@@ -346,5 +346,26 @@ describe("legendFocusDiscreteOnlyDiagnostics", () => {
       code: "INTERACTION_LEGEND_DISCRETE_ONLY",
       actual: ["ramp", "continuous"],
     });
+  });
+
+  it("evaluates only enabled channels so unrelated discrete/steps channels do not suppress it", () => {
+    const colorRamp = { type: "ramp", scale: "color", aesthetics: ["color"] };
+    const fillDiscrete = { type: "discrete", scale: "fill", aesthetics: ["fill"] };
+    const fillSteps = {
+      type: "steps",
+      scale: "fill",
+      aesthetics: ["fill"],
+      entries: [{ value: 0, lower: 0, upper: 10, upperInclusive: false }],
+    };
+    expect(
+      legendFocusDiscreteOnlyDiagnostics(true, [colorRamp, fillDiscrete], new Set(["color"])),
+    ).toHaveLength(1);
+    expect(
+      legendFocusDiscreteOnlyDiagnostics(true, [colorRamp, fillSteps], new Set(["color"])),
+    ).toHaveLength(1);
+    expect(
+      legendFocusDiscreteOnlyDiagnostics(true, [colorRamp, fillDiscrete], new Set(["fill"])),
+    ).toEqual([]);
+    expect(legendFocusDiscreteOnlyDiagnostics(true, [colorRamp, fillDiscrete], "all")).toEqual([]);
   });
 });

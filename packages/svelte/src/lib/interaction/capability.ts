@@ -1,8 +1,4 @@
-import {
-  INTERACTION_DIAGNOSTIC_CATALOG,
-  type InteractionDiagnostic,
-  type InteractionTool,
-} from "./interaction.js";
+import type { InteractionDiagnostic, InteractionTool } from "./interaction.js";
 
 export type ZoomAreaMode = "x" | "y" | "xy";
 
@@ -166,49 +162,4 @@ export function capabilityStatusText(input: CapabilityStatusInput): string | nul
   )
     return "No inspectable marks";
   return null;
-}
-
-/** Legend type surface for the interactive-legend advisory (host maps scene legends). */
-export type LegendTypeRef = {
-  readonly type: string;
-  readonly entries?: readonly {
-    readonly value?: unknown;
-    readonly lower?: unknown;
-    readonly upper?: unknown;
-    readonly upperInclusive?: unknown;
-  }[];
-};
-
-/** Fully described colorsteps are interactive; legacy bare step lists stay static. */
-function isInteractiveStepsLegend(legend: LegendTypeRef): boolean {
-  if (legend.type !== "steps") return false;
-  if (legend.entries === undefined) return true;
-  return legend.entries.some(
-    (entry) =>
-      typeof entry.value === "number" &&
-      entry.value === entry.lower &&
-      typeof entry.upper === "number" &&
-      typeof entry.upperInclusive === "boolean",
-  );
-}
-
-/**
- * When legend focus is enabled and the scene has legends but none are
- * interactive (discrete or binned colorsteps), return the
- * INTERACTION_LEGEND_DISCRETE_ONLY advisory with `actual` legend types.
- * Empty when disabled, no legends, or any interactive legend is present.
- */
-export function legendFocusDiscreteOnlyDiagnostics(
-  legendFocusEnabled: boolean,
-  legends: readonly LegendTypeRef[],
-): InteractionDiagnostic[] {
-  if (!legendFocusEnabled || legends.length === 0) return [];
-  if (legends.some((legend) => legend.type === "discrete" || isInteractiveStepsLegend(legend)))
-    return [];
-  return [
-    {
-      ...INTERACTION_DIAGNOSTIC_CATALOG.INTERACTION_LEGEND_DISCRETE_ONLY,
-      actual: legends.map((legend) => legend.type),
-    },
-  ];
 }

@@ -12,9 +12,23 @@
   const {
     guidePosition,
     guideDirection,
+    breaks = [0, 10, 20],
+    guideFocus = true,
+    guideFilter = true,
+    preview = true,
+    filterMode = "exclude",
+    filterMultiple = true,
+    showInspect = true,
   }: {
     guidePosition?: "auto" | "right" | "bottom";
     guideDirection?: "auto" | "vertical" | "horizontal";
+    breaks?: readonly number[] | null;
+    guideFocus?: boolean;
+    guideFilter?: boolean;
+    preview?: boolean;
+    filterMode?: "exclude" | "include";
+    filterMultiple?: boolean;
+    showInspect?: boolean;
   } = $props();
 
   const rows = [
@@ -49,14 +63,18 @@
     width={420}
     height={320}
     ariaLabel="Binned colorsteps interaction plot"
-    onlegendfocus={(event) => {
-      focusEvents = [...focusEvents, event];
-      interactionTypes = [...interactionTypes, event.type];
-    }}
-    onlegendfilter={(event) => {
-      filterEvents = [...filterEvents, event];
-      interactionTypes = [...interactionTypes, event.type];
-    }}
+    onlegendfocus={guideFocus
+      ? (event) => {
+          focusEvents = [...focusEvents, event];
+          interactionTypes = [...interactionTypes, event.type];
+        }
+      : undefined}
+    onlegendfilter={guideFilter
+      ? (event) => {
+          filterEvents = [...filterEvents, event];
+          interactionTypes = [...interactionTypes, event.type];
+        }
+      : undefined}
     oninteraction={(event) =>
       (interactionTypes = [...interactionTypes, event.type])}
     onrender={(model) => {
@@ -68,13 +86,20 @@
       legendType = legend?.type ?? "";
     }}
   >
-    <Inspect mode="exact" />
+    {#if showInspect}
+      <Inspect mode="exact" />
+    {/if}
     <GeomPoint size={5} />
-    <ScaleFillBinned breaks={[0, 10, 20]} range={["#111111", "#eeeeee"]} />
+    <ScaleFillBinned
+      {...breaks === null ? {} : { breaks }}
+      range={["#111111", "#eeeeee"]}
+    />
     <GuideColorsteps
       channel="fill"
-      focus
-      filter
+      focus={guideFocus ? (preview ? true : { preview: false }) : false}
+      filter={guideFilter
+        ? { mode: filterMode, multiple: filterMultiple }
+        : false}
       position={guidePosition}
       direction={guideDirection}
     />

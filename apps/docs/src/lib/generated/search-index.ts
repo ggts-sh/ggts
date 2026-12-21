@@ -20862,14 +20862,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/core (./interaction)"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-222",
+    id: "heading:guide-lifecycle:experimental-226",
     kind: "heading",
-    title: "experimental (222)",
+    title: "experimental (226)",
     summary:
-      "experimental (222) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-222",
+      "experimental (226) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-226",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (222)"],
+    exact: ["experimental (226)"],
   },
   {
     id: "heading:guide-lifecycle:ggts-sh-core-data",
@@ -36037,6 +36037,15 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["IntervalSelectionFromRowsInput"],
   },
   {
+    id: "api:ggts-sh-core-interaction:LegendChannelSet",
+    kind: "api",
+    title: "LegendChannelSet",
+    summary: "@ggts-sh/core ./interaction · type · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core-interaction",
+    keywords: ["@ggts-sh/core", "./interaction", "type", "experimental"],
+    exact: ["LegendChannelSet"],
+  },
+  {
     id: "api:ggts-sh-core-interaction:LegendEntryAction",
     kind: "api",
     title: "LegendEntryAction",
@@ -36170,6 +36179,15 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-core-interaction",
     keywords: ["@ggts-sh/core", "./interaction", "type", "experimental"],
     exact: ["LegendKeyIndexPlotModel"],
+  },
+  {
+    id: "api:ggts-sh-core-interaction:LegendTypeRef",
+    kind: "api",
+    title: "LegendTypeRef",
+    summary: "@ggts-sh/core ./interaction · type · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core-interaction",
+    keywords: ["@ggts-sh/core", "./interaction", "type", "experimental"],
+    exact: ["LegendTypeRef"],
   },
   {
     id: "api:ggts-sh-core-interaction:LineageCandidate",
@@ -36883,6 +36901,15 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["contributionIdentity"],
   },
   {
+    id: "api:ggts-sh-core-interaction:createLegendMarkPreview",
+    kind: "api",
+    title: "createLegendMarkPreview",
+    summary: "@ggts-sh/core ./interaction · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core-interaction",
+    keywords: ["@ggts-sh/core", "./interaction", "value", "experimental"],
+    exact: ["createLegendMarkPreview"],
+  },
+  {
     id: "api:ggts-sh-core-interaction:createPlotInteraction",
     kind: "api",
     title: "createPlotInteraction",
@@ -37160,6 +37187,15 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-core-interaction",
     keywords: ["@ggts-sh/core", "./interaction", "value", "experimental"],
     exact: ["legendFilterValueKeys"],
+  },
+  {
+    id: "api:ggts-sh-core-interaction:legendFocusDiscreteOnlyDiagnostics",
+    kind: "api",
+    title: "legendFocusDiscreteOnlyDiagnostics",
+    summary: "@ggts-sh/core ./interaction · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core-interaction",
+    keywords: ["@ggts-sh/core", "./interaction", "value", "experimental"],
+    exact: ["legendFocusDiscreteOnlyDiagnostics"],
   },
   {
     id: "api:ggts-sh-core-interaction:legendIdentityKey",

@@ -20,9 +20,10 @@ import { assembleFromProps } from "./plot-assemble.js";
 import { hostDatumKey } from "./plot-host-identity.js";
 import { useHostLayoutEffect } from "./host-effect.js";
 import { captureRenderError, firstCapturedError } from "./render-error.js";
-import type { usePlotInteractions } from "./plot-interactions.js";
+import type { PlotInteractionsState } from "./plot-interactions.js";
 import type { GGPlotProps, GGPlotHandle } from "./plot-props.js";
-import type { InspectOptions } from "./interaction.js";
+import type { DatumKey } from "./datum-key.js";
+import type { InspectOptions, ResolvedInteractionConfig } from "./interaction.js";
 import type { LayerRegistry, RenderPass } from "./registry.js";
 
 export function useContainerWidthObserver(
@@ -71,7 +72,7 @@ export function usePlotSemanticKeys(input: {
   deferErrors: boolean;
   model: RenderModel | null;
   layers: readonly { readonly geom: string; readonly params?: Record<string, unknown> }[];
-  datumKey: ReturnType<typeof hostDatumKey>;
+  datumKey: DatumKey;
   priorKeys: Map<string, PropertyKey>;
 }) {
   return useMemo(
@@ -151,8 +152,8 @@ export const NO_KEYS: readonly PropertyKey[] = [];
  * hovered mark to a non-empty legend emphasis, so it does not call that helper.
  */
 export function inspectionKeys(
-  config: ReturnType<typeof usePlotInputs>["config"],
-  interactions: ReturnType<typeof usePlotInteractions>,
+  config: ResolvedInteractionConfig,
+  interactions: PlotInteractionsState,
 ): readonly PropertyKey[] {
   const { inspection, seed } = interactions;
   if (config.inspect?.muteSiblings !== true || inspection === null || seed?.kind !== "rects")

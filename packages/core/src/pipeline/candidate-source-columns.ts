@@ -19,6 +19,8 @@ import type { FinalizedLayerFrame, LayerBinding, ResolvedColorScale } from "./ty
 const EMPTY_DATUM_COLUMNS: CandidateDatumColumns = {
   xValue: null,
   yValue: null,
+  colorValue: null,
+  fillValue: null,
   sizeValue: null,
   linewidthValue: null,
   alphaValue: null,
@@ -224,9 +226,18 @@ export function createRawCandidateDatumColumnsResolver(input: {
       yValue = rewritten;
     }
 
+    const paintRead = (channel: "color" | "fill"): StyleRead => {
+      const paint = binding[channel];
+      return paint.field === null
+        ? { column: null, constant: paint.scaledConstant ?? paint.constant }
+        : { column: channel === "color" ? state.color : state.fill, constant: null };
+    };
+
     return {
       xValue: state.x === null ? null : slice(state.x),
       yValue,
+      colorValue: styleColumn(paintRead("color"), slice),
+      fillValue: styleColumn(paintRead("fill"), slice),
       sizeValue: styleColumn(state.size, slice),
       linewidthValue: styleColumn(state.linewidth, slice),
       alphaValue: styleColumn(state.alpha, slice),
@@ -250,6 +261,8 @@ export function createRawCandidateDatumColumnsResolver(input: {
     const fillRankOf = binding.fill.field === null ? null : rankMemo(fillOrdinal);
     const xValues: CellValue[] = Array.from<CellValue>({ length: count }).fill(null);
     const yValues: CellValue[] = Array.from<CellValue>({ length: count }).fill(null);
+    const colorValues: CellValue[] = Array.from<CellValue>({ length: count }).fill(null);
+    const fillValues: CellValue[] = Array.from<CellValue>({ length: count }).fill(null);
     const styleScratch: Record<"size" | "linewidth" | "alpha" | "shape" | "linetype", CellValue[]> =
       {
         size: Array.from<CellValue>({ length: count }).fill(null),
@@ -282,6 +295,12 @@ export function createRawCandidateDatumColumnsResolver(input: {
         column === null || localRow < 0 ? null : column[localRow]!;
       const readStyle = (style: StyleRead): CellValue =>
         style.column === null ? style.constant : localRow < 0 ? null : style.column[localRow]!;
+      const readPaint = (channel: "color" | "fill"): CellValue => {
+        const paint = binding[channel];
+        if (paint.field === null) return paint.scaledConstant ?? paint.constant;
+        const column = channel === "color" ? state.color : state.fill;
+        return localRow < 0 || column === null ? null : column[localRow]!;
+      };
       xValues[i] = read(state.x);
       yValues[i] = sourceBackedInspectY(
         panelFrames,
@@ -294,6 +313,8 @@ export function createRawCandidateDatumColumnsResolver(input: {
         },
         read(state.y),
       );
+      colorValues[i] = readPaint("color") ?? null;
+      fillValues[i] = readPaint("fill") ?? null;
       styleScratch.size[i] = readStyle(state.size) ?? null;
       styleScratch.linewidth[i] = readStyle(state.linewidth) ?? null;
       styleScratch.alpha[i] = readStyle(state.alpha) ?? null;
@@ -311,6 +332,8 @@ export function createRawCandidateDatumColumnsResolver(input: {
     return {
       xValue: xValues,
       yValue: yValues,
+      colorValue: styleColumnFrom(colorValues),
+      fillValue: styleColumnFrom(fillValues),
       sizeValue: styleColumnFrom(styleScratch.size),
       linewidthValue: styleColumnFrom(styleScratch.linewidth),
       alphaValue: styleColumnFrom(styleScratch.alpha),

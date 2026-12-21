@@ -17,8 +17,6 @@ import {
   legendFilterValueKeys,
   nextLegendFilterBins,
   nextLegendFilterValues,
-  reconcileLegendFilterBins,
-  reconcileLegendFilterValues,
   type LegendFilterClause,
   type LegendFilterEvent,
   type LegendFilterInput,
@@ -27,6 +25,7 @@ import {
   collectLegendFilterCatalogs,
   filterFieldFor,
   hasScaledConstantEntry,
+  reconcileLegendFilterClause,
   stepBin,
   type FilterableLegendEntry,
 } from "./filter-entries.js";
@@ -44,6 +43,10 @@ const FILTERABLE_LEGEND_SCALES = [
   "shape",
   "linetype",
 ] as const;
+
+function isFilterableLegendScale(scale: string): scale is LegendFilterClause["scale"] {
+  return (FILTERABLE_LEGEND_SCALES as readonly string[]).includes(scale);
+}
 
 type ResolvedLegendFilterOptions = {
   readonly mode: "exclude" | "include";
@@ -122,8 +125,9 @@ export function createLegendFilterState(deps: LegendFilterStateDeps): LegendFilt
         // layer deliberately removed the plot-level binding — never inherit.
         if (own === null) continue;
         const channel = own ?? effectiveSpec.aes?.[scale];
-        if (channel !== null && channel !== undefined && "field" in channel)
-          bindings.add(`${scale}:${channel.field}`);
+        if (channel === null || channel === undefined) continue;
+        const field = "field" in channel ? channel.field : "stat" in channel ? channel.stat : null;
+        if (typeof field === "string") bindings.add(`${scale}:${field}`);
       }
     }
     return bindings;
@@ -185,9 +189,10 @@ export function createLegendFilterState(deps: LegendFilterStateDeps): LegendFilt
     return model.scene.legends.flatMap((sceneLegend): FilterableLegendEntry[] => {
       if (sceneLegend.type === "discrete") {
         if (sceneLegend.interactive === false) return [];
-        if (!FILTERABLE_LEGEND_SCALES.some((scale) => scale === sceneLegend.scale)) return [];
-        const field = filterFieldFor(model, sceneLegend.scale);
-        if (field === null) return [];
+        if (!isFilterableLegendScale(sceneLegend.scale)) return [];
+        const mapping = filterFieldFor(model, sceneLegend.scale);
+        if (mapping === null) return [];
+        const field = mapping.field;
         if (hasScaledConstantEntry(model, sceneLegend)) return [];
         const current = localLegendFilters.find(
           (clause) => clause.scale === sceneLegend.scale && clause.field === field,
@@ -211,29 +216,36 @@ export function createLegendFilterState(deps: LegendFilterStateDeps): LegendFilt
         }));
       }
       if (sceneLegend.type !== "steps") return [];
-      if (!FILTERABLE_LEGEND_SCALES.some((scale) => scale === sceneLegend.scale)) return [];
-      const entries = sceneLegend.entries.filter(isInteractiveStepsLegendEntry);
+      if (!isFilterableLegendScale(sceneLegend.scale)) return [];
+      const legend = sceneLegend as typeof sceneLegend & {
+        readonly scale: LegendFilterClause["scale"];
+      };
+      const entries = legend.entries.filter(isInteractiveStepsLegendEntry);
       if (entries.length === 0) return [];
-      const field = filterFieldFor(model, sceneLegend.scale);
-      if (field === null) return [];
-      if (hasScaledConstantEntry(model, sceneLegend)) return [];
+      const mapping = filterFieldFor(model, legend.scale, true);
+      if (mapping === null) return [];
+      const field = mapping.field;
+      const source = mapping.source === "stat" ? { source: "stat" as const } : {};
+      if (hasScaledConstantEntry(model, legend)) return [];
       const current = localLegendFilters.find(
-        (clause) => clause.scale === sceneLegend.scale && clause.field === field,
+        (clause) => clause.scale === legend.scale && clause.field === field,
       );
       if (current === undefined || current.bins === undefined) {
         return entries.map((entry) => ({
-          legend: sceneLegend,
+          legend,
           entry,
           field,
+          ...source,
           visible: true,
         }));
       }
       const bins = current.bins;
       const mode = current.mode;
       return entries.map((entry) => ({
-        legend: sceneLegend,
+        legend,
         entry,
         field,
+        ...source,
         visible: isLegendBinVisible(bins, stepBin(entry), mode),
       }));
     });
@@ -269,6 +281,7 @@ export function createLegendFilterState(deps: LegendFilterStateDeps): LegendFilt
       clause = Object.freeze({
         scale: target.legend.scale,
         field: target.field,
+        ...(target.source === "stat" && { source: "stat" as const }),
         values: [],
         bins,
         mode,
@@ -359,7 +372,7 @@ export function createLegendFilterState(deps: LegendFilterStateDeps): LegendFilt
     for (const [key, catalog] of catalogs) {
       const fingerprint =
         catalog.kind === "bins"
-          ? `b:${JSON.stringify(
+          ? `${catalog.source === "stat" ? "bs:" : "br:"}${JSON.stringify(
               catalog.bins.map(
                 (bin) => `${bin.lower}:${bin.upper}:${bin.upperInclusive ? "1" : "0"}`,
               ),
@@ -371,21 +384,7 @@ export function createLegendFilterState(deps: LegendFilterStateDeps): LegendFilt
       const index = next.findIndex((clause) => `${clause.scale}:${clause.field}` === key);
       if (index < 0) continue;
       const clause = next[index]!;
-      const nextClause: LegendFilterClause =
-        catalog.kind === "bins"
-          ? Object.freeze({
-              ...clause,
-              values: [],
-              bins: reconcileLegendFilterBins(clause.bins ?? [], catalog.bins),
-            })
-          : Object.freeze({
-              ...clause,
-              values: reconcileLegendFilterValues(clause.values, catalog.values),
-            });
-      const removed =
-        catalog.kind === "bins"
-          ? (nextClause.bins?.length ?? 0) === 0
-          : nextClause.values.length === 0;
+      const { clause: nextClause, removed } = reconcileLegendFilterClause(clause, catalog);
       reconciled.push({ clause: nextClause, removed });
       next = removed
         ? next.filter((_, candidateIndex) => candidateIndex !== index)

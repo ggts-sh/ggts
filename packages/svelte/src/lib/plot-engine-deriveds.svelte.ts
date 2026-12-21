@@ -28,6 +28,7 @@ import {
 import type { LayerRegistry } from "./geoms/registry.svelte.js";
 import {
   normalizeInteractionConfig,
+  type InspectInput,
   type PlotInteractionScope,
   type ResolvedInteractionConfig,
 } from "./interaction/interaction.js";
@@ -166,18 +167,36 @@ export function createPlotEngineDeriveds(
     })(),
   );
 
+  // Colorsteps focus enables exact mark-hover preview without a visible
+  // tooltip or crosshair. Explicit <Inspect>/inspect options always win.
+  const IMPLICIT_COLORSTEPS_INSPECT: InspectInput = Object.freeze({
+    mode: "exact",
+    tooltip: false,
+    crosshair: "none",
+  });
+
   // interactionConfig: inspect from prop + <Inspect> children; legendFocus from
   // GuideLegend (host registry). SSR hatch matches assembled / inspectResolved.
   function interactionConfigCurrent(): ResolvedInteractionConfig {
     const tool = host.props.tool;
+    const inspectInput = inspectResolved().input;
+    const legendFocus = legendFocusResolved();
+    const focusPreviewEnabled =
+      legendFocus.configInput !== false &&
+      (legendFocus.configInput === true || legendFocus.configInput.preview !== false);
+    const usesImplicitInspect =
+      inspectInput === false &&
+      host.props.inspect !== false &&
+      legendFocus.markPreview === true &&
+      focusPreviewEnabled;
     // Four fields only — legendFilter is not part of normalizeInteractionConfig.
     // Reading it via caps() re-delivered config diagnostics on every filter toggle.
     return normalizeInteractionConfig(
       {
-        inspect: inspectResolved().input,
+        inspect: usesImplicitInspect ? IMPLICIT_COLORSTEPS_INSPECT : inspectInput,
         select: host.props.select ?? false,
         zoom: host.props.zoom ?? false,
-        legendFocus: legendFocusResolved().configInput,
+        legendFocus: legendFocus.configInput,
         ...(tool !== undefined && { tool }),
       },
       {

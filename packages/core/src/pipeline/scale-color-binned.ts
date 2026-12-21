@@ -8,6 +8,7 @@ import { finiteExtent } from "../scales/train.js";
 import { scaleTransform } from "../scales/transform.js";
 import type { CellValue } from "../table.js";
 
+import { binnedTransformedValue, findBreakBinIndex } from "./scale-color-binned-core.js";
 import { fallbackColors, warnUnknownColors } from "./scale-color-family-helpers.js";
 import { resolveSequentialRange } from "./scale-color-sequential-domain.js";
 import { minAdjacentWidth, resolveBinnedLegendFormat } from "./scale-color-sequential-format.js";
@@ -20,13 +21,18 @@ const DEFAULT_BIN_COUNT = 5;
 export function resolveBinnedColorScale(input: {
   name: "color" | "fill";
   values: readonly CellValue[];
+  catalogValues?: readonly CellValue[];
   config: ColorScaleSpec;
   legendTitle: string;
   warnings: PipelineWarning[];
   editionDefaults: EditionDefaults;
 }): ColorResolution {
   const { name, values, config, legendTitle, warnings, editionDefaults } = input;
-  const view = resolveColorValueView({ name, values, config, warnings });
+  const trainingValues =
+    input.catalogValues !== undefined && input.catalogValues.length > 0
+      ? input.catalogValues
+      : values;
+  const view = resolveColorValueView({ name, values: trainingValues, config, warnings });
   const { transformName, transform, domain, breaks, transformedBreaks } = prepareBinnedDomain(
     name,
     config,
@@ -37,19 +43,17 @@ export function resolveBinnedColorScale(input: {
   const normalizedRange = configuredRange.map((color) => normalizeColor(color));
   const colors = resolveBinnedColors(normalizedRange, binCount, config.reverse === true);
   const { naValue, unknownValue } = fallbackColors(config);
-  const sourceLower = domain[0];
-  const sourceUpper = domain[1];
-  const transformedOf = (semantic: number): number | undefined => {
-    let bounded = semantic;
-    if (bounded < sourceLower || bounded > sourceUpper) {
-      if (config.oob !== "squish") return undefined;
-      bounded = Math.min(sourceUpper, Math.max(sourceLower, bounded));
-    }
-    const transformed = transform.forward(bounded);
-    return Number.isFinite(transformed) ? transformed : undefined;
+  const transformedOf = (semantic: number): number | undefined =>
+    binnedTransformedValue(config.oob, domain, transform, semantic);
+  const binIndexOf = (value: unknown): number | undefined => {
+    if (value === null || value === undefined) return undefined;
+    const semantic = view.semanticOf(value);
+    if (semantic === undefined || !Number.isFinite(semantic)) return undefined;
+    const transformed = transformedOf(semantic);
+    return transformed === undefined
+      ? undefined
+      : findBreakBinIndex(transformedBreaks, transformed);
   };
-  const semanticColorOf = (semantic: number): string =>
-    binnedColorOf(semantic, transformedBreaks, colors, binCount, transformedOf, unknownValue);
   const scale: BinnedColorScale = Object.freeze({
     type: "binned" as const,
     domain,
@@ -63,16 +67,23 @@ export function resolveBinnedColorScale(input: {
     unknownValue,
     ...(view.temporalKind !== null &&
       view.temporalKind !== "time" && { temporalKind: view.temporalKind }),
+    binIndexOf,
     colorOf(value: unknown): string | undefined {
       if (value === null || value === undefined) return naValue;
-      const semantic = view.semanticOf(value);
-      return semantic === undefined ? unknownValue : semanticColorOf(semantic);
+      const index = binIndexOf(value);
+      return index === undefined ? unknownValue : colors[index]!;
     },
   });
-  // Index the batch semantic array (same alignment as sequential-train). Do not
-  // re-derive rows via semanticOf — that re-pays encodeKey/Map lookup or a
-  // single-row parseColumn on temporal misses the batch already recorded.
-  warnUnknownColors(name, countUnknownBinnedValues(values, view.semantic, transformedOf), warnings);
+  warnUnknownColors(
+    name,
+    countUnknownBinnedValues(
+      values,
+      (value) => view.semanticOf(value),
+      transformedOf,
+      trainingValues === values ? view.semantic : undefined,
+    ),
+    warnings,
+  );
   const formatStep = minAdjacentWidth(breaks);
   const formatter = resolveBinnedLegendFormat({
     domain,
@@ -184,22 +195,6 @@ function parsedBinnedBreaks(
   return breaks;
 }
 
-function binnedBreakDomain(
-  name: "color" | "fill",
-  config: ColorScaleSpec,
-  domain: [number, number] | null,
-  breaks: readonly number[],
-): [number, number] {
-  if (domain === null) {
-    throw new PipelineError(
-      "color-binned-empty",
-      `/scales/${name}`,
-      `No ${name} values are valid for the ${config.transform ?? "identity"} binned scale.`,
-    );
-  }
-  return [breaks[0]!, breaks.at(-1)!];
-}
-
 function prepareBinnedDomain(
   name: "color" | "fill",
   config: ColorScaleSpec,
@@ -219,7 +214,7 @@ function prepareBinnedDomain(
   const extent = finiteExtent([valid]);
   let domain = configuredBinnedDomain(name, config, view, extent);
   let breaks = parsedBinnedBreaks(name, config, view, domain);
-  if (breaks.length >= 2) domain = binnedBreakDomain(name, config, domain, breaks);
+  if (breaks.length >= 2) domain = [breaks[0]!, breaks.at(-1)!];
   if (domain === null) {
     throw new PipelineError(
       "color-binned-empty",
@@ -273,37 +268,21 @@ function resolveBinnedColors(
   return reverse ? colors.toReversed() : colors;
 }
 
-function binnedColorOf(
-  semantic: number,
-  transformedBreaks: readonly number[],
-  colors: readonly string[],
-  binCount: number,
-  transformedOf: (value: number) => number | undefined,
-  unknownValue: string,
-): string {
-  const transformed = transformedOf(semantic);
-  if (transformed === undefined) return unknownValue;
-  let low = 0;
-  let high = transformedBreaks.length;
-  while (low < high) {
-    const middle = (low + high) >>> 1;
-    if (transformed < transformedBreaks[middle]!) high = middle;
-    else low = middle + 1;
-  }
-  const index = Math.min(binCount - 1, low - 1);
-  return index < 0 ? unknownValue : colors[index]!;
-}
-
 function countUnknownBinnedValues(
   values: readonly CellValue[],
-  semantic: ArrayLike<number>,
+  semanticOf: (value: CellValue) => number | undefined,
   transformedOf: (value: number) => number | undefined,
+  semantic?: ArrayLike<number>,
 ): number {
   let unknownCount = 0;
   for (let index = 0; index < values.length; index++) {
+    const value = values[index]!;
+    if (value === null) continue;
+    const numeric = semantic?.[index] ?? semanticOf(value);
     if (
-      values[index] !== null &&
-      (!Number.isFinite(semantic[index]!) || transformedOf(semantic[index]!) === undefined)
+      numeric === undefined ||
+      !Number.isFinite(numeric) ||
+      transformedOf(numeric) === undefined
     ) {
       unknownCount++;
     }

@@ -1,17 +1,24 @@
 /**
  * Apply data-changing runtime row filters before facets, stats, and scales.
  */
-import { compileRuntimeRowIndexFilter } from "../runtime-filter.js";
-import type { RuntimeRowFilterClause } from "../runtime-filter.js";
+import {
+  compileRuntimeRowIndexFilter,
+  type RuntimeRowFilterClause,
+  type RuntimeRowFilterScaleConfigs,
+} from "../runtime-filter.js";
 import type { ColumnTable } from "../table.js";
 
 export function applyRuntimeRowFilters(
   table: ColumnTable,
   clauses: readonly RuntimeRowFilterClause[] | undefined,
+  scaleConfigs?: RuntimeRowFilterScaleConfigs,
 ): { table: ColumnTable; sourceRows: number[] | null } {
-  if (clauses === undefined || clauses.length === 0) return { table, sourceRows: null };
-  const accepts = compileRuntimeRowIndexFilter(clauses, (field) =>
-    table.has(field) ? table.column(field) : [],
+  const active = clauses?.filter((clause) => clause.source !== "stat");
+  if (active === undefined || active.length === 0) return { table, sourceRows: null };
+  const accepts = compileRuntimeRowIndexFilter(
+    active,
+    (field) => (table.has(field) ? table.column(field) : []),
+    scaleConfigs,
   );
   const sourceRows: number[] = [];
   for (let index = 0; index < table.rowCount; index++) {

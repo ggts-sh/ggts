@@ -456,7 +456,7 @@ export interface SceneInteractiveStepsLegendEntry extends SceneLegendEntry {
 
 export interface SceneStepsLegend {
   type: "steps";
-  scale: "color" | "fill";
+  scale: string;
   aesthetics?: readonly string[];
   position?: "right" | "bottom";
   direction?: "vertical" | "horizontal";

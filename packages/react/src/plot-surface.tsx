@@ -5,7 +5,6 @@ import {
   usePlotInputs,
   usePlotSemanticKeys,
   useInteractionRevision,
-  NO_KEYS,
   plotOverlayRectangles,
   plotLabel,
   inspectionKeys,
@@ -35,13 +34,8 @@ import {
   themeTokensToCssVars,
   createSourceKeysCache,
 } from "@ggts-sh/core/interaction";
-import type { BatchInteractionMask, CellValue, RenderModel } from "@ggts-sh/core";
-import type {
-  InteractionSource,
-  LegendFilterClause,
-  PlotInspectionChange,
-  ZoomDomains,
-} from "@ggts-sh/core/interaction";
+import type { BatchInteractionMask, RenderModel } from "@ggts-sh/core";
+import type { InteractionSource, LegendFilterClause, ZoomDomains } from "@ggts-sh/core/interaction";
 import { exportPlotPng, exportPlotSvg } from "@ggts-sh/core/dom";
 import type { PlotExportInput } from "@ggts-sh/core/dom";
 import type { LiveSvgHandle } from "@ggts-sh/core/svg-live";
@@ -56,6 +50,12 @@ import { PlotOverlay } from "./plot-overlay.js";
 import { ReactLegendChrome } from "./plot-legend-chrome.js";
 import { usePlotInteractions } from "./plot-interactions.js";
 import { usePlotLegends } from "./plot-legends.js";
+import {
+  legendInspectionForPreview,
+  resolveFocusPreviewInspect,
+  surfaceInteractive,
+  type PlotSurfaceState,
+} from "./plot-surface-state.js";
 import { usePlotModel } from "./plot-runtime.js";
 import { useHostLayoutEffect } from "./host-effect.js";
 import { useRegistryCommit } from "./registry.js";
@@ -83,13 +83,7 @@ function plotExportInput(
   };
 }
 
-function legendInspectionKeys(
-  inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null,
-): readonly PropertyKey[] {
-  return inspection?.focus.sourceKeys ?? NO_KEYS;
-}
-
-function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean) {
+function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSurfaceState {
   const { registry } = props;
   useRegistryCommit(registry, props.pass);
   let serverSnapshot = false;
@@ -171,6 +165,17 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean) {
       keys: sourceKeysOf(model.lineage.keys(candidate.lineage)),
     }));
   }, [model, sourceKeysOf, config.interactive, hasLegendIntent, props.interaction]);
+  const focusPreviewInspect = useMemo(
+    () =>
+      resolveFocusPreviewInspect({
+        model,
+        registry,
+        legendFocus: props.legendFocus,
+        inspectProp: props.inspect,
+        inspectChildren,
+      }),
+    [model, registry, revision, props.legendFocus, props.inspect, inspectChildren],
+  );
   const interactions = usePlotInteractions({
     flipped: assembled?.coord?.type === "flip",
     model,
@@ -184,9 +189,9 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean) {
     zoom,
     onZoom,
     deferred: preLegendError !== null,
+    focusPreviewInspect,
   });
   const inspectedKeys = inspectionKeys(config, interactions);
-  const inspectionPreviewKeys = legendInspectionKeys(interactions.inspection);
   const legends = usePlotLegends({
     model,
     registry,
@@ -196,7 +201,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean) {
     keyForRow,
     filters,
     setFilters,
-    inspectionKeys: inspectionPreviewKeys,
+    inspection: legendInspectionForPreview(interactions),
     deferErrors,
     deferred: preLegendError !== null,
   });
@@ -284,6 +289,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean) {
       ...config.diagnostics,
       ...keyResolution.diagnostics,
       ...collectCompositionDiagnostics(registry.layers),
+      ...legends.diagnostics,
     ];
     if (inspectChildren.length > 1)
       diagnostics.push(INTERACTION_DIAGNOSTIC_CATALOG.INTERACTION_DUPLICATE_INSPECT_CAPABILITY);
@@ -295,7 +301,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean) {
       ))
         callbacks.current.ondiagnostic?.(diagnostic);
     }
-  }, [config, keyResolution, assembled, registry, revision, deferred]);
+  }, [config, keyResolution, assembled, registry, revision, deferred, legends.diagnostics]);
   useImperativeHandle(props.plotRef, () => ({
     resetScales() {
       runtime.resetScales();
@@ -321,7 +327,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean) {
   const liveText =
     inspectionLabel(interactions.inspection) ||
     (interactions.selected.length > 0 ? `${interactions.selected.length} selected` : "");
-  const interactive = config.availableTools.length > 0;
+  const interactive = surfaceInteractive(config, focusPreviewInspect);
   const rectangles = plotOverlayRectangles(model, interactions.intervals, interactions.brush);
   return {
     deferred,
@@ -370,7 +376,7 @@ export function PlotSurface(props: SurfaceProps) {
   }
 }
 
-function PlotSurfaceView({ state }: { state: ReturnType<typeof usePlotSurface> }) {
+function PlotSurfaceView({ state }: { state: PlotSurfaceState }) {
   const {
     ready,
     props,

@@ -49,6 +49,7 @@ export function registerAllColorKinds(): void {
     resolveBinnedColorScale({
       name: input.name,
       values: input.values,
+      catalogValues: input.catalogValues,
       config: input.config ?? { type: "binned" },
       legendTitle: input.legendTitle,
       warnings: input.warnings,
