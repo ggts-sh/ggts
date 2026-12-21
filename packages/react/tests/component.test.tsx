@@ -45,27 +45,6 @@ describe("<GGPlot> props-first", () => {
     expect(new Set(fills).size).toBe(2);
   });
 
-  it("thins dense band grids, tick groups, and titles together (#1922)", () => {
-    const data = Array.from({ length: 600 }, (_, i) => ({ category: `c${i}`, value: 1 }));
-    const { container } = render(
-      <GGPlot
-        data={data}
-        aes={{ x: "category", y: "value" }}
-        layers={[{ geom: "col" }]}
-        width={800}
-        height={400}
-      />,
-    );
-    const ticks = container.querySelectorAll(".gg-tick");
-
-    expect(ticks.length).toBeGreaterThan(1);
-    expect(ticks.length).toBeLessThan(100);
-    expect(container.querySelectorAll(".gg-grid:not(.gg-grid-minor) line").length).toBeLessThan(
-      100,
-    );
-    expect(container.querySelectorAll(".gg-tick > title").length).toBe(ticks.length);
-  });
-
   it("re-renders when props update", () => {
     const { container, rerender } = render(
       <GGPlot

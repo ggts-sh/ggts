@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
+import { runPipeline } from "../src/pipeline.ts";
 import { renderToSVGString } from "../src/render-svg-full.ts";
 import type { SpecInput } from "@ggts-sh/spec";
 
@@ -70,6 +71,23 @@ describe("band label rendering (#387)", () => {
     expect(gridLineCount).toBeLessThan(100);
     // Only rendered ticks expose a standalone title; the plot has one root title.
     expect((svg.match(/<title>/g) ?? []).length).toBe(tickCount + 1);
+  });
+
+  it("keeps grid and tick chrome when band labels are explicitly hidden", () => {
+    const guideCases = [undefined, { x: { type: "axis", showLabels: false } }] as const;
+    for (const guides of guideCases) {
+      const hiddenLabelsSpec: SpecInput = {
+        data: { values: rows },
+        layers: [{ geom: "col", aes: { x: { field: "category" }, y: { field: "count" } } }],
+        scales: { x: { type: "band", guide: { mode: "off" } } },
+        ...(guides !== undefined && { guides }),
+      };
+      const panel = runPipeline(hiddenLabelsSpec, { width: 480, height: 300 }).scene.panels[0];
+
+      expect(panel?.axisX).toHaveLength(rows.length);
+      expect(panel?.axisX?.every((tick) => tick.label === "")).toBe(true);
+      expect(panel?.grid.x).toHaveLength(rows.length);
+    }
   });
 
   it("keeps single-line rendering unchanged for short labels", () => {
