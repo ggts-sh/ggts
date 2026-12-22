@@ -1,5 +1,24 @@
 # @ggts-sh/react
 
+## 0.56.1
+
+### Patch Changes
+
+- 0eab467: Keep the keys of a stored interval between pointer moves. A chart with a stored interval and many points now answers a pointer move without a new scan of all points.
+
+  Migration: none — internal performance optimization; no public API changes.
+
+- Updated dependencies [c0135d2]
+- Updated dependencies [8e1c54c]
+- Updated dependencies [7736fa0]
+- Updated dependencies [b2d964b]
+- Updated dependencies [11df3c4]
+- Updated dependencies [17c9a70]
+- Updated dependencies [f935780]
+  - @ggts-sh/core@0.56.1
+  - @ggts-sh/spec@0.56.1
+  - @ggts-sh/compose@0.56.1
+
 ## 0.56.0
 
 ### Minor Changes

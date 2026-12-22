@@ -1,5 +1,17 @@
 # @ggts-sh/spec
 
+## 0.56.1
+
+### Patch Changes
+
+- b2d964b: Lint large specs faster. The network layout rule now builds the end points of each segment once instead of once for each facet panel, and the parallel guide rule reads no column unless a color or fill and a shape or line type map the same field.
+
+  Migration: none — internal performance optimization; no public API changes.
+
+- 11df3c4: Lint temporal specs about twice as fast. Validation now keeps the timestamps that it parses to find the column type, and the lint rules for period totals and for a sparse temporal start use them instead of parsing the column again.
+
+  Migration: none — internal performance optimization; no public API changes.
+
 ## 0.56.0
 
 ### Minor Changes
