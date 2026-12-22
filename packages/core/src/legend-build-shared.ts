@@ -50,16 +50,17 @@ export function wrapTextLines(
   fontSize: number,
   preserveWhitespace = false,
 ): string[] {
-  const normalized = preserveWhitespace ? text : text.trim().split(/\s+/).join(" ");
   const lines: string[] = [];
-  for (const sourceLine of preserveWhitespace ? normalized.split(/\r\n|\n|\r/) : [normalized]) {
+  for (const sourceLine of preserveWhitespace
+    ? text.split(/\r\n|\n|\r/)
+    : [text.trim().split(/\s+/).join(" ")]) {
     if (!sourceLine) {
       lines.push("");
       continue;
     }
     let current = "";
     for (const token of sourceLine.split(/(\s+)/)) {
-      if (!token || (!preserveWhitespace && current === "" && /^\s+$/.test(token))) {
+      if (!token || (!preserveWhitespace && !current && !token.trim())) {
         continue;
       }
       if (measurer.measureWidth(current + token, fontSize) <= maxWidth) {
@@ -70,6 +71,7 @@ export function wrapTextLines(
         lines.push(preserveWhitespace ? current : current.trimEnd());
         current = "";
       }
+      if (!preserveWhitespace && !token.trim()) continue;
       let chunk = "";
       for (const character of token) {
         const next = chunk + character;

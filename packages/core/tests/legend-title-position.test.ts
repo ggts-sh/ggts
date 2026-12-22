@@ -98,6 +98,23 @@ function titleBounds(legend: SceneDiscreteLegend) {
 }
 
 describe("discrete legend title positions", () => {
+  it("does not create blank legend lines when a separator wraps", () => {
+    const unitMeasurer = {
+      measureWidth: (text: string) => text.length,
+      measureHeight: () => 1,
+    };
+    const first = "A".repeat(24);
+    const second = "B".repeat(24);
+    const legend = buildLegends(
+      [discrete([`${first} ${second}`], { title: "", collision: "wrap" })],
+      "stable-domain",
+      unitMeasurer,
+      48,
+      128,
+    ).legends[0];
+    expect(legend?.type).toBe("discrete");
+    if (legend?.type === "discrete") expect(legend.entries[0]?.lines).toEqual([first, second]);
+  });
   it("puts a left title on the first key row and starts keys after it", () => {
     const legend = build(["alpha", "beta"], 400, { titlePosition: "left" });
     const first = legend.entries[0]!;
