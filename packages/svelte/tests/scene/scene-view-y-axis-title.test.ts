@@ -89,9 +89,9 @@ describe("SceneView y-axis title (#1570)", () => {
 
   it("renders a horizontal top title above facet strips", () => {
     const scene = sceneWithYTitle(40, undefined, "top");
-    scene.panels[0]!.y = 60;
-    scene.panels[0]!.strip = "Group A";
-    scene.panels[0]!.stripBand = 18;
+    scene.panels[0].y = 60;
+    scene.panels[0].strip = "Group A";
+    scene.panels[0].stripBand = 18;
     const { container } = render(SceneView, { props: { scene } });
     const title = container.querySelector(".gg-axis-title");
 

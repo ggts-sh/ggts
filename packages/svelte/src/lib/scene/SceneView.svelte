@@ -30,6 +30,7 @@
   import Axis from "./Axis.svelte";
   import Batch from "./Batch.svelte";
   import Legend from "./Legend.svelte";
+  import YAxisTitle from "./YAxisTitle.svelte";
   import { resolveBatchFocusMasks } from "./stratum-paint.js";
 
   type Mode = "full" | "chrome-bottom" | "marks" | "chrome-top";
@@ -404,36 +405,7 @@
     >
   {/if}
   {#if drawChrome && scene.axes.y.title !== ""}
-    {#if scene.theme.yTitlePosition === "top"}
-      {@const topStripBand = Math.max(
-        0,
-        ...scene.panels.map((panel) =>
-          panel.strip !== "" &&
-          panel.showStrip !== false &&
-          (panel.stripPosition ?? "top") === "top"
-            ? (panel.stripBand ?? STRIP_BAND)
-            : 0,
-        ),
-      )}
-      <text
-        class="gg-axis-title"
-        x={gridBounds.left}
-        y={gridBounds.top - topStripBand - 8}
-        text-anchor="start"
-        fill={ink}
-        font-size={scene.axes.y.titleSize ?? scene.theme.axisTitleSize}
-        font-weight={scene.theme.axisTitleWeight}>{scene.axes.y.title}</text
-      >
-    {:else}
-      <text
-        class="gg-axis-title"
-        transform={`translate(${Math.max((scene.axes.y.titleSize ?? scene.theme.axisTitleSize) / 2, gridBounds.left - (scene.axes.y.titleOffset ?? 32))},${(gridBounds.top + gridBounds.bottom) / 2}) rotate(-90)`}
-        text-anchor="middle"
-        fill={ink}
-        font-size={scene.axes.y.titleSize ?? scene.theme.axisTitleSize}
-        font-weight={scene.theme.axisTitleWeight}>{scene.axes.y.title}</text
-      >
-    {/if}
+    <YAxisTitle {scene} {gridBounds} {ink} />
   {/if}
   {#if drawTop}
     {#each scene.legends as legend (legend.scale)}
