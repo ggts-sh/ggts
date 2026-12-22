@@ -3,14 +3,18 @@ import { binIndexOf } from "../../stats/bin-breaks.js";
 import type { ColumnTable } from "../../table.js";
 import { positionColumn, xConversionOf, yConversionOf } from "../temporal-position.js";
 import type { LayerBinding, LayerFrame } from "../types.js";
-import { aggregateLineageXKey, resolveAggregateLineageXView } from "./identity-buckets.js";
+import {
+  aggregateLineageXKey,
+  groupsOnTransformedX,
+  resolveAggregateLineageXView,
+} from "./identity-buckets.js";
 
 export function filterAggregateXRows(input: {
   table: ColumnTable;
   field: string;
   outputX: unknown;
   baseRows: readonly number[];
-  /** When present, keys match the frame xValues of a temporal or transformed aggregate. */
+  /** When present, keys match the value that the aggregate groups on. */
   binding?: LayerBinding;
 }): number[] {
   const { table, field, binding, baseRows } = input;
@@ -92,10 +96,12 @@ interface RepresentedRowsContext {
   readonly outputX: unknown;
 }
 
-/** Value that names the group×x bucket of a mark. Binned counts use the integer bin id, not its center. */
+/** Value that a mark was grouped on: the bin id, the transformed x, or the x that it shows. */
 function groupXValue(frame: LayerFrame, frameRow: number): unknown {
   const binId = frame.binding.xBinning === undefined ? undefined : frame.bin?.xId?.[frameRow];
-  return binId ?? frame.xValues?.[frameRow] ?? frame.xNumeric?.[frameRow] ?? null;
+  if (binId !== undefined) return binId;
+  const shown = groupsOnTransformedX(frame.binding) ? undefined : frame.xValues?.[frameRow];
+  return shown ?? frame.xNumeric?.[frameRow] ?? null;
 }
 
 function representedRowsContext(input: RepresentedRowsInput): RepresentedRowsContext {

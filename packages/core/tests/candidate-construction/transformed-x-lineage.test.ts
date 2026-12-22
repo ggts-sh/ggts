@@ -1,6 +1,6 @@
 /**
- * Count and summary show x as inverse(forward(raw)). For many doubles that value is
- * not the raw cell, so lineage keys must follow the shown value.
+ * Count and summary group on forward(raw) and show inverse(forward(raw)). For many
+ * doubles the shown value is not the raw cell, so lineage keys use the grouped value.
  */
 import { describe, expect, it } from "bun:test";
 
@@ -63,8 +63,8 @@ describe("aggregate lineage on a transformed x scale", () => {
       const index = buildCandidateIdentityIndex(panelFrames, facetPanels);
       const frame = panelFrames[0]![0]!;
       expect(frame.n).toBe(LEVELS);
-      for (const shown of frame.xValues!) {
-        expect(index.sourceRowsByGroupX.has(`0:0:0:${bandKey(shown)}`)).toBe(true);
+      for (const grouped of frame.xNumeric!) {
+        expect(index.sourceRowsByGroupX.has(`0:0:0:${bandKey(grouped)}`)).toBe(true);
       }
     });
   }
@@ -97,6 +97,19 @@ describe("aggregate lineage on a transformed x scale", () => {
       }
     });
   }
+
+  it("keeps marks apart when they show the same x value", () => {
+    // log10 separates these neighbours, but both logarithms go back to the second one.
+    const spec = gg({ x: [0.52, 0.5200000000000001] }, aes({ x: "x" }))
+      .geomBar()
+      .scales(scaleXContinuous({ transform: "log10" }))
+      .spec();
+    const { candidates, lineage } = runPipeline(spec, size);
+    const rows = Array.from({ length: candidates.size }, (_, id) =>
+      lineage.keys(candidates.candidate(id)!.lineage).map(Number),
+    );
+    expect(rows).toEqual([[0], [1]]);
+  });
 
   it("leaves rows outside the log10 domain out of every mark", () => {
     const spec = gg({ x: [0, 3, 3, 7] }, aes({ x: "x" }))
