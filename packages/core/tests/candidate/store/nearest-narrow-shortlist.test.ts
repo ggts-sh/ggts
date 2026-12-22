@@ -137,6 +137,15 @@ function filledBand(count: number, layerIndex = 0): GeometryBatch {
   };
 }
 
+/** A band whose edges move up and down, so no two vertices share a y value. */
+function wavyBand(count: number, seed: number): GeometryBatch {
+  const next = seeded(seed);
+  const batch = filledBand(count);
+  if (batch.kind !== "paths") throw new Error("expected paths");
+  batch.positions = batch.positions.map((value, i) => (i % 2 === 0 ? value : value + next() * 40));
+  return batch;
+}
+
 /** Long segments between random points: each bounding box covers much of the panel. */
 function edges(count: number, seed: number): GeometryBatch {
   const batch = segments(count, seed);
@@ -184,6 +193,9 @@ const options: CandidateStoreOptions = {
   }),
 };
 
+// Every candidate has both values, so a filled span can use its sorted orders.
+const complete: CandidateStoreOptions = { datum: () => ({ xValue: 1, yValue: 1 }) };
+
 const SCENES: Record<string, { scene: () => Scene; options?: CandidateStoreOptions }> = {
   scatter: { scene: () => plot([points(COUNT, 3)]) },
   line: { scene: () => plot([line(COUNT, 5)]) },
@@ -194,6 +206,12 @@ const SCENES: Record<string, { scene: () => Scene; options?: CandidateStoreOptio
   "segments flipped": { scene: () => plot([segments(COUNT, 17)]), options: { flip: true } },
   "points and filled band": { scene: () => plot([filledBand(COUNT), points(COUNT, 19, 0, 1)]) },
   "line and filled band": { scene: () => plot([filledBand(COUNT), line(COUNT, 47, 1)]) },
+  "flat band with all values": { scene: () => plot([filledBand(COUNT)]), options: complete },
+  "wavy band with all values": { scene: () => plot([wavyBand(COUNT, 61)]), options: complete },
+  "wavy band with all values flipped": {
+    scene: () => plot([wavyBand(COUNT, 61)]),
+    options: { ...complete, flip: true },
+  },
   edges: { scene: () => plot([edges(600, 53)]) },
   "shapes with exact hits": {
     scene: () => plot([shapes(COUNT / 4, 59)]),
@@ -230,17 +248,36 @@ function probes(store: { x: Float32Array; y: Float32Array }) {
 /** The same search through `findNearest`, with every candidate on the shortlist. */
 function scanEveryCandidate(plotScene: Scene, storeOptions: CandidateStoreOptions) {
   const indexes = buildCandidateStoreIndexes(plotScene, storeOptions);
-  const hit = createHitGeometry(indexes);
-  const { isFilledPath, filledSpanStart, filledSpanEnd } = buildSpatialIndex(indexes, hit);
   const every = Array.from({ length: indexes.n }, (_, i) => indexes.n - 1 - i);
-  const query = {
+  return searchWith(plotScene, storeOptions, {
     shortlistNearest: () => every,
     firstNearestRadius: (_mode: CandidateInspectMode, maxDistance: number) => maxDistance,
-  };
-  return (
+    addExtendedIntersecting: () => {},
+  }).search;
+}
+
+/** `findNearest` over fresh indexes. It counts the coordinates that a search reads. */
+function searchWith(
+  plotScene: Scene,
+  storeOptions: CandidateStoreOptions,
+  query?: Parameters<typeof findNearest>[0]["query"],
+) {
+  const indexes = buildCandidateStoreIndexes(plotScene, storeOptions);
+  const hit = createHitGeometry(indexes);
+  const spatial = buildSpatialIndex(indexes, hit);
+  let reads = 0;
+  const counted = (values: Float32Array) =>
+    new Proxy(values, {
+      get(target, key) {
+        reads++;
+        return Reflect.get(target, key) as unknown;
+      },
+    });
+  const [xs, ys] = [counted(indexes.xs), counted(indexes.ys)];
+  const search = (
     px: number,
     py: number,
-    search: { mode: CandidateInspectMode; maxDistance: number; panelId?: string },
+    request: { mode: CandidateInspectMode; maxDistance: number; panelId?: string },
   ) =>
     findNearest(
       {
@@ -248,21 +285,25 @@ function scanEveryCandidate(plotScene: Scene, storeOptions: CandidateStoreOption
         autoModes: indexes.autoModes,
         xTokenIds: indexes.xTokenIds,
         yTokenIds: indexes.yTokenIds,
-        xs: indexes.xs,
-        ys: indexes.ys,
-        filledSpanStart,
-        filledSpanEnd,
+        xs,
+        ys,
+        filledSpanStart: spatial.filledSpanStart,
+        filledSpanEnd: spatial.filledSpanEnd,
         probe: hit.probePoint(px, py),
         panelIds: indexes.panelIds,
         scene: plotScene,
-        query,
+        query: query ?? spatial,
         indexesFact: (id) => indexes.fact(id),
-        isFilledPath,
+        isFilledPath: spatial.isFilledPath,
+        batchIds: indexes.batchIds,
+        barLayers: undefined,
+        aabb: (id) => hit.aabb(id),
       },
       px,
       py,
-      search,
+      request,
     );
+  return { search, reads: () => reads };
 }
 
 const summary = (match: { id: number; distance: number; mode: string } | null) =>
@@ -387,6 +428,21 @@ describe("nearest shortlist", () => {
     const band = shortlist(plot([filledBand(COUNT), points(COUNT, 19, 0, 1)])).query;
     const alone = shortlist(plot([points(COUNT, 19)])).query;
     expect(band.firstNearestRadius("x", 24)).toBe(alone.firstNearestRadius("x", 24));
+  });
+
+  it.each([
+    ["x", false],
+    ["y", false],
+    ["xy", false],
+    ["x", true],
+    ["y", true],
+    ["xy", true],
+  ] as const)("%s mode reads few vertices of a filled band (flip: %p)", (mode, flip) => {
+    const count = 20_000;
+    const store = searchWith(plot([wavyBand(count, 61)]), { ...complete, flip });
+    expect(store.search(100, 50, { mode, maxDistance: 5 })).not.toBeNull();
+    // A scan of the band reads at least one coordinate of each of the 20,000 vertices.
+    expect(store.reads()).toBeLessThan(count / 2);
   });
 
   it("xy mode shortlists only anchors inside the radius, not every box that crosses it", () => {

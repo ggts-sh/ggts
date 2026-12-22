@@ -142,12 +142,10 @@ function bestFilledInSpan(
   const start = ctx.filledSpanStart[repId]!;
   const end = ctx.filledSpanEnd[repId]!;
   if (start < 0 || end <= start) return null;
+  const mode = isAuto ? "x" : explicitMode;
   const order =
-    (isAuto || explicitMode === "x") &&
-    Number.isFinite(px) &&
-    Number.isFinite(py) &&
-    Number.isFinite(maxDistance)
-      ? ctx.query.filledXOrders?.get(repId)
+    Number.isFinite(px) && Number.isFinite(py) && Number.isFinite(maxDistance)
+      ? filledOrder(ctx, repId, mode)
       : undefined;
   if (order === undefined) {
     return (
@@ -156,8 +154,16 @@ function bestFilledInSpan(
     );
   }
 
-  const axis = ctx.flip ? ctx.ys : ctx.xs;
-  const p = ctx.flip ? py : px;
+  const vertical = (mode === "y") !== ctx.flip;
+  const axis = vertical ? ctx.ys : ctx.xs;
+  const p = vertical ? py : px;
+  if (mode === "xy") {
+    // A vertex inside the radius is also inside it along one axis. The extra
+    // pixel keeps a vertex that rounding could put just outside.
+    const from = lowerBoundOrth(order, axis, 0, order.length, p - maxDistance - 1);
+    const to = lowerBoundOrth(order, axis, from, order.length, p + maxDistance + 1);
+    return scanFilledSnap(from, to, ctx, px, py, false, mode, maxDistance, order);
+  }
   const lo = lowerBoundOrth(order, axis, 0, order.length, p);
   const distance = Math.min(
     lo === 0 ? Infinity : Math.abs(axis[order[lo - 1]!]! - p),
@@ -169,7 +175,17 @@ function bestFilledInSpan(
   let last = lo;
   while (first > 0 && Math.abs(axis[order[first - 1]!]! - p) === distance) first--;
   while (last < order.length && Math.abs(axis[order[last]!]! - p) === distance) last++;
-  return scanFilledSnap(first, last, ctx, px, py, false, "x", maxDistance, order);
+  return scanFilledSnap(first, last, ctx, px, py, false, mode, maxDistance, order);
+}
+
+/** Ids of a filled span sorted along the axis that the mode searches, if it has such an order. */
+function filledOrder(
+  ctx: NearestContext,
+  repId: number,
+  mode: ResolvedCandidateInspectMode,
+): readonly number[] | undefined {
+  if (mode === "exact") return undefined;
+  return (mode === "y" ? ctx.query.filledYOrders?.() : ctx.query.filledXOrders)?.get(repId);
 }
 
 type NearestContext = FilledSpanContext & {
@@ -191,6 +207,7 @@ type NearestContext = FilledSpanContext & {
       into: number[],
     ): void;
     filledXOrders?: ReadonlyMap<number, readonly number[]>;
+    filledYOrders?: () => ReadonlyMap<number, readonly number[]>;
   };
   readonly indexesFact: (id: number) => CandidateFacts | null;
   readonly isFilledPath: Uint8Array;

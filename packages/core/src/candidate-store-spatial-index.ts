@@ -34,6 +34,8 @@ export type SpatialIndex = {
   readonly filledSpanEnd: Int32Array;
   /** Semantic x order for eligible spans, keyed by the span representative. */
   readonly filledXOrders: ReadonlyMap<number, readonly number[]>;
+  /** The same along semantic y, for y mode. Built on first use. */
+  filledYOrders(): ReadonlyMap<number, readonly number[]>;
   readonly maxPointReach: number;
   readonly pointBatchIndexes: readonly PointBatchIndex[];
   addExtendedIntersecting(
@@ -106,7 +108,7 @@ function collectExtendedBuild(
   hit: HitGeometry,
   filledSpanStart: Int32Array,
   filledSpanEnd: Int32Array,
-  filledXOrders: Map<number, number[]>,
+  longFilledSpans: number[],
 ): ExtendedBuild {
   const extendedIds: number[] = [];
   const extMinX: number[] = [];
@@ -137,7 +139,7 @@ function collectExtendedBuild(
         id++;
       }
       const endId = id;
-      if (endId - startId >= 32) filledXOrders.set(startId, []);
+      if (endId - startId >= 32) longFilledSpans.push(startId);
       for (let j = startId; j < endId; j++) {
         filledSpanStart[j] = startId;
         filledSpanEnd[j] = endId;
@@ -191,7 +193,7 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
     isPoint,
     isFilledPath,
   );
-  const filledXOrders = new Map<number, number[]>();
+  const longFilledSpans: number[] = [];
   const {
     extendedIds,
     extMinX: extMinXBuild,
@@ -208,7 +210,7 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
     hit,
     filledSpanStart,
     filledSpanEnd,
-    filledXOrders,
+    longFilledSpans,
   );
   const spatial = n > 0 ? new StaticQuadtree(spatialXs, spatialYs) : null;
 
@@ -316,23 +318,43 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
       autoModes.subarray(rep, filledSpanEnd[rep]).some((mode) => mode !== AUTO_MODE_CODE.exact)
     );
   });
-  const axis = flip ? ys : xs;
-  if (filledXOrders.size > 0) {
-    for (const id of flip ? indexes.traversal : indexes.orderByX) {
+  /** Order each long filled span along one axis. A span with an ineligible id gets no order. */
+  const orderFilledSpans = (
+    ids: Uint32Array,
+    axis: Float32Array,
+    eligible: (id: number) => boolean,
+  ): Map<number, number[]> => {
+    const orders = new Map(longFilledSpans.map((rep): [number, number[]] => [rep, []]));
+    if (orders.size === 0) return orders;
+    for (const id of ids) {
       const rep = filledSpanStart[id]!;
       if (rep < 0) continue;
-      const order = filledXOrders.get(rep);
+      const order = orders.get(rep);
       if (order === undefined) continue;
       if (
-        indexes.xTokenIds[id] === -1 ||
-        autoModes[id] !== AUTO_MODE_CODE.x ||
+        !eligible(id) ||
         !Number.isFinite(xs[id]! + ys[id]!) ||
         (order.length > 0 && axis[id]! < axis[order.at(-1)!]!)
       )
-        filledXOrders.delete(rep);
+        orders.delete(rep);
       else order.push(id);
     }
-  }
+    return orders;
+  };
+  // `orderByX` is sorted by screen x and `traversal` by screen y.
+  const { orderByX, traversal, xTokenIds, yTokenIds } = indexes;
+  const filledXOrders = orderFilledSpans(
+    flip ? traversal : orderByX,
+    flip ? ys : xs,
+    (id) => xTokenIds[id] !== -1 && autoModes[id] === AUTO_MODE_CODE.x,
+  );
+  let yOrders: ReadonlyMap<number, readonly number[]> | null = null;
+  const filledYOrders = () =>
+    (yOrders ??= orderFilledSpans(
+      flip ? orderByX : traversal,
+      flip ? xs : ys,
+      (id) => yTokenIds[id] !== -1,
+    ));
 
   const addFromClasses = (
     classes: readonly ExtendedClass[],
@@ -479,6 +501,7 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
     filledSpanStart,
     filledSpanEnd,
     filledXOrders,
+    filledYOrders,
     maxPointReach,
     pointBatchIndexes,
     addExtendedIntersecting,
