@@ -130,7 +130,6 @@ describe("tier 2 — layer branch gate (#1279)", () => {
     expect(paths({ data: good("plot"), datasets: { a: good("named") }, layers })).toEqual([
       "/layers/0/stat",
     ]);
-    expect(JSON.stringify(walked.mock.calls.map((args) => args.at(-1)))).not.toContain("good-");
 
     expect(
       paths({
@@ -139,5 +138,7 @@ describe("tier 2 — layer branch gate (#1279)", () => {
         layers: [{ geom: "line", data: bad("layer") }],
       }),
     ).toEqual(["/layers/0/data/values/0/x", "/data/values/0/x", "/datasets/b/values/0/x"]);
+    // Checked last, so it also covers a valid dataset next to an invalid one.
+    expect(JSON.stringify(walked.mock.calls.map((args) => args.at(-1)))).not.toContain("good-");
   });
 });

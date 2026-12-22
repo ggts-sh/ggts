@@ -125,19 +125,26 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
+/** True when the compiled check accepts this inline data in a plot. */
+function acceptsData(part: { data: unknown } | { datasets: Record<string, unknown> }): boolean {
+  const check = plotSpecSchemaCheck as (value: unknown) => boolean;
+  return check({ ...part, layers: [{ geom: "point" }] });
+}
+
 /**
  * Leave out inline data that the compiled check accepts. It has no errors to
  * report, and `Value.Errors` is far slower per cell. A layer's `data` has the
  * same schema as the plot's.
  */
-function withoutValidData(
-  node: Record<string, unknown>,
-  key: "data" | "datasets",
-): Record<string, unknown> {
-  if (!isRecord(node[key])) return node;
-  const accepts = plotSpecSchemaCheck as (value: unknown) => boolean;
-  if (!accepts({ [key]: node[key], layers: [{ geom: "point" }] })) return node;
-  const { [key]: _valid, ...rest } = node;
+function withoutValidData(node: Record<string, unknown>): Record<string, unknown> {
+  const { data, datasets } = node;
+  const rest = { ...node };
+  if (isRecord(data) && acceptsData({ data })) delete rest["data"];
+  if (isRecord(datasets)) {
+    rest["datasets"] = Object.fromEntries(
+      Object.entries(datasets).filter(([name, set]) => !acceptsData({ datasets: { [name]: set } })),
+    );
+  }
   return rest;
 }
 
@@ -173,7 +180,7 @@ function mapLayerShapeErrors(layer: unknown, layerPath: string): LayerShapeResul
   const branch = GEOM_BRANCHES[geom as keyof typeof GEOM_BRANCHES];
   // `$defs` as the context resolves each `$ref` by name. Without it, TypeBox
   // searches the whole schema for every reference, so once per data cell.
-  const raw = Value.Errors(branch.$defs, branch, withoutValidData(layer, "data"));
+  const raw = Value.Errors(branch.$defs, branch, withoutValidData(layer));
   return {
     branchOk: raw.length === 0,
     errors: mapValueErrors(raw, {
@@ -230,10 +237,7 @@ export function collectSchemaShapeErrors(input: Record<string, unknown>): Schema
 
   // Plot-level walk with a known-valid layer shell so layer noise is not
   // re-reported alongside the branch-selected layer walk above.
-  const shell = {
-    ...withoutValidData(withoutValidData(input, "data"), "datasets"),
-    layers: [{ geom: "point" }],
-  };
+  const shell = { ...withoutValidData(input), layers: [{ geom: "point" }] };
   errors.push(
     ...mapValueErrors(Value.Errors(PlotSpecSchema.$defs, PlotSpecSchema, shell), {
       schema: PlotSpecSchema,
