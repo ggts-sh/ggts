@@ -296,7 +296,6 @@ export interface SceneTick {
   lines?: string[];
   /** Rotation in degrees (band axis, mode "rotated"): -45 | -90. */
   angle?: number;
-  /** Inward text anchor for a flush domain-edge tick label. */
   labelAnchor?: "start" | "end";
 }
 
