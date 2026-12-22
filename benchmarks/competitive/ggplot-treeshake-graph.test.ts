@@ -117,11 +117,9 @@ describe("GGPlot point/line bundle (#1420)", () => {
     for (const pattern of TEMPORAL_RUNTIME_PATTERNS) {
       expect(included(moduleIds, pattern)).toEqual([]);
     }
-    // Production raw is about 1,146,276 bytes with adaptive legend titles, panel
-    // diagnostics, and colorsteps focus/filter (#2097). The new bin indexing,
-    // scale semantics, and mark preview add 24,511 bytes over the 1,121,765-byte
-    // main baseline. Keep modest headroom; the module checks above independently
-    // exclude specialty geoms and the Temporal polyfill.
+    // Production raw is about 1,152,055 bytes with annotation rule labels (#2096).
+    // Keep modest headroom; the module checks above independently exclude
+    // specialty geoms and the Temporal polyfill.
     expect(rawBytes).toBeLessThan(GGPLOT_SCATTER_MAX_RAW_BYTES);
   }, 120_000);
 });
@@ -174,4 +172,4 @@ describe("GGPlot temporal scale bundle (positive control)", () => {
   }, 120_000);
 });
 
-const GGPLOT_SCATTER_MAX_RAW_BYTES = 1_150_000;
+const GGPLOT_SCATTER_MAX_RAW_BYTES = 1_155_000;
