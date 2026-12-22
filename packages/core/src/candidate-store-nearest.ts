@@ -3,6 +3,7 @@ import {
   lowerBoundOrth,
   panelRangeInOrder,
 } from "./candidate-geometry-nearest.js";
+import type { FilledSpanOrder } from "./candidate-store-filled-orders.js";
 import { AUTO_MODES } from "./candidate-store-indexes.js";
 import type {
   CandidateFacts,
@@ -142,34 +143,52 @@ function bestFilledInSpan(
   const start = ctx.filledSpanStart[repId]!;
   const end = ctx.filledSpanEnd[repId]!;
   if (start < 0 || end <= start) return null;
-  const order =
-    (isAuto || explicitMode === "x") &&
-    Number.isFinite(px) &&
-    Number.isFinite(py) &&
-    Number.isFinite(maxDistance)
-      ? ctx.query.filledXOrders?.get(repId)
-      : undefined;
-  if (order === undefined) {
-    return (
-      scanFilledExact(start, end, ctx, px, py, isAuto, explicitMode) ??
-      scanFilledSnap(start, end, ctx, px, py, isAuto, explicitMode, maxDistance)
-    );
+  if (Number.isFinite(px) && Number.isFinite(py) && Number.isFinite(maxDistance)) {
+    const order = ctx.query.filledOrder?.(repId, isAuto ? "auto" : explicitMode) ?? null;
+    if (order !== null)
+      return bestInFilledOrder(order, isAuto ? "x" : explicitMode, px, py, maxDistance, ctx);
   }
+  return (
+    scanFilledExact(start, end, ctx, px, py, isAuto, explicitMode) ??
+    scanFilledSnap(start, end, ctx, px, py, isAuto, explicitMode, maxDistance)
+  );
+}
 
-  const axis = ctx.flip ? ctx.ys : ctx.xs;
-  const p = ctx.flip ? py : px;
-  const lo = lowerBoundOrth(order, axis, 0, order.length, p);
+/** The same result as `scanFilledSnap` over the whole span, from the vertices near the pointer. */
+function bestInFilledOrder(
+  order: readonly number[],
+  mode: ResolvedCandidateInspectMode,
+  px: number,
+  py: number,
+  maxDistance: number,
+  ctx: FilledSpanContext,
+): FilledSpanResult | null {
+  const vertical = (mode === "y") !== ctx.flip;
+  const axis = vertical ? ctx.ys : ctx.xs;
+  const p = vertical ? py : px;
+  if (mode === "xy") {
+    // A vertex inside the radius is also inside it along one axis. The extra
+    // pixel keeps a vertex that rounding could put just outside.
+    const from = lowerBoundOrth(order, axis, 0, order.length, p - maxDistance - 1);
+    const to = lowerBoundOrth(order, axis, from, order.length, p + maxDistance + 1);
+    return scanFilledSnap(from, to, ctx, px, py, false, mode, maxDistance, order);
+  }
+  const gap = (at: number) => Math.abs(axis[order[at]!]! - p);
+  const matches = (at: number) => hasAxisToken(order[at]!, mode, ctx.xTokenIds, ctx.yTokenIds);
+  // The closest vertex with a value, on each side of the pointer.
+  let last = lowerBoundOrth(order, axis, 0, order.length, p);
+  let first = last - 1;
+  while (last < order.length && !matches(last)) last++;
+  while (first >= 0 && !matches(first)) first--;
   const distance = Math.min(
-    lo === 0 ? Infinity : Math.abs(axis[order[lo - 1]!]! - p),
-    lo === order.length ? Infinity : Math.abs(axis[order[lo]!]! - p),
+    first < 0 ? Infinity : gap(first),
+    last === order.length ? Infinity : gap(last),
   );
   if (distance > maxDistance) return null;
-  // Equal axis distances can occur on both sides of the search boundary.
-  let first = lo;
-  let last = lo;
-  while (first > 0 && Math.abs(axis[order[first - 1]!]! - p) === distance) first--;
-  while (last < order.length && Math.abs(axis[order[last]!]! - p) === distance) last++;
-  return scanFilledSnap(first, last, ctx, px, py, false, "x", maxDistance, order);
+  // More vertices can have the same distance, on both sides.
+  while (first >= 0 && gap(first) <= distance) first--;
+  while (last < order.length && gap(last) <= distance) last++;
+  return scanFilledSnap(first + 1, last, ctx, px, py, false, mode, maxDistance, order);
 }
 
 type NearestContext = FilledSpanContext & {
@@ -190,7 +209,7 @@ type NearestContext = FilledSpanContext & {
       hiY: number,
       into: number[],
     ): void;
-    filledXOrders?: ReadonlyMap<number, readonly number[]>;
+    filledOrder?: FilledSpanOrder;
   };
   readonly indexesFact: (id: number) => CandidateFacts | null;
   readonly isFilledPath: Uint8Array;
