@@ -99,7 +99,7 @@ describe("plot heading layout (#2091)", () => {
     ] as const) {
       const lines = headingLines(svg, className);
       expect(lines.length).toBeGreaterThan(1);
-      expect(lines.join(" ")).toBe(text);
+      expect(lines.join("")).toBe(text);
       for (const line of lines) {
         expect(measurer.measureWidth(line, fontSize)).toBeLessThanOrEqual(367);
       }
@@ -120,6 +120,31 @@ describe("plot heading layout (#2091)", () => {
     const captionBottom =
       caption.y + (captionLineCount - 1) * measurer.measureHeight(model.scene.theme.captionSize);
     expect(captionBottom).toBeLessThan(RUN.height);
+  });
+
+  it.each(["", "Short title"])("fits panel-aligned subtitles with title %s", (title) => {
+    const base = chart({ name: "ggplot2", titlePosition: "panel" });
+    const spec = {
+      ...base,
+      labs: { ...base.labs, title, subtitle: `${LONG_SUBTITLE} with additional detail` },
+    };
+    const model = runPipeline(spec, RUN);
+    const svg = renderToSVGString(spec, RUN);
+    const panel = model.scene.panels[0]!;
+    const available = RUN.width - (panel.allocation?.x ?? panel.x) - 4;
+    const measurer = new MetricsTableMeasurer(FONT_METRICS, model.scene.theme.fontFamily);
+    expect(headingLines(svg, "gg-subtitle").length).toBeGreaterThan(1);
+    for (const line of headingLines(svg, "gg-subtitle")) {
+      expect(measurer.measureWidth(line, model.scene.theme.subtitleSize)).toBeLessThanOrEqual(
+        available,
+      );
+    }
+  });
+
+  it("preserves heading whitespace and explicit line breaks", () => {
+    const base = chart({ titlePosition: "plot" });
+    const svg = renderToSVGString({ ...base, labs: { ...base.labs, title: "  A  B\nC  " } }, RUN);
+    expect(headingLines(svg, "gg-title")).toEqual(["  A  B", "C  "]);
   });
 
   it("wraps panel-aligned headings within the space beside the panel origin", () => {

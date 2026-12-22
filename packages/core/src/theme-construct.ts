@@ -269,11 +269,16 @@ export const WEB_DEFAULT_THEME: ThemeTokens = themed({
   titleWeight: 600,
   subtitleWeight: 400,
   subtitleColor: "#4d4d4d",
-  captionAlign: "left",
   captionSize: 11,
   gridX: false,
   gridDasharray: "2 4",
   axisLineX: true,
+});
+
+/** Edition-4 web-native default: captions align to the outer figure's left edge. */
+export const WEB_DEFAULT_THEME_EDITION_4: ThemeTokens = Object.freeze({
+  ...WEB_DEFAULT_THEME,
+  captionAlign: "left",
 });
 
 /** Edition-1 foundation (no interaction/tooltip roles). */

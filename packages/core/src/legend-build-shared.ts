@@ -42,41 +42,48 @@ function truncateOrThrow(
   return truncated;
 }
 
-/** Greedy, lossless wrapping. Over-wide tokens are split instead of ellipsized. */
-export function wrapLegendLabel(
-  label: string,
+/** Greedy wrapping that preserves whitespace and explicit line breaks. */
+export function wrapTextLines(
+  text: string,
   maxWidth: number,
   measurer: TextMeasurer,
   fontSize: number,
+  preserveWhitespace = false,
 ): string[] {
-  const words = label.split(/\s+/).filter((word) => word.length > 0);
-  if (words.length === 0) return [""];
+  const normalized = preserveWhitespace ? text : text.trim().split(/\s+/).join(" ");
   const lines: string[] = [];
-  let current = "";
-  const flush = () => {
-    if (current !== "") lines.push(current);
-    current = "";
-  };
-  for (const word of words) {
-    const trial = current === "" ? word : `${current} ${word}`;
-    if (measurer.measureWidth(trial, fontSize) <= maxWidth) {
-      current = trial;
+  for (const sourceLine of preserveWhitespace ? normalized.split(/\r\n|\n|\r/) : [normalized]) {
+    if (!sourceLine) {
+      lines.push("");
       continue;
     }
-    flush();
-    let chunk = "";
-    for (const character of word) {
-      const next = `${chunk}${character}`;
-      if (chunk !== "" && measurer.measureWidth(next, fontSize) > maxWidth) {
-        lines.push(chunk);
-        chunk = character;
-      } else {
-        chunk = next;
+    let current = "";
+    for (const token of sourceLine.split(/(\s+)/)) {
+      if (!token || (!preserveWhitespace && current === "" && /^\s+$/.test(token))) {
+        continue;
       }
+      if (measurer.measureWidth(current + token, fontSize) <= maxWidth) {
+        current += token;
+        continue;
+      }
+      if (current) {
+        lines.push(preserveWhitespace ? current : current.trimEnd());
+        current = "";
+      }
+      let chunk = "";
+      for (const character of token) {
+        const next = chunk + character;
+        if (chunk && measurer.measureWidth(next, fontSize) > maxWidth) {
+          lines.push(preserveWhitespace ? chunk : chunk.trimEnd());
+          chunk = character;
+        } else {
+          chunk = next;
+        }
+      }
+      current = chunk;
     }
-    current = chunk;
+    lines.push(preserveWhitespace ? current : current.trimEnd());
   }
-  flush();
   return lines;
 }
 
@@ -98,7 +105,7 @@ export function presentedDiscreteLabel(
 ): PresentedDiscreteLabel {
   const lineHeight = measurer.measureHeight(fontSize);
   if (appearance?.collision === "wrap") {
-    const lines = wrapLegendLabel(fullLabel, maxWidth, measurer, fontSize);
+    const lines = wrapTextLines(fullLabel, maxWidth, measurer, fontSize);
     return {
       label: lines.join(" "),
       lines,

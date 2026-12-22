@@ -142,6 +142,18 @@ function panelLayoutResultFromChrome(
   };
 }
 
+function headingLinesFit(
+  measurer: PanelLayoutChrome["measurer"],
+  lines: readonly string[],
+  fontSize: number,
+  availableWidth: number,
+): boolean {
+  for (const line of lines) {
+    if (measurer.measureWidth(line, fontSize) > availableWidth + 1e-7) return false;
+  }
+  return true;
+}
+
 function constrainPanelHeadings(input: {
   chrome: PanelLayoutChrome;
   placements: PanelPlacement[];
@@ -166,20 +178,25 @@ function constrainPanelHeadings(input: {
       input.theme.captionPosition === "panel"
         ? Math.max(1, allocation?.width ?? panel.width)
         : chrome.heading.captionWidth;
-    let titleFits = true;
-    for (const line of chrome.heading.titleLines) {
-      if (chrome.measurer.measureWidth(line, input.theme.titleSize) > titleWidth + 1e-7) {
-        titleFits = false;
-        break;
-      }
-    }
-    let captionFits = true;
-    for (const line of chrome.heading.captionLines) {
-      if (chrome.measurer.measureWidth(line, input.theme.captionSize) > captionWidth + 1e-7) {
-        captionFits = false;
-        break;
-      }
-    }
+    const titleFits =
+      headingLinesFit(
+        chrome.measurer,
+        chrome.heading.titleLines,
+        input.theme.titleSize,
+        titleWidth,
+      ) &&
+      headingLinesFit(
+        chrome.measurer,
+        chrome.heading.subtitleLines,
+        input.theme.subtitleSize,
+        titleWidth,
+      );
+    const captionFits = headingLinesFit(
+      chrome.measurer,
+      chrome.heading.captionLines,
+      input.theme.captionSize,
+      captionWidth,
+    );
     if (titleFits && captionFits) break;
     const widths = {
       title: Math.min(chrome.heading.titleWidth, titleWidth),

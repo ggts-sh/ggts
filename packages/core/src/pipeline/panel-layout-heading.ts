@@ -1,7 +1,7 @@
 import { humanizeFieldTitle, type PortableSpec } from "@ggts-sh/spec";
 
 import type { TextMeasurer } from "../layout/measure.js";
-import { wrapLegendLabel } from "../legend-build-shared.js";
+import { wrapTextLines } from "../legend-build-shared.js";
 import type { SceneHeading } from "../scene-heading.js";
 import type { ThemeTokens } from "../theme.js";
 
@@ -21,34 +21,28 @@ function layoutPlotHeading(input: {
   measurer: TextMeasurer;
   widths: HeadingWidths;
 }): { heading: SceneHeading; extraTopBand: number; extraBottomBand: number } {
-  const { title, subtitle, caption, theme, measurer } = input;
+  const { theme, measurer } = input;
   const titleWidth = Math.max(1, input.widths.title);
   const captionWidth = Math.max(1, input.widths.caption);
-  const titleLines =
-    title === "" ? [] : wrapLegendLabel(title, titleWidth, measurer, theme.titleSize);
-  const subtitleLines =
-    subtitle === "" ? [] : wrapLegendLabel(subtitle, titleWidth, measurer, theme.subtitleSize);
-  const captionLines =
-    caption === "" ? [] : wrapLegendLabel(caption, captionWidth, measurer, theme.captionSize);
-  const titleLineHeight = measurer.measureHeight(theme.titleSize);
-  const subtitleLineHeight = measurer.measureHeight(theme.subtitleSize);
-  const captionLineHeight = measurer.measureHeight(theme.captionSize);
+  const title = measureHeading(input.title, titleWidth, measurer, theme.titleSize);
+  const subtitle = measureHeading(input.subtitle, titleWidth, measurer, theme.subtitleSize);
+  const caption = measureHeading(input.caption, captionWidth, measurer, theme.captionSize);
 
   return {
     heading: {
-      titleLines,
-      subtitleLines,
-      captionLines,
-      titleLineHeight,
-      subtitleLineHeight,
-      captionLineHeight,
+      titleLines: title.lines,
+      subtitleLines: subtitle.lines,
+      captionLines: caption.lines,
+      titleLineHeight: title.lineHeight,
+      subtitleLineHeight: subtitle.lineHeight,
+      captionLineHeight: caption.lineHeight,
       titleWidth,
       captionWidth,
     },
     extraTopBand:
-      Math.max(0, titleLines.length - 1) * titleLineHeight +
-      Math.max(0, subtitleLines.length - 1) * subtitleLineHeight,
-    extraBottomBand: Math.max(0, captionLines.length - 1) * captionLineHeight,
+      Math.max(0, title.lines.length - 1) * title.lineHeight +
+      Math.max(0, subtitle.lines.length - 1) * subtitle.lineHeight,
+    extraBottomBand: Math.max(0, caption.lines.length - 1) * caption.lineHeight,
   };
 }
 
@@ -62,6 +56,13 @@ interface PanelLayoutLabs {
   topBand: number;
   bottomBand: number;
   axisTitleBand: number;
+}
+
+function measureHeading(text: string, width: number, measurer: TextMeasurer, fontSize: number) {
+  return {
+    lines: text === "" ? [] : wrapTextLines(text, width, measurer, fontSize, true),
+    lineHeight: measurer.measureHeight(fontSize),
+  };
 }
 
 export function resolvePanelLayoutLabs(input: {

@@ -8,7 +8,7 @@ import { EDITION_DEFAULTS } from "../src/editions.ts";
 import { EDITION_DEFAULTS_SLIM } from "../src/editions-slim.ts";
 import { runPipeline as runPipelineHeadless } from "../src/pipeline/run-pipeline.ts";
 import { runPipeline } from "../src/pipeline.ts";
-import { SLIM_THEMES, SLIM_THEMES_WEB } from "../src/theme-slim.ts";
+import { SLIM_THEMES, SLIM_THEMES_WEB, SLIM_THEMES_WEB_EDITION_4 } from "../src/theme-slim.ts";
 import { resolveTheme as resolveThemeAgainst, UnknownThemeError } from "../src/theme-resolve.ts";
 import { BUILTIN_THEMES, resolveTheme } from "../src/theme.ts";
 
@@ -82,9 +82,13 @@ describe("headless vs full runPipeline theme tables", () => {
     expect(names).toEqual(["default", "void"]);
   });
 
-  it("slim edition 3 uses the web-native default without loading the catalog", () => {
+  it("slim editions 3 and 4 preserve their caption defaults without loading the catalog", () => {
     expect(EDITION_DEFAULTS_SLIM[3]!.themes.default).toBe(SLIM_THEMES_WEB.default);
     expect(SLIM_THEMES_WEB.default?.fontFamily).toContain("system-ui");
+    expect(SLIM_THEMES_WEB.default?.captionAlign).toBe("right");
+    expect(EDITION_DEFAULTS_SLIM[4]!.themes.default).toBe(SLIM_THEMES_WEB_EDITION_4.default);
+    expect(SLIM_THEMES_WEB_EDITION_4.default?.captionAlign).toBe("left");
     expect(Object.keys(EDITION_DEFAULTS_SLIM[3]!.themes).toSorted()).toEqual(["default", "void"]);
+    expect(Object.keys(EDITION_DEFAULTS_SLIM[4]!.themes).toSorted()).toEqual(["default", "void"]);
   });
 });

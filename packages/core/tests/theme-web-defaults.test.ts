@@ -27,9 +27,9 @@ function chart(edition?: number) {
   };
 }
 
-describe("web-native appearance edition (#2090)", () => {
-  it("stamps and resolves edition 3 with a system font and readable web defaults", () => {
-    expect(CURRENT_EDITION).toBe(3);
+describe("web-native appearance editions (#2090, #2091)", () => {
+  it("stamps and resolves edition 4 with a system font and readable web defaults", () => {
+    expect(CURRENT_EDITION).toBe(4);
     const theme = runPipeline(chart(), RUN).scene.theme;
     expect(theme.fontFamily).toBe(SYSTEM_SANS);
     expect(theme.fontWeight).toBe(400);
@@ -93,6 +93,8 @@ describe("web-native appearance edition (#2090)", () => {
   });
 
   it("defaults web captions left and print-theme captions right", () => {
+    expect(runPipeline(chart(3), RUN).scene.theme.captionAlign).toBe("right");
+    expect(runPipeline(chart(), RUN).scene.theme.captionAlign).toBe("left");
     expect(resolveTheme().captionAlign).toBe("left");
     expect(resolveTheme("ggplot2").captionAlign).toBe("right");
     expect(resolveTheme({ captionAlign: "right" }).captionAlign).toBe("right");

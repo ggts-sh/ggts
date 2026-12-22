@@ -604,7 +604,7 @@ staleness-tested). The docs lifecycle page and llms surfaces render from it.
   the replacement. This tag exists to protect agent-generated code from
   silent breakage (superseded surfaces are removed only at a major).
 
-Related: `normalize()` stamps the current defaults edition (`edition: 3`) on
+Related: `normalize()` stamps the current defaults edition (`edition: 4`) on
 every unstamped spec (defaults-edition mechanism, decision 0012) — default aesthetics are keyed by edition in
 `@ggts-sh/core`'s `EDITION_DEFAULTS`, so improving defaults later never
 restyles existing specs.
