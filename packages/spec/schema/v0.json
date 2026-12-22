@@ -2229,6 +2229,44 @@
           "$ref": "#/$defs/RuleIntercept",
           "description": "ANNOTATION FORM ONLY: draw a horizontal rule at each of these fixed y positions. Mutually exclusive with mapping aes.x/aes.y on this layer."
         },
+        "label": {
+          "type": "string",
+          "description": "ANNOTATION FORM ONLY: text placed above a horizontal rule or beside a vertical rule. Each intercept receives this label."
+        },
+        "labelAlign": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "start"
+            },
+            {
+              "type": "string",
+              "const": "center"
+            },
+            {
+              "type": "string",
+              "const": "end"
+            }
+          ],
+          "description": "Placement along the rule span: \"start\", \"center\", or \"end\". Default \"end\" for horizontal rules and \"start\" (top) for vertical rules."
+        },
+        "labelOffset": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Pixel gap between the rule and its label. Default 4."
+        },
+        "halo": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ],
+          "description": "Draw a rounded stroke behind the label fill. true uses the theme panel color with a paper/white fallback; a string sets the halo CSS color. Default false."
+        },
         "alpha": {
           "type": "number",
           "minimum": 0,
@@ -2288,6 +2326,44 @@
           "$ref": "#/$defs/RuleIntercept",
           "description": "ANNOTATION FORM ONLY: draw a horizontal rule at each of these fixed y positions. Mutually exclusive with mapping aes.y on this layer."
         },
+        "label": {
+          "type": "string",
+          "description": "ANNOTATION FORM ONLY: text placed above a horizontal rule or beside a vertical rule. Each intercept receives this label."
+        },
+        "labelAlign": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "start"
+            },
+            {
+              "type": "string",
+              "const": "center"
+            },
+            {
+              "type": "string",
+              "const": "end"
+            }
+          ],
+          "description": "Placement along the rule span: \"start\", \"center\", or \"end\". Default \"end\" for horizontal rules and \"start\" (top) for vertical rules."
+        },
+        "labelOffset": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Pixel gap between the rule and its label. Default 4."
+        },
+        "halo": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ],
+          "description": "Draw a rounded stroke behind the label fill. true uses the theme panel color with a paper/white fallback; a string sets the halo CSS color. Default false."
+        },
         "alpha": {
           "type": "number",
           "minimum": 0,
@@ -2346,6 +2422,44 @@
         "xintercept": {
           "$ref": "#/$defs/RuleIntercept",
           "description": "ANNOTATION FORM ONLY: draw a vertical rule at each of these fixed x positions. Mutually exclusive with mapping aes.x on this layer."
+        },
+        "label": {
+          "type": "string",
+          "description": "ANNOTATION FORM ONLY: text placed above a horizontal rule or beside a vertical rule. Each intercept receives this label."
+        },
+        "labelAlign": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "start"
+            },
+            {
+              "type": "string",
+              "const": "center"
+            },
+            {
+              "type": "string",
+              "const": "end"
+            }
+          ],
+          "description": "Placement along the rule span: \"start\", \"center\", or \"end\". Default \"end\" for horizontal rules and \"start\" (top) for vertical rules."
+        },
+        "labelOffset": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Pixel gap between the rule and its label. Default 4."
+        },
+        "halo": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "string",
+              "minLength": 1
+            }
+          ],
+          "description": "Draw a rounded stroke behind the label fill. true uses the theme panel color with a paper/white fallback; a string sets the halo CSS color. Default false."
         },
         "alpha": {
           "type": "number",

@@ -14,6 +14,10 @@
 import { describe, expect, it } from "vitest";
 
 import GGPlot from "../src/lib/GGPlot.svelte";
+import GeomHline from "../src/lib/geoms/GeomHline.svelte";
+import GeomRule from "../src/lib/geoms/GeomRule.svelte";
+import GeomVline from "../src/lib/geoms/GeomVline.svelte";
+import SingleGeomPlot from "./fixtures/SingleGeomPlot.svelte";
 import SmoothSelfRegisterFixture from "./fixtures/SmoothSelfRegisterFixture.svelte";
 import { renderSsrFixture } from "./helpers/ssr.js";
 
@@ -40,6 +44,29 @@ describe("geom component self-registration (#1420, Seam C)", () => {
       height: 320,
     });
     expect(fixture.body).toContain("<circle");
+  });
+
+  it("renders annotation labels through rule, hline, and vline components", () => {
+    for (const c of [
+      { Geom: GeomRule, geomProps: { yintercept: 15, label: "Rule label" } },
+      {
+        Geom: GeomHline,
+        geomProps: { yintercept: 20, label: "Horizontal label", halo: "#f8fafc" },
+      },
+      { Geom: GeomVline, geomProps: { xintercept: 2, label: "Vertical label" } },
+    ]) {
+      const fixture = renderSsrFixture(SingleGeomPlot, {
+        Geom: c.Geom,
+        geomProps: c.geomProps,
+        data: rows,
+        aes: { x: "x", y: "y" },
+      });
+      expect(fixture.body).toContain(c.geomProps.label);
+      if (c.geomProps.halo !== undefined) {
+        expect(fixture.body).toContain('stroke="#f8fafc"');
+        expect(fixture.body).toContain('paint-order="stroke"');
+      }
+    }
   });
 
   it("spec-driven specialty stat without its component errors with registration guidance", () => {

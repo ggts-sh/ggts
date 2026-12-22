@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 
-import { createPlotInteraction, GGPlot, GeomPoint, GeomText } from "../src/index.js";
+import {
+  createPlotInteraction,
+  GGPlot,
+  GeomHline,
+  GeomPoint,
+  GeomRule,
+  GeomText,
+  GeomVline,
+} from "../src/index.js";
 
 const rows = [
   { x: 1, y: 10, label: "A" },
@@ -33,6 +41,24 @@ describe("SSR children-first registration", () => {
     expect(html).toContain('stroke-linejoin="round"');
     expect(html).toContain('stroke="#f8fafc"');
     expect(html).toContain('stroke-width="4"');
+  });
+
+  it("renders rule labels and halos through all annotation components", () => {
+    const html = renderToString(
+      createElement(
+        GGPlot,
+        { data: rows, aes: { x: "x", y: "y" }, width: 480, height: 320 },
+        createElement(GeomPoint, null),
+        createElement(GeomRule, { yintercept: 15, label: "Rule label" }),
+        createElement(GeomHline, { yintercept: 20, label: "Horizontal label", halo: "#f8fafc" }),
+        createElement(GeomVline, { xintercept: 2, label: "Vertical label" }),
+      ),
+    );
+    expect(html).toContain("Rule label");
+    expect(html).toContain("Horizontal label");
+    expect(html).toContain("Vertical label");
+    expect(html).toContain('stroke="#f8fafc"');
+    expect(html).toContain('paint-order="stroke"');
   });
 
   it("throws pipeline and interaction validation errors synchronously during SSR", () => {

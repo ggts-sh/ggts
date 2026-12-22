@@ -86,6 +86,26 @@ describe("@ggts-sh/cli surface (src/index.ts)", () => {
     }
   });
 
+  it("renders portable annotation rule labels and halos", async () => {
+    const spec = {
+      ...SPEC,
+      layers: [
+        { geom: "point" },
+        { geom: "rule", params: { yintercept: 3, label: "Rule label" } },
+        { geom: "hline", params: { yintercept: 2, label: "Horizontal label", halo: "#f8fafc" } },
+        { geom: "vline", params: { xintercept: 2, label: "Vertical label" } },
+      ],
+    };
+    const { io, out } = makeIO(JSON.stringify(spec));
+    expect(await runCommand(["render"], io)).toBe(0);
+    const svg = out.join("");
+    expect(svg).toContain("Rule label");
+    expect(svg).toContain("Horizontal label");
+    expect(svg).toContain("Vertical label");
+    expect(svg).toContain('stroke="#f8fafc"');
+    expect(svg).toContain('paint-order="stroke"');
+  });
+
   it("requires a subcommand and exposes command-specific help and version", async () => {
     const missing = makeIO();
     expect(await runCommand([], missing.io)).toBe(2);

@@ -699,6 +699,33 @@ export const GEOM_REFERENCE_DATA = {
         required: false,
       },
       {
+        name: "label",
+        description:
+          "ANNOTATION FORM ONLY: text placed above a horizontal rule or beside a vertical rule. Each intercept receives this label.",
+        typeSummary: "string",
+        required: false,
+      },
+      {
+        name: "labelAlign",
+        description:
+          'Placement along the rule span: "start", "center", or "end". Default "end" for horizontal rules and "start" (top) for vertical rules.',
+        typeSummary: '"start" | "center" | "end"',
+        required: false,
+      },
+      {
+        name: "labelOffset",
+        description: "Pixel gap between the rule and its label. Default 4.",
+        typeSummary: "number",
+        required: false,
+      },
+      {
+        name: "halo",
+        description:
+          "Draw a rounded stroke behind the label fill. true uses the theme panel color with a paper/white fallback; a string sets the halo CSS color. Default false.",
+        typeSummary: "boolean | string",
+        required: false,
+      },
+      {
         name: "alpha",
         description: "Rule opacity. Must be between 0 and 1 (inclusive). Default 1.",
         typeSummary: "number",
@@ -749,6 +776,33 @@ export const GEOM_REFERENCE_DATA = {
         description:
           "ANNOTATION FORM ONLY: draw a horizontal rule at each of these fixed y positions. Mutually exclusive with mapping aes.y on this layer.",
         typeSummary: "RuleIntercept",
+        required: false,
+      },
+      {
+        name: "label",
+        description:
+          "ANNOTATION FORM ONLY: text placed above a horizontal rule or beside a vertical rule. Each intercept receives this label.",
+        typeSummary: "string",
+        required: false,
+      },
+      {
+        name: "labelAlign",
+        description:
+          'Placement along the rule span: "start", "center", or "end". Default "end" for horizontal rules and "start" (top) for vertical rules.',
+        typeSummary: '"start" | "center" | "end"',
+        required: false,
+      },
+      {
+        name: "labelOffset",
+        description: "Pixel gap between the rule and its label. Default 4.",
+        typeSummary: "number",
+        required: false,
+      },
+      {
+        name: "halo",
+        description:
+          "Draw a rounded stroke behind the label fill. true uses the theme panel color with a paper/white fallback; a string sets the halo CSS color. Default false.",
+        typeSummary: "boolean | string",
         required: false,
       },
       {
@@ -803,6 +857,33 @@ export const GEOM_REFERENCE_DATA = {
         description:
           "ANNOTATION FORM ONLY: draw a vertical rule at each of these fixed x positions. Mutually exclusive with mapping aes.x on this layer.",
         typeSummary: "RuleIntercept",
+        required: false,
+      },
+      {
+        name: "label",
+        description:
+          "ANNOTATION FORM ONLY: text placed above a horizontal rule or beside a vertical rule. Each intercept receives this label.",
+        typeSummary: "string",
+        required: false,
+      },
+      {
+        name: "labelAlign",
+        description:
+          'Placement along the rule span: "start", "center", or "end". Default "end" for horizontal rules and "start" (top) for vertical rules.',
+        typeSummary: '"start" | "center" | "end"',
+        required: false,
+      },
+      {
+        name: "labelOffset",
+        description: "Pixel gap between the rule and its label. Default 4.",
+        typeSummary: "number",
+        required: false,
+      },
+      {
+        name: "halo",
+        description:
+          "Draw a rounded stroke behind the label fill. true uses the theme panel color with a paper/white fallback; a string sets the halo CSS color. Default false.",
+        typeSummary: "boolean | string",
         required: false,
       },
       {

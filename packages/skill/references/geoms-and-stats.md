@@ -53,9 +53,9 @@ linewidth/linetype, points take size/shape). "Positions" is the layer's full all
 | `freqpoly`          | GeomFreqpoly        | bin + identity               | x (continuous; y computed)                           | bins, binwidth, boundary, center, closed, linewidth                                                         | identity                     |
 | `area`              | GeomArea            | identity + stack             | x, y                                                 | alpha; stat align for mismatched x samples                                                                  | stack, fill, dodge, identity |
 | `ribbon`            | GeomRibbon          | identity + identity          | x+ymin+ymax OR y+xmin+xmax                           | alpha, outline, orientation                                                                                 | identity                     |
-| `rule`              | GeomRule            | identity + identity          | none (annotation) or exactly ONE of x / y            | xintercept, yintercept, linewidth, linetype                                                                 | identity                     |
-| `hline`             | GeomHline           | identity + identity          | none, or aes.y (data-driven)                         | yintercept, linewidth, linetype                                                                             | identity                     |
-| `vline`             | GeomVline           | identity + identity          | none, or aes.x (data-driven)                         | xintercept, linewidth, linetype                                                                             | identity                     |
+| `rule`              | GeomRule            | identity + identity          | none (annotation) or exactly ONE of x / y            | xintercept, yintercept, linewidth, linetype; annotation label, labelAlign, labelOffset, halo                | identity                     |
+| `hline`             | GeomHline           | identity + identity          | none, or aes.y (data-driven)                         | yintercept, linewidth, linetype; annotation label, labelAlign, labelOffset, halo                            | identity                     |
+| `vline`             | GeomVline           | identity + identity          | none, or aes.x (data-driven)                         | xintercept, linewidth, linetype; annotation label, labelAlign, labelOffset, halo                            | identity                     |
 | `abline`            | GeomAbline          | identity + identity          | none (annotation only)                               | slope, intercept, linewidth                                                                                 | identity                     |
 | `text`              | GeomText            | identity + identity          | x, y, label                                          | size, anchor, dx, dy (px offsets)                                                                           | identity, nudge              |
 | `label`             | GeomLabel           | identity + identity          | x, y, label                                          | size, anchor, dx, dy, padding, radius, linewidth                                                            | identity, nudge              |
@@ -249,7 +249,9 @@ There is no `Annotate` API — annotate with ordinary geom layers:
 - **Reference lines:** `rule` with `params.yintercept` / `params.xintercept` and NO aes
   (annotation form; inherits nothing). `hline` (params.yintercept) and `vline`
   (params.xintercept) are aliases that normalize to rule. Data-driven rules map exactly
-  ONE of aes.x / aes.y (both mapped is the `rule-both-axes` error).
+  ONE of aes.x / aes.y (both mapped is the `rule-both-axes` error). Annotation-form rules
+  also accept `params.label`, `labelAlign`, `labelOffset`, and `halo` for panel-clamped text
+  without a separate text layer or manual opposite-axis coordinates.
 - **Sloped line:** `abline` with `params.slope` and `params.intercept` (annotation only —
   no data-mapped slope).
 - **Text:** `text` / `label` with layer-local inline data. `params.dx`/`params.dy` are PX
