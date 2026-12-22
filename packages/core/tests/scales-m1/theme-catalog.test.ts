@@ -32,6 +32,7 @@ describe("theme registry", () => {
       "tufte",
       "linedraw",
       "void",
+      "sparkline",
       "stata",
       "stata_s1color",
       "solarized",

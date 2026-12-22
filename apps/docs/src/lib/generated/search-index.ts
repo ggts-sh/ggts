@@ -20832,14 +20832,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/spec"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-929",
+    id: "heading:guide-lifecycle:experimental-930",
     kind: "heading",
-    title: "experimental (929)",
+    title: "experimental (930)",
     summary:
-      "experimental (929) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-929",
+      "experimental (930) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-930",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (929)"],
+    exact: ["experimental (930)"],
   },
   {
     id: "heading:guide-lifecycle:stable-intent-8",
@@ -21102,14 +21102,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["experimental (551)"],
   },
   {
-    id: "heading:guide-lifecycle:stable-intent-238",
+    id: "heading:guide-lifecycle:stable-intent-239",
     kind: "heading",
-    title: "stable-intent (238)",
+    title: "stable-intent (239)",
     summary:
-      "stable-intent (238) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#stable-intent-238",
+      "stable-intent (239) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#stable-intent-239",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["stable-intent (238)"],
+    exact: ["stable-intent (239)"],
   },
   {
     id: "heading:guide-lifecycle:ggts-sh-react",
@@ -21122,14 +21122,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/react"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-375",
+    id: "heading:guide-lifecycle:experimental-376",
     kind: "heading",
-    title: "experimental (375)",
+    title: "experimental (376)",
     summary:
-      "experimental (375) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-375",
+      "experimental (376) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-376",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (375)"],
+    exact: ["experimental (376)"],
   },
   {
     id: "heading:guide-lifecycle:stable-intent-1",
@@ -23602,6 +23602,15 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-spec",
     keywords: ["@ggts-sh/spec", ".", "type", "experimental"],
     exact: ["BinnedFiniteStyleScaleOptions"],
+  },
+  {
+    id: "api:ggts-sh-spec:BinnedPositionScaleOptions",
+    kind: "api",
+    title: "BinnedPositionScaleOptions",
+    summary: "@ggts-sh/spec · type · experimental.",
+    href: "/guide/lifecycle#ggts-sh-spec",
+    keywords: ["@ggts-sh/spec", ".", "type", "experimental"],
+    exact: ["BinnedPositionScaleOptions"],
   },
   {
     id: "api:ggts-sh-spec:BlankLayer",
@@ -43557,6 +43566,15 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["ThemeSolid"],
   },
   {
+    id: "api:ggts-sh-svelte:ThemeSparkline",
+    kind: "api",
+    title: "ThemeSparkline",
+    summary: "@ggts-sh/svelte · value · stable-intent.",
+    href: "/guide/lifecycle#ggts-sh-svelte",
+    keywords: ["@ggts-sh/svelte", ".", "value", "stable-intent"],
+    exact: ["ThemeSparkline"],
+  },
+  {
     id: "api:ggts-sh-svelte:ThemeSpec",
     kind: "api",
     title: "ThemeSpec",
@@ -49198,6 +49216,15 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-react",
     keywords: ["@ggts-sh/react", ".", "value", "experimental"],
     exact: ["ThemeSolid"],
+  },
+  {
+    id: "api:ggts-sh-react:ThemeSparkline",
+    kind: "api",
+    title: "ThemeSparkline",
+    summary: "@ggts-sh/react · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-react",
+    keywords: ["@ggts-sh/react", ".", "value", "experimental"],
+    exact: ["ThemeSparkline"],
   },
   {
     id: "api:ggts-sh-react:ThemeStata",

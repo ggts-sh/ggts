@@ -209,6 +209,39 @@ describe("explicit tick labels (#1825)", () => {
   });
 });
 
+describe("endpoint breaks (#2093)", () => {
+  const codes = (x: unknown): string[] => {
+    const result = validateScale(x);
+    return result.ok ? [] : result.errors.map((error) => error.code);
+  };
+
+  it("accepts breaks endpoints and includeEndpoints on continuous/time scales", () => {
+    expect(accepts({ type: "linear", breaks: "endpoints" })).toBe(true);
+    expect(accepts({ type: "time", breaks: "endpoints" })).toBe(true);
+    expect(accepts({ type: "linear", includeEndpoints: true })).toBe(true);
+    expect(accepts({ type: "time", includeEndpoints: true })).toBe(true);
+    expect(accepts({ type: "log", breaks: "endpoints" })).toBe(true);
+  });
+
+  it("rejects breaks endpoints and includeEndpoints on band and binned scales", () => {
+    expect(accepts({ type: "band", breaks: "endpoints" })).toBe(false);
+    expect(accepts({ type: "binned", breaks: "endpoints" })).toBe(false);
+    expect(accepts({ type: "band", includeEndpoints: true })).toBe(false);
+    expect(accepts({ type: "binned", includeEndpoints: true })).toBe(false);
+  });
+
+  it("requires exactly two labels for breaks endpoints", () => {
+    expect(accepts({ type: "linear", breaks: "endpoints", labels: ["Start", "End"] })).toBe(true);
+    expect(accepts({ type: "time", breaks: "endpoints", labels: ["Start", "End"] })).toBe(true);
+    expect(codes({ type: "linear", breaks: "endpoints", labels: ["Only"] })).toEqual([
+      "scale-labels-breaks-length",
+    ]);
+    expect(codes({ type: "time", breaks: "endpoints", labels: ["A", "B", "C"] })).toEqual([
+      "scale-labels-breaks-length",
+    ]);
+  });
+});
+
 describe("portability of the new fields", () => {
   it("keeps a spec with new numeric fields portable", () => {
     const s = normalize({

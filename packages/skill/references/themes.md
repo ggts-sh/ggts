@@ -9,7 +9,7 @@ optional `"name"` base plus role overrides, e.g.
 (last child wins) — merge rules live in
 [composition-surfaces.md](composition-surfaces.md).
 
-## Product themes (32)
+## Product themes (33)
 
 | Name                    | Look                                                                       |
 | ----------------------- | -------------------------------------------------------------------------- |
@@ -28,6 +28,7 @@ optional `"name"` base plus role overrides, e.g.
 | tufte                   | monochrome ink, no grid                                                    |
 | linedraw                | black-on-white line art: hairline black grid, black border                 |
 | void                    | no axes, grid, or panel chrome; marks and legends remain                   |
+| sparkline               | chrome-free marks with collapsed margins; `labelsX: true` adds x labels    |
 | stata                   | Stata s2color: bluish-gray plot region, white panel, y-grid                |
 | stata_s1color           | Stata s1color: white panel with black border, light y-grid                 |
 | solarized               | Solarized light: cream panel, muted base1 chrome, blue accent              |
@@ -60,8 +61,8 @@ SKILL.md Registration.
 One named shell per product theme — `ThemeDefault`, `ThemeLight`,
 `ThemeDark`, `ThemeMinimal`, `ThemeGgplot2`, `ThemeClassic`, `ThemeBw`,
 `ThemeHrbr`, `ThemeFew`, `ThemeClean`, `ThemeFivethirtyeight`,
-`ThemeEconomist`, `ThemeTufte`, `ThemeLinedraw`, `ThemeVoid`, `ThemeStata`,
-`ThemeStatas1color`, `ThemeSolarized`, `ThemeSolarizeddark`,
+`ThemeEconomist`, `ThemeTufte`, `ThemeLinedraw`, `ThemeVoid`, `ThemeSparkline`,
+`ThemeStata`, `ThemeStatas1color`, `ThemeSolarized`, `ThemeSolarizeddark`,
 `ThemeEconomistwhite`, `ThemeSolarized2`, `ThemeSolarized2dark`, `ThemeWsj`,
 `ThemeHc`, `ThemeHcdark`, `ThemePander`, `ThemeBase`, `ThemeIgray`,
 `ThemeMap`, `ThemeSolid`, `ThemeGrey`, `ThemeGray`. Escape hatch

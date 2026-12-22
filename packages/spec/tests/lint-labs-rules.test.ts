@@ -231,6 +231,124 @@ describe("missing-axis-title (#1960)", () => {
     ]);
   });
 
+  it("suppresses missing-axis-title for a named sparkline theme (string or object)", () => {
+    for (const theme of ["sparkline", { name: "sparkline", ink: "#123456" }]) {
+      const hits = axisAdvisories(
+        lintSpec({
+          theme,
+          labs: { title: "T" },
+          layers: [{ geom: "line", aes: { x: { field: "x_val" }, y: { field: "y_val" } } }],
+          data: { columns: { x_val: [1, 2, 3], y_val: [2, 3, 4] } },
+        }),
+      );
+      expect(hits).toEqual([]);
+    }
+  });
+
+  it("allows explicitly blank labs.x for four-digit year strings or integer years", () => {
+    const temporalYears = {
+      labs: { title: "T", x: "", y: "Value" },
+      layers: [{ geom: "line", aes: { x: { field: "year" }, y: { field: "v" } } }],
+      data: { columns: { year: ["2020", "2021"], v: [1, 2] } },
+    };
+    expect(axisAdvisories(lintSpec(temporalYears))).toEqual([]);
+    expect(axisAdvisories(validate(temporalYears, { lint: true }).advisories ?? [])).toEqual([]);
+
+    const numericYears = {
+      labs: { title: "T", x: " \t ", y: "Value" },
+      layers: [{ geom: "line", aes: { x: { field: "year" }, y: { field: "v" } } }],
+      data: { columns: { year: [1990, null, 2010], v: [1, 2, 3] } },
+    };
+    expect(axisAdvisories(lintSpec(numericYears))).toEqual([]);
+  });
+
+  it("uses existing layer evidence for the blank x exception", () => {
+    const layerLocal = {
+      labs: { title: "T", x: "", y: "Value" },
+      layers: [
+        {
+          geom: "line",
+          data: {
+            columns: { when: ["2020", "2021"], v: [1, 2] },
+          },
+          aes: { x: { field: "when" }, y: { field: "v" } },
+        },
+      ],
+    };
+    expect(axisAdvisories(lintSpec(layerLocal))).toEqual([]);
+  });
+
+  it("keeps blank-x warnings for non-year temporal axes", () => {
+    const cases: readonly [string, readonly string[]][] = [
+      ["ISO date", ["2020-01-01", "2020-02-01"]],
+      ["year-month", ["2020-01", "2020-02"]],
+      ["year-quarter", ["2020Q1", "2020Q2"]],
+      ["datetime", ["2020-01-01T10:30", "2020-01-02T11:45"]],
+      ["time-of-day", ["10:30", "11:45"]],
+      ["month-day", ["01-15", "02-20"]],
+    ];
+    for (const [label, values] of cases) {
+      const hits = axisAdvisories(
+        lintSpec({
+          labs: { title: "T", x: "", y: "Value" },
+          layers: [{ geom: "line", aes: { x: { field: "when" }, y: { field: "v" } } }],
+          data: { columns: { when: [...values], v: [1, 2] } },
+        }),
+      );
+      expect(
+        hits.map((a) => a.path),
+        label,
+      ).toEqual(["/labs/x"]);
+    }
+
+    const profileTemporal = axisAdvisories(
+      lintSpec(
+        {
+          labs: { title: "T", x: " ", y: "Value" },
+          layers: [{ geom: "line", aes: { x: { field: "when" }, y: { field: "v" } } }],
+        },
+        {
+          profile: {
+            fields: [
+              { name: "when", type: "temporal" },
+              { name: "v", type: "quantitative" },
+            ],
+          },
+        },
+      ),
+    );
+    expect(profileTemporal.map((a) => a.path)).toEqual(["/labs/x"]);
+  });
+
+  it("keeps missing labs.x, blank non-year x, and blank labs.y warnings", () => {
+    const missingX = axisAdvisories(
+      lintSpec({
+        labs: { title: "T", y: "Value" },
+        layers: [{ geom: "line", aes: { x: { field: "year" }, y: { field: "v" } } }],
+        data: { columns: { year: ["2020", "2021"], v: [1, 2] } },
+      }),
+    );
+    expect(missingX.map((a) => a.path)).toEqual(["/labs/x"]);
+
+    const nonYearBlankX = axisAdvisories(
+      lintSpec({
+        labs: { title: "T", x: "", y: "Value" },
+        layers: [{ geom: "point", aes: { x: { field: "year" }, y: { field: "v" } } }],
+        data: { columns: { year: [1990, 2000.5], v: [1, 2] } },
+      }),
+    );
+    expect(nonYearBlankX.map((a) => a.path)).toEqual(["/labs/x"]);
+
+    const blankY = axisAdvisories(
+      lintSpec({
+        labs: { title: "T", x: "Value", y: "" },
+        layers: [{ geom: "line", aes: { x: { field: "v" }, y: { field: "year" } } }],
+        data: { columns: { v: [1, 2], year: [1990, 2000] } },
+      }),
+    );
+    expect(blankY.map((a) => a.path)).toEqual(["/labs/y"]);
+  });
+
   it("tolerates malformed and non-record inputs without throwing", () => {
     expect(lintSpec(null)).toEqual([]);
     expect(lintSpec(42)).toEqual([]);

@@ -41,6 +41,7 @@ const THEME_LABELS = {
   tufte: "Tufte",
   linedraw: "Linedraw",
   void: "Void",
+  sparkline: "Sparkline",
   stata: "Stata",
   stata_s1color: "Stata S1 Color",
   solarized: "Solarized",
@@ -128,6 +129,7 @@ const THEME_DEMO_SCHEMES = {
   tufte: "colorblind",
   linedraw: "colorblind",
   void: "colorblind",
+  sparkline: "colorblind",
   stata: "stata",
   // Chart themes whose matching scheme names were removed still need a
   // specimen palette; pair them with a close remaining scheme.

@@ -44,8 +44,8 @@ describe("theme_void registry (#822)", () => {
 
   it("keeps labelsX/labelsY true on every labeled builtin (no layout regression)", () => {
     // ggthemes theme_map/theme_solid blank all axis text like theme_void —
-    // marks-only surfaces by definition (#1158).
-    const MARKS_ONLY = new Set(["void", "map", "solid"]);
+    // marks-only surfaces by definition (#1158). Sparkline defaults labels off.
+    const MARKS_ONLY = new Set(["void", "map", "solid", "sparkline"]);
     for (const name of THEME_NAMES) {
       if (MARKS_ONLY.has(name)) continue;
       const t = resolveTheme(name);

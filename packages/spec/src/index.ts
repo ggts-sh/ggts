@@ -269,7 +269,11 @@ export { scale_size_discrete, scale_size_identity, scale_size_manual } from "./s
 export { scale_size_ordinal, scale_radius } from "./scale-helpers.js";
 export type { BinnedColorScaleOptions, ColorBrewerScaleOptions } from "./scale-helpers.js";
 export type { ColorDistillerScaleOptions, ColorFermenterScaleOptions } from "./scale-helpers.js";
-export type { ColorScaleOptions, ContinuousPositionScaleOptions } from "./scale-helpers.js";
+export type {
+  BinnedPositionScaleOptions,
+  ColorScaleOptions,
+  ContinuousPositionScaleOptions,
+} from "./scale-helpers.js";
 export type { DiscreteColorScaleOptions, IdentityColorScaleOptions } from "./scale-helpers.js";
 export type { StepsScaleOptions, Steps2ScaleOptions, StepsnScaleOptions } from "./scale-helpers.js";
 export type { GradientScaleOptions, Gradient2ScaleOptions } from "./scale-helpers.js";

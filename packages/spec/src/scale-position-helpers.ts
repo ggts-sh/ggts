@@ -6,6 +6,8 @@
 import type { TemporalScaleKind } from "./temporal-parse-core.js";
 import type { PositionScaleSpec, Scales } from "./schema.js";
 
+type PositionBreaksArray = Exclude<NonNullable<PositionScaleSpec["breaks"]>, "endpoints">;
+
 export type TemporalScaleOptions = Omit<PositionScaleSpec, "type" | "temporalKind">;
 
 /**
@@ -33,6 +35,15 @@ export type ContinuousPositionScaleOptions = Omit<
 
 /** Options for the transform-forcing helpers (log10/sqrt): `transform` is fixed. */
 export type TransformedPositionScaleOptions = Omit<ContinuousPositionScaleOptions, "transform">;
+
+/** Options for the binned position family: array boundaries only (no endpoint mode). */
+export type BinnedPositionScaleOptions = Omit<
+  ContinuousPositionScaleOptions,
+  "breaks" | "includeEndpoints"
+> & {
+  breaks?: PositionBreaksArray;
+};
+
 export type DiscretePositionScaleOptions = Omit<
   PositionScaleSpec,
   | "type"
@@ -46,7 +57,11 @@ export type DiscretePositionScaleOptions = Omit<
   | "dateLabels"
   | "locale"
   | "weekStart"
->;
+  | "breaks"
+  | "includeEndpoints"
+> & {
+  breaks?: PositionBreaksArray;
+};
 
 function temporalScale(
   axis: "x" | "y",
@@ -210,12 +225,12 @@ export function scaleYReverse(
 }
 
 /** Configure the x scale as a binned (ordered-bin) quantitative scale. */
-export function scaleXBinned(options: ContinuousPositionScaleOptions = {}): Scales {
+export function scaleXBinned(options: BinnedPositionScaleOptions = {}): Scales {
   return continuousScale("x", "binned", options);
 }
 
 /** Configure the y scale as a binned (ordered-bin) quantitative scale. */
-export function scaleYBinned(options: ContinuousPositionScaleOptions = {}): Scales {
+export function scaleYBinned(options: BinnedPositionScaleOptions = {}): Scales {
   return continuousScale("y", "binned", options);
 }
 

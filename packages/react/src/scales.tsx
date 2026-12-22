@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import type {
   BinnedColorScaleOptions,
   BinnedFiniteStyleScaleOptions,
+  BinnedPositionScaleOptions,
   ColorBrewerScaleOptions,
   ColorDistillerScaleOptions,
   ColorFermenterScaleOptions,
@@ -188,12 +189,12 @@ export function ScaleYReverse(
   return null;
 }
 
-export function ScaleXBinned(props: ContinuousPositionScaleOptions): ReactNode {
+export function ScaleXBinned(props: BinnedPositionScaleOptions): ReactNode {
   usePlotLayerValue("scale", () => scaleXBinned(definedProps(props)));
   return null;
 }
 
-export function ScaleYBinned(props: ContinuousPositionScaleOptions): ReactNode {
+export function ScaleYBinned(props: BinnedPositionScaleOptions): ReactNode {
   usePlotLayerValue("scale", () => scaleYBinned(definedProps(props)));
   return null;
 }

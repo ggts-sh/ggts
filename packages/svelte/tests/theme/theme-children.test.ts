@@ -141,6 +141,7 @@ describe("Theme* export parity with THEME_NAMES", () => {
       tufte: "ThemeTufte",
       linedraw: "ThemeLinedraw",
       void: "ThemeVoid",
+      sparkline: "ThemeSparkline",
       stata: "ThemeStata",
       stata_s1color: "ThemeStatas1color",
       solarized: "ThemeSolarized",

@@ -129,6 +129,7 @@ export type { GeomProps } from "./geoms/factory.svelte.js";
 /** @lifecycle stable-intent */ export { default as ThemeTufte } from "./theme/ThemeTufte.svelte";
 /** @lifecycle stable-intent */ export { default as ThemeLinedraw } from "./theme/ThemeLinedraw.svelte";
 /** @lifecycle stable-intent */ export { default as ThemeVoid } from "./theme/ThemeVoid.svelte";
+/** @lifecycle stable-intent */ export { default as ThemeSparkline } from "./theme/ThemeSparkline.svelte";
 /** @lifecycle stable-intent */ export { default as ThemeStata } from "./theme/ThemeStata.svelte";
 /** @lifecycle stable-intent */ export { default as ThemeStatas1color } from "./theme/ThemeStatas1color.svelte";
 /** @lifecycle stable-intent */ export { default as ThemeSolarized } from "./theme/ThemeSolarized.svelte";

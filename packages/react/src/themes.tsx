@@ -88,6 +88,11 @@ export function ThemeVoid(props: RoleProps = {}): ReactNode {
   return null;
 }
 
+export function ThemeSparkline(props: RoleProps = {}): ReactNode {
+  useNamedTheme("sparkline", props);
+  return null;
+}
+
 export function ThemeStata(props: RoleProps = {}): ReactNode {
   useNamedTheme("stata", props);
   return null;

@@ -102,16 +102,22 @@ export function layoutDomain(
       ...(band !== undefined && { band }),
     };
   }
-  const numericBreaks =
-    breaks === undefined
+  const endpointsMode = temporal?.config.breaks === "endpoints";
+  const numericBreaks = endpointsMode
+    ? scale.domain[0] === scale.domain[1]
+      ? [scale.domain[0]]
+      : [scale.domain[0], scale.domain[1]]
+    : breaks === undefined
       ? undefined
       : breaks.map((b) => cellToNumber(b as CellValue)).filter((v) => Number.isFinite(v));
+  const includeEndpoints = temporal?.config.includeEndpoints === true;
   if (scale.type === "time") {
     return {
       type: "time",
       min: scale.domain[0],
       max: scale.domain[1],
       ...(numericBreaks !== undefined && { breaks: numericBreaks }),
+      ...(includeEndpoints && { includeEndpoints: true }),
       ...(temporal !== undefined && { temporal }),
     };
   }
@@ -121,6 +127,8 @@ export function layoutDomain(
     min: scale.domain[0],
     max: scale.domain[1],
     ...(numericBreaks !== undefined && { breaks: numericBreaks }),
+    ...(includeEndpoints && { includeEndpoints: true }),
+    ...(temporal !== undefined && { temporal }),
   };
 }
 
@@ -202,12 +210,16 @@ function breakLabelFormatter(
   labels: readonly string[],
   base: TickFormatter | undefined,
 ): TickFormatter {
-  const breaks = config.breaks ?? [];
+  const authoredBreaks = config.breaks;
+  const endpoints = authoredBreaks === "endpoints";
+  const breaks = Array.isArray(authoredBreaks) ? authoredBreaks : [];
   if (scale.type === "band") {
     const byKey = new Map(breaks.map((value, index) => [encodeKey(value), labels[index]!]));
     return (value) => byKey.get(encodeKey(value)) ?? String(value);
   }
-  const values = positionValuesToNumeric(breaks, positionConversionContext(config)).values;
+  const values = endpoints
+    ? [...scale.domain]
+    : positionValuesToNumeric(breaks, positionConversionContext(config)).values;
   const byValue = new Map(Array.from(values, (value, index) => [value, labels[index]!]));
   const fallback: TickFormatter =
     base ??
@@ -337,6 +349,7 @@ export function axisTicks(
       kind: tick.kind ?? "major",
       ...(tick.lines !== undefined && { lines: tick.lines }),
       ...(tick.angle !== undefined && { angle: tick.angle }),
+      ...(tick.labelAnchor !== undefined && { labelAnchor: tick.labelAnchor }),
     });
   }
   return out;

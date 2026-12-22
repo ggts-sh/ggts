@@ -164,10 +164,28 @@ export const ScaleDecls = {
           Type.Boolean({ description: "Reverse the scale's output direction. Default false." }),
         ),
         breaks: Type.Optional(
-          Type.Array(Type.Union([Type.Number(), Type.String()]), {
-            minItems: 1,
+          Type.Union(
+            [
+              Type.Array(Type.Union([Type.Number(), Type.String()]), {
+                minItems: 1,
+                description:
+                  "Explicit tick positions in data units (numbers, or ISO date strings for time scales); for binned scales these are the bin boundaries. Omit for automatic ticks. Binned scales allow at most 65 boundaries (64 bins); non-binned explicit ticks are not capped.",
+              }),
+              Type.Literal("endpoints", {
+                description:
+                  "Render only the trained display-domain start and end ticks. Not valid on band or binned scales.",
+              }),
+            ],
+            {
+              description:
+                'Explicit tick positions in data units, or "endpoints" for only the trained display-domain start and end values. Omit for automatic ticks. Binned scales use an explicit boundary array of at most 65 values (64 bins).',
+            },
+          ),
+        ),
+        includeEndpoints: Type.Optional(
+          Type.Boolean({
             description:
-              "Explicit tick positions in data units (numbers, or ISO date strings for time scales); for binned scales these are the bin boundaries. Omit for automatic ticks. Binned scales allow at most 65 boundaries (64 bins); non-binned explicit ticks are not capped.",
+              "Keep automatic or explicit interior breaks and add the trained display-domain start/end ticks, dropping interior ticks whose measured labels collide with endpoint labels. Not valid on band or binned scales. Default false.",
           }),
         ),
         labels: Type.Optional(
@@ -180,7 +198,7 @@ export const ScaleDecls = {
               Type.Array(Type.String(), {
                 minItems: 1,
                 description:
-                  'Author-given tick labels, as in scale_x_continuous(breaks = c(4, 14), labels = c("Group A", "Group B")). labels[i] is the text for breaks[i]; breaks must be an explicit array of the same length.',
+                  'Author-given tick labels, as in scale_x_continuous(breaks = c(4, 14), labels = c("Group A", "Group B")). labels[i] is the text for breaks[i]; breaks must be an explicit array of the same length. With breaks: "endpoints", exactly two labels name the start and end ticks.',
               }),
             ],
             {
@@ -229,15 +247,20 @@ export const ScaleDecls = {
             maxItems: MAX_BINNED_BREAKS + 1,
           }),
         ),
+        includeEndpoints: Type.Optional(Type.Never()),
+      }),
+      Type.Object({
+        type: Type.Literal("band"),
+        breaks: Type.Optional(
+          Type.Array(Type.Union([Type.Number(), Type.String()]), {
+            minItems: 1,
+          }),
+        ),
+        includeEndpoints: Type.Optional(Type.Never()),
       }),
       Type.Object({
         type: Type.Optional(
-          Type.Union([
-            Type.Literal("linear"),
-            Type.Literal("log"),
-            Type.Literal("time"),
-            Type.Literal("band"),
-          ]),
+          Type.Union([Type.Literal("linear"), Type.Literal("log"), Type.Literal("time")]),
         ),
       }),
     ]),

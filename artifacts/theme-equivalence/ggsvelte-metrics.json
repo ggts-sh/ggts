@@ -239,6 +239,22 @@
     "xLabels": [],
     "yLabels": []
   },
+  "sparkline": {
+    "width": 1440,
+    "height": 960,
+    "fontFamily": "\"Roboto Condensed\", \"Arial Narrow\", Arial, sans-serif",
+    "fontSize": "11.5px",
+    "fontWeight": "300",
+    "fontReady": true,
+    "axisLines": 0,
+    "panelBorders": 0,
+    "tickLines": 0,
+    "gridLines": 0,
+    "gridStroke": null,
+    "gridWidth": "0",
+    "xLabels": [],
+    "yLabels": []
+  },
   "stata": {
     "width": 1440,
     "height": 960,

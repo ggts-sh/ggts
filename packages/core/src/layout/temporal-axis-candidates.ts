@@ -4,15 +4,14 @@
  */
 import {
   MAX_TEMPORAL_MAJOR_TICKS,
-  MIN_TEMPORAL_LABEL_GAP_PX,
   parseTemporalInterval,
   temporalIntervalTicks,
   type TemporalInterval,
 } from "@ggts-sh/spec";
 
-import { neighbourOverlap } from "./axis-overlap.js";
 import { formatTemporalTickSequence, formatTime } from "./format.js";
 import type { AxisGuideTick } from "./guide-plan-types.js";
+import { evaluateTemporalTicks } from "./temporal-tick-measure.js";
 import type { TemporalAxisPlanInput, TemporalCandidateEvaluation } from "./temporal-axis-types.js";
 
 const SECOND = 1_000;
@@ -113,47 +112,6 @@ function buildTicks(
   }));
 }
 
-function evaluateTicks(
-  ticks: readonly AxisGuideTick[],
-  input: TemporalAxisPlanInput,
-): { overlap: boolean; marginOverflow: boolean } {
-  if (ticks.length === 0) return { overlap: false, marginOverflow: false };
-  const [min, max] = input.domain;
-  const span = max - min;
-  const projected = ticks
-    .map((tick) => {
-      const value = tick.value as number;
-      const fraction = span === 0 ? 0.5 : (value - min) / span;
-      const pos = (input.reverse ? 1 - fraction : fraction) * input.extentPx;
-      return {
-        pos,
-        width: input.measurer.measureWidth(tick.label, input.fontSize),
-        height: input.measurer.measureHeight(input.fontSize),
-      };
-    })
-    .toSorted((left, right) => left.pos - right.pos);
-
-  // projected is already sorted by pos above — skip re-sort in neighbourOverlap.
-  const overlap = neighbourOverlap(
-    projected.map((tick) => ({
-      pos: tick.pos,
-      half: input.orient === "horizontal" ? tick.width / 2 : tick.height / 2,
-    })),
-    MIN_TEMPORAL_LABEL_GAP_PX,
-    { alreadySorted: true },
-  );
-  // Layout reserves tickLength + tickLabelGap (defaults 6 + 3) in addition to the
-  // label extent. Match that chrome so near-cap labels still diagnose overflow.
-  const tickChromePx = 6 + 3;
-  const orthogonalCap = input.orthogonalMarginCapPx ?? input.marginCapPx;
-  const marginOverflow = projected.some((tick) =>
-    input.orient === "horizontal"
-      ? tick.width / 2 > input.marginCapPx || tick.height + tickChromePx > orthogonalCap
-      : tick.width + tickChromePx > input.marginCapPx || tick.height / 2 > orthogonalCap,
-  );
-  return { overlap, marginOverflow };
-}
-
 function evaluateCandidate(
   intervalValue: TemporalInterval,
   input: TemporalAxisPlanInput,
@@ -165,7 +123,7 @@ function evaluateCandidate(
     });
     if (values.length === 0) return null;
     const ticks = buildTicks(values, intervalValue, input);
-    const measured = evaluateTicks(ticks, input);
+    const measured = evaluateTemporalTicks(ticks, input);
     return {
       interval: intervalValue,
       ticks,
@@ -292,7 +250,7 @@ export function exactCandidate(input: TemporalAxisPlanInput): TemporalCandidateE
   return {
     interval: intervalValue,
     ticks,
-    ...evaluateTicks(ticks, input),
+    ...evaluateTemporalTicks(ticks, input),
     count: ticks.length,
     approxMs: intervalApproxMs(intervalValue),
   };
@@ -307,7 +265,7 @@ export function explicitCandidate(input: TemporalAxisPlanInput): TemporalCandida
   return {
     interval: intervalValue,
     ticks,
-    ...evaluateTicks(ticks, input),
+    ...evaluateTemporalTicks(ticks, input),
     count: ticks.length,
     approxMs: intervalApproxMs(intervalValue),
   };

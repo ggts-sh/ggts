@@ -6149,19 +6149,33 @@
               "description": "Reverse the scale's output direction. Default false."
             },
             "breaks": {
-              "type": "array",
-              "items": {
-                "anyOf": [
-                  {
-                    "type": "number"
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
                   },
-                  {
-                    "type": "string"
-                  }
-                ]
-              },
-              "minItems": 1,
-              "description": "Explicit tick positions in data units (numbers, or ISO date strings for time scales); for binned scales these are the bin boundaries. Omit for automatic ticks. Binned scales allow at most 65 boundaries (64 bins); non-binned explicit ticks are not capped."
+                  "minItems": 1,
+                  "description": "Explicit tick positions in data units (numbers, or ISO date strings for time scales); for binned scales these are the bin boundaries. Omit for automatic ticks. Binned scales allow at most 65 boundaries (64 bins); non-binned explicit ticks are not capped."
+                },
+                {
+                  "type": "string",
+                  "const": "endpoints",
+                  "description": "Render only the trained display-domain start and end ticks. Not valid on band or binned scales."
+                }
+              ],
+              "description": "Explicit tick positions in data units, or \"endpoints\" for only the trained display-domain start and end values. Omit for automatic ticks. Binned scales use an explicit boundary array of at most 65 values (64 bins)."
+            },
+            "includeEndpoints": {
+              "type": "boolean",
+              "description": "Keep automatic or explicit interior breaks and add the trained display-domain start/end ticks, dropping interior ticks whose measured labels collide with endpoint labels. Not valid on band or binned scales. Default false."
             },
             "labels": {
               "anyOf": [
@@ -6175,7 +6189,7 @@
                     "type": "string"
                   },
                   "minItems": 1,
-                  "description": "Author-given tick labels, as in scale_x_continuous(breaks = c(4, 14), labels = c(\"Group A\", \"Group B\")). labels[i] is the text for breaks[i]; breaks must be an explicit array of the same length."
+                  "description": "Author-given tick labels, as in scale_x_continuous(breaks = c(4, 14), labels = c(\"Group A\", \"Group B\")). labels[i] is the text for breaks[i]; breaks must be an explicit array of the same length. With breaks: \"endpoints\", exactly two labels name the start and end ticks."
                 }
               ],
               "description": "Tick label text: a format string, or an array of labels that names each explicit break in order. Omit for automatic formatting."
@@ -6255,6 +6269,38 @@
                     ]
                   },
                   "maxItems": 65
+                },
+                "includeEndpoints": {
+                  "not": {}
+                }
+              }
+            },
+            {
+              "type": "object",
+              "required": [
+                "type"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "const": "band"
+                },
+                "breaks": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "string"
+                      }
+                    ]
+                  },
+                  "minItems": 1
+                },
+                "includeEndpoints": {
+                  "not": {}
                 }
               }
             },
@@ -6274,10 +6320,6 @@
                     {
                       "type": "string",
                       "const": "time"
-                    },
-                    {
-                      "type": "string",
-                      "const": "band"
                     }
                   ]
                 }
@@ -9209,6 +9251,10 @@
         },
         {
           "type": "string",
+          "const": "sparkline"
+        },
+        {
+          "type": "string",
           "const": "stata"
         },
         {
@@ -9280,7 +9326,7 @@
           "const": "test"
         }
       ],
-      "description": "A registered theme name: \"default\", \"light\", \"dark\", \"minimal\", \"ggplot2\", \"classic\", \"bw\", \"hrbr\", \"few\", \"clean\", \"fivethirtyeight\", \"economist\", \"tufte\", \"linedraw\", \"void\", \"stata\", \"stata_s1color\", \"solarized\", \"solarizeddark\", \"economist_white\", \"solarized_2\", \"solarized_2dark\", \"wsj\", \"hc\", \"hcdark\", \"pander\", \"base\", \"igray\", \"map\", \"solid\", \"grey\", \"gray\", \"test\"."
+      "description": "A registered theme name: \"default\", \"light\", \"dark\", \"minimal\", \"ggplot2\", \"classic\", \"bw\", \"hrbr\", \"few\", \"clean\", \"fivethirtyeight\", \"economist\", \"tufte\", \"linedraw\", \"void\", \"sparkline\", \"stata\", \"stata_s1color\", \"solarized\", \"solarizeddark\", \"economist_white\", \"solarized_2\", \"solarized_2dark\", \"wsj\", \"hc\", \"hcdark\", \"pander\", \"base\", \"igray\", \"map\", \"solid\", \"grey\", \"gray\", \"test\"."
     },
     "ThemeSpec": {
       "type": "object",

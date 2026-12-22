@@ -44,6 +44,7 @@ const THEME_SHELL: Readonly<Record<string, string>> = {
   tufte: "ThemeTufte",
   linedraw: "ThemeLinedraw",
   void: "ThemeVoid",
+  sparkline: "ThemeSparkline",
   stata: "ThemeStata",
   stata_s1color: "ThemeStatas1color",
   solarized: "ThemeSolarized",

@@ -5,7 +5,11 @@
 import { humanizeFieldTitle } from "./humanize-field.js";
 import type { SpecAdvisory } from "./lint.js";
 import type { Aes } from "./schema.js";
-import { effectiveChannel } from "./validate-data.js";
+import {
+  effectiveChannel,
+  type FieldEvidenceEntry,
+  type FieldEvidenceMap,
+} from "./validate-data.js";
 import { hasGeomIntercepts } from "./validate-structure-layer-rule.js";
 
 const POSITIONAL_AXES = ["x", "y"] as const;
@@ -95,17 +99,59 @@ function resolvedLayerAxisField(
   return typeof mapped.field === "string" && mapped.field.length > 0 ? mapped.field : null;
 }
 
+interface MappedAxisField {
+  field: string;
+  layerIndex: number;
+}
+
 function firstMappedAxisField(
   layers: readonly unknown[],
   plotAes: Aes | undefined,
   axis: PositionalAxis,
-): string | null {
-  for (const layer of layers) {
+): MappedAxisField | null {
+  for (let layerIndex = 0; layerIndex < layers.length; layerIndex++) {
+    const layer = layers[layerIndex];
     if (!isRecord(layer)) continue;
     const field = resolvedLayerAxisField(layer, plotAes, axis);
-    if (field !== null) return field;
+    if (field !== null) return { field, layerIndex };
   }
   return null;
+}
+
+function fieldEvidenceForMapping(
+  mapping: MappedAxisField,
+  layerEvidence: readonly (FieldEvidenceMap | null)[] | null | undefined,
+  plotEvidence: FieldEvidenceMap | null | undefined,
+): FieldEvidenceEntry | undefined {
+  const fields =
+    layerEvidence !== null &&
+    layerEvidence !== undefined &&
+    mapping.layerIndex < layerEvidence.length
+      ? layerEvidence[mapping.layerIndex]
+      : plotEvidence;
+  return fields?.get(mapping.field);
+}
+
+function isSparklineTheme(spec: Record<string, unknown>): boolean {
+  const theme = spec["theme"];
+  return theme === "sparkline" || (isRecord(theme) && theme["name"] === "sparkline");
+}
+
+function evidenceAllowsBlankX(entry: FieldEvidenceEntry | undefined): boolean {
+  if (entry === undefined) return false;
+  // Only year-granularity temporal axes (four-digit years) can omit labs.x;
+  // dates, datetimes, months, quarters, and time-of-day still need a title.
+  if (entry.temporal?.status === "temporal" && entry.temporal.precision === "year") return true;
+  if (entry.values === null) return false;
+  let sawValue = false;
+  for (const value of entry.values) {
+    if (value === null) continue;
+    if (typeof value !== "number" || !Number.isInteger(value) || value < 1000 || value > 9999) {
+      return false;
+    }
+    sawValue = true;
+  }
+  return sawValue;
 }
 
 function axisTitleAdvisory(
@@ -132,15 +178,29 @@ function axisTitleAdvisory(
 }
 
 /** Collect `missing-axis-title` advisories for positional channels mapped to fields. */
-export function collectAxisTitleAdvisories(spec: Record<string, unknown>): SpecAdvisory[] {
+export function collectAxisTitleAdvisories(
+  spec: Record<string, unknown>,
+  layerEvidence?: readonly (FieldEvidenceMap | null)[] | null,
+  plotEvidence?: FieldEvidenceMap | null,
+): SpecAdvisory[] {
+  if (isSparklineTheme(spec)) return [];
   const layers = Array.isArray(spec["layers"]) ? (spec["layers"] as unknown[]) : [];
   const plotAes = isRecord(spec["aes"]) ? (spec["aes"] as Aes) : undefined;
   const labs = isRecord(spec["labs"]) ? spec["labs"] : undefined;
   const advisories: SpecAdvisory[] = [];
   for (const axis of POSITIONAL_AXES) {
-    const field = firstMappedAxisField(layers, plotAes, axis);
-    if (field === null) continue;
-    const advisory = axisTitleAdvisory(axis, field, labs?.[axis]);
+    const mapping = firstMappedAxisField(layers, plotAes, axis);
+    if (mapping === null) continue;
+    const rawTitle = labs?.[axis];
+    if (
+      axis === "x" &&
+      typeof rawTitle === "string" &&
+      rawTitle.trim() === "" &&
+      evidenceAllowsBlankX(fieldEvidenceForMapping(mapping, layerEvidence, plotEvidence))
+    ) {
+      continue;
+    }
+    const advisory = axisTitleAdvisory(axis, mapping.field, rawTitle);
     if (advisory !== null) advisories.push(advisory);
   }
   return advisories;

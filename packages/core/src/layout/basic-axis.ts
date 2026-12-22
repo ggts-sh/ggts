@@ -29,6 +29,12 @@ export function planBasicAxis(input: {
     kind: tick.kind ?? ("major" as const),
   }));
   const source = input.config?.breaks === undefined ? "automatic" : "explicit";
+  const endpointsMode = input.config?.breaks === "endpoints";
+  const sourceBreaks = Array.isArray(input.config?.breaks)
+    ? input.config.breaks
+    : endpointsMode
+      ? values
+      : undefined;
   return Object.freeze({
     type: "axis" as const,
     id: `axis:${input.aesthetic}:panel:${String(input.panelIndex)}`,
@@ -49,8 +55,8 @@ export function planBasicAxis(input: {
     locale: null,
     timezone: null,
     ticks: Object.freeze(ticks.map((tick) => Object.freeze(tick))),
-    ...(input.config?.breaks !== undefined && {
-      sourceBreaks: Object.freeze([...input.config.breaks] as CellValue[]),
+    ...(sourceBreaks !== undefined && {
+      sourceBreaks: Object.freeze([...sourceBreaks] as CellValue[]),
     }),
     overlap: false,
     marginOverflow: false,

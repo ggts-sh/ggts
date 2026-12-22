@@ -18,12 +18,17 @@ export type Domain =
       min: number;
       max: number;
       breaks?: readonly number[];
+      /** Keep interior breaks and add the display-domain endpoints. */
+      includeEndpoints?: boolean;
+      temporal?: TemporalLayoutDomainContext;
     }
   | {
       type: "time";
       min: number;
       max: number;
       breaks?: readonly number[];
+      /** Keep interior breaks and add the display-domain endpoints. */
+      includeEndpoints?: boolean;
       temporal?: TemporalLayoutDomainContext;
     }
   | {
@@ -38,7 +43,8 @@ export type Domain =
 export interface TemporalLayoutDomainContext {
   aesthetic: "x" | "y";
   panelIndex: number;
-  kind: TemporalScaleKind;
+  /** Temporal kind; omitted when continuous non-temporal scales carry config. */
+  kind?: TemporalScaleKind;
   config: PositionScaleSpec;
   sourceBreaks?: readonly CellValue[];
 }
@@ -75,6 +81,8 @@ export interface Tick {
   lines?: string[];
   /** Rotation in degrees (band axis, mode "rotated"): 0 | -45 | -90. */
   angle?: number;
+  /** Inward anchor for a flush domain-edge tick label. */
+  labelAnchor?: "start" | "end";
 }
 
 export interface AxisResult {

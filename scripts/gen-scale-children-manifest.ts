@@ -101,11 +101,11 @@ export const SHELL_MANIFEST: readonly ShellSpec[] = [
   ),
 
   // --- position-binned (2) -------------------------------------------------
-  shell("scaleXBinned", "position-binned", "ContinuousPositionScaleOptions", [
-    "ContinuousPositionScaleOptions",
+  shell("scaleXBinned", "position-binned", "BinnedPositionScaleOptions", [
+    "BinnedPositionScaleOptions",
   ]),
-  shell("scaleYBinned", "position-binned", "ContinuousPositionScaleOptions", [
-    "ContinuousPositionScaleOptions",
+  shell("scaleYBinned", "position-binned", "BinnedPositionScaleOptions", [
+    "BinnedPositionScaleOptions",
   ]),
 
   // --- position-temporal (8) -----------------------------------------------

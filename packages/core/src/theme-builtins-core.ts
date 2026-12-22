@@ -268,4 +268,23 @@ export const CORE_BUILTIN_THEMES = Object.freeze({
     showPanelBorder: false,
     tickLength: 0,
   }),
+  // Sparkline: chrome-free marks with collapsed layout margins; opt into an x
+  // label band with labelsX: true.
+  sparkline: themed({
+    paper: "none",
+    panel: "none",
+    grid: "none",
+    gridWidth: 0,
+    gridX: false,
+    gridY: false,
+    axisLineX: false,
+    axisLineY: false,
+    ticksX: false,
+    ticksY: false,
+    labelsX: false,
+    labelsY: false,
+    showPanelBorder: false,
+    tickLength: 0,
+    compactLayout: true,
+  }),
 } satisfies Partial<Record<ThemeName, ThemeTokens>>);

@@ -201,6 +201,8 @@ export const THEME_NAMES = [
   "tufte",
   "linedraw",
   "void",
+  // Compact chrome-free sparkline theme (#2093).
+  "sparkline",
   // ggthemes theme ports (#1158): Stata family
   "stata",
   "stata_s1color",

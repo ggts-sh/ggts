@@ -162,6 +162,14 @@ export const THEME_SPECIMENS: readonly ThemeSpecimenConfig[] = [
     legendFocus: false,
   },
   {
+    name: "sparkline",
+    label: BY_NAME.sparkline.label,
+    caption: "Chrome-free marks in a tight box — inline trend without axes.",
+    kind: "long-run-line",
+    scheme: BY_NAME.sparkline.scheme,
+    legendFocus: false,
+  },
+  {
     name: "stata",
     label: BY_NAME.stata.label,
     caption: "Stata s2color: bluish-gray plot region, white panel, y-grid.",

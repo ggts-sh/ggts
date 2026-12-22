@@ -1,4 +1,5 @@
 import type { AxisGuidePlan } from "./guide-plan-types.js";
+import { xEdgeLabelOverhangs } from "./axis-edge-margins.js";
 import { BAND_THIN_MIN_CATEGORIES, MIN_BAND_LABEL_GAP_PX } from "./band-label-layout.js";
 import { deriveTicks, type AxisTicks, type DeriveTicksContext } from "./layout-derive-ticks.js";
 import type { TextMeasurer } from "./measure.js";
@@ -337,15 +338,9 @@ function computeXEndWidths(work: LayoutWork): void {
     work.lastXLabelW = 0;
     return;
   }
-  const labeled = work.x.axis.ticks.filter((tick) => tick.labeled);
-  work.firstXLabelW =
-    labeled.length === 0
-      ? 0
-      : work.measurer.measureWidth(labeled[0]!.label, work.theme.fontSize) / 2;
-  work.lastXLabelW =
-    labeled.length === 0
-      ? 0
-      : work.measurer.measureWidth(labeled.at(-1)!.label, work.theme.fontSize) / 2;
+  const overhangs = xEdgeLabelOverhangs(work.x.axis.ticks, work.measurer, work.theme.fontSize);
+  work.firstXLabelW = overhangs.first;
+  work.lastXLabelW = overhangs.last;
 }
 
 function thinXAxis(work: LayoutWork): boolean {
