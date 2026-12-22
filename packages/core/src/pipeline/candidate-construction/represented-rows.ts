@@ -1,30 +1,33 @@
 import { bandKey } from "../../scales/train.js";
 import { binIndexOf } from "../../stats/bin-breaks.js";
 import type { ColumnTable } from "../../table.js";
-import { shouldAggregateOnSemanticTemporalX } from "../frame-stats-shared.js";
 import { positionColumn, xConversionOf, yConversionOf } from "../temporal-position.js";
 import type { LayerBinding, LayerFrame } from "../types.js";
+import {
+  aggregateLineageXKey,
+  groupsOnTransformedX,
+  resolveAggregateLineageXView,
+} from "./identity-buckets.js";
 
 export function filterAggregateXRows(input: {
   table: ColumnTable;
   field: string;
   outputX: unknown;
   baseRows: readonly number[];
-  /** When present, temporal summary/count keys match semantic epoch frame xValues. */
+  /** When present, keys match the value that the aggregate groups on. */
   binding?: LayerBinding;
 }): number[] {
+  const { table, field, binding, baseRows } = input;
   const outputKey = bandKey(input.outputX);
-  if (input.binding !== undefined) {
-    const conversion = xConversionOf(input.binding);
-    const parsed = input.table.parsed(input.field, conversion.sourceParser, conversion.options);
-    if (shouldAggregateOnSemanticTemporalX(input.binding, parsed.decision.status)) {
-      return input.baseRows.filter(
-        (row) => bandKey(parsed.valid[row] === 1 ? parsed.semantic[row] : null) === outputKey,
-      );
-    }
+  if (binding === undefined) {
+    const column = table.column(field);
+    return baseRows.filter((row) => bandKey(column[row]) === outputKey);
   }
-  const col = input.table.column(input.field);
-  return input.baseRows.filter((row) => bandKey(col[row]) === outputKey);
+  // Same keys as the group×x index, so the filter and the index cannot disagree.
+  const view = resolveAggregateLineageXView(table, field, binding);
+  return baseRows.filter(
+    (row) => aggregateLineageXKey(table, field, row, binding, view) === outputKey,
+  );
 }
 
 export function filterBinRepresentedRows(input: {
@@ -93,12 +96,20 @@ interface RepresentedRowsContext {
   readonly outputX: unknown;
 }
 
+/** Value that a mark was grouped on: the bin id, the transformed x, or the x that it shows. */
+function groupXValue(frame: LayerFrame, frameRow: number): unknown {
+  const binId = frame.binding.xBinning === undefined ? undefined : frame.bin?.xId?.[frameRow];
+  if (binId !== undefined) return binId;
+  const shown = groupsOnTransformedX(frame.binding) ? undefined : frame.xValues?.[frameRow];
+  return shown ?? frame.xNumeric?.[frameRow] ?? null;
+}
+
 function representedRowsContext(input: RepresentedRowsInput): RepresentedRowsContext {
   const { frame, frameRow } = input;
   const stat = frame.binding.layer.stat ?? "identity";
   const aggregateXField = frame.binding.xField;
   const aggregateYField = frame.binding.yField;
-  const outputX = frame.xValues?.[frameRow] ?? frame.xNumeric?.[frameRow] ?? null;
+  const outputX = groupXValue(frame, frameRow);
   const group = input.group ?? frame.groups[frameRow] ?? 0;
   const indexKeyPrefix =
     input.panelIndex !== undefined && input.layerIndex !== undefined
@@ -128,7 +139,6 @@ function indexedRepresentedRows(
   input: RepresentedRowsInput,
   context: RepresentedRowsContext,
 ): readonly number[] | undefined {
-  const { frame, frameRow } = input;
   const { indexKeyPrefix, needsBin, needsX, needsY, outputX } = context;
 
   // Full-group finite-y path (smooth; summary/boxplot without x/bin): return the
@@ -141,21 +151,14 @@ function indexedRepresentedRows(
   // Indexed group×x: buckets are the final represented membership (count: all
   // rows; summary/boxplot: finite-y only). Return the frozen array as-is so
   // LineageStore can WeakMap-intern once — no clone, no per-mark y re-filter.
-  // Binned counts key by integer bin id (frame.bin.xId), not inverse centers.
   if (needsX && indexKeyPrefix !== null && input.sourceRowsByGroupX !== undefined) {
-    const bin = frame.bin;
-    const xBinId = bin === undefined || bin === null ? null : bin.xId;
-    const xKey =
-      frame.binding.xBinning !== undefined && xBinId !== null
-        ? bandKey(xBinId[frameRow]!)
-        : bandKey(outputX);
-    const indexed = input.sourceRowsByGroupX.get(`${indexKeyPrefix}:${xKey}`);
+    const indexed = input.sourceRowsByGroupX.get(`${indexKeyPrefix}:${bandKey(outputX)}`);
     if (indexed !== undefined) return indexed;
   }
 
   // Indexed bin membership (already final; bin never applies needsY).
   if (needsBin && indexKeyPrefix !== null && input.sourceRowsByGroupBin !== undefined) {
-    const indexed = input.sourceRowsByGroupBin.get(`${indexKeyPrefix}:${frameRow}`);
+    const indexed = input.sourceRowsByGroupBin.get(`${indexKeyPrefix}:${input.frameRow}`);
     if (indexed !== undefined) return indexed;
   }
 

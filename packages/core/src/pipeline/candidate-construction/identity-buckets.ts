@@ -23,7 +23,19 @@ export type AggregateLineageXView =
       readonly semantic: Float64Array;
       readonly valid: Uint8Array;
     }
+  | {
+      readonly kind: "transformed";
+      readonly transformed: Float64Array;
+    }
   | { readonly kind: "raw"; readonly column: readonly CellValue[] };
+
+/**
+ * Count and summary group on the transformed x (frame xNumeric). The x that they show
+ * is its inverse, which can differ from the raw cell. Boxplot groups on the raw cell.
+ */
+export function groupsOnTransformedX(binding: LayerBinding): boolean {
+  return binding.xTransform !== undefined && binding.layer.stat !== "boxplot";
+}
 
 /** Resolve conversion/parsed/position columns once for a frame's x field. */
 export function resolveAggregateLineageXView(
@@ -45,6 +57,12 @@ export function resolveAggregateLineageXView(
   if (shouldAggregateOnSemanticTemporalX(binding, parsed.decision.status)) {
     return { kind: "semantic", semantic: parsed.semantic, valid: parsed.valid };
   }
+  if (groupsOnTransformedX(binding)) {
+    return {
+      kind: "transformed",
+      transformed: positionColumn(table, field, conversion, binding.xTransform),
+    };
+  }
   return { kind: "raw", column: table.column(field) };
 }
 
@@ -55,10 +73,14 @@ function aggregateLineageXKeyFromView(view: AggregateLineageXView, localRow: num
   if (view.kind === "semantic") {
     return bandKey(view.valid[localRow] === 1 ? view.semantic[localRow] : null);
   }
+  if (view.kind === "transformed") {
+    const value = view.transformed[localRow]!;
+    return bandKey(Number.isFinite(value) ? value : null);
+  }
   return bandKey(view.column[localRow]);
 }
 
-/** Key used for count/summary/boxplot group×x lineage buckets (matches frame xValues). */
+/** Key used for count/summary/boxplot group×x lineage buckets (matches groupXValue of a mark). */
 export function aggregateLineageXKey(
   table: ColumnTable,
   field: string,
