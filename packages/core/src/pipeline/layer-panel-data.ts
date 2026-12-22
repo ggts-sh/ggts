@@ -142,6 +142,8 @@ export function createLayerPanelSlicer(
     return () => whole;
   }
   const buckets = membership.buckets;
+  // Grid panels that differ only in a field this layer lacks take the same rows.
+  const sliceByRows = new Map<readonly number[], LayerPanelSlice>();
 
   return (panel: FacetPanelDef): LayerPanelSlice => {
     const panelEncoded = panelFacetEncodedValues(panel);
@@ -165,15 +167,20 @@ export function createLayerPanelSlicer(
         ? (buckets.byA.get(wantedFor(presentFields[0]!)) ?? [])
         : (buckets.byAB.get(wantedFor(presentFields[0]!))?.get(wantedFor(presentFields[1]!)) ?? []);
 
-    // Keeping every row returns the original table instance — SourceRegistry
-    // namespaces on object identity. An empty table takes this path too, so it
-    // is never handed an empty subset.
-    if (keep.length === filteredTable.rowCount) {
-      return { table: filteredTable, globalSourceRows: allGlobals };
+    let slice = sliceByRows.get(keep);
+    if (slice === undefined) {
+      // Keeping every row returns the original table instance — SourceRegistry
+      // namespaces on object identity. An empty table takes this path too, so it
+      // is never handed an empty subset.
+      slice =
+        keep.length === filteredTable.rowCount
+          ? { table: filteredTable, globalSourceRows: allGlobals }
+          : {
+              table: filteredTable.subset(keep),
+              globalSourceRows: keep.map((i) => allGlobals[i]!),
+            };
+      sliceByRows.set(keep, slice);
     }
-    return {
-      table: filteredTable.subset(keep),
-      globalSourceRows: keep.map((i) => allGlobals[i]!),
-    };
+    return slice;
   };
 }
