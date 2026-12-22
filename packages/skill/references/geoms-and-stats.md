@@ -57,8 +57,8 @@ linewidth/linetype, points take size/shape). "Positions" is the layer's full all
 | `hline`             | GeomHline           | identity + identity          | none, or aes.y (data-driven)                         | yintercept, linewidth, linetype; annotation label, labelAlign, labelOffset, halo                            | identity                     |
 | `vline`             | GeomVline           | identity + identity          | none, or aes.x (data-driven)                         | xintercept, linewidth, linetype; annotation label, labelAlign, labelOffset, halo                            | identity                     |
 | `abline`            | GeomAbline          | identity + identity          | none (annotation only)                               | slope, intercept, linewidth                                                                                 | identity                     |
-| `text`              | GeomText            | identity + identity          | x, y, label                                          | size, anchor, dx, dy (px offsets); manual adds fun                                                          | identity, nudge, repel       |
-| `label`             | GeomLabel           | identity + identity          | x, y, label                                          | size, anchor, dx, dy, padding, radius, linewidth; manual adds fun                                           | identity, nudge, repel       |
+| `text`              | GeomText            | identity + identity          | x, y, label                                          | size, anchor, dx, dy (px offsets), checkOverlap, halo, haloWidth, haloColor; manual adds fun                | identity, nudge, repel       |
+| `label`             | GeomLabel           | identity + identity          | x, y, label                                          | size, anchor, dx, dy, checkOverlap, padding, radius, linewidth, halo, haloWidth, haloColor; manual adds fun | identity, nudge, repel       |
 | `smooth`            | GeomSmooth          | smooth + identity            | x, y (quantitative)                                  | method, se, level, span, degree, n                                                                          | identity                     |
 | `quantile`          | GeomQuantile        | quantile + identity          | x, y (quantitative)                                  | quantiles (default [0.25, 0.5, 0.75]), n                                                                    | identity                     |
 | `boxplot`           | GeomBoxplot         | boxplot + dodge              | x (discrete), y (quantitative)                       | width, coef, outlierSize, linewidth                                                                         | dodge, identity              |
@@ -87,7 +87,7 @@ linewidth/linetype, points take size/shape). "Positions" is the layer's full all
 | `rug`               | GeomRug             | identity + identity          | x and/or y (match params.sides)                      | sides (default "bl"), length                                                                                | identity                     |
 | `map`               | GeomMap             | identity + identity          | map_id (joined to map data)                          | map (required DataRef), mapId                                                                               | identity                     |
 | `sf`                | GeomSf              | sf + identity                | none (GeoJSON geometry column)                       | geometry (default "geometry"), size, linewidth                                                              | identity                     |
-| `sf_text`           | GeomSfText          | sf_coordinates + identity    | label (+ geometry column; no x/y)                    | geometry, size, anchor, dx, dy                                                                              | identity                     |
+| `sf_text`           | GeomSfText          | sf_coordinates + identity    | label (+ geometry column; no x/y)                    | geometry, size, anchor, dx, dy, halo, haloWidth, haloColor                                                  | identity                     |
 | `sf_label`          | GeomSfLabel         | sf_coordinates + identity    | label (+ geometry column; no x/y)                    | geometry, padding, radius, dx, dy                                                                           | identity                     |
 | `blank`             | GeomBlank           | identity + identity          | any mapped channel (trains scales, draws nothing)    | none                                                                                                        | identity                     |
 | `qq`                | GeomQq              | qq + identity                | sample                                               | size, shape                                                                                                 | identity                     |
@@ -126,37 +126,37 @@ and `density_2d` / `density_2d_filled` (level, density). On every other stat an
 after-stat color mapping is dropped; those geoms already default fill to the right
 after-stat column, so usually map nothing at all.
 
-| stat                | computed columns                                          | typical geoms                                                             | key params                                                              |
-| ------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| `identity`          | none (rows drawn as-is)                                   | most geoms (default)                                                      | —                                                                       |
-| `unique`            | none (dedupes rows on mapped aesthetics, first wins)      | point, line, path, col, text, rect, rule, segment, ribbon, area, errorbar | —                                                                       |
-| `manual`            | none (one row per group via a named aggregate)            | point, line, path, text, label                                            | fun (required: first, last, mean, median, min, max, sum)                |
-| `connect`           | none (expands successive points into connection vertices) | path (ggplot2 default), line                                              | connection (hv, vh, mid, linear)                                        |
-| `align`             | none (interpolates each group onto the union of x values) | area, line                                                                | —                                                                       |
-| `count`             | count                                                     | bar                                                                       | —                                                                       |
-| `bin`               | count, density, ncount, ndensity                          | histogram, bar, freqpoly, line                                            | bins (default 30), binwidth, boundary, center, closed                   |
-| `bin_hex`           | count, density, ncount, ndensity                          | hex                                                                       | bins, drop                                                              |
-| `bin_2d`            | count, density, ncount, ndensity                          | bin_2d                                                                    | bins, binwidth, drop                                                    |
-| `smooth`            | y, ymin, ymax, se                                         | smooth                                                                    | method, se, level, span, degree, n                                      |
-| `quantile`          | y (one line per quantile)                                 | quantile                                                                  | quantiles, n                                                            |
-| `boxplot`           | ymin, lower, middle, upper, ymax                          | boxplot                                                                   | coef                                                                    |
-| `density`           | density, count, scaled, ndensity                          | density                                                                   | bw, adjust, n, cut                                                      |
-| `summary`           | y, ymin, ymax                                             | errorbar, linerange, pointrange, crossbar                                 | fun, funMin, funMax (default mean ± se)                                 |
-| `summary_bin`       | y, ymin, ymax (per x bin)                                 | point, line, errorbar                                                     | fun + bins, binwidth, boundary, center, closed                          |
-| `summary_rolling`   | y (per centered x window)                                 | point, line                                                               | window (required, x units), fun (mean/median/sum/min/max; default mean) |
-| `sum`               | n, prop (aggregates coincident x, y)                      | count, point                                                              | —                                                                       |
-| `ydensity`          | density, count, scaled, violinwidth, y                    | violin                                                                    | bw, adjust, n, trim, scale                                              |
-| `function`          | y (evaluates a portable named fun)                        | function                                                                  | fun, n, xlim, args                                                      |
-| `ecdf`              | ecdf (y defaults to it)                                   | line (use params.curve "step-hv")                                         | —                                                                       |
-| `contour`           | level                                                     | contour                                                                   | bins, binwidth, breaks                                                  |
-| `density_2d`        | level, density (isolines; also after-stat color)          | density_2d                                                                | h, adjust, n, bins, breaks                                              |
-| `density_2d_filled` | level, density (filled bands)                             | density_2d_filled                                                         | h, adjust, n, bins, breaks                                              |
-| `bindot`            | stackpos (the computed y; count is NOT a valid y here)    | dotplot                                                                   | bins, binwidth, stackdir, stackratio                                    |
-| `ellipse`           | none (one closed normal-ellipse ring per group)           | path                                                                      | level, type, segments                                                   |
-| `sf`                | none (renders the GeoJSON geometry column)                | sf                                                                        | geometry                                                                |
-| `sf_coordinates`    | none (computes x/y anchors from geometry)                 | sf_text, sf_label                                                         | geometry                                                                |
-| `qq`                | sample, theoretical                                       | qq                                                                        | —                                                                       |
-| `qq_line`           | sample, theoretical                                       | qq_line                                                                   | —                                                                       |
+| stat                | computed columns                                          | typical geoms                                                                    | key params                                                              |
+| ------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| `identity`          | none (rows drawn as-is)                                   | most geoms (default)                                                             | —                                                                       |
+| `unique`            | none (dedupes rows on mapped aesthetics, first wins)      | point, line, path, col, text, label, rect, rule, segment, ribbon, area, errorbar | —                                                                       |
+| `manual`            | none (one row per group via a named aggregate)            | point, line, path, text, label                                                   | fun (required: first, last, mean, median, min, max, sum)                |
+| `connect`           | none (expands successive points into connection vertices) | path (ggplot2 default), line                                                     | connection (hv, vh, mid, linear)                                        |
+| `align`             | none (interpolates each group onto the union of x values) | area, line                                                                       | —                                                                       |
+| `count`             | count                                                     | bar                                                                              | —                                                                       |
+| `bin`               | count, density, ncount, ndensity                          | histogram, bar, freqpoly, line                                                   | bins (default 30), binwidth, boundary, center, closed                   |
+| `bin_hex`           | count, density, ncount, ndensity                          | hex                                                                              | bins, drop                                                              |
+| `bin_2d`            | count, density, ncount, ndensity                          | bin_2d                                                                           | bins, binwidth, drop                                                    |
+| `smooth`            | y, ymin, ymax, se                                         | smooth                                                                           | method, se, level, span, degree, n                                      |
+| `quantile`          | y (one line per quantile)                                 | quantile                                                                         | quantiles, n                                                            |
+| `boxplot`           | ymin, lower, middle, upper, ymax                          | boxplot                                                                          | coef                                                                    |
+| `density`           | density, count, scaled, ndensity                          | density                                                                          | bw, adjust, n, cut                                                      |
+| `summary`           | y, ymin, ymax                                             | errorbar, linerange, pointrange, crossbar                                        | fun, funMin, funMax (default mean ± se)                                 |
+| `summary_bin`       | y, ymin, ymax (per x bin)                                 | point, line, errorbar                                                            | fun + bins, binwidth, boundary, center, closed                          |
+| `summary_rolling`   | y (per centered x window)                                 | point, line                                                                      | window (required, x units), fun (mean/median/sum/min/max; default mean) |
+| `sum`               | n, prop (aggregates coincident x, y)                      | count, point                                                                     | —                                                                       |
+| `ydensity`          | density, count, scaled, violinwidth, y                    | violin                                                                           | bw, adjust, n, trim, scale                                              |
+| `function`          | y (evaluates a portable named fun)                        | function                                                                         | fun, n, xlim, args                                                      |
+| `ecdf`              | ecdf (y defaults to it)                                   | line (use params.curve "step-hv")                                                | —                                                                       |
+| `contour`           | level                                                     | contour                                                                          | bins, binwidth, breaks                                                  |
+| `density_2d`        | level, density (isolines; also after-stat color)          | density_2d                                                                       | h, adjust, n, bins, breaks                                              |
+| `density_2d_filled` | level, density (filled bands)                             | density_2d_filled                                                                | h, adjust, n, bins, breaks                                              |
+| `bindot`            | stackpos (the computed y; count is NOT a valid y here)    | dotplot                                                                          | bins, binwidth, stackdir, stackratio                                    |
+| `ellipse`           | none (one closed normal-ellipse ring per group)           | path                                                                             | level, type, segments                                                   |
+| `sf`                | none (renders the GeoJSON geometry column)                | sf                                                                               | geometry                                                                |
+| `sf_coordinates`    | none (computes x/y anchors from geometry)                 | sf_text, sf_label                                                                | geometry                                                                |
+| `qq`                | sample, theoretical                                       | qq                                                                               | —                                                                       |
+| `qq_line`           | sample, theoretical                                       | qq_line                                                                          | —                                                                       |
 
 ### Stat usage patterns
 
@@ -241,9 +241,20 @@ disallowed position is a schema error, not a silent fallback.
 
 `positionParams` exists only on layers that allow jitter, nudge, or repel (point, count,
 jitter, text, label). Jitter defaults width/height to 40% of the data resolution; pass
-`seed` to vary the (reproducible) layout. Repel relaxes labels sharing the orthogonal
-screen coordinate, reserves right-edge label gutters, and optionally draws leaders to the
-original anchors. Stack, fill, and dodge take no parameters.
+`seed` to vary the (reproducible) layout. Stack, fill, and dodge take no parameters.
+
+**Repel positioning (`text` / `label`):** deterministic one-axis relaxation after
+coordinate projection. Labels sharing the same orthogonal screen coordinate are
+separated along `direction` (`"y"` default, or `"x"`) by at least `minGap` (default
+`2` px) within panel bounds with source-order tie-breaking. `repel` sets `clip = false`
+so displaced labels can sit beside the panel. **Right-edge gutter reservation** activates
+only when `direction` is `"y"` (the default), `params.anchor` is `"start"`, and
+`params.dx > 0`; layout then measures the rightmost visible endpoint labels and reserves
+right-margin space automatically. Set `leader: true` to draw segments (`leaderWidth`
+default `1` px, `leaderColor` default label text color) from each label's original
+pre-offset data anchor to its displaced position. Pair `position: "repel"` with
+`stat: "manual"` and `params: { fun: "last" }` for direct endpoint labels on line charts
+(call `registerManual()` or `registerAll()` when using `stat="manual"`).
 
 ## Annotations
 
@@ -253,12 +264,29 @@ There is no `Annotate` API — annotate with ordinary geom layers:
   (annotation form; inherits nothing). `hline` (params.yintercept) and `vline`
   (params.xintercept) are aliases that normalize to rule. Data-driven rules map exactly
   ONE of aes.x / aes.y (both mapped is the `rule-both-axes` error). Annotation-form rules
-  also accept `params.label`, `labelAlign`, `labelOffset`, and `halo` for panel-clamped text
-  without a separate text layer or manual opposite-axis coordinates.
+  also accept declarative label params without a separate text layer or manual
+  opposite-axis coordinates:
+  - `label`: text placed above a horizontal rule or beside a vertical rule, clamped to
+    panel bounds (auto-truncated with `…` if wider than the panel, shrunk only when panel
+    height requires it, and marked non-inspectable so it never steals hover hits).
+  - `labelAlign`: `"start" | "center" | "end"` (default `"end"` on horizontal rules,
+    `"start"` [top] on vertical rules).
+  - `labelOffset`: non-negative px gap between rule and label (default `4`).
+  - `halo`: `boolean | string` (default `false`; `true` uses `theme.panel`, falling back
+    to `theme.paper` when `"none"`, then `#ffffff`; a CSS color string sets the halo
+    stroke color directly).
 - **Sloped line:** `abline` with `params.slope` and `params.intercept` (annotation only —
   no data-mapped slope).
-- **Text:** `text` / `label` with layer-local inline data. `params.dx`/`params.dy` are PX
-  offsets; `position: "nudge"` + `positionParams.x`/`y` offset in DATA units.
+- **Text and label halos / overlap:** `text` / `label` with layer-local inline data or
+  `stat: "manual"`. `params.dx`/`params.dy` are PX offsets; `position: "nudge"` +
+  `positionParams.x`/`y` offset in DATA units; `position: "repel"` relaxes colliding
+  labels along one axis. On `text`, `label`, and `sf_text` (not `sf_label`), `halo: true`
+  draws a rounded SVG `paint-order="stroke"` halo behind the text fill, controlled by
+  `haloWidth` (px, default `3`) and `haloColor` (CSS color, default `theme.panel` ->
+  `theme.paper` -> `#ffffff`). Unlike rule labels, `halo` here is boolean-only; pass
+  `haloColor` to override the stroke color. On `text` and `label`, `checkOverlap: true`
+  greedily drops labels that collide with an earlier retained label in draw order
+  (default `false`, which emits a `text-label-overlap` warning on collisions).
 - **Arrows and callout paths:** `segment` (straight; x, y, xend, yend) or `curve` (same
   channels plus curvature/angle/ncp).
 - **Radial marks:** `spoke` (x, y plus angle in radians and radius from aes or params).

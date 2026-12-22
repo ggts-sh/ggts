@@ -28,7 +28,7 @@ Two rules worth keeping in working memory:
 - **Positions are scoped per geom** (a disallowed position is a schema error):
   stack/fill only on bar, col, histogram, area; dodge on those plus boxplot
   and violin; jitter on point, count, jitter; nudge on point, count, text,
-  label; identity everywhere.
+  label; repel on text, label; identity everywhere.
 - **A stat that computes y forbids mapping `aes.y` to a field**
   (bar/histogram/density/…) — the `computed-y-mapped` error. Read stat outputs
   with `{"stat": "count"}` aes.
@@ -87,7 +87,7 @@ All specs assume inline `"data": {"values": [...]}` or a named dataset.
 8. **Histogram** — `{"layers":[{"geom":"histogram","aes":{"x":{"field":"measure"}},"params":{"bins":30}}]}` (or `"binwidth"`; never both `center` and `boundary`).
 9. **Boxplot by category** — `{"layers":[{"geom":"boxplot","aes":{"x":{"field":"group"},"y":{"field":"value"}}}]}` (x must be discrete).
 10. **Facets (small multiples)** — any recipe + `"facet":{"wrap":{"field":"panel"},"ncol":3}` (add `"scales":"free_y"` for per-panel y). Grouped columns: `"facet":{"cols":{"field":"group"},"scales":"free_x","space":"free_x"}` gives each column a width proportional to its x range (grid form only).
-11. **Reference line annotation** — add layer `{"geom":"rule","params":{"yintercept":0}}` (`"linetype":"dashed"` for a dashed line).
+11. **Reference line annotation** — add layer `{"geom":"rule","params":{"yintercept":0,"label":"Baseline","halo":true}}` (`"linetype":"dashed"`, `"labelAlign"`, `"labelOffset"` optional).
 12. **Finishing** — `"labs":{"title":...,"x":...,"y":...}`, `"width"`/`"height"` in px, `"theme":"minimal"`.
 
 The same charts as Svelte children, twice over:
@@ -105,7 +105,8 @@ The same charts as Svelte children, twice over:
 </GGPlot>
 ```
 
-Long-tail recipes — errorbar, value labels, canvas big-scatter, log axis,
-violin, tile heatmap, hex density, ECDF step, ribbon, flipped boxplot,
-per-layer aes override, sf/map — each as validated JSON plus a Svelte twin:
-[references/recipes.md](recipes.md).
+Long-tail recipes — observed/projected regimes, direct-labeled line endpoints
+(`repel` + `stat="manual"` + `halo`), errorbar, value labels, canvas
+big-scatter, log axis, violin, tile heatmap, hex density, ECDF step, ribbon,
+flipped boxplot, per-layer aes override, sf/map — each as validated JSON plus
+a Svelte twin: [references/recipes.md](recipes.md).

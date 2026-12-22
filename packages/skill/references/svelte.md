@@ -56,7 +56,8 @@ family. Every geom takes aesthetics through one `aes` object prop
 (number | "container"), `height`, `a11y`, `ariaLabel`, the interaction props
 (`select`, `zoom`, `tool`, `interaction`, `interactionScope`; prefer
 `<Inspect>` for inspection and `<GuideLegend channel focus>` /
-`<GuideLegend channel filter>` for legend interaction — do not put
+`<GuideLegend channel filter>` or `<GuideColorsteps channel focus>` /
+`<GuideColorsteps channel filter>` for legend interaction — do not put
 `inspect` / `legendFocus` / `legendFilter` on `<GGPlot>` in new code), the
 `on*` handlers, and `children`. Plot-level `key` is **deprecated** since
 0.21 — prefer `identity` on `<Inspect>`, object-form `select`, or

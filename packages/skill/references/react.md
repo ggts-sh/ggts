@@ -87,11 +87,13 @@ use a ref for `resetScales()`, `setZoom()`, `exportSvg()`, and `exportPng()`.
 Exports accept optional `width` and `height`; PNG also accepts `scale` (default
 `2`). Both omit interaction chrome and elements marked `data-export-exclude`.
 
-- `<Inspect />` declares inspection. Keep its mode, pinning, identity, and
-  custom content on this child. Treat Svelte snippets and React render
-  callbacks as adapter-specific code.
-- `<GuideLegend channel="color" focus />` and `filter` control legend
-  interaction. These are host behavior, not PortableSpec keys.
+- `<Inspect />` declares inspection. Keep its `mode`, `crosshair`, `tooltip`
+  (`false` for crosshair-only axis readouts), pinning, `identity`, and custom
+  content on this child. Treat Svelte snippets and React render callbacks as
+  adapter-specific code.
+- `<GuideLegend channel="color" focus />` / `filter` and
+  `<GuideColorsteps channel="fill" focus />` / `filter` control discrete and
+  binned legend interaction. These are host behavior, not PortableSpec keys.
 - Keep a shared `createPlotInteraction()` controller stable across renders
   with a lazy React state initializer. Match `interactionScope` channels
   between linked plots; separate unrelated datasets.
