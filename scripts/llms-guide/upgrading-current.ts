@@ -37,7 +37,10 @@ beside the mark. Most charts need no change. Check these cases:
 - **Bars, columns, and histograms:** each bar has a hit area that fills its
   part of the panel, in the inspect modes \`auto\`, \`exact\`, and \`x\`.
   \`maxDistance\` does not limit it, and \`oninspect\` now fires there too.
-  The mode \`xy\` is not changed.
+  The mode \`xy\` and bars in a radial coordinate are not changed. In
+  \`@ggts-sh/react\`, a click with \`select="point"\` selects the bar that the
+  tooltip shows.
+- **Touch:** a second tap on the same mark closes the pinned tooltip.
 - **\`<Tooltip>\` in \`@ggts-sh/svelte\`:** \`width\` and \`height\` are the size of
   the scene, and the parent of the component must be the plot root. The new
   \`pointer\` prop takes scene coordinates. Without it, the card stays at the

@@ -28,12 +28,13 @@ function barOf(model: RenderModel, row: number) {
     const at = batch.rowIndex.indexOf(row);
     if (at === -1) continue;
     const panel = model.scene.panels[batch.panelIndex]!;
-    const [x, y, w, h] = batch.rects.subarray(at * 4, at * 4 + 4) as unknown as number[];
+    const left = panel.x + batch.rects[at * 4]!;
+    const top = panel.y + batch.rects[at * 4 + 1]!;
     return {
-      left: panel.x + x!,
-      right: panel.x + x! + w!,
-      top: panel.y + y!,
-      bottom: panel.y + y! + h!,
+      left,
+      right: left + batch.rects[at * 4 + 2]!,
+      top,
+      bottom: top + batch.rects[at * 4 + 3]!,
     };
   }
   throw new Error(`no bar for row ${row}`);

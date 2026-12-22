@@ -1,5 +1,5 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
+  import { untrack, type Snippet } from "svelte";
 
   import type { CellValue } from "@ggts-sh/core";
   import { attachTooltipCard, type TooltipCard } from "@ggts-sh/core/dom";
@@ -107,7 +107,9 @@
   });
 
   $effect(() => {
-    card?.place({ x: at.x, y: at.y, sceneWidth: width, sceneHeight: height });
+    // A card that fades out stays where it was.
+    const { x, y } = motion === "exit" ? untrack(() => at) : at;
+    card?.place({ x, y, sceneWidth: width, sceneHeight: height });
   });
 
   // Collapse identical field blocks for default rendering only (#385). Public

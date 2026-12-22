@@ -102,7 +102,7 @@ describe("tooltip stability", () => {
     expect(card()!.matches(":popover-open")).toBe(true);
   });
 
-  it("keeps a pinned card with its mark when the page scrolls", async () => {
+  it("keeps a pinned card with its mark when the page scrolls or the plot moves", async () => {
     // A plot below 480px docks its pinned card under the plot.
     const { container, capture, panel, move, card, offset } = mount("col", 500);
     container.style.paddingBottom = "3000px";
@@ -116,6 +116,31 @@ describe("tooltip stability", () => {
     await frame();
     expect(offset(...at).y).toBeCloseTo(10, 0);
     window.scrollTo(0, 0);
+    container.style.transform = "translate(-30px, 20px)";
+    await frame();
+    expect(offset(...at).x).toBeCloseTo(10, 0);
+    expect(offset(...at).y).toBeCloseTo(10, 0);
+  });
+
+  it("closes a pinned card on the second tap", async () => {
+    const { capture, panel, card } = mount("col");
+    const rect = capture.getBoundingClientRect();
+    const tap = async () => {
+      for (const type of ["pointerdown", "pointerup"])
+        capture.dispatchEvent(
+          new PointerEvent(type, {
+            pointerType: "touch",
+            clientX: rect.left + panel.x + 10,
+            clientY: rect.top + panel.y + 60,
+            bubbles: true,
+          }),
+        );
+      await frame();
+    };
+    await tap();
+    expect(card()?.classList.contains("gg-tooltip-pinned")).toBe(true);
+    await tap();
+    expect(card()).toBeNull();
   });
 
   it("puts the card beside the mark for the keyboard", async () => {

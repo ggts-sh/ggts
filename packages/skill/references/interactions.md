@@ -231,7 +231,8 @@ add space around a chart for its tooltip.
 
 `GeomBar`, `GeomCol`, and `GeomHistogram` have contiguous hit areas in the modes
 `auto`, `exact`, and `x`. Each area crosses the full panel and ends at the
-midpoint of the gap to the next bar. `maxDistance` does not limit them.
+midpoint of the gap to the next bar. `maxDistance` does not limit them. Bars in a radial
+coordinate match only inside their shape.
 
 ### Crosshair-only readouts
 

@@ -26,6 +26,7 @@ import type {
 import type { GGPlotProps } from "./plot-props.js";
 import type { ResolvedInteractionConfig } from "./interaction.js";
 import {
+  ARROW_DIRECTIONS,
   activeInteractionTool,
   interactionBrushRect,
   locateInteractionPoint,
@@ -314,9 +315,11 @@ export function usePlotInteractions(input: {
     else if (activeTool === "inspect" && config.inspect !== null) {
       pointer.current = point;
       const source = sourceOf(event);
-      const pinned =
-        config.inspect.pin && (source === "touch" || inspectionRef.current?.state !== "pinned");
-      inspectCandidate(candidate, source, pinned);
+      const touch = source === "touch";
+      const wasPinned = inspectionRef.current?.state === "pinned";
+      // Bars fill the panel, so a tap on empty space cannot close their card.
+      if (touch && wasPinned && candidate.id === seedId.current) closeInspection(source);
+      else inspectCandidate(candidate, source, config.inspect.pin && (touch || !wasPinned));
     }
   };
   const navigate = (
@@ -406,13 +409,7 @@ export function usePlotInteractions(input: {
       }
       return;
     }
-    const arrows = {
-      ArrowLeft: "left",
-      ArrowRight: "right",
-      ArrowUp: "up",
-      ArrowDown: "down",
-    } as const;
-    const direction = arrows[event.key as keyof typeof arrows];
+    const direction = ARROW_DIRECTIONS[event.key as keyof typeof ARROW_DIRECTIONS];
     if (area && handleAreaKey(event, direction)) return;
     if (direction !== undefined) {
       event.preventDefault();

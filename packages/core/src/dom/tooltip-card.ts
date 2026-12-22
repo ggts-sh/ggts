@@ -5,7 +5,9 @@ const OFFSET = 10;
 /** Smallest distance from the card to the edge of the viewport, in CSS pixels. */
 const EDGE = 8;
 
-type TooltipCardSide = "left" | "right";
+/** Sides of the point, in order of preference. */
+const SIDES = ["right", "left", "below", "above"] as const;
+type TooltipCardSide = (typeof SIDES)[number];
 
 export type TooltipCardPositionInput = {
   /** The point that the card describes, in client pixels. */
@@ -21,8 +23,8 @@ export type TooltipCardPositionInput = {
 
 /**
  * Client position of a tooltip card beside its point. Only the viewport limits
- * the card. The card changes side when its side has no room, and slides along
- * the vertical edge instead of a jump above the point.
+ * the card. A card on the right or the left slides along the bottom edge of the
+ * viewport and does not jump above the point.
  */
 export function tooltipCardPosition(input: TooltipCardPositionInput): {
   readonly left: number;
@@ -30,25 +32,25 @@ export function tooltipCardPosition(input: TooltipCardPositionInput): {
   readonly side: TooltipCardSide;
 } {
   const { x, y, cardWidth, cardHeight, viewportWidth, viewportHeight, side } = input;
-  const leftOf = x - OFFSET - cardWidth;
-  const rightOf = x + OFFSET;
+  const right = x + OFFSET;
+  const left = x - OFFSET - cardWidth;
   const below = y + OFFSET;
-  const maxLeft = viewportWidth - EDGE - cardWidth;
-  const maxTop = viewportHeight - EDGE - cardHeight;
+  const above = y - OFFSET - cardHeight;
   // A point that scrolls out of view takes its card with it.
   if (x < 0 || y < 0 || x > viewportWidth || y > viewportHeight)
-    return { left: side === "right" ? rightOf : leftOf, top: below, side };
-  const fits = { left: leftOf >= EDGE, right: rightOf <= maxLeft };
-  if (!fits.left && !fits.right)
-    return {
-      left: Math.max(EDGE, Math.min(rightOf, maxLeft)),
-      top: below <= maxTop ? below : Math.max(EDGE, y - OFFSET - cardHeight),
-      side,
-    };
-  const next = fits[side] ? side : side === "right" ? "left" : "right";
+    return { left: side === "left" ? left : right, top: side === "above" ? above : below, side };
+  const maxLeft = viewportWidth - EDGE - cardWidth;
+  const maxTop = viewportHeight - EDGE - cardHeight;
+  const fits = {
+    right: right <= maxLeft,
+    left: left >= EDGE,
+    below: below <= maxTop,
+    above: above >= EDGE,
+  };
+  const next = [side, ...SIDES].find((candidate) => fits[candidate]) ?? side;
   return {
-    left: next === "right" ? rightOf : leftOf,
-    top: Math.max(EDGE, Math.min(below, maxTop)),
+    left: next === "left" ? left : Math.max(EDGE, Math.min(right, maxLeft)),
+    top: next === "above" ? above : Math.max(EDGE, Math.min(below, maxTop)),
     side: next,
   };
 }
@@ -77,6 +79,7 @@ export type TooltipCard = {
 export function attachTooltipCard(card: HTMLElement): TooltipCard {
   let target: TooltipCardTarget | null = null;
   let side: TooltipCardSide = "right";
+  let frame = 0;
   const update = () => {
     const plot = card.parentElement;
     if (target === null || plot === null) return;
@@ -95,22 +98,20 @@ export function attachTooltipCard(card: HTMLElement): TooltipCard {
     card.style.left = `${position.left}px`;
     card.style.top = `${position.top}px`;
   };
+  // No event reports each move of the plot, such as a sidebar that closes.
+  const follow = () => {
+    update();
+    frame = requestAnimationFrame(follow);
+  };
   if (!card.matches(":popover-open")) card.showPopover();
-  // The body changes size when content above the plot moves the plot.
-  const observer = new ResizeObserver(update);
-  observer.observe(card);
-  observer.observe(card.ownerDocument.body);
-  window.addEventListener("scroll", update, { capture: true, passive: true });
-  window.addEventListener("resize", update);
+  follow();
   return {
     place(next) {
       target = next;
       update();
     },
     detach() {
-      observer.disconnect();
-      window.removeEventListener("scroll", update, { capture: true });
-      window.removeEventListener("resize", update);
+      cancelAnimationFrame(frame);
       card.style.removeProperty("left");
       card.style.removeProperty("top");
     },

@@ -91,6 +91,19 @@ describe("tooltip stability", () => {
     expect(card()!.matches(":popover-open")).toBe(true);
   });
 
+  it("closes a pinned card on the second tap", () => {
+    const { capture, panel, at, card } = mount("col");
+    const touch = { ...at(panel.x + 10, panel.y + 60), pointerType: "touch" };
+    const tap = () => {
+      fireEvent.pointerDown(capture, touch);
+      fireEvent.pointerUp(capture, touch);
+    };
+    tap();
+    expect(card()?.classList.contains("gg-tooltip-pinned")).toBe(true);
+    tap();
+    expect(card()).toBeNull();
+  });
+
   it("keeps a pinned card in place, and puts it beside the mark for the keyboard", () => {
     const { capture, panel, at, move, card, offset } = mount("col");
     const point = [panel.x + 20, panel.y + 100] as const;

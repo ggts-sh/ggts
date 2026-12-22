@@ -308,10 +308,9 @@ function closestBar(
 }
 
 /**
- * The bar whose full-height hit area holds the pointer. The search strip covers
- * the panel along the value axis and widens along the category axis until it
- * meets a bar. It never leaves the panel, so a bar outside a zoomed domain has
- * no hit area.
+ * The bar whose hit area contains the pointer. The search box covers the panel
+ * along the value axis and grows along the category axis until it meets a bar.
+ * It never leaves the panel, so a bar outside a zoomed domain has no hit area.
  */
 function nearestBar(
   ctx: NearestContext,
@@ -328,31 +327,22 @@ function nearestBar(
       gapTo(py, y, y + height) === 0,
   );
   if (panel === undefined) return null;
-  const mode = search.mode === "x" ? "x" : "exact";
-  const [left, top] = [panel.x, panel.y];
-  const [right, bottom] = [left + panel.width, top + panel.height];
-  const span = ctx.flip ? panel.height : panel.width;
+  const { x, y, width, height } = panel;
+  const span = ctx.flip ? height : width;
   let best: FilledSpanResult | null = null;
   for (let reach = 1; best === null && reach < span * 4; reach *= 4) {
-    const ids: number[] = [];
     // The 1px margin keeps zero-length bars that float rounding puts just past the baseline.
-    if (ctx.flip)
-      ctx.query.addExtendedIntersecting(
-        left - 1,
-        Math.max(top, py - reach),
-        right + 1,
-        Math.min(bottom, py + reach),
-        ids,
-      );
-    else
-      ctx.query.addExtendedIntersecting(
-        Math.max(left, px - reach),
-        top - 1,
-        Math.min(right, px + reach),
-        bottom + 1,
-        ids,
-      );
-    best = closestBar(ctx, ids, px, py, mode);
+    const [reachX, reachY] = ctx.flip ? [width + 1, reach] : [reach, height + 1];
+    const [marginX, marginY] = ctx.flip ? [1, 0] : [0, 1];
+    const ids: number[] = [];
+    ctx.query.addExtendedIntersecting(
+      Math.max(x - marginX, px - reachX),
+      Math.max(y - marginY, py - reachY),
+      Math.min(x + width + marginX, px + reachX),
+      Math.min(y + height + marginY, py + reachY),
+      ids,
+    );
+    best = closestBar(ctx, ids, px, py, search.mode === "x" ? "x" : "exact");
   }
   return best;
 }

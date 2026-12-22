@@ -36,10 +36,18 @@ describe("tooltipCardPosition", () => {
     expect(at(200, 480)).toEqual({ left: 210, top: 432, side: "right" });
   });
 
-  it("goes above or below the point when neither side has room", () => {
+  it("goes below or above the point when neither side has room, and stays there", () => {
     const narrow = { viewportWidth: 150 };
-    expect(at(75, 100, narrow)).toEqual({ left: 42, top: 110, side: "right" });
-    expect(at(75, 480, narrow)).toEqual({ left: 42, top: 410, side: "right" });
+    expect(at(75, 100, narrow)).toEqual({ left: 42, top: 110, side: "below" });
+    expect(at(75, 480, narrow)).toEqual({ left: 42, top: 410, side: "above" });
+    expect(at(75, 100, { ...narrow, side: "above" })).toEqual({ left: 42, top: 30, side: "above" });
+  });
+
+  it("stays in a viewport that is smaller than the card", () => {
+    expect(at(40, 30, { viewportWidth: 90, viewportHeight: 50 })).toMatchObject({
+      left: 8,
+      top: 8,
+    });
   });
 
   it("leaves the viewport together with its point", () => {

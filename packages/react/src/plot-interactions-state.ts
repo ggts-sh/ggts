@@ -17,6 +17,13 @@ export type Point = { x: number; y: number };
 export type Inspection = PlotInspectionChange<Record<string, CellValue>, PropertyKey>;
 export type Brush = { start: Point; end: Point; panelId: string; source: InteractionSource };
 
+export const ARROW_DIRECTIONS = {
+  ArrowLeft: "left",
+  ArrowRight: "right",
+  ArrowUp: "up",
+  ArrowDown: "down",
+} as const;
+
 const IMPLICIT_FOCUS_PREVIEW_INSPECT: NonNullable<ResolvedInteractionConfig["inspect"]> =
   Object.freeze({
     mode: "exact",
