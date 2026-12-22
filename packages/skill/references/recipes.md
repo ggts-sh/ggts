@@ -6,6 +6,95 @@ Each recipe pairs a validated JSON `PortableSpec` with its Svelte-children twin.
 Inline data is cut to a few rows — swap in yours. Plot-level `aes` inherits into
 every layer; a layer `aes` merges over it, and `null` unsets a channel.
 
+## Observed and projected regimes
+
+Compose ordinary layers: a shaded forecast region, a labeled vertical boundary,
+solid observed and dashed projected lines, and a point at their shared endpoint.
+There is no bespoke forecast geom.
+
+```json complete
+{
+  "data": {
+    "values": [
+      { "period": 1, "observed": 10, "projected": null },
+      { "period": 2, "observed": 12, "projected": null },
+      { "period": 3, "observed": 11, "projected": null },
+      { "period": 4, "observed": 16, "projected": 16 },
+      { "period": 5, "observed": null, "projected": 18 },
+      { "period": 6, "observed": null, "projected": 21 }
+    ]
+  },
+  "aes": { "x": { "field": "period" } },
+  "layers": [
+    {
+      "geom": "rect",
+      "data": { "values": [{ "xmin": 4, "xmax": 6, "ymin": 0, "ymax": 25 }] },
+      "aes": {
+        "x": null,
+        "xmin": { "field": "xmin" },
+        "xmax": { "field": "xmax" },
+        "ymin": { "field": "ymin" },
+        "ymax": { "field": "ymax" },
+        "fill": { "value": "#7aa6c2" }
+      },
+      "params": { "alpha": 0.25 }
+    },
+    { "geom": "line", "aes": { "y": { "field": "observed" } } },
+    {
+      "geom": "line",
+      "aes": {
+        "y": { "field": "projected" },
+        "linetype": { "value": "dashed" }
+      }
+    },
+    {
+      "geom": "vline",
+      "params": {
+        "xintercept": 4,
+        "linetype": "dotted",
+        "label": "Projection starts",
+        "halo": true
+      }
+    },
+    {
+      "geom": "point",
+      "data": { "values": [{ "period": 4, "boundary": 16 }] },
+      "aes": { "x": { "field": "period" }, "y": { "field": "boundary" } }
+    }
+  ],
+  "labs": {
+    "title": "Observed and projected values",
+    "x": "Period",
+    "y": "Value"
+  }
+}
+```
+
+```svelte fragment
+<GGPlot data={rows} aes={{ x: "period" }}>
+  <GeomRect
+    data={[{ xmin: 4, xmax: 6, ymin: 0, ymax: 25 }]}
+    aes={{
+      x: null,
+      xmin: "xmin",
+      xmax: "xmax",
+      ymin: "ymin",
+      ymax: "ymax",
+      fill: { value: "#7aa6c2" },
+    }}
+    alpha={0.25}
+  />
+  <GeomLine aes={{ y: "observed" }} />
+  <GeomLine aes={{ y: "projected", linetype: { value: "dashed" } }} />
+  <GeomVline xintercept={4} linetype="dotted" label="Projection starts" halo />
+  <GeomPoint
+    data={[{ period: 4, boundary: 16 }]}
+    aes={{ x: "period", y: "boundary" }}
+  />
+  <Labs title="Observed and projected values" x="Period" y="Value" />
+</GGPlot>
+```
+
 ## Error bars from raw values (stat summary)
 
 Raw observations per group; the summary stat computes mean ± se, no preaggregation.

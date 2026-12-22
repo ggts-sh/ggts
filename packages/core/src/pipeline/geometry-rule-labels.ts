@@ -2,6 +2,7 @@ import type { RuleParams } from "@ggts-sh/spec";
 
 import { FONT_METRICS } from "../layout/font-metrics.js";
 import { MetricsTableMeasurer } from "../layout/measure.js";
+import { truncateToFit } from "../layout/truncate.js";
 import type { GlyphsBatch, SegmentsBatch } from "../scene.js";
 
 import { DEFAULT_TEXT_SIZE } from "./geometry-shared.js";
@@ -9,6 +10,7 @@ import type { LayerFrame } from "./types.js";
 
 const measurer = new MetricsTableMeasurer(FONT_METRICS);
 const DEFAULT_LABEL_OFFSET = 4;
+const ALIGN_FRACTION = { start: 0, center: 0.5, end: 1 } as const;
 
 type LabelPlacement = {
   x: number;
@@ -26,16 +28,12 @@ function horizontalPlacement(
   panelHeight: number,
 ): LabelPlacement {
   const anchor = align === "center" ? "middle" : align;
-  const fraction = align === "start" ? 0 : align === "center" ? 0.5 : 1;
+  const fraction = ALIGN_FRACTION[align];
   let x = panelWidth * fraction;
-  if (textWidth <= panelWidth) {
-    const left = anchor === "start" ? x : anchor === "end" ? x - textWidth : x - textWidth / 2;
-    x -= Math.min(0, left);
-    const right = anchor === "start" ? x + textWidth : anchor === "end" ? x : x + textWidth / 2;
-    x -= Math.max(0, right - panelWidth);
-  } else {
-    x = 0;
-  }
+  const left = anchor === "start" ? x : anchor === "end" ? x - textWidth : x - textWidth / 2;
+  x -= Math.min(0, left);
+  const right = anchor === "start" ? x + textWidth : anchor === "end" ? x : x + textWidth / 2;
+  x -= Math.max(0, right - panelWidth);
 
   const above = lineY - offset - textHeight / 2;
   const below = lineY + offset + textHeight / 2;
@@ -44,7 +42,7 @@ function horizontalPlacement(
   else if (above >= textHeight / 2) y = above;
   else if (below <= panelHeight - textHeight / 2) y = below;
   else y = Math.max(textHeight / 2, Math.min(above, panelHeight - textHeight / 2));
-  return { x, y, anchor: textWidth > panelWidth ? "start" : anchor };
+  return { x, y, anchor };
 }
 
 function verticalPlacement(
@@ -56,7 +54,7 @@ function verticalPlacement(
   panelWidth: number,
   panelHeight: number,
 ): LabelPlacement {
-  const fraction = align === "start" ? 0 : align === "center" ? 0.5 : 1;
+  const fraction = ALIGN_FRACTION[align];
   const y =
     textHeight >= panelHeight
       ? panelHeight / 2
@@ -67,15 +65,10 @@ function verticalPlacement(
     anchor = "end";
     x = lineX - offset;
   }
-  if (textWidth <= panelWidth) {
-    x =
-      anchor === "start"
-        ? Math.max(0, Math.min(x, panelWidth - textWidth))
-        : Math.max(textWidth, Math.min(x, panelWidth));
-  } else {
-    anchor = "start";
-    x = 0;
-  }
+  x =
+    anchor === "start"
+      ? Math.max(0, Math.min(x, panelWidth - textWidth))
+      : Math.max(textWidth, Math.min(x, panelWidth));
   return { x, y, anchor };
 }
 
@@ -87,14 +80,25 @@ export function annotationRuleLabelBatches(
   panelHeight: number,
 ): GlyphsBatch[] {
   const params = (frame.binding.layer.params ?? {}) as RuleParams;
-  const label = params.label;
-  if (frame.binding.ruleForm !== "annotation" || label === undefined || label.length === 0) {
+  const authoredLabel = params.label;
+  if (
+    frame.binding.ruleForm !== "annotation" ||
+    authoredLabel === undefined ||
+    authoredLabel.length === 0 ||
+    panelWidth <= 0 ||
+    panelHeight <= 0
+  ) {
     return [];
   }
 
+  const defaultHeight = measurer.measureHeight(DEFAULT_TEXT_SIZE);
+  const fontSize = Math.min(DEFAULT_TEXT_SIZE, (DEFAULT_TEXT_SIZE * panelHeight) / defaultHeight);
+  const label = truncateToFit(authoredLabel, panelWidth, measurer, fontSize, "…");
+  const textWidth = measurer.measureWidth(label, fontSize);
+  // An ellipsis alone can exceed a very narrow panel; omit text rather than clip it.
+  if (textWidth > panelWidth) return [];
+  const textHeight = measurer.measureHeight(fontSize);
   const offset = params.labelOffset ?? DEFAULT_LABEL_OFFSET;
-  const textWidth = measurer.measureWidth(label, DEFAULT_TEXT_SIZE);
-  const textHeight = measurer.measureHeight(DEFAULT_TEXT_SIZE);
   const out: GlyphsBatch[] = [];
   for (let i = 0; i < segments.segments.length; i += 4) {
     const x1 = segments.segments[i]!;
@@ -114,7 +118,7 @@ export function annotationRuleLabelBatches(
       rowIndex: segments.rowIndex.slice(i / 4, i / 4 + 1),
       texts: [label],
       color: segments.strokes?.[i / 4] ?? segments.stroke,
-      size: DEFAULT_TEXT_SIZE,
+      size: fontSize,
       candidates: false,
       anchor: placement.anchor,
       alpha: segments.alphas === undefined ? segments.alpha : 1,

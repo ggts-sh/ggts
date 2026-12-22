@@ -22,7 +22,7 @@ const ruleAnnotationLabelParams = {
   labelOffset: Type.Optional(
     Type.Number({
       minimum: 0,
-      description: "Pixel gap between the rule and its label. Default 4.",
+      description: "Pixel gap between the rule and its label. Must be non-negative. Default 4.",
     }),
   ),
   halo: Type.Optional(

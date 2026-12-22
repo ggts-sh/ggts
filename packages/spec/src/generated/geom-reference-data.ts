@@ -714,7 +714,7 @@ export const GEOM_REFERENCE_DATA = {
       },
       {
         name: "labelOffset",
-        description: "Pixel gap between the rule and its label. Default 4.",
+        description: "Pixel gap between the rule and its label. Must be non-negative. Default 4.",
         typeSummary: "number",
         required: false,
       },
@@ -794,7 +794,7 @@ export const GEOM_REFERENCE_DATA = {
       },
       {
         name: "labelOffset",
-        description: "Pixel gap between the rule and its label. Default 4.",
+        description: "Pixel gap between the rule and its label. Must be non-negative. Default 4.",
         typeSummary: "number",
         required: false,
       },
@@ -875,7 +875,7 @@ export const GEOM_REFERENCE_DATA = {
       },
       {
         name: "labelOffset",
-        description: "Pixel gap between the rule and its label. Default 4.",
+        description: "Pixel gap between the rule and its label. Must be non-negative. Default 4.",
         typeSummary: "number",
         required: false,
       },

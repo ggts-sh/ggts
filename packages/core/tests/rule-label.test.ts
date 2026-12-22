@@ -13,12 +13,15 @@ const rows = [
 ];
 const mapping = aes({ x: "x", y: "y" });
 
-function batches(spec: PortableSpec): {
+function batches(
+  spec: PortableSpec,
+  renderSize: { width: number; height: number } = size,
+): {
   glyphs: GlyphsBatch;
   segments: SegmentsBatch;
   panel: ScenePanel;
 } {
-  const model = runPipeline(spec, size);
+  const model = runPipeline(spec, renderSize);
   const glyphs = model.scene.batches.find((batch) => batch.kind === "glyphs");
   const segments = model.scene.batches.find((batch) => batch.kind === "segments");
   const panel = model.scene.panels[0];
@@ -191,6 +194,30 @@ describe("annotation rule labels", () => {
     expect(flipped.glyphs.anchor).toBe("start");
     expect(flipped.glyphs.positions[0]).toBeCloseTo(flipped.segments.segments[0]! + 4, 4);
     expectInsidePanel(flipped.glyphs, flipped.panel);
+  });
+
+  it("fits oversized labels without abandoning labelAlign", () => {
+    const longLabel = "A target threshold whose full text cannot fit within the panel";
+    const horizontal = batches(
+      gg(rows, mapping)
+        .geomPoint()
+        .geomHline({ yintercept: 10, label: longLabel, labelAlign: "end" })
+        .spec(),
+      { width: 180, height: 120 },
+    );
+    expect(horizontal.glyphs.texts[0]).toEndWith("…");
+    expect(horizontal.glyphs.anchor).toBe("end");
+    expectInsidePanel(horizontal.glyphs, horizontal.panel);
+
+    const vertical = batches(
+      gg(rows, mapping)
+        .geomPoint()
+        .geomVline({ xintercept: 5, label: longLabel, labelAlign: "start" })
+        .spec(),
+      { width: 180, height: 48 },
+    );
+    expectInsidePanel(vertical.glyphs, vertical.panel);
+    expect(vertical.glyphs.size).toBeLessThanOrEqual(11);
   });
 
   it("does not add inspection candidates for presentation labels", () => {
