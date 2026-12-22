@@ -371,7 +371,7 @@ describe("nearest shortlist", () => {
     expect(results).toMatchSnapshot();
   });
 
-  function shortlist(plotScene: Scene, storeOptions: CandidateStoreOptions = {}) {
+  function shortlist(plotScene: Scene, storeOptions: CandidateStoreOptions = complete) {
     const indexes = buildCandidateStoreIndexes(plotScene, storeOptions);
     return { indexes, query: buildSpatialIndex(indexes, createHitGeometry(indexes)) };
   }
@@ -397,7 +397,7 @@ describe("nearest shortlist", () => {
     for (const id of plain.query.shortlistNearest(100, 60, "auto", radius)) {
       expect(Math.abs(plain.indexes.xs[id]! - 100)).toBeLessThanOrEqual(pad);
     }
-    const flipped = shortlist(plot([line(COUNT, 5)]), { flip: true });
+    const flipped = shortlist(plot([line(COUNT, 5)]), { ...complete, flip: true });
     // The line stays between y = 40 and y = 80, so a strip at y = 110 holds nothing.
     expect(flipped.query.shortlistNearest(100, 110, "auto", radius)).toEqual([]);
     const onLine = flipped.query.shortlistNearest(100, 60, "auto", radius);
@@ -462,6 +462,16 @@ describe("nearest shortlist", () => {
     for (const id of ids) {
       expect(Math.abs(indexes.xs[id]! - 100)).toBeLessThanOrEqual(24);
       expect(Math.abs(indexes.ys[id]! - 60)).toBeLessThanOrEqual(24);
+    }
+  });
+
+  it.each([false, true])("shortlists only marks with a value (flip: %p)", (flip) => {
+    const { indexes, query } = shortlist(plot([line(COUNT, 5)]), { ...options, flip });
+    for (const mode of ["x", "y"] as const) {
+      const tokens = mode === "y" ? indexes.yTokenIds : indexes.xTokenIds;
+      const ids = query.shortlistNearest(100, 60, mode, 24);
+      expect(ids.length).toBeGreaterThan(0);
+      expect(ids.filter((id) => tokens[id] === -1)).toEqual([]);
     }
   });
 
