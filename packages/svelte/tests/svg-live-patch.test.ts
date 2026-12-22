@@ -179,14 +179,25 @@ describe("svg-live patch parity", () => {
     const a = series(500, 3);
     const moved = perturbSeries(a, 0.9);
     const sceneA = runScene(lineSpec(a), { width: W, height: H });
-    const sceneMoved = runScene(lineSpec(moved), { width: W, height: H });
+    const waved = {
+      ...moved,
+      y: Float64Array.from(moved.y, (v, i) => v + Math.sin((i + 1) * 0.17) * 3),
+    };
+    const sceneMoved = runScene(lineSpec(waved), { width: W, height: H });
     const container = freshContainer();
     const live = mountSceneSvg(container, sceneA);
     const svg = container.querySelector("svg")!;
+    const xAxisBefore = svg.querySelector(".gg-axis-x")!;
+    const axisTitleBefore = svg.querySelector(".gg-axis-title")!;
+    const legendBefore = svg.querySelector(".gg-legend")!;
     const dBefore = Array.from(svg.querySelectorAll("path")).map((p) => p.getAttribute("d"));
     live.update(sceneMoved);
     const dAfter = Array.from(svg.querySelectorAll("path")).map((p) => p.getAttribute("d"));
     expect(dAfter.some((d, i) => d !== dBefore[i])).toBe(true);
+    expect(container.querySelector("svg")).toBe(svg);
+    expect(svg.querySelector(".gg-axis-x")).toBe(xAxisBefore);
+    expect(svg.querySelector(".gg-axis-title")).toBe(axisTitleBefore);
+    expect(svg.querySelector(".gg-legend")).toBe(legendBefore);
     expect(svg.isEqualNode(freshSvg(sceneMoved))).toBe(true);
     // Identical-data update: zero attribute writes anywhere in the subtree.
     const sceneA2 = runScene(lineSpec(a), { width: W, height: H });
