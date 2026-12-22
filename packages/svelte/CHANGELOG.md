@@ -1,5 +1,24 @@
 # @ggts-sh/svelte
 
+## 0.56.1
+
+### Patch Changes
+
+- 80935cd: Reuse the candidate projection when the number of selected, emphasized, or inspected keys changes. A legend hover that moves between entries of different size no longer reads every mark of the chart again.
+
+  Migration: none — internal performance optimization; no public API changes.
+
+- Updated dependencies [c0135d2]
+- Updated dependencies [8e1c54c]
+- Updated dependencies [7736fa0]
+- Updated dependencies [b2d964b]
+- Updated dependencies [11df3c4]
+- Updated dependencies [17c9a70]
+- Updated dependencies [f935780]
+  - @ggts-sh/core@0.56.1
+  - @ggts-sh/spec@0.56.1
+  - @ggts-sh/compose@0.56.1
+
 ## 0.56.0
 
 ### Minor Changes

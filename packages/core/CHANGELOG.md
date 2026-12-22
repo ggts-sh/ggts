@@ -1,5 +1,33 @@
 # @ggts-sh/core
 
+## 0.56.1
+
+### Patch Changes
+
+- c0135d2: Compute two-dimensional density contours about three times faster. The kernel now computes the x part and the y part of each sample once for each grid line, instead of the x part again for every grid cell. The surface is unchanged bit for bit.
+
+  Migration: none — internal performance optimization; no public API changes.
+
+- 8e1c54c: Compute the statistic of a layer once when several facet panels show the same rows of that layer, instead of once for each panel. A trend line or a grey background that repeats in every panel renders faster.
+
+  Migration: none — internal performance optimization; no public API changes.
+
+- 7736fa0: Lay out facet panels that share both position scales and a cell size once, instead of once for each panel. Faceted plots with fixed scales and a category or date axis render faster as the number of panels grows.
+
+  Migration: none — internal performance optimization; no public API changes.
+
+- 17c9a70: Read the source rows of a statistic mark once when the legend key index is built, instead of once for each vertex of the mark. A filled 2-D density plot with a binned fill scale and an interactive legend updates faster.
+
+  Migration: none — internal performance optimization; no public API changes.
+
+- f935780: Keep the source rows of `count` and `summary` marks on a `log10` or `sqrt` x scale. Marks whose x value does not survive the transform round trip had no source rows in inspection, selection, and legend focus, and each one scanned its whole group on the first hover.
+
+  Migration: none — bug fix; no public API changes.
+
+- Updated dependencies [b2d964b]
+- Updated dependencies [11df3c4]
+  - @ggts-sh/spec@0.56.1
+
 ## 0.56.0
 
 ### Minor Changes
