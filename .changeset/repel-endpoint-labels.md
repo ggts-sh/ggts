@@ -10,4 +10,4 @@
 
 Add `position="repel"` to text and label geoms with deterministic measured one-axis relaxation, optional leader segments, and reserved right-edge label gutters. Text and label geoms now support `stat="manual"`, including `fun="last"` for endpoint labels.
 
-Migration: none. Existing specs and layouts are unchanged unless they opt into `position="repel"`.
+Migration: none — additive. Existing specs and layouts are unchanged unless they opt into `position="repel"`.

@@ -14,7 +14,7 @@ import { facetSpaceFlags } from "./facets-form.js";
 import { prepareLegendInputs, resolveAxisGuide, type AxisGuideAppearance } from "./guide-config.js";
 import { collectPanelLayoutWarnings } from "./panel-diagnostics.js";
 import { collectResolvedStyleScales } from "./geometry-style.js";
-import { measureRepelRightMargins } from "./position-repel-layout.js";
+import { getRepelRuntime } from "./position-repel-registry.js";
 import { layoutPanels } from "./panel-layout.js";
 import type { PanelLayoutResult } from "./panel-layout.js";
 import type { PreparedPanels } from "./prepare-panels.js";
@@ -228,15 +228,19 @@ export function finalizePanelLayoutPass(input: {
   // (#1514). Polar-aware guide_axis_theta remains deferred v1 work.
   const panelScalesForLayout = scalesForLayout(normalized, panelScales);
 
-  const rightLabelMargin = Math.max(
-    0,
-    ...measureRepelRightMargins(
-      prepared.panelFrames,
-      panelScales,
-      flip,
-      collectResolvedStyleScales(styleResolutions),
-    ),
-  );
+  const repelRuntime = getRepelRuntime();
+  const rightLabelMargin =
+    repelRuntime === null
+      ? 0
+      : Math.max(
+          0,
+          ...repelRuntime.measureRepelRightMargins(
+            prepared.panelFrames,
+            panelScales,
+            flip,
+            collectResolvedStyleScales(styleResolutions),
+          ),
+        );
 
   perfMark("ggts:layout:start");
   const panelLayout = runLayoutPanels({

@@ -97,15 +97,19 @@ export function renderShell(spec: ShellSpec): string {
  * into the consumer bundle. Runs once per module evaluation; idempotent.
  */
 function registrationBlock(spec: ShellSpec): string[] {
-  if (spec.registration === undefined) return [];
+  const registrations = [
+    ...(spec.registration === undefined ? [] : [spec.registration]),
+    ...(spec.geom === "text" || spec.geom === "label" ? ["registerRepel"] : []),
+  ];
+  if (registrations.length === 0) return [];
   return [
     `<script module lang="ts">`,
-    `  import { ${spec.registration} } from "@ggts-sh/core";`,
+    ...registrations.map((name) => `  import { ${name} } from "@ggts-sh/core";`),
     ``,
     `  // Self-registration (#1420): this component's geom batch + default stat`,
     `  // frame enter the bundle (and the core registries) only when the`,
     `  // component itself is imported. Idempotent.`,
-    `  ${spec.registration}();`,
+    ...registrations.map((name) => `  ${name}();`),
     `</script>`,
     ``,
   ];

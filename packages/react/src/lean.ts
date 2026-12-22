@@ -373,6 +373,7 @@ export {
   registerQqLine,
   registerQuantile,
   registerRaster,
+  registerRepel,
   registerRug,
   registerSf,
   registerSfLabel,

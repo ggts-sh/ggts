@@ -5306,6 +5306,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "registerRepel": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "registerRug": {
           "kind": "value",
           "lifecycle": "experimental"
@@ -6922,6 +6926,10 @@
           "lifecycle": "experimental"
         },
         "registerOrdinalColor": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "registerRepel": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -9588,6 +9596,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "registerRepel": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "registerRug": {
           "kind": "value",
           "lifecycle": "experimental"
@@ -11864,6 +11876,10 @@
           "lifecycle": "experimental"
         },
         "registerRaster": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "registerRepel": {
           "kind": "value",
           "lifecycle": "experimental"
         },

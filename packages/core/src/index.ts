@@ -69,6 +69,7 @@ export { registerFunction } from "./pipeline/register-function.js";
 export { registerHex } from "./pipeline/register-hex.js";
 export { registerLinerange } from "./pipeline/register-linerange.js";
 export { registerManual } from "./pipeline/register-manual.js";
+export { registerRepel } from "./pipeline/register-repel.js";
 export { registerMap } from "./pipeline/register-map.js";
 export { registerPointrange } from "./pipeline/register-pointrange.js";
 export { registerPolygon } from "./pipeline/register-polygon.js";

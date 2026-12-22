@@ -2,6 +2,9 @@
 import type { ReactNode } from "react";
 import type { DataInput, LabelParams, LabelLayerInput } from "@ggts-sh/spec";
 import { useGeomLayer } from "../geom-factory.js";
+import { registerRepel } from "@ggts-sh/core";
+registerRepel();
+
 type ShellProps = LabelParams &
   Omit<LabelLayerInput, "geom" | "params" | "data"> & {
     data?: DataInput | readonly Record<string, unknown>[];

@@ -7,6 +7,7 @@ export { registerBasicLines } from "./pipeline/register-basic-lines.js";
 export { registerBasicPoints } from "./pipeline/register-basic-points.js";
 export { registerBasicRects } from "./pipeline/register-basic-rects.js";
 export { registerBasicSegments } from "./pipeline/register-basic-segments.js";
+export { registerRepel } from "./pipeline/register-repel.js";
 export { registerBinnedColor } from "./pipeline/register-color-binned.js";
 export { registerIdentityColor } from "./pipeline/register-color-identity.js";
 export { registerManualColor } from "./pipeline/register-color-manual.js";

@@ -473,6 +473,7 @@ export { registerEllipse, registerPolygon, registerSfLabel, registerSummary } fr
 export { registerManual, registerQqLine, registerRaster, registerSfText } from "@ggts-sh/core";
 export { PipelineError, registerSmooth, registerUnique, registerViolin } from "@ggts-sh/core";
 export { registerAlign, registerBasic, registerBin2d, registerCurve } from "@ggts-sh/core";
+export { registerRepel } from "@ggts-sh/core";
 export { registerAll, registerBin, registerHex, registerSpoke, registerTile } from "@ggts-sh/core";
 export { registerAllColorKinds, registerAllStyleKinds, registerBandGuide } from "@ggts-sh/core";
 export { registerBasicAreas, registerBasicBars, registerBasicGlyphs } from "@ggts-sh/core";

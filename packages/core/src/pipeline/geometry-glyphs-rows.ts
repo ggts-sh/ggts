@@ -16,8 +16,6 @@ export interface EmittedGlyphs {
   rowIndex: Uint32Array;
   /** Frame-local rows for mapped style vectors (not source rowIndex). */
   styleRows: Uint32Array;
-  /** Projected data anchors before dx/dy, allocated only for repel leaders. */
-  repelAnchors: Float32Array | undefined;
   texts: string[];
   colors: string[] | null;
   kept: number;
@@ -38,13 +36,6 @@ export function emitGlyphRows(input: {
   const rowIndex = new Uint32Array(n);
   const styleRows = new Uint32Array(n);
   const texts = Array.from<string>({ length: n });
-  const layer = binding.layer;
-  const repelAnchors =
-    (layer.geom === "text" || layer.geom === "label") &&
-    layer.position === "repel" &&
-    layer.positionParams?.leader === true
-      ? new Float32Array(n * 2)
-      : undefined;
   let kept = 0;
   let removed = 0;
   for (let row = 0; row < n; row++) {
@@ -55,10 +46,6 @@ export function emitGlyphRows(input: {
     if (Number.isNaN(tx) || Number.isNaN(ty) || label === null) {
       removed++;
       continue;
-    }
-    if (repelAnchors !== undefined) {
-      repelAnchors[kept * 2] = tx * fx.innerWidth;
-      repelAnchors[kept * 2 + 1] = fx.innerHeight - ty * fx.innerHeight;
     }
     positions[kept * 2] = tx * fx.innerWidth + dx;
     positions[kept * 2 + 1] = fx.innerHeight - ty * fx.innerHeight + dy;
@@ -73,23 +60,13 @@ export function emitGlyphRows(input: {
     wantsColors && color !== null ? mappedPaintVector(frame, "color", color, styleSlice) : null;
 
   if (kept === n) {
-    return {
-      positions,
-      rowIndex,
-      styleRows,
-      repelAnchors,
-      texts,
-      colors: outColors,
-      kept,
-      removed,
-    };
+    return { positions, rowIndex, styleRows, texts, colors: outColors, kept, removed };
   }
   if (kept === 0) {
     return {
       positions: new Float32Array(0),
       rowIndex: new Uint32Array(0),
       styleRows: new Uint32Array(0),
-      repelAnchors: repelAnchors?.slice(0, 0),
       texts: [],
       colors: wantsColors ? [] : null,
       kept: 0,
@@ -101,7 +78,6 @@ export function emitGlyphRows(input: {
     positions: positions.subarray(0, kept * 2).slice(),
     rowIndex: rowIndex.subarray(0, kept).slice(),
     styleRows: styleSlice.slice(),
-    repelAnchors: repelAnchors?.subarray(0, kept * 2).slice(),
     texts: texts.slice(0, kept),
     colors: outColors,
     kept,

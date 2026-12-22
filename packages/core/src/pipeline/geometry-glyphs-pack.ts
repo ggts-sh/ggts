@@ -65,6 +65,27 @@ function attachGlyphBoxes(input: {
   }
 }
 
+function attachRepelAnchors(
+  batch: GlyphsBatch,
+  frame: LayerFrame,
+  positions: Float32Array,
+  dx: number | undefined,
+  dy: number | undefined,
+): void {
+  if (
+    frame.binding.layer?.position !== "repel" ||
+    frame.binding.layer.positionParams?.leader !== true
+  ) {
+    return;
+  }
+  const anchors = positions.slice();
+  for (let i = 0; i < anchors.length; i += 2) {
+    anchors[i] = anchors[i]! - (dx ?? 0);
+    anchors[i + 1] = anchors[i + 1]! - (dy ?? 0);
+  }
+  batch.repelAnchors = anchors;
+}
+
 export function packGlyphsBatch(input: {
   frame: LayerFrame;
   emitted: EmittedGlyphs;
@@ -73,6 +94,8 @@ export function packGlyphsBatch(input: {
   params: {
     anchor?: "start" | "middle" | "end";
     size?: number;
+    dx?: number;
+    dy?: number;
     alpha?: number;
     padding?: number;
     radius?: number;
@@ -104,7 +127,7 @@ export function packGlyphsBatch(input: {
     anchor: params.anchor ?? "middle",
     alpha: constantStyle(binding, params, "alpha", 1),
   };
-  if (emitted.repelAnchors !== undefined) batch.repelAnchors = emitted.repelAnchors;
+  attachRepelAnchors(batch, frame, emitted.positions, params.dx, params.dy);
 
   const sizes =
     binding.size === undefined
