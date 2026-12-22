@@ -92,14 +92,18 @@ interface RepresentedRowsContext {
   readonly outputX: unknown;
 }
 
+/** Value that names the group×x bucket of a mark. Binned counts use the integer bin id, not its center. */
+function groupXValue(frame: LayerFrame, frameRow: number): unknown {
+  const binId = frame.binding.xBinning === undefined ? undefined : frame.bin?.xId?.[frameRow];
+  return binId ?? frame.xValues?.[frameRow] ?? frame.xNumeric?.[frameRow] ?? null;
+}
+
 function representedRowsContext(input: RepresentedRowsInput): RepresentedRowsContext {
   const { frame, frameRow } = input;
   const stat = frame.binding.layer.stat ?? "identity";
   const aggregateXField = frame.binding.xField;
   const aggregateYField = frame.binding.yField;
-  // Binned counts key by integer bin id, not by the center that the mark shows.
-  const binId = frame.binding.xBinning === undefined ? undefined : frame.bin?.xId?.[frameRow];
-  const outputX = binId ?? frame.xValues?.[frameRow] ?? frame.xNumeric?.[frameRow] ?? null;
+  const outputX = groupXValue(frame, frameRow);
   const group = input.group ?? frame.groups[frameRow] ?? 0;
   const indexKeyPrefix =
     input.panelIndex !== undefined && input.layerIndex !== undefined
