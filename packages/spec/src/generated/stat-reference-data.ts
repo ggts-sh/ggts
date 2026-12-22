@@ -86,6 +86,7 @@ export const STAT_REFERENCE_DATA = {
       "area",
       "rule",
       "text",
+      "label",
       "errorbar",
       "rect",
       "ribbon",
@@ -99,7 +100,7 @@ export const STAT_REFERENCE_DATA = {
     summary:
       "Author-supplied after_stat values via params — skip automatic transforms when you already computed summaries.",
     generatedColumns: [],
-    compatibleGeoms: ["point", "line", "path"],
+    compatibleGeoms: ["point", "line", "path", "text", "label"],
     defaultForGeoms: [],
   },
   connect: {

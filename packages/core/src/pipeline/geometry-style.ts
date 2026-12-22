@@ -8,6 +8,14 @@ import { colorOf } from "./types.js";
 
 export type ResolvedStyleScales = Readonly<Record<StyleAesthetic, ResolvedStyleScale | null>>;
 
+export function collectResolvedStyleScales(
+  resolutions: Readonly<Record<string, { readonly resolved: ResolvedStyleScale | null }>>,
+): ResolvedStyleScales {
+  return Object.fromEntries(
+    Object.entries(resolutions).map(([aesthetic, resolution]) => [aesthetic, resolution.resolved]),
+  ) as ResolvedStyleScales;
+}
+
 type PaintChannel = "color" | "fill";
 
 function paintValues(frame: LayerFrame, channel: PaintChannel): LayerFrame["colorValues"] {

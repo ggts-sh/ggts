@@ -49,7 +49,7 @@ function batchSignature(batch: GeometryBatch): string {
     case "glyphs":
       // Glyphs (labels) take the batch-rebuild path on every update; only
       // count stability is required to keep the group node position stable.
-      return `g:${batch.rowIndex.length}`;
+      return `g:${batch.rowIndex.length}:${batch.clip === false ? "unclipped" : "clipped"}`;
   }
   // Exhaustive over the closed GeometryBatch union; unreachable, and here so
   // a future kind fails loudly instead of being silently mispatched.

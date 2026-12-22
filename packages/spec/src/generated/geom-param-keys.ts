@@ -128,6 +128,7 @@ export const GEOM_PARAM_KEYS_DATA = {
     "dx",
     "dy",
     "checkOverlap",
+    "fun",
     "padding",
     "radius",
     "linewidth",

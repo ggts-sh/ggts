@@ -23,6 +23,7 @@
     focusable = false,
     markLabel,
     focusMask = null,
+    clipPath,
   }: {
     batch: GeometryBatch;
     theme: ThemeTokens;
@@ -32,6 +33,8 @@
     markLabel?: ((row: number) => string) | undefined;
     /** Semantic focus projected to renderer primitives for this batch. */
     focusMask?: BatchInteractionMask | null;
+    /** Per-batch clip used when a sibling repel layer is unclipped. */
+    clipPath?: string | undefined;
   } = $props();
 
   const presentation = createBatchPresentation({
@@ -49,6 +52,7 @@
 
 {#if batch.kind === "points"}
   <g
+    clip-path={clipPath}
     class="gg-batch gg-points"
     data-layer={batch.layerIndex}
     fill-opacity={presentation.alpha}
@@ -118,6 +122,7 @@
   </g>
 {:else if batch.kind === "paths"}
   <g
+    clip-path={clipPath}
     class={`gg-batch ${batch.fills !== undefined ? "gg-areas" : "gg-paths"}`}
     data-layer={batch.layerIndex}
     opacity={presentation.alpha}
@@ -140,6 +145,7 @@
   </g>
 {:else if batch.kind === "rects"}
   <g
+    clip-path={clipPath}
     class="gg-batch gg-rects"
     data-layer={batch.layerIndex}
     opacity={presentation.alpha}
@@ -162,6 +168,7 @@
   </g>
 {:else if batch.kind === "segments"}
   <g
+    clip-path={clipPath}
     class="gg-batch gg-segments"
     data-layer={batch.layerIndex}
     opacity={presentation.alpha}
@@ -197,6 +204,7 @@
   </g>
 {:else if batch.kind === "glyphs"}
   <g
+    clip-path={clipPath}
     class="gg-batch gg-glyphs"
     data-layer={batch.layerIndex}
     font-size={batch.size}
@@ -205,6 +213,20 @@
   >
     {#each presentationOrder(presentation.glyphs) as presented (presented.item.index)}
       {@const glyph = presented.item}
+      {#if glyph.leader !== undefined}
+        <line
+          class="gg-repel-leader"
+          x1={glyph.leader.x1}
+          y1={glyph.leader.y1}
+          x2={glyph.leader.x2}
+          y2={glyph.leader.y2}
+          stroke={glyph.leader.stroke}
+          stroke-width={glyph.leader.width}
+          shape-rendering="crispEdges"
+          vector-effect="non-scaling-stroke"
+          opacity={itemOpacity(glyph.alpha, presented.focused)}
+        />
+      {/if}
       {#if glyph.box !== undefined}
         <rect
           x={glyph.box.x}

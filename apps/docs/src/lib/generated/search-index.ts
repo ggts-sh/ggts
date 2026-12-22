@@ -6758,6 +6758,56 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["Compatible geoms"],
   },
   {
+    id: "page:reference-positions-repel",
+    kind: "page",
+    title: "position repel",
+    summary:
+      'position "repel": Move text or label marks along one screen axis to remove measured collisions within the panel, with optional leaders back to their data anchors.',
+    href: "/reference/positions/repel",
+    keywords: [],
+    exact: ["position repel"],
+  },
+  {
+    id: "heading:reference-positions-repel:usage",
+    kind: "heading",
+    title: "Usage",
+    summary:
+      'Usage in position repel. position "repel": Move text or label marks along one screen axis to remove measured collisions within the panel, with optional leaders back to their data anchors.',
+    href: "/reference/positions/repel#usage",
+    keywords: ["position repel", "documentation"],
+    exact: ["Usage"],
+  },
+  {
+    id: "heading:reference-positions-repel:params",
+    kind: "heading",
+    title: "positionParams",
+    summary:
+      'positionParams in position repel. position "repel": Move text or label marks along one screen axis to remove measured collisions within the panel, with optional leaders back to their data anchors.',
+    href: "/reference/positions/repel#params",
+    keywords: ["position repel", "documentation"],
+    exact: ["positionParams"],
+  },
+  {
+    id: "heading:reference-positions-repel:default-for",
+    kind: "heading",
+    title: "Default for geoms",
+    summary:
+      'Default for geoms in position repel. position "repel": Move text or label marks along one screen axis to remove measured collisions within the panel, with optional leaders back to their data anchors.',
+    href: "/reference/positions/repel#default-for",
+    keywords: ["position repel", "documentation"],
+    exact: ["Default for geoms"],
+  },
+  {
+    id: "heading:reference-positions-repel:compatible-geoms",
+    kind: "heading",
+    title: "Compatible geoms",
+    summary:
+      'Compatible geoms in position repel. position "repel": Move text or label marks along one screen axis to remove measured collisions within the panel, with optional leaders back to their data anchors.',
+    href: "/reference/positions/repel#compatible-geoms",
+    keywords: ["position repel", "documentation"],
+    exact: ["Compatible geoms"],
+  },
+  {
     id: "page:reference-scales-alpha_binned",
     kind: "page",
     title: "ScaleAlphaBinned",

@@ -23,6 +23,8 @@ export interface FacetGridLayoutInput {
   axisTitleBand: number;
   legendWidth: number;
   legendBottomHeight: number;
+  /** Unclipped repel-label gutter beside each facet cell. */
+  rightLabelMargin?: number;
   optionsWidth: number;
   layoutHeight: number;
   topBand: number;

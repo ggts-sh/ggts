@@ -26,6 +26,7 @@ export function singlePanelMarginReserve(
   legendWidth: number,
   legendBottomHeight: number,
   layoutHeight = 800,
+  rightLabelMargin = 0,
 ): Partial<Margins> {
   return {
     ...((hTitle !== "" || legendBottomHeight > 0) && {
@@ -36,7 +37,9 @@ export function singlePanelMarginReserve(
           : 0),
     }),
     ...(vTitle !== "" && { left: axisTitleBand }),
-    ...(legendWidth > 0 && { right: legendWidth + LEGEND_GAP + LEGEND_EDGE_PAD }),
+    ...((legendWidth > 0 || rightLabelMargin > 0) && {
+      right: rightLabelMargin + (legendWidth > 0 ? legendWidth + LEGEND_GAP + LEGEND_EDGE_PAD : 0),
+    }),
   };
 }
 
@@ -83,6 +86,7 @@ function placeSinglePanel(input: {
   measurer: TextMeasurer;
   layoutTheme: LayoutTheme;
   axis: Readonly<{ x: LayoutAxisPresentation; y: LayoutAxisPresentation }>;
+  rightLabelMargin: number;
 }): PanelPlacement {
   const {
     h,
@@ -106,6 +110,7 @@ function placeSinglePanel(input: {
     measurer,
     layoutTheme,
     axis,
+    rightLabelMargin,
   } = input;
 
   const layoutResult = layout({
@@ -124,6 +129,7 @@ function placeSinglePanel(input: {
       legendWidth,
       legendBottomHeight,
       layoutHeight,
+      rightLabelMargin,
     ),
     theme: layoutTheme,
   });
@@ -134,6 +140,7 @@ export function placeSinglePanelFromChrome(
   chrome: PanelLayoutChrome,
   axis: Readonly<{ x: LayoutAxisPresentation; y: LayoutAxisPresentation }>,
   options: Pick<RunOptions, "width">,
+  rightLabelMargin = 0,
 ): PanelPlacement {
   const { h, v } = chrome.displayScales(0);
   const temporal = chrome.displayTemporal(0);
@@ -160,5 +167,6 @@ export function placeSinglePanelFromChrome(
     measurer: chrome.measurer,
     layoutTheme: chrome.layoutTheme,
     axis,
+    rightLabelMargin,
   });
 }

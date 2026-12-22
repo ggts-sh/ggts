@@ -12,11 +12,22 @@ export const LayersTextMapDecls = {
         description:
           "Text geometry: one label per data row at (x, y). Labels draw exactly where placed unless params.checkOverlap skips colliding ones. Requires x, y, and label channels.",
       }),
-      stat: Type.Optional(Type.Ref("IdentityOrUniqueStat")),
+      stat: Type.Optional(
+        Type.Union(
+          [
+            Type.Ref("IdentityOrUniqueStat"),
+            Type.Literal("manual", {
+              description:
+                "Portable named per-group transform (params.fun required: first|last|mean|median|min|max|sum).",
+            }),
+          ],
+          { description: 'Text stat: "identity" (default), "unique", or "manual".' },
+        ),
+      ),
       position: Type.Optional(
-        Type.Union([Type.Literal("identity"), Type.Literal("nudge")], {
+        Type.Union([Type.Literal("identity"), Type.Literal("nudge"), Type.Literal("repel")], {
           description:
-            'Position adjustment: "identity" (default) or "nudge" (fixed offsets from the anchor — set positionParams.x/y; useful for labels beside marks).',
+            'Position adjustment: "identity" (default), "nudge" (fixed data-unit offsets), or "repel" (measured one-axis label de-collision).',
         }),
       ),
       positionParams: Type.Optional(Type.Ref("PositionParams")),
@@ -49,12 +60,21 @@ export const LayersTextMapDecls = {
           "Label geometry: text with a rounded rectangular background box. Requires x, y, and label channels. Labels draw exactly where placed unless params.checkOverlap skips colliding ones.",
       }),
       stat: Type.Optional(
-        Type.Literal("identity", { description: "Label layers draw the data as-is." }),
+        Type.Union(
+          [
+            Type.Ref("IdentityOrUniqueStat"),
+            Type.Literal("manual", {
+              description:
+                "Portable named per-group transform (params.fun required: first|last|mean|median|min|max|sum).",
+            }),
+          ],
+          { description: 'Label stat: "identity" (default), "unique", or "manual".' },
+        ),
       ),
       position: Type.Optional(
-        Type.Union([Type.Literal("identity"), Type.Literal("nudge")], {
+        Type.Union([Type.Literal("identity"), Type.Literal("nudge"), Type.Literal("repel")], {
           description:
-            'Position adjustment: "identity" (default) or "nudge" (fixed offsets — set positionParams.x/y).',
+            'Position adjustment: "identity" (default), "nudge" (fixed data-unit offsets), or "repel" (measured one-axis label de-collision).',
         }),
       ),
       positionParams: Type.Optional(Type.Ref("PositionParams")),

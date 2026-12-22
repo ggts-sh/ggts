@@ -228,6 +228,12 @@ export interface GlyphsBatch {
   panelIndex: number;
   /** Anchor x,y per glyph (panel-local px, dx/dy already applied). */
   positions: Float32Array;
+  /** Original data anchors for repelled glyphs when leaders are enabled. */
+  repelAnchors?: Float32Array;
+  /** Repel labels render outside the panel clip; layout reserves their gutter. */
+  clip?: false;
+  leaderColor?: string;
+  leaderWidth?: number;
   rowIndex: Uint32Array;
   /** Text per glyph. */
   texts: string[];

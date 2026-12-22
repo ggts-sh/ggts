@@ -929,8 +929,8 @@ export const GEOM_REFERENCE_DATA = {
       "Text geometry: one label per data row at (x, y). Labels draw exactly where placed unless params.checkOverlap skips colliding ones. Requires x, y, and label channels.",
     defaultStat: "identity",
     defaultPosition: "identity",
-    allowedStats: ["identity", "unique"],
-    allowedPositions: ["identity", "nudge"],
+    allowedStats: ["identity", "unique", "manual"],
+    allowedPositions: ["identity", "nudge", "repel"],
     paramsType: "TextParams",
     params: [
       {
@@ -973,6 +973,13 @@ export const GEOM_REFERENCE_DATA = {
         required: false,
       },
       {
+        name: "fun",
+        description:
+          'STAT MANUAL ONLY: portable named transform (first|last|mean|median|min|max|sum). Required when stat is "manual".',
+        typeSummary: '"first" | "last" | "mean" | "median" | "min" | "max" | "sum"',
+        required: false,
+      },
+      {
         name: "halo",
         description: "Draw a rounded stroke behind the text fill. Default false.",
         typeSummary: "boolean",
@@ -1001,8 +1008,8 @@ export const GEOM_REFERENCE_DATA = {
       "Label geometry: text with a rounded rectangular background box. Requires x, y, and label channels. Labels draw exactly where placed unless params.checkOverlap skips colliding ones.",
     defaultStat: "identity",
     defaultPosition: "identity",
-    allowedStats: ["identity"],
-    allowedPositions: ["identity", "nudge"],
+    allowedStats: ["identity", "unique", "manual"],
+    allowedPositions: ["identity", "nudge", "repel"],
     paramsType: "LabelParams",
     params: [
       {
@@ -1042,6 +1049,13 @@ export const GEOM_REFERENCE_DATA = {
         description:
           "Drop labels that overlap an earlier retained label in the same layer and panel (greedy, draw order). Default false: labels draw exactly where placed. Overlaps emit a text-label-overlap warning naming the layer index and overlapping mark count.",
         typeSummary: "boolean",
+        required: false,
+      },
+      {
+        name: "fun",
+        description:
+          'STAT MANUAL ONLY: portable named transform (first|last|mean|median|min|max|sum). Required when stat is "manual".',
+        typeSummary: '"first" | "last" | "mean" | "median" | "min" | "max" | "sum"',
         required: false,
       },
       {

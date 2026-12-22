@@ -4306,6 +4306,39 @@ export const DOCS_ROUTES = [
     ],
   },
   {
+    path: "/reference/positions/repel",
+    title: "position repel — ggts",
+    description:
+      'position "repel": Move text or label marks along one screen axis to remove measured collisions within the panel, with optional leaders back to their data anchors.',
+    canonicalPath: "/reference/positions/repel",
+    kind: "page",
+    index: true,
+    sitemap: true,
+    shell: "docs",
+    headings: [
+      {
+        id: "usage",
+        title: "Usage",
+        level: 2,
+      },
+      {
+        id: "params",
+        title: "positionParams",
+        level: 2,
+      },
+      {
+        id: "default-for",
+        title: "Default for geoms",
+        level: 2,
+      },
+      {
+        id: "compatible-geoms",
+        title: "Compatible geoms",
+        level: 2,
+      },
+    ],
+  },
+  {
     path: "/reference/scales/alpha_binned",
     title: "ScaleAlphaBinned — ggts",
     description: "ScaleAlphaBinned: Binned alpha scale: continuous values → stepped numeric style.",

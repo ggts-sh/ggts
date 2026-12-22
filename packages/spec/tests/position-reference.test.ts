@@ -13,7 +13,7 @@ import {
 describe("POSITION_REFERENCE", () => {
   it("covers every KNOWN_POSITIONS entry exactly once", () => {
     expect(Object.keys(POSITION_REFERENCE).toSorted()).toEqual([...KNOWN_POSITIONS].toSorted());
-    expect(KNOWN_POSITIONS).toHaveLength(6);
+    expect(KNOWN_POSITIONS).toHaveLength(7);
   });
 
   it("every entry has a non-empty summary and matching slug", () => {
@@ -70,6 +70,19 @@ describe("POSITION_REFERENCE", () => {
     const nudge = POSITION_REFERENCE.nudge;
     expect(nudge.params.map((p) => p.name).toSorted()).toEqual(["x", "y"]);
     expect(nudge.defaultForGeoms).toEqual([]);
+  });
+
+  it("repel documents measured label relaxation and leader params", () => {
+    const repel = POSITION_REFERENCE.repel;
+    expect(repel.params.map((p) => p.name).toSorted()).toEqual([
+      "direction",
+      "leader",
+      "leaderColor",
+      "leaderWidth",
+      "minGap",
+    ]);
+    expect(repel.compatibleGeoms).toEqual(["text", "label"]);
+    expect(repel.defaultForGeoms).toEqual([]);
   });
 
   it("identity is default for most geoms and has no params", () => {

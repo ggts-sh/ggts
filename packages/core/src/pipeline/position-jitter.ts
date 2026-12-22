@@ -57,7 +57,7 @@ export function applyPointTextPosition(
   if (geom !== "point" && geom !== "count" && geom !== "text" && geom !== "label") return false;
 
   const position = layer.position ?? "identity";
-  if (position === "identity") return true;
+  if (position === "identity" || position === "repel") return true;
   const params: PositionParams = "positionParams" in layer ? (layer.positionParams ?? {}) : {};
   if (position === "nudge") {
     const { dx, dy } = nudgeOffsets(frame.n, params.x ?? 0, params.y ?? 0);

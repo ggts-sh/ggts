@@ -245,6 +245,23 @@ export const ParamsCurveLabelDecls = {
             "Drop labels that overlap an earlier retained label in the same layer and panel (greedy, draw order). Default false: labels draw exactly where placed. Overlaps emit a text-label-overlap warning naming the layer index and overlapping mark count.",
         }),
       ),
+      fun: Type.Optional(
+        Type.Union(
+          [
+            Type.Literal("first"),
+            Type.Literal("last"),
+            Type.Literal("mean"),
+            Type.Literal("median"),
+            Type.Literal("min"),
+            Type.Literal("max"),
+            Type.Literal("sum"),
+          ],
+          {
+            description:
+              'STAT MANUAL ONLY: portable named transform (first|last|mean|median|min|max|sum). Required when stat is "manual".',
+          },
+        ),
+      ),
       halo: Type.Optional(
         Type.Boolean({
           description: "Draw a rounded stroke behind the text fill. Default false.",
@@ -308,6 +325,23 @@ export const ParamsCurveLabelDecls = {
           description:
             "Drop labels that overlap an earlier retained label in the same layer and panel (greedy, draw order). Default false: labels draw exactly where placed. Overlaps emit a text-label-overlap warning naming the layer index and overlapping mark count.",
         }),
+      ),
+      fun: Type.Optional(
+        Type.Union(
+          [
+            Type.Literal("first"),
+            Type.Literal("last"),
+            Type.Literal("mean"),
+            Type.Literal("median"),
+            Type.Literal("min"),
+            Type.Literal("max"),
+            Type.Literal("sum"),
+          ],
+          {
+            description:
+              'STAT MANUAL ONLY: portable named transform (first|last|mean|median|min|max|sum). Required when stat is "manual".',
+          },
+        ),
       ),
       padding: Type.Optional(
         Type.Number({

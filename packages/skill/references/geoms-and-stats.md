@@ -57,8 +57,8 @@ linewidth/linetype, points take size/shape). "Positions" is the layer's full all
 | `hline`             | GeomHline           | identity + identity          | none, or aes.y (data-driven)                         | yintercept, linewidth, linetype; annotation label, labelAlign, labelOffset, halo                            | identity                     |
 | `vline`             | GeomVline           | identity + identity          | none, or aes.x (data-driven)                         | xintercept, linewidth, linetype; annotation label, labelAlign, labelOffset, halo                            | identity                     |
 | `abline`            | GeomAbline          | identity + identity          | none (annotation only)                               | slope, intercept, linewidth                                                                                 | identity                     |
-| `text`              | GeomText            | identity + identity          | x, y, label                                          | size, anchor, dx, dy (px offsets)                                                                           | identity, nudge              |
-| `label`             | GeomLabel           | identity + identity          | x, y, label                                          | size, anchor, dx, dy, padding, radius, linewidth                                                            | identity, nudge              |
+| `text`              | GeomText            | identity + identity          | x, y, label                                          | size, anchor, dx, dy (px offsets); manual adds fun                                                          | identity, nudge, repel       |
+| `label`             | GeomLabel           | identity + identity          | x, y, label                                          | size, anchor, dx, dy, padding, radius, linewidth; manual adds fun                                           | identity, nudge, repel       |
 | `smooth`            | GeomSmooth          | smooth + identity            | x, y (quantitative)                                  | method, se, level, span, degree, n                                                                          | identity                     |
 | `quantile`          | GeomQuantile        | quantile + identity          | x, y (quantitative)                                  | quantiles (default [0.25, 0.5, 0.75]), n                                                                    | identity                     |
 | `boxplot`           | GeomBoxplot         | boxplot + dodge              | x (discrete), y (quantitative)                       | width, coef, outlierSize, linewidth                                                                         | dodge, identity              |
@@ -130,7 +130,7 @@ after-stat column, so usually map nothing at all.
 | ------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
 | `identity`          | none (rows drawn as-is)                                   | most geoms (default)                                                      | —                                                                       |
 | `unique`            | none (dedupes rows on mapped aesthetics, first wins)      | point, line, path, col, text, rect, rule, segment, ribbon, area, errorbar | —                                                                       |
-| `manual`            | none (one row per group via a named aggregate)            | point, line, path                                                         | fun (required: first, last, mean, median, min, max, sum)                |
+| `manual`            | none (one row per group via a named aggregate)            | point, line, path, text, label                                            | fun (required: first, last, mean, median, min, max, sum)                |
 | `connect`           | none (expands successive points into connection vertices) | path (ggplot2 default), line                                              | connection (hv, vh, mid, linear)                                        |
 | `align`             | none (interpolates each group onto the union of x values) | area, line                                                                | —                                                                       |
 | `count`             | count                                                     | bar                                                                       | —                                                                       |
@@ -226,7 +226,7 @@ naming the fix. Lean headless geom families
 
 ## Position inventory
 
-All 6 positions. Each layer declaration scopes which it accepts (see the geom table); a
+All 7 positions. Each layer declaration scopes which it accepts (see the geom table); a
 disallowed position is a schema error, not a silent fallback.
 
 | position   | effect                                           | positionParams                                                                                    | allowed on                                 |
@@ -237,10 +237,13 @@ disallowed position is a schema error, not a silent fallback.
 | `dodge`    | place groups side by side within each x band     | — (no width param)                                                                                | bar, col, histogram, area, boxplot, violin |
 | `jitter`   | seeded random offsets — ALWAYS deterministic     | width, height (data units on continuous axes, band-step fractions on discrete), seed (default 42) | point, count, jitter                       |
 | `nudge`    | fixed offset in data units / band-step fractions | x, y (default 0)                                                                                  | point, count, text, label                  |
+| `repel`    | measured one-axis label de-collision             | direction ("y" default), minGap (2px), leader (false), leaderColor, leaderWidth (1px)             | text, label                                |
 
-`positionParams` exists only on layers that allow jitter or nudge (point, count, jitter,
-text, label). Jitter defaults width/height to 40% of the data resolution; pass `seed` to
-vary the (reproducible) layout. Stack, fill, and dodge take no parameters.
+`positionParams` exists only on layers that allow jitter, nudge, or repel (point, count,
+jitter, text, label). Jitter defaults width/height to 40% of the data resolution; pass
+`seed` to vary the (reproducible) layout. Repel relaxes labels sharing the orthogonal
+screen coordinate, reserves right-edge label gutters, and optionally draws leaders to the
+original anchors. Stack, fill, and dodge take no parameters.
 
 ## Annotations
 

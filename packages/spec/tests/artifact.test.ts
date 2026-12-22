@@ -135,6 +135,21 @@ describe("schema/v0.json artifact", () => {
         [{ layers: [{ geom: "point", position: "jitter", positionParams: { seed: -1 } }] }, false],
         [{ layers: [{ geom: "point", position: "stack" }] }, false],
         [{ layers: [{ geom: "text", position: "nudge", positionParams: { y: -0.5 } }] }, true],
+        [
+          {
+            layers: [
+              {
+                geom: "text",
+                stat: "manual",
+                position: "repel",
+                positionParams: { direction: "y", minGap: 2, leader: true },
+                params: { fun: "last" },
+              },
+            ],
+          },
+          true,
+        ],
+        [{ layers: [{ geom: "label", position: "repel", positionParams: { minGap: -1 } }] }, false],
         [{ layers: [{ geom: "line", position: "nudge" }] }, false],
         [{ layers: [{ geom: "rule", params: { yintercept: 3 } }] }, true],
         [{ layers: [{ geom: "text", params: { anchor: "left" } }] }, false],

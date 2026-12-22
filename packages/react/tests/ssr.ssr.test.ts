@@ -6,10 +6,12 @@ import {
   createPlotInteraction,
   GGPlot,
   GeomHline,
+  GeomLine,
   GeomPoint,
   GeomRule,
   GeomText,
   GeomVline,
+  registerManual,
 } from "../src/index.js";
 
 const rows = [
@@ -59,6 +61,34 @@ describe("SSR children-first registration", () => {
     expect(html).toContain("Vertical label");
     expect(html).toContain('stroke="#f8fafc"');
     expect(html).toContain('paint-order="stroke"');
+  it("renders repelled endpoint labels and leaders", () => {
+    registerManual();
+    const data = [
+      { year: 2023, value: 10, series: "Alpha series" },
+      { year: 2024, value: 10.1, series: "Alpha series" },
+      { year: 2023, value: 10.04, series: "Beta series" },
+      { year: 2024, value: 10.095, series: "Beta series" },
+    ];
+    const html = renderToString(
+      createElement(
+        GGPlot,
+        { data, aes: { x: "year", y: "value", color: "series" }, width: 480, height: 240 },
+        createElement(GeomLine, null),
+        createElement(GeomText, {
+          stat: "manual",
+          fun: "last",
+          aes: { label: "series" },
+          position: "repel",
+          positionParams: { leader: true },
+          anchor: "start",
+          dx: 6,
+        }),
+      ),
+    );
+
+    expect(html).toContain('class="gg-repel-leader"');
+    expect(html).toMatch(/<g class="gg-batch gg-paths"[^>]*clip-path="url\(#/);
+    expect(html).not.toMatch(/<g class="gg-batch gg-glyphs"[^>]*clip-path=/);
   });
 
   it("throws pipeline and interaction validation errors synchronously during SSR", () => {

@@ -436,11 +436,41 @@ export const ParamsErrorbarPositionDecls = {
             "NUDGE ONLY: vertical offset — data units on continuous y, band-step fractions on discrete y. Default 0.",
         }),
       ),
+      direction: Type.Optional(
+        Type.Union([Type.Literal("y"), Type.Literal("x")], {
+          description:
+            'REPEL ONLY: axis along which labels move to remove collisions. Default "y".',
+        }),
+      ),
+      minGap: Type.Optional(
+        Type.Number({
+          minimum: 0,
+          description: "REPEL ONLY: minimum visible gap between label boxes in px. Default 2.",
+        }),
+      ),
+      leader: Type.Optional(
+        Type.Boolean({
+          description:
+            "REPEL ONLY: draw a leader from the original data anchor to a displaced label. Default false.",
+        }),
+      ),
+      leaderColor: Type.Optional(
+        Type.String({
+          minLength: 1,
+          description: "REPEL ONLY: leader stroke CSS color. Default: the label text color.",
+        }),
+      ),
+      leaderWidth: Type.Optional(
+        Type.Number({
+          exclusiveMinimum: 0,
+          description: "REPEL ONLY: leader stroke width in px. Default 1.",
+        }),
+      ),
     },
     {
       additionalProperties: false,
       description:
-        "Parameters for the jitter (width, height, seed) and nudge (x, y) position adjustments.",
+        "Parameters for jitter (width, height, seed), nudge (x, y), and repel (direction, minGap, leader styling).",
     },
   ),
 };

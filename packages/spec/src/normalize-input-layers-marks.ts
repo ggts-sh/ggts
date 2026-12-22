@@ -170,16 +170,16 @@ export interface JitterLayerInput extends LayerInputBase {
 
 export interface TextLayerInput extends LayerInputBase {
   geom: "text";
-  stat?: "identity" | "unique";
-  position?: "identity" | "nudge";
+  stat?: "identity" | "unique" | "manual";
+  position?: "identity" | "nudge" | "repel";
   positionParams?: PositionParams;
   params?: TextParams;
 }
 
 export interface LabelLayerInput extends LayerInputBase {
   geom: "label";
-  stat?: "identity";
-  position?: "identity" | "nudge";
+  stat?: "identity" | "unique" | "manual";
+  position?: "identity" | "nudge" | "repel";
   positionParams?: PositionParams;
   params?: LabelParams;
 }

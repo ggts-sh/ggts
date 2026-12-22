@@ -188,4 +188,45 @@ export const POSITION_REFERENCE_DATA = {
     compatibleGeoms: ["point", "text", "label", "count"],
     defaultForGeoms: [],
   },
+  repel: {
+    name: "repel",
+    slug: "repel",
+    summary:
+      "Move text or label marks along one screen axis to remove measured collisions within the panel, with optional leaders back to their data anchors.",
+    params: [
+      {
+        name: "direction",
+        description: 'REPEL ONLY: axis along which labels move to remove collisions. Default "y".',
+        typeSummary: "unknown",
+        required: false,
+      },
+      {
+        name: "minGap",
+        description: "REPEL ONLY: minimum visible gap between label boxes in px. Default 2.",
+        typeSummary: "number",
+        required: false,
+      },
+      {
+        name: "leader",
+        description:
+          "REPEL ONLY: draw a leader from the original data anchor to a displaced label. Default false.",
+        typeSummary: "boolean",
+        required: false,
+      },
+      {
+        name: "leaderColor",
+        description: "REPEL ONLY: leader stroke CSS color. Default: the label text color.",
+        typeSummary: "string",
+        required: false,
+      },
+      {
+        name: "leaderWidth",
+        description: "REPEL ONLY: leader stroke width in px. Default 1.",
+        typeSummary: "number",
+        required: false,
+      },
+    ],
+    compatibleGeoms: ["text", "label"],
+    defaultForGeoms: [],
+  },
 } as const;

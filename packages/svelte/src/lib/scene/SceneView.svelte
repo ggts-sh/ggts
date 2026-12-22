@@ -272,6 +272,11 @@
     </defs>
   {/if}
   {#each scene.panels as panel, i (i)}
+    {@const perBatchClip =
+      panel.clip !== false &&
+      (panelBatches.byPanel[i] ?? []).some(
+        (batch) => batch.kind === "glyphs" && batch.clip === false,
+      )}
     <g
       class="gg-panel"
       data-panel={i}
@@ -329,7 +334,7 @@
       {#if drawMarks}
         <g
           class="gg-marks"
-          clip-path={panel.clip === false
+          clip-path={panel.clip === false || perBatchClip
             ? undefined
             : `url(#${uid}-clip-${i})`}
         >
@@ -341,6 +346,10 @@
               {markLabel}
               focusMask={markFocusMasks[panelBatches.indices?.[i]?.[k] ?? -1] ??
                 null}
+              clipPath={perBatchClip &&
+              !(batch.kind === "glyphs" && batch.clip === false)
+                ? `url(#${uid}-clip-${i})`
+                : undefined}
             />
           {/each}
         </g>

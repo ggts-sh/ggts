@@ -380,7 +380,13 @@ function renderGlyph(
   const tx = batch.positions[index * 2]!;
   const ty = batch.positions[index * 2 + 1]!;
   const box = hasBox ? renderGlyphBox(batch, index, tx, ty, alpha, themeInk, themePaper) : "";
-  return `${box}<text x="${px(tx)}" y="${px(ty)}" dy="0.32em" fill="${mark.fill}"${haloAttrs}${size === undefined ? "" : ` font-size="${px(size)}"`}${alpha === undefined ? "" : alphaAttr(alpha)}>${escapeXML(batch.texts[index]!)}</text>`;
+  const anchorX = batch.repelAnchors?.[index * 2];
+  const anchorY = batch.repelAnchors?.[index * 2 + 1];
+  const leader =
+    anchorX === undefined || anchorY === undefined || Math.hypot(tx - anchorX, ty - anchorY) <= 0.5
+      ? ""
+      : `<line class="gg-repel-leader" x1="${px(anchorX)}" y1="${px(anchorY)}" x2="${px(tx)}" y2="${px(ty)}" stroke="${batch.leaderColor ?? mark.fill}" stroke-width="${px(batch.leaderWidth ?? 1)}" shape-rendering="crispEdges" vector-effect="non-scaling-stroke"${alpha === undefined ? "" : alphaAttr(alpha)}/>`;
+  return `${leader}${box}<text x="${px(tx)}" y="${px(ty)}" dy="0.32em" fill="${mark.fill}"${haloAttrs}${size === undefined ? "" : ` font-size="${px(size)}"`}${alpha === undefined ? "" : alphaAttr(alpha)}>${escapeXML(batch.texts[index]!)}</text>`;
 }
 
 function renderGlyphBox(
@@ -408,21 +414,29 @@ export function renderBatch(
   theme: ThemeTokens,
   mode: PaintRenderMode = "full",
   scope = "",
+  clipPath?: string,
 ): string {
+  let markup: string;
   switch (batch.kind) {
     case "points":
-      return renderPoints(batch, theme);
+      markup = renderPoints(batch, theme);
+      break;
     case "paths":
-      return renderPaths(batch, theme, mode, scope);
+      markup = renderPaths(batch, theme, mode, scope);
+      break;
     case "rects":
-      return renderRects(batch, theme);
+      markup = renderRects(batch, theme);
+      break;
     case "segments":
-      return renderSegments(batch, theme, mode, scope);
+      markup = renderSegments(batch, theme, mode, scope);
+      break;
     case "glyphs":
-      return renderGlyphs(batch, theme);
+      markup = renderGlyphs(batch, theme);
+      break;
     default: {
       const exhaustive: never = batch;
       throw new Error(`unknown batch kind: ${JSON.stringify(exhaustive)}`);
     }
   }
+  return clipPath === undefined ? markup : markup.replace(">", ` clip-path="${clipPath}">`);
 }

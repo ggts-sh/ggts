@@ -13,6 +13,8 @@ import { TemporalGuideIntervalError } from "../layout/temporal-guide.js";
 import { facetSpaceFlags } from "./facets-form.js";
 import { prepareLegendInputs, resolveAxisGuide, type AxisGuideAppearance } from "./guide-config.js";
 import { collectPanelLayoutWarnings } from "./panel-diagnostics.js";
+import { collectResolvedStyleScales } from "./geometry-style.js";
+import { measureRepelRightMargins } from "./position-repel-layout.js";
 import { layoutPanels } from "./panel-layout.js";
 import type { PanelLayoutResult } from "./panel-layout.js";
 import type { PreparedPanels } from "./prepare-panels.js";
@@ -198,7 +200,7 @@ export function finalizePanelLayoutPass(input: {
 }): PanelLayoutResult {
   const { normalized, options, theme, flip, prepared, trained, warnings } = input;
   const { faceted, freeX, freeY, nrow, ncol, facetPanels, strip } = prepared;
-  const { xTraining, yTraining, panelScales, scalesConfig, allFrames } = trained;
+  const { xTraining, yTraining, panelScales, scalesConfig, allFrames, styleResolutions } = trained;
 
   const temporalKind = (axis: "x" | "y") =>
     resolveTemporalKind(normalized, prepared, xTraining, yTraining, axis);
@@ -225,6 +227,16 @@ export function finalizePanelLayoutPass(input: {
   // remapped domains so cartesian chrome describes the arc that sectors fill
   // (#1514). Polar-aware guide_axis_theta remains deferred v1 work.
   const panelScalesForLayout = scalesForLayout(normalized, panelScales);
+
+  const rightLabelMargin = Math.max(
+    0,
+    ...measureRepelRightMargins(
+      prepared.panelFrames,
+      panelScales,
+      flip,
+      collectResolvedStyleScales(styleResolutions),
+    ),
+  );
 
   perfMark("ggts:layout:start");
   const panelLayout = runLayoutPanels({
@@ -259,6 +271,7 @@ export function finalizePanelLayoutPass(input: {
     ...axisTypography(theme, xGuide, yGuide),
     options,
     warnings,
+    rightLabelMargin,
   });
   perfMark("ggts:layout:end");
   perfMeasure("ggts:layout", "ggts:layout:start", "ggts:layout:end");

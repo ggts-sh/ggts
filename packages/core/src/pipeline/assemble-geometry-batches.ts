@@ -17,6 +17,7 @@ import type { PanelPlacement } from "./panel-layout.js";
 import type { ResolvedStyleScales } from "./geometry-style.js";
 import type { LayerFrame, PipelineWarning, ResolvedColorScale } from "./types.js";
 import { checkTextLabelOverlap } from "./text-label-overlap.js";
+import { repelGlyphs } from "./position-repel.js";
 
 /**
  * Which geoms defer projection so path topology survives to
@@ -204,6 +205,15 @@ export function buildGeometryBatches(input: {
       if (layer.geom !== "text" && layer.geom !== "label") continue;
       for (const batch of panelBatches) {
         if (batch.kind !== "glyphs") continue;
+        if (layer.position === "repel") {
+          repelGlyphs(
+            batch,
+            layer.positionParams ?? {},
+            placement.width,
+            placement.height,
+            layer.geom === "label",
+          );
+        }
         checkTextLabelOverlap(
           batch,
           {
