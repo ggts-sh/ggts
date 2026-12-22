@@ -61,6 +61,8 @@ describe("SSR children-first registration", () => {
     expect(html).toContain("Vertical label");
     expect(html).toContain('stroke="#f8fafc"');
     expect(html).toContain('paint-order="stroke"');
+  });
+
   it("renders repelled endpoint labels and leaders", () => {
     registerManual();
     const data = [
