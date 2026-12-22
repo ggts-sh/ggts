@@ -334,7 +334,15 @@ function analyzeTemporalPrefix(
   config: TemporalXScaleConfig,
 ): PrefixHit | null {
   if (xInfo.temporal?.status !== "temporal" && !config.requestsTime) return null;
-  const parsed = parseTemporalColumn(values, config.parser, config.parseOptions);
+  const { parser, parseOptions } = config;
+  const sameParse =
+    parser === "auto" &&
+    parseOptions.timezone === undefined &&
+    parseOptions.disambiguation === undefined;
+  const parsed =
+    sameParse && xInfo.parsed !== undefined
+      ? xInfo.parsed
+      : parseTemporalColumn(values, parser, parseOptions);
   const accepted =
     parsed.decision.status === "temporal" ||
     (config.allowCensor &&

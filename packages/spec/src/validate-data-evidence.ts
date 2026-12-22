@@ -9,7 +9,11 @@
  */
 import type { SpecError } from "./errors.js";
 import type { Aes, CellValue, ChannelName } from "./schema.js";
-import { inferTemporalColumn, type TemporalDecision } from "./temporal-column.js";
+import {
+  inferTemporalEvidence,
+  type ParsedTemporalColumn,
+  type TemporalDecision,
+} from "./temporal-column.js";
 import type { ProfileFieldType, ValidateLimits, ValidateOptions } from "./validate-data.js";
 
 // ---------------------------------------------------------------------------
@@ -29,6 +33,8 @@ export interface FieldEvidenceEntry {
   values: readonly CellValue[] | null;
   /** Shared value-driven temporal decision (inline data only). */
   temporal: TemporalDecision | null;
+  /** Parsed cells behind a "temporal" decision (auto parser, default options). Read-only. */
+  parsed?: ParsedTemporalColumn;
 }
 
 export type FieldEvidenceMap = Map<string, FieldEvidenceEntry>;
@@ -87,9 +93,11 @@ const PROFILE_TYPES: ReadonlySet<string> = new Set([
 function inferProfileType(column: readonly CellValue[]): {
   type: ProfileFieldType | null;
   temporal: TemporalDecision;
+  parsed?: ParsedTemporalColumn;
 } {
-  const temporal = inferTemporalColumn(column);
-  if (temporal.status === "temporal") return { type: "temporal", temporal };
+  const evidence = inferTemporalEvidence(column);
+  const { temporal } = evidence;
+  if (temporal.status === "temporal") return { type: "temporal", ...evidence };
   let sawNumber = false;
   let sawValue = false;
   for (const value of column) {
@@ -180,10 +188,9 @@ function evidenceFromColumns(columns: Record<string, readonly CellValue[]>): Fie
     const column = columns[name]!;
     const inferred = inferProfileType(column);
     fields.set(name, {
-      type: inferred.type,
+      ...inferred,
       allNull: column.length > 0 && inferred.type === null,
       values: column,
-      temporal: inferred.temporal,
     });
   }
   return fields;

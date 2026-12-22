@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, it, spyOn } from "bun:test";
 
 import * as evidence from "../src/validate-data-evidence.ts";
+import { lintSpec } from "../src/lint.ts";
 import { dataChecks, DEFAULT_VALIDATE_LIMITS } from "../src/validate-data.ts";
 import { validate } from "../src/validate.ts";
 
@@ -296,5 +297,44 @@ describe("tier 2 — single field-evidence pass", () => {
       DEFAULT_VALIDATE_LIMITS,
     );
     expect(resolved.status).toBe("none");
+  });
+
+  /** A yearly series with one early row, and the number of times lint parses a cell. */
+  function lintYears(xScale: Record<string, unknown>) {
+    let parses = 0;
+    class CountedDate extends Date {
+      override getTime() {
+        parses += 1;
+        return super.getTime();
+      }
+    }
+    const when = Array.from(
+      { length: 200 },
+      (_, i) => new CountedDate(Date.UTC(i === 0 ? 1500 : 1800 + i, 0, 1)),
+    );
+    const advisories = lintSpec({
+      data: { columns: { when, n: when.map((_, i) => (i * 7) % 11) } },
+      aes: { x: { field: "when" }, y: { field: "n" } },
+      scales: { x: xScale },
+      layers: [{ geom: "line" }],
+    });
+    return { parses, codes: advisories.map((advisory) => advisory.code) };
+  }
+
+  it("parses a temporal column once for the evidence and every lint rule", () => {
+    const { parses, codes } = lintYears({ type: "time" });
+    expect(codes).toContain("line-over-period-totals");
+    expect(codes).toContain("sparse-temporal-prefix");
+    // 200 cells, plus a few for the evidence samples and the advisory text.
+    expect(parses).toBeGreaterThanOrEqual(200);
+    expect(parses).toBeLessThan(300);
+  });
+
+  it("parses again when the scale sets a parser or a timezone", () => {
+    for (const option of [{ parse: "iso" }, { timezone: "America/New_York" }]) {
+      const { parses, codes } = lintYears({ type: "time", ...option });
+      expect(codes).toContain("sparse-temporal-prefix");
+      expect(parses).toBeGreaterThanOrEqual(400);
+    }
   });
 });
