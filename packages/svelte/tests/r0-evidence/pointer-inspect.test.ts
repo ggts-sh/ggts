@@ -377,7 +377,7 @@ describe("R0 pointer-inspect evidence", () => {
     expect(modes.at(-1)).toBe("y");
   });
 
-  it("maps inspection through a CSS transform without overflowing the chart", async () => {
+  it("puts the tooltip beside the pointer through a CSS transform", async () => {
     let model: RenderModel | null = null;
     const { container } = render(GGPlot, {
       data: rows,
@@ -396,15 +396,10 @@ describe("R0 pointer-inspect evidence", () => {
     await expect
       .poll(() => {
         const tooltip = container.querySelector<HTMLElement>(".gg-tooltip");
-        if (tooltip === null) return false;
+        if (tooltip === null) return null;
         const rootRect = root.getBoundingClientRect();
-        const tipRect = tooltip.getBoundingClientRect();
-        return (
-          tipRect.left >= rootRect.left &&
-          tipRect.right <= rootRect.right + 1 &&
-          tipRect.bottom <= rootRect.bottom + 1
-        );
+        return Math.round(tooltip.getBoundingClientRect().top - rootRect.top - seed.y * 0.75);
       })
-      .toBe(true);
+      .toBe(10);
   });
 });

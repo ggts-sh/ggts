@@ -31,6 +31,8 @@ const IMPLICIT_FOCUS_PREVIEW_INSPECT: NonNullable<ResolvedInteractionConfig["ins
 export type PlotInteractionsState = {
   readonly seed: CandidateFacts | null;
   readonly activeTool: InteractionTool;
+  /** Last pointer position of the inspection. It does not change while a tooltip is pinned. */
+  readonly pointer: Point | null;
   readonly inspection: Inspection | null;
   readonly previewInspection: Inspection | null;
   readonly selected: readonly PropertyKey[];

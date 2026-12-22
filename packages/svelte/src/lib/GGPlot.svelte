@@ -52,7 +52,6 @@
     plotTooltipDomId,
     resolveCaptureAriaControls,
     resolveClearControlLayout,
-    tooltipViewportSize,
   } from "./assembly/layout.js";
   import type { EnginePlotProps, GGPlotProps } from "./plot-props.js";
   import { widenPlotProps } from "./plot-props.js";
@@ -107,6 +106,17 @@
   const presence = createTooltipPresenceState({
     getInspection: () => inspectionState.inspection,
   });
+  /** Last pointer position in scene coordinates. A pinned tooltip keeps its own. */
+  let pointer = $state.raw<Readonly<{ x: number; y: number }> | null>(null);
+  function trackPointer(event: MouseEvent): void {
+    if (root === null || inspectionState.inspection?.state === "pinned") return;
+    pointer =
+      runtime.model?.viewport.locate(
+        event.clientX,
+        event.clientY,
+        root.getBoundingClientRect(),
+      ) ?? null;
+  }
   // `tooltip={false}` keeps crosshair guides and readouts but mounts no card.
   const tooltipEnabled = $derived(
     engine.interactionConfig.inspect?.tooltip !== false,
@@ -243,7 +253,8 @@
       committedInterval={intervalState.committedInterval}
     />
     {#if engine.surfaceInteractive}
-      <!-- Order (document = paint): overlay → capture → Tooltip → status chrome. -->
+      <!-- Order (document = paint): overlay → capture → status chrome. The floating
+           Tooltip is in the browser top layer (decision 0006). -->
       <CaptureSurface
         bind:element={captureSurface}
         {plotId}
@@ -270,6 +281,7 @@
         onPointerMove={(event) => {
           presence.setPointerOnCapture(true);
           surfaceState.onPointerMove(event);
+          trackPointer(event);
           presence.queueSync();
         }}
         onPointerLeave={() => {
@@ -295,6 +307,7 @@
         }}
         onClick={(event) => {
           surfaceState.onCaptureClick(event);
+          trackPointer(event);
           presence.queueSync();
         }}
         onKeyDown={(event) => {
@@ -306,17 +319,12 @@
       />
       {#if inspectionState.inspection !== null && tooltipEnabled}
         {@const currentInspection = inspectionState.inspection}
-        {@const tooltipSize = tooltipViewportSize({
-          sceneWidth: currentModel.scene.width,
-          sceneHeight: currentModel.scene.height,
-          clientWidth: root?.clientWidth,
-          clientHeight: root?.clientHeight,
-        })}
         <Tooltip
           id={plotTooltipDomId(plotId)}
           inspection={currentInspection}
-          width={tooltipSize.width}
-          height={tooltipSize.height}
+          width={currentModel.scene.width}
+          height={currentModel.scene.height}
+          {pointer}
           content={engine.interactionConfig.inspect?.content}
           interactive={engine.interactionConfig.inspect?.contentMode ===
             "interactive"}
@@ -350,17 +358,12 @@
         />
       {/if}
       {#if presence.ghost !== null && tooltipEnabled}
-        {@const ghostSize = tooltipViewportSize({
-          sceneWidth: currentModel.scene.width,
-          sceneHeight: currentModel.scene.height,
-          clientWidth: root?.clientWidth,
-          clientHeight: root?.clientHeight,
-        })}
         {@const ghostGenerationAtMount = presence.ghostEpoch}
         <Tooltip
           inspection={presence.ghost}
-          width={ghostSize.width}
-          height={ghostSize.height}
+          width={currentModel.scene.width}
+          height={currentModel.scene.height}
+          {pointer}
           content={engine.interactionConfig.inspect?.content}
           docked={isTooltipDocked({
             inspectionState: presence.ghost.state,

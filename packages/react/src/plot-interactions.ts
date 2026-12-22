@@ -75,6 +75,7 @@ export function usePlotInteractions(input: {
   brushRef.current = brush;
   const origin = useRef<Brush | null>(null);
   const keyboardPoint = useRef<Point | null>(null);
+  const pointer = useRef<Point | null>(null);
   const tooltipHovered = useRef(false);
   const restoringFocus = useRef(false);
   const selected = input.deferred
@@ -281,6 +282,7 @@ export function usePlotInteractions(input: {
     const source = sourceOf(event);
     if (config.inspect !== null) {
       if (inspectionRef.current?.state === "pinned") return;
+      pointer.current = point;
       const candidate = hit(point);
       if (candidate === null) closeInspection(source);
       else inspectCandidate(candidate, source);
@@ -310,6 +312,7 @@ export function usePlotInteractions(input: {
     }
     if (activeTool === "point") selectCandidate(candidate, sourceOf(event));
     else if (activeTool === "inspect" && config.inspect !== null) {
+      pointer.current = point;
       const source = sourceOf(event);
       const pinned =
         config.inspect.pin && (source === "touch" || inspectionRef.current?.state !== "pinned");
@@ -450,6 +453,7 @@ export function usePlotInteractions(input: {
   return {
     seed: seedId.current === null ? null : (model?.candidates.candidate(seedId.current) ?? null),
     activeTool,
+    pointer: pointer.current,
     inspection,
     previewInspection,
     selected,

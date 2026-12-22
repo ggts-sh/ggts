@@ -465,6 +465,7 @@ function PlotSurfaceView({ state }: { state: PlotSurfaceState }) {
           assembled={assembled}
           inspect={config.inspect}
           inspection={interactions.inspection}
+          pointer={interactions.pointer}
           canPin={interactions.activeTool === "inspect"}
           plotId={plotId}
           onClose={interactions.closeInspection}

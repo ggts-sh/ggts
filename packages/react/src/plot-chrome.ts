@@ -4,7 +4,9 @@ const CHROME_STYLE_ID = "gg-react-plot-chrome";
 
 const REACT_PLOT_CHROME_CSS = `
 .gg-tooltip {
-  position: absolute;
+  position: fixed;
+  inset: auto;
+  margin: 0;
   pointer-events: none;
   background: var(--gg-tooltipPaper, var(--gg-tooltip-background, var(--gg-theme-tooltipPaper, var(--gg-paper, #fff))));
   color: var(--gg-tooltipInk, var(--gg-tooltip-foreground, var(--gg-theme-tooltipInk, var(--gg-ink, #1f2328))));
@@ -14,8 +16,9 @@ const REACT_PLOT_CHROME_CSS = `
   font-family: var(--gg-font-family, inherit);
   font-size: 12.5px;
   line-height: 1.4;
-  max-width: min(280px, calc(100% - 16px));
-  max-height: min(320px, calc(100% - 16px));
+  width: max-content;
+  max-width: min(280px, calc(100vw - 16px));
+  max-height: min(320px, calc(100vh - 16px));
   box-sizing: border-box;
   overflow: auto;
   overflow-wrap: anywhere;

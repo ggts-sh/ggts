@@ -12,7 +12,6 @@ import {
   resolveCaptureAriaControls,
   resolvePlotSize,
   shouldRevealClearControl,
-  tooltipViewportSize,
 } from "../../src/lib/assembly/layout.js";
 
 describe("isContainerWidthProp", () => {
@@ -196,42 +195,6 @@ describe("resolveCaptureAriaControls", () => {
         plotId: "plot-a",
       }),
     ).toBeUndefined();
-  });
-});
-
-describe("tooltipViewportSize", () => {
-  it("falls back to scene dims when client dims are nullish", () => {
-    expect(
-      tooltipViewportSize({
-        sceneWidth: 640,
-        sceneHeight: 400,
-        clientWidth: undefined,
-        clientHeight: null,
-      }),
-    ).toEqual({ width: 640, height: 400 });
-  });
-
-  it("clamps to the smaller of scene and client per axis", () => {
-    expect(
-      tooltipViewportSize({
-        sceneWidth: 640,
-        sceneHeight: 400,
-        clientWidth: 320,
-        clientHeight: 500,
-      }),
-    ).toEqual({ width: 320, height: 400 });
-  });
-
-  it("preserves zero client dims via nullish coalesce (not ||)", () => {
-    // root?.clientWidth ?? scene — laid-out zero must not fall back to scene.
-    expect(
-      tooltipViewportSize({
-        sceneWidth: 640,
-        sceneHeight: 400,
-        clientWidth: 0,
-        clientHeight: 0,
-      }),
-    ).toEqual({ width: 0, height: 0 });
   });
 });
 

@@ -12,6 +12,7 @@
 //   canvas-dom.ts   — cssColorResolver / sizeCanvasForDpr / drawClippedToPanel
 //   canvas-marks*.ts — mark drawers by kind + drawBatch + focus mask helpers
 //   canvas.ts       — groupBatchesByPanel + drawStratum
+//   tooltip-card.ts — tooltip card placement in the top layer
 
 export { cssColorResolver, drawClippedToPanel, sizeCanvasForDpr } from "./canvas-dom.js";
 export type { ColorResolver } from "./canvas-dom.js";
@@ -25,3 +26,6 @@ export type { CanvasFocusPresentation, PrimitiveFocusMask } from "./canvas-marks
 export { drawStratum } from "./canvas.js";
 
 export { StaticQuadtree } from "./quadtree.js";
+
+export { attachTooltipCard } from "./tooltip-card.js";
+export type { TooltipCard, TooltipCardTarget } from "./tooltip-card.js";
