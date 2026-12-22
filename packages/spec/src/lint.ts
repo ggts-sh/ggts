@@ -157,6 +157,6 @@ export function lintSpec(
           ...collectTemporalPrefixAdvisories(spec, layerEvidence, evidence),
         ]),
     ...collectChartTitleAdvisories(spec),
-    ...collectAxisTitleAdvisories(spec),
+    ...collectAxisTitleAdvisories(spec, layerEvidence, evidence),
   ];
 }

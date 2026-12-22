@@ -105,6 +105,12 @@ export const THEME_STATIC_SHELLS = [
     sha256: "02dddaf020a1d284c257e8f740720ec417d9bc3a64ae530a4e1ac726dccd8a57",
   },
   {
+    id: "theme-sparkline",
+    filename: "theme-sparkline.svg",
+    path: "/theme-shells/theme-sparkline.svg",
+    sha256: "4940fced781cfa0cfdd06630f77ab6dfab567cac778d572a628c752da0fe67a2",
+  },
+  {
     id: "theme-stata",
     filename: "theme-stata.svg",
     path: "/theme-shells/theme-stata.svg",

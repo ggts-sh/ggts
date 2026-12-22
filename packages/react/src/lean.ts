@@ -291,6 +291,7 @@ export {
   ThemeTufte,
   ThemeLinedraw,
   ThemeVoid,
+  ThemeSparkline,
   ThemeStata,
   ThemeStatas1color,
   ThemeSolarized,

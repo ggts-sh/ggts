@@ -22,6 +22,7 @@ import type { ThemeTokens } from "../theme.js";
 import { makeAxisFormatter } from "./layout-helpers.js";
 import { resolvePanelLayoutLabs, type HeadingWidths } from "./panel-layout-heading.js";
 import type { DisplayBandFn, DisplayTemporalFn } from "./panel-layout-types.js";
+import { displayTemporalAxis } from "./panel-layout-display-context.js";
 import { positionConversionContext, positionValuesToNumeric } from "./temporal-position.js";
 import { PipelineError, type LayerFrame, type PipelineWarning, type RunOptions } from "./types.js";
 
@@ -142,24 +143,6 @@ function makeDisplayScalesFn(
   };
 }
 
-function temporalDisplayAxis(
-  aesthetic: "x" | "y",
-  scale: PositionScale,
-  kind: TemporalScaleKind | null,
-  config: NonNullable<PortableSpec["scales"]>["x"],
-  panelIndex: number,
-) {
-  return scale.type === "time" && kind !== null
-    ? {
-        aesthetic,
-        panelIndex,
-        kind,
-        config: config ?? {},
-        ...(config?.breaks !== undefined && { sourceBreaks: config.breaks }),
-      }
-    : undefined;
-}
-
 function makeDisplayTemporalFn(input: {
   flip: boolean;
   xScale: PositionScale;
@@ -171,8 +154,8 @@ function makeDisplayTemporalFn(input: {
   return (panelIndex: number) => {
     const xKind = input.xTemporalKind ?? input.scalesConfig.x?.temporalKind ?? null;
     const yKind = input.yTemporalKind ?? input.scalesConfig.y?.temporalKind ?? null;
-    const x = temporalDisplayAxis("x", input.xScale, xKind, input.scalesConfig.x, panelIndex);
-    const y = temporalDisplayAxis("y", input.yScale, yKind, input.scalesConfig.y, panelIndex);
+    const x = displayTemporalAxis("x", input.xScale, xKind, input.scalesConfig.x, panelIndex);
+    const y = displayTemporalAxis("y", input.yScale, yKind, input.scalesConfig.y, panelIndex);
     return input.flip
       ? { ...(y !== undefined && { h: y }), ...(x !== undefined && { v: x }) }
       : { ...(x !== undefined && { h: x }), ...(y !== undefined && { v: y }) };
@@ -250,11 +233,13 @@ function resolvePanelLayoutDisplay(input: {
   const convertedBreaks = (axis: "x" | "y"): (number | string)[] | undefined => {
     const config = scalesConfig[axis];
     let breaks: (number | string)[] | undefined;
-    if (config?.breaks !== undefined) {
+    const authoredBreaks = config?.breaks;
+    if (authoredBreaks !== undefined) {
       const scale = axis === "x" ? xScale : yScale;
-      if (scale.type === "band") return [...config.breaks];
+      if (authoredBreaks === "endpoints") return undefined;
+      if (scale.type === "band") return authoredBreaks.slice();
       const converted = positionValuesToNumeric(
-        config.breaks,
+        authoredBreaks,
         positionConversionContext(config),
       ).values;
       if ([...converted].some((value) => !Number.isFinite(value))) {
@@ -342,6 +327,11 @@ function resolvePanelLayoutLegends(input: {
   const measurer = options.measureText ?? new MetricsTableMeasurer(FONT_METRICS, theme.fontFamily);
   const layoutTheme = {
     ...DEFAULT_LAYOUT_THEME,
+    ...(theme.compactLayout === true && {
+      marginPriors: { top: 0, right: 0, bottom: 0, left: 0 },
+      minMargins: { top: 0, right: 0, bottom: 0, left: 0 },
+      maxMarginFraction: 1,
+    }),
     fontSize: input.layoutAxisTextSize,
     tickLength: theme.ticksX || theme.ticksY ? theme.tickLength : 0,
     tickLabelGap: theme.ticksX || theme.ticksY ? 3 : 5,

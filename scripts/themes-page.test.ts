@@ -34,6 +34,7 @@ describe("themes catalog", () => {
       { name: "tufte", scheme: "colorblind" },
       { name: "linedraw", scheme: "colorblind" },
       { name: "void", scheme: "colorblind" },
+      { name: "sparkline", scheme: "colorblind" },
       { name: "stata", scheme: "stata" },
       { name: "stata_s1color", scheme: "stata" },
       { name: "solarized", scheme: "solarized" },

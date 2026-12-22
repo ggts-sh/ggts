@@ -1,7 +1,7 @@
 /**
  * Per-panel free_x / free_y positional scale training.
  */
-import type { PortableSpec } from "@ggts-sh/spec";
+import type { PortableSpec, PositionScaleSpec } from "@ggts-sh/spec";
 
 import type { PositionScale } from "../scales/train.js";
 
@@ -38,14 +38,20 @@ export function trainFreePanelScales(input: {
     const scratch: Advisory[] = [];
     if (freeX) {
       const inputs = collectAxisInputs("x", panelFrames[p]!, scalesConfig.x?.type, scratch);
-      const training = trainAxis("x", inputs, { ...scalesConfig.x, type: fixedX.type });
+      const training = trainAxis("x", inputs, {
+        ...scalesConfig.x,
+        type: fixedX.type,
+      } as PositionScaleSpec);
       warnings.push(...training.warnings);
       scaleDiagnostics.push(...training.scaleDiagnostics);
       px = training.scale;
     }
     if (freeY) {
       const inputs = collectAxisInputs("y", panelFrames[p]!, scalesConfig.y?.type, scratch);
-      const training = trainAxis("y", inputs, { ...scalesConfig.y, type: fixedY.type });
+      const training = trainAxis("y", inputs, {
+        ...scalesConfig.y,
+        type: fixedY.type,
+      } as PositionScaleSpec);
       warnings.push(...training.warnings);
       scaleDiagnostics.push(...training.scaleDiagnostics);
       py = training.scale;

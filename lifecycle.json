@@ -9088,6 +9088,10 @@
           "kind": "value",
           "lifecycle": "stable-intent"
         },
+        "ThemeSparkline": {
+          "kind": "value",
+          "lifecycle": "stable-intent"
+        },
         "ThemeSpec": {
           "kind": "type",
           "lifecycle": "experimental"
@@ -11600,6 +11604,10 @@
           "lifecycle": "experimental"
         },
         "ThemeSolid": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "ThemeSparkline": {
           "kind": "value",
           "lifecycle": "experimental"
         },

@@ -96,7 +96,8 @@ function renderXAxisLabel(
       .join("");
     return `<text y="${px(yOff)}" text-anchor="middle" ${font}>${tspans}</text>`;
   }
-  return `<text y="${px(yOff)}" dy="0.71em" text-anchor="middle" ${font}>${escapeXML(tick.label)}</text>`;
+  const anchor = tick.labelAnchor ?? "middle";
+  return `<text y="${px(yOff)}" dy="0.71em" text-anchor="${anchor}" ${font}>${escapeXML(tick.label)}</text>`;
 }
 
 function renderYAxis(panel: ScenePanel, theme: ThemeTokens): string {

@@ -27,6 +27,10 @@ export type _HasExpand = Assert<HasKey<PositionScaleSpec, "expand">>;
 export type _HasOob = Assert<HasKey<PositionScaleSpec, "oob">>;
 export type _HasNaValue = Assert<HasKey<PositionScaleSpec, "naValue">>;
 export type _HasMinorBreaks = Assert<HasKey<PositionScaleSpec, "minorBreaks">>;
+export type _HasIncludeEndpoints = Assert<HasKey<PositionScaleSpec, "includeEndpoints">>;
+export type _BreaksAcceptEndpoints = Assert<
+  "endpoints" extends NonNullable<PositionScaleSpec["breaks"]> ? true : false
+>;
 
 // --- transform is exactly identity | log10 | sqrt ----------------------------
 type Transform = NonNullable<PositionScaleSpec["transform"]>;
@@ -65,6 +69,7 @@ scaleXLog10({ limits: [1, 1000], oob: "squish", naValue: 1 });
 scaleXSqrt({ nice: false });
 scaleXBinned({ limits: [0, 100], breaks: [0, 50, 100], transform: "sqrt" });
 scaleXReverse({ minorBreaks: [1, 2, 3] });
+scaleXContinuous({ breaks: "endpoints", labels: ["Start", "End"], includeEndpoints: true });
 
 // --- continuous helpers reject temporal-only options -------------------------
 // @ts-expect-error dateBreaks is temporal-only

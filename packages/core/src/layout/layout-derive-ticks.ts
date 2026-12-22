@@ -4,17 +4,9 @@ import type { CellValue } from "../table.js";
 import type { AxisGuidePlan } from "./temporal-guide.js";
 import { getBandAxisPlanner } from "./band-guide-registry.js";
 import type { BandAxisPlan, BandGuideConfig } from "./band-guide-types.js";
-import { getTemporalRuntime } from "../temporal-runtime.js";
+import { deriveContinuousTicks } from "./continuous-ticks.js";
 import type { TextMeasurer } from "./measure.js";
 import { truncateToFit } from "./truncate.js";
-import {
-  defaultLogTickFormat,
-  defaultTickFormat,
-  linearTicks,
-  logTicks,
-  tickStep,
-} from "./ticks.js";
-import { defaultTimeTickFormat, timeTicks } from "./time.js";
 import type { BandLayoutDomainContext, Domain, Tick, TickFormatter } from "./layout-types.js";
 
 /** First-occurrence domain index by discrete identity (`encodeKey`, trainBand parity). O(D) build, O(1) lookup. */
@@ -118,8 +110,8 @@ function bandGuidePlan(
         }),
       ),
     ),
-    ...(context.config.breaks !== undefined && {
-      sourceBreaks: Object.freeze([...context.config.breaks] as CellValue[]),
+    ...(Array.isArray(context.config.breaks) && {
+      sourceBreaks: Object.freeze(context.config.breaks.slice() as CellValue[]),
     }),
     overlap: plan.overlap,
     marginOverflow: plan.marginOverflow,
@@ -129,15 +121,6 @@ function bandGuidePlan(
     bandLabelBandHeight: plan.labelBandHeight,
     ...(plan.authorPinned === true && { bandLabelAuthorPinned: true }),
   });
-}
-
-function smallestGap(values: readonly number[]): number {
-  let gap = 0;
-  for (let i = 1; i < values.length; i++) {
-    const d = Math.abs(values[i]! - values[i - 1]!);
-    if (d > 0 && (gap === 0 || d < gap)) gap = d;
-  }
-  return gap;
 }
 
 function bandGuideConfig(value: unknown): BandGuideConfig | undefined {
@@ -364,61 +347,6 @@ function deriveBandTicks(
   return { ticks, step: NaN, empty: resolved.length === 0 };
 }
 
-function deriveTimeDomainTicks(
-  domain: Extract<Domain, { type: "time" }>,
-  min: number,
-  max: number,
-  requestedCount: number,
-  format: TickFormatter | undefined,
-  context: DeriveTicksContext,
-): AxisTicks {
-  const temporalRuntime = domain.temporal === undefined ? null : getTemporalRuntime();
-  if (domain.temporal !== undefined && temporalRuntime !== null) {
-    const plan = temporalRuntime.planAxis({
-      aesthetic: domain.temporal.aesthetic,
-      panelIndex: domain.temporal.panelIndex,
-      domain: [min, max],
-      kind: domain.temporal.kind,
-      orient: context.orient,
-      extentPx: context.extentPx,
-      reverse: domain.temporal.config.reverse === true,
-      measurer: context.measurer,
-      fontSize: context.fontSize,
-      marginCapPx: context.marginCapPx,
-      ...(context.orthogonalMarginCapPx !== undefined && {
-        orthogonalMarginCapPx: context.orthogonalMarginCapPx,
-      }),
-      config: domain.temporal.config,
-      ...(domain.breaks !== undefined && { breaks: domain.breaks }),
-      ...(domain.temporal.sourceBreaks !== undefined && {
-        sourceBreaks: domain.temporal.sourceBreaks,
-      }),
-      ...(context.previousGuidePlan?.interval !== undefined && {
-        previousInterval: context.previousGuidePlan.interval,
-      }),
-    });
-    return {
-      ticks: plan.ticks.map((tick) => ({
-        value: tick.value as number,
-        label: tick.label,
-        fullLabel: tick.fullLabel,
-        kind: tick.kind,
-        labeled: tick.kind === "major" && tick.label !== "",
-      })),
-      step: NaN,
-      empty: plan.ticks.length === 0,
-      guidePlan: plan,
-    };
-  }
-  const values = timeTicks(min, max, requestedCount).values;
-  const fmt: (v: number) => string = format ? (v) => format(v, NaN) : defaultTimeTickFormat;
-  return {
-    ticks: values.map((v) => ({ value: v, label: fmt(v), labeled: true })),
-    step: NaN,
-    empty: false,
-  };
-}
-
 export function deriveTicks(
   domain: Domain,
   requestedCount: number,
@@ -429,72 +357,5 @@ export function deriveTicks(
   if (domain.type === "band") {
     return deriveBandTicks(domain, requestedCount, format, labelEvery, context);
   }
-  const { min, max } = domain;
-  if (!Number.isFinite(min) || !Number.isFinite(max)) {
-    return { ticks: [], step: NaN, empty: true };
-  }
-
-  // Explicit breaks override derivation (out-of-domain breaks are dropped).
-  // When the full temporal runtime is present, planAxis owns breaks for time
-  // domains (sourceBreaks + measured labels). Without the runtime (lean
-  // render entry), honor converted domain.breaks here so they are not
-  // silently replaced by automatic timeTicks.
-  const planTemporalGuides =
-    domain.type === "time" && domain.temporal !== undefined && getTemporalRuntime() !== null;
-  if (domain.breaks !== undefined && !planTemporalGuides) {
-    const values = domain.breaks.filter((v) => Number.isFinite(v) && v >= min && v <= max);
-    const step = smallestGap(values);
-    const fmt: (v: number) => string = format
-      ? (v) => format(v, step)
-      : domain.type === "time"
-        ? defaultTimeTickFormat
-        : domain.type === "linear" && domain.transform === "log10"
-          ? defaultLogTickFormat
-          : defaultTickFormat(step);
-    return {
-      ticks: values.map((v) => ({ value: v, label: fmt(v), labeled: true })),
-      step,
-      empty: false,
-    };
-  }
-
-  if (domain.type === "time") {
-    // Full temporal guide planning needs the polyfill runtime. Lean
-    // `@ggts-sh/core/render` still classifies ISO columns as temporal and
-    // trains a time scale — fall through to timeTicks + formatTime instead of
-    // throwing when planAxis is unavailable.
-    return deriveTimeDomainTicks(domain, min, max, requestedCount, format, context);
-  }
-  // log10: decade-aware ticks selected on the semantic (positive) domain.
-  if (domain.transform === "log10") {
-    const values = logTicks(min, max, requestedCount);
-    const fmt: (v: number) => string = format ? (v) => format(v, NaN) : defaultLogTickFormat;
-    return {
-      ticks: values.map((v) => ({ value: v, label: fmt(v), labeled: true })),
-      step: NaN,
-      empty: false,
-    };
-  }
-  // sqrt: select ticks in transformed (sqrt) space, inverse-project to finite
-  // semantic labels so spacing is even in pixels.
-  if (domain.transform === "sqrt") {
-    const lo = min < 0 ? 0 : Math.sqrt(min);
-    const transformedTicks = linearTicks(lo, Math.sqrt(max), requestedCount);
-    const values = transformedTicks.map((t) => t * t);
-    const step = smallestGap(values);
-    const fmt: (v: number) => string = format ? (v) => format(v, step) : defaultTickFormat(step);
-    return {
-      ticks: values.map((v) => ({ value: v, label: fmt(v), labeled: true })),
-      step,
-      empty: values.length === 0,
-    };
-  }
-  const values = linearTicks(min, max, requestedCount);
-  const step = min === max ? 0 : tickStep(min, max, requestedCount);
-  const fmt: (v: number) => string = format ? (v) => format(v, step) : defaultTickFormat(step);
-  return {
-    ticks: values.map((v) => ({ value: v, label: fmt(v), labeled: true })),
-    step,
-    empty: false,
-  };
+  return deriveContinuousTicks(domain, requestedCount, format, context);
 }

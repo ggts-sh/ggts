@@ -142,9 +142,9 @@ function evaluateTicks(
     MIN_TEMPORAL_LABEL_GAP_PX,
     { alreadySorted: true },
   );
-  // Layout reserves tickLength + tickLabelGap (defaults 6 + 3) in addition to the
-  // label extent. Match that chrome so near-cap labels still diagnose overflow.
-  const tickChromePx = 6 + 3;
+  // Match the resolved tickLength + tickLabelGap so compact themes do not warn
+  // against the standard theme's larger chrome reserve.
+  const tickChromePx = input.orthogonalChromePx ?? 6 + 3;
   const orthogonalCap = input.orthogonalMarginCapPx ?? input.marginCapPx;
   const marginOverflow = projected.some((tick) =>
     input.orient === "horizontal"

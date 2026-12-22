@@ -1,6 +1,8 @@
 /**
  * Baseline domain snapshots when baselineScales override natural training.
  */
+import type { PositionScaleSpec } from "@ggts-sh/spec";
+
 import type { FacetPanelDef } from "./facets.js";
 import { scaleDomainSnapshot } from "./layout-helpers.js";
 import { collectAxisInputs } from "./scale-axis-collect.js";
@@ -38,7 +40,7 @@ export function computeTrainedBaselineDomains(input: {
         trainAxis("x", inputs, {
           ...options.baselineScales?.x,
           type: baselineX.type,
-        }).scale,
+        } as PositionScaleSpec).scale,
       );
     }
     if (freeY) {
@@ -52,7 +54,7 @@ export function computeTrainedBaselineDomains(input: {
         trainAxis("y", inputs, {
           ...options.baselineScales?.y,
           type: baselineY.type,
-        }).scale,
+        } as PositionScaleSpec).scale,
       );
     }
     return Object.freeze({ x, y });

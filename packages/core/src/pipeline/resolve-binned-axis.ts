@@ -53,9 +53,17 @@ function resolveExplicitEdges(
   authoredBreaks: PositionScaleSpec["breaks"],
   transform: ScaleTransform,
 ): readonly number[] | null {
+  const breaks = Array.isArray(authoredBreaks) ? authoredBreaks : undefined;
+  if (authoredBreaks !== undefined && breaks === undefined) {
+    throw new PipelineError(
+      "invalid-scale-breaks",
+      `/scales/${axis}/breaks`,
+      `A type: "binned" scale requires an explicit array of finite numeric boundaries.`,
+    );
+  }
   if (
-    authoredBreaks !== undefined &&
-    authoredBreaks.some(
+    breaks !== undefined &&
+    breaks.some(
       (value) => typeof value !== "number" || !Number.isFinite(value) || !transform.valid(value),
     )
   ) {
@@ -65,10 +73,7 @@ function resolveExplicitEdges(
       `A type: "binned" scale requires finite numeric boundaries inside the ${transform.key} transform domain.`,
     );
   }
-  const explicitEdges = transformExplicitBreaks(
-    authoredBreaks as readonly number[] | undefined,
-    transform,
-  );
+  const explicitEdges = transformExplicitBreaks(breaks as readonly number[] | undefined, transform);
   if (explicitEdges !== null && new Set(explicitEdges).size < 2) {
     throw new PipelineError(
       "invalid-scale-breaks",

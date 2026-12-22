@@ -98,7 +98,7 @@
                 ? theme.tickLength
                 : 0) + 3}
               dy="0.71em"
-              text-anchor="middle"
+              text-anchor={tick.labelAnchor ?? "middle"}
               fill={axisText}
               font-size={tick.labelSize ?? theme.axisTextSize}
               font-weight={theme.fontWeight}>{tick.label}</text

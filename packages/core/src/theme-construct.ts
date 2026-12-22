@@ -95,6 +95,11 @@ export interface ThemeTokens {
   gridX: boolean;
   gridY: boolean;
   showPanelBorder: boolean;
+  /**
+   * Internal compact-layout token: collapse outer axis margins around hidden
+   * labels (sparkline). Not a public ThemeSpec field.
+   */
+  compactLayout?: boolean;
 }
 
 const ROBOTO_CONDENSED = '"Roboto Condensed", "Arial Narrow", Arial, sans-serif';

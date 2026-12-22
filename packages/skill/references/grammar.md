@@ -56,9 +56,9 @@ Two rules worth keeping in working memory:
   `"parse": "dmy"` or `"mdy"`; force `{"type": "band"}` for year-like
   identifiers; never preprocess dates into indexes. Spec-driven time scales
   also need `installTemporal()` or `registerAll()` — see Registration.
-- Themes: 32 names (`default`, `light`, `dark`, `minimal`, `ggplot2`,
+- Themes: 33 names (`default`, `light`, `dark`, `minimal`, `ggplot2`,
   `classic`, `bw`, `hrbr`, `few`, `clean`, `fivethirtyeight`, `economist`,
-  `tufte`, `linedraw`, `void`, `stata`, `stata_s1color`, `solarized`,
+  `tufte`, `linedraw`, `void`, `sparkline`, `stata`, `stata_s1color`, `solarized`,
   `solarizeddark`, `economist_white`, `solarized_2`, `solarized_2dark`,
   `wsj`, `hc`, `hcdark`, `pander`, `base`, `igray`, `map`, `solid`, plus
   `grey`/`gray` aliasing `ggplot2`) as `<ThemeTufte/>`-style children or

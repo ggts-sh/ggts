@@ -84,7 +84,7 @@ export function trainContinuousAxis(
   // Explicit continuous breaks outside the trained (expanded, ggplot2-correct)
   // display domain are dropped by the layout tick filter. Structured facts
   // project lean + rich channels once (#628) — no post-hoc message parsing.
-  if (type !== "time" && config?.breaks !== undefined) {
+  if (type !== "time" && Array.isArray(config?.breaks)) {
     const [lo, hi] = training.scale.domain;
     const outside = config.breaks.filter(
       (value): value is number =>

@@ -20,6 +20,8 @@ export interface TemporalAxisPlanInput {
   marginCapPx: number;
   /** Cap for the orthogonal label band (bottom for x, top/bottom overhang for y). */
   orthogonalMarginCapPx?: number;
+  /** Tick mark and label gap reserved beside the orthogonal label extent. */
+  orthogonalChromePx?: number;
   config: Pick<
     PositionScaleSpec,
     | "dateBreaks"

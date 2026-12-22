@@ -215,7 +215,7 @@ let External = [
   /(^type$|^ratio$)/,
   /(^type$|^theta$|^start$|^end$|^innerRadius$|^expand$|^clip$|^reverse$|^thetaLimits$|^rLimits$)/,
   /(^x$|^y$|^color$|^fill$|^size$|^linewidth$|^alpha$|^shape$|^linetype$)/,
-  /(^type$|^transform$|^temporalKind$|^parse$|^parseFailure$|^timezone$|^disambiguation$|^dateBreaks$|^dateMinorBreaks$|^dateLabels$|^locale$|^weekStart$|^domain$|^nice$|^zero$|^reverse$|^breaks$|^labels$|^expand$|^oob$|^naValue$|^minorBreaks$|^guide$)/,
+  /(^type$|^transform$|^temporalKind$|^parse$|^parseFailure$|^timezone$|^disambiguation$|^dateBreaks$|^dateMinorBreaks$|^dateLabels$|^locale$|^weekStart$|^domain$|^nice$|^zero$|^reverse$|^breaks$|^includeEndpoints$|^labels$|^expand$|^oob$|^naValue$|^minorBreaks$|^guide$)/,
   /^[ ]*(?:[1-9][0-9]{0,5}|1000000)[ ]+(?:millisecond|second|minute|hour|day|week|month|quarter|year)s?[ ]*$/u,
   /^[ ]*(?:[1-9][0-9]{0,5}|1000000)[ ]+(?:millisecond|second|minute|hour|day|week|month|quarter|year)s?[ ]*$/u,
   /^(?:[^%]|%(?:Y|y|m|b|B|d|e|a|A|H|I|M|S|L|p|q|z|Z|%))+$/u,
@@ -5848,7 +5848,9 @@ const check_355 = (value) =>
       value.breaks.every(
         (element, index) => Number.isFinite(element) || typeof element === "string",
       ) &&
-      value.breaks.length >= 1)) &&
+      value.breaks.length >= 1) ||
+    (typeof value.breaks === "string" && value.breaks === "endpoints")) &&
+  (!("includeEndpoints" in value) || typeof value.includeEndpoints === "boolean") &&
   (!("labels" in value) ||
     typeof value.labels === "string" ||
     (Array.isArray(value.labels) &&
@@ -5875,15 +5877,28 @@ const check_355 = (value) =>
         value.breaks.every(
           (element, index) => Number.isFinite(element) || typeof element === "string",
         ) &&
-        value.breaks.length <= 65))) ||
+        value.breaks.length <= 65)) &&
+    (!("includeEndpoints" in value) || !true)) ||
+    (typeof value === "object" &&
+      value !== null &&
+      !Array.isArray(value) &&
+      "type" in value &&
+      typeof value.type === "string" &&
+      value.type === "band" &&
+      (!("breaks" in value) ||
+        (Array.isArray(value.breaks) &&
+          value.breaks.every(
+            (element, index) => Number.isFinite(element) || typeof element === "string",
+          ) &&
+          value.breaks.length >= 1)) &&
+      (!("includeEndpoints" in value) || !true)) ||
     (typeof value === "object" &&
       value !== null &&
       !Array.isArray(value) &&
       (!("type" in value) ||
         (typeof value.type === "string" && value.type === "linear") ||
         (typeof value.type === "string" && value.type === "log") ||
-        (typeof value.type === "string" && value.type === "time") ||
-        (typeof value.type === "string" && value.type === "band"))));
+        (typeof value.type === "string" && value.type === "time"))));
 
 // @ts-ignore
 const check_356 = (value) =>
@@ -7325,6 +7340,7 @@ const check_392 = (value) =>
   (typeof value === "string" && value === "tufte") ||
   (typeof value === "string" && value === "linedraw") ||
   (typeof value === "string" && value === "void") ||
+  (typeof value === "string" && value === "sparkline") ||
   (typeof value === "string" && value === "stata") ||
   (typeof value === "string" && value === "stata_s1color") ||
   (typeof value === "string" && value === "solarized") ||
@@ -7483,6 +7499,7 @@ const check_394 = (value) =>
   (typeof value === "string" && value === "tufte") ||
   (typeof value === "string" && value === "linedraw") ||
   (typeof value === "string" && value === "void") ||
+  (typeof value === "string" && value === "sparkline") ||
   (typeof value === "string" && value === "stata") ||
   (typeof value === "string" && value === "stata_s1color") ||
   (typeof value === "string" && value === "solarized") ||

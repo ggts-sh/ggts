@@ -79,7 +79,10 @@ function resolveTemporalKind(
   const scalarKind = temporalDecisionKind(scalarInterceptValues(normalized, axis), conversion);
   if (scalarKind !== null) return scalarKind;
   const config = normalized.scales?.[axis];
-  for (const values of [config?.domain, config?.breaks]) {
+  for (const values of [
+    config?.domain,
+    ...(Array.isArray(config?.breaks) ? [config.breaks] : []),
+  ]) {
     const configuredKind = temporalDecisionKind(values, conversion);
     if (configuredKind !== null) return configuredKind;
   }
@@ -189,6 +192,13 @@ function runLayoutPanels(input: Parameters<typeof layoutPanels>[0]): PanelLayout
   }
 }
 
+function suppressesPanelShapeDiagnostics(theme: PortableSpec["theme"]): boolean {
+  return (
+    theme === "sparkline" ||
+    (typeof theme === "object" && (theme.name === "sparkline" || theme.panelAspect === "free"))
+  );
+}
+
 export function finalizePanelLayoutPass(input: {
   normalized: PortableSpec;
   options: RunOptions;
@@ -280,12 +290,13 @@ export function finalizePanelLayoutPass(input: {
   perfMark("ggts:layout:end");
   perfMeasure("ggts:layout", "ggts:layout:start", "ggts:layout:end");
 
+  const panelShapeSuppressed = suppressesPanelShapeDiagnostics(normalized.theme);
   warnings.push(
     ...collectPanelLayoutWarnings({
       panelLayout,
       viewport: { width: options.width, height: options.height },
       coordConstrained: coord?.type === "fixed" || coord?.type === "sf" || coord?.type === "radial",
-      suppressed: typeof normalized.theme === "object" && normalized.theme.panelAspect === "free",
+      suppressed: panelShapeSuppressed,
       theme,
     }),
     ...collectStackBandWarnings({

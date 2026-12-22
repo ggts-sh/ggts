@@ -73,6 +73,7 @@ type FoundationBag = {
   gridX: boolean;
   gridY: boolean;
   showPanelBorder: boolean;
+  compactLayout?: boolean;
 };
 
 function foundationFromTokens(t: ThemeTokens): FoundationBag {
@@ -129,6 +130,7 @@ function foundationFromTokens(t: ThemeTokens): FoundationBag {
     gridX: t.gridX,
     gridY: t.gridY,
     showPanelBorder: t.showPanelBorder,
+    ...(t.compactLayout !== undefined && { compactLayout: t.compactLayout }),
   };
 }
 
@@ -290,6 +292,7 @@ function mergeFoundation(theme: ThemeSpec, base: ThemeTokens): FoundationBag {
     ...mergeFoundationLegendLayout(theme, fromBase),
     ...mergeFoundationMetrics(theme, fromBase),
     ...mergeFoundationVisibility(theme, fromBase),
+    ...(fromBase.compactLayout !== undefined && { compactLayout: fromBase.compactLayout }),
   };
 }
 

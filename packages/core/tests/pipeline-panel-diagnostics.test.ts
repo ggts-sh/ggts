@@ -241,6 +241,18 @@ describe("panel diagnostics opt-out and scope", () => {
     expect(codesOf(free)).not.toContain("panel-height-share-low");
   });
 
+  it("named sparkline suppresses both warnings in string and object form", () => {
+    const base = gg(rows, aes({ x: "x", y: "y", color: "region" }))
+      .geomPoint()
+      .labs({ title: "Title", subtitle: "Subtitle", caption: "Source" })
+      .guides({ color: guideLegend({ position: "bottom", direction: "horizontal" }) });
+    for (const spec of [base.theme("sparkline").spec(), base.theme({ name: "sparkline" }).spec()]) {
+      const model = runPipeline(spec, { width: 1600, height: 220 });
+      expect(codesOf(model)).not.toContain("panel-aspect-extreme");
+      expect(codesOf(model)).not.toContain("panel-height-share-low");
+    }
+  });
+
   it("skips fixed and radial coordinates whose proportion is authored", () => {
     for (const spec of [
       gg(rows, aes({ x: "x", y: "y" }))
