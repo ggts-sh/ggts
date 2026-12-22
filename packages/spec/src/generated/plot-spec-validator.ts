@@ -241,7 +241,7 @@ let External = [
   /(^x$|^y$|^color$|^fill$|^size$|^linewidth$|^alpha$|^shape$|^linetype$)/,
   /(^order$)/,
   /(^title$|^subtitle$|^caption$|^x$|^y$|^color$|^fill$|^size$|^linewidth$|^alpha$|^shape$|^linetype$)/,
-  /(^name$|^ink$|^paper$|^accent$|^grid$|^panel$|^panelAspect$|^letterboxFill$|^axisText$|^subtitleColor$|^axisLine$|^tickColor$|^panelBorder$|^stripFill$|^stripText$|^interactionInk$|^interactionMuted$|^focusRing$|^crosshair$|^selectionFill$|^selectionStroke$|^tooltipPaper$|^tooltipInk$|^tooltipBorder$|^toolActive$|^fontFamily$|^fontSize$|^axisTextSize$|^fontWeight$|^titleSize$|^titleWeight$|^subtitleSize$|^subtitleWeight$|^axisTitleSize$|^axisTitleWeight$|^guideTitleSize$|^legendTitlePosition$|^legendKeySize$|^legendKeyGap$|^legendRowGap$|^guideBlockGap$|^colorbarThickness$|^colorbarLengthMin$|^captionSize$|^stripSize$|^stripWeight$|^axisLineWidth$|^tickWidth$|^tickLength$|^gridWidth$|^panelBorderWidth$|^gridDasharray$|^axisLineX$|^axisLineY$|^ticksX$|^ticksY$|^labelsX$|^labelsY$|^gridX$|^gridY$|^showPanelBorder$)/,
+  /(^name$|^ink$|^paper$|^accent$|^grid$|^panel$|^panelAspect$|^letterboxFill$|^axisText$|^subtitleColor$|^axisLine$|^tickColor$|^panelBorder$|^stripFill$|^stripText$|^interactionInk$|^interactionMuted$|^focusRing$|^crosshair$|^selectionFill$|^selectionStroke$|^tooltipPaper$|^tooltipInk$|^tooltipBorder$|^toolActive$|^fontFamily$|^fontSize$|^axisTextSize$|^fontWeight$|^titleSize$|^titleWeight$|^subtitleSize$|^subtitleWeight$|^axisTitleSize$|^axisTitleWeight$|^guideTitleSize$|^yTitlePosition$|^legendTitlePosition$|^legendKeySize$|^legendKeyGap$|^legendRowGap$|^guideBlockGap$|^colorbarThickness$|^colorbarLengthMin$|^captionSize$|^stripSize$|^stripWeight$|^axisLineWidth$|^tickWidth$|^tickLength$|^gridWidth$|^panelBorderWidth$|^gridDasharray$|^axisLineX$|^axisLineY$|^ticksX$|^ticksY$|^labelsX$|^labelsY$|^gridX$|^gridY$|^showPanelBorder$)/,
 ];
 
 // @ts-ignore
@@ -7313,6 +7313,9 @@ const check_392 = (value) =>
     (Number.isFinite(value.guideTitleSize) &&
       value.guideTitleSize <= 32 &&
       value.guideTitleSize >= 8)) &&
+  (!("yTitlePosition" in value) ||
+    (typeof value.yTitlePosition === "string" && value.yTitlePosition === "rotated") ||
+    (typeof value.yTitlePosition === "string" && value.yTitlePosition === "top")) &&
   (!("legendTitlePosition" in value) ||
     (typeof value.legendTitlePosition === "string" && value.legendTitlePosition === "top") ||
     (typeof value.legendTitlePosition === "string" && value.legendTitlePosition === "bottom") ||

@@ -51,6 +51,7 @@ const THEME_ROLE_KEYS = [
   "axisTitleSize",
   "axisTitleWeight",
   "guideTitleSize",
+  "yTitlePosition",
   "legendTitlePosition",
   "panelAspect",
   "legendKeySize",

@@ -44,6 +44,7 @@ type FoundationBag = {
   axisTitleSize: number;
   axisTitleWeight: number;
   guideTitleSize: number;
+  yTitlePosition?: "rotated" | "top";
   legendTitlePosition?: "top" | "bottom" | "left" | "right";
   legendKeySize: number;
   legendKeyGap: number;
@@ -94,6 +95,7 @@ function foundationFromTokens(t: ThemeTokens): FoundationBag {
     axisTitleSize: t.axisTitleSize,
     axisTitleWeight: t.axisTitleWeight,
     guideTitleSize: t.guideTitleSize,
+    ...(t.yTitlePosition !== undefined && { yTitlePosition: t.yTitlePosition }),
     ...(t.legendTitlePosition !== undefined && {
       legendTitlePosition: t.legendTitlePosition,
     }),
@@ -170,7 +172,9 @@ function mergeFoundationTypography(
   | "axisTitleSize"
   | "axisTitleWeight"
   | "guideTitleSize"
+  | "yTitlePosition"
 > {
+  const yTitlePosition = theme.yTitlePosition ?? fromBase.yTitlePosition;
   return {
     fontFamily: theme.fontFamily ?? fromBase.fontFamily,
     fontSize: theme.fontSize ?? fromBase.fontSize,
@@ -183,6 +187,7 @@ function mergeFoundationTypography(
     axisTitleSize: theme.axisTitleSize ?? fromBase.axisTitleSize,
     axisTitleWeight: theme.axisTitleWeight ?? fromBase.axisTitleWeight,
     guideTitleSize: theme.guideTitleSize ?? fromBase.guideTitleSize,
+    ...(yTitlePosition !== undefined && { yTitlePosition }),
   };
 }
 

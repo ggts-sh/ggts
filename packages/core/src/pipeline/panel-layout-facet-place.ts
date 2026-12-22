@@ -260,7 +260,7 @@ export function placeFacetPanelsFromChrome(input: {
     freeV: chrome.freeV,
     spaceH: chrome.flip ? space.y : space.x,
     spaceV: chrome.flip ? space.x : space.y,
-    outerLeftTitle: chrome.vTitle,
+    outerLeftTitle: chrome.vTitlePosition === "top" ? "" : chrome.vTitle,
     outerBottomTitle: chrome.hTitle,
     axisTitleBand: chrome.axisTitleBand,
     legendWidth: chrome.legendBlock.width,

@@ -258,6 +258,13 @@ export const THEME_TYPE_AND_GEOMETRY_ROLES = [
     css: "resolved tokens",
   },
   {
+    name: "yTitlePosition",
+    kind: "choice",
+    affects:
+      'Vertical-axis title placement: "rotated" beside the axis (default) or "top" horizontally above the panel grid.',
+    css: "authored layout option (no CSS token)",
+  },
+  {
     name: "legendTitlePosition",
     kind: "choice",
     affects:

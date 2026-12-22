@@ -10,7 +10,11 @@ import SceneView from "../../src/lib/scene/SceneView.svelte";
 import "../../src/lib/host-init.js";
 import { render } from "../helpers/render.js";
 
-function sceneWithYTitle(gridLeft: number, titleOffset?: number): Scene {
+function sceneWithYTitle(
+  gridLeft: number,
+  titleOffset?: number,
+  yTitlePosition?: "rotated" | "top",
+): Scene {
   return fromAny<Scene>({
     width: 640,
     height: 400,
@@ -41,6 +45,7 @@ function sceneWithYTitle(gridLeft: number, titleOffset?: number): Scene {
       fontWeight: 400,
       axisTitleSize: 11,
       axisTitleWeight: 400,
+      ...(yTitlePosition !== undefined && { yTitlePosition }),
       gridX: false,
       gridY: false,
       showPanelBorder: false,
@@ -80,5 +85,19 @@ describe("SceneView y-axis title (#1570)", () => {
     });
     const transform = container.querySelector(".gg-axis-title")?.getAttribute("transform") ?? "";
     expect(transform).toContain(`translate(${gridLeft - titleOffset},`);
+  });
+
+  it("renders a horizontal top title above facet strips", () => {
+    const scene = sceneWithYTitle(40, undefined, "top");
+    scene.panels[0].y = 60;
+    scene.panels[0].strip = "Group A";
+    scene.panels[0].stripBand = 18;
+    const { container } = render(SceneView, { props: { scene } });
+    const title = container.querySelector(".gg-axis-title");
+
+    expect(title?.getAttribute("transform")).toBeNull();
+    expect(title?.getAttribute("x")).toBe("40");
+    expect(title?.getAttribute("y")).toBe("34");
+    expect(title?.getAttribute("text-anchor")).toBe("start");
   });
 });
