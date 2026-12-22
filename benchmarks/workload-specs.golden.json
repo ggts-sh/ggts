@@ -1,6 +1,6 @@
 {
   "temporalLineSpec": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": {
         "date": [
@@ -29,7 +29,7 @@
     ]
   },
   "temporalFreeFacetSpec": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": {
         "panel": ["panel-000", "panel-000", "panel-001", "panel-001", "panel-002", "panel-002"],
@@ -55,7 +55,7 @@
     "facet": { "wrap": { "field": "panel" }, "ncol": 10, "scales": "free_x" }
   },
   "scatterSpec": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": {
         "x": [
@@ -89,7 +89,7 @@
     ]
   },
   "scatterSpecCanvas": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": {
         "x": [
@@ -124,7 +124,7 @@
     ]
   },
   "transformedScatterIdentity": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": { "x": [1, 2, 3, 4, 5, 6, 7, 8], "y": [1, 18, 35, 52, 69, 86, 103, 120] }
     },
@@ -140,7 +140,7 @@
     "scales": { "x": { "type": "linear", "transform": "identity" } }
   },
   "transformedScatterLog10": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": { "x": [1, 2, 3, 4, 5, 6, 7, 8], "y": [1, 18, 35, 52, 69, 86, 103, 120] }
     },
@@ -156,7 +156,7 @@
     "scales": { "x": { "type": "linear", "transform": "log10" } }
   },
   "transformedScatterSqrt": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": { "x": [1, 2, 3, 4, 5, 6, 7, 8], "y": [1, 18, 35, 52, 69, 86, 103, 120] }
     },
@@ -172,7 +172,7 @@
     "scales": { "x": { "type": "linear", "transform": "sqrt" } }
   },
   "transformedStatsSmooth": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": {
         "x": [1, 2, 3, 4, 5, 6, 7, 8],
@@ -194,7 +194,7 @@
     "scales": { "x": { "type": "linear", "transform": "log10" } }
   },
   "transformedStatsBin": {
-    "edition": 3,
+    "edition": 4,
     "data": { "columns": { "x": [1, 2, 3, 4, 5, 6, 7, 8] } },
     "layers": [
       {
@@ -208,7 +208,7 @@
     "scales": { "x": { "type": "linear", "transform": "log10" } }
   },
   "transformedFacetSpec": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": {
         "x": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
@@ -242,7 +242,7 @@
     "scales": { "x": { "type": "linear", "transform": "log10" } }
   },
   "coordPointIdentity": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": { "x": [1, 2, 3, 4, 5, 6, 7, 8], "y": [1, 18, 35, 52, 69, 86, 103, 120] }
     },
@@ -258,7 +258,7 @@
     "coord": { "type": "transform", "x": { "transform": "identity", "reverse": true } }
   },
   "coordPointLog10": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": { "x": [1, 2, 3, 4, 5, 6, 7, 8], "y": [1, 18, 35, 52, 69, 86, 103, 120] }
     },
@@ -274,7 +274,7 @@
     "coord": { "type": "transform", "x": { "transform": "log10" } }
   },
   "coordFixedSpec": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": { "x": [0, 1, 2, 3, 4, 5, 6, 7], "y": [0, 17, 34, 51, 68, 85, 102, 119] }
     },
@@ -290,7 +290,7 @@
     "coord": { "type": "fixed" }
   },
   "coordTessellationSpec": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": {
         "x": [1, 1000000000, 1, 1000000000, 1, 1000000000],
@@ -309,7 +309,7 @@
     "coord": { "type": "transform", "x": { "transform": "log10" }, "y": { "transform": "sqrt" } }
   },
   "maxBoundaryBinnedSpec": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": { "x": [0.5, 1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5], "y": [1, 1, 1, 1, 1, 1, 1, 1] }
     },
@@ -334,7 +334,7 @@
     }
   },
   "nonPositionColorLog10": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": {
         "x": [0, 1, 2, 3, 4, 5, 6, 7],
@@ -354,7 +354,7 @@
     "scales": { "color": { "type": "sequential", "transform": "log10" } }
   },
   "nonPositionColorBinned": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": {
         "x": [0, 1, 2, 3, 4, 5, 6, 7],
@@ -388,7 +388,7 @@
     }
   },
   "nonPositionColorManual": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": {
         "x": [0, 1, 2, 3, 4, 5, 6, 7],
@@ -445,7 +445,7 @@
     }
   },
   "responsiveGuideSpec": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": {
         "x": [0, 1, 2, 3, 4, 5, 6, 7],
@@ -474,7 +474,7 @@
     "guides": { "color": { "type": "legend", "position": "auto" } }
   },
   "mappedStyleSpec": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": {
         "x": [0, 1, 2, 3, 4, 5, 6, 7],
@@ -515,7 +515,7 @@
     }
   },
   "facetedBarsSpec": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": {
         "cat": [
@@ -4535,7 +4535,7 @@
     "facet": { "wrap": { "field": "panel" }, "ncol": 10 }
   },
   "stackedBarSpec": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": {
         "category": [
@@ -5010,7 +5010,7 @@
     ]
   },
   "lineSeriesSpec": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": {
         "x": [
@@ -5096,7 +5096,7 @@
     ]
   },
   "histogramSpec": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": {
         "v": [
@@ -5116,7 +5116,7 @@
     ]
   },
   "loessSpec": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": {
         "x": [
@@ -5142,7 +5142,7 @@
     ]
   },
   "densitySpec": {
-    "edition": 3,
+    "edition": 4,
     "data": {
       "columns": {
         "v": [
