@@ -85,4 +85,34 @@ describe("tier 2 — layer branch gate (#1279)", () => {
     // must stay well under interactive budgets on CI hardware.
     expect(elapsed).toBeLessThan(2_000);
   });
+
+  it("resolves schema references by name when it builds the errors of an invalid spec", () => {
+    // TypeBox builds a URL only to search the whole schema for a `$ref`. That
+    // search ran once per data cell and took seconds for a few hundred rows.
+    let searches = 0;
+    const RealURL = globalThis.URL;
+    globalThis.URL = class extends RealURL {
+      constructor(url: string | URL, base?: string | URL) {
+        super(url, base);
+        searches++;
+      }
+    };
+    spies.push({
+      mockRestore: () => {
+        globalThis.URL = RealURL;
+      },
+    });
+
+    const values = Array.from({ length: 20 }, (_, i) => ({ x: i, y: i % 10 }));
+    const result = validate({
+      data: { columns: { x: values.map((row) => row.x), y: [1, { bad: true }] } },
+      datasets: { other: { values } },
+      layers: [{ geom: "line", stat: "not-a-stat", data: { values } }],
+    });
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.errors.map((e) => e.path)).toEqual(["/layers/0/stat", "/data/columns/y/1"]);
+    expect(searches).toBe(0);
+  });
 });

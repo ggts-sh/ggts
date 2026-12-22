@@ -154,7 +154,9 @@ function mapLayerShapeErrors(layer: unknown, layerPath: string): LayerShapeResul
     return { branchOk: false, errors: [unknownGeomError(geom, layerPath)] };
   }
   const branch = GEOM_BRANCHES[geom as keyof typeof GEOM_BRANCHES];
-  const raw = Value.Errors(branch, layer);
+  // `$defs` as the context resolves each `$ref` by name. Without it, TypeBox
+  // searches the whole schema for every reference, so once per data cell.
+  const raw = Value.Errors(branch.$defs, branch, layer);
   return {
     branchOk: raw.length === 0,
     errors: mapValueErrors(raw, {
@@ -213,7 +215,7 @@ export function collectSchemaShapeErrors(input: Record<string, unknown>): Schema
   // re-reported alongside the branch-selected layer walk above.
   const shell = { ...input, layers: [{ geom: "point" }] };
   errors.push(
-    ...mapValueErrors(Value.Errors(PlotSpecSchema, shell), {
+    ...mapValueErrors(Value.Errors(PlotSpecSchema.$defs, PlotSpecSchema, shell), {
       schema: PlotSpecSchema,
       value: shell,
       pathPrefix: "",
