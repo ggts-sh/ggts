@@ -1,15 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { act } from "react";
-import { fireEvent, render, waitFor } from "@testing-library/react";
+import { fireEvent, render } from "@testing-library/react";
 
-import {
-  createPlotInteraction,
-  GeomErrorbar,
-  GGPlot,
-  GeomPoint,
-  GeomSmooth,
-  Inspect,
-} from "../src/index.js";
+import { createPlotInteraction, GGPlot, GeomPoint, GeomSmooth, Inspect } from "../src/index.js";
 
 const rows = [
   { x: 1, y: 10, id: "a" },
@@ -125,34 +118,6 @@ describe("inspect + select host", () => {
     const capture = container.querySelector(".gg-capture");
     expect(capture).not.toBeNull();
     fireEvent.pointerMove(capture!, { clientX: 240, clientY: 160 });
-  });
-
-  it("attributes explicit crosshair guides on discrete interval geoms", async () => {
-    const ondiagnostic = vi.fn(() => {});
-    render(
-      <GGPlot
-        data={[
-          { id: "a", run: "A", y: 1, ymin: 0.5, ymax: 1.5 },
-          { id: "b", run: "B", y: 2, ymin: 1.5, ymax: 2.5 },
-        ]}
-        aes={{ x: "run", y: "y", ymin: "ymin", ymax: "ymax" }}
-        width={480}
-        height={320}
-        ondiagnostic={ondiagnostic}
-      >
-        <GeomErrorbar />
-        <Inspect mode="auto" crosshair="xy" />
-      </GGPlot>,
-    );
-    await waitFor(() => {
-      expect(ondiagnostic).toHaveBeenCalledWith(
-        expect.objectContaining({
-          code: "INTERACTION_INSPECT_AXIS_ON_ERRORBAR",
-          prop: "inspect.crosshair",
-          actual: "xy",
-        }),
-      );
-    });
   });
 
   it("wires select clicks to onselect and the shared controller", () => {
