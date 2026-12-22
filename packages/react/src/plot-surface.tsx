@@ -279,6 +279,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
       for (const diagnostic of collectInspectIntentDiagnostics(
         assembled.layers,
         config.inspect.mode,
+        { crosshair: config.inspect.crosshair ?? null },
       ))
         callbacks.current.ondiagnostic?.(diagnostic);
     }
