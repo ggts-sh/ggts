@@ -13,7 +13,9 @@ import {
   scaleShapeDiscrete,
   scaleShapeManual,
 } from "../src/index.ts";
+import { collectUnmergedParallelGuideAdvisories } from "../src/lint-guide-parallel.ts";
 import { LINT_CATALOG, lintSpec, type SpecAdvisory } from "../src/lint.ts";
+import { DEFAULT_VALIDATE_LIMITS, resolveLayerFieldEvidence } from "../src/validate-data.ts";
 import { validate } from "../src/validate.ts";
 
 const UNMERGED_CODE = "unmerged-parallel-guides";
@@ -35,6 +37,27 @@ describe("unmerged-parallel-guides", () => {
     expect(entry.needs).toBe("spec");
     expect(entry.summary.length).toBeGreaterThan(0);
     expect(entry.rationale.length).toBeGreaterThan(0);
+  });
+
+  it("does not read the color column when no shape or linetype is mapped", () => {
+    const reads = (mapping: Parameters<typeof aes>[0]) => {
+      const spec = gg(cohortRows, aes(mapping)).geomPoint().spec();
+      const evidence = resolveLayerFieldEvidence({ ...spec }, {}, DEFAULT_VALIDATE_LIMITS);
+      if (evidence.status !== "ok") throw new Error(evidence.status);
+      let count = 0;
+      const cohort = evidence.plot!.get("cohort")!;
+      const { values } = cohort;
+      Object.defineProperty(cohort, "values", {
+        get: () => {
+          count++;
+          return values;
+        },
+      });
+      collectUnmergedParallelGuideAdvisories({ ...spec }, evidence.layers, evidence.plot);
+      return count;
+    };
+    expect(reads({ x: "x", y: "y", color: "cohort" })).toBe(0);
+    expect(reads({ x: "x", y: "y", color: "cohort", shape: "cohort" })).toBeGreaterThan(0);
   });
 
   it("names position when secondary guide sets a conflicting position", () => {

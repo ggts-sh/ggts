@@ -372,16 +372,20 @@ export function collectUnmergedParallelGuideAdvisories(
   const scales = isRecord(spec["scales"]) ? spec["scales"] : undefined;
   const labs = isRecord(spec["labs"]) ? spec["labs"] : undefined;
 
+  // Resolve the style channels first: without one, no pair exists and the paint column stays unread.
+  const secondaries = STYLE_CHANNELS.map((channel) =>
+    resolveParallelChannel({ channel, ctx, guides, scales }),
+  ).filter((state): state is ParallelChannelState<StyleChannel> => state !== null);
+  if (secondaries.length === 0) return [];
+
   const paints = PAINT_CHANNELS.map((channel) =>
     resolveParallelChannel({ channel, ctx, guides, scales }),
   ).filter((state): state is ParallelChannelState<PaintChannel> => state !== null);
   if (paints.length === 0) return [];
 
   const advisories: SpecAdvisory[] = [];
-  for (const secondaryChannel of STYLE_CHANNELS) {
-    const secondary = resolveParallelChannel({ channel: secondaryChannel, ctx, guides, scales });
-    if (secondary === null) continue;
-
+  for (const secondary of secondaries) {
+    const secondaryChannel = secondary.channel;
     let firstFailure: {
       paint: PaintChannel;
       sharedField: string;
