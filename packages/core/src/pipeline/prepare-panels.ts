@@ -3,7 +3,7 @@
  */
 import type { NormalizedSpec, PortableSpec } from "@ggts-sh/spec";
 
-import type { RuntimeRowFilterScaleConfigs } from "../runtime-filter.js";
+import type { RuntimeRowFilterClause, RuntimeRowFilterScaleConfigs } from "../runtime-filter.js";
 import { ColumnTable, type CellValue } from "../table.js";
 
 import { bindLayer } from "./bind-layer.js";
@@ -102,6 +102,17 @@ function runtimeFilterScaleConfigs(
   };
 }
 
+/** Dataset binding can run caller getters that mutate an earlier source. */
+interface KeptRowFilterCache {
+  revision: number;
+  entry?: {
+    revision: number;
+    table: ColumnTable;
+    clauses: readonly RuntimeRowFilterClause[];
+    sourceRows: readonly number[];
+  };
+}
+
 /** Apply rowFilters only for clauses this layer maps on the matching scale. */
 function filterLayerTable(
   table: ColumnTable,
@@ -109,6 +120,7 @@ function filterLayerTable(
   layer: NormalizedSpec["layers"][number] | undefined,
   plotAes: PortableSpec["aes"] | undefined,
   scaleConfigs: RuntimeRowFilterScaleConfigs,
+  cache: KeptRowFilterCache,
 ): { table: ColumnTable; sourceRows: number[] | null } {
   if (clauses === undefined || clauses.length === 0) return { table, sourceRows: null };
   const applicable = clauses.filter((c) => {
@@ -116,7 +128,26 @@ function filterLayerTable(
     if (layer === undefined) return true;
     return layerMapsLegendFilter(layer, plotAes, c);
   });
-  return applyRuntimeRowFilters(table, applicable, scaleConfigs);
+  const cached = cache.entry;
+  if (
+    cached !== undefined &&
+    cached.revision === cache.revision &&
+    cached.table === table &&
+    cached.clauses.length === applicable.length &&
+    cached.clauses.every((clause, index) => clause === applicable[index])
+  ) {
+    return { table: table.subset(cached.sourceRows), sourceRows: [...cached.sourceRows] };
+  }
+  const filtered = applyRuntimeRowFilters(table, applicable, scaleConfigs);
+  if (filtered.sourceRows !== null) {
+    cache.entry = {
+      revision: cache.revision,
+      table,
+      clauses: applicable,
+      sourceRows: filtered.sourceRows,
+    };
+  }
+  return filtered;
 }
 
 function buildLayerContexts(
@@ -125,6 +156,7 @@ function buildLayerContexts(
   plotSource: ColumnTable | null,
   registry: SourceRegistry,
   scaleConfigs: RuntimeRowFilterScaleConfigs,
+  filterCache: KeptRowFilterCache,
 ): LayerDataContext[] {
   const namedTableCache = new Map<string, ColumnTable>();
   const plotData = normalized.data;
@@ -149,11 +181,13 @@ function buildLayerContexts(
     ) {
       const cacheKey = layerData.name;
       const cached = namedTableCache.get(cacheKey);
+      if (cached === undefined) filterCache.revision++;
       sourceTable = cached ?? bindLayerTable(layerData, plotSource, index, normalized, options);
       if (cached === undefined) namedTableCache.set(cacheKey, sourceTable);
     } else if (layerData === undefined && plotSource !== null) {
       sourceTable = plotSource;
     } else {
+      filterCache.revision++;
       sourceTable = bindLayerTable(layerData, plotSource, index, normalized, options);
       if (layerData !== undefined && "name" in layerData)
         namedTableCache.set(layerData.name, sourceTable);
@@ -165,6 +199,7 @@ function buildLayerContexts(
       layer,
       normalized.aes,
       scaleConfigs,
+      filterCache,
     );
     layerContexts.push({
       sourceTable,
@@ -268,7 +303,15 @@ export function preparePanels(
   const registry = new SourceRegistry();
   const plotSource = bindPlotData(normalized, options);
   const scaleConfigs = runtimeFilterScaleConfigs(normalized.scales);
-  const layerContexts = buildLayerContexts(normalized, options, plotSource, registry, scaleConfigs);
+  const filterCache: KeptRowFilterCache = { revision: 0 };
+  const layerContexts = buildLayerContexts(
+    normalized,
+    options,
+    plotSource,
+    registry,
+    scaleConfigs,
+    filterCache,
+  );
 
   // Primary table: plot source when present, else first layer source (for
   // legacy prepared.table / prepared.sourceTable consumers).
@@ -276,7 +319,14 @@ export function preparePanels(
   const table =
     plotSource === null
       ? (layerContexts[0]?.filteredTable ?? ColumnTable.fromRows([]))
-      : filterLayerTable(plotSource, options.rowFilters, undefined, undefined, scaleConfigs).table;
+      : filterLayerTable(
+          plotSource,
+          options.rowFilters,
+          undefined,
+          undefined,
+          scaleConfigs,
+          filterCache,
+        ).table;
 
   const emptyData = layerContexts.every((ctx) => ctx.filteredTable.rowCount === 0);
   if (emptyData) warnEmptyData(warnings);

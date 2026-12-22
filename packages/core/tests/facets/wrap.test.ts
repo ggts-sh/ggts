@@ -39,7 +39,7 @@ describe("facet wrap — panel grid", () => {
     expect(new Set(panels.map((p) => p.y)).size).toBe(1); // one row
   });
 
-  it("keeps layer subsets isolated when a custom geom mutates its frame", () => {
+  it("keeps filtered layer subsets isolated when a custom geom mutates its frame", () => {
     const originalPoint = getGeomBatchBuilder("point")!;
     registerGeomBatch("point", (frame, fx, color, fill, styles, warnings) => {
       if (frame.binding.index === 0 && frame.binding.layer.params?.["mutate"] === true) {
@@ -52,7 +52,10 @@ describe("facet wrap — panel grid", () => {
     const layer = spec.layers[0]!;
     const observed = (mutate: boolean) => {
       spec.layers = [{ ...layer, params: { mutate } }, { ...layer }];
-      return runPipeline(spec, size)
+      return runPipeline(spec, {
+        ...size,
+        rowFilters: [{ scale: "color", field: "cls", mode: "exclude", values: ["u"] }],
+      })
         .scene.batches.filter(
           (batch): batch is PointsBatch => batch.kind === "points" && batch.layerIndex === 1,
         )
