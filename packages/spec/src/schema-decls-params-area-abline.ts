@@ -6,6 +6,33 @@
 import Type from "typebox";
 import { LINETYPE_NAME_SCHEMAS } from "./schema-name-schemas.js";
 
+const ruleAnnotationLabelParams = {
+  label: Type.Optional(
+    Type.String({
+      description:
+        "ANNOTATION FORM ONLY: text placed above a horizontal rule or beside a vertical rule. Each intercept receives this label.",
+    }),
+  ),
+  labelAlign: Type.Optional(
+    Type.Union([Type.Literal("start"), Type.Literal("center"), Type.Literal("end")], {
+      description:
+        'Placement along the rule span: "start", "center", or "end". Default "end" for horizontal rules and "start" (top) for vertical rules.',
+    }),
+  ),
+  labelOffset: Type.Optional(
+    Type.Number({
+      minimum: 0,
+      description: "Pixel gap between the rule and its label. Must be non-negative. Default 4.",
+    }),
+  ),
+  halo: Type.Optional(
+    Type.Union([Type.Boolean(), Type.String({ minLength: 1 })], {
+      description:
+        "Draw a rounded stroke behind the label fill. true uses the theme panel color with a paper/white fallback; a string sets the halo CSS color. Default false.",
+    }),
+  ),
+};
+
 export const ParamsAreaAblineDecls = {
   AreaParams: Type.Object(
     {
@@ -130,6 +157,7 @@ export const ParamsAreaAblineDecls = {
             "ANNOTATION FORM ONLY: draw a horizontal rule at each of these fixed y positions. Mutually exclusive with mapping aes.x/aes.y on this layer.",
         }),
       ),
+      ...ruleAnnotationLabelParams,
       alpha: Type.Optional(
         Type.Number({
           minimum: 0,
@@ -176,6 +204,7 @@ export const ParamsAreaAblineDecls = {
             "ANNOTATION FORM ONLY: draw a horizontal rule at each of these fixed y positions. Mutually exclusive with mapping aes.y on this layer.",
         }),
       ),
+      ...ruleAnnotationLabelParams,
       alpha: Type.Optional(
         Type.Number({
           minimum: 0,
@@ -222,6 +251,7 @@ export const ParamsAreaAblineDecls = {
             "ANNOTATION FORM ONLY: draw a vertical rule at each of these fixed x positions. Mutually exclusive with mapping aes.x on this layer.",
         }),
       ),
+      ...ruleAnnotationLabelParams,
       alpha: Type.Optional(
         Type.Number({
           minimum: 0,

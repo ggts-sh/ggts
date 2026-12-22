@@ -68,15 +68,15 @@ let External = [
   /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/u,
   /(^geom$|^stat$|^position$|^render$|^aes$|^data$|^params$|^inspect$)/,
   /(^x$|^y$|^color$|^fill$|^size$|^linewidth$|^alpha$|^shape$|^linetype$|^group$|^label$|^weight$|^sample$|^ymin$|^ymax$|^xmin$|^xmax$|^xend$|^yend$|^width$|^height$|^z$|^map_id$|^angle$|^radius$)/,
-  /(^xintercept$|^yintercept$|^alpha$|^linewidth$|^linetype$|^strokePaint$|^glow$)/,
+  /(^xintercept$|^yintercept$|^label$|^labelAlign$|^labelOffset$|^halo$|^alpha$|^linewidth$|^linetype$|^strokePaint$|^glow$)/,
   /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/u,
   /(^geom$|^stat$|^position$|^render$|^aes$|^data$|^params$|^inspect$)/,
   /(^x$|^y$|^color$|^fill$|^size$|^linewidth$|^alpha$|^shape$|^linetype$|^group$|^label$|^weight$|^sample$|^ymin$|^ymax$|^xmin$|^xmax$|^xend$|^yend$|^width$|^height$|^z$|^map_id$|^angle$|^radius$)/,
-  /(^yintercept$|^alpha$|^linewidth$|^linetype$|^strokePaint$|^glow$)/,
+  /(^yintercept$|^label$|^labelAlign$|^labelOffset$|^halo$|^alpha$|^linewidth$|^linetype$|^strokePaint$|^glow$)/,
   /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/u,
   /(^geom$|^stat$|^position$|^render$|^aes$|^data$|^params$|^inspect$)/,
   /(^x$|^y$|^color$|^fill$|^size$|^linewidth$|^alpha$|^shape$|^linetype$|^group$|^label$|^weight$|^sample$|^ymin$|^ymax$|^xmin$|^xmax$|^xend$|^yend$|^width$|^height$|^z$|^map_id$|^angle$|^radius$)/,
-  /(^xintercept$|^alpha$|^linewidth$|^linetype$|^strokePaint$|^glow$)/,
+  /(^xintercept$|^label$|^labelAlign$|^labelOffset$|^halo$|^alpha$|^linewidth$|^linetype$|^strokePaint$|^glow$)/,
   /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/u,
   /(^geom$|^stat$|^position$|^positionParams$|^render$|^aes$|^data$|^params$|^inspect$)/,
   /(^width$|^height$|^seed$|^x$|^y$)/,
@@ -1763,6 +1763,15 @@ const check_101 = (value) =>
   Object.getOwnPropertyNames(value).every((var_90, var_91) => External[56].test(var_90) || false) &&
   (!("xintercept" in value) || check_102(value.xintercept)) &&
   (!("yintercept" in value) || check_102(value.yintercept)) &&
+  (!("label" in value) || typeof value.label === "string") &&
+  (!("labelAlign" in value) ||
+    (typeof value.labelAlign === "string" && value.labelAlign === "start") ||
+    (typeof value.labelAlign === "string" && value.labelAlign === "center") ||
+    (typeof value.labelAlign === "string" && value.labelAlign === "end")) &&
+  (!("labelOffset" in value) || (Number.isFinite(value.labelOffset) && value.labelOffset >= 0)) &&
+  (!("halo" in value) ||
+    typeof value.halo === "boolean" ||
+    (typeof value.halo === "string" && Guard.IsMinLength(value.halo, 1))) &&
   (!("alpha" in value) || (Number.isFinite(value.alpha) && value.alpha <= 1 && value.alpha >= 0)) &&
   (!("linewidth" in value) || (Number.isFinite(value.linewidth) && value.linewidth > 0)) &&
   (!("linetype" in value) ||
@@ -1870,6 +1879,15 @@ const check_109 = (value) =>
   !Array.isArray(value) &&
   Object.getOwnPropertyNames(value).every((var_96, var_97) => External[60].test(var_96) || false) &&
   (!("yintercept" in value) || check_110(value.yintercept)) &&
+  (!("label" in value) || typeof value.label === "string") &&
+  (!("labelAlign" in value) ||
+    (typeof value.labelAlign === "string" && value.labelAlign === "start") ||
+    (typeof value.labelAlign === "string" && value.labelAlign === "center") ||
+    (typeof value.labelAlign === "string" && value.labelAlign === "end")) &&
+  (!("labelOffset" in value) || (Number.isFinite(value.labelOffset) && value.labelOffset >= 0)) &&
+  (!("halo" in value) ||
+    typeof value.halo === "boolean" ||
+    (typeof value.halo === "string" && Guard.IsMinLength(value.halo, 1))) &&
   (!("alpha" in value) || (Number.isFinite(value.alpha) && value.alpha <= 1 && value.alpha >= 0)) &&
   (!("linewidth" in value) || (Number.isFinite(value.linewidth) && value.linewidth > 0)) &&
   (!("linetype" in value) ||
@@ -1981,6 +1999,15 @@ const check_117 = (value) =>
     (var_102, var_103) => External[64].test(var_102) || false,
   ) &&
   (!("xintercept" in value) || check_118(value.xintercept)) &&
+  (!("label" in value) || typeof value.label === "string") &&
+  (!("labelAlign" in value) ||
+    (typeof value.labelAlign === "string" && value.labelAlign === "start") ||
+    (typeof value.labelAlign === "string" && value.labelAlign === "center") ||
+    (typeof value.labelAlign === "string" && value.labelAlign === "end")) &&
+  (!("labelOffset" in value) || (Number.isFinite(value.labelOffset) && value.labelOffset >= 0)) &&
+  (!("halo" in value) ||
+    typeof value.halo === "boolean" ||
+    (typeof value.halo === "string" && Guard.IsMinLength(value.halo, 1))) &&
   (!("alpha" in value) || (Number.isFinite(value.alpha) && value.alpha <= 1 && value.alpha >= 0)) &&
   (!("linewidth" in value) || (Number.isFinite(value.linewidth) && value.linewidth > 0)) &&
   (!("linetype" in value) ||

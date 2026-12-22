@@ -244,6 +244,8 @@ export interface GlyphsBatch {
   haloWidth?: number;
   /** Explicit halo color; otherwise resolved from the current theme. */
   haloColor?: string;
+  /** When false, candidate construction skips presentation-only glyphs. */
+  candidates?: boolean;
   anchor: "start" | "middle" | "end";
   alpha: number;
   alphas?: Float32Array;

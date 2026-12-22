@@ -12,6 +12,7 @@ import { createCoordTessellationBudget, projectGeometryBatch } from "./coord-geo
 import { projectPolarGeometryBatches } from "./coord-polar-geometry.js";
 import type { FacetPanelDef } from "./facets.js";
 import { buildBatch, flipBatchInPlace } from "./geometry.js";
+import { withAnnotationRuleLabels } from "./geometry-rule-labels.js";
 import type { PanelPlacement } from "./panel-layout.js";
 import type { ResolvedStyleScales } from "./geometry-style.js";
 import type { LayerFrame, PipelineWarning, ResolvedColorScale } from "./types.js";
@@ -150,7 +151,7 @@ function buildPanelGeometryBatches(input: {
       tessellationBudget,
     );
   }
-  return panelBatches;
+  return withAnnotationRuleLabels(frame, panelBatches, placement.width, placement.height);
 }
 
 export function buildGeometryBatches(input: {

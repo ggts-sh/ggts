@@ -7,8 +7,11 @@ import { aes, gg, normalize } from "@ggts-sh/spec";
 import {
   FacetWrap,
   GGPlot,
+  GeomHline,
   GeomLine,
   GeomPoint,
+  GeomRule,
+  GeomVline,
   Labs,
   ScaleColorDiscrete,
   ThemeMinimal,
@@ -147,6 +150,27 @@ describe("declaration-only children", () => {
 
     expect(childrenSpec).toEqual(builderSpec);
     expect(childrenSpec).toEqual(handWritten);
+  });
+
+  it("renders declarative labels on annotation rule components", () => {
+    const { container } = render(
+      <GGPlot data={rows} aes={{ x: "x", y: "y" }} width={480} height={320}>
+        <GeomPoint />
+        <GeomRule yintercept={15} label="Rule label" labelAlign="center" />
+        <GeomHline yintercept={20} label="Horizontal label" halo="#f8fafc" />
+        <GeomVline xintercept={2} label="Vertical label" labelOffset={6} />
+      </GGPlot>,
+    );
+
+    const texts = [...container.querySelectorAll(".gg-glyphs text")];
+    expect(texts.map((text) => text.textContent)).toEqual([
+      "Rule label",
+      "Horizontal label",
+      "Vertical label",
+    ]);
+    const halo = texts.find((text) => text.textContent === "Horizontal label");
+    expect(halo?.getAttribute("paint-order")).toBe("stroke");
+    expect(halo?.getAttribute("stroke")).toBe("#f8fafc");
   });
 
   it("grammar children fold into the assembled spec", () => {
