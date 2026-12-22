@@ -194,8 +194,11 @@ data-space zoom crosses one positional channel only when that channel's scope
 also matches; `intervals` defaults to `keys`. Give plots matching scope
 channels only when they should coordinate.
 
-A `<GGPlot>` component instance also exports `resetScales()` and
-`setZoom(domains)` for imperative per-chart control.
+A `<GGPlot>` component instance (or React ref) also exports `resetScales()`,
+`setZoom(domains)`, `exportSvg(options?)`, and `exportPng(options?)` for
+imperative per-chart control. Exports accept optional `width` and `height`
+(PNG also accepts `scale`, default `2`) and omit interaction chrome and
+elements marked `data-export-exclude`.
 
 ## Handlers
 
@@ -223,12 +226,14 @@ custom rendering. `TooltipContext` is a deprecated (0.1.0) alias of
 
 ### Crosshair-only readouts
 
-`<Inspect mode="xy" tooltip={false} />` paints the crosshair guides and their
-axis readouts (`.gg-crosshair-axis-label-x` / `-y`) without mounting a tooltip
-card. `crosshair` picks the guides independently of `mode`: `crosshair="xy"`
-with `mode="x"` locks pointer hits to the x axis while painting both guides and
-readouts. Pin, keyboard traversal, and `oninspect` (which carries `axisLabels`)
-are unchanged.
+`mode="xy"` paints both axis readouts (`.gg-crosshair-axis-label-x` / `-y`,
+swapped under coord flip) in tabular numerals, and every
+`PlotInspectionChange` carries `axisLabels` (`{ x, y }`).
+`<Inspect mode="xy" tooltip={false} />` paints the crosshair guides and axis
+readouts without mounting a tooltip card. `crosshair` picks the guides
+independently of `mode`: `crosshair="xy"` with `mode="x"` locks pointer hits
+to the x axis while painting both guides and readouts. Pin, keyboard
+traversal, and `oninspect` are unchanged.
 
 ### Default content policy (high-n stacks)
 
@@ -268,11 +273,13 @@ custom content snippet.
 entry has `severity`, `code`, `message`, `prop`, `suggestions`, `docUrl`).
 
 **Agent/CLI path:** inspect mode is host-only. `ggts render --inspect MODE`
-runs the same pure inspect×geom collectors and emits matching codes on stderr
-with `source: "interaction"` (for example `INTERACTION_INSPECT_X_ON_COL` when
-`MODE` is `x`/`xy` and the spec has a `col` layer). Without `--inspect`, the
-CLI does not invent host intent. Full wiring/key/lineage diagnostics still need
-a mounted plot.
+runs the same pure bar/col and violin/boxplot inspect×geom collectors and emits
+matching codes on stderr with `source: "interaction"` (for example
+`INTERACTION_INSPECT_X_ON_COL` or `INTERACTION_INSPECT_AXIS_ON_VIOLIN` when
+`MODE` is `x`/`xy`). Without `--inspect`, the CLI does not invent host intent.
+Explicit `crosshair` overrides, discrete-axis interval geoms, high-cardinality
+discrete domains, and full wiring/key/lineage diagnostics still need a mounted
+plot.
 
 - `INTERACTION_DIAGNOSTIC_CATALOG` — capability/key/lineage checks, e.g.
   `INTERACTION_POINT_REQUIRES_KEY`, `INTERACTION_DUPLICATE_KEY`,

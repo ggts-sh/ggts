@@ -95,6 +95,73 @@ There is no bespoke forecast geom.
 </GGPlot>
 ```
 
+## Direct-labeled line endpoints (repel + halo)
+
+Use `stat: "manual"` with `fun: "last"` and `position: "repel"` to label each
+series at its final point without overlap. Setting `anchor: "start"` with
+positive `dx` triggers automatic right-edge gutter reservation, `leader: true`
+connects displaced labels back to their pre-offset anchors, and `halo: true`
+keeps text readable over grid lines.
+
+```json complete
+{
+  "data": {
+    "values": [
+      { "period": 1, "value": 10, "series": "North" },
+      { "period": 2, "value": 14, "series": "North" },
+      { "period": 3, "value": 18, "series": "North" },
+      { "period": 1, "value": 12, "series": "South" },
+      { "period": 2, "value": 16, "series": "South" },
+      { "period": 3, "value": 18.2, "series": "South" }
+    ]
+  },
+  "aes": {
+    "x": { "field": "period" },
+    "y": { "field": "value" },
+    "color": { "field": "series" }
+  },
+  "layers": [
+    { "geom": "line" },
+    {
+      "geom": "text",
+      "stat": "manual",
+      "position": "repel",
+      "positionParams": { "leader": true },
+      "aes": { "label": { "field": "series" } },
+      "params": { "fun": "last", "anchor": "start", "dx": 6, "halo": true }
+    }
+  ],
+  "theme": { "yTitlePosition": "top" },
+  "labs": {
+    "title": "Regional values by period",
+    "x": "Period",
+    "y": "Value"
+  }
+}
+```
+
+```svelte fragment
+<GGPlot data={rows} aes={{ x: "period", y: "value", color: "series" }}>
+  <GeomLine />
+  <GeomText
+    stat="manual"
+    position="repel"
+    positionParams={{ leader: true }}
+    aes={{ label: "series" }}
+    fun="last"
+    anchor="start"
+    dx={6}
+    halo
+  />
+  <ThemeDefault yTitlePosition="top" />
+  <Labs title="Regional values by period" x="Period" y="Value" />
+</GGPlot>
+```
+
+The `stat="manual"` override needs one call at app startup:
+`import { registerManual } from "@ggts-sh/svelte"; registerManual();`
+(or `registerAll()`). `<GeomText>` self-registers `repel` automatically.
+
 ## Error bars from raw values (stat summary)
 
 Raw observations per group; the summary stat computes mean ± se, no preaggregation.

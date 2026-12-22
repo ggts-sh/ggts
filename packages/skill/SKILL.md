@@ -142,60 +142,69 @@ checks against a `DataProfile` —
 
 **Errors include `fix.example` — apply it at `path` and re-validate.**
 `validate(spec, { lint: true })` additionally returns advisories for
-valid-but-questionable specs (line over unordered categories, >10 discrete
-colors, stacked negative areas, discrete×discrete scatter, transform-domain
-mixed-sign data, fractional calendar years on a linear scale, node-link layouts
-built from segment + point layers, areas over period totals); `lintSpec(spec)`
-is the standalone equivalent. Advisories never block; fix them when they match
-intent. `normalize(input)` canonicalizes
-authoring sugar into a `PortableSpec`; `isPortable`/`toPortable` check and
-strip runtime-only fields. CLIs: `ggts render spec.json > out.svg`
-(from `@ggts-sh/cli`; JSON-line diagnostics on stderr — exit 3 means
-validation errors, exit 0 with stderr output means quality warnings worth
-fixing) and `ggts-codemod [--write] src` (ships with `@ggts-sh/svelte`).
+valid-but-questionable specs (line over unordered categories, >10 discrete or
+
+> 8 manual colors, ordinal color combined with continuous alpha, stacked
+> negative areas, discrete×discrete scatter, transform-domain mixed-sign data,
+> fractional calendar years, sparse temporal prefixes, node-link segment + point
+> layouts, areas or lines over period totals, missing chart/axis titles, bar-end
+> label anchor offsets, suppressed mapped guides, Unicode shapes in legend
+> labels, and unmerged parallel guides); `lintSpec(spec)` is the standalone
+> equivalent. Advisories never block; fix them when they match intent.
+> `normalize(input)` canonicalizes authoring sugar into a `PortableSpec`;
+> `isPortable`/`toPortable` check and strip runtime-only fields. CLIs:
+> `ggts render spec.json > out.svg` (from `@ggts-sh/cli`; JSON-line diagnostics
+> on stderr — exit 3 means validation errors, exit 0 with stderr output means
+> quality warnings worth fixing) and `ggts-codemod [--write] src` (ships with
+> `@ggts-sh/svelte`).
 
 **CLI coverage for interaction:** the CLI always covers PortableSpec validation,
 pipeline warnings/advisories, scale diagnostics (`source: "scale"`), and
 spec-lint (`source: "spec-lint"`). Host inspect **mode** is not a PortableSpec
-field — without intent the agent loop never sees inspect×geom bar/col guide
-codes such as `INTERACTION_INSPECT_X_ON_COL`. When the host will enable inspect,
-declare it:
+field — without intent the agent loop never sees inspect×geom band-guide codes
+such as `INTERACTION_INSPECT_X_ON_COL` or `INTERACTION_INSPECT_AXIS_ON_VIOLIN`.
+When the host will enable inspect, declare it:
 
 ```sh fragment
 ggts render --inspect xy spec.json > out.svg
-# stderr: kind advisory|warning, source "interaction", bar/col x-guide codes
+# stderr: kind advisory|warning, source "interaction", bar/col & violin/boxplot guide codes
 ```
 
 Modes match the host enum (`auto|exact|x|y|xy`). This path covers the pure
-bar/col axis-guide collectors only (same codes as host for that slice).
-High-cardinality discrete and runtime key/lineage/wiring diagnostics still
-require a mounted host's `ondiagnostic`.
+bar/col and violin/boxplot axis-guide collectors (same codes as host for that
+slice). Explicit `crosshair` overrides, discrete-axis interval geoms,
+high-cardinality discrete domains, and runtime key/lineage/wiring diagnostics
+still require a mounted host's `ondiagnostic`.
 
 ## Interactions (host props / children, not PortableSpec fields)
 
-Opt-in host capabilities: `<Inspect />` for tooltips and crosshairs;
-`select` / `zoom` on `<GGPlot>`; legend emphasis and data-changing filter via
-`<GuideLegend channel="color" focus />` / `filter` or
+Opt-in host capabilities: `<Inspect />` for tooltips, crosshairs, and axis
+readouts (`crosshair="x"|"y"|"xy"|"none"` chooses guides independently of
+`mode`; `tooltip={false}` keeps crosshair guides and axis readouts with no
+tooltip card); `select` / `zoom` on `<GGPlot>`; legend emphasis and
+data-changing filter via `<GuideLegend channel="color" focus />` / `filter` or
 `<GuideColorsteps channel="fill" focus />` / `filter` (per aesthetic; host-only,
-not in guide helpers / PortableSpec). Row identity for selection, legend
-focus, and linked views **defaults** to an `id` column when present, else
-the row index (order-stable only) — ordinary charts omit custom identity.
-Override with `identity` on `<Inspect>`, object-form `select`, or
-`createPlotInteraction` when a non-`id` durable field or accessor is needed
-(for example `<Inspect identity="year" />`). Plot-level `key` is deprecated
-since 0.21. Link plots by sharing one `createPlotInteraction()` controller
-and matching `interactionScope` channels; observe everything through
-`oninteraction` or per-capability handlers.
+not in guide helpers / PortableSpec); client `exportSvg()` and `exportPng()`
+instance/ref methods on `<GGPlot>`. GGPlot renders no built-in tool rail:
+direct gestures compose, and conflicting drag gestures bind `tool` from
+external UI. Row identity for selection, legend focus, and linked views
+**defaults** to an `id` column when present, else the row index (order-stable
+only) — ordinary charts omit custom identity. Override with
+`identity` on `<Inspect>`, object-form `select`, or `createPlotInteraction`
+when a non-`id` durable field or accessor is needed (for example
+`<Inspect identity="year" />`). Plot-level `key` is deprecated since 0.21. Link plots by sharing one
+`createPlotInteraction()` controller and matching `interactionScope` channels;
+observe everything through `oninteraction` or per-capability handlers.
 
 **Inspect mode and hit hygiene:** prefer `mode="auto"` when library auto matches
 the mark; pin `mode="exact"` (or leave auto) on violin, boxplot, and discrete-axis
-error bars — never freescrolling `x`/`y`/`xy` on those band geoms; use
-`x`/`y`/`xy` only for continuous shared-axis or free 2d hits; set
-`inspect={false}` on decorative layers in multi-layer stories. The CLI SVG
-loop cannot validate host inspect mode — hover/pin in a browser after edits.
-Read [references/interactions.md](references/interactions.md) (Choosing inspect
-mode, Multi-layer hit hygiene) before enabling Inspect or writing interactive
-or linked-view code.
+error bars — never freescrolling `x`/`y`/`xy` (nor an explicit `crosshair`
+override) on those band geoms; use `x`/`y`/`xy` only for continuous shared-axis
+or free 2d hits; set `inspect={false}` on decorative layers in multi-layer
+stories. The CLI SVG loop cannot validate host inspect mode — hover/pin in a
+browser after edits. Read [references/interactions.md](references/interactions.md)
+(Choosing inspect mode, Multi-layer hit hygiene) before enabling Inspect or
+writing interactive or linked-view code.
 
 ## Pointers
 
@@ -209,15 +218,17 @@ or linked-view code.
   appearance edition, currently 4). Upgrading off deprecated props:
   `/guide/upgrading`.
 - References in this skill — read the one that matches the task:
-  [geoms-and-stats.md](references/geoms-and-stats.md) (any geom/stat/position
-  beyond the everyday set, annotations),
+  [geoms-and-stats.md](references/geoms-and-stats.md) (all 49 geoms, 28 stats,
+  7 positions incl. `repel`, text halos, declarative rule labels, annotations),
   [scales-and-palettes.md](references/scales-and-palettes.md) (scale options,
   palettes, temporal),
-  [themes.md](references/themes.md) (every product theme name, shells,
-  role overrides),
+  [themes.md](references/themes.md) (edition-4 web-native default vs
+  print-parity themes, all 33 product names, shells, `yTitlePosition` / heading
+  alignment / role overrides),
   [composition-surfaces.md](references/composition-surfaces.md) (coords,
   facets, multi-chart layout, guides, labs, merge semantics),
-  [interactions.md](references/interactions.md) (tooltips, selection, linking),
+  [interactions.md](references/interactions.md) (tooltips, crosshair readouts,
+  colorsteps/legend focus & filter, selection, linking, exports),
   [recipes.md](references/recipes.md) (long-tail chart recipes).
   Registration calls live in the [registration reference](references/registration.md).
 

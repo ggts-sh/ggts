@@ -16,9 +16,9 @@ families fold into sibling keys. That is wire format, not “not a layer.”
 
 ## Themes
 
-Full product roster (37 names), shells, and role overrides:
-[themes.md](themes.md). Theme is a REPLACE family (last registration wins) —
-see replace-vs-merge below.
+Full product roster (33 names), appearance editions, shells, and role/layout
+overrides: [themes.md](themes.md). Theme is a REPLACE family (last registration
+wins) — see replace-vs-merge below.
 
 ## Coords
 
@@ -177,6 +177,13 @@ channel). `<GuideLegend channel="color" position="bottom"/>` assembles
 - For long legends, shorten series names, remove redundant guide titles, use
   direct labels where practical, or reduce the series/small-multiple structure.
   Keep labels readable; change the content or layout before shrinking text.
+- Multi-layer discrete guides that map the same field with compatible scale and
+  guide settings merge automatically into one legend with composite keys. Keep
+  shared titles/positions/directions aligned so parallel guides merge instead
+  of triggering `unmerged-parallel-guides`, and omit embedded Unicode shapes or
+  line-style tags from legend labels (`unicode-shape-in-legend-label`).
+- On hosts, `<GuideLegend>` and `<GuideColorsteps>` also accept opt-in `focus`
+  and `filter` interaction props — see [interactions.md](interactions.md).
 - `<Legend order="stable-domain"|"present-first-seen"|"sorted"/>` is the
   plot-wide legend ENTRY-SORT enum (default `stable-domain`; ordering never
   changes color assignments). Distinct from `<GuideLegend order={2}/>`, a
@@ -194,6 +201,15 @@ channel). `<GuideLegend channel="color" position="bottom"/>` assembles
   notes from the build process.
   Default tooltips and humanized axis/legend titles also read from `labs`, so
   concise field labels improve both chart chrome and tooltip content.
+- **Heading alignment, wrapping, and horizontal y-axis titles:** titles,
+  subtitles, and captions wrap losslessly into measured SVG lines at narrow
+  widths across headless, React, and Svelte renderers. Control alignment with
+  `theme.titlePosition` (`"panel"` default | `"plot"`), `theme.captionPosition`
+  (`"plot"` default | `"panel"`), and `theme.captionAlign` (`"left"` in the
+  edition-4 web default | `"right"` in edition 3 and print-parity themes). Set
+  `theme.yTitlePosition: "top"` to draw the vertical-axis title horizontally
+  above the panel grid (and above top facet strips) while reclaiming the
+  rotated left-margin gutter — see [themes.md](themes.md).
 
 ```svelte fragment
 <GGPlot
