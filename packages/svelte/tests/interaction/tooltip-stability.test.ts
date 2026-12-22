@@ -20,7 +20,11 @@ const usage = [
 const jagged = Array.from({ length: 21 }, (_, x) => ({ x, tokens: (x * 37) % 100 }));
 const frame = () =>
   new Promise<void>((resolve) => {
-    requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        resolve();
+      });
+    });
   });
 
 function mount(geom: "col" | "line", width = 240) {
@@ -52,7 +56,7 @@ function mount(geom: "col" | "line", width = 240) {
     const rect = card()!.getBoundingClientRect();
     return { x: rect.left - plot.left - x, y: rect.top - plot.top - y };
   };
-  return { container, capture, panel: requireModel(model).scene.panels[0]!, move, card, offset };
+  return { container, capture, panel: requireModel(model).scene.panels[0], move, card, offset };
 }
 
 describe("tooltip stability", () => {

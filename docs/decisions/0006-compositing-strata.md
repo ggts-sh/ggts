@@ -33,7 +33,6 @@ The plan's round-2 compositing model works exactly as specified and is adopted f
 
 - Every stratum + capture layer: `position: absolute; inset: 0`, geometrically coincident with the root.
 - **No `z-index` anywhere** — stacking is pure document order among positioned siblings. Tests assert `z-index: auto` on all layers and that `document.elementsFromPoint` returns capture → top-SVG rect → canvas → bottom-SVG rect (top-to-bottom = reverse document order).
-- **The floating tooltip card is not a stratum (2026-12-22).** It is a `popover="manual"` element in the browser top layer. The plot root is only as large as the chart, so a card in document order is clipped by each ancestor that hides overflow, and the next chart on the page paints over it. `attachTooltipCard` in `@ggts-sh/core/dom` places the card for both hosts. The card that a narrow plot docks below itself stays in the document.
 - SVG strata get explicit `width`/`height` attributes and a `viewBox` of `0 0 W H` so SVG user units are CSS px.
 
 ### What "paint order" proof means (and its limit)
@@ -104,3 +103,9 @@ Asserted via `getImageData`: marks overflowing a panel edge are transparent (alp
 - Panels: one `drawClippedToPanel` per panel per layer batch; group same-panel batches to amortize save/clip/restore.
 - Hit index stays in plot-pixel space fed from layout output, never from DOM geometry; the capture layer is the single event source for hover/brush/click.
 - For canvas readback in tests, always create the context with `willReadFrequently: true` and read at device coordinates (`round(cssPx · dpr)`).
+
+## Amendment (2026-12-22): the floating tooltip card is not a stratum
+
+The floating tooltip card is a `popover="manual"` element in the browser top layer. The plot root is only as large as the chart. In document order, each ancestor that hides overflow clips the card, and the next chart on the page paints over it. In the top layer neither can occur.
+
+`attachTooltipCard` in `@ggts-sh/core/dom` places the card for both hosts. The parent of the card must be the plot root. The card that a narrow plot docks below itself stays in the document.

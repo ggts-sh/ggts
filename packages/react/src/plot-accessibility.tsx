@@ -235,8 +235,7 @@ function PlotTooltip({
   const node = useRef<HTMLDivElement>(null);
   const card = useRef<TooltipCard | null>(null);
   useLayoutEffect(() => {
-    if (node.current === null) return;
-    const attached = attachTooltipCard(node.current);
+    const attached = attachTooltipCard(node.current!);
     card.current = attached;
     return () => {
       attached.detach();

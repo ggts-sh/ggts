@@ -230,8 +230,8 @@ extend past a small chart and past a container with `overflow: hidden`. Do not
 add space around a chart for its tooltip.
 
 `GeomBar`, `GeomCol`, and `GeomHistogram` have contiguous hit areas in the modes
-`auto`, `exact`, and `x`. Each area has the full height of the panel and ends at
-the midpoint of the gap to the next bar. `maxDistance` does not limit them.
+`auto`, `exact`, and `x`. Each area crosses the full panel and ends at the
+midpoint of the gap to the next bar. `maxDistance` does not limit them.
 
 ### Crosshair-only readouts
 

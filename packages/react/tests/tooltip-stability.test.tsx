@@ -28,6 +28,8 @@ function mount(geom: "col" | "line", width = 240) {
       <Inspect />
     </GGPlot>,
   );
+  const panel = onrender.mock.calls.at(-1)?.[0].scene.panels[0];
+  if (panel === undefined) throw new Error("missing panel");
   const capture = container.querySelector<HTMLElement>(".gg-capture")!;
   const at = (x: number, y: number) => {
     const rect = capture.getBoundingClientRect();
@@ -39,7 +41,7 @@ function mount(geom: "col" | "line", width = 240) {
     capture,
     at,
     card,
-    panel: onrender.mock.calls.at(-1)![0].scene.panels[0]!,
+    panel,
     move: (x: number, y: number) => fireEvent.pointerMove(capture, at(x, y)),
     offset: (x: number, y: number) => {
       const plot = capture.getBoundingClientRect();

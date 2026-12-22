@@ -21181,6 +21181,26 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["Five-minute path"],
   },
   {
+    id: "heading:guide-upgrading:0-56-to-0-57",
+    kind: "heading",
+    title: "0.56 to 0.57",
+    summary:
+      "0.56 to 0.57 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+    href: "/guide/upgrading#0-56-to-0-57",
+    keywords: ["Upgrade guide", "Release"],
+    exact: ["0.56 to 0.57"],
+  },
+  {
+    id: "heading:guide-upgrading:the-tooltip-follows-the-pointer",
+    kind: "heading",
+    title: "The tooltip follows the pointer",
+    summary:
+      "The tooltip follows the pointer in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+    href: "/guide/upgrading#the-tooltip-follows-the-pointer",
+    keywords: ["Upgrade guide", "Release"],
+    exact: ["The tooltip follows the pointer"],
+  },
+  {
     id: "heading:guide-upgrading:0-51-to-0-52",
     kind: "heading",
     title: "0.51 to 0.52",

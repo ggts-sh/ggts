@@ -12783,6 +12783,16 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
+        id: "0-56-to-0-57",
+        title: "0.56 to 0.57",
+        level: 2,
+      },
+      {
+        id: "the-tooltip-follows-the-pointer",
+        title: "The tooltip follows the pointer",
+        level: 3,
+      },
+      {
         id: "0-51-to-0-52",
         title: "0.51 to 0.52",
         level: 2,

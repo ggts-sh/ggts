@@ -21,6 +21,28 @@ The accepted lifecycle and deprecation policy remains in
 [Lifecycle and editions](/guide/lifecycle#lifecycle-tags); this page applies it
 rather than creating a second policy.
 
+## 0.56 to 0.57
+
+### The tooltip follows the pointer
+
+The tooltip card in \`@ggts-sh/svelte\` and \`@ggts-sh/react\` follows the
+pointer. Before, it stayed at the mark. For the keyboard and touch it stays
+beside the mark. Most charts need no change. Check these cases:
+
+- **Browsers:** the card uses the Popover API, which needs Chrome 114,
+  Firefox 125, or Safari 17. A simulated DOM for tests needs this API too.
+- **Custom styles:** the card is in the browser top layer with
+  \`position: fixed\`. Remove rules that give \`.gg-tooltip\` a position or a
+  \`z-index\`. A container with \`overflow: hidden\` no longer clips the card.
+- **Bars, columns, and histograms:** each bar has a hit area that fills its
+  part of the panel, in the inspect modes \`auto\`, \`exact\`, and \`x\`.
+  \`maxDistance\` does not limit it, and \`oninspect\` now fires there too.
+  The mode \`xy\` is not changed.
+- **\`<Tooltip>\` in \`@ggts-sh/svelte\`:** \`width\` and \`height\` are the size of
+  the scene, and the parent of the component must be the plot root. The new
+  \`pointer\` prop takes scene coordinates. Without it, the card stays at the
+  mark.
+
 ## 0.51 to 0.52
 
 ### Removed the built-in tool rail
