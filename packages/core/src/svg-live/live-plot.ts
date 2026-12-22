@@ -9,31 +9,25 @@
  *   patchBatchGroup; a batch that refuses rebuilds from its renderBatch
  *   string (glyphs always take this path).
  * - chrome (axes, grids, strips, legends — tens of nodes) → re-serialized
- *   through the SAME string emitters and swapped per subtree, so chrome
- *   parity with renderToSVGString is by construction, tick-count changes
- *   included.
+ *   through the SAME string emitters; unchanged markup keeps its DOM nodes,
+ *   changed markup is swapped per subtree, so parity with renderToSVGString
+ *   is by construction, tick-count changes included.
  *
  * Theme roles keep the string renderer's `var(--gg-*, fallback)` values, so
  * CSS custom-property overrides behave exactly as with the static render.
  * Defs/legend ids are shared with the string renderer; `idPrefix` namespaces
  * them per plot so two live plots can share one document (#1902).
  */
-import type { GeometryBatch, Scene, SceneLegend, ScenePanel } from "../scene.js";
+import type { GeometryBatch, Scene, ScenePanel } from "../scene.js";
 import { groupBatchesByPanel } from "../group-batches-by-panel.js";
 import { themeVar } from "../theme.js";
 import { paintDefsSvg } from "../mark-paint.js";
 import { countMarks, renderBatch, type PaintRenderMode } from "../render-svg-marks.js";
 import { px, svgIdScope } from "../render-svg-format.js";
 import { PipelineError } from "../pipeline/public-api.js";
-import {
-  renderAxisTitles,
-  renderGrid,
-  renderPanelAxes,
-  renderStrip,
-} from "../render-svg-panel-chrome.js";
-import { renderLegend } from "../render-svg-legend.js";
 import { collectPaintResources, sceneLabel, sceneToSVGString } from "../render-svg-scene.js";
 
+import { createChromePatcher } from "./patch-chrome.js";
 import { patchBatchGroup } from "./patch-marks.js";
 import { sceneSignature } from "./signature.js";
 
@@ -134,18 +128,6 @@ export function mountSceneSvg(
     return nodes;
   };
 
-  const chromeMarkup = new WeakMap<Element, string>();
-  const patchChrome = (el: Element, markup: string, prevMarkup: string): void => {
-    if (prevMarkup === markup) {
-      chromeMarkup.set(el, markup);
-      return;
-    }
-    const fresh = parseFragment(markup)[0];
-    if (fresh === undefined) return;
-    el.replaceWith(fresh);
-    chromeMarkup.set(fresh, markup);
-  };
-
   const renderToNode = (s: Scene): SVGSVGElement => {
     mountHost.innerHTML = sceneToSVGString(s, {
       paintMode,
@@ -163,6 +145,7 @@ export function mountSceneSvg(
   let signature = sceneSignature(scene);
   let svg = renderToNode(scene);
   root.append(svg);
+  const chrome = createChromePatcher({ svg: () => svg, idScope, parseFragment });
 
   const remount = (next: Scene): void => {
     const fresh = renderToNode(next);
@@ -325,23 +308,7 @@ export function mountSceneSvg(
     const marks = group.querySelector(":scope > g.gg-marks");
     if (marks === null) return false;
     const perBatchClip = usesPerBatchClip(panel, nextBatches);
-    // Grid groups sit between the background and marks in emission order.
-    const gridMarkup = renderGrid(panel, theme);
-    const oldGrids = Array.from(group.querySelectorAll(":scope > g.gg-grid"));
-    const prevGridMarkup =
-      chromeMarkup.get(oldGrids[0]!) ?? renderGrid(current.panels[index]!, current.theme);
-    let mountedGrid = oldGrids[0]!;
-    if (gridMarkup !== prevGridMarkup) {
-      const gridNodes = parseFragment(gridMarkup);
-      if (oldGrids.length === gridNodes.length) {
-        for (let g = 0; g < oldGrids.length; g++) oldGrids[g]!.replaceWith(gridNodes[g]!);
-      } else {
-        for (const g of oldGrids) g.remove();
-        for (const node of gridNodes) marks.before(node);
-      }
-      mountedGrid = gridNodes[0]!;
-    }
-    chromeMarkup.set(mountedGrid, gridMarkup);
+    chrome.patchGrid(current, next, index, group, marks);
     // Marks: positional batch patching with per-batch rebuild fallback.
     if (panel.clip === false || perBatchClip) marks.removeAttribute("clip-path");
     else writeIfChanged(marks, "clip-path", `url(#${idScope}gg-clip-${index})`);
@@ -368,92 +335,6 @@ export function mountSceneSvg(
       writeNumAttr(border, "height", panel.height);
     }
     return true;
-  };
-
-  const patchStrips = (next: Scene): void => {
-    // Strip groups follow their panel group in document order (signature
-    // pins presence), so consume `.gg-strip` nodes per panel in order.
-    const strips = Array.from(svg.querySelectorAll(":scope > g.gg-strip"));
-    let k = 0;
-    for (let i = 0; i < next.panels.length; i++) {
-      const panel = next.panels[i]!;
-      if (panel.strip === "" || panel.showStrip === false) continue;
-      const el = strips[k];
-      k++;
-      if (el === undefined) return;
-      const markup = renderStrip(panel, next, i, idScope);
-      patchChrome(
-        el,
-        markup,
-        chromeMarkup.get(el) ?? renderStrip(current.panels[i]!, current, i, idScope),
-      );
-    }
-  };
-
-  const patchAxes = (next: Scene): void => {
-    // Axis groups appear in document order: per panel, x then y. Presence is
-    // signature-stable, so consume the existing list in that order.
-    const existing = Array.from(svg.querySelectorAll(":scope > g.gg-axis"));
-    let k = 0;
-    for (let i = 0; i < next.panels.length; i++) {
-      const panel = next.panels[i]!;
-      const prevPanel = current.panels[i]!;
-      for (const axis of [
-        { key: "x" as const, ticks: panel.axisX },
-        { key: "y" as const, ticks: panel.axisY },
-      ]) {
-        if (axis.ticks === null) continue;
-        const old = existing[k];
-        k++;
-        if (old === undefined) return;
-        const markup = renderPanelAxes(
-          axis.key === "x" ? { ...panel, axisY: null } : { ...panel, axisX: null },
-          next.theme,
-        );
-        patchChrome(
-          old,
-          markup,
-          chromeMarkup.get(old) ??
-            renderPanelAxes(
-              axis.key === "x" ? { ...prevPanel, axisY: null } : { ...prevPanel, axisX: null },
-              current.theme,
-            ),
-        );
-      }
-    }
-  };
-
-  const patchAxisTitles = (next: Scene): void => {
-    const titles = Array.from(svg.querySelectorAll(":scope > text.gg-axis-title"));
-    if (titles.length === 0) return;
-    const markup = renderAxisTitles(next);
-    const prevMarkup = chromeMarkup.get(titles[0]!) ?? renderAxisTitles(current);
-    let mountedTitle = titles[0]!;
-    if (markup !== prevMarkup) {
-      const fresh = parseFragment(markup);
-      for (let t = 0; t < titles.length; t++) {
-        const node = fresh[t];
-        if (node !== undefined) titles[t]!.replaceWith(node);
-      }
-      mountedTitle = fresh[0] ?? mountedTitle;
-    }
-    chromeMarkup.set(mountedTitle, markup);
-  };
-
-  const patchLegends = (next: Scene): void => {
-    const existing = Array.from(svg.querySelectorAll(":scope > g.gg-legend"));
-    for (let i = 0; i < existing.length; i++) {
-      const legend: SceneLegend | undefined = next.legends[i];
-      if (legend === undefined) return;
-      const markup = renderLegend(legend, next.theme, `${idScope}gg-ramp-${legend.scale}`);
-      const prevLegend = current.legends[i]!;
-      patchChrome(
-        existing[i]!,
-        markup,
-        chromeMarkup.get(existing[i]!) ??
-          renderLegend(prevLegend, current.theme, `${idScope}gg-ramp-${prevLegend.scale}`),
-      );
-    }
   };
 
   return {
@@ -486,10 +367,10 @@ export function mountSceneSvg(
             return;
           }
         }
-        patchStrips(next);
-        patchAxes(next);
-        patchAxisTitles(next);
-        patchLegends(next);
+        chrome.patchStrips(current, next);
+        chrome.patchAxes(current, next);
+        chrome.patchAxisTitles(current, next);
+        chrome.patchLegends(current, next);
         current = next;
       } catch (error) {
         if (error instanceof PipelineError) throw error;
