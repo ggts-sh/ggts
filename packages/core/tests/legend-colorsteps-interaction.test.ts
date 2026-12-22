@@ -409,6 +409,37 @@ describe("binned colorsteps automatic bins and scale semantics", () => {
     expect(rowCalls).toBe(0);
   });
 
+  test("reads the rows of a shared stat lineage once for each entry", () => {
+    const vertex = (fillValue: number, rowIndex: number | null = null) => ({
+      layerIndex: 0,
+      lineage: 7,
+      rowIndex,
+      fillValue,
+    });
+    let keyReads = 0;
+    const index = buildLegendEntryKeyIndex({
+      legends: [steps],
+      candidates: () => [
+        ...Array.from({ length: 50 }, () => vertex(15)),
+        // Rows that are not in the lineage belong to their own candidate only.
+        vertex(15, 90),
+        vertex(15, 91),
+        vertex(5),
+      ],
+      layerFields: () => [{ channel: "fill", field: "count", source: "stat" }],
+      lineageKeys: () => [10, 11, 12],
+      row: () => null,
+      semanticKey: (rowIndex) => {
+        keyReads++;
+        return `k${rowIndex}`;
+      },
+    });
+
+    expect(index.get("fill:0")).toEqual(["k10", "k11", "k12", "k90", "k91"]);
+    expect(index.get("fill:1")).toEqual(["k10", "k11", "k12"]);
+    expect(keyReads).toBe(3 + 2 + 3);
+  });
+
   test("prefers a non-stat field mapping over a stat mapping for the same channel", () => {
     const candidate = {
       layerIndex: 0,

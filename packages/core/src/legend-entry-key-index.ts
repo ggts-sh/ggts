@@ -349,6 +349,7 @@ export function buildLegendEntryKeyIndex(
   // separate one-shot visit.
   const visitedLineages = new Set<string>();
   const visitedExtraRows = new Set<string>();
+  const visitedStatLineages = new Set<string>();
 
   // Lineage membership once per lineage id (smooth shares one bag across
   // the eval grid). Candidates may still append their own rowIndex.
@@ -393,12 +394,18 @@ export function buildLegendEntryKeyIndex(
     candidate: LegendKeyCandidate,
     sharedRows: () => Set<number>,
   ): void => {
-    const target = index.get(legendIdentityKey({ scale: sceneLegend.scale, entryIndex }));
+    const identity = legendIdentityKey({ scale: sceneLegend.scale, entryIndex });
+    const target = index.get(identity);
     if (target === undefined) return;
     const rows = sharedRows();
-    for (const rowIndex of rows) {
-      const key = adapter.semanticKey(rowIndex);
-      if (key !== null && key !== undefined) target.push(key);
+    // All vertices of a stat mark share one lineage and, in most cases, one entry.
+    const visit = `${identity}:${String(candidate.lineage)}`;
+    if (!visitedStatLineages.has(visit)) {
+      visitedStatLineages.add(visit);
+      for (const rowIndex of rows) {
+        const key = adapter.semanticKey(rowIndex);
+        if (key !== null && key !== undefined) target.push(key);
+      }
     }
     if (candidate.rowIndex === null || rows.has(candidate.rowIndex)) return;
     const key = adapter.semanticKey(candidate.rowIndex);
