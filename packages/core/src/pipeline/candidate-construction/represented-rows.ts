@@ -149,7 +149,7 @@ function indexedRepresentedRows(
   }
 
   // Indexed group×x: buckets are the final represented membership (count: all
-  // rows; summary/boxplot: finite-y only). Return the frozen array as-is so
+  // rows; summary/boxplot: finite-y only). Return the shared array as-is so
   // LineageStore can WeakMap-intern once — no clone, no per-mark y re-filter.
   if (needsX && indexKeyPrefix !== null && input.sourceRowsByGroupX !== undefined) {
     const indexed = input.sourceRowsByGroupX.get(`${indexKeyPrefix}:${bandKey(outputX)}`);
@@ -172,9 +172,9 @@ function filterRepresentedRowsFallback(
   const { frame, table, frameRow } = input;
   const { aggregateXField, aggregateYField, needsBin, needsX, needsY, outputX } = context;
 
-  // Nothing to narrow: hand back the shared frozen bucket, exactly as the
-  // indexed arms above do. A clone is not frozen and so misses LineageStore's
-  // identity cache, which made every mark re-tokenize its whole group.
+  // Nothing to narrow: hand back the shared bucket, exactly as the indexed
+  // arms above do. A clone misses LineageStore's identity cache, which made
+  // every mark re-tokenize its whole group.
   if (!needsX && !needsBin && !needsY) return input.baseRows;
 
   // Fallback without index maps: clone then filter (parity with pure filters).
