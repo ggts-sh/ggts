@@ -3,7 +3,7 @@ import type { RuleParams } from "@ggts-sh/spec";
 import { FONT_METRICS } from "../layout/font-metrics.js";
 import { MetricsTableMeasurer } from "../layout/measure.js";
 import { truncateToFit } from "../layout/truncate.js";
-import type { GlyphsBatch, SegmentsBatch } from "../scene.js";
+import type { GeometryBatch, GlyphsBatch, SegmentsBatch } from "../scene.js";
 
 import { DEFAULT_TEXT_SIZE } from "./geometry-shared.js";
 import type { LayerFrame } from "./types.js";
@@ -73,7 +73,7 @@ function verticalPlacement(
 }
 
 /** Build presentation text from final screen-space annotation rule segments. */
-export function annotationRuleLabelBatches(
+function buildAnnotationRuleLabels(
   frame: LayerFrame,
   segments: SegmentsBatch,
   panelWidth: number,
@@ -135,4 +135,30 @@ export function annotationRuleLabelBatches(
     out.push(batch);
   }
   return out;
+}
+
+/** Attach labels to completed rule geometry without changing unlabeled batch arrays. */
+export function withAnnotationRuleLabels(
+  frame: LayerFrame,
+  batches: GeometryBatch[],
+  panelWidth: number,
+  panelHeight: number,
+): GeometryBatch[] {
+  const label = frame.binding.layer.geom === "rule" ? frame.binding.layer.params?.label : undefined;
+  if (
+    frame.binding.layer.geom !== "rule" ||
+    frame.binding.ruleForm !== "annotation" ||
+    typeof label !== "string" ||
+    label.length === 0
+  ) {
+    return batches;
+  }
+  const labeled: GeometryBatch[] = [];
+  for (const batch of batches) {
+    labeled.push(batch);
+    if (batch.kind === "segments") {
+      labeled.push(...buildAnnotationRuleLabels(frame, batch, panelWidth, panelHeight));
+    }
+  }
+  return labeled;
 }
