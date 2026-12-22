@@ -54,6 +54,7 @@ export {
   scale_y_binned,
   type TemporalScaleOptions,
   type ContinuousPositionScaleOptions,
+  type BinnedPositionScaleOptions,
   type TransformedPositionScaleOptions,
   type DiscretePositionScaleOptions,
 } from "./scale-position-helpers.js";

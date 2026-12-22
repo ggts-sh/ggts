@@ -139,7 +139,9 @@ function isSparklineTheme(spec: Record<string, unknown>): boolean {
 
 function evidenceAllowsBlankX(entry: FieldEvidenceEntry | undefined): boolean {
   if (entry === undefined) return false;
-  if (entry.type === "temporal" || entry.temporal?.status === "temporal") return true;
+  // Only year-granularity temporal axes (four-digit years) can omit labs.x;
+  // dates, datetimes, months, quarters, and time-of-day still need a title.
+  if (entry.temporal?.status === "temporal" && entry.temporal.precision === "year") return true;
   if (entry.values === null) return false;
   let sawValue = false;
   for (const value of entry.values) {

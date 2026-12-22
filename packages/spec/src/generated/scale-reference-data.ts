@@ -8379,7 +8379,7 @@ export const SCALE_REFERENCE_DATA = {
     scaleType: "binned",
     summary:
       "Binned x position scale: quantitative values map to ordered bins (breaks are bin boundaries).",
-    optionsType: "ContinuousPositionScaleOptions",
+    optionsType: "BinnedPositionScaleOptions",
     params: [
       {
         name: "limits",
@@ -8418,15 +8418,8 @@ export const SCALE_REFERENCE_DATA = {
       {
         name: "breaks",
         description:
-          'Explicit tick positions in data units, or "endpoints" for only the trained display-domain start and end values. Omit for automatic ticks. Binned scales use an explicit boundary array of at most 65 values (64 bins).',
-        typeSummary: 'Array<number | string> | "endpoints"',
-        required: false,
-      },
-      {
-        name: "includeEndpoints",
-        description:
-          "Keep automatic or explicit interior breaks and add the trained display-domain start/end ticks, dropping interior ticks whose measured labels collide with endpoint labels. Not valid on band or binned scales. Default false.",
-        typeSummary: "boolean",
+          "Explicit bin boundaries in data units; binned scales allow at most 65 boundaries (64 bins).",
+        typeSummary: "Array<number | string>",
         required: false,
       },
       {
@@ -8927,8 +8920,8 @@ export const SCALE_REFERENCE_DATA = {
       {
         name: "breaks",
         description:
-          'Explicit tick positions in data units, or "endpoints" for only the trained display-domain start and end values. Omit for automatic ticks. Binned scales use an explicit boundary array of at most 65 values (64 bins).',
-        typeSummary: 'Array<number | string> | "endpoints"',
+          "Explicit category tick positions; breaks must be an explicit array of category values.",
+        typeSummary: "Array<number | string>",
         required: false,
       },
       {
@@ -9588,7 +9581,7 @@ export const SCALE_REFERENCE_DATA = {
     scaleType: "binned",
     summary:
       "Binned y position scale: quantitative values map to ordered bins (breaks are bin boundaries).",
-    optionsType: "ContinuousPositionScaleOptions",
+    optionsType: "BinnedPositionScaleOptions",
     params: [
       {
         name: "limits",
@@ -9627,15 +9620,8 @@ export const SCALE_REFERENCE_DATA = {
       {
         name: "breaks",
         description:
-          'Explicit tick positions in data units, or "endpoints" for only the trained display-domain start and end values. Omit for automatic ticks. Binned scales use an explicit boundary array of at most 65 values (64 bins).',
-        typeSummary: 'Array<number | string> | "endpoints"',
-        required: false,
-      },
-      {
-        name: "includeEndpoints",
-        description:
-          "Keep automatic or explicit interior breaks and add the trained display-domain start/end ticks, dropping interior ticks whose measured labels collide with endpoint labels. Not valid on band or binned scales. Default false.",
-        typeSummary: "boolean",
+          "Explicit bin boundaries in data units; binned scales allow at most 65 boundaries (64 bins).",
+        typeSummary: "Array<number | string>",
         required: false,
       },
       {
@@ -10136,8 +10122,8 @@ export const SCALE_REFERENCE_DATA = {
       {
         name: "breaks",
         description:
-          'Explicit tick positions in data units, or "endpoints" for only the trained display-domain start and end values. Omit for automatic ticks. Binned scales use an explicit boundary array of at most 65 values (64 bins).',
-        typeSummary: 'Array<number | string> | "endpoints"',
+          "Explicit category tick positions; breaks must be an explicit array of category values.",
+        typeSummary: "Array<number | string>",
         required: false,
       },
       {

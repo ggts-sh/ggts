@@ -245,14 +245,14 @@ describe("missing-axis-title (#1960)", () => {
     }
   });
 
-  it("allows explicitly blank labs.x for temporal or four-digit integer-year values", () => {
-    const temporal = {
+  it("allows explicitly blank labs.x for four-digit year strings or integer years", () => {
+    const temporalYears = {
       labs: { title: "T", x: "", y: "Value" },
-      layers: [{ geom: "line", aes: { x: { field: "date" }, y: { field: "v" } } }],
-      data: { columns: { date: ["2020-01-01", "2020-02-01"], v: [1, 2] } },
+      layers: [{ geom: "line", aes: { x: { field: "year" }, y: { field: "v" } } }],
+      data: { columns: { year: ["2020", "2021"], v: [1, 2] } },
     };
-    expect(axisAdvisories(lintSpec(temporal))).toEqual([]);
-    expect(axisAdvisories(validate(temporal, { lint: true }).advisories ?? [])).toEqual([]);
+    expect(axisAdvisories(lintSpec(temporalYears))).toEqual([]);
+    expect(axisAdvisories(validate(temporalYears, { lint: true }).advisories ?? [])).toEqual([]);
 
     const numericYears = {
       labs: { title: "T", x: " \t ", y: "Value" },
@@ -262,22 +262,46 @@ describe("missing-axis-title (#1960)", () => {
     expect(axisAdvisories(lintSpec(numericYears))).toEqual([]);
   });
 
-  it("uses existing layer/profile evidence for the blank x exception", () => {
+  it("uses existing layer evidence for the blank x exception", () => {
     const layerLocal = {
       labs: { title: "T", x: "", y: "Value" },
       layers: [
         {
           geom: "line",
           data: {
-            columns: { when: ["2020-01-01", "2020-02-01"], v: [1, 2] },
+            columns: { when: ["2020", "2021"], v: [1, 2] },
           },
           aes: { x: { field: "when" }, y: { field: "v" } },
         },
       ],
     };
     expect(axisAdvisories(lintSpec(layerLocal))).toEqual([]);
+  });
 
-    const profile = axisAdvisories(
+  it("keeps blank-x warnings for non-year temporal axes", () => {
+    const cases: readonly [string, readonly string[]][] = [
+      ["ISO date", ["2020-01-01", "2020-02-01"]],
+      ["year-month", ["2020-01", "2020-02"]],
+      ["year-quarter", ["2020Q1", "2020Q2"]],
+      ["datetime", ["2020-01-01T10:30", "2020-01-02T11:45"]],
+      ["time-of-day", ["10:30", "11:45"]],
+      ["month-day", ["01-15", "02-20"]],
+    ];
+    for (const [label, values] of cases) {
+      const hits = axisAdvisories(
+        lintSpec({
+          labs: { title: "T", x: "", y: "Value" },
+          layers: [{ geom: "line", aes: { x: { field: "when" }, y: { field: "v" } } }],
+          data: { columns: { when: [...values], v: [1, 2] } },
+        }),
+      );
+      expect(
+        hits.map((a) => a.path),
+        label,
+      ).toEqual(["/labs/x"]);
+    }
+
+    const profileTemporal = axisAdvisories(
       lintSpec(
         {
           labs: { title: "T", x: " ", y: "Value" },
@@ -293,15 +317,15 @@ describe("missing-axis-title (#1960)", () => {
         },
       ),
     );
-    expect(profile).toEqual([]);
+    expect(profileTemporal.map((a) => a.path)).toEqual(["/labs/x"]);
   });
 
   it("keeps missing labs.x, blank non-year x, and blank labs.y warnings", () => {
     const missingX = axisAdvisories(
       lintSpec({
         labs: { title: "T", y: "Value" },
-        layers: [{ geom: "line", aes: { x: { field: "date" }, y: { field: "v" } } }],
-        data: { columns: { date: ["2020-01-01", "2020-02-01"], v: [1, 2] } },
+        layers: [{ geom: "line", aes: { x: { field: "year" }, y: { field: "v" } } }],
+        data: { columns: { year: ["2020", "2021"], v: [1, 2] } },
       }),
     );
     expect(missingX.map((a) => a.path)).toEqual(["/labs/x"]);

@@ -20832,14 +20832,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/spec"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-929",
+    id: "heading:guide-lifecycle:experimental-930",
     kind: "heading",
-    title: "experimental (929)",
+    title: "experimental (930)",
     summary:
-      "experimental (929) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-929",
+      "experimental (930) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-930",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (929)"],
+    exact: ["experimental (930)"],
   },
   {
     id: "heading:guide-lifecycle:stable-intent-8",
@@ -23602,6 +23602,15 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-spec",
     keywords: ["@ggts-sh/spec", ".", "type", "experimental"],
     exact: ["BinnedFiniteStyleScaleOptions"],
+  },
+  {
+    id: "api:ggts-sh-spec:BinnedPositionScaleOptions",
+    kind: "api",
+    title: "BinnedPositionScaleOptions",
+    summary: "@ggts-sh/spec · type · experimental.",
+    href: "/guide/lifecycle#ggts-sh-spec",
+    keywords: ["@ggts-sh/spec", ".", "type", "experimental"],
+    exact: ["BinnedPositionScaleOptions"],
   },
   {
     id: "api:ggts-sh-spec:BlankLayer",

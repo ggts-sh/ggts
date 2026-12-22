@@ -182,6 +182,127 @@ describe("includeEndpoints", () => {
   });
 });
 
+describe("transformed endpoint collisions", () => {
+  it("measures log-scale interior labels in transformed scale space", () => {
+    const spec = gg(
+      [
+        { x: 1, y: 1 },
+        { x: 1000, y: 2 },
+      ],
+      aes({ x: "x", y: "y" }),
+    )
+      .geomPoint()
+      .scales({
+        x: {
+          type: "linear",
+          transform: "log10",
+          domain: [1, 1000],
+          expand: { mult: 0, add: 0 },
+          breaks: [10],
+          includeEndpoints: true,
+        },
+      })
+      .spec();
+    const model = runPipeline(spec, { width: 160, height: 64 });
+    expect(model.scene.panels[0]!.axisX!.map((tick) => tick.value)).toEqual([1, 10, 1000]);
+  });
+});
+
+describe("temporal endpoint integration", () => {
+  it("drops dateMinorBreaks coincident with newly added endpoint majors", () => {
+    const spec = gg(
+      [
+        { date: "2024-01-01", value: 1 },
+        { date: "2024-01-15", value: 2 },
+        { date: "2024-01-31", value: 3 },
+      ],
+      aes({ x: "date", y: "value" }),
+    )
+      .geomLine()
+      .scales({
+        x: {
+          type: "time",
+          temporalKind: "date",
+          breaks: ["2024-01-08", "2024-01-15"],
+          includeEndpoints: true,
+          dateMinorBreaks: "1 day",
+          labels: "%Y-%m-%d",
+        },
+      })
+      .spec();
+    const model = runPipeline(spec, { width: 640, height: 240 });
+    const ticks = xAxisGuide(model).ticks;
+    for (const endpoint of [Date.UTC(2024, 0, 1), Date.UTC(2024, 0, 31)]) {
+      const matching = ticks.filter((tick) => tick.value === endpoint);
+      expect(matching).toHaveLength(1);
+      expect(matching[0]!.kind).toBe("major");
+    }
+    expect(ticks.some((tick) => tick.kind === "minor" && tick.value === Date.UTC(2024, 0, 1))).toBe(
+      false,
+    );
+    expect(
+      ticks.some((tick) => tick.kind === "minor" && tick.value === Date.UTC(2024, 0, 31)),
+    ).toBe(false);
+  });
+
+  it("clears stale margin overflow when endpoint labels anchor inward", () => {
+    const spec = gg(
+      [
+        { date: "2020-01-01", value: 1 },
+        { date: "2020-12-31", value: 2 },
+      ],
+      aes({ x: "date", y: "value" }),
+    )
+      .geomLine()
+      .scales({
+        x: {
+          type: "time",
+          temporalKind: "date",
+          breaks: "endpoints",
+          labels: "%Y-%m-%d",
+        },
+      })
+      .spec();
+    const model = runPipeline(spec, { width: 64, height: 200 });
+    const guide = xAxisGuide(model);
+    expect(guide.marginOverflow).toBe(false);
+    expect(guide.degraded).not.toContain("temporal-label-margin-overflow");
+  });
+
+  it("recomputes overlap after endpoint filtering removes colliding ticks", () => {
+    const rows = [
+      { date: "2020-01-01", value: 1 },
+      { date: "2020-06-01", value: 2 },
+      { date: "2020-12-31", value: 3 },
+    ];
+    const breaks = ["2020-01-02", "2020-01-03", "2020-06-01", "2020-12-30", "2020-12-29"];
+    const make = (includeEndpoints: boolean) =>
+      gg(rows, aes({ x: "date", y: "value" }))
+        .geomLine()
+        .scales({
+          x: {
+            type: "time",
+            temporalKind: "date",
+            breaks,
+            ...(includeEndpoints && { includeEndpoints: true }),
+            labels: "%Y-%m-%d",
+          },
+        })
+        .spec();
+    const before = runPipeline(make(false), { width: 220, height: 120 });
+    expect(xAxisGuide(before).overlap).toBe(true);
+    expect(xAxisGuide(before).degraded).toContain("temporal-label-overlap");
+
+    const after = runPipeline(make(true), { width: 220, height: 120 });
+    const guide = xAxisGuide(after);
+    expect(guide.overlap).toBe(false);
+    expect(guide.degraded).not.toContain("temporal-label-overlap");
+    expect(after.scaleDiagnostics.some((item) => item.code === "temporal-label-overlap")).toBe(
+      false,
+    );
+  });
+});
+
 describe("degenerate endpoint dedupe", () => {
   it("collapses min === max endpoint ticks to one tick", () => {
     if (getTemporalRuntime() === null) installTemporal();

@@ -136,6 +136,10 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
+        "BinnedPositionScaleOptions": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
         "BlankLayer": {
           "kind": "type",
           "lifecycle": "experimental"

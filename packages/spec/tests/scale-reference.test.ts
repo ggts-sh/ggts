@@ -109,4 +109,19 @@ describe("SCALE_REFERENCE", () => {
     expect(SCALE_REFERENCE.color_continuous.alsoExportedAs).toContain("ScaleColourContinuous");
     expect(SCALE_REFERENCE.size_discrete.alsoExportedAs).toContain("ScaleSizeOrdinal");
   });
+
+  it("does not advertise endpoint options on discrete or binned position helpers", () => {
+    for (const slug of ["x_binned", "y_binned", "x_discrete", "y_discrete"] as const) {
+      const entry = SCALE_REFERENCE[slug];
+      if (entry === undefined) throw new Error(`missing scale reference ${slug}`);
+      expect(
+        entry.params.some((param) => param.name === "includeEndpoints"),
+        slug,
+      ).toBe(false);
+      const breaks = entry.params.find((param) => param.name === "breaks");
+      if (breaks === undefined) throw new Error(`missing breaks param on ${slug}`);
+      expect(breaks.typeSummary, slug).not.toContain("endpoints");
+      expect(breaks.description, slug).not.toContain("endpoints");
+    }
+  });
 });

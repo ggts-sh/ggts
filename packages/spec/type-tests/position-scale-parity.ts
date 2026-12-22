@@ -11,11 +11,18 @@
 import {
   scaleXBinned,
   scaleXContinuous,
+  scaleXDiscrete,
   scaleXLog10,
   scaleXReverse,
   scaleXSqrt,
+  scaleYBinned,
+  scaleYDiscrete,
 } from "../src/scale-helpers.js";
-import type { ContinuousPositionScaleOptions } from "../src/scale-helpers.js";
+import type {
+  BinnedPositionScaleOptions,
+  ContinuousPositionScaleOptions,
+  DiscretePositionScaleOptions,
+} from "../src/scale-helpers.js";
 import type { PositionScaleSpec } from "../src/schema.js";
 
 type Assert<Condition extends true> = Condition;
@@ -62,6 +69,18 @@ export type _OptionsHaveTransform = Assert<HasKey<ContinuousPositionScaleOptions
 export type _OptionsRejectTemporal = Assert<
   HasKey<ContinuousPositionScaleOptions, "timezone"> extends false ? true : false
 >;
+export type _BinnedOptionsRejectEndpoints = Assert<
+  HasKey<BinnedPositionScaleOptions, "includeEndpoints"> extends false ? true : false
+>;
+export type _BinnedBreaksRejectEndpoints = Assert<
+  "endpoints" extends NonNullable<BinnedPositionScaleOptions["breaks"]> ? false : true
+>;
+export type _DiscreteOptionsRejectEndpoints = Assert<
+  HasKey<DiscretePositionScaleOptions, "includeEndpoints"> extends false ? true : false
+>;
+export type _DiscreteBreaksRejectEndpoints = Assert<
+  "endpoints" extends NonNullable<DiscretePositionScaleOptions["breaks"]> ? false : true
+>;
 
 // --- helpers accept `limits` sugar and continuous options --------------------
 scaleXContinuous({ limits: [1, 100], transform: "log10", expand: { mult: 0.05 } });
@@ -70,6 +89,17 @@ scaleXSqrt({ nice: false });
 scaleXBinned({ limits: [0, 100], breaks: [0, 50, 100], transform: "sqrt" });
 scaleXReverse({ minorBreaks: [1, 2, 3] });
 scaleXContinuous({ breaks: "endpoints", labels: ["Start", "End"], includeEndpoints: true });
+scaleXDiscrete({ breaks: ["b", "a"] });
+scaleYDiscrete({ labels: ["a", "b"], breaks: ["a", "b"] });
+scaleYBinned({ breaks: [0, 50, 100] });
+// @ts-expect-error discrete helpers reject endpoint breaks
+scaleXDiscrete({ breaks: "endpoints" });
+// @ts-expect-error discrete helpers reject includeEndpoints
+scaleYDiscrete({ includeEndpoints: true });
+// @ts-expect-error binned helpers reject endpoint breaks
+scaleXBinned({ breaks: "endpoints" });
+// @ts-expect-error binned helpers reject includeEndpoints
+scaleYBinned({ includeEndpoints: true });
 
 // --- continuous helpers reject temporal-only options -------------------------
 // @ts-expect-error dateBreaks is temporal-only

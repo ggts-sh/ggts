@@ -9,6 +9,7 @@ import {
   paramDocsFromSchema,
   withLimits,
   type HelperMeta,
+  type ScaleParamDoc,
 } from "./scale-reference-classify-support.js";
 
 // ---------------------------------------------------------------------------
@@ -32,6 +33,15 @@ const POSITION_CONTINUOUS_KEYS = [
 ] as const;
 
 const POSITION_TRANSFORMED_KEYS = POSITION_CONTINUOUS_KEYS.filter((k) => k !== "transform");
+const POSITION_BINNED_KEYS = POSITION_CONTINUOUS_KEYS.filter((k) => k !== "includeEndpoints");
+
+function arrayOnlyBreaks(params: readonly ScaleParamDoc[], description: string): ScaleParamDoc[] {
+  return params.map((param) =>
+    param.name === "breaks"
+      ? { ...param, typeSummary: "Array<number | string>", description }
+      : param,
+  );
+}
 
 const POSITION_DISCRETE_KEYS = [
   "domain",
@@ -118,9 +128,14 @@ export function classifyPositionHelper(helper: string, family: PositionFamily): 
     }
     if (family === "position-binned" || helper.includes("Binned")) {
       return {
-        optionsType: "ContinuousPositionScaleOptions",
+        optionsType: "BinnedPositionScaleOptions",
         scaleType: "binned",
-        params: withLimits(posParams),
+        params: withLimits(
+          arrayOnlyBreaks(
+            paramDocsFromSchema("PositionScaleSpec", POSITION_BINNED_KEYS),
+            "Explicit bin boundaries in data units; binned scales allow at most 65 boundaries (64 bins).",
+          ),
+        ),
         guide: guideFor(aes, "binned"),
         summary: `Binned ${aes} position scale: quantitative values map to ordered bins (breaks are bin boundaries).`,
       };
@@ -159,7 +174,10 @@ export function classifyPositionHelper(helper: string, family: PositionFamily): 
   return {
     optionsType: "DiscretePositionScaleOptions",
     scaleType: "band",
-    params: paramDocsFromSchema("PositionScaleSpec", POSITION_DISCRETE_KEYS),
+    params: arrayOnlyBreaks(
+      paramDocsFromSchema("PositionScaleSpec", POSITION_DISCRETE_KEYS),
+      "Explicit category tick positions; breaks must be an explicit array of category values.",
+    ),
     guide: guideFor(aes, "band"),
     summary: `Discrete (band) ${aes} position scale for categories.`,
   };
