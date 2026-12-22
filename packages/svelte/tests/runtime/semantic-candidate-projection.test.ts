@@ -159,7 +159,10 @@ describe("createSemanticCandidateProjection", () => {
     destroy();
   });
 
-  it("reuses its semantic view when focus keys change but liveness does not", () => {
+  it.each([
+    ["other keys", ["1"]],
+    ["more keys", ["0", "1"]],
+  ])("reuses its semantic view when the emphasis changes to %s", (_name, next) => {
     const emphasis = reactiveBox<readonly PropertyKey[]>(["0"]);
     let keyCalls = 0;
     const { value, destroy } = withFlushedEffectRoot(() =>
@@ -179,10 +182,43 @@ describe("createSemanticCandidateProjection", () => {
 
     void value.interactionMasks;
     const initialCalls = keyCalls;
-    emphasis.set(["1"]);
+    emphasis.set(next);
     flushSync();
     void value.interactionMasks;
+    expect(value.emphasizedAnchors).toHaveLength(next.length);
     expect(keyCalls).toBe(initialCalls);
+    destroy();
+  });
+
+  it("walks the candidates again only after the last key is gone", () => {
+    const emphasis = reactiveBox<readonly PropertyKey[]>(["0", "1"]);
+    let keyCalls = 0;
+    const { value, destroy } = withFlushedEffectRoot(() =>
+      createSemanticCandidateProjection({
+        model: () => model,
+        candidateSemanticKeys: (candidate) => {
+          keyCalls++;
+          return keysFor(candidate);
+        },
+        selectedKeys: () => [],
+        intervalKeys: () => [],
+        intervals: () => [],
+        emphasisKeys: () => emphasis.value,
+        inspectionFocus: () => null,
+      }),
+    );
+    const ringsFor = (keys: readonly PropertyKey[]) => {
+      emphasis.set(keys);
+      flushSync();
+      return value.emphasizedAnchors.length;
+    };
+    expect(ringsFor(["0", "1", "2"])).toBe(3);
+    const walk = keyCalls;
+    expect(ringsFor([])).toBe(0);
+    expect(value.interactionMasks).toEqual([]);
+    expect(keyCalls).toBe(walk);
+    expect(ringsFor(["2"])).toBe(1);
+    expect(keyCalls).toBe(walk * 2);
     destroy();
   });
 });
