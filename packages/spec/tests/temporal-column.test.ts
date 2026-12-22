@@ -131,6 +131,64 @@ describe("value-driven temporal inference", () => {
     expect(Number.isNaN(parsed.semantic[0])).toBe(true);
   });
 
+  it("preserves the complete result for unique strings", () => {
+    const values = ["2024-01-01", "2024-01-02", "2024-01-03"];
+    expect(parseTemporalColumn(values, "iso")).toEqual({
+      semantic: new Float64Array([
+        Date.UTC(2024, 0, 1),
+        Date.UTC(2024, 0, 2),
+        Date.UTC(2024, 0, 3),
+      ]),
+      valid: new Uint8Array([1, 1, 1]),
+      decision: {
+        status: "temporal",
+        parser: "iso",
+        parserKey: "name:iso",
+        kind: "date",
+        precision: "date",
+        evidence: values,
+        nonNullCount: 3,
+        validatedCount: 3,
+        failedCount: 0,
+        candidates: ["name:iso"],
+      },
+    });
+  });
+
+  it("preserves the complete result for mixed strings and non-strings", () => {
+    const values = ["2024-01-01", 7, "2024-01-01", false, null, "bad", "bad"];
+    const epochMs = Date.UTC(2024, 0, 1);
+    const parsed = parseTemporalColumn(values, "iso");
+    expect(parsed.decision).toEqual({
+      status: "invalid",
+      parser: "iso",
+      parserKey: "name:iso",
+      kind: "date",
+      precision: "date",
+      evidence: ["2024-01-01", 7, "2024-01-01", false, "bad", "bad"],
+      nonNullCount: 6,
+      validatedCount: 2,
+      failedCount: 4,
+      candidates: ["name:iso"],
+      failures: [
+        { index: 1, value: 7, reason: "expected an exact temporal string" },
+        { index: 3, value: false, reason: "expected an exact temporal string" },
+        {
+          index: 5,
+          value: "bad",
+          reason: "expected strict ISO YYYY-MM-DD with an optional time and offset",
+        },
+        {
+          index: 6,
+          value: "bad",
+          reason: "expected strict ISO YYYY-MM-DD with an optional time and offset",
+        },
+      ],
+    });
+    expect(Array.from(parsed.semantic)).toEqual([epochMs, NaN, epochMs, NaN, NaN, NaN, NaN]);
+    expect(parsed.valid).toEqual(new Uint8Array([1, 0, 1, 0, 0, 0, 0]));
+  });
+
   it("reuses repeated strings during automatic whole-column validation", () => {
     const values = Array.from({ length: 120 }, (_, index) =>
       index % 2 === 0 ? "2024-01-01" : "2024-01-02",
