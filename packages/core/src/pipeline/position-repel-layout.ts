@@ -1,4 +1,5 @@
 import { bandKey, type PositionScale } from "../scales/train.js";
+import type { CellValue } from "../table.js";
 import { FONT_METRICS } from "../layout/font-metrics.js";
 import { MetricsTableMeasurer } from "../layout/measure.js";
 
@@ -7,8 +8,7 @@ import { numericStyleVector, type ResolvedStyleScales } from "./geometry-style.j
 import type { LayerFrame } from "./types.js";
 
 const measurer = new MetricsTableMeasurer(FONT_METRICS);
-// Continuous scale expansion places the rightmost endpoint at 0.9545 by default.
-const RIGHT_EDGE_THRESHOLD = 0.9;
+const RIGHTMOST_EPSILON = 1e-6;
 
 interface RightReserveContext {
   scale: PositionScale;
@@ -19,16 +19,25 @@ interface RightReserveContext {
   fontSize: number;
   dx: number;
   boxExtra: number;
+  rightmost: number;
+}
+
+function visibleLabel(frame: LayerFrame, row: number): CellValue | null {
+  const { binding } = frame;
+  const label =
+    binding.labelConstant ?? (frame.labelValues === null ? null : frame.labelValues[row]);
+  return label === null || label === undefined || (binding.layer.geom === "text" && label === "")
+    ? null
+    : label;
 }
 
 function rowRightReserve(frame: LayerFrame, row: number, context: RightReserveContext): number {
-  const { binding } = frame;
-  const layer = binding.layer;
-  const label =
-    binding.labelConstant ?? (frame.labelValues === null ? null : frame.labelValues[row]);
-  if (label === null || (layer.geom === "text" && label === "")) return 0;
+  const label = visibleLabel(frame, row);
+  if (label === null) return 0;
   const projected = positionOf(context.scale, context.numeric, context.values, row, context.offset);
-  if (!Number.isFinite(projected) || projected < RIGHT_EDGE_THRESHOLD) return 0;
+  if (!Number.isFinite(projected) || Math.abs(projected - context.rightmost) > RIGHTMOST_EPSILON) {
+    return 0;
+  }
   const size = context.sizes?.[row] ?? context.fontSize;
   return context.dx + measurer.measureWidth(bandKey(label), size) + context.boxExtra;
 }
@@ -55,6 +64,22 @@ function glyphLayoutMetrics(
   return { fontSize, sizes };
 }
 
+function rightmostProjection(
+  frame: LayerFrame,
+  scale: PositionScale,
+  numeric: Float64Array | null,
+  values: LayerFrame["xValues"],
+  offset: Float64Array | null,
+): number {
+  let rightmost = Number.NEGATIVE_INFINITY;
+  for (let row = 0; row < frame.n; row++) {
+    if (visibleLabel(frame, row) === null) continue;
+    const projected = positionOf(scale, numeric, values, row, offset);
+    if (Number.isFinite(projected)) rightmost = Math.max(rightmost, projected);
+  }
+  return rightmost;
+}
+
 function frameRightReserve(
   frame: LayerFrame,
   panelScale: { x: PositionScale; y: PositionScale },
@@ -69,11 +94,16 @@ function frameRightReserve(
   const dx = params.dx ?? 0;
   if (params.anchor !== "start" || dx <= 0) return 0;
 
+  const scale = flip ? panelScale.y : panelScale.x;
+  const numeric = flip ? frame.yNumeric : frame.xNumeric;
+  const values = flip ? frame.yValues : frame.xValues;
+  const offset = flip ? frame.offsetY : frame.offsetX;
   const context: RightReserveContext = {
-    scale: flip ? panelScale.y : panelScale.x,
-    numeric: flip ? frame.yNumeric : frame.xNumeric,
-    values: flip ? frame.yValues : frame.xValues,
-    offset: flip ? frame.offsetY : frame.offsetX,
+    scale,
+    numeric,
+    values,
+    offset,
+    rightmost: rightmostProjection(frame, scale, numeric, values, offset),
     dx,
     boxExtra:
       layer.geom === "label"

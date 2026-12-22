@@ -41,6 +41,14 @@ export function projectPolarGeometryBatches(
         pos[i] = x;
         pos[i + 1] = y;
       }
+      if (batch.kind === "glyphs" && batch.repelAnchors !== undefined) {
+        const anchors = batch.repelAnchors;
+        for (let i = 0; i < anchors.length; i += 2) {
+          const [x, y] = projectPoint(projector, width, height, anchors[i]!, anchors[i + 1]!);
+          anchors[i] = x;
+          anchors[i + 1] = y;
+        }
+      }
       out.push(batch);
       continue;
     }

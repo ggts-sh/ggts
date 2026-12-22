@@ -104,6 +104,8 @@ export function packGlyphsBatch(input: {
     anchor: params.anchor ?? "middle",
     alpha: constantStyle(binding, params, "alpha", 1),
   };
+  if (emitted.repelAnchors !== undefined) batch.repelAnchors = emitted.repelAnchors;
+
   const sizes =
     binding.size === undefined
       ? undefined

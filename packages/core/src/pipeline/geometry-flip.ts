@@ -21,9 +21,12 @@ export function flipBatchInPlace(batch: GeometryBatch, width: number, height: nu
   };
   switch (batch.kind) {
     case "points":
-    case "glyphs":
     case "paths":
       flipPoints(batch.positions);
+      break;
+    case "glyphs":
+      flipPoints(batch.positions);
+      if (batch.repelAnchors !== undefined) flipPoints(batch.repelAnchors);
       break;
     case "segments":
       // x1,y1,x2,y2 = two vertices; the point transform applies pairwise.

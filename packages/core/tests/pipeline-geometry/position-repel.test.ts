@@ -129,6 +129,27 @@ describe("position repel", () => {
     }
   });
 
+  it("reserves the gutter for the rightmost band endpoint", () => {
+    const spec = gg(
+      {
+        category: ["a", "b", "c", "d"],
+        value: [1, 2, 3, 4],
+        label: ["a", "b", "c", "a long endpoint label"],
+      },
+      aes({ x: "category", y: "value", label: "label" }),
+    )
+      .geomText({ position: "repel", anchor: "start", dx: 6 })
+      .spec();
+    const model = runPipeline(spec, { width: 240, height: 240 });
+    const panel = model.scene.panels[0]!;
+    const batch = model.scene.batches[0] as GlyphsBatch;
+    const last = batch.texts.length - 1;
+    const right =
+      panel.x + batch.positions[last * 2]! + batch.boxWidths![last]! - 2 * (batch.boxPadding ?? 0);
+
+    expect(right).toBeLessThanOrEqual(240);
+  });
+
   it("reserves the right gutter and draws leaders from exact data anchors", () => {
     const spec = endpointSpec();
     const model = runPipeline(spec, size);
@@ -142,6 +163,9 @@ describe("position repel", () => {
     expect(Math.max(...rightEdges)).toBeLessThanOrEqual(size.width);
     expect(batch.clip).toBe(false);
     expect(batch.repelAnchors).toBeDefined();
+    for (let i = 0; i < batch.texts.length; i++) {
+      expect(batch.repelAnchors![i * 2]!).toBeCloseTo(batch.positions[i * 2]! - 6, 4);
+    }
 
     const svg = renderToSVGString(spec, size);
     expect(svg).toContain('class="gg-repel-leader"');

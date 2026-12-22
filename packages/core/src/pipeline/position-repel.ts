@@ -90,7 +90,6 @@ export function repelGlyphs(
   const gap = params.minGap ?? 2;
   batch.clip = false;
   if (params.leader === true) {
-    batch.repelAnchors = batch.positions.slice();
     batch.leaderWidth = params.leaderWidth ?? 1;
     if (params.leaderColor !== undefined) batch.leaderColor = params.leaderColor;
   }
