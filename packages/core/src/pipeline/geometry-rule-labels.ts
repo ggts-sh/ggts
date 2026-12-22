@@ -80,16 +80,8 @@ function buildAnnotationRuleLabels(
   panelHeight: number,
 ): GlyphsBatch[] {
   const params = (frame.binding.layer.params ?? {}) as RuleParams;
-  const authoredLabel = params.label;
-  if (
-    frame.binding.ruleForm !== "annotation" ||
-    authoredLabel === undefined ||
-    authoredLabel.length === 0 ||
-    panelWidth <= 0 ||
-    panelHeight <= 0
-  ) {
-    return [];
-  }
+  const authoredLabel = params.label!;
+  if (panelWidth <= 0 || panelHeight <= 0) return [];
 
   const defaultHeight = measurer.measureHeight(DEFAULT_TEXT_SIZE);
   const fontSize = Math.min(DEFAULT_TEXT_SIZE, (DEFAULT_TEXT_SIZE * panelHeight) / defaultHeight);
@@ -117,7 +109,7 @@ function buildAnnotationRuleLabels(
       positions: Float32Array.of(placement.x, placement.y),
       rowIndex: segments.rowIndex.slice(i / 4, i / 4 + 1),
       texts: [label],
-      color: segments.strokes?.[i / 4] ?? segments.stroke,
+      color: segments.stroke,
       size: fontSize,
       candidates: false,
       anchor: placement.anchor,
@@ -148,7 +140,7 @@ export function withAnnotationRuleLabels(
   if (
     frame.binding.layer.geom !== "rule" ||
     frame.binding.ruleForm !== "annotation" ||
-    typeof label !== "string" ||
+    label === undefined ||
     label.length === 0
   ) {
     return batches;
