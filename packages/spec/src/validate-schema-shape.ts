@@ -12,6 +12,7 @@
 import { Value } from "typebox/value";
 
 import type { SpecError } from "./errors.js";
+import { Check as plotSpecSchemaCheck } from "./generated/plot-spec-validator.js";
 import {
   AreaLayerSchema,
   BarLayerSchema,
@@ -124,6 +125,22 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
+/**
+ * Leave out inline data that the compiled check accepts. It has no errors to
+ * report, and `Value.Errors` is far slower per cell. A layer's `data` has the
+ * same schema as the plot's.
+ */
+function withoutValidData(
+  node: Record<string, unknown>,
+  key: "data" | "datasets",
+): Record<string, unknown> {
+  if (!isRecord(node[key])) return node;
+  const accepts = plotSpecSchemaCheck as (value: unknown) => boolean;
+  if (!accepts({ [key]: node[key], layers: [{ geom: "point" }] })) return node;
+  const { [key]: _valid, ...rest } = node;
+  return rest;
+}
+
 /** One layer's tier-1 shape errors plus whether its geom branch was clean. */
 type LayerShapeResult = {
   errors: SpecError[];
@@ -156,7 +173,7 @@ function mapLayerShapeErrors(layer: unknown, layerPath: string): LayerShapeResul
   const branch = GEOM_BRANCHES[geom as keyof typeof GEOM_BRANCHES];
   // `$defs` as the context resolves each `$ref` by name. Without it, TypeBox
   // searches the whole schema for every reference, so once per data cell.
-  const raw = Value.Errors(branch.$defs, branch, layer);
+  const raw = Value.Errors(branch.$defs, branch, withoutValidData(layer, "data"));
   return {
     branchOk: raw.length === 0,
     errors: mapValueErrors(raw, {
@@ -213,7 +230,10 @@ export function collectSchemaShapeErrors(input: Record<string, unknown>): Schema
 
   // Plot-level walk with a known-valid layer shell so layer noise is not
   // re-reported alongside the branch-selected layer walk above.
-  const shell = { ...input, layers: [{ geom: "point" }] };
+  const shell = {
+    ...withoutValidData(withoutValidData(input, "data"), "datasets"),
+    layers: [{ geom: "point" }],
+  };
   errors.push(
     ...mapValueErrors(Value.Errors(PlotSpecSchema.$defs, PlotSpecSchema, shell), {
       schema: PlotSpecSchema,

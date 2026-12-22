@@ -115,4 +115,29 @@ describe("tier 2 — layer branch gate (#1279)", () => {
     expect(result.errors.map((e) => e.path)).toEqual(["/layers/0/stat", "/data/columns/y/1"]);
     expect(searches).toBe(0);
   });
+
+  it("walks only the inline data that has an error when the spec is invalid", () => {
+    const walked = spyOn(Value, "Errors");
+    spies.push(walked);
+    const good = (name: string) => ({ values: [{ x: 1, from: `good-${name}` }] });
+    const bad = (name: string) => ({ values: [{ x: { nested: 1 }, from: `bad-${name}` }] });
+
+    const paths = (spec: unknown) => {
+      const result = validate(spec);
+      return result.ok ? [] : result.errors.map((e) => e.path);
+    };
+    const layers = [{ geom: "line", stat: "not-a-stat", data: good("layer") }];
+    expect(paths({ data: good("plot"), datasets: { a: good("named") }, layers })).toEqual([
+      "/layers/0/stat",
+    ]);
+    expect(JSON.stringify(walked.mock.calls.map((args) => args.at(-1)))).not.toContain("good-");
+
+    expect(
+      paths({
+        data: bad("plot"),
+        datasets: { a: good("named"), b: bad("named") },
+        layers: [{ geom: "line", data: bad("layer") }],
+      }),
+    ).toEqual(["/layers/0/data/values/0/x", "/data/values/0/x", "/datasets/b/values/0/x"]);
+  });
 });
