@@ -246,6 +246,7 @@ describe("collectInspectIntentDiagnostics", () => {
       actual: "xy",
     });
     expect(override[0]?.message).toContain("inspect.crosshair");
+    expect(override[0]?.suggestions[0]).toContain("inspect.crosshair");
 
     const mode = collectInspectIntentDiagnostics([{ geom: "col" }], "x", {
       crosshair: "none",

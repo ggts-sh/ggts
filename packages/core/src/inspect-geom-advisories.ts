@@ -266,6 +266,10 @@ function inspectGuideAdvisory(
     ...entry,
     ...(guide.prop === "inspect.crosshair" && {
       message: entry.message.replace("inspect.mode", "inspect.crosshair override"),
+      suggestions: [
+        "Remove or change the explicit inspect.crosshair override to avoid this guide",
+        ...entry.suggestions.slice(1),
+      ],
     }),
     prop: guide.prop,
     actual: guide.mode,
