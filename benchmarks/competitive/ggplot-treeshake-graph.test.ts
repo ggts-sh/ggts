@@ -117,7 +117,9 @@ describe("GGPlot point/line bundle (#1420)", () => {
     for (const pattern of TEMPORAL_RUNTIME_PATTERNS) {
       expect(included(moduleIds, pattern)).toEqual([]);
     }
-    // Production raw is about 1,152,055 bytes with annotation rule labels (#2096).
+    // CI production raw is about 1,153,453 bytes with repel leader/clip
+    // rendering (about 3 KB above the local artifact). Repel's layout/algorithm
+    // stays behind registerRepel and is excluded from this point/line graph.
     // Keep modest headroom; the module checks above independently exclude
     // specialty geoms and the Temporal polyfill.
     expect(rawBytes).toBeLessThan(GGPLOT_SCATTER_MAX_RAW_BYTES);
@@ -172,4 +174,4 @@ describe("GGPlot temporal scale bundle (positive control)", () => {
   }, 120_000);
 });
 
-const GGPLOT_SCATTER_MAX_RAW_BYTES = 1_155_000;
+const GGPLOT_SCATTER_MAX_RAW_BYTES = 1_156_000;
