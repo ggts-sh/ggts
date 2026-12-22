@@ -62,6 +62,20 @@ describe("inspect x-guide advisories on bar/col (#1206)", () => {
       .toMatchObject({ severity: "advisory", prop: "inspect.mode", actual: "xy" });
   });
 
+  it("attributes an explicit crosshair override in auto mode", async () => {
+    const { diagnostics, ondiagnostic } = collect();
+    render(InspectGeomAdvisoriesFixture, {
+      data: rows,
+      aes,
+      inspect: { mode: "auto" as const, crosshair: "xy" as const },
+      ondiagnostic,
+      ...size,
+    });
+    await expect
+      .poll(() => diagnostics.find((d) => d.code === "INTERACTION_INSPECT_X_ON_COL"))
+      .toMatchObject({ severity: "advisory", prop: "inspect.crosshair", actual: "xy" });
+  });
+
   it("escalates to BISECTS_COL_LABELS when GeomText value labels are present", async () => {
     const { diagnostics, ondiagnostic } = collect();
     const { container } = render(InspectGeomAdvisoriesFixture, {

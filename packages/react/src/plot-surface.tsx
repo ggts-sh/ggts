@@ -279,10 +279,14 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
       for (const diagnostic of collectInspectIntentDiagnostics(
         assembled.layers,
         config.inspect.mode,
+        {
+          crosshair: config.inspect.crosshair ?? null,
+          discreteBandAxis: model?.scales.x.type === "band" || model?.scales.y.type === "band",
+        },
       ))
         callbacks.current.ondiagnostic?.(diagnostic);
     }
-  }, [config, keyResolution, assembled, registry, revision, deferred, legends.diagnostics]);
+  }, [config, keyResolution, assembled, model, registry, revision, deferred, legends.diagnostics]);
   useImperativeHandle(props.plotRef, () => ({
     resetScales() {
       runtime.resetScales();

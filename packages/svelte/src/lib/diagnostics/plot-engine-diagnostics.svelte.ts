@@ -242,15 +242,20 @@ export function createPlotEngineDiagnostics(input: PlotEngineDiagnosticsInput): 
     // shared-x line+errorbar with mode="x" stays silent). Mode x/xy still fire
     // under coord_flip (#1409): the band-axis guide remains.
     const inspectGeomDiagnostics = $derived.by((): InteractionDiagnostic[] => {
-      const mode = input.interactionConfig().inspect?.mode;
+      const inspect = input.interactionConfig().inspect;
+      const mode = inspect?.mode;
       if (mode === undefined) return [];
+      const crosshair = inspect?.crosshair;
       const geoms = layerGeomsFromSpecLayers(opts.assembled()?.layers);
       const scales = opts.model()?.scales;
       const discreteBandAxis =
         scales !== undefined && (scales.x.type === "band" || scales.y.type === "band");
       return [
-        ...inspectAxisOnBarColDiagnostics(mode, geoms),
-        ...inspectAxisOnDistributionDiagnostics(mode, geoms, { discreteBandAxis }),
+        ...inspectAxisOnBarColDiagnostics(mode, geoms, crosshair),
+        ...inspectAxisOnDistributionDiagnostics(mode, geoms, {
+          discreteBandAxis,
+          crosshair: crosshair ?? null,
+        }),
       ];
     });
     deliverAdvisoriesOnce(() => inspectGeomDiagnostics);

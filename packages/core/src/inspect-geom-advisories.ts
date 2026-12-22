@@ -230,6 +230,8 @@ export type InspectAxisOnDistributionOptions = {
    * Default false: only violin / boxplot (always discrete-band).
    */
   readonly discreteBandAxis?: boolean;
+  /** Explicit guide override; "none" preserves mode advisories. */
+  readonly crosshair?: string | null;
 };
 
 /** Host inspect modes accepted by `ggts render --inspect`. */
@@ -238,6 +240,40 @@ export type InspectIntentMode = (typeof INSPECT_INTENT_MODES)[number];
 
 export function isInspectIntentMode(value: string): value is InspectIntentMode {
   return (INSPECT_INTENT_MODES as readonly string[]).includes(value);
+}
+
+type InspectGuideIntent = {
+  readonly mode: string | null | undefined;
+  readonly prop: "inspect.mode" | "inspect.crosshair";
+};
+
+function resolveInspectGuide(
+  inspectMode: string | null | undefined,
+  crosshair?: string | null,
+): InspectGuideIntent {
+  if (crosshair !== undefined && crosshair !== null && crosshair !== "none") {
+    return { mode: crosshair, prop: "inspect.crosshair" };
+  }
+  return { mode: inspectMode, prop: "inspect.mode" };
+}
+
+function inspectGuideAdvisory(
+  code: InspectGeomAdvisoryCode,
+  guide: InspectGuideIntent,
+): InspectGeomAdvisory {
+  const entry = INSPECT_GEOM_DIAGNOSTIC_CATALOG[code];
+  return {
+    ...entry,
+    ...(guide.prop === "inspect.crosshair" && {
+      message: entry.message.replace("inspect.mode", "inspect.crosshair override"),
+      suggestions: [
+        "Remove or change the explicit inspect.crosshair override to avoid this guide",
+        ...entry.suggestions.slice(1),
+      ],
+    }),
+    prop: guide.prop,
+    actual: guide.mode,
+  };
 }
 
 /**
@@ -251,8 +287,10 @@ export function isInspectIntentMode(value: string): value is InspectIntentMode {
 export function inspectAxisOnBarColDiagnostics(
   inspectMode: string | null | undefined,
   geoms: readonly string[],
+  crosshair?: string | null,
 ): InspectGeomAdvisory[] {
-  if (inspectMode === null || inspectMode === undefined || !X_BAND_GUIDE_MODES.has(inspectMode)) {
+  const guide = resolveInspectGuide(inspectMode, crosshair);
+  if (guide.mode === null || guide.mode === undefined || !X_BAND_GUIDE_MODES.has(guide.mode)) {
     return [];
   }
 
@@ -268,20 +306,24 @@ export function inspectAxisOnBarColDiagnostics(
 
   const list: InspectGeomAdvisory[] = [];
   if (hasCol) {
-    list.push({
-      ...(hasValueLabels
-        ? INSPECT_GEOM_DIAGNOSTIC_CATALOG.INTERACTION_INSPECT_X_BISECTS_COL_LABELS
-        : INSPECT_GEOM_DIAGNOSTIC_CATALOG.INTERACTION_INSPECT_X_ON_COL),
-      actual: inspectMode,
-    });
+    list.push(
+      inspectGuideAdvisory(
+        hasValueLabels
+          ? "INTERACTION_INSPECT_X_BISECTS_COL_LABELS"
+          : "INTERACTION_INSPECT_X_ON_COL",
+        guide,
+      ),
+    );
   }
   if (hasBar) {
-    list.push({
-      ...(hasValueLabels
-        ? INSPECT_GEOM_DIAGNOSTIC_CATALOG.INTERACTION_INSPECT_X_BISECTS_BAR_LABELS
-        : INSPECT_GEOM_DIAGNOSTIC_CATALOG.INTERACTION_INSPECT_X_ON_BAR),
-      actual: inspectMode,
-    });
+    list.push(
+      inspectGuideAdvisory(
+        hasValueLabels
+          ? "INTERACTION_INSPECT_X_BISECTS_BAR_LABELS"
+          : "INTERACTION_INSPECT_X_ON_BAR",
+        guide,
+      ),
+    );
   }
   return list;
 }
@@ -300,7 +342,8 @@ export function inspectAxisOnDistributionDiagnostics(
   geoms: readonly string[],
   options?: InspectAxisOnDistributionOptions,
 ): InspectGeomAdvisory[] {
-  if (inspectMode === null || inspectMode === undefined || !AXIS_GUIDE_MODES.has(inspectMode)) {
+  const guide = resolveInspectGuide(inspectMode, options?.crosshair);
+  if (guide.mode === null || guide.mode === undefined || !AXIS_GUIDE_MODES.has(guide.mode)) {
     return [];
   }
 
@@ -316,10 +359,7 @@ export function inspectAxisOnDistributionDiagnostics(
     const code = always ?? interval;
     if (code === undefined) continue;
     seen.add(geom);
-    list.push({
-      ...INSPECT_GEOM_DIAGNOSTIC_CATALOG[code],
-      actual: inspectMode,
-    });
+    list.push(inspectGuideAdvisory(code, guide));
   }
   return list;
 }
@@ -357,7 +397,7 @@ export function collectInspectIntentDiagnostics(
 ): InspectGeomAdvisory[] {
   const geoms = layerGeomsFromSpecLayers(layers);
   return [
-    ...inspectAxisOnBarColDiagnostics(inspectMode, geoms),
+    ...inspectAxisOnBarColDiagnostics(inspectMode, geoms, options?.crosshair),
     ...inspectAxisOnDistributionDiagnostics(inspectMode, geoms, options),
   ];
 }

@@ -172,6 +172,17 @@ describe("inspectAxisOnDistributionDiagnostics (#1528)", () => {
     }
   });
 
+  it("attributes an explicit crosshair guide through distribution marks", () => {
+    const list = inspectAxisOnDistributionDiagnostics("auto", ["violin"], { crosshair: "y" });
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({
+      code: "INTERACTION_INSPECT_AXIS_ON_VIOLIN",
+      prop: "inspect.crosshair",
+      actual: "y",
+    });
+    expect(list[0]?.message).toContain("inspect.crosshair");
+  });
+
   it("skips interval geoms unless discreteBandAxis is true", () => {
     for (const geom of ["errorbar", "linerange", "pointrange", "crossbar"] as const) {
       expect(inspectAxisOnDistributionDiagnostics("x", [geom])).toEqual([]);
@@ -222,6 +233,29 @@ describe("collectInspectIntentDiagnostics", () => {
   it("emits INTERACTION_INSPECT_X_ON_COL from PortableSpec layers + host intent", () => {
     const list = collectInspectIntentDiagnostics([{ geom: "col" }], "xy");
     expect(list.map((d) => d.code)).toEqual(["INTERACTION_INSPECT_X_ON_COL"]);
+  });
+
+  it("attributes explicit crosshair guides and preserves mode advisories for crosshair none", () => {
+    const override = collectInspectIntentDiagnostics([{ geom: "col" }], "auto", {
+      crosshair: "xy",
+    });
+    expect(override).toHaveLength(1);
+    expect(override[0]).toMatchObject({
+      code: "INTERACTION_INSPECT_X_ON_COL",
+      prop: "inspect.crosshair",
+      actual: "xy",
+    });
+    expect(override[0]?.message).toContain("inspect.crosshair");
+    expect(override[0]?.suggestions[0]).toContain("inspect.crosshair");
+
+    const mode = collectInspectIntentDiagnostics([{ geom: "col" }], "x", {
+      crosshair: "none",
+    });
+    expect(mode[0]).toMatchObject({
+      code: "INTERACTION_INSPECT_X_ON_COL",
+      prop: "inspect.mode",
+      actual: "x",
+    });
   });
 
   it("emits INTERACTION_INSPECT_X_ON_BAR for authoring alias geom histogram", () => {

@@ -39,7 +39,11 @@ discrete band; freescrolling guides cut the mark body and often leave the band
 tooltip row blank. Prefer exact mark focus (click/hover the violin or interval
 itself). The same rule already applies to bar/col. Explicit axis guides on
 those families emit advisories (`INTERACTION_INSPECT_AXIS_ON_*`,
-`INTERACTION_INSPECT_X_ON_COL` / `_BAR`).
+`INTERACTION_INSPECT_X_ON_COL` / `_BAR`). An explicit `crosshair="x"` / `"y"` /
+`"xy"` override follows the same restrictions even with `mode="auto"` or
+`"exact"`; its advisories report `prop: "inspect.crosshair"` and the override as
+`actual`. `crosshair="none"` suppresses guide painting but does not silence the
+existing `inspect.mode` advisories, which also cover axis-mode tooltip rows.
 
 ### Mark eligibility (opt-out)
 
