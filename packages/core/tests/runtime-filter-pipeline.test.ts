@@ -131,7 +131,7 @@ describe("runPipeline runtime row filters", () => {
     expect(model.row(model.candidates.candidate(0)?.rowIndex ?? -1)?.id).toBe("b");
   });
 
-  test("snapshots shared-source filter values once per render", () => {
+  test("scans a large shared source once for equivalent filters", () => {
     let reads = 0;
     const values = ["east"];
     Object.defineProperty(values, "0", {
@@ -140,14 +140,24 @@ describe("runPipeline runtime row filters", () => {
         return "east";
       },
     });
-    const count = 12;
+    const count = 100_000;
+    let sourceReads = 0;
+    const group = new Proxy(
+      Array.from({ length: count }, (_, index) => (index % 2 === 0 ? "west" : "east")),
+      {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^(0|[1-9]\d*)$/.test(key)) sourceReads++;
+          return Reflect.get(target, key, receiver);
+        },
+      },
+    );
     const model = runPipeline(
       {
         data: {
           columns: {
             x: Array.from({ length: count }, (_, index) => index),
             y: Array.from({ length: count }, (_, index) => index),
-            group: Array.from({ length: count }, (_, index) => (index % 2 === 0 ? "west" : "east")),
+            group,
           },
         },
         aes: { x: "x", y: "y", color: "group" },
@@ -160,7 +170,10 @@ describe("runPipeline runtime row filters", () => {
     );
 
     expect(reads).toBe(1);
-    expect(model.candidates.size).toBe(24);
+    // Five independent predicate passes read about 1.35M source values; one
+    // pass plus the required independent subsets and remaining work reads 0.95M.
+    expect(sourceReads).toBeLessThan(1_100_000);
+    expect(model.candidates.size).toBe(200_000);
   });
 
   test("invalidates kept rows when a later dataset binding mutates the source", () => {
