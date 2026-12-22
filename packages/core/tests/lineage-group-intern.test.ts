@@ -1,12 +1,8 @@
 /**
  * A stat mark's lineage is the whole group it summarizes. The per-group bucket
- * is built once and frozen, and `LineageStore` interns such an array by identity
- * so a group is tokenized once however many marks point at it.
- *
- * Two things defeated that: the represented-rows fallback handed back a clone,
- * which is not frozen and so never matched the identity cache; and the cache
- * lookup sat behind an `Object.isFrozen` check that walks the array in this
- * engine. Either one alone leaves the work quadratic — marks x group rows.
+ * is built once, and `LineageStore.internShared` interns it by identity, so a
+ * group is tokenized once however many marks point at it. A clone per mark, or a
+ * walk of the list per mark, leaves the work quadratic — marks x group rows.
  */
 import { describe, expect, it } from "bun:test";
 
@@ -20,38 +16,43 @@ import { runPipeline } from "../src/pipeline.ts";
  *  - `distinctArrays`: how many *different* arrays are handed to `intern`.
  *    Sharing one frozen bucket across a group's marks makes this 1; cloning
  *    per mark makes it one per mark.
- *  - `frozenCheckElements`: elements walked by `Object.isFrozen` during
- *    construction. That check is linear in this engine, so putting it in front
- *    of the identity cache costs a pass over the group per mark.
+ *  - `sealedElements`: elements walked by `Object.freeze` or `Object.isFrozen`.
+ *    Both are linear in JavaScriptCore, and a frozen array is slow to read there.
  */
 function internStats(run: () => ReturnType<typeof runPipeline>): {
   distinctArrays: number;
-  frozenCheckElements: number;
+  sealedElements: number;
   candidates: number;
 } {
   // oxlint-disable-next-line typescript/unbound-method -- re-invoked with .call below
   const originalIntern = LineageStore.prototype.intern;
   const originalIsFrozen = Object.isFrozen;
+  const originalFreeze = Object.freeze;
   const arrays = new Set<object>();
-  let frozenCheckElements = 0;
+  let sealedElements = 0;
   LineageStore.prototype.intern = function counting(this: LineageStore, keys: Iterable<never>) {
     if (Array.isArray(keys)) arrays.add(keys);
     return originalIntern.call(this, keys);
   } as typeof originalIntern;
   Object.isFrozen = function countingIsFrozen(value: unknown) {
-    if (Array.isArray(value)) frozenCheckElements += value.length;
+    if (Array.isArray(value)) sealedElements += value.length;
     return originalIsFrozen(value);
   } as typeof Object.isFrozen;
+  Object.freeze = function countingFreeze<T>(value: T): Readonly<T> {
+    if (Array.isArray(value)) sealedElements += value.length;
+    return originalFreeze(value);
+  };
   try {
     const model = run();
     // The candidate store is deferred; querying it forces construction.
     const candidates = model.candidates.size;
     for (let id = 0; id < candidates; id++) model.candidates.candidate(id);
     model.dispose();
-    return { distinctArrays: arrays.size, frozenCheckElements, candidates };
+    return { distinctArrays: arrays.size, sealedElements, candidates };
   } finally {
     LineageStore.prototype.intern = originalIntern;
     Object.isFrozen = originalIsFrozen;
+    Object.freeze = originalFreeze;
   }
 }
 
@@ -86,20 +87,16 @@ describe("stat lineage interning", () => {
     expect(distinctArrays).toBeLessThan(10);
   });
 
-  it("does not walk the group to reach the identity cache", () => {
-    const n = 400;
-    const { frozenCheckElements } = internStats(() =>
-      runPipeline(
-        gg(xOnly(n), aes({ x: "x" }))
-          .geomLine({ stat: "ecdf" } as never)
-          .spec(),
-        { width: 640, height: 400 },
-      ),
+  it.each([
+    ["a whole group", gg(xOnly(2000), aes({ x: "x" })).geomLine({ stat: "ecdf" } as never)],
+    ["the finite-y rows", gg(xy(2000), aes({ x: "x", y: "y" })).geomSmooth({ method: "lm" })],
+    ["the rows of a bin", gg(xOnly(2000), aes({ x: "x" })).geomHistogram({ bins: 4 })],
+  ])("does not freeze or check the list for %s", (_name, chart) => {
+    const { sealedElements } = internStats(() =>
+      runPipeline(chart.spec(), { width: 640, height: 400 }),
     );
-    // `Object.isFrozen` is linear in this engine, so asking it once per mark
-    // about an n-element bucket is itself the quadratic. It belongs behind the
-    // cache lookup, not in front of it.
-    expect(frozenCheckElements).toBeLessThan(n * 3);
+    // Axes and guides freeze a few short lists. The 2,000 rows are not in them.
+    expect(sealedElements).toBeLessThan(500);
   });
 
   it("keeps every candidate's lineage membership unchanged", () => {
@@ -233,5 +230,16 @@ describe("LineageStore identity cache", () => {
     // A frozen array is safe to cache, and interning it twice is one entry.
     const frozen = Object.freeze([7, 8]);
     expect(store.intern(frozen)).toBe(store.intern(frozen));
+  });
+
+  it("caches a shared array by identity and keeps one ref per membership", () => {
+    const store = new LineageStore<number>();
+    const shared = [3, 1, 2];
+    const ref = store.internShared(shared);
+    expect(store.internShared(shared)).toBe(ref);
+    expect(store.intern([1, 2, 3])).toBe(ref);
+    expect(store.internShared([5])).toBe(store.internSingleton(5));
+    expect(store.internShared([])).toBe(store.empty);
+    expect([...store.keys(ref)].toSorted((a, b) => a - b)).toEqual([1, 2, 3]);
   });
 });

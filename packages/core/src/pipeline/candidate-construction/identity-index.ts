@@ -21,7 +21,7 @@ export interface CandidateIdentityIndex {
    *
    * Count: every source row in the group×x bucket.
    * Summary/boxplot (y mapped): only rows with finite y — the final represented
-   * membership so resolve returns this frozen array without a per-mark y scan
+   * membership so resolve returns this array without a per-mark y scan
    * (mirrors `sourceRowsByGroupY` / issue #216). Empty buckets are still present
    * when every row at that x is non-finite, so lookups never fall through to a
    * full-group re-scan.
@@ -160,17 +160,6 @@ function indexFrame(
   indexFrameSeriesRows(frame, panelIndex, views.layerIndex, maps.seriesByRow);
 }
 
-function freezeIdentityBuckets(maps: CandidateIdentityMaps): void {
-  for (const map of [
-    maps.sourceRowsByGroup,
-    maps.sourceRowsByGroupX,
-    maps.sourceRowsByGroupBin,
-    maps.sourceRowsByGroupY,
-  ]) {
-    for (const [key, rows] of map) map.set(key, Object.freeze(rows) as number[]);
-  }
-}
-
 export function buildCandidateIdentityIndex(
   panelFrames: readonly (readonly FinalizedLayerFrame[])[],
   _facetPanels: readonly FacetPanelDef[],
@@ -181,7 +170,6 @@ export function buildCandidateIdentityIndex(
       indexFrame(frame, panelIndex, maps);
     }
   }
-  freezeIdentityBuckets(maps);
   return maps;
 }
 

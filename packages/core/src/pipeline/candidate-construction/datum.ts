@@ -116,7 +116,10 @@ export function resolveRepresentedSourceRows(input: {
   return {
     representedRows,
     sourceOrder: sourceRow ?? outlierSourceRow ?? primitiveIndex,
-    lineageKey: sourceRow === null ? lineage.intern(representedRows) : lineage.intern([sourceRow]),
+    lineageKey:
+      sourceRow === null
+        ? lineage.internShared(representedRows)
+        : lineage.internSingleton(sourceRow),
   };
 }
 
