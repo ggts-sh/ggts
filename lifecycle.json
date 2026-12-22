@@ -7039,6 +7039,18 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "TooltipCard": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "TooltipCardTarget": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "attachTooltipCard": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "cssColorResolver": {
           "kind": "value",
           "lifecycle": "experimental"

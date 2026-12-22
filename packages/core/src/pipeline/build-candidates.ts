@@ -36,6 +36,20 @@ function uninspectableLayers(bindings: readonly LayerBinding[]): ReadonlySet<num
   return opted;
 }
 
+/**
+ * Layers whose marks take the whole height of the panel as their hit area. One
+ * bar owns one position on the category axis, so the space above it and half of
+ * each gap beside it can only mean that bar. Tiles and boxes of a map or a
+ * heatmap do not have this property.
+ */
+function barLayers(bindings: readonly LayerBinding[]): ReadonlySet<number> {
+  const bars = new Set<number>();
+  for (const [index, { layer }] of bindings.entries()) {
+    if (layer.geom === "bar" || layer.geom === "col") bars.add(index);
+  }
+  return bars;
+}
+
 // ---------------------------------------------------------------------------
 // Source-backed strategy
 // ---------------------------------------------------------------------------
@@ -65,6 +79,7 @@ function buildSourceBackedCandidates(input: {
     epoch: runId,
     flip,
     uninspectableLayers: uninspectableLayers(bindings),
+    barLayers: barLayers(bindings),
     datum: createRawCandidateDatumResolver(
       bindings,
       sources,
@@ -123,6 +138,7 @@ function buildIdentityIndexedCandidates(input: {
     epoch: runId,
     flip,
     uninspectableLayers: uninspectableLayers(bindings),
+    barLayers: barLayers(bindings),
     datum: createIdentityCandidateDatumResolver({
       scene,
       bindings,

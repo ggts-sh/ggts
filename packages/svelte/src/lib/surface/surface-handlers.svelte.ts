@@ -310,7 +310,11 @@ export function createSurfaceHandlers(ports: SurfaceHandlersPorts) {
                 inspect: { mode: action.mode, maxDistance: action.maxDistance },
               });
         if (target !== null) {
-          ports.inspection().setInspection(target.match, "touch", action.state, target.mode);
+          const { inspection, inspectionSeed } = ports.inspection();
+          // Bars fill the panel, so a tap on empty space cannot close their card.
+          if (inspection?.state === "pinned" && inspectionSeed?.id === target.candidateId)
+            ports.inspection().closeInspection("touch", false);
+          else ports.inspection().setInspection(target.match, "touch", action.state, target.mode);
           suppressClickUntil = performance.now() + TOUCH_INSPECT_CLICK_SUPPRESS_MS;
         }
         break;

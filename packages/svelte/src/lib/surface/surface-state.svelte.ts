@@ -76,6 +76,7 @@ export type SurfaceStateOptions = {
     InspectionState,
     | "inspection"
     | "inspectionPanel"
+    | "inspectionSeed"
     | "schedulePointerInspect"
     | "cancelPointerInspect"
     | "onInspectPointerFrame"

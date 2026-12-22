@@ -197,12 +197,13 @@ universal black, white, or blue because each theme must remain internally cohere
 ## Layout and responsive composition
 
 Composition responds to the chart container, never the viewport. The plot clips marks
-and overlays to its own bounds.
+and overlays to its own bounds. The floating tooltip is the one exception: it can extend
+past the plot, and only the viewport limits it.
 
 - Below 480px, pinned tooltip content docks directly below the plot. Crosshair and focus
   halo remain inside the panel.
-- Floating pointer tooltips keep an 8px gap from the plot-root edge. Touch opens pinned,
-  docked content.
+- Floating tooltips follow the pointer and keep an 8px gap from the viewport edge. For
+  the keyboard and touch they stay beside the mark. Touch opens pinned, docked content.
 - Narrow layouts spend vertical space on pinned content. Never shrink axis labels or
   hide data to preserve a desktop silhouette.
 
@@ -265,7 +266,8 @@ Do not ship:
 - decorative gradients, large rounded chart cards, or heavy default shadows;
 - dashed or animated “marching ants” selection rectangles;
 - color-only state distinctions or one universal interaction accent;
-- viewport breakpoints for chart internals, overflowing SVG, or overlays outside the root;
+- viewport breakpoints for chart internals, overflowing SVG, or overlays outside the root (the
+  floating tooltip is the exception);
 - spinners replacing SSR output, silent capability degradation, or error copy on ordinary
   no-target pointer movement.
 
@@ -279,10 +281,11 @@ release evidence, not optional decoration.
 
 ## Decisions log
 
-| Date       | Decision                                                | Rationale                                                                                                      |
-| ---------- | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| 2026-08-16 | Allow click-opened search dialog motion                 | Centered scale on wide viewports; opacity only when the dialog is full-viewport; no keyboard toggle            |
-| 2026-08-06 | Allow restrained functional docs-shell motion only      | Spatial drawers, press feedback, and opacity state crossfades; chart marks stay motion-free                    |
-| 2026-07-14 | Establish quiet editorial data graphics as the system   | Matches the audited ggplot2/hrbrthemes/ggthemes references and makes good defaults the product advantage       |
-| 2026-07-14 | Keep `theme.ts` as executable token truth               | Prevents prose from becoming a parallel styling implementation                                                 |
-| 2026-07-14 | Derive ten interaction roles from each theme foundation | Keeps controls and overlays coherent across light, dark, and custom themes without hard-coded universal colors |
+| Date       | Decision                                                 | Rationale                                                                                                      |
+| ---------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| 2026-12-22 | Limit the floating tooltip by the viewport, not the plot | The tooltip changed side in the middle of small charts; it now follows the pointer                             |
+| 2026-08-16 | Allow click-opened search dialog motion                  | Centered scale on wide viewports; opacity only when the dialog is full-viewport; no keyboard toggle            |
+| 2026-08-06 | Allow restrained functional docs-shell motion only       | Spatial drawers, press feedback, and opacity state crossfades; chart marks stay motion-free                    |
+| 2026-07-14 | Establish quiet editorial data graphics as the system    | Matches the audited ggplot2/hrbrthemes/ggthemes references and makes good defaults the product advantage       |
+| 2026-07-14 | Keep `theme.ts` as executable token truth                | Prevents prose from becoming a parallel styling implementation                                                 |
+| 2026-07-14 | Derive ten interaction roles from each theme foundation  | Keeps controls and overlays coherent across light, dark, and custom themes without hard-coded universal colors |

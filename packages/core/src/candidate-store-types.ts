@@ -114,6 +114,13 @@ export interface CandidateStoreOptions {
    * (bars, tiles, heatmaps).
    */
   readonly uninspectableLayers?: ReadonlySet<number>;
+  /**
+   * Layer indexes of bars and columns. When no mark matches, `nearest` returns
+   * the bar closest to the pointer along the category axis. The bars thus split
+   * the panel into contiguous, full-height hit areas that meet at the midpoint
+   * of each gap.
+   */
+  readonly barLayers?: ReadonlySet<number>;
   readonly datum?: (facts: CandidateBuildFacts) => CandidateDatum | undefined;
   /**
    * Columnar datum seam: consulted ONCE per batch (before any per-candidate
@@ -184,6 +191,9 @@ export interface CandidateStore {
    * Soft nearest-candidate targeting. Does **not** enforce panel clip; pass
    * `panelId` (or use `SemanticViewportPanel.nearest`) so faceted probes cannot
    * seed another panel. `hitTest` is the clip-gated hard-hit counterpart.
+   *
+   * `maxDistance` does not limit bars and columns: in the modes `auto`, `exact`
+   * and `x`, their hit areas fill the panel.
    */
   nearest(
     x: number,

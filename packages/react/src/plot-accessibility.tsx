@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import {
   a11yMarkCount,
@@ -11,12 +11,14 @@ import {
   TRANSIENT_MEMBER_LIMIT,
   type TooltipTotal,
 } from "@ggts-sh/core/interaction";
+import { attachTooltipCard, type TooltipCard } from "@ggts-sh/core/dom";
 import { ensureReactPlotChrome, shouldShowTooltipPinHint } from "./plot-chrome.js";
-import { tooltipCardPosition, tooltipOverflowCount } from "./plot-tooltip-layout.js";
+import { tooltipOverflowCount } from "./plot-tooltip-layout.js";
 import type { GeometryBatch, RenderModel, CellValue } from "@ggts-sh/core";
 import type { PlotInspectionChange } from "@ggts-sh/core/interaction";
 import type { PortableSpec } from "@ggts-sh/spec";
 import type { InspectOptions, InteractionSource } from "./interaction.js";
+import type { Point } from "./plot-interactions-state.js";
 
 /** Inspect options when they mount a tooltip card; `tooltip: false` keeps crosshair-only readouts (#2086). */
 export function tooltipOptions(inspect: InspectOptions | null): InspectOptions | null {
@@ -201,6 +203,7 @@ function PlotTooltipDefaultBody({
 function PlotTooltip({
   id,
   inspection,
+  pointer,
   options,
   canPin = true,
   model,
@@ -211,6 +214,7 @@ function PlotTooltip({
 }: {
   id: string;
   inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey>;
+  pointer: Point | null;
   options: InspectOptions;
   canPin?: boolean;
   model: RenderModel;
@@ -225,40 +229,32 @@ function PlotTooltip({
   const pin = (options.pin ?? true) && canPin;
   const tooltipBorder = model.scene.theme.tooltipBorder ?? "#b8b8b8";
   const showPinHint = shouldShowTooltipPinHint({ pin, tooltipBorder });
-  const [node, setNode] = useState<HTMLDivElement | null>(null);
-  const [measured, setMeasured] = useState({ width: 0, height: 0 });
-  useEffect(() => {
-    const measure = () => {
-      if (node !== null) setMeasured({ width: node.offsetWidth, height: node.offsetHeight });
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    if (node !== null) observer.observe(node);
+  // The keyboard and touch have no moving pointer, so the card stays at the mark.
+  const at =
+    inspection.source === "pointer" && pointer !== null ? pointer : inspection.focus.anchor;
+  const node = useRef<HTMLDivElement>(null);
+  const card = useRef<TooltipCard | null>(null);
+  useLayoutEffect(() => {
+    const attached = attachTooltipCard(node.current!);
+    card.current = attached;
     return () => {
-      observer.disconnect();
+      attached.detach();
     };
-  }, [node]);
-  const { left, top } = tooltipCardPosition({
-    anchorX: inspection.focus.anchor.x,
-    anchorY: inspection.focus.anchor.y,
-    measuredWidth: measured.width,
-    measuredHeight: measured.height,
-    sceneWidth: model.scene.width,
-    sceneHeight: model.scene.height,
+  }, []);
+  useLayoutEffect(() => {
+    const { width, height } = model.scene;
+    card.current?.place({ x: at.x, y: at.y, sceneWidth: width, sceneHeight: height });
   });
   return (
     <div
-      ref={setNode}
+      ref={node}
       id={id}
+      popover="manual"
       className={`gg-tooltip${pinned ? " gg-tooltip-pinned" : ""}${interactive ? " gg-tooltip-interactive" : ""}`}
       role={interactive ? "dialog" : "tooltip"}
       aria-label={interactive ? "Data inspection" : undefined}
       tabIndex={interactive ? -1 : undefined}
-      style={{
-        left,
-        top,
-        fontSize: model.scene.theme.fontSize,
-      }}
+      style={{ fontSize: model.scene.theme.fontSize }}
       onPointerEnter={onEnter}
       onPointerLeave={onLeave}
       onKeyDown={(event) => {
@@ -299,6 +295,7 @@ export function InspectTooltip({
   assembled,
   inspect,
   inspection,
+  pointer,
   canPin,
   plotId,
   onClose,
@@ -309,6 +306,7 @@ export function InspectTooltip({
   assembled: PortableSpec | null;
   inspect: InspectOptions | null;
   inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null;
+  pointer: Point | null;
   canPin: boolean;
   plotId: string;
   onClose: (source: InteractionSource) => void;
@@ -321,6 +319,7 @@ export function InspectTooltip({
     <PlotTooltip
       id={`${plotId}-tooltip`}
       inspection={inspection}
+      pointer={pointer}
       options={options}
       canPin={canPin}
       model={model}

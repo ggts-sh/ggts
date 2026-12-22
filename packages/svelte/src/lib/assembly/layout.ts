@@ -95,30 +95,6 @@ export function resolveCaptureAriaControls(input: {
   return plotTooltipDomId(input.plotId);
 }
 
-export type TooltipViewportSizeInput = {
-  readonly sceneWidth: number;
-  readonly sceneHeight: number;
-  /** Host: `root?.clientWidth` — nullish falls back to scene; 0 is kept. */
-  readonly clientWidth: number | null | undefined;
-  /** Host: `root?.clientHeight` — nullish falls back to scene; 0 is kept. */
-  readonly clientHeight: number | null | undefined;
-};
-
-/**
- * Tooltip layout box: min(scene, client) per axis.
- * Uses nullish coalesce so a laid-out zero client size does not fall back
- * to the scene (matches historical `root?.clientWidth ?? sceneWidth`).
- */
-export function tooltipViewportSize(input: TooltipViewportSizeInput): {
-  readonly width: number;
-  readonly height: number;
-} {
-  return {
-    width: Math.min(input.sceneWidth, input.clientWidth ?? input.sceneWidth),
-    height: Math.min(input.sceneHeight, input.clientHeight ?? input.sceneHeight),
-  };
-}
-
 export type PlotRootStyleInput = {
   /**
    * When true, emit the full size box (`height`, plus `width:100%` for

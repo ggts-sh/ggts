@@ -1,7 +1,8 @@
 <script lang="ts">
-  import type { Snippet } from "svelte";
+  import { untrack, type Snippet } from "svelte";
 
   import type { CellValue } from "@ggts-sh/core";
+  import { attachTooltipCard, type TooltipCard } from "@ggts-sh/core/dom";
 
   import type {
     PlotInspectionChange,
@@ -23,6 +24,7 @@
     inspection,
     width,
     height,
+    pointer = null,
     content,
     interactive = false,
     onclose,
@@ -49,8 +51,14 @@
     tooltipTotal = "auto",
   }: {
     inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey>;
+    /** Size of the scene. The parent element shows the scene at this size. */
     width: number;
     height: number;
+    /**
+     * Pointer position in scene coordinates. The card follows the pointer when
+     * a pointer caused the inspection. Without it the card stays at the mark.
+     */
+    pointer?: { readonly x: number; readonly y: number } | null;
     content?:
       | Snippet<[PlotInspectionChange<Record<string, CellValue>, PropertyKey>]>
       | undefined;
@@ -79,60 +87,30 @@
     shouldShowTooltipPinHint({ pin, tooltipBorder }),
   );
 
-  const anchor = $derived(inspection.focus.anchor);
-  const OFFSET = 10;
-  const EDGE = 8;
+  // The keyboard and touch have no moving pointer, so the card stays at the mark.
+  const at = $derived(
+    inspection.source === "pointer" && pointer !== null
+      ? pointer
+      : inspection.focus.anchor,
+  );
   let tooltipElement = $state<HTMLDivElement | null>(null);
-  let measuredWidth = $state(0);
-  let measuredHeight = $state(0);
+  let card = $state.raw<TooltipCard | null>(null);
 
   $effect(() => {
     if (docked || tooltipElement === null) return;
-    const element = tooltipElement;
-    const measure = () => {
-      measuredWidth = element.offsetWidth;
-      measuredHeight = element.offsetHeight;
+    const attached = attachTooltipCard(tooltipElement);
+    card = attached;
+    return () => {
+      attached.detach();
+      card = null;
     };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(element);
-    return () => observer.disconnect();
   });
 
-  // Track theme fontSize so tooltips sit with axis/legend chrome (#753).
-  const fontStyle = $derived(`font-size:${fontSizePx}px;`);
-
-  const style = $derived(
-    docked
-      ? fontStyle
-      : (() => {
-          const tooltipWidth = Math.min(
-            measuredWidth || 280,
-            Math.max(0, width - EDGE * 2),
-          );
-          const tooltipHeight = Math.min(
-            measuredHeight || 160,
-            Math.max(0, height - EDGE * 2),
-          );
-          const preferredX =
-            anchor.x + OFFSET + tooltipWidth <= width - EDGE
-              ? anchor.x + OFFSET
-              : anchor.x - OFFSET - tooltipWidth;
-          const preferredY =
-            anchor.y + OFFSET + tooltipHeight <= height - EDGE
-              ? anchor.y + OFFSET
-              : anchor.y - OFFSET - tooltipHeight;
-          const left = Math.max(
-            EDGE,
-            Math.min(preferredX, width - tooltipWidth - EDGE),
-          );
-          const top = Math.max(
-            EDGE,
-            Math.min(preferredY, height - tooltipHeight - EDGE),
-          );
-          return `left:${left}px;top:${top}px;${fontStyle}`;
-        })(),
-  );
+  $effect(() => {
+    // A card that fades out stays where it was.
+    const { x, y } = motion === "exit" ? untrack(() => at) : at;
+    card?.place({ x, y, sceneWidth: width, sceneHeight: height });
+  });
 
   // Collapse identical field blocks for default rendering only (#385). Public
   // `inspection.members` stays full for custom content / oninspect.
@@ -196,7 +174,8 @@
   class:gg-tooltip-pinned={!departing && inspection.state === "pinned"}
   class:gg-tooltip-docked={docked}
   data-gg-tooltip-motion={motion === "enter" ? "enter" : undefined}
-  {style}
+  popover={docked ? undefined : "manual"}
+  style:font-size="{fontSizePx}px"
   role={liveInteractive ? "dialog" : departing ? undefined : "tooltip"}
   tabindex={liveInteractive ? -1 : undefined}
   aria-label={liveInteractive ? "Data inspection" : undefined}
@@ -278,9 +257,10 @@
 <style>
   .gg-tooltip,
   .gg-tooltip-ghost {
-    position: absolute;
+    position: fixed;
+    inset: auto;
+    margin: 0;
     pointer-events: none;
-    z-index: auto;
     background: var(
       --gg-tooltipPaper,
       var(
@@ -310,8 +290,10 @@
        Smoke interaction VR baselines track this size (same-PR). */
     font-size: 12.5px;
     line-height: 1.4;
-    max-width: min(280px, calc(100% - 16px));
-    max-height: min(320px, calc(100% - 16px));
+    /* The width of the content, at any distance from the edge of the plot. */
+    width: max-content;
+    max-width: min(280px, calc(100vw - 16px));
+    max-height: min(320px, calc(100vh - 16px));
     box-sizing: border-box;
     overflow: auto;
     overflow-wrap: anywhere;

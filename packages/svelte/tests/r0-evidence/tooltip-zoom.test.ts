@@ -133,7 +133,7 @@ describe("R0 tooltip-zoom evidence", () => {
     await expect.poll(() => root.dataset["ggReady"]).toBe("true");
   });
 
-  it("measures and clamps long custom floating tooltips at every transformed plot edge", async () => {
+  it("keeps long custom floating tooltips in the viewport at every transformed plot edge", async () => {
     const { container } = render(LongTooltipPlot);
     const root = container.querySelector<HTMLElement>(".gg-plot-root")!;
     root.style.transform = "scale(0.75)";
@@ -149,23 +149,17 @@ describe("R0 tooltip-zoom evidence", () => {
         .poll(() => {
           const tooltip = container.querySelector<HTMLElement>(".gg-tooltip");
           if (tooltip === null) return false;
-          const rootRect = root.getBoundingClientRect();
-          const tooltipRect = tooltip.getBoundingClientRect();
+          const rect = tooltip.getBoundingClientRect();
+          const { clientWidth, clientHeight } = document.documentElement;
           return (
-            tooltipRect.left >= rootRect.left &&
-            tooltipRect.top >= rootRect.top &&
-            tooltipRect.right <= rootRect.right + 1 &&
-            tooltipRect.bottom <= rootRect.bottom + 1
+            rect.left >= 0 &&
+            rect.top >= 0 &&
+            rect.right <= clientWidth &&
+            rect.bottom <= clientHeight
           );
         })
         .toBe(true);
       const tooltip = container.querySelector<HTMLElement>(".gg-tooltip")!;
-      const rootRect = root.getBoundingClientRect();
-      const tooltipRect = tooltip.getBoundingClientRect();
-      expect(tooltipRect.left).toBeGreaterThanOrEqual(rootRect.left);
-      expect(tooltipRect.top).toBeGreaterThanOrEqual(rootRect.top);
-      expect(tooltipRect.right).toBeLessThanOrEqual(rootRect.right + 1);
-      expect(tooltipRect.bottom).toBeLessThanOrEqual(rootRect.bottom + 1);
       expect(tooltip.scrollWidth).toBeLessThanOrEqual(tooltip.clientWidth + 2);
     }
   });

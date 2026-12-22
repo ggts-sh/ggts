@@ -183,10 +183,21 @@ type NearestContext = FilledSpanContext & {
       maxDistance: number,
     ): number[];
     firstNearestRadius(mode: CandidateInspectMode, maxDistance: number): number;
+    addExtendedIntersecting(
+      loX: number,
+      loY: number,
+      hiX: number,
+      hiY: number,
+      into: number[],
+    ): void;
     filledXOrders?: ReadonlyMap<number, readonly number[]>;
   };
   readonly indexesFact: (id: number) => CandidateFacts | null;
   readonly isFilledPath: Uint8Array;
+  readonly batchIds: Uint32Array;
+  /** Layers of bars and columns, whose hit areas fill the panel. */
+  readonly barLayers: ReadonlySet<number> | undefined;
+  readonly aabb: (id: number) => readonly [number, number, number, number];
 };
 
 function resolveNearestCandidate(
@@ -260,6 +271,82 @@ function bestOnShortlist(
   return best;
 }
 
+/** Distance from a coordinate to an interval; 0 inside it. */
+function gapTo(value: number, start: number, end: number): number {
+  return Math.max(start - value, value - end, 0);
+}
+
+/**
+ * Of these candidates, the bar with the smallest gap along the category axis,
+ * then along the value axis. At equal gaps the longer bar wins, so a zero-length
+ * stack segment does not hide the visible segment that it touches.
+ */
+function closestBar(
+  ctx: NearestContext,
+  ids: readonly number[],
+  px: number,
+  py: number,
+  mode: "exact" | "x",
+): FilledSpanResult | null {
+  let best: FilledSpanResult | null = null;
+  let bestLength = 0;
+  for (const id of ids) {
+    const batch = ctx.scene.batches[ctx.batchIds[id]!]!;
+    if (batch.kind !== "rects" || ctx.barLayers?.has(batch.layerIndex) !== true) continue;
+    if (!hasAxisToken(id, mode, ctx.xTokenIds, ctx.yTokenIds)) continue;
+    const [x0, y0, x1, y1] = ctx.aabb(id);
+    const gapX = gapTo(px, x0, x1);
+    const gapY = gapTo(py, y0, y1);
+    const [distance, orth, length] = ctx.flip ? [gapY, gapX, x1 - x0] : [gapX, gapY, y1 - y0];
+    const order =
+      best === null ? -1 : distance - best.distance || orth - best.orth || bestLength - length;
+    if (order > 0) continue;
+    best = { id, distance, orth, mode };
+    bestLength = length;
+  }
+  return best;
+}
+
+/**
+ * The bar whose hit area contains the pointer. The search box covers the panel
+ * along the value axis and grows along the category axis until it meets a bar.
+ * It never leaves the panel, so a bar outside a zoomed domain has no hit area.
+ */
+function nearestBar(
+  ctx: NearestContext,
+  px: number,
+  py: number,
+  search: NearestSearch,
+): FilledSpanResult | null {
+  if (ctx.barLayers === undefined || ctx.barLayers.size === 0) return null;
+  if (search.mode === "y" || search.mode === "xy") return null;
+  const panel = ctx.scene.panels.find(
+    ({ id, x, y, width, height }) =>
+      (search.panelId === undefined || id === search.panelId) &&
+      gapTo(px, x, x + width) === 0 &&
+      gapTo(py, y, y + height) === 0,
+  );
+  if (panel === undefined) return null;
+  const { x, y, width, height } = panel;
+  const span = ctx.flip ? height : width;
+  let best: FilledSpanResult | null = null;
+  for (let reach = 1; best === null && reach < span * 4; reach *= 4) {
+    // The 1px margin keeps zero-length bars that float rounding puts just past the baseline.
+    const [reachX, reachY] = ctx.flip ? [width + 1, reach] : [reach, height + 1];
+    const [marginX, marginY] = ctx.flip ? [1, 0] : [0, 1];
+    const ids: number[] = [];
+    ctx.query.addExtendedIntersecting(
+      Math.max(x - marginX, px - reachX),
+      Math.max(y - marginY, py - reachY),
+      Math.min(x + width + marginX, px + reachX),
+      Math.min(y + height + marginY, py + reachY),
+      ids,
+    );
+    best = closestBar(ctx, ids, px, py, search.mode === "x" ? "x" : "exact");
+  }
+  return best;
+}
+
 export function findNearest(
   ctx: NearestContext,
   px: number,
@@ -276,6 +363,7 @@ export function findNearest(
   let best = narrow < maxDistance ? bestOnShortlist(ctx, px, py, search, narrow) : null;
   if (best === null || !((mode === "auto" && best.mode === "exact") || best.distance < narrow))
     best = bestOnShortlist(ctx, px, py, search, maxDistance);
+  best ??= nearestBar(ctx, px, py, search);
   if (best === null) return null;
   const found = ctx.indexesFact(best.id);
   return found === null ? null : { ...found, distance: best.distance, mode: best.mode };

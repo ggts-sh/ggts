@@ -224,6 +224,16 @@ The exported `Tooltip` component is the same positioned shell for advanced
 custom rendering. `TooltipContext` is a deprecated (0.1.0) alias of
 `PlotInspectionChange`.
 
+The card follows the pointer. For the keyboard and touch it stays beside the
+mark. It is in the browser top layer and only the viewport limits it, so it can
+extend past a small chart and past a container with `overflow: hidden`. Do not
+add space around a chart for its tooltip.
+
+`GeomBar`, `GeomCol`, and `GeomHistogram` have contiguous hit areas in the modes
+`auto`, `exact`, and `x`. Each area crosses the full panel and ends at the
+midpoint of the gap to the next bar. `maxDistance` does not limit them. Bars in a radial
+coordinate match only inside their shape.
+
 ### Crosshair-only readouts
 
 `mode="xy"` paints both axis readouts (`.gg-crosshair-axis-label-x` / `-y`,

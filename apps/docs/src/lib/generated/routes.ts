@@ -12696,8 +12696,8 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "experimental-14",
-        title: "experimental (14)",
+        id: "experimental-17",
+        title: "experimental (17)",
         level: 3,
       },
       {
@@ -12781,6 +12781,16 @@ export const DOCS_ROUTES = [
         id: "five-minute-path",
         title: "Five-minute path",
         level: 2,
+      },
+      {
+        id: "0-56-to-0-57",
+        title: "0.56 to 0.57",
+        level: 2,
+      },
+      {
+        id: "the-tooltip-follows-the-pointer",
+        title: "The tooltip follows the pointer",
+        level: 3,
       },
       {
         id: "0-51-to-0-52",
