@@ -13,7 +13,11 @@ import { styleBinExtent } from "./frame-group-columns.js";
 import { buildFrame } from "./frame.js";
 import { xDiscreteRiskOf } from "./frame-stats-align.js";
 import { finalizeFrameSourceRows } from "./source-row-lineage.js";
-import { createLayerPanelSlicer, type LayerPanelMembership } from "./layer-panel-data.js";
+import {
+  createLayerPanelSlicer,
+  type LayerPanelMembership,
+  type LayerPanelSlice,
+} from "./layer-panel-data.js";
 import { applyPosition } from "./position.js";
 import { resolveColumnTransform } from "./position-program.js";
 import { assertInferredTemporalTransform } from "./scale-config-preflight.js";
@@ -378,11 +382,7 @@ function assignBindingTransforms(
 function buildPanelFrameGrid(input: {
   facetPanels: readonly FacetPanelDef[];
   bindings: readonly LayerBinding[];
-  layerSlicers: readonly ((
-    panel: FacetPanelDef,
-  ) => ReturnType<typeof createLayerPanelSlicer> extends (...args: never[]) => infer R
-    ? R
-    : never)[];
+  layerSlicers: readonly ((panel: FacetPanelDef) => LayerPanelSlice)[];
   panelFrames: FinalizedLayerFrame[][];
   warnings: PipelineWarning[];
   advisories: Advisory[];
@@ -405,23 +405,30 @@ function buildPanelFrameGrid(input: {
     xDiscreteRisk,
     rowFilters,
   } = input;
+  // Panels that show the same rows of a layer share its frame. Nothing writes to a
+  // finalized frame, and the render model keeps only the first of equal diagnostics.
+  const frameBySlice = new Map<LayerPanelSlice, FinalizedLayerFrame>();
   for (let p = 0; p < facetPanels.length; p++) {
     for (let index = 0; index < bindings.length; index++) {
       const slice = layerSlicers[index]!(facetPanels[p]!);
-      const frame = buildFrame(
-        bindings[index]!,
-        slice.table,
-        warnings,
-        advisories,
-        binRanges[index],
-        functionDomains[index],
-        datasets,
-        xDiscreteRisk,
-        rowFilters,
-      );
-      applyPosition(frame, advisories, slice.table);
-      const finalized = finalizePanelFrame(bindings[index]!, frame, slice);
-      assertRibbonBounds(finalized);
+      let finalized = frameBySlice.get(slice);
+      if (finalized === undefined) {
+        const frame = buildFrame(
+          bindings[index]!,
+          slice.table,
+          warnings,
+          advisories,
+          binRanges[index],
+          functionDomains[index],
+          datasets,
+          xDiscreteRisk,
+          rowFilters,
+        );
+        applyPosition(frame, advisories, slice.table);
+        finalized = finalizePanelFrame(bindings[index]!, frame, slice);
+        assertRibbonBounds(finalized);
+        frameBySlice.set(slice, finalized);
+      }
       panelFrames[p]!.push(finalized);
     }
   }
@@ -430,7 +437,7 @@ function buildPanelFrameGrid(input: {
 function finalizePanelFrame(
   binding: LayerBinding,
   frame: ReturnType<typeof buildFrame>,
-  slice: ReturnType<ReturnType<typeof createLayerPanelSlicer>>,
+  slice: LayerPanelSlice,
 ): FinalizedLayerFrame {
   if (binding.ruleForm === "annotation" || binding.layer.geom === "abline") {
     frame.inputSourceRows = [];
