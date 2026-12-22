@@ -2,24 +2,21 @@
  * Facet-grid placement: pack panel placements from ticks and chrome entrypoint.
  */
 import type {
-  BandLayoutDomainContext,
   LayoutAxisPresentation,
   LayoutTheme,
   Margins,
   PassResult,
-  TemporalLayoutDomainContext,
   TickFormatter,
 } from "../layout/layout.js";
 import { layoutPass } from "../layout/layout.js";
 import type { TextMeasurer } from "../layout/measure.js";
 import type { AxisGuidePlan } from "../layout/temporal-guide.js";
-import type { PositionScale } from "../scales/train.js";
 
 import type { FacetPanelDef } from "./facets.js";
 import type { FacetStripConfig } from "./facets-types.js";
 import { layoutDomain } from "./layout-helpers.js";
 import type { PanelLayoutChrome } from "./panel-layout-chrome.js";
-import { computeFacetGridGeometry } from "./panel-layout-facet-geometry.js";
+import { computeFacetGridGeometry, memoByParts } from "./panel-layout-facet-geometry.js";
 import type { FacetGridLayoutInput } from "./panel-layout-facet-types.js";
 import type { FacetSpaceFlags } from "./panel-layout-types.js";
 import type {
@@ -56,83 +53,24 @@ export function packFacetPanelPlacement(input: {
   };
 }
 
-function placeFacetPanelFromTicks(input: {
-  def: FacetPanelDef;
-  h: PositionScale;
-  v: PositionScale;
-  hTemporal?: TemporalLayoutDomainContext;
-  vTemporal?: TemporalLayoutDomainContext;
-  hBand?: BandLayoutDomainContext;
-  vBand?: BandLayoutDomainContext;
-  mMax: Margins;
-  previousGuidePlans?: Readonly<{ x?: AxisGuidePlan; y?: AxisGuidePlan }>;
-  panelW: number;
-  panelH: number;
-  colX: number;
-  rowY: number;
-  freeH: boolean;
-  freeV: boolean;
-  bottomMostRow: number;
-  hBreaks: readonly (number | string)[] | undefined;
-  vBreaks: readonly (number | string)[] | undefined;
-  formatH: TickFormatter | undefined;
-  formatV: TickFormatter | undefined;
-  measurer: TextMeasurer;
-  layoutTheme: LayoutTheme;
-  axis: Readonly<{ x: LayoutAxisPresentation; y: LayoutAxisPresentation }>;
-}): PanelPlacement {
-  const {
-    def,
-    h,
-    v,
-    hTemporal,
-    vTemporal,
-    hBand,
-    vBand,
-    mMax,
-    previousGuidePlans,
-    panelW,
-    panelH,
-    colX,
-    rowY,
-    freeH,
-    freeV,
-    bottomMostRow,
-    hBreaks,
-    vBreaks,
-    formatH,
-    formatV,
-    measurer,
-    layoutTheme,
-    axis,
-  } = input;
-
-  const ticksRun = layoutPass(
-    mMax,
-    {
-      width: panelW + mMax.left + mMax.right,
-      height: panelH + mMax.top + mMax.bottom,
-      x: layoutDomain(h, hBreaks, hTemporal, hBand),
-      y: layoutDomain(v, vBreaks, vTemporal, vBand),
-      ...(formatH !== undefined && { formatX: formatH }),
-      ...(formatV !== undefined && { formatY: formatV }),
-      ...(previousGuidePlans !== undefined && { previousGuidePlans }),
-      measurer,
-      axis,
-    },
-    layoutTheme,
-  );
-  return packFacetPanelPlacement({
-    def,
-    colX,
-    rowY,
-    panelW,
-    panelH,
-    freeH,
-    freeV,
-    bottomMostRow,
-    ticksRun,
+/** Names `panelIndex` in a plan that panels with the same layout share. */
+function guidePlanForPanel(plan: AxisGuidePlan, panelIndex: number): AxisGuidePlan {
+  if (plan.panelIndex === panelIndex) return plan;
+  return Object.freeze({
+    ...plan,
+    id: `axis:${plan.aesthetic}:panel:${String(panelIndex)}`,
+    panelIndex,
   });
+}
+
+function passForPanel(run: PassResult, panelIndex: number): PassResult {
+  const x = run.x.guidePlan;
+  const y = run.y.guidePlan;
+  return {
+    ...run,
+    x: x === undefined ? run.x : { ...run.x, guidePlan: guidePlanForPanel(x, panelIndex) },
+    y: y === undefined ? run.y : { ...run.y, guidePlan: guidePlanForPanel(y, panelIndex) },
+  };
 }
 
 function mapFacetPanelPlacements(input: {
@@ -180,36 +118,41 @@ function mapFacetPanelPlacements(input: {
     axis,
   } = input;
 
+  const passOnce = memoByParts<PassResult>();
   return facetPanels.map((def, p) => {
     const { h, v } = displayScales(p);
-    const temporal = displayTemporal(p);
-    const band = displayBand(p);
-    return placeFacetPanelFromTicks({
+    const panelW = colW[def.col]!;
+    const panelH = rowH[def.row]!;
+    const previous = previousGuidePlans[p]!;
+    const run = passOnce([h, v, panelW, panelH, previous], () => {
+      const temporal = displayTemporal(p);
+      const band = displayBand(p);
+      return layoutPass(
+        mMax,
+        {
+          width: panelW + mMax.left + mMax.right,
+          height: panelH + mMax.top + mMax.bottom,
+          x: layoutDomain(h, hBreaks, temporal.h, band.h),
+          y: layoutDomain(v, vBreaks, temporal.v, band.v),
+          ...(formatH !== undefined && { formatX: formatH }),
+          ...(formatV !== undefined && { formatY: formatV }),
+          previousGuidePlans: previous,
+          measurer,
+          axis,
+        },
+        layoutTheme,
+      );
+    });
+    return packFacetPanelPlacement({
       def,
-      h,
-      v,
-      ...(temporal.h !== undefined && { hTemporal: temporal.h }),
-      ...(temporal.v !== undefined && { vTemporal: temporal.v }),
-      ...(band.h !== undefined && { hBand: band.h }),
-      ...(band.v !== undefined && { vBand: band.v }),
-      mMax,
-      ...(previousGuidePlans[p] !== undefined && {
-        previousGuidePlans: previousGuidePlans[p],
-      }),
-      panelW: colW[def.col]!,
-      panelH: rowH[def.row]!,
       colX: colX[def.col]!,
       rowY: rowY[def.row]!,
+      panelW,
+      panelH,
       freeH,
       freeV,
       bottomMostRow: bottomMostRow[def.col]!,
-      hBreaks,
-      vBreaks,
-      formatH,
-      formatV,
-      measurer,
-      layoutTheme,
-      axis,
+      ticksRun: passForPanel(run, p),
     });
   });
 }
