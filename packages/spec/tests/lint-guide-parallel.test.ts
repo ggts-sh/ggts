@@ -39,7 +39,7 @@ describe("unmerged-parallel-guides", () => {
     expect(entry.rationale.length).toBeGreaterThan(0);
   });
 
-  it("does not read the color column when no shape or linetype is mapped", () => {
+  it("reads no column unless a paint and a style channel map the same field", () => {
     const reads = (mapping: Parameters<typeof aes>[0]) => {
       const spec = gg(cohortRows, aes(mapping)).geomPoint().spec();
       const evidence = resolveLayerFieldEvidence({ ...spec }, {}, DEFAULT_VALIDATE_LIMITS);
@@ -57,6 +57,8 @@ describe("unmerged-parallel-guides", () => {
       return count;
     };
     expect(reads({ x: "x", y: "y", color: "cohort" })).toBe(0);
+    expect(reads({ x: "x", y: "y", shape: "cohort" })).toBe(0);
+    expect(reads({ x: "x", y: "y", color: "cohort", shape: "x" })).toBe(0);
     expect(reads({ x: "x", y: "y", color: "cohort", shape: "cohort" })).toBeGreaterThan(0);
   });
 
