@@ -9,7 +9,7 @@
  * Contour levels: contourLevels(breaks | bins | binwidth) of the density surface.
  * KDE surface: sorted-x sliding window plus a per-row y gather (same ±8σ
  * product kernel as a full G²·n scan; visits only the pairs inside both
- * windows, so a local bandwidth cuts the work on both axes).
+ * windows, and computes each sample's x and y factors once per grid line).
  *
  * Filled v1 (#802 phase 2): closed isoline rings only (open rings dropped).
  * True isobands between consecutive levels deferred.
@@ -113,29 +113,52 @@ function sortedPairs(xs: Float64Array, ys: Float64Array) {
   return { x, y };
 }
 
-function extent(values: Float64Array): [number, number] {
-  let min = Number.POSITIVE_INFINITY;
-  let max = Number.NEGATIVE_INFINITY;
-  for (const value of values) {
-    if (value < min) min = value;
-    if (value > max) max = value;
+/** Samples per block: bounds the table of x factors to grid columns x this. */
+const KDE_BLOCK = 4096;
+
+/**
+ * Fill each grid column's x window [lo, hi) over a block of ascending x, and
+ * the block's x factors inside it (one row of `size` per column).
+ */
+function fillXFactors(
+  blockX: Float64Array,
+  gx: Float64Array,
+  hx: number,
+  size: number,
+  lo: Int32Array,
+  hi: Int32Array,
+  xFactor: Float64Array,
+): void {
+  const wx = 8 * hx;
+  let from = 0;
+  let to = 0;
+  for (let i = 0; i < gx.length; i++) {
+    const xi = gx[i]!;
+    while (from < blockX.length && blockX[from]! < xi - wx) from++;
+    while (to < blockX.length && !(blockX[to]! > xi + wx)) to++;
+    lo[i] = from;
+    hi[i] = to;
+    for (let k = from; k < to; k++) xFactor[i * size + k] = dnorm((xi - blockX[k]!) / hx);
   }
-  return [min, max];
 }
 
+/** Gather a grid row's samples between from and to: block index and y factor. */
 function packRow(
   y: number,
-  window: number,
-  sortedX: Float64Array,
-  sortedY: Float64Array,
-  rowX: Float64Array,
-  rowY: Float64Array,
+  hy: number,
+  blockY: Float64Array,
+  from: number,
+  to: number,
+  rowSample: Int32Array,
+  rowFactor: Float64Array,
 ): number {
+  const wy = 8 * hy;
   let count = 0;
-  for (let i = 0; i < sortedX.length; i++) {
-    if (Math.abs(y - sortedY[i]!) > window) continue;
-    rowX[count] = sortedX[i]!;
-    rowY[count] = sortedY[i]!;
+  for (let k = from; k < to; k++) {
+    const dy = y - blockY[k]!;
+    if (Math.abs(dy) > wy) continue;
+    rowSample[count] = k;
+    rowFactor[count] = dnorm(dy / hy);
     count++;
   }
   return count;
@@ -144,15 +167,13 @@ function packRow(
 /**
  * Product-Gaussian KDE on a regular grid.
  *
- * Samples are sorted once by x; each grid row slides an x-window across
- * ascending `gx`, and gathers the samples inside its y-window once up front, so
- * neither dimension is scanned per cell. Cost is O(G·n) for the gathers plus
- * one visit per sample-cell pair inside both windows. Scanning y per cell
- * instead — as this did before — costs O(G²·n·fx) with fx = 16·hx/xspan, and
- * throws away a share that grows with n (64% at n = 20 000, G = 100).
- * Each sample's Gaussian y factor is reused across the x cells of that row.
+ * The kernel is a product, so a sample's x factor depends only on the grid
+ * column and its y factor only on the grid row. Each is computed once: O(G·n)
+ * exponentials, then one multiply-add per sample-cell pair inside both windows.
+ * Samples are sorted once by x, so a column's x window is an index range, and
+ * each row gathers the samples inside its y window once.
  *
- * `gx` must ascend (the x slide only moves forward). Same ±8σ truncation and
+ * `gx` must ascend (the x windows only move forward). Same ±8σ truncation and
  * invN scaling as the historical direct product (MASS::kde2d-shaped), and the
  * same ascending-x addend order, so the surface is unchanged bit for bit.
  */
@@ -178,59 +199,40 @@ export function productKdeGrid(
 
   const { x: sortedX, y: sortedY } = sortedPairs(xs, ys);
 
-  const wx = 8 * hx;
-  const wy = 8 * hy;
   const invN = 1 / (nx * hx * hy);
   let examinations = 0;
-  const count = options.countExaminations === true;
 
-  // Does any row ever exclude a sample? If the widest sample-to-row gap still
-  // fits inside the window, no gather can remove anything, so read the sorted
-  // arrays directly. That is the wide-bandwidth case, where the gather would be
-  // pure overhead.
-  const [yMin, yMax] = extent(sortedY);
-  const [gyMin, gyMax] = extent(gy);
-  const everyRowTakesEverySample = Math.max(gyMax - yMin, yMax - gyMin) <= wy;
+  const size = Math.min(KDE_BLOCK, nx);
+  const lo = new Int32Array(gridNX);
+  const hi = new Int32Array(gridNX);
+  const xFactor = new Float64Array(gridNX * size);
+  const rowSample = new Int32Array(size);
+  const rowFactor = new Float64Array(size);
 
-  // Samples inside the current row's y window, packed by value in the same
-  // ascending-x order as `sortedX` — so the slide below still works and the
-  // addends keep their order. Packed rather than indexed so the innermost loop
-  // reads one array element per coordinate either way.
-  const rowX = everyRowTakesEverySample ? sortedX : new Float64Array(nx);
-  const rowKernelY = new Float64Array(nx);
-  // In packed rows, replace each y coordinate with its factor on first use.
-  const rowY = everyRowTakesEverySample ? sortedY : rowKernelY;
-  let rowCount = nx;
+  for (let start = 0; start < nx; start += size) {
+    const end = start + size;
+    fillXFactors(sortedX.subarray(start, end), gx, hx, size, lo, hi, xFactor);
+    const blockY = sortedY.subarray(start, end);
 
-  for (let j = 0; j < gridNY; j++) {
-    const yj = gy[j]!;
-    if (!everyRowTakesEverySample) {
-      rowCount = packRow(yj, wy, sortedX, sortedY, rowX, rowY);
-    }
-    let lo = 0;
-    // The advancing lower x cursor leaves skipped indices behind.
-    let nextYFactor = 0;
-    for (let i = 0; i < gridNX; i++) {
-      const xi = gx[i]!;
-      const xLo = xi - wx;
-      const xHi = xi + wx;
-      while (lo < rowCount && rowX[lo]! < xLo) lo++;
-      let s = 0;
-      for (let k = lo; k < rowCount; k++) {
-        const xv = rowX[k]!;
-        if (xv > xHi) break;
-        if (count) examinations++;
-        if (k >= nextYFactor) {
-          rowKernelY[k] = dnorm((yj - rowY[k]!) / hy);
-          nextYFactor = k + 1;
+    for (let j = 0; j < gridNY; j++) {
+      const count = packRow(gy[j]!, hy, blockY, lo[0]!, hi.at(-1)!, rowSample, rowFactor);
+      const row = z[j]!;
+      let first = 0;
+      for (let i = 0; i < gridNX; i++) {
+        while (first < count && rowSample[first]! < lo[i]!) first++;
+        let s = row[i]!;
+        let m = first;
+        for (; m < count && rowSample[m]! < hi[i]!; m++) {
+          s += xFactor[i * size + rowSample[m]!]! * rowFactor[m]!;
         }
-        s += dnorm((xi - xv) / hx) * rowKernelY[k]!;
+        examinations += m - first;
+        row[i] = s;
       }
-      z[j]![i] = s * invN;
     }
   }
 
-  if (count) z.examinations = examinations;
+  for (const row of z) for (let i = 0; i < gridNX; i++) row[i] = row[i]! * invN;
+  if (options.countExaminations === true) z.examinations = examinations;
   return z;
 }
 

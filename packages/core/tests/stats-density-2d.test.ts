@@ -169,9 +169,9 @@ describe("productKdeGrid", () => {
   });
 
   it.each([
-    ["packed rows", 0.5, 9, 12],
-    ["all-sample rows", 3, 18, 24],
-  ] as const)("reuses only the y factors reached by x windows in %s", (_, hy, visits, calls) => {
+    ["local y windows", 0.5, 9, 12],
+    ["y windows that take every sample", 3, 18, 15],
+  ] as const)("computes each reached x and y factor once with %s", (_, hy, visits, calls) => {
     const xs = Float64Array.of(-100, -1, 0, 1, 100);
     const ys = new Float64Array(xs.length);
     const gx = Float64Array.of(-1, 0, 1);
@@ -201,6 +201,23 @@ describe("productKdeGrid", () => {
     }
   });
 
+  it("stays exact, and shares the x factors, when the sample spans several blocks", () => {
+    const { xs, ys } = normalCloud(9000);
+    const gx = evenGrid(-4, 4, 12);
+    const gy = evenGrid(-4, 4, 12);
+    const { z: want, pairs } = sortedProductKdeGrid(xs, ys, gx, gy, 0.3, 0.25);
+    const exp = spyOn(Math, "exp");
+    try {
+      const got = productKdeGrid(xs, ys, gx, gy, 0.3, 0.25, { countExaminations: true });
+      expect(got.examinations).toBe(pairs);
+      // At most one factor per sample and grid line, never one per sample and cell.
+      expect(exp.mock.calls.length).toBeLessThanOrEqual(24 * 9000);
+      expect(got.map((row) => [...row])).toEqual(want);
+    } finally {
+      exp.mockRestore();
+    }
+  });
+
   it("visits only the pairs inside both windows", () => {
     // The measured regression case: NRD-scale bandwidth, default grid size.
     const { xs, ys } = normalCloud(4000);
@@ -227,9 +244,7 @@ describe("productKdeGrid", () => {
   });
 
   it("stays exact when the y window covers every row", () => {
-    // Wide bandwidth: no row can exclude a sample, so production reads the
-    // sorted arrays directly instead of gathering. That choice is invisible
-    // from outside, so this pins the surface, not which branch ran.
+    // Wide bandwidth: no row can exclude a sample.
     const { xs, ys } = normalCloud(300);
     const gx = evenGrid(-3, 3, 24);
     const gy = evenGrid(-3, 3, 24);
