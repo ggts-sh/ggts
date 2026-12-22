@@ -372,6 +372,12 @@ export function collectUnmergedParallelGuideAdvisories(
   const scales = isRecord(spec["scales"]) ? spec["scales"] : undefined;
   const labs = isRecord(spec["labs"]) ? spec["labs"] : undefined;
 
+  // A pair needs one field on both channels. Check the mappings before any column is read.
+  const mappedFields = (channels: readonly ParallelChannel[]) =>
+    channels.flatMap((channel) => channelMappedFields(channel, ctx.layers, ctx.plotAes));
+  const paintFields = new Set(mappedFields(PAINT_CHANNELS));
+  if (!mappedFields(STYLE_CHANNELS).some((field) => paintFields.has(field))) return [];
+
   const paints = PAINT_CHANNELS.map((channel) =>
     resolveParallelChannel({ channel, ctx, guides, scales }),
   ).filter((state): state is ParallelChannelState<PaintChannel> => state !== null);

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
+import { collectNodeLinkAdvisories } from "../src/lint-node-link.ts";
 import { lintSpec } from "../src/lint.ts";
+import { DEFAULT_VALIDATE_LIMITS, resolveLayerFieldEvidence } from "../src/validate-data.ts";
 import { validate } from "../src/validate.ts";
 
 describe("node-link-layout", () => {
@@ -238,5 +240,54 @@ describe("node-link-layout", () => {
     expect(
       lintSpec({ ...spec, layers, facet: { wrap: { field: "panel" } } }).map((a) => a.code),
     ).not.toContain("node-link-layout");
+  });
+
+  it("reads each segment once, whatever the number of point panels", () => {
+    const SEGMENTS = 20;
+    const reads = (panels: number) => {
+      const points = Array.from({ length: panels * 4 }, (_, i) => ({
+        x: i,
+        y: i,
+        panel: i % panels,
+      }));
+      const spec = {
+        aes: { x: { field: "x" }, y: { field: "y" } },
+        facet: { wrap: { field: "panel" } },
+        layers: [
+          { geom: "point", data: { values: points } },
+          {
+            geom: "segment",
+            data: {
+              values: Array.from({ length: SEGMENTS }, (_, i) => ({
+                x: -1,
+                y: -1,
+                xend: -i - 2,
+                yend: -i - 3,
+              })),
+            },
+            aes: { xend: { field: "xend" }, yend: { field: "yend" } },
+          },
+        ],
+      };
+      const evidence = resolveLayerFieldEvidence(spec, {}, DEFAULT_VALIDATE_LIMITS);
+      if (evidence.status !== "ok") throw new Error(evidence.status);
+      const { layers, plot } = evidence;
+      let count = 0;
+      const xend = layers[1]!.get("xend")!;
+      layers[1]!.set("xend", {
+        ...xend,
+        values: new Proxy([...xend.values!], {
+          get(target, key, receiver) {
+            if (typeof key === "string" && /^\d+$/.test(key)) count++;
+            return Reflect.get(target, key, receiver) as unknown;
+          },
+        }),
+      });
+      expect(collectNodeLinkAdvisories(spec, layers, plot)).toEqual([]);
+      return count;
+    };
+    const one = reads(1);
+    expect(one).toBeGreaterThanOrEqual(SEGMENTS);
+    expect(reads(12)).toBe(one);
   });
 });

@@ -92,30 +92,47 @@ function partition(fields: FieldEvidenceMap, facets: FacetField[], count: number
   return { fields: present.map((f) => f.field), panels: [...panels.values()] };
 }
 
-function hasNetwork(segment: Coordinates, rows: number[], nodes: Set<string>): boolean {
-  let endpoints = 0;
-  let matched = 0;
+/** Endpoint keys of one segment panel: a start and an end key for each complete row. */
+interface Endpoints {
+  keys: string[];
+  /** For each row: both axes change between start and end. */
+  diagonal: boolean[];
+}
+
+function segmentEndpoints(segment: Coordinates, rows: number[]): Endpoints {
+  const keys: string[] = [];
+  const diagonal: boolean[] = [];
+  for (const row of rows) {
+    const xend = segment.xend?.[row];
+    const yend = segment.yend?.[row];
+    const start = coordinateKey(segment.x[row], segment.y[row]);
+    const end = coordinateKey(xend, yend);
+    if (start === null || end === null) continue;
+    keys.push(start, end);
+    diagonal.push(segment.x[row] !== xend && segment.y[row] !== yend);
+  }
+  return { keys, diagonal };
+}
+
+function hasNetwork({ keys, diagonal }: Endpoints, nodes: Set<string>): boolean {
+  const endpoints = keys.length;
+  let missed = 0;
   let hub = false;
   const degree = new Map<string, number>();
-  const countEndpoint = (key: string, diagonal: boolean) => {
-    if (!nodes.has(key)) return;
-    matched++;
-    if (!diagonal) return;
+  for (let index = 0; index < endpoints; index++) {
+    const key = keys[index]!;
+    if (!nodes.has(key)) {
+      missed++;
+      // More than 20% missed: the share of matches cannot reach 80% again.
+      if (missed * 5 > endpoints) return false;
+      continue;
+    }
+    if (diagonal[index >> 1] !== true) continue;
     const count = (degree.get(key) ?? 0) + 1;
     degree.set(key, count);
     if (count >= 3) hub = true;
-  };
-  for (const row of rows) {
-    const start = coordinateKey(segment.x[row], segment.y[row]);
-    const end = coordinateKey(segment.xend?.[row], segment.yend?.[row]);
-    if (start === null || end === null) continue;
-    endpoints += 2;
-    const diagonal =
-      segment.x[row] !== segment.xend?.[row] && segment.y[row] !== segment.yend?.[row];
-    countEndpoint(start, diagonal);
-    countEndpoint(end, diagonal);
   }
-  return endpoints > 0 && matched / endpoints >= 0.8 && hub;
+  return hub;
 }
 
 function matchesPanels(
@@ -140,7 +157,9 @@ function matchesPanels(
     const candidates = byShared.get(
       JSON.stringify(segmentIndices.map((index) => panel.values[index])),
     );
-    if (candidates?.some((nodes) => hasNetwork(segment, panel.rows, nodes)) === true) return true;
+    if (candidates === undefined) continue;
+    const endpoints = segmentEndpoints(segment, panel.rows);
+    if (candidates.some((nodes) => hasNetwork(endpoints, nodes))) return true;
   }
   return false;
 }
