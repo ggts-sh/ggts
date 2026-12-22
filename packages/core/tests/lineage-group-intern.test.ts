@@ -13,7 +13,7 @@ import { runPipeline } from "../src/pipeline.ts";
 
 /**
  * Two measurements while `run` builds a candidate store:
- *  - `distinctArrays`: how many *different* arrays are handed to `intern`.
+ *  - `distinctArrays`: how many *different* arrays are handed to the store.
  *    Sharing one frozen bucket across a group's marks makes this 1; cloning
  *    per mark makes it one per mark.
  *  - `sealedElements`: elements walked by `Object.freeze` or `Object.isFrozen`.
@@ -26,6 +26,8 @@ function internStats(run: () => ReturnType<typeof runPipeline>): {
 } {
   // oxlint-disable-next-line typescript/unbound-method -- re-invoked with .call below
   const originalIntern = LineageStore.prototype.intern;
+  // oxlint-disable-next-line typescript/unbound-method -- re-invoked with .call below
+  const originalInternShared = LineageStore.prototype.internShared;
   const originalIsFrozen = Object.isFrozen;
   const originalFreeze = Object.freeze;
   const arrays = new Set<object>();
@@ -34,6 +36,13 @@ function internStats(run: () => ReturnType<typeof runPipeline>): {
     if (Array.isArray(keys)) arrays.add(keys);
     return originalIntern.call(this, keys);
   } as typeof originalIntern;
+  LineageStore.prototype.internShared = function counting(
+    this: LineageStore,
+    keys: readonly PropertyKey[],
+  ) {
+    arrays.add(keys);
+    return originalInternShared.call(this, keys);
+  };
   Object.isFrozen = function countingIsFrozen(value: unknown) {
     if (Array.isArray(value)) sealedElements += value.length;
     return originalIsFrozen(value);
@@ -51,6 +60,7 @@ function internStats(run: () => ReturnType<typeof runPipeline>): {
     return { distinctArrays: arrays.size, sealedElements, candidates };
   } finally {
     LineageStore.prototype.intern = originalIntern;
+    LineageStore.prototype.internShared = originalInternShared;
     Object.isFrozen = originalIsFrozen;
     Object.freeze = originalFreeze;
   }

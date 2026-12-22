@@ -44,6 +44,7 @@ export class LineageStore<Key extends PropertyKey = PropertyKey> {
    * `intern` asks for, because JavaScriptCore walks the array to freeze it.
    */
   internShared(keys: readonly Key[]): LineageRef {
+    if (keys.length === 1) return this.#internSingleton(keys[0]!);
     const cached = this.#byArray.get(keys);
     if (cached !== undefined) return cached;
     const ref = this.#internMembers(keys);
