@@ -135,8 +135,7 @@ export function mountSceneSvg(
   };
 
   const chromeMarkup = new WeakMap<Element, string>();
-  const patchChrome = (el: Element, markup: string, previous: () => string): void => {
-    const prevMarkup = chromeMarkup.get(el) ?? previous();
+  const patchChrome = (el: Element, markup: string, prevMarkup: string): void => {
     if (prevMarkup === markup) {
       chromeMarkup.set(el, markup);
       return;
@@ -383,7 +382,11 @@ export function mountSceneSvg(
       k++;
       if (el === undefined) return;
       const markup = renderStrip(panel, next, i, idScope);
-      patchChrome(el, markup, () => renderStrip(current.panels[i]!, current, i, idScope));
+      patchChrome(
+        el,
+        markup,
+        chromeMarkup.get(el) ?? renderStrip(current.panels[i]!, current, i, idScope),
+      );
     }
   };
 
@@ -407,11 +410,14 @@ export function mountSceneSvg(
           axis.key === "x" ? { ...panel, axisY: null } : { ...panel, axisX: null },
           next.theme,
         );
-        patchChrome(old, markup, () =>
-          renderPanelAxes(
-            axis.key === "x" ? { ...prevPanel, axisY: null } : { ...prevPanel, axisX: null },
-            current.theme,
-          ),
+        patchChrome(
+          old,
+          markup,
+          chromeMarkup.get(old) ??
+            renderPanelAxes(
+              axis.key === "x" ? { ...prevPanel, axisY: null } : { ...prevPanel, axisX: null },
+              current.theme,
+            ),
         );
       }
     }
@@ -440,10 +446,13 @@ export function mountSceneSvg(
       const legend: SceneLegend | undefined = next.legends[i];
       if (legend === undefined) return;
       const markup = renderLegend(legend, next.theme, `${idScope}gg-ramp-${legend.scale}`);
-      patchChrome(existing[i]!, markup, () => {
-        const prevLegend = current.legends[i]!;
-        return renderLegend(prevLegend, current.theme, `${idScope}gg-ramp-${prevLegend.scale}`);
-      });
+      const prevLegend = current.legends[i]!;
+      patchChrome(
+        existing[i]!,
+        markup,
+        chromeMarkup.get(existing[i]!) ??
+          renderLegend(prevLegend, current.theme, `${idScope}gg-ramp-${prevLegend.scale}`),
+      );
     }
   };
 
