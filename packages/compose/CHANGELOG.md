@@ -1,5 +1,13 @@
 # @ggts-sh/compose
 
+## 0.57.0
+
+### Patch Changes
+
+- Updated dependencies [edf32c3]
+- Updated dependencies [25367a1]
+  - @ggts-sh/spec@0.57.0
+
 ## 0.56.1
 
 ### Patch Changes
