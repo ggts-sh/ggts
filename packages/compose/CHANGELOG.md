@@ -1,5 +1,31 @@
 # @ggts-sh/compose
 
+## 0.56.0
+
+### Minor Changes
+
+- 0658348: Add `theme.yTitlePosition: "rotated" | "top"`. The `"top"` option draws the vertical-axis title horizontally above the panel grid and reclaims the rotated title's left-margin gutter in single-panel and faceted plots. The default and explicit `"rotated"` option preserve existing output.
+
+  Migration: https://ggts.sh/guide/upgrading
+
+- fd04907: Add `theme.titlePosition` and `theme.captionPosition` with `"plot" | "panel"` alignment, plus `theme.captionAlign: "left" | "right"`. Appearance edition 4 aligns web-native captions left by default; edition-3 specs and print-parity themes keep right alignment. Titles, subtitles, and captions now wrap losslessly into measured SVG lines at narrow widths, with matching layout space in headless, React, and Svelte rendering.
+
+  Migration: https://ggts.sh/guide/upgrading
+
+- a5ab37d: Add `position="repel"` to text and label geoms with deterministic measured one-axis relaxation, optional leader segments, and reserved right-edge label gutters. Text and label geoms now support `stat="manual"`, including `fun="last"` for endpoint labels.
+
+  Migration: none — additive. Existing specs and layouts are unchanged unless they opt into `position="repel"`.
+
+### Patch Changes
+
+- Updated dependencies [96f56b2]
+- Updated dependencies [0658348]
+- Updated dependencies [fd04907]
+- Updated dependencies [a5ab37d]
+- Updated dependencies [8ef45de]
+- Updated dependencies [4ce8ffd]
+  - @ggts-sh/spec@0.56.0
+
 ## 0.55.0
 
 ### Patch Changes

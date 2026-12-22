@@ -1,5 +1,35 @@
 # @ggts-sh/spec
 
+## 0.56.0
+
+### Minor Changes
+
+- 96f56b2: Add declarative `label`, `labelAlign`, `labelOffset`, and `halo` params to annotation-form rule, hline, and vline layers (#2096). Labels follow continuous, temporal, log, and discrete intercepts without manual opposite-axis coordinates, are clamped to panel bounds, and render through PortableSpec, fluent builders, React, Svelte, and headless SVG. The skill reference includes an observed-vs-projected recipe composed from ordinary rect, rule, line, and point layers.
+
+  Migration: none — additive; labels remain omitted by default.
+
+- 0658348: Add `theme.yTitlePosition: "rotated" | "top"`. The `"top"` option draws the vertical-axis title horizontally above the panel grid and reclaims the rotated title's left-margin gutter in single-panel and faceted plots. The default and explicit `"rotated"` option preserve existing output.
+
+  Migration: https://ggts.sh/guide/upgrading
+
+- fd04907: Add `theme.titlePosition` and `theme.captionPosition` with `"plot" | "panel"` alignment, plus `theme.captionAlign: "left" | "right"`. Appearance edition 4 aligns web-native captions left by default; edition-3 specs and print-parity themes keep right alignment. Titles, subtitles, and captions now wrap losslessly into measured SVG lines at narrow widths, with matching layout space in headless, React, and Svelte rendering.
+
+  Migration: https://ggts.sh/guide/upgrading
+
+- a5ab37d: Add `position="repel"` to text and label geoms with deterministic measured one-axis relaxation, optional leader segments, and reserved right-edge label gutters. Text and label geoms now support `stat="manual"`, including `fun="last"` for endpoint labels.
+
+  Migration: none — additive. Existing specs and layouts are unchanged unless they opt into `position="repel"`.
+
+- 4ce8ffd: Add endpoint-pinned position breaks with collision-aware `includeEndpoints` and inward edge-tick anchors. Add the compact `sparkline` theme and `ThemeSparkline` component, with applicable panel and axis-title advisories for microcharts and four-digit year axes (#2093).
+
+  Migration: none — additive; existing specs continue to render without opting into the new scale options or theme.
+
+### Patch Changes
+
+- 8ef45de: Reuse bounded per-call parse results for repeated temporal strings during column inference and materialization. Parsed values, validity masks, failure order, and temporal decisions retain their existing behavior.
+
+  Migration: none — internal performance optimization; no public API changes.
+
 ## 0.55.0
 
 No changes in this release.
