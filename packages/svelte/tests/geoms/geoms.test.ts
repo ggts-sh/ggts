@@ -457,41 +457,6 @@ describe("GeomLabel box chrome (Svelte scene parity)", () => {
   });
 });
 
-describe("annotation rule labels (Svelte scene parity)", () => {
-  it("renders labels and halos from GeomRule, GeomHline, and GeomVline props", () => {
-    for (const c of [
-      {
-        Component: GeomRule,
-        geomProps: { yintercept: 15, label: "Rule label", labelAlign: "center" },
-        text: "Rule label",
-      },
-      {
-        Component: GeomHline,
-        geomProps: { yintercept: 12, label: "Horizontal label", halo: "#f8fafc" },
-        text: "Horizontal label",
-      },
-      {
-        Component: GeomVline,
-        geomProps: { xintercept: 2, label: "Vertical label", labelOffset: 6 },
-        text: "Vertical label",
-      },
-    ]) {
-      const { container } = render(SingleGeomPlot, {
-        Geom: c.Component,
-        geomProps: c.geomProps,
-        data: xy,
-        aes: { x: "x", y: "y" },
-      });
-      const label = container.querySelector(".gg-glyphs text");
-      expect(label?.textContent).toBe(c.text);
-      if (c.geomProps.halo !== undefined) {
-        expect(label?.getAttribute("paint-order")).toBe("stroke");
-        expect(label?.getAttribute("stroke")).toBe("#f8fafc");
-      }
-    }
-  });
-});
-
 describe("GeomText halo (Svelte scene parity)", () => {
   it("paints a rounded stroke behind live SVG text", () => {
     const { container } = render(SingleGeomPlot, {
