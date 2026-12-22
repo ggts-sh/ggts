@@ -92,6 +92,13 @@ describe("web-native appearance edition (#2090)", () => {
     expect(svg).toContain('font-family="inherit"');
   });
 
+  it("defaults web captions left and print-theme captions right", () => {
+    expect(resolveTheme().captionAlign).toBe("left");
+    expect(resolveTheme("ggplot2").captionAlign).toBe("right");
+    expect(resolveTheme({ captionAlign: "right" }).captionAlign).toBe("right");
+    expect(resolveTheme({ name: "ggplot2", captionAlign: "left" }).captionAlign).toBe("left");
+  });
+
   it("renders subtitleColor and tabular numeric defaults in SVG", () => {
     const model = runPipeline({ ...chart(), theme: { subtitleColor: "#5a5a5a" } }, RUN);
     const svg = renderToSVGString({ ...chart(), theme: { subtitleColor: "#5a5a5a" } }, RUN);

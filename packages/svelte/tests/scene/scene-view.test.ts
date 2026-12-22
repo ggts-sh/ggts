@@ -120,8 +120,33 @@ describe("SceneView ARIA surface", () => {
     const { container } = render(SceneView, { scene, mode: "full" });
     const caption = container.querySelector("text.gg-caption");
     expect(caption?.textContent).toBe("Plot caption");
-    expect(caption?.getAttribute("text-anchor")).toBe("end");
+    expect(caption?.getAttribute("text-anchor")).toBe("start");
     dispose();
+  });
+
+  it("renders the same wrapped heading geometry as the core scene", () => {
+    const model = modelFor(
+      gg(rows, aes({ x: "x", y: "y" }))
+        .geomPoint()
+        .labs({
+          title: "A deliberately long chart title that wraps at narrow viewport widths",
+          subtitle: "A detailed subtitle with enough words to continue onto another line",
+          caption: "Source: a deliberately long attribution that must stay inside the figure",
+        })
+        .theme({
+          titlePosition: "plot",
+          captionPosition: "plot",
+          captionAlign: "left",
+        })
+        .spec(),
+    );
+    const { container } = render(SceneView, { scene: model.scene, mode: "full" });
+    expect(container.querySelectorAll("text.gg-title > tspan").length).toBeGreaterThan(1);
+    expect(container.querySelectorAll("text.gg-subtitle > tspan").length).toBeGreaterThan(1);
+    expect(container.querySelectorAll("text.gg-caption > tspan").length).toBeGreaterThan(1);
+    expect(container.querySelector("text.gg-title")?.getAttribute("x")).toBe("4");
+    expect(container.querySelector("text.gg-caption")?.getAttribute("text-anchor")).toBe("start");
+    model.dispose();
   });
 
   it("paints subtitles with subtitleColor while title and caption stay on ink", () => {

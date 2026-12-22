@@ -43,7 +43,7 @@ function truncateOrThrow(
 }
 
 /** Greedy, lossless wrapping. Over-wide tokens are split instead of ellipsized. */
-function wrapLegendLabel(
+export function wrapLegendLabel(
   label: string,
   maxWidth: number,
   measurer: TextMeasurer,

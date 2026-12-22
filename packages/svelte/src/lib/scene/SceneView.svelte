@@ -22,6 +22,7 @@
   import {
     groupBatchesByPanel,
     letterboxGutterRects,
+    sceneHeadingGeometry,
     sceneLabel,
     STRIP_BAND,
     themeVar,
@@ -136,6 +137,7 @@
 
   const label = $derived(ariaLabel ?? sceneLabel(scene));
   const ink = $derived(themeVar("ink", scene.theme));
+  const heading = $derived(sceneHeadingGeometry(scene));
   const drawChrome = $derived(mode === "full" || mode === "chrome-bottom");
   const drawTop = $derived(mode === "full" || mode === "chrome-top");
   const drawMarks = $derived(mode === "full" || mode === "marks");
@@ -168,28 +170,6 @@
       right: Math.max(...panels.map((p) => p.x + p.width)),
       top: Math.min(...panels.map((p) => p.y)),
       bottom: Math.max(...panels.map((p) => p.y + p.height)),
-    };
-  });
-  const rootBounds = $derived.by(() => {
-    const panels = scene.panels;
-    if (panels.length === 0) return gridBounds;
-    return {
-      left: Math.min(...panels.map((p) => p.allocation?.x ?? p.x)),
-      right: Math.max(
-        ...panels.map((p) =>
-          p.allocation === undefined
-            ? p.x + p.width
-            : p.allocation.x + p.allocation.width,
-        ),
-      ),
-      top: Math.min(...panels.map((p) => p.allocation?.y ?? p.y)),
-      bottom: Math.max(
-        ...panels.map((p) =>
-          p.allocation === undefined
-            ? p.y + p.height
-            : p.allocation.y + p.allocation.height,
-        ),
-      ),
     };
   });
 </script>
@@ -241,23 +221,31 @@
   {#if drawTop && scene.title !== ""}
     <text
       class="gg-title"
-      x={rootBounds.left}
-      y={scene.theme.titleSize}
+      x={heading.titleX}
+      y={heading.titleY}
       font-size={scene.theme.titleSize}
       font-weight={scene.theme.titleWeight}
-      fill={ink}>{scene.title}</text
+      fill={ink}
+      >{#if heading.titleLines.length === 1}{heading
+          .titleLines[0]}{:else}{#each heading.titleLines as line, i (i)}<tspan
+            x={heading.titleX}
+            dy={i === 0 ? 0 : heading.titleLineHeight}>{line}</tspan
+          >{/each}{/if}</text
     >
   {/if}
   {#if drawTop && scene.subtitle !== ""}
     <text
       class="gg-subtitle"
-      x={rootBounds.left}
-      y={scene.title === ""
-        ? scene.theme.subtitleSize
-        : scene.theme.titleSize + scene.theme.subtitleSize + 3}
+      x={heading.titleX}
+      y={heading.subtitleY}
       font-size={scene.theme.subtitleSize}
       font-weight={scene.theme.subtitleWeight}
-      fill={themeVar("subtitleColor", scene.theme)}>{scene.subtitle}</text
+      fill={themeVar("subtitleColor", scene.theme)}
+      >{#if heading.subtitleLines.length === 1}{heading
+          .subtitleLines[0]}{:else}{#each heading.subtitleLines as line, i (i)}<tspan
+            x={heading.titleX}
+            dy={i === 0 ? 0 : heading.subtitleLineHeight}>{line}</tspan
+          >{/each}{/if}</text
     >
   {/if}
   {#if drawMarks}
@@ -423,11 +411,16 @@
     {#if scene.caption !== ""}
       <text
         class="gg-caption"
-        x={scene.width - 4}
-        y={scene.height - 4}
+        x={heading.captionX}
+        y={heading.captionY}
         font-size={scene.theme.captionSize}
-        text-anchor="end"
-        fill={ink}>{scene.caption}</text
+        text-anchor={heading.captionAnchor}
+        fill={ink}
+        >{#if heading.captionLines.length === 1}{heading
+            .captionLines[0]}{:else}{#each heading.captionLines as line, i (i)}<tspan
+              x={heading.captionX}
+              dy={i === 0 ? 0 : heading.captionLineHeight}>{line}</tspan
+            >{/each}{/if}</text
       >
     {/if}
   {/if}

@@ -33,6 +33,7 @@ import {
 } from "../render-svg-panel-chrome.js";
 import { renderLegend } from "../render-svg-legend.js";
 import { collectPaintResources, sceneLabel, sceneToSVGString } from "../render-svg-scene.js";
+import { sceneHeadingGeometry } from "../scene-heading.js";
 
 import { patchBatchGroup } from "./patch-marks.js";
 import { sceneSignature } from "./signature.js";
@@ -180,46 +181,76 @@ export function mountSceneSvg(
       writeIfChanged(paper, "fill", themeVar("paper", theme));
     }
     const ink = themeVar("ink", theme);
-    const titleX = next.panels[0]?.allocation?.x ?? next.panels[0]?.x ?? 0;
+    const heading = sceneHeadingGeometry(next);
+    const patchLines = (
+      el: Element,
+      lines: readonly string[],
+      x: number,
+      lineHeight: number,
+    ): void => {
+      if (lines.length === 1) {
+        writeText(el, lines[0]!);
+        return;
+      }
+      const tspans = el.querySelectorAll(":scope > tspan");
+      for (let i = 0; i < tspans.length; i++) {
+        const tspan = tspans[i]!;
+        writeNumAttr(tspan, "x", x);
+        writeIfChanged(tspan, "dy", i === 0 ? "0" : px(lineHeight));
+        writeText(tspan, lines[i]!);
+      }
+    };
     const patchHeadline = (
       cls: string,
-      text: string,
+      lines: readonly string[],
+      x: number,
       y: number,
       size: number,
       weight: number,
+      lineHeight: number,
       fill = ink,
     ): void => {
       const el = svg.querySelector(`:scope > text.${cls}`);
       if (el === null) return; // presence is signature-stable
-      writeNumAttr(el, "x", titleX);
+      writeNumAttr(el, "x", x);
       writeNumAttr(el, "y", y);
       writeNumAttr(el, "font-size", size);
       writeIfChanged(el, "font-weight", String(weight));
       writeIfChanged(el, "fill", fill);
-      writeText(el, text);
+      patchLines(el, lines, x, lineHeight);
     };
     if (next.title !== "") {
-      patchHeadline("gg-title", next.title, theme.titleSize, theme.titleSize, theme.titleWeight);
+      patchHeadline(
+        "gg-title",
+        heading.titleLines,
+        heading.titleX,
+        heading.titleY,
+        theme.titleSize,
+        theme.titleWeight,
+        heading.titleLineHeight,
+      );
     }
     if (next.subtitle !== "") {
-      const y = next.title === "" ? theme.subtitleSize : theme.titleSize + theme.subtitleSize + 3;
       patchHeadline(
         "gg-subtitle",
-        next.subtitle,
-        y,
+        heading.subtitleLines,
+        heading.titleX,
+        heading.subtitleY,
         theme.subtitleSize,
         theme.subtitleWeight,
+        heading.subtitleLineHeight,
         themeVar("subtitleColor", theme),
       );
     }
     if (next.caption !== "") {
       const el = svg.querySelector(":scope > text.gg-caption");
       if (el !== null) {
-        writeNumAttr(el, "x", next.width - 4);
-        writeNumAttr(el, "y", next.height - 4);
+        writeNumAttr(el, "x", heading.captionX);
+        writeNumAttr(el, "y", heading.captionY);
         writeNumAttr(el, "font-size", theme.captionSize);
+        writeIfChanged(el, "text-anchor", heading.captionAnchor);
         writeIfChanged(el, "fill", ink);
-        writeText(el, next.caption);
+        patchLines(el, heading.captionLines, heading.captionX, heading.captionLineHeight);
       }
     }
   };

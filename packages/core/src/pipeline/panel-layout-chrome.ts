@@ -1,12 +1,7 @@
 /**
  * Panel layout chrome: labs, axis titles (coord flip), formatters, legends.
  */
-import {
-  humanizeFieldTitle,
-  type PortableSpec,
-  type TemporalPrecision,
-  type TemporalScaleKind,
-} from "@ggts-sh/spec";
+import type { PortableSpec, TemporalPrecision, TemporalScaleKind } from "@ggts-sh/spec";
 
 import { FONT_METRICS } from "../layout/font-metrics.js";
 import type { LayoutTheme, TickFormatter } from "../layout/layout.js";
@@ -21,15 +16,11 @@ import {
   type ResolvedLegendAppearance,
 } from "../legend.js";
 import type { PositionScale } from "../scales/train.js";
+import type { SceneHeading } from "../scene-heading.js";
 import type { ThemeTokens } from "../theme.js";
 
-import {
-  AXIS_TITLE_BAND,
-  CAPTION_BAND,
-  makeAxisFormatter,
-  SUBTITLE_BAND,
-  TITLE_BAND,
-} from "./layout-helpers.js";
+import { makeAxisFormatter } from "./layout-helpers.js";
+import { resolvePanelLayoutLabs, type HeadingWidths } from "./panel-layout-heading.js";
 import type { DisplayBandFn, DisplayTemporalFn } from "./panel-layout-types.js";
 import { positionConversionContext, positionValuesToNumeric } from "./temporal-position.js";
 import { PipelineError, type LayerFrame, type PipelineWarning, type RunOptions } from "./types.js";
@@ -40,6 +31,7 @@ export interface PanelLayoutChrome {
   title: string;
   subtitle: string;
   caption: string;
+  heading: SceneHeading;
   xTitle: string;
   yTitle: string;
   hTitle: string;
@@ -85,6 +77,7 @@ export interface PanelLayoutChromeInput {
   layoutAxisTitleSize: number;
   layoutAxisTextSize: number;
   options: Pick<RunOptions, "width" | "height" | "measureText">;
+  headingWidths: HeadingWidths;
   warnings: PipelineWarning[];
 }
 
@@ -102,17 +95,6 @@ interface PanelLayoutDisplay {
   displayScales: (p: number) => { h: PositionScale; v: PositionScale };
   displayTemporal: DisplayTemporalFn;
   displayBand: DisplayBandFn;
-}
-
-interface PanelLayoutLabs {
-  title: string;
-  subtitle: string;
-  caption: string;
-  xTitle: string;
-  yTitle: string;
-  topBand: number;
-  bottomBand: number;
-  axisTitleBand: number;
 }
 
 function flipDisplayTitles(
@@ -215,52 +197,6 @@ function makeDisplayBandFn(
     return flip
       ? { ...(y !== undefined && { h: y }), ...(x !== undefined && { v: x }) }
       : { ...(x !== undefined && { h: x }), ...(y !== undefined && { v: y }) };
-  };
-}
-
-function resolvePanelLayoutLabs(input: {
-  allFrames: readonly LayerFrame[];
-  labs: NonNullable<PortableSpec["labs"]>;
-  theme: ThemeTokens;
-  axisTitleSize: number;
-  height: number;
-  flip: boolean;
-  yTitlePosition: "rotated" | "top";
-}): PanelLayoutLabs & { layoutHeight: number } {
-  const { allFrames, labs, theme, axisTitleSize, height, flip, yTitlePosition } = input;
-
-  const title = labs.title ?? "";
-  const subtitle = labs.subtitle ?? "";
-  const caption = labs.caption ?? "";
-  const xField = allFrames.find((f) => f.binding.xField !== null)?.binding.xField ?? "";
-  const yField =
-    allFrames.find((f) => f.binding.yField !== null)?.binding.yField ??
-    allFrames.find((f) => f.binding.yStatColumn !== null)?.binding.yStatColumn ??
-    "";
-  const xTitle = labs.x ?? humanizeFieldTitle(xField);
-  const yTitle = labs.y ?? humanizeFieldTitle(yField);
-  const titleBand = Math.max(TITLE_BAND, theme.titleSize + 7);
-  const subtitleBand = Math.max(SUBTITLE_BAND, theme.subtitleSize + 4);
-  const captionBand = Math.max(CAPTION_BAND, theme.captionSize + 5);
-  const axisTitleBand = Math.max(AXIS_TITLE_BAND, axisTitleSize + 9);
-  const vTitle = flip ? xTitle : yTitle;
-  const topBand =
-    (title === "" ? 0 : titleBand) +
-    (subtitle === "" ? 0 : subtitleBand) +
-    (vTitle !== "" && yTitlePosition === "top" ? axisTitleBand : 0);
-  const bottomBand = caption === "" ? 0 : captionBand;
-  const layoutHeight = Math.max(40, height - topBand - bottomBand);
-
-  return {
-    title,
-    subtitle,
-    caption,
-    xTitle,
-    yTitle,
-    topBand,
-    bottomBand,
-    axisTitleBand,
-    layoutHeight,
   };
 }
 
@@ -438,6 +374,13 @@ function resolvePanelLayoutLegends(input: {
 
 export function resolvePanelLayoutChrome(input: PanelLayoutChromeInput): PanelLayoutChrome {
   const vTitlePosition = input.theme.yTitlePosition ?? "rotated";
+  const legends = resolvePanelLayoutLegends({
+    legendInputs: input.legendInputs,
+    legendOrder: input.legendOrder,
+    theme: input.theme,
+    layoutAxisTextSize: input.layoutAxisTextSize,
+    options: input.options,
+  });
   const labsChrome = resolvePanelLayoutLabs({
     allFrames: input.allFrames,
     labs: input.labs,
@@ -446,6 +389,8 @@ export function resolvePanelLayoutChrome(input: PanelLayoutChromeInput): PanelLa
     height: input.options.height,
     flip: input.flip,
     yTitlePosition: vTitlePosition,
+    measurer: legends.measurer,
+    headingWidths: input.headingWidths,
   });
   const display = resolvePanelLayoutDisplay({
     flip: input.flip,
@@ -463,14 +408,6 @@ export function resolvePanelLayoutChrome(input: PanelLayoutChromeInput): PanelLa
     yTitle: labsChrome.yTitle,
     warnings: input.warnings,
   });
-  const legends = resolvePanelLayoutLegends({
-    legendInputs: input.legendInputs,
-    legendOrder: input.legendOrder,
-    theme: input.theme,
-    layoutAxisTextSize: input.layoutAxisTextSize,
-    options: input.options,
-  });
-
   return {
     flip: input.flip,
     scalesConfig: input.scalesConfig,

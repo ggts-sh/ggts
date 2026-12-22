@@ -6,6 +6,7 @@ import type { TextMeasurer } from "../layout/measure.js";
 import type { GeometryBatch, Scene, SceneLegend, SceneTick } from "../scene.js";
 import type { ThemeTokens } from "../theme.js";
 import type { PositionScale } from "../scales/train.js";
+import type { SceneHeading } from "../scene-heading.js";
 
 import type { FacetPanelDef } from "./facets.js";
 import type { AxisGuideAppearance } from "./guide-config.js";
@@ -40,6 +41,7 @@ export interface AssembleSceneInput {
   title: string;
   subtitle: string;
   caption: string;
+  heading: SceneHeading;
 }
 
 function presentTicks(ticks: SceneTick[], guide: AssembleSceneInput["hGuide"]): SceneTick[] {
@@ -134,6 +136,7 @@ export function assembleScene(input: AssembleSceneInput): Scene {
     title,
     subtitle,
     caption,
+    heading,
   } = input;
 
   // Tick chrome between gridBottom and the first x-label line, matching the SVG
@@ -195,5 +198,6 @@ export function assembleScene(input: AssembleSceneInput): Scene {
     title,
     subtitle,
     caption,
+    heading,
   };
 }

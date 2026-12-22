@@ -401,6 +401,8 @@ export type {
 } from "./interaction-mask.js";
 export { isInteractiveStepsLegendEntry } from "./scene-legend-steps.js";
 export { PANEL_SPACING, STRIP_BAND } from "./scene.js";
+export { sceneHeadingGeometry } from "./scene-heading.js";
+export type { SceneHeading } from "./scene-heading.js";
 export { letterboxGutterRects } from "./letterbox-gutters.js";
 export type { LetterboxRect } from "./letterbox-gutters.js";
 export { LINETYPE_DASHES, linetypeIndex, pointShapeIndex } from "./scales/style.js";

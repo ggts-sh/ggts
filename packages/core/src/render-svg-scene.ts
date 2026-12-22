@@ -16,6 +16,7 @@ import {
   renderStrip,
 } from "./render-svg-panel-chrome.js";
 import { renderLegend } from "./render-svg-legend.js";
+import { sceneHeadingGeometry } from "./scene-heading.js";
 
 export function collectPaintResources(scene: Scene): {
   paints: ResolvedGradientPaint[];
@@ -122,21 +123,28 @@ function renderScenePanels(
   return parts;
 }
 
-function renderHeading(scene: Scene, titleX: number, ink: string): string[] {
+function renderHeadingLines(lines: readonly string[], x: number, lineHeight: number): string {
+  if (lines.length === 1) return escapeXML(lines[0]!);
+  return lines
+    .map(
+      (line, index) =>
+        `<tspan x="${px(x)}" dy="${index === 0 ? "0" : px(lineHeight)}">${escapeXML(line)}</tspan>`,
+    )
+    .join("");
+}
+
+function renderHeading(scene: Scene, ink: string): string[] {
   const parts: string[] = [];
+  const heading = sceneHeadingGeometry(scene);
   const subtitleInk = themeVar("subtitleColor", scene.theme);
   if (scene.title !== "") {
     parts.push(
-      `<text class="gg-title" x="${px(titleX)}" y="${px(scene.theme.titleSize)}" font-size="${px(scene.theme.titleSize)}" font-weight="${scene.theme.titleWeight}" fill="${ink}">${escapeXML(scene.title)}</text>`,
+      `<text class="gg-title" x="${px(heading.titleX)}" y="${px(heading.titleY)}" font-size="${px(scene.theme.titleSize)}" font-weight="${scene.theme.titleWeight}" fill="${ink}">${renderHeadingLines(heading.titleLines, heading.titleX, heading.titleLineHeight)}</text>`,
     );
   }
   if (scene.subtitle !== "") {
-    const y =
-      scene.title === ""
-        ? scene.theme.subtitleSize
-        : scene.theme.titleSize + scene.theme.subtitleSize + 3;
     parts.push(
-      `<text class="gg-subtitle" x="${px(titleX)}" y="${px(y)}" font-size="${px(scene.theme.subtitleSize)}" font-weight="${scene.theme.subtitleWeight}" fill="${subtitleInk}">${escapeXML(scene.subtitle)}</text>`,
+      `<text class="gg-subtitle" x="${px(heading.titleX)}" y="${px(heading.subtitleY)}" font-size="${px(scene.theme.subtitleSize)}" font-weight="${scene.theme.subtitleWeight}" fill="${subtitleInk}">${renderHeadingLines(heading.subtitleLines, heading.titleX, heading.subtitleLineHeight)}</text>`,
     );
   }
   return parts;
@@ -167,12 +175,10 @@ export function sceneToSVGString(scene: Scene, options: SceneSVGOptions = {}): s
   const mode = options.mode ?? "full";
   const bottom = mode === "full" || mode === "chrome-bottom";
   const top = mode === "full" || mode === "chrome-top";
-  const panel = scene.panels[0]!;
   const theme = scene.theme;
   const ink = themeVar("ink", theme);
   const parts: string[] = [];
   const label = options.ariaLabel ?? sceneLabel(scene);
-  const titleX = panel.allocation?.x ?? panel.x;
   const layoutAttribute = sceneLayoutAttribute(scene);
   parts.push(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${px(scene.width)}" height="${px(scene.height)}" viewBox="0 0 ${px(scene.width)} ${px(scene.height)}" role="img" aria-label="${escapeXML(label)}" class="gg-plot"${layoutAttribute} font-family="${escapeXML(scene.theme.fontFamily)}" font-size="${px(scene.theme.fontSize)}" font-weight="${scene.theme.fontWeight}" font-variant-numeric="tabular-nums" text-rendering="optimizeLegibility" shape-rendering="geometricPrecision">`,
@@ -183,7 +189,7 @@ export function sceneToSVGString(scene: Scene, options: SceneSVGOptions = {}): s
       `<rect class="gg-paper" width="${px(scene.width)}" height="${px(scene.height)}" fill="${themeVar("paper", theme)}"/>`,
     );
   }
-  if (top) parts.push(...renderHeading(scene, titleX, ink));
+  if (top) parts.push(...renderHeading(scene, ink));
   // Panel clip paths (decision 0008/0010 follow-up: marks clip to their
   // panel rect — jitter offsets, se ribbons, and pinned domains stay inside).
   // clipPathUnits is userSpaceOnUse, resolved in the coordinate system of the
@@ -207,8 +213,9 @@ export function sceneToSVGString(scene: Scene, options: SceneSVGOptions = {}): s
     parts.push(renderLegend(legend, theme, `${scope}gg-ramp-${legend.scale}`));
   }
   if (top && scene.caption !== "") {
+    const heading = sceneHeadingGeometry(scene);
     parts.push(
-      `<text class="gg-caption" x="${px(scene.width - 4)}" y="${px(scene.height - 4)}" font-size="${px(scene.theme.captionSize)}" text-anchor="end" fill="${ink}">${escapeXML(scene.caption)}</text>`,
+      `<text class="gg-caption" x="${px(heading.captionX)}" y="${px(heading.captionY)}" font-size="${px(scene.theme.captionSize)}" text-anchor="${heading.captionAnchor}" fill="${ink}">${renderHeadingLines(heading.captionLines, heading.captionX, heading.captionLineHeight)}</text>`,
     );
   }
   parts.push("</svg>");

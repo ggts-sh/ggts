@@ -17,6 +17,7 @@
  * @internal
  */
 import type { ResolvedGlow, ResolvedGradientPaint } from "./mark-paint.js";
+import type { SceneHeading } from "./scene-heading.js";
 import type { Linetype, PointShape } from "./scales/style.js";
 import type { CellValue } from "./table.js";
 import type { ThemeTokens } from "./theme.js";
@@ -494,4 +495,5 @@ export interface Scene {
   title: string;
   subtitle: string;
   caption: string;
+  heading?: SceneHeading;
 }

@@ -60,6 +60,9 @@ export interface ThemeTokens {
   titleWeight: number;
   subtitleSize: number;
   subtitleWeight: number;
+  titlePosition: "plot" | "panel";
+  captionPosition: "plot" | "panel";
+  captionAlign: "left" | "right";
   axisTitleSize: number;
   axisTitleWeight: number;
   guideTitleSize: number;
@@ -132,6 +135,9 @@ const HRBR_BASE: FoundationThemeTokens = {
   titleWeight: 700,
   subtitleSize: 13,
   subtitleWeight: 300,
+  titlePosition: "panel",
+  captionPosition: "plot",
+  captionAlign: "right",
   // Axis titles sit next to tick labels; keep them at least as large (#753).
   axisTitleSize: 11.5,
   axisTitleWeight: 400,
@@ -263,6 +269,7 @@ export const WEB_DEFAULT_THEME: ThemeTokens = themed({
   titleWeight: 600,
   subtitleWeight: 400,
   subtitleColor: "#4d4d4d",
+  captionAlign: "left",
   captionSize: 11,
   gridX: false,
   gridDasharray: "2 4",
