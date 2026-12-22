@@ -1,5 +1,32 @@
 # @ggts-sh/core
 
+## 0.57.0
+
+### Minor Changes
+
+- b4f1563: Keep the tooltip visible and steady while the pointer moves.
+
+  - Bars, columns, and histograms now have contiguous hit areas. Each area crosses the full panel and ends at the midpoint of the gap to the next bar, so the tooltip passes from bar to bar without a flicker. The space above a short bar shows its tooltip too. Bars in a radial coordinate are not changed.
+  - The tooltip card follows the pointer. Before, it stayed at the mark and jumped when the next mark was at a different height. For the keyboard and touch it stays beside the mark.
+  - Only the viewport limits the card. Before, the chart did, and the card changed side in the middle of the chart. The card is now in the browser top layer, so it can extend past a small chart and past a container with `overflow: hidden`.
+  - A second tap on the same mark closes a tooltip that a tap pinned.
+
+  Migration: <https://ggts.sh/guide/upgrading#the-tooltip-follows-the-pointer>
+
+### Patch Changes
+
+- 68b758e: Make the first hover of a statistic layer faster in Safari. The lists of source rows behind smooth, density, histogram, and similar marks were frozen, and the JavaScript engine of Safari needs a long time to freeze and to read a frozen list. The lists are the same, but they are not frozen now.
+
+  Migration: none for code that follows the types. `lineage.keys()` returns a `readonly` array; do not change it.
+
+- 84bfacb: Find the mark under the pointer faster. Hover queries now skip marks that cannot match: map shapes and tiles away from the pointer, and long lines whose bounding box crosses the search radius. A chart with a filled band searches a narrow radius first, as other charts do. The results are unchanged.
+
+  Migration: none — internal performance optimization; no public API changes.
+
+- Updated dependencies [edf32c3]
+- Updated dependencies [25367a1]
+  - @ggts-sh/spec@0.57.0
+
 ## 0.56.1
 
 ### Patch Changes

@@ -1,5 +1,17 @@
 # @ggts-sh/spec
 
+## 0.57.0
+
+### Patch Changes
+
+- edf32c3: Report the errors of an invalid spec without a slow walk of its valid data. With 10,000 rows and one wrong `stat`, the report is 30 times faster. An empty slot in an array of rows or cells (`[1, , 3]`) is no longer reported, unless the same data has another error. All other errors are unchanged.
+
+  Migration: none — internal performance optimization; no public API changes.
+
+- 25367a1: Report the errors of an invalid spec 30 to 190 times faster. Each data cell of an invalid spec caused a search of the whole schema, so one wrong `stat` took more than a second to report with 500 rows. The errors are unchanged.
+
+  Migration: none — internal performance optimization; no public API changes.
+
 ## 0.56.1
 
 ### Patch Changes
