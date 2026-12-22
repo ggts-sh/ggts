@@ -373,15 +373,14 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
   // Far-plane strip bounds: StaticQuadtree prunes on the finite axis only.
   const STRIP = 1e30;
 
-  // In auto mode a candidate matches away from the pointer only in its own mode,
-  // so each search holds only the anchors of one mode. A chart whose anchors all
-  // have that mode, such as a line chart on x, reuses `spatial`.
-  const autoTree = (autoMode: number): StaticQuadtree | null => {
+  // Only the anchors that a search can match. A chart whose anchors all match,
+  // such as a line chart on x, reuses `spatial`.
+  const anchorTree = (matches: (id: number) => boolean): StaticQuadtree | null => {
     let matched = false;
     let masked = false;
     const snapXs = spatialXs.map((x, id) => {
       if (Number.isNaN(x)) return x;
-      if (autoModes[id] === autoMode) {
+      if (matches(id)) {
         matched = true;
         return x;
       }
@@ -391,10 +390,18 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
     if (!matched) return null;
     return masked ? new StaticQuadtree(snapXs, spatialYs) : spatial;
   };
-  const { x: autoX, y: autoY, xy: autoXY } = AUTO_MODE_CODE;
-  const autoXStrip = autoTree(flip ? autoY : autoX);
-  const autoYStrip = autoTree(flip ? autoX : autoY);
-  const autoBox = autoTree(autoXY);
+  // In auto mode a candidate matches away from the pointer only in its own mode.
+  const autoX = anchorTree((id) => autoModes[id] === AUTO_MODE_CODE.x);
+  const autoY = anchorTree((id) => autoModes[id] === AUTO_MODE_CODE.y);
+  const autoBox = anchorTree((id) => autoModes[id] === AUTO_MODE_CODE.xy);
+  // An axis mode matches only anchors with a value on that axis. Built on first use.
+  const axisTrees = new Map<"x" | "y", StaticQuadtree | null>();
+  const axisTree = (mode: "x" | "y"): StaticQuadtree | null => {
+    const tokens = mode === "x" ? indexes.xTokenIds : indexes.yTokenIds;
+    let tree = axisTrees.get(mode);
+    if (tree === undefined) axisTrees.set(mode, (tree = anchorTree((id) => tokens[id] !== -1)));
+    return tree;
+  };
 
   const anchorCount = isFilledPath.reduce((count, filled) => count - filled, n);
 
@@ -405,8 +412,7 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
    * a chart of filled areas alone has no anchors to skip.
    */
   const firstNearestRadius = (mode: CandidateInspectMode, maxDistance: number): number => {
-    if (mode === "exact" || (mode === "auto" && !(autoXStrip ?? autoYStrip ?? autoBox)))
-      return maxDistance;
+    if (mode === "exact" || (mode === "auto" && !(autoX ?? autoY ?? autoBox))) return maxDistance;
     let radius = maxDistance;
     for (let count = anchorCount; count > 4096; count /= 4) radius /= 4;
     return radius;
@@ -450,11 +456,11 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
       addRect(spatial, x0, y0, x1, y1);
       addFromClasses(filledClasses, x0, y0, x1, y1, consider);
     } else if (mode === "x") {
-      if (flip) addYStrip(spatial, filledClasses);
-      else addXStrip(spatial, filledClasses);
+      if (flip) addYStrip(axisTree("x"), filledClasses);
+      else addXStrip(axisTree("x"), filledClasses);
     } else if (mode === "y") {
-      if (flip) addXStrip(spatial, filledClasses);
-      else addYStrip(spatial, filledClasses);
+      if (flip) addXStrip(axisTree("y"), filledClasses);
+      else addYStrip(axisTree("y"), filledClasses);
     } else {
       // exact / auto: point anchors within hit reach + extended geometry whose
       // AABB holds the probe (rects/segments/paths can sit far from anchors).
@@ -466,8 +472,8 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
       // Marks that auto mode can match away from the pointer.
       if (mode === "auto") {
         addRect(autoBox, x0, y0, x1, y1);
-        addXStrip(autoXStrip, snappingFilledClasses);
-        addYStrip(autoYStrip, snappingFilledClasses);
+        addXStrip(flip ? autoY : autoX, snappingFilledClasses);
+        addYStrip(flip ? autoX : autoY, snappingFilledClasses);
       }
     }
     return [...consider].toSorted((a, b) => b - a);
