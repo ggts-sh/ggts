@@ -157,6 +157,27 @@ function computeFacetOuterChrome(input: {
   };
 }
 
+/**
+ * Computes a value once for each distinct list of key parts, compared by identity.
+ * Panels with the same display scales and size have the same layout, apart from the
+ * panel that the guide plans name.
+ */
+export function memoByParts<T>(): (parts: readonly unknown[], compute: () => T) => T {
+  const ids = new Map<unknown, number>();
+  const values = new Map<string, T>();
+  return (parts, compute) => {
+    let key = "";
+    for (const part of parts) {
+      let id = ids.get(part);
+      if (id === undefined) ids.set(part, (id = ids.size));
+      key += `${id},`;
+    }
+    let value = values.get(key);
+    if (value === undefined) values.set(key, (value = compute()));
+    return value;
+  };
+}
+
 function computeFacetSharedMargins(input: {
   facetPanels: readonly FacetPanelDef[];
   sizeOf: (def: FacetPanelDef) => { width: number; height: number };
@@ -187,28 +208,39 @@ function computeFacetSharedMargins(input: {
   } = input;
 
   let mMax: Margins = { top: 0, right: 0, bottom: 0, left: 0 };
+  // Panels that share a layout share this object too, and placement keys on it. The next
+  // pass reads only the label mode and interval, so the plans may name another panel.
   const previousGuidePlans: Readonly<{ x?: AxisGuidePlan; y?: AxisGuidePlan }>[] = [];
+  const layoutOnce = memoByParts<{
+    margins: Margins;
+    guidePlans: Readonly<{ x?: AxisGuidePlan; y?: AxisGuidePlan }>;
+  }>();
   for (let p = 0; p < facetPanels.length; p++) {
     const { h, v } = displayScales(p);
-    const temporal = displayTemporal(p);
-    const band = displayBand(p);
-    const run = layout({
-      ...sizeOf(facetPanels[p]!),
-      x: layoutDomain(h, hBreaks, temporal.h, band.h),
-      y: layoutDomain(v, vBreaks, temporal.v, band.v),
-      ...(formatH !== undefined && { formatX: formatH }),
-      ...(formatV !== undefined && { formatY: formatV }),
-      measurer,
-      axis,
-      theme: layoutTheme,
+    const size = sizeOf(facetPanels[p]!);
+    const { margins, guidePlans } = layoutOnce([h, v, size.width, size.height], () => {
+      const temporal = displayTemporal(p);
+      const band = displayBand(p);
+      const run = layout({
+        ...size,
+        x: layoutDomain(h, hBreaks, temporal.h, band.h),
+        y: layoutDomain(v, vBreaks, temporal.v, band.v),
+        ...(formatH !== undefined && { formatX: formatH }),
+        ...(formatV !== undefined && { formatY: formatV }),
+        measurer,
+        axis,
+        theme: layoutTheme,
+      });
+      return {
+        margins: run.margins,
+        guidePlans: Object.freeze({
+          ...(run.x.guidePlan !== undefined && { x: run.x.guidePlan }),
+          ...(run.y.guidePlan !== undefined && { y: run.y.guidePlan }),
+        }),
+      };
     });
-    mMax = elementwiseMaxMargins(mMax, run.margins);
-    previousGuidePlans.push(
-      Object.freeze({
-        ...(run.x.guidePlan !== undefined && { x: run.x.guidePlan }),
-        ...(run.y.guidePlan !== undefined && { y: run.y.guidePlan }),
-      }),
-    );
+    mMax = elementwiseMaxMargins(mMax, margins);
+    previousGuidePlans.push(guidePlans);
   }
   return {
     margins: mMax,
