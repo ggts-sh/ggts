@@ -4,7 +4,11 @@
  */
 import { describe, expect, it, spyOn } from "bun:test";
 
-import { inferTemporalColumn, parseTemporalColumn } from "../src/temporal.ts";
+import {
+  inferTemporalColumn,
+  parseTemporalColumn,
+  type ParsedTemporalColumn,
+} from "../src/temporal.ts";
 
 describe("value-driven temporal inference", () => {
   it("classifies the original ordered head and tail across the 64-value boundary", () => {
@@ -98,6 +102,58 @@ describe("value-driven temporal inference", () => {
     const decision = inferTemporalColumn(values);
     expect(decision).toMatchObject({ status: "invalid", failedCount: 1, validatedCount: 99 });
     expect(decision.failures?.[0]?.value).toBe("not-a-year");
+  });
+
+  it("reuses explicit parse results for repeated valid and invalid strings", () => {
+    const values = Array.from({ length: 120 }, (_, index) =>
+      index % 3 === 0 ? "not-a-date" : index % 2 === 0 ? "2024-01-01" : "2024-01-02",
+    );
+    const conversion = spyOn(Date.prototype, "setUTCFullYear");
+    let parsed: ParsedTemporalColumn;
+    let conversions: number;
+    try {
+      parsed = parseTemporalColumn(values, "iso");
+      conversions = conversion.mock.calls.length;
+    } finally {
+      conversion.mockRestore();
+    }
+    expect(conversions).toBe(2);
+    expect(parsed.decision).toMatchObject({
+      status: "invalid",
+      nonNullCount: 120,
+      validatedCount: 80,
+      failedCount: 40,
+    });
+    expect(parsed.decision.failures?.map((failure) => failure.index)).toEqual([0, 3, 6, 9, 12]);
+    expect(parsed.valid[0]).toBe(0);
+    expect(parsed.valid[1]).toBe(1);
+    expect(parsed.semantic[1]).toBe(Date.UTC(2024, 0, 2));
+    expect(Number.isNaN(parsed.semantic[0])).toBe(true);
+  });
+
+  it("reuses repeated strings during automatic whole-column validation", () => {
+    const values = Array.from({ length: 120 }, (_, index) =>
+      index % 2 === 0 ? "2024-01-01" : "2024-01-02",
+    );
+    const conversion = spyOn(Date.prototype, "setUTCFullYear");
+    let parsed: ParsedTemporalColumn;
+    let conversions: number;
+    try {
+      parsed = parseTemporalColumn(values);
+      conversions = conversion.mock.calls.length;
+    } finally {
+      conversion.mockRestore();
+    }
+    // The 64-value inference sample still parses independently; the full scan
+    // reuses its two distinct strings instead of converting all 120 rows.
+    expect(conversions).toBe(66);
+    expect(parsed.decision).toMatchObject({
+      status: "temporal",
+      parser: "iso",
+      validatedCount: 120,
+      failedCount: 0,
+    });
+    expect(parsed.valid.every((flag) => flag === 1)).toBe(true);
   });
 
   it("reports the finest precision independent of row order", () => {

@@ -13,6 +13,7 @@ import {
   temporalParseFailure,
   type TemporalKind,
   type TemporalParseOptions,
+  type TemporalParseResult,
   type TemporalParserName,
   type TemporalParserSpec,
   type TemporalPrecision,
@@ -208,6 +209,22 @@ function inferTemporalColumnInternal(
   };
 }
 
+const TEMPORAL_PARSE_CACHE_LIMIT = 256;
+
+function parseTemporalCached(
+  value: unknown,
+  parser: TemporalParserSpec,
+  options: TemporalParseOptions,
+  cache: Map<string, TemporalParseResult>,
+): TemporalParseResult {
+  if (typeof value !== "string") return parseTemporal(value, parser, options);
+  const cached = cache.get(value);
+  if (cached !== undefined) return cached;
+  const parsed = parseTemporal(value, parser, options);
+  if (cache.size < TEMPORAL_PARSE_CACHE_LIMIT) cache.set(value, parsed);
+  return parsed;
+}
+
 function scanTemporalValues(
   values: readonly unknown[],
   parser: TemporalParserName | null,
@@ -223,6 +240,7 @@ function scanTemporalValues(
   const failures: TemporalFailure[] = [];
   let kind: TemporalKind | null = null;
   let precision: TemporalPrecision | null = null;
+  const cache = new Map<string, TemporalParseResult>();
   for (let index = 0; index < values.length; index++) {
     const value = values[index];
     if (value === null || value === undefined) continue;
@@ -231,7 +249,7 @@ function scanTemporalValues(
         ? parseTemporal(value, "iso", options)
         : parser === null
           ? temporalParseFailure("mixed non-Date value in native Date column")
-          : parseTemporal(value, parser, options);
+          : parseTemporalCached(value, parser, options, cache);
     if (!parsed.ok) {
       if (failures.length < 5)
         failures.push({ index, value: evidenceValue(value), reason: parsed.reason });
@@ -279,12 +297,13 @@ export function parseTemporalColumn(
   let precision: TemporalPrecision | null = null;
   const failures: TemporalFailure[] = [];
   const evidence: (string | number | boolean | null)[] = [];
+  const cache = new Map<string, TemporalParseResult>();
   for (let index = 0; index < values.length; index++) {
     const value = values[index];
     if (value === null || value === undefined) continue;
     nonNullCount++;
     if (evidence.length < 8) evidence.push(evidenceValue(value));
-    const result = parseTemporal(value, parser, options);
+    const result = parseTemporalCached(value, parser, options, cache);
     if (!result.ok) {
       if (failures.length < 5)
         failures.push({ index, value: evidenceValue(value), reason: result.reason });
