@@ -97,7 +97,9 @@ function representedRowsContext(input: RepresentedRowsInput): RepresentedRowsCon
   const stat = frame.binding.layer.stat ?? "identity";
   const aggregateXField = frame.binding.xField;
   const aggregateYField = frame.binding.yField;
-  const outputX = frame.xValues?.[frameRow] ?? frame.xNumeric?.[frameRow] ?? null;
+  // Binned counts key by integer bin id, not by the center that the mark shows.
+  const binId = frame.binding.xBinning === undefined ? undefined : frame.bin?.xId?.[frameRow];
+  const outputX = binId ?? frame.xValues?.[frameRow] ?? frame.xNumeric?.[frameRow] ?? null;
   const group = input.group ?? frame.groups[frameRow] ?? 0;
   const indexKeyPrefix =
     input.panelIndex !== undefined && input.layerIndex !== undefined
@@ -127,7 +129,6 @@ function indexedRepresentedRows(
   input: RepresentedRowsInput,
   context: RepresentedRowsContext,
 ): readonly number[] | undefined {
-  const { frame, frameRow } = input;
   const { indexKeyPrefix, needsBin, needsX, needsY, outputX } = context;
 
   // Full-group finite-y path (smooth; summary/boxplot without x/bin): return the
@@ -140,21 +141,14 @@ function indexedRepresentedRows(
   // Indexed group×x: buckets are the final represented membership (count: all
   // rows; summary/boxplot: finite-y only). Return the frozen array as-is so
   // LineageStore can WeakMap-intern once — no clone, no per-mark y re-filter.
-  // Binned counts key by integer bin id (frame.bin.xId), not inverse centers.
   if (needsX && indexKeyPrefix !== null && input.sourceRowsByGroupX !== undefined) {
-    const bin = frame.bin;
-    const xBinId = bin === undefined || bin === null ? null : bin.xId;
-    const xKey =
-      frame.binding.xBinning !== undefined && xBinId !== null
-        ? bandKey(xBinId[frameRow]!)
-        : bandKey(outputX);
-    const indexed = input.sourceRowsByGroupX.get(`${indexKeyPrefix}:${xKey}`);
+    const indexed = input.sourceRowsByGroupX.get(`${indexKeyPrefix}:${bandKey(outputX)}`);
     if (indexed !== undefined) return indexed;
   }
 
   // Indexed bin membership (already final; bin never applies needsY).
   if (needsBin && indexKeyPrefix !== null && input.sourceRowsByGroupBin !== undefined) {
-    const indexed = input.sourceRowsByGroupBin.get(`${indexKeyPrefix}:${frameRow}`);
+    const indexed = input.sourceRowsByGroupBin.get(`${indexKeyPrefix}:${input.frameRow}`);
     if (indexed !== undefined) return indexed;
   }
 

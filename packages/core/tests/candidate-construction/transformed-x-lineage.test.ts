@@ -4,9 +4,10 @@
  */
 import { describe, expect, it } from "bun:test";
 
-import { aes, gg, normalize, scaleXContinuous } from "@ggts-sh/spec";
+import { aes, gg, normalize, scaleXBinned, scaleXContinuous } from "@ggts-sh/spec";
 
 import { buildCandidateIdentityIndex } from "../../src/pipeline/candidate-construction/identity-index.ts";
+import { filterRepresentedSourceRows } from "../../src/pipeline/candidate-construction/represented-rows.ts";
 import { preparePanels } from "../../src/pipeline/prepare-panels.ts";
 import { runPipeline } from "../../src/pipeline.ts";
 import { bandKey } from "../../src/scales/train.ts";
@@ -64,6 +65,35 @@ describe("aggregate lineage on a transformed x scale", () => {
       expect(frame.n).toBe(LEVELS);
       for (const shown of frame.xValues!) {
         expect(index.sourceRowsByGroupX.has(`0:0:0:${bandKey(shown)}`)).toBe(true);
+      }
+    });
+  }
+
+  for (const [name, scale] of [
+    ["log10", scaleXContinuous({ transform: "log10" })],
+    ["binned", scaleXBinned({ breaks: [0, 10, 20, 50] })],
+  ] as const) {
+    it(`finds the same rows with and without the index on a ${name} scale`, () => {
+      const spec = gg({ x }, aes({ x: "x" }))
+        .geomBar()
+        .scales(scale)
+        .spec();
+      const { panelFrames, facetPanels } = preparePanels(normalize(spec), size, [], []);
+      const frame = panelFrames[0]![0]!;
+      const { sourceRowsByGroupX } = buildCandidateIdentityIndex(panelFrames, facetPanels);
+      const baseRows = x.map((_, row) => row);
+      for (let frameRow = 0; frameRow < frame.n; frameRow++) {
+        const input = { frame, table: frame.table, frameRow, baseRows };
+        const scanned = filterRepresentedSourceRows(input);
+        expect(scanned.length).toBeGreaterThan(0);
+        expect(scanned).toEqual(
+          filterRepresentedSourceRows({
+            ...input,
+            panelIndex: 0,
+            layerIndex: 0,
+            sourceRowsByGroupX,
+          }),
+        );
       }
     });
   }
