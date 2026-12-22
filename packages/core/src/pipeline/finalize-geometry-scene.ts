@@ -9,22 +9,12 @@ import type { Scene } from "../scene.js";
 import type { ThemeTokens } from "../theme.js";
 
 import { buildGeometryBatches } from "./assemble-geometry-batches.js";
+import { collectResolvedStyleScales } from "./geometry-style.js";
 import { assembleScene } from "./assemble-scene-build.js";
 import type { PanelLayoutResult } from "./panel-layout.js";
 import type { PreparedPanels } from "./prepare-panels.js";
 import type { TrainedPipelineScales } from "./train-pipeline-scales.js";
 import type { PipelineWarning, RunOptions } from "./types.js";
-
-function resolvedStyleScales(
-  styleResolutions: TrainedPipelineScales["styleResolutions"],
-): import("./geometry-style.js").ResolvedStyleScales {
-  return Object.fromEntries(
-    Object.entries(styleResolutions).map(([aesthetic, resolution]) => [
-      aesthetic,
-      resolution.resolved,
-    ]),
-  ) as import("./geometry-style.js").ResolvedStyleScales;
-}
 
 function minorBreakOptions(
   normalized: PortableSpec,
@@ -78,7 +68,7 @@ export function finalizeGeometryAndScene(input: {
     panelScales,
     color: colorResolution.resolved,
     fill: fillResolution.resolved,
-    styles: resolvedStyleScales(styleResolutions),
+    styles: collectResolvedStyleScales(styleResolutions),
     flip,
     coordProjectors,
     warnings,

@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import type { BatchInteractionMask, Scene } from "@ggts-sh/core";
 import { runPipeline, sceneLabel } from "@ggts-sh/core";
-import { aes, gg, guideLegend } from "@ggts-sh/spec";
+import { aes, gg, guideLegend, guideNone } from "@ggts-sh/spec";
 
 import SceneView from "../../src/lib/scene/SceneView.svelte";
 import "../../src/lib/host-init.js";
@@ -338,5 +338,40 @@ describe("SceneView panel chrome branches", () => {
       unmount();
       model.dispose();
     }
+  });
+});
+
+describe("SceneView repelled glyphs", () => {
+  it("draws leaders outside the panel clip without unclipping sibling marks", () => {
+    const data = [
+      { year: 2023, value: 10, series: "Alpha series" },
+      { year: 2024, value: 10.1, series: "Alpha series" },
+      { year: 2023, value: 10.04, series: "Beta series" },
+      { year: 2024, value: 10.095, series: "Beta series" },
+    ];
+    const model = modelFor(
+      gg(data, aes({ x: "year", y: "value", color: "series" }))
+        .geomLine()
+        .geomText({
+          stat: "manual",
+          fun: "last",
+          aes: { label: "series" },
+          position: "repel",
+          positionParams: { leader: true },
+          anchor: "start",
+          dx: 6,
+        })
+        .guides({ color: guideNone() })
+        .spec(),
+    );
+
+    const { container } = render(SceneView, { scene: model.scene, mode: "full" });
+    expect(container.querySelectorAll(".gg-repel-leader").length).toBeGreaterThan(0);
+    expect(container.querySelector(".gg-marks")?.getAttribute("clip-path")).toBeNull();
+    expect(container.querySelector(".gg-batch.gg-paths")?.getAttribute("clip-path")).toMatch(
+      /^url\(#/,
+    );
+    expect(container.querySelector(".gg-batch.gg-glyphs")?.getAttribute("clip-path")).toBeNull();
+    model.dispose();
   });
 });

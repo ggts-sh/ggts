@@ -21,6 +21,7 @@ export function buildPanelPlacements(input: {
   space: FacetSpaceFlags;
   axis: Readonly<{ x: LayoutAxisPresentation; y: LayoutAxisPresentation }>;
   options: Pick<RunOptions, "width">;
+  rightLabelMargin?: number;
 }): PanelPlacement[] {
   const { faceted, nrow, ncol, facetPanels, strip, stripBand, chrome, space, axis, options } =
     input;
@@ -35,7 +36,8 @@ export function buildPanelPlacements(input: {
       space,
       axis,
       options,
+      rightLabelMargin: input.rightLabelMargin ?? 0,
     });
   }
-  return [placeSinglePanelFromChrome(chrome, axis, options)];
+  return [placeSinglePanelFromChrome(chrome, axis, options, input.rightLabelMargin ?? 0)];
 }

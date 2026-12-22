@@ -157,7 +157,15 @@ export const KNOWN_STATS = [
 export type StatName = (typeof KNOWN_STATS)[number];
 
 /** Position names known to this schema version. */
-export const KNOWN_POSITIONS = ["identity", "stack", "fill", "dodge", "jitter", "nudge"] as const;
+export const KNOWN_POSITIONS = [
+  "identity",
+  "stack",
+  "fill",
+  "dodge",
+  "jitter",
+  "nudge",
+  "repel",
+] as const;
 export type PositionName = (typeof KNOWN_POSITIONS)[number];
 
 /**

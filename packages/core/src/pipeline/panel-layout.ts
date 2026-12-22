@@ -70,6 +70,8 @@ export interface PanelLayoutInput {
   layoutAxisTextSize: number;
   options: Pick<RunOptions, "width" | "height" | "measureText">;
   warnings: PipelineWarning[];
+  /** Extra unclipped label gutter reserved beside every panel. */
+  rightLabelMargin?: number;
 }
 
 function panelLayoutResultFromChrome(
@@ -196,6 +198,7 @@ export function layoutPanels(input: PanelLayoutInput): PanelLayoutResult {
     space,
     axis: { x: input.hGuide, y: input.vGuide },
     options,
+    rightLabelMargin: input.rightLabelMargin ?? 0,
   });
   // Side strips rotate labels: advance becomes vertical. Remeasure the band
   // against the shortest panel height so reserved width matches the capped
@@ -229,6 +232,7 @@ export function layoutPanels(input: PanelLayoutInput): PanelLayoutResult {
         space,
         axis: { x: input.hGuide, y: input.vGuide },
         options,
+        rightLabelMargin: input.rightLabelMargin ?? 0,
       });
     }
   }

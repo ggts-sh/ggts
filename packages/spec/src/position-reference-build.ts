@@ -58,6 +58,8 @@ const POSITION_SUMMARIES: Readonly<Record<PositionName, string>> = Object.freeze
     "Add seeded random offsets so overplotted points separate. Configure with positionParams width/height/seed (always seeded for reproducibility).",
   nudge:
     "Apply a fixed offset (positionParams.x / y) per mark — useful for labels beside points. Offsets are data units or band-step fractions.",
+  repel:
+    "Move text or label marks along one screen axis to remove measured collisions within the panel, with optional leaders back to their data anchors.",
 });
 
 /** PositionParams property keys that apply to each position. */
@@ -68,6 +70,7 @@ const PARAM_KEYS_FOR_POSITION: Readonly<Record<PositionName, readonly string[]>>
   dodge: [],
   jitter: ["width", "height", "seed"],
   nudge: ["x", "y"],
+  repel: ["direction", "minGap", "leader", "leaderColor", "leaderWidth"],
 });
 
 // ---------------------------------------------------------------------------

@@ -413,7 +413,9 @@ export interface GeomViolinOptions extends ViolinParams, GeomDataOption {
 export interface GeomTextOptions extends TextParams, GeomDataOption {
   aes?: AesInput;
   render?: RenderBackend;
-  position?: "identity" | "nudge";
+  /** "identity" (default), "unique", or "manual" (fun required). */
+  stat?: "identity" | "unique" | "manual";
+  position?: "identity" | "nudge" | "repel";
   positionParams?: PositionParams;
 }
 
@@ -421,8 +423,8 @@ export interface GeomTextOptions extends TextParams, GeomDataOption {
 export interface GeomLabelOptions extends LabelParams, GeomDataOption {
   aes?: AesInput;
   render?: RenderBackend;
-  position?: "identity" | "nudge";
+  position?: "identity" | "nudge" | "repel";
   positionParams?: PositionParams;
-  /** "identity" (default) or "unique" (dedupe mapped aesthetics; first wins). */
-  stat?: "identity" | "unique";
+  /** "identity" (default), "unique", or "manual" (fun required). */
+  stat?: "identity" | "unique" | "manual";
 }

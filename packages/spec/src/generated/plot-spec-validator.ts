@@ -21,7 +21,7 @@ let External = [
   /(^x$|^y$|^color$|^fill$|^size$|^linewidth$|^alpha$|^shape$|^linetype$|^group$|^label$|^weight$|^sample$|^ymin$|^ymax$|^xmin$|^xmax$|^xend$|^yend$|^width$|^height$|^z$|^map_id$|^angle$|^radius$)/,
   /(^value$|^scale$)/,
   /(^geom$|^stat$|^position$|^positionParams$|^render$|^aes$|^data$|^params$|^inspect$)/,
-  /(^width$|^height$|^seed$|^x$|^y$)/,
+  /(^width$|^height$|^seed$|^x$|^y$|^direction$|^minGap$|^leader$|^leaderColor$|^leaderWidth$)/,
   /(^x$|^y$|^color$|^fill$|^size$|^linewidth$|^alpha$|^shape$|^linetype$|^group$|^label$|^weight$|^sample$|^ymin$|^ymax$|^xmin$|^xmax$|^xend$|^yend$|^width$|^height$|^z$|^map_id$|^angle$|^radius$)/,
   /(^alpha$|^size$|^shape$|^bins$|^binwidth$|^boundary$|^center$|^closed$|^window$|^fun$|^funMin$|^funMax$)/,
   /(^geom$|^stat$|^position$|^render$|^aes$|^data$|^params$|^inspect$)/,
@@ -79,17 +79,17 @@ let External = [
   /(^xintercept$|^label$|^labelAlign$|^labelOffset$|^halo$|^alpha$|^linewidth$|^linetype$|^strokePaint$|^glow$)/,
   /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/u,
   /(^geom$|^stat$|^position$|^positionParams$|^render$|^aes$|^data$|^params$|^inspect$)/,
-  /(^width$|^height$|^seed$|^x$|^y$)/,
+  /(^width$|^height$|^seed$|^x$|^y$|^direction$|^minGap$|^leader$|^leaderColor$|^leaderWidth$)/,
   /(^x$|^y$|^color$|^fill$|^size$|^linewidth$|^alpha$|^shape$|^linetype$|^group$|^label$|^weight$|^sample$|^ymin$|^ymax$|^xmin$|^xmax$|^xend$|^yend$|^width$|^height$|^z$|^map_id$|^angle$|^radius$)/,
   /(^alpha$|^size$|^shape$|^bins$|^binwidth$|^boundary$|^center$|^closed$|^window$|^fun$|^funMin$|^funMax$)/,
   /(^geom$|^stat$|^position$|^positionParams$|^render$|^aes$|^data$|^params$|^inspect$)/,
-  /(^width$|^height$|^seed$|^x$|^y$)/,
+  /(^width$|^height$|^seed$|^x$|^y$|^direction$|^minGap$|^leader$|^leaderColor$|^leaderWidth$)/,
   /(^x$|^y$|^color$|^fill$|^size$|^linewidth$|^alpha$|^shape$|^linetype$|^group$|^label$|^weight$|^sample$|^ymin$|^ymax$|^xmin$|^xmax$|^xend$|^yend$|^width$|^height$|^z$|^map_id$|^angle$|^radius$)/,
-  /(^alpha$|^size$|^anchor$|^dx$|^dy$|^checkOverlap$|^halo$|^haloWidth$|^haloColor$)/,
+  /(^alpha$|^size$|^anchor$|^dx$|^dy$|^checkOverlap$|^fun$|^halo$|^haloWidth$|^haloColor$)/,
   /(^geom$|^stat$|^position$|^positionParams$|^render$|^aes$|^data$|^params$|^inspect$)/,
-  /(^width$|^height$|^seed$|^x$|^y$)/,
+  /(^width$|^height$|^seed$|^x$|^y$|^direction$|^minGap$|^leader$|^leaderColor$|^leaderWidth$)/,
   /(^x$|^y$|^color$|^fill$|^size$|^linewidth$|^alpha$|^shape$|^linetype$|^group$|^label$|^weight$|^sample$|^ymin$|^ymax$|^xmin$|^xmax$|^xend$|^yend$|^width$|^height$|^z$|^map_id$|^angle$|^radius$)/,
-  /(^alpha$|^size$|^anchor$|^dx$|^dy$|^checkOverlap$|^padding$|^radius$|^linewidth$|^halo$|^haloWidth$|^haloColor$)/,
+  /(^alpha$|^size$|^anchor$|^dx$|^dy$|^checkOverlap$|^fun$|^padding$|^radius$|^linewidth$|^halo$|^haloWidth$|^haloColor$)/,
   /(^geom$|^stat$|^position$|^render$|^aes$|^data$|^params$|^inspect$)/,
   /(^x$|^y$|^color$|^fill$|^size$|^linewidth$|^alpha$|^shape$|^linetype$|^group$|^label$|^weight$|^sample$|^ymin$|^ymax$|^xmin$|^xmax$|^xend$|^yend$|^width$|^height$|^z$|^map_id$|^angle$|^radius$)/,
   /(^method$|^se$|^level$|^span$|^degree$|^n$|^linewidth$|^alpha$|^strokePaint$|^glow$)/,
@@ -128,7 +128,7 @@ let External = [
   /(^x$|^y$|^color$|^fill$|^size$|^linewidth$|^alpha$|^shape$|^linetype$|^group$|^label$|^weight$|^sample$|^ymin$|^ymax$|^xmin$|^xmax$|^xend$|^yend$|^width$|^height$|^z$|^map_id$|^angle$|^radius$)/,
   /(^bins$|^binwidth$|^boundary$|^center$|^closed$|^stackdir$|^stackratio$|^dotsize$|^size$|^alpha$|^shape$)/,
   /(^geom$|^stat$|^position$|^positionParams$|^render$|^aes$|^data$|^params$|^inspect$)/,
-  /(^width$|^height$|^seed$|^x$|^y$)/,
+  /(^width$|^height$|^seed$|^x$|^y$|^direction$|^minGap$|^leader$|^leaderColor$|^leaderWidth$)/,
   /(^x$|^y$|^color$|^fill$|^size$|^linewidth$|^alpha$|^shape$|^linetype$|^group$|^label$|^weight$|^sample$|^ymin$|^ymax$|^xmin$|^xmax$|^xend$|^yend$|^width$|^height$|^z$|^map_id$|^angle$|^radius$)/,
   /(^alpha$|^size$|^shape$|^bins$|^binwidth$|^boundary$|^center$|^closed$|^window$|^fun$|^funMin$|^funMax$)/,
   /(^geom$|^stat$|^position$|^render$|^aes$|^data$|^params$|^inspect$)/,
@@ -272,13 +272,13 @@ const check_1 = (value) =>
   Array.isArray(value.layers) &&
   value.layers.every((element, index) => check_16(element)) &&
   value.layers.length >= 1 &&
-  (!("facet" in value) || check_341(value.facet)) &&
-  (!("coord" in value) || check_346(value.coord)) &&
-  (!("scales" in value) || check_353(value.scales)) &&
-  (!("guides" in value) || check_387(value.guides)) &&
-  (!("legend" in value) || check_389(value.legend)) &&
-  (!("labs" in value) || check_390(value.labs)) &&
-  (!("theme" in value) || check_391(value.theme) || check_392(value.theme)) &&
+  (!("facet" in value) || check_342(value.facet)) &&
+  (!("coord" in value) || check_347(value.coord)) &&
+  (!("scales" in value) || check_354(value.scales)) &&
+  (!("guides" in value) || check_388(value.guides)) &&
+  (!("legend" in value) || check_390(value.legend)) &&
+  (!("labs" in value) || check_391(value.labs)) &&
+  (!("theme" in value) || check_392(value.theme) || check_393(value.theme)) &&
   (!("width" in value) || (Number.isFinite(value.width) && value.width > 0)) &&
   (!("height" in value) || (Number.isFinite(value.height) && value.height > 0)) &&
   (!("a11y" in value) ||
@@ -467,39 +467,39 @@ const check_16 = (value) =>
   check_121(value) ||
   check_127(value) ||
   check_134(value) ||
-  check_140(value) ||
-  check_147(value) ||
-  check_154(value) ||
-  check_159(value) ||
-  check_164(value) ||
-  check_169(value) ||
-  check_174(value) ||
-  check_181(value) ||
-  check_188(value) ||
-  check_193(value) ||
-  check_198(value) ||
-  check_203(value) ||
-  check_209(value) ||
-  check_215(value) ||
-  check_221(value) ||
-  check_227(value) ||
-  check_233(value) ||
-  check_241(value) ||
-  check_249(value) ||
-  check_256(value) ||
-  check_261(value) ||
-  check_266(value) ||
-  check_271(value) ||
-  check_279(value) ||
-  check_288(value) ||
-  check_295(value) ||
-  check_300(value) ||
-  check_307(value) ||
-  check_314(value) ||
-  check_319(value) ||
-  check_324(value) ||
-  check_329(value) ||
-  check_336(value);
+  check_141(value) ||
+  check_148(value) ||
+  check_155(value) ||
+  check_160(value) ||
+  check_165(value) ||
+  check_170(value) ||
+  check_175(value) ||
+  check_182(value) ||
+  check_189(value) ||
+  check_194(value) ||
+  check_199(value) ||
+  check_204(value) ||
+  check_210(value) ||
+  check_216(value) ||
+  check_222(value) ||
+  check_228(value) ||
+  check_234(value) ||
+  check_242(value) ||
+  check_250(value) ||
+  check_257(value) ||
+  check_262(value) ||
+  check_267(value) ||
+  check_272(value) ||
+  check_280(value) ||
+  check_289(value) ||
+  check_296(value) ||
+  check_301(value) ||
+  check_308(value) ||
+  check_315(value) ||
+  check_320(value) ||
+  check_325(value) ||
+  check_330(value) ||
+  check_337(value);
 
 // @ts-ignore
 const check_17 = (value) =>
@@ -540,7 +540,15 @@ const check_18 = (value) =>
     (Number.isInteger(value.seed) &&
       (!(Number.isFinite(value.seed) || typeof value.seed === "bigint") || value.seed >= 0))) &&
   (!("x" in value) || Number.isFinite(value.x)) &&
-  (!("y" in value) || Number.isFinite(value.y));
+  (!("y" in value) || Number.isFinite(value.y)) &&
+  (!("direction" in value) ||
+    (typeof value.direction === "string" && value.direction === "y") ||
+    (typeof value.direction === "string" && value.direction === "x")) &&
+  (!("minGap" in value) || (Number.isFinite(value.minGap) && value.minGap >= 0)) &&
+  (!("leader" in value) || typeof value.leader === "boolean") &&
+  (!("leaderColor" in value) ||
+    (typeof value.leaderColor === "string" && Guard.IsMinLength(value.leaderColor, 1))) &&
+  (!("leaderWidth" in value) || (Number.isFinite(value.leaderWidth) && value.leaderWidth > 0));
 
 // @ts-ignore
 const check_19 = (value) =>
@@ -2083,7 +2091,15 @@ const check_122 = (value) =>
     (Number.isInteger(value.seed) &&
       (!(Number.isFinite(value.seed) || typeof value.seed === "bigint") || value.seed >= 0))) &&
   (!("x" in value) || Number.isFinite(value.x)) &&
-  (!("y" in value) || Number.isFinite(value.y));
+  (!("y" in value) || Number.isFinite(value.y)) &&
+  (!("direction" in value) ||
+    (typeof value.direction === "string" && value.direction === "y") ||
+    (typeof value.direction === "string" && value.direction === "x")) &&
+  (!("minGap" in value) || (Number.isFinite(value.minGap) && value.minGap >= 0)) &&
+  (!("leader" in value) || typeof value.leader === "boolean") &&
+  (!("leaderColor" in value) ||
+    (typeof value.leaderColor === "string" && Guard.IsMinLength(value.leaderColor, 1))) &&
+  (!("leaderWidth" in value) || (Number.isFinite(value.leaderWidth) && value.leaderWidth > 0));
 
 // @ts-ignore
 const check_123 = (value) =>
@@ -2178,10 +2194,13 @@ const check_127 = (value) =>
   ) &&
   typeof value.geom === "string" &&
   value.geom === "text" &&
-  (!("stat" in value) || check_128(value.stat)) &&
+  (!("stat" in value) ||
+    check_128(value.stat) ||
+    (typeof value.stat === "string" && value.stat === "manual")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity") ||
-    (typeof value.position === "string" && value.position === "nudge")) &&
+    (typeof value.position === "string" && value.position === "nudge") ||
+    (typeof value.position === "string" && value.position === "repel")) &&
   (!("positionParams" in value) || check_129(value.positionParams)) &&
   (!("render" in value) || check_130(value.render)) &&
   (!("aes" in value) || check_131(value.aes)) &&
@@ -2208,7 +2227,15 @@ const check_129 = (value) =>
     (Number.isInteger(value.seed) &&
       (!(Number.isFinite(value.seed) || typeof value.seed === "bigint") || value.seed >= 0))) &&
   (!("x" in value) || Number.isFinite(value.x)) &&
-  (!("y" in value) || Number.isFinite(value.y));
+  (!("y" in value) || Number.isFinite(value.y)) &&
+  (!("direction" in value) ||
+    (typeof value.direction === "string" && value.direction === "y") ||
+    (typeof value.direction === "string" && value.direction === "x")) &&
+  (!("minGap" in value) || (Number.isFinite(value.minGap) && value.minGap >= 0)) &&
+  (!("leader" in value) || typeof value.leader === "boolean") &&
+  (!("leaderColor" in value) ||
+    (typeof value.leaderColor === "string" && Guard.IsMinLength(value.leaderColor, 1))) &&
+  (!("leaderWidth" in value) || (Number.isFinite(value.leaderWidth) && value.leaderWidth > 0));
 
 // @ts-ignore
 const check_130 = (value) =>
@@ -2270,6 +2297,14 @@ const check_133 = (value) =>
   (!("dx" in value) || Number.isFinite(value.dx)) &&
   (!("dy" in value) || Number.isFinite(value.dy)) &&
   (!("checkOverlap" in value) || typeof value.checkOverlap === "boolean") &&
+  (!("fun" in value) ||
+    (typeof value.fun === "string" && value.fun === "first") ||
+    (typeof value.fun === "string" && value.fun === "last") ||
+    (typeof value.fun === "string" && value.fun === "mean") ||
+    (typeof value.fun === "string" && value.fun === "median") ||
+    (typeof value.fun === "string" && value.fun === "min") ||
+    (typeof value.fun === "string" && value.fun === "max") ||
+    (typeof value.fun === "string" && value.fun === "sum")) &&
   (!("halo" in value) || typeof value.halo === "boolean") &&
   (!("haloWidth" in value) || (Number.isFinite(value.haloWidth) && value.haloWidth > 0)) &&
   (!("haloColor" in value) ||
@@ -2286,19 +2321,27 @@ const check_134 = (value) =>
   ) &&
   typeof value.geom === "string" &&
   value.geom === "label" &&
-  (!("stat" in value) || (typeof value.stat === "string" && value.stat === "identity")) &&
+  (!("stat" in value) ||
+    check_135(value.stat) ||
+    (typeof value.stat === "string" && value.stat === "manual")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity") ||
-    (typeof value.position === "string" && value.position === "nudge")) &&
-  (!("positionParams" in value) || check_135(value.positionParams)) &&
-  (!("render" in value) || check_136(value.render)) &&
-  (!("aes" in value) || check_137(value.aes)) &&
-  (!("data" in value) || check_138(value.data)) &&
-  (!("params" in value) || check_139(value.params)) &&
+    (typeof value.position === "string" && value.position === "nudge") ||
+    (typeof value.position === "string" && value.position === "repel")) &&
+  (!("positionParams" in value) || check_136(value.positionParams)) &&
+  (!("render" in value) || check_137(value.render)) &&
+  (!("aes" in value) || check_138(value.aes)) &&
+  (!("data" in value) || check_139(value.data)) &&
+  (!("params" in value) || check_140(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
 const check_135 = (value) =>
+  (typeof value === "string" && value === "identity") ||
+  (typeof value === "string" && value === "unique");
+
+// @ts-ignore
+const check_136 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2311,16 +2354,24 @@ const check_135 = (value) =>
     (Number.isInteger(value.seed) &&
       (!(Number.isFinite(value.seed) || typeof value.seed === "bigint") || value.seed >= 0))) &&
   (!("x" in value) || Number.isFinite(value.x)) &&
-  (!("y" in value) || Number.isFinite(value.y));
+  (!("y" in value) || Number.isFinite(value.y)) &&
+  (!("direction" in value) ||
+    (typeof value.direction === "string" && value.direction === "y") ||
+    (typeof value.direction === "string" && value.direction === "x")) &&
+  (!("minGap" in value) || (Number.isFinite(value.minGap) && value.minGap >= 0)) &&
+  (!("leader" in value) || typeof value.leader === "boolean") &&
+  (!("leaderColor" in value) ||
+    (typeof value.leaderColor === "string" && Guard.IsMinLength(value.leaderColor, 1))) &&
+  (!("leaderWidth" in value) || (Number.isFinite(value.leaderWidth) && value.leaderWidth > 0));
 
 // @ts-ignore
-const check_136 = (value) =>
+const check_137 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_137 = (value) =>
+const check_138 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2354,10 +2405,10 @@ const check_137 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_138 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_139 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_139 = (value) =>
+const check_140 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2373,6 +2424,14 @@ const check_139 = (value) =>
   (!("dx" in value) || Number.isFinite(value.dx)) &&
   (!("dy" in value) || Number.isFinite(value.dy)) &&
   (!("checkOverlap" in value) || typeof value.checkOverlap === "boolean") &&
+  (!("fun" in value) ||
+    (typeof value.fun === "string" && value.fun === "first") ||
+    (typeof value.fun === "string" && value.fun === "last") ||
+    (typeof value.fun === "string" && value.fun === "mean") ||
+    (typeof value.fun === "string" && value.fun === "median") ||
+    (typeof value.fun === "string" && value.fun === "min") ||
+    (typeof value.fun === "string" && value.fun === "max") ||
+    (typeof value.fun === "string" && value.fun === "sum")) &&
   (!("padding" in value) || (Number.isFinite(value.padding) && value.padding > 0)) &&
   (!("radius" in value) || (Number.isFinite(value.radius) && value.radius >= 0)) &&
   (!("linewidth" in value) || (Number.isFinite(value.linewidth) && value.linewidth >= 0)) &&
@@ -2382,7 +2441,7 @@ const check_139 = (value) =>
     (typeof value.haloColor === "string" && Guard.IsMinLength(value.haloColor, 1)));
 
 // @ts-ignore
-const check_140 = (value) =>
+const check_141 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2395,20 +2454,20 @@ const check_140 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "smooth")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_141(value.render)) &&
-  (!("aes" in value) || check_142(value.aes)) &&
-  (!("data" in value) || check_143(value.data)) &&
-  (!("params" in value) || check_144(value.params)) &&
+  (!("render" in value) || check_142(value.render)) &&
+  (!("aes" in value) || check_143(value.aes)) &&
+  (!("data" in value) || check_144(value.data)) &&
+  (!("params" in value) || check_145(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_141 = (value) =>
+const check_142 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_142 = (value) =>
+const check_143 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2442,10 +2501,10 @@ const check_142 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_143 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_144 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_144 = (value) =>
+const check_145 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2467,14 +2526,14 @@ const check_144 = (value) =>
         (value.n <= 5000 && value.n >= 2)))) &&
   (!("linewidth" in value) || (Number.isFinite(value.linewidth) && value.linewidth > 0)) &&
   (!("alpha" in value) || (Number.isFinite(value.alpha) && value.alpha <= 1 && value.alpha >= 0)) &&
-  (!("strokePaint" in value) || check_145(value.strokePaint)) &&
-  (!("glow" in value) || check_146(value.glow));
+  (!("strokePaint" in value) || check_146(value.strokePaint)) &&
+  (!("glow" in value) || check_147(value.glow));
 
 // @ts-ignore
-const check_145 = (value) => check_31(value) || check_34(value);
+const check_146 = (value) => check_31(value) || check_34(value);
 
 // @ts-ignore
-const check_146 = (value) =>
+const check_147 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2492,7 +2551,7 @@ const check_146 = (value) =>
   value.opacity >= 0;
 
 // @ts-ignore
-const check_147 = (value) =>
+const check_148 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2505,20 +2564,20 @@ const check_147 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "quantile")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_148(value.render)) &&
-  (!("aes" in value) || check_149(value.aes)) &&
-  (!("data" in value) || check_150(value.data)) &&
-  (!("params" in value) || check_151(value.params)) &&
+  (!("render" in value) || check_149(value.render)) &&
+  (!("aes" in value) || check_150(value.aes)) &&
+  (!("data" in value) || check_151(value.data)) &&
+  (!("params" in value) || check_152(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_148 = (value) =>
+const check_149 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_149 = (value) =>
+const check_150 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2552,10 +2611,10 @@ const check_149 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_150 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_151 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_151 = (value) =>
+const check_152 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2574,14 +2633,14 @@ const check_151 = (value) =>
         (value.n <= 5000 && value.n >= 2)))) &&
   (!("linewidth" in value) || (Number.isFinite(value.linewidth) && value.linewidth > 0)) &&
   (!("alpha" in value) || (Number.isFinite(value.alpha) && value.alpha <= 1 && value.alpha >= 0)) &&
-  (!("strokePaint" in value) || check_152(value.strokePaint)) &&
-  (!("glow" in value) || check_153(value.glow));
+  (!("strokePaint" in value) || check_153(value.strokePaint)) &&
+  (!("glow" in value) || check_154(value.glow));
 
 // @ts-ignore
-const check_152 = (value) => check_31(value) || check_34(value);
+const check_153 = (value) => check_31(value) || check_34(value);
 
 // @ts-ignore
-const check_153 = (value) =>
+const check_154 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2599,7 +2658,7 @@ const check_153 = (value) =>
   value.opacity >= 0;
 
 // @ts-ignore
-const check_154 = (value) =>
+const check_155 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2612,20 +2671,20 @@ const check_154 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "qq")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_155(value.render)) &&
-  (!("aes" in value) || check_156(value.aes)) &&
-  (!("data" in value) || check_157(value.data)) &&
-  (!("params" in value) || check_158(value.params)) &&
+  (!("render" in value) || check_156(value.render)) &&
+  (!("aes" in value) || check_157(value.aes)) &&
+  (!("data" in value) || check_158(value.data)) &&
+  (!("params" in value) || check_159(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_155 = (value) =>
+const check_156 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_156 = (value) =>
+const check_157 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2659,10 +2718,10 @@ const check_156 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_157 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_158 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_158 = (value) =>
+const check_159 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2681,7 +2740,7 @@ const check_158 = (value) =>
     (typeof value.shape === "string" && value.shape === "circle-open"));
 
 // @ts-ignore
-const check_159 = (value) =>
+const check_160 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2694,20 +2753,20 @@ const check_159 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "qq_line")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_160(value.render)) &&
-  (!("aes" in value) || check_161(value.aes)) &&
-  (!("data" in value) || check_162(value.data)) &&
-  (!("params" in value) || check_163(value.params)) &&
+  (!("render" in value) || check_161(value.render)) &&
+  (!("aes" in value) || check_162(value.aes)) &&
+  (!("data" in value) || check_163(value.data)) &&
+  (!("params" in value) || check_164(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_160 = (value) =>
+const check_161 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_161 = (value) =>
+const check_162 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2741,10 +2800,10 @@ const check_161 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_162 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_163 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_163 = (value) =>
+const check_164 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2755,7 +2814,7 @@ const check_163 = (value) =>
   (!("linewidth" in value) || (Number.isFinite(value.linewidth) && value.linewidth > 0));
 
 // @ts-ignore
-const check_164 = (value) =>
+const check_165 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2768,20 +2827,20 @@ const check_164 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "contour")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_165(value.render)) &&
-  (!("aes" in value) || check_166(value.aes)) &&
-  (!("data" in value) || check_167(value.data)) &&
-  (!("params" in value) || check_168(value.params)) &&
+  (!("render" in value) || check_166(value.render)) &&
+  (!("aes" in value) || check_167(value.aes)) &&
+  (!("data" in value) || check_168(value.data)) &&
+  (!("params" in value) || check_169(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_165 = (value) =>
+const check_166 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_166 = (value) =>
+const check_167 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2815,10 +2874,10 @@ const check_166 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_167 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_168 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_168 = (value) =>
+const check_169 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2837,7 +2896,7 @@ const check_168 = (value) =>
   (!("alpha" in value) || (Number.isFinite(value.alpha) && value.alpha <= 1 && value.alpha >= 0));
 
 // @ts-ignore
-const check_169 = (value) =>
+const check_170 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2851,20 +2910,20 @@ const check_169 = (value) =>
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "dodge") ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_170(value.render)) &&
-  (!("aes" in value) || check_171(value.aes)) &&
-  (!("data" in value) || check_172(value.data)) &&
-  (!("params" in value) || check_173(value.params)) &&
+  (!("render" in value) || check_171(value.render)) &&
+  (!("aes" in value) || check_172(value.aes)) &&
+  (!("data" in value) || check_173(value.data)) &&
+  (!("params" in value) || check_174(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_170 = (value) =>
+const check_171 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_171 = (value) =>
+const check_172 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2898,10 +2957,10 @@ const check_171 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_172 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_173 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_173 = (value) =>
+const check_174 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2915,7 +2974,7 @@ const check_173 = (value) =>
   (!("alpha" in value) || (Number.isFinite(value.alpha) && value.alpha <= 1 && value.alpha >= 0));
 
 // @ts-ignore
-const check_174 = (value) =>
+const check_175 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2929,20 +2988,20 @@ const check_174 = (value) =>
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "dodge") ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_175(value.render)) &&
-  (!("aes" in value) || check_176(value.aes)) &&
-  (!("data" in value) || check_177(value.data)) &&
-  (!("params" in value) || check_178(value.params)) &&
+  (!("render" in value) || check_176(value.render)) &&
+  (!("aes" in value) || check_177(value.aes)) &&
+  (!("data" in value) || check_178(value.data)) &&
+  (!("params" in value) || check_179(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_175 = (value) =>
+const check_176 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_176 = (value) =>
+const check_177 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -2976,10 +3035,10 @@ const check_176 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_177 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_178 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_178 = (value) =>
+const check_179 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3000,15 +3059,15 @@ const check_178 = (value) =>
   (!("width" in value) || (Number.isFinite(value.width) && value.width > 0 && value.width <= 1)) &&
   (!("alpha" in value) || (Number.isFinite(value.alpha) && value.alpha <= 1 && value.alpha >= 0)) &&
   (!("linewidth" in value) || (Number.isFinite(value.linewidth) && value.linewidth > 0)) &&
-  (!("fillPaint" in value) || check_179(value.fillPaint)) &&
-  (!("strokePaint" in value) || check_179(value.strokePaint)) &&
-  (!("glow" in value) || check_180(value.glow));
+  (!("fillPaint" in value) || check_180(value.fillPaint)) &&
+  (!("strokePaint" in value) || check_180(value.strokePaint)) &&
+  (!("glow" in value) || check_181(value.glow));
 
 // @ts-ignore
-const check_179 = (value) => check_31(value) || check_34(value);
+const check_180 = (value) => check_31(value) || check_34(value);
 
 // @ts-ignore
-const check_180 = (value) =>
+const check_181 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3026,7 +3085,7 @@ const check_180 = (value) =>
   value.opacity >= 0;
 
 // @ts-ignore
-const check_181 = (value) =>
+const check_182 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3039,20 +3098,20 @@ const check_181 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "density")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_182(value.render)) &&
-  (!("aes" in value) || check_183(value.aes)) &&
-  (!("data" in value) || check_184(value.data)) &&
-  (!("params" in value) || check_185(value.params)) &&
+  (!("render" in value) || check_183(value.render)) &&
+  (!("aes" in value) || check_184(value.aes)) &&
+  (!("data" in value) || check_185(value.data)) &&
+  (!("params" in value) || check_186(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_182 = (value) =>
+const check_183 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_183 = (value) =>
+const check_184 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3086,10 +3145,10 @@ const check_183 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_184 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_185 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_185 = (value) =>
+const check_186 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3104,14 +3163,14 @@ const check_185 = (value) =>
         (value.n <= 4096 && value.n >= 2)))) &&
   (!("cut" in value) || (Number.isFinite(value.cut) && value.cut >= 0)) &&
   (!("alpha" in value) || (Number.isFinite(value.alpha) && value.alpha <= 1 && value.alpha >= 0)) &&
-  (!("fillPaint" in value) || check_186(value.fillPaint)) &&
-  (!("glow" in value) || check_187(value.glow));
+  (!("fillPaint" in value) || check_187(value.fillPaint)) &&
+  (!("glow" in value) || check_188(value.glow));
 
 // @ts-ignore
-const check_186 = (value) => check_31(value) || check_34(value);
+const check_187 = (value) => check_31(value) || check_34(value);
 
 // @ts-ignore
-const check_187 = (value) =>
+const check_188 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3129,7 +3188,7 @@ const check_187 = (value) =>
   value.opacity >= 0;
 
 // @ts-ignore
-const check_188 = (value) =>
+const check_189 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3142,20 +3201,20 @@ const check_188 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "density_2d")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_189(value.render)) &&
-  (!("aes" in value) || check_190(value.aes)) &&
-  (!("data" in value) || check_191(value.data)) &&
-  (!("params" in value) || check_192(value.params)) &&
+  (!("render" in value) || check_190(value.render)) &&
+  (!("aes" in value) || check_191(value.aes)) &&
+  (!("data" in value) || check_192(value.data)) &&
+  (!("params" in value) || check_193(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_189 = (value) =>
+const check_190 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_190 = (value) =>
+const check_191 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3189,10 +3248,10 @@ const check_190 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_191 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_192 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_192 = (value) =>
+const check_193 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3222,7 +3281,7 @@ const check_192 = (value) =>
   (!("alpha" in value) || (Number.isFinite(value.alpha) && value.alpha <= 1 && value.alpha >= 0));
 
 // @ts-ignore
-const check_193 = (value) =>
+const check_194 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3235,20 +3294,20 @@ const check_193 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "density_2d_filled")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_194(value.render)) &&
-  (!("aes" in value) || check_195(value.aes)) &&
-  (!("data" in value) || check_196(value.data)) &&
-  (!("params" in value) || check_197(value.params)) &&
+  (!("render" in value) || check_195(value.render)) &&
+  (!("aes" in value) || check_196(value.aes)) &&
+  (!("data" in value) || check_197(value.data)) &&
+  (!("params" in value) || check_198(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_194 = (value) =>
+const check_195 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_195 = (value) =>
+const check_196 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3282,10 +3341,10 @@ const check_195 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_196 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_197 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_197 = (value) =>
+const check_198 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3315,7 +3374,7 @@ const check_197 = (value) =>
   (!("alpha" in value) || (Number.isFinite(value.alpha) && value.alpha <= 1 && value.alpha >= 0));
 
 // @ts-ignore
-const check_198 = (value) =>
+const check_199 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3328,20 +3387,20 @@ const check_198 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "bindot")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_199(value.render)) &&
-  (!("aes" in value) || check_200(value.aes)) &&
-  (!("data" in value) || check_201(value.data)) &&
-  (!("params" in value) || check_202(value.params)) &&
+  (!("render" in value) || check_200(value.render)) &&
+  (!("aes" in value) || check_201(value.aes)) &&
+  (!("data" in value) || check_202(value.data)) &&
+  (!("params" in value) || check_203(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_199 = (value) =>
+const check_200 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_200 = (value) =>
+const check_201 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3375,10 +3434,10 @@ const check_200 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_201 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_202 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_202 = (value) =>
+const check_203 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3413,7 +3472,7 @@ const check_202 = (value) =>
     (typeof value.shape === "string" && value.shape === "circle-open"));
 
 // @ts-ignore
-const check_203 = (value) =>
+const check_204 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3428,15 +3487,15 @@ const check_203 = (value) =>
     (typeof value.position === "string" && value.position === "identity") ||
     (typeof value.position === "string" && value.position === "jitter") ||
     (typeof value.position === "string" && value.position === "nudge")) &&
-  (!("positionParams" in value) || check_204(value.positionParams)) &&
-  (!("render" in value) || check_205(value.render)) &&
-  (!("aes" in value) || check_206(value.aes)) &&
-  (!("data" in value) || check_207(value.data)) &&
-  (!("params" in value) || check_208(value.params)) &&
+  (!("positionParams" in value) || check_205(value.positionParams)) &&
+  (!("render" in value) || check_206(value.render)) &&
+  (!("aes" in value) || check_207(value.aes)) &&
+  (!("data" in value) || check_208(value.data)) &&
+  (!("params" in value) || check_209(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_204 = (value) =>
+const check_205 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3449,16 +3508,24 @@ const check_204 = (value) =>
     (Number.isInteger(value.seed) &&
       (!(Number.isFinite(value.seed) || typeof value.seed === "bigint") || value.seed >= 0))) &&
   (!("x" in value) || Number.isFinite(value.x)) &&
-  (!("y" in value) || Number.isFinite(value.y));
+  (!("y" in value) || Number.isFinite(value.y)) &&
+  (!("direction" in value) ||
+    (typeof value.direction === "string" && value.direction === "y") ||
+    (typeof value.direction === "string" && value.direction === "x")) &&
+  (!("minGap" in value) || (Number.isFinite(value.minGap) && value.minGap >= 0)) &&
+  (!("leader" in value) || typeof value.leader === "boolean") &&
+  (!("leaderColor" in value) ||
+    (typeof value.leaderColor === "string" && Guard.IsMinLength(value.leaderColor, 1))) &&
+  (!("leaderWidth" in value) || (Number.isFinite(value.leaderWidth) && value.leaderWidth > 0));
 
 // @ts-ignore
-const check_205 = (value) =>
+const check_206 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_206 = (value) =>
+const check_207 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3492,10 +3559,10 @@ const check_206 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_207 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_208 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_208 = (value) =>
+const check_209 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3534,7 +3601,7 @@ const check_208 = (value) =>
   (!("funMax" in value) || check_23(value.funMax));
 
 // @ts-ignore
-const check_209 = (value) =>
+const check_210 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3551,20 +3618,20 @@ const check_209 = (value) =>
     (typeof value.stat === "string" && value.stat === "summary_bin")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_210(value.render)) &&
-  (!("aes" in value) || check_211(value.aes)) &&
-  (!("data" in value) || check_212(value.data)) &&
-  (!("params" in value) || check_213(value.params)) &&
+  (!("render" in value) || check_211(value.render)) &&
+  (!("aes" in value) || check_212(value.aes)) &&
+  (!("data" in value) || check_213(value.data)) &&
+  (!("params" in value) || check_214(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_210 = (value) =>
+const check_211 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_211 = (value) =>
+const check_212 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3598,10 +3665,10 @@ const check_211 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_212 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_213 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_213 = (value) =>
+const check_214 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3615,8 +3682,8 @@ const check_213 = (value) =>
     (typeof value.fun === "string" && value.fun === "mean") ||
     (typeof value.fun === "string" && value.fun === "median") ||
     (typeof value.fun === "string" && value.fun === "sum")) &&
-  (!("funMin" in value) || check_214(value.funMin)) &&
-  (!("funMax" in value) || check_214(value.funMax)) &&
+  (!("funMin" in value) || check_215(value.funMin)) &&
+  (!("funMax" in value) || check_215(value.funMax)) &&
   (!("bins" in value) ||
     (Number.isInteger(value.bins) &&
       (!(Number.isFinite(value.bins) || typeof value.bins === "bigint") || value.bins >= 1))) &&
@@ -3628,7 +3695,7 @@ const check_213 = (value) =>
     (typeof value.closed === "string" && value.closed === "left"));
 
 // @ts-ignore
-const check_214 = (value) =>
+const check_215 = (value) =>
   (typeof value === "string" && value === "mean") ||
   (typeof value === "string" && value === "median") ||
   (typeof value === "string" && value === "sum") ||
@@ -3636,7 +3703,7 @@ const check_214 = (value) =>
   (typeof value === "string" && value === "max");
 
 // @ts-ignore
-const check_215 = (value) =>
+const check_216 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3651,20 +3718,20 @@ const check_215 = (value) =>
     (typeof value.stat === "string" && value.stat === "summary")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_216(value.render)) &&
-  (!("aes" in value) || check_217(value.aes)) &&
-  (!("data" in value) || check_218(value.data)) &&
-  (!("params" in value) || check_219(value.params)) &&
+  (!("render" in value) || check_217(value.render)) &&
+  (!("aes" in value) || check_218(value.aes)) &&
+  (!("data" in value) || check_219(value.data)) &&
+  (!("params" in value) || check_220(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_216 = (value) =>
+const check_217 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_217 = (value) =>
+const check_218 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3698,13 +3765,13 @@ const check_217 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_218 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_219 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_219 = (value) => check_220(value);
+const check_220 = (value) => check_221(value);
 
 // @ts-ignore
-const check_220 = (value) =>
+const check_221 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3718,8 +3785,8 @@ const check_220 = (value) =>
     (typeof value.fun === "string" && value.fun === "mean") ||
     (typeof value.fun === "string" && value.fun === "median") ||
     (typeof value.fun === "string" && value.fun === "sum")) &&
-  (!("funMin" in value) || check_214(value.funMin)) &&
-  (!("funMax" in value) || check_214(value.funMax)) &&
+  (!("funMin" in value) || check_215(value.funMin)) &&
+  (!("funMax" in value) || check_215(value.funMax)) &&
   (!("bins" in value) ||
     (Number.isInteger(value.bins) &&
       (!(Number.isFinite(value.bins) || typeof value.bins === "bigint") || value.bins >= 1))) &&
@@ -3731,7 +3798,7 @@ const check_220 = (value) =>
     (typeof value.closed === "string" && value.closed === "left"));
 
 // @ts-ignore
-const check_221 = (value) =>
+const check_222 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3746,20 +3813,20 @@ const check_221 = (value) =>
     (typeof value.stat === "string" && value.stat === "summary")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_222(value.render)) &&
-  (!("aes" in value) || check_223(value.aes)) &&
-  (!("data" in value) || check_224(value.data)) &&
-  (!("params" in value) || check_225(value.params)) &&
+  (!("render" in value) || check_223(value.render)) &&
+  (!("aes" in value) || check_224(value.aes)) &&
+  (!("data" in value) || check_225(value.data)) &&
+  (!("params" in value) || check_226(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_222 = (value) =>
+const check_223 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_223 = (value) =>
+const check_224 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3793,10 +3860,10 @@ const check_223 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_224 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_225 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_225 = (value) =>
+const check_226 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3818,11 +3885,11 @@ const check_225 = (value) =>
     (typeof value.fun === "string" && value.fun === "mean") ||
     (typeof value.fun === "string" && value.fun === "median") ||
     (typeof value.fun === "string" && value.fun === "sum")) &&
-  (!("funMin" in value) || check_226(value.funMin)) &&
-  (!("funMax" in value) || check_226(value.funMax));
+  (!("funMin" in value) || check_227(value.funMin)) &&
+  (!("funMax" in value) || check_227(value.funMax));
 
 // @ts-ignore
-const check_226 = (value) =>
+const check_227 = (value) =>
   (typeof value === "string" && value === "mean") ||
   (typeof value === "string" && value === "median") ||
   (typeof value === "string" && value === "sum") ||
@@ -3830,7 +3897,7 @@ const check_226 = (value) =>
   (typeof value === "string" && value === "max");
 
 // @ts-ignore
-const check_227 = (value) =>
+const check_228 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3845,20 +3912,20 @@ const check_227 = (value) =>
     (typeof value.stat === "string" && value.stat === "summary")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_228(value.render)) &&
-  (!("aes" in value) || check_229(value.aes)) &&
-  (!("data" in value) || check_230(value.data)) &&
-  (!("params" in value) || check_231(value.params)) &&
+  (!("render" in value) || check_229(value.render)) &&
+  (!("aes" in value) || check_230(value.aes)) &&
+  (!("data" in value) || check_231(value.data)) &&
+  (!("params" in value) || check_232(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_228 = (value) =>
+const check_229 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_229 = (value) =>
+const check_230 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3892,10 +3959,10 @@ const check_229 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_230 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_231 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_231 = (value) =>
+const check_232 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3910,11 +3977,11 @@ const check_231 = (value) =>
     (typeof value.fun === "string" && value.fun === "mean") ||
     (typeof value.fun === "string" && value.fun === "median") ||
     (typeof value.fun === "string" && value.fun === "sum")) &&
-  (!("funMin" in value) || check_232(value.funMin)) &&
-  (!("funMax" in value) || check_232(value.funMax));
+  (!("funMin" in value) || check_233(value.funMin)) &&
+  (!("funMax" in value) || check_233(value.funMax));
 
 // @ts-ignore
-const check_232 = (value) =>
+const check_233 = (value) =>
   (typeof value === "string" && value === "mean") ||
   (typeof value === "string" && value === "median") ||
   (typeof value === "string" && value === "sum") ||
@@ -3922,7 +3989,7 @@ const check_232 = (value) =>
   (typeof value === "string" && value === "max");
 
 // @ts-ignore
-const check_233 = (value) =>
+const check_234 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3936,20 +4003,20 @@ const check_233 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "identity")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_234(value.render)) &&
-  (!("aes" in value) || check_235(value.aes)) &&
-  (!("data" in value) || check_236(value.data)) &&
-  check_237(value.params) &&
+  (!("render" in value) || check_235(value.render)) &&
+  (!("aes" in value) || check_236(value.aes)) &&
+  (!("data" in value) || check_237(value.data)) &&
+  check_238(value.params) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_234 = (value) =>
+const check_235 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_235 = (value) =>
+const check_236 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3983,10 +4050,10 @@ const check_235 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_236 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_237 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_237 = (value) =>
+const check_238 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -3994,22 +4061,22 @@ const check_237 = (value) =>
   Object.getOwnPropertyNames(value).every(
     (var_230, var_231) => External[133].test(var_230) || false,
   ) &&
-  check_238(value.map) &&
+  check_239(value.map) &&
   (!("mapId" in value) || (typeof value.mapId === "string" && Guard.IsMinLength(value.mapId, 1))) &&
   (!("alpha" in value) || (Number.isFinite(value.alpha) && value.alpha <= 1 && value.alpha >= 0)) &&
   (!("linewidth" in value) || (Number.isFinite(value.linewidth) && value.linewidth > 0)) &&
-  (!("fillPaint" in value) || check_239(value.fillPaint)) &&
-  (!("strokePaint" in value) || check_239(value.strokePaint)) &&
-  (!("glow" in value) || check_240(value.glow));
+  (!("fillPaint" in value) || check_240(value.fillPaint)) &&
+  (!("strokePaint" in value) || check_240(value.strokePaint)) &&
+  (!("glow" in value) || check_241(value.glow));
 
 // @ts-ignore
-const check_238 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_239 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_239 = (value) => check_31(value) || check_34(value);
+const check_240 = (value) => check_31(value) || check_34(value);
 
 // @ts-ignore
-const check_240 = (value) =>
+const check_241 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4027,7 +4094,7 @@ const check_240 = (value) =>
   value.opacity >= 0;
 
 // @ts-ignore
-const check_241 = (value) =>
+const check_242 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4037,28 +4104,28 @@ const check_241 = (value) =>
   ) &&
   typeof value.geom === "string" &&
   value.geom === "rect" &&
-  (!("stat" in value) || check_242(value.stat)) &&
+  (!("stat" in value) || check_243(value.stat)) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_243(value.render)) &&
-  (!("aes" in value) || check_244(value.aes)) &&
-  (!("data" in value) || check_245(value.data)) &&
-  (!("params" in value) || check_246(value.params)) &&
+  (!("render" in value) || check_244(value.render)) &&
+  (!("aes" in value) || check_245(value.aes)) &&
+  (!("data" in value) || check_246(value.data)) &&
+  (!("params" in value) || check_247(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_242 = (value) =>
+const check_243 = (value) =>
   (typeof value === "string" && value === "identity") ||
   (typeof value === "string" && value === "unique");
 
 // @ts-ignore
-const check_243 = (value) =>
+const check_244 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_244 = (value) =>
+const check_245 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4092,10 +4159,10 @@ const check_244 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_245 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_246 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_246 = (value) =>
+const check_247 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4104,15 +4171,15 @@ const check_246 = (value) =>
   ) &&
   (!("linewidth" in value) || (Number.isFinite(value.linewidth) && value.linewidth > 0)) &&
   (!("alpha" in value) || (Number.isFinite(value.alpha) && value.alpha <= 1 && value.alpha >= 0)) &&
-  (!("fillPaint" in value) || check_247(value.fillPaint)) &&
-  (!("strokePaint" in value) || check_247(value.strokePaint)) &&
-  (!("glow" in value) || check_248(value.glow));
+  (!("fillPaint" in value) || check_248(value.fillPaint)) &&
+  (!("strokePaint" in value) || check_248(value.strokePaint)) &&
+  (!("glow" in value) || check_249(value.glow));
 
 // @ts-ignore
-const check_247 = (value) => check_31(value) || check_34(value);
+const check_248 = (value) => check_31(value) || check_34(value);
 
 // @ts-ignore
-const check_248 = (value) =>
+const check_249 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4130,7 +4197,7 @@ const check_248 = (value) =>
   value.opacity >= 0;
 
 // @ts-ignore
-const check_249 = (value) =>
+const check_250 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4143,20 +4210,20 @@ const check_249 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "identity")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_250(value.render)) &&
-  (!("aes" in value) || check_251(value.aes)) &&
-  (!("data" in value) || check_252(value.data)) &&
-  (!("params" in value) || check_253(value.params)) &&
+  (!("render" in value) || check_251(value.render)) &&
+  (!("aes" in value) || check_252(value.aes)) &&
+  (!("data" in value) || check_253(value.data)) &&
+  (!("params" in value) || check_254(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_250 = (value) =>
+const check_251 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_251 = (value) =>
+const check_252 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4190,10 +4257,10 @@ const check_251 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_252 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_253 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_253 = (value) =>
+const check_254 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4204,15 +4271,15 @@ const check_253 = (value) =>
   (!("height" in value) || (Number.isFinite(value.height) && value.height > 0)) &&
   (!("linewidth" in value) || (Number.isFinite(value.linewidth) && value.linewidth > 0)) &&
   (!("alpha" in value) || (Number.isFinite(value.alpha) && value.alpha <= 1 && value.alpha >= 0)) &&
-  (!("fillPaint" in value) || check_254(value.fillPaint)) &&
-  (!("strokePaint" in value) || check_254(value.strokePaint)) &&
-  (!("glow" in value) || check_255(value.glow));
+  (!("fillPaint" in value) || check_255(value.fillPaint)) &&
+  (!("strokePaint" in value) || check_255(value.strokePaint)) &&
+  (!("glow" in value) || check_256(value.glow));
 
 // @ts-ignore
-const check_254 = (value) => check_31(value) || check_34(value);
+const check_255 = (value) => check_31(value) || check_34(value);
 
 // @ts-ignore
-const check_255 = (value) =>
+const check_256 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4230,7 +4297,7 @@ const check_255 = (value) =>
   value.opacity >= 0;
 
 // @ts-ignore
-const check_256 = (value) =>
+const check_257 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4243,20 +4310,20 @@ const check_256 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "bin_2d")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_257(value.render)) &&
-  (!("aes" in value) || check_258(value.aes)) &&
-  (!("data" in value) || check_259(value.data)) &&
-  (!("params" in value) || check_260(value.params)) &&
+  (!("render" in value) || check_258(value.render)) &&
+  (!("aes" in value) || check_259(value.aes)) &&
+  (!("data" in value) || check_260(value.data)) &&
+  (!("params" in value) || check_261(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_257 = (value) =>
+const check_258 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_258 = (value) =>
+const check_259 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4290,10 +4357,10 @@ const check_258 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_259 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_260 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_260 = (value) =>
+const check_261 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4307,7 +4374,7 @@ const check_260 = (value) =>
   (!("linewidth" in value) || (Number.isFinite(value.linewidth) && value.linewidth > 0));
 
 // @ts-ignore
-const check_261 = (value) =>
+const check_262 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4320,20 +4387,20 @@ const check_261 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "identity")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_262(value.render)) &&
-  (!("aes" in value) || check_263(value.aes)) &&
-  (!("data" in value) || check_264(value.data)) &&
-  (!("params" in value) || check_265(value.params)) &&
+  (!("render" in value) || check_263(value.render)) &&
+  (!("aes" in value) || check_264(value.aes)) &&
+  (!("data" in value) || check_265(value.data)) &&
+  (!("params" in value) || check_266(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_262 = (value) =>
+const check_263 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_263 = (value) =>
+const check_264 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4367,10 +4434,10 @@ const check_263 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_264 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_265 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_265 = (value) =>
+const check_266 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4384,7 +4451,7 @@ const check_265 = (value) =>
     (typeof value.interpolate === "boolean" && value.interpolate === false));
 
 // @ts-ignore
-const check_266 = (value) =>
+const check_267 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4397,20 +4464,20 @@ const check_266 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "bin_hex")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_267(value.render)) &&
-  (!("aes" in value) || check_268(value.aes)) &&
-  (!("data" in value) || check_269(value.data)) &&
-  (!("params" in value) || check_270(value.params)) &&
+  (!("render" in value) || check_268(value.render)) &&
+  (!("aes" in value) || check_269(value.aes)) &&
+  (!("data" in value) || check_270(value.data)) &&
+  (!("params" in value) || check_271(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_267 = (value) =>
+const check_268 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_268 = (value) =>
+const check_269 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4444,10 +4511,10 @@ const check_268 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_269 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_270 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_270 = (value) =>
+const check_271 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4460,7 +4527,7 @@ const check_270 = (value) =>
   (!("linewidth" in value) || (Number.isFinite(value.linewidth) && value.linewidth >= 0));
 
 // @ts-ignore
-const check_271 = (value) =>
+const check_272 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4470,28 +4537,28 @@ const check_271 = (value) =>
   ) &&
   typeof value.geom === "string" &&
   value.geom === "segment" &&
-  (!("stat" in value) || check_272(value.stat)) &&
+  (!("stat" in value) || check_273(value.stat)) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_273(value.render)) &&
-  (!("aes" in value) || check_274(value.aes)) &&
-  (!("data" in value) || check_275(value.data)) &&
-  (!("params" in value) || check_276(value.params)) &&
+  (!("render" in value) || check_274(value.render)) &&
+  (!("aes" in value) || check_275(value.aes)) &&
+  (!("data" in value) || check_276(value.data)) &&
+  (!("params" in value) || check_277(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_272 = (value) =>
+const check_273 = (value) =>
   (typeof value === "string" && value === "identity") ||
   (typeof value === "string" && value === "unique");
 
 // @ts-ignore
-const check_273 = (value) =>
+const check_274 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_274 = (value) =>
+const check_275 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4525,10 +4592,10 @@ const check_274 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_275 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_276 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_276 = (value) =>
+const check_277 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4541,14 +4608,14 @@ const check_276 = (value) =>
     (typeof value.lineend === "string" && value.lineend === "butt") ||
     (typeof value.lineend === "string" && value.lineend === "round") ||
     (typeof value.lineend === "string" && value.lineend === "square")) &&
-  (!("strokePaint" in value) || check_277(value.strokePaint)) &&
-  (!("glow" in value) || check_278(value.glow));
+  (!("strokePaint" in value) || check_278(value.strokePaint)) &&
+  (!("glow" in value) || check_279(value.glow));
 
 // @ts-ignore
-const check_277 = (value) => check_31(value) || check_34(value);
+const check_278 = (value) => check_31(value) || check_34(value);
 
 // @ts-ignore
-const check_278 = (value) =>
+const check_279 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4566,7 +4633,7 @@ const check_278 = (value) =>
   value.opacity >= 0;
 
 // @ts-ignore
-const check_279 = (value) =>
+const check_280 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4580,20 +4647,20 @@ const check_279 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "function")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_280(value.render)) &&
-  (!("aes" in value) || check_281(value.aes)) &&
-  (!("data" in value) || check_282(value.data)) &&
-  check_283(value.params) &&
+  (!("render" in value) || check_281(value.render)) &&
+  (!("aes" in value) || check_282(value.aes)) &&
+  (!("data" in value) || check_283(value.data)) &&
+  check_284(value.params) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_280 = (value) =>
+const check_281 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_281 = (value) =>
+const check_282 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4627,10 +4694,10 @@ const check_281 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_282 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_283 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_283 = (value) =>
+const check_284 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4638,7 +4705,7 @@ const check_283 = (value) =>
   Object.getOwnPropertyNames(value).every(
     (var_272, var_273) => External[158].test(var_272) || false,
   ) &&
-  check_284(value.fun) &&
+  check_285(value.fun) &&
   (!("n" in value) ||
     (Number.isInteger(value.n) &&
       (!(Number.isFinite(value.n) || typeof value.n === "bigint") ||
@@ -4648,21 +4715,21 @@ const check_283 = (value) =>
       value.xlim.every((element, index) => Number.isFinite(element)) &&
       value.xlim.length <= 2 &&
       value.xlim.length >= 2)) &&
-  (!("args" in value) || check_285(value.args)) &&
+  (!("args" in value) || check_286(value.args)) &&
   (!("alpha" in value) || (Number.isFinite(value.alpha) && value.alpha <= 1 && value.alpha >= 0)) &&
   (!("linewidth" in value) || (Number.isFinite(value.linewidth) && value.linewidth > 0)) &&
-  (!("strokePaint" in value) || check_286(value.strokePaint)) &&
-  (!("glow" in value) || check_287(value.glow));
+  (!("strokePaint" in value) || check_287(value.strokePaint)) &&
+  (!("glow" in value) || check_288(value.glow));
 
 // @ts-ignore
-const check_284 = (value) =>
+const check_285 = (value) =>
   (typeof value === "string" && value === "identity") ||
   (typeof value === "string" && value === "dnorm") ||
   (typeof value === "string" && value === "pnorm") ||
   (typeof value === "string" && value === "linear");
 
 // @ts-ignore
-const check_285 = (value) =>
+const check_286 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4675,10 +4742,10 @@ const check_285 = (value) =>
   (!("b" in value) || Number.isFinite(value.b));
 
 // @ts-ignore
-const check_286 = (value) => check_31(value) || check_34(value);
+const check_287 = (value) => check_31(value) || check_34(value);
 
 // @ts-ignore
-const check_287 = (value) =>
+const check_288 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4696,7 +4763,7 @@ const check_287 = (value) =>
   value.opacity >= 0;
 
 // @ts-ignore
-const check_288 = (value) =>
+const check_289 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4709,20 +4776,20 @@ const check_288 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "identity")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_289(value.render)) &&
-  (!("aes" in value) || check_290(value.aes)) &&
-  (!("data" in value) || check_291(value.data)) &&
-  (!("params" in value) || check_292(value.params)) &&
+  (!("render" in value) || check_290(value.render)) &&
+  (!("aes" in value) || check_291(value.aes)) &&
+  (!("data" in value) || check_292(value.data)) &&
+  (!("params" in value) || check_293(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_289 = (value) =>
+const check_290 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_290 = (value) =>
+const check_291 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4756,10 +4823,10 @@ const check_290 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_291 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_292 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_292 = (value) =>
+const check_293 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4768,15 +4835,15 @@ const check_292 = (value) =>
   ) &&
   (!("alpha" in value) || (Number.isFinite(value.alpha) && value.alpha <= 1 && value.alpha >= 0)) &&
   (!("linewidth" in value) || (Number.isFinite(value.linewidth) && value.linewidth > 0)) &&
-  (!("fillPaint" in value) || check_293(value.fillPaint)) &&
-  (!("strokePaint" in value) || check_293(value.strokePaint)) &&
-  (!("glow" in value) || check_294(value.glow));
+  (!("fillPaint" in value) || check_294(value.fillPaint)) &&
+  (!("strokePaint" in value) || check_294(value.strokePaint)) &&
+  (!("glow" in value) || check_295(value.glow));
 
 // @ts-ignore
-const check_293 = (value) => check_31(value) || check_34(value);
+const check_294 = (value) => check_31(value) || check_34(value);
 
 // @ts-ignore
-const check_294 = (value) =>
+const check_295 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4794,7 +4861,7 @@ const check_294 = (value) =>
   value.opacity >= 0;
 
 // @ts-ignore
-const check_295 = (value) =>
+const check_296 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4807,20 +4874,20 @@ const check_295 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "identity")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_296(value.render)) &&
-  (!("aes" in value) || check_297(value.aes)) &&
-  (!("data" in value) || check_298(value.data)) &&
-  (!("params" in value) || check_299(value.params)) &&
+  (!("render" in value) || check_297(value.render)) &&
+  (!("aes" in value) || check_298(value.aes)) &&
+  (!("data" in value) || check_299(value.data)) &&
+  (!("params" in value) || check_300(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_296 = (value) =>
+const check_297 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_297 = (value) =>
+const check_298 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4854,10 +4921,10 @@ const check_297 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_298 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_299 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_299 = (value) =>
+const check_300 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4870,7 +4937,7 @@ const check_299 = (value) =>
   (!("linewidth" in value) || (Number.isFinite(value.linewidth) && value.linewidth > 0));
 
 // @ts-ignore
-const check_300 = (value) =>
+const check_301 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4883,20 +4950,20 @@ const check_300 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "identity")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_301(value.render)) &&
-  (!("aes" in value) || check_302(value.aes)) &&
-  (!("data" in value) || check_303(value.data)) &&
-  (!("params" in value) || check_304(value.params)) &&
+  (!("render" in value) || check_302(value.render)) &&
+  (!("aes" in value) || check_303(value.aes)) &&
+  (!("data" in value) || check_304(value.data)) &&
+  (!("params" in value) || check_305(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_301 = (value) =>
+const check_302 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_302 = (value) =>
+const check_303 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4930,10 +4997,10 @@ const check_302 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_303 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_304 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_304 = (value) =>
+const check_305 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4952,14 +5019,14 @@ const check_304 = (value) =>
     (typeof value.lineend === "string" && value.lineend === "butt") ||
     (typeof value.lineend === "string" && value.lineend === "round") ||
     (typeof value.lineend === "string" && value.lineend === "square")) &&
-  (!("strokePaint" in value) || check_305(value.strokePaint)) &&
-  (!("glow" in value) || check_306(value.glow));
+  (!("strokePaint" in value) || check_306(value.strokePaint)) &&
+  (!("glow" in value) || check_307(value.glow));
 
 // @ts-ignore
-const check_305 = (value) => check_31(value) || check_34(value);
+const check_306 = (value) => check_31(value) || check_34(value);
 
 // @ts-ignore
-const check_306 = (value) =>
+const check_307 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4977,7 +5044,7 @@ const check_306 = (value) =>
   value.opacity >= 0;
 
 // @ts-ignore
-const check_307 = (value) =>
+const check_308 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -4990,20 +5057,20 @@ const check_307 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "sf")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_308(value.render)) &&
-  (!("aes" in value) || check_309(value.aes)) &&
-  (!("data" in value) || check_310(value.data)) &&
-  (!("params" in value) || check_311(value.params)) &&
+  (!("render" in value) || check_309(value.render)) &&
+  (!("aes" in value) || check_310(value.aes)) &&
+  (!("data" in value) || check_311(value.data)) &&
+  (!("params" in value) || check_312(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_308 = (value) =>
+const check_309 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_309 = (value) =>
+const check_310 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5037,10 +5104,10 @@ const check_309 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_310 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_311 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_311 = (value) =>
+const check_312 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5052,15 +5119,15 @@ const check_311 = (value) =>
   (!("alpha" in value) || (Number.isFinite(value.alpha) && value.alpha <= 1 && value.alpha >= 0)) &&
   (!("linewidth" in value) || (Number.isFinite(value.linewidth) && value.linewidth > 0)) &&
   (!("size" in value) || (Number.isFinite(value.size) && value.size > 0)) &&
-  (!("fillPaint" in value) || check_312(value.fillPaint)) &&
-  (!("strokePaint" in value) || check_312(value.strokePaint)) &&
-  (!("glow" in value) || check_313(value.glow));
+  (!("fillPaint" in value) || check_313(value.fillPaint)) &&
+  (!("strokePaint" in value) || check_313(value.strokePaint)) &&
+  (!("glow" in value) || check_314(value.glow));
 
 // @ts-ignore
-const check_312 = (value) => check_31(value) || check_34(value);
+const check_313 = (value) => check_31(value) || check_34(value);
 
 // @ts-ignore
-const check_313 = (value) =>
+const check_314 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5078,7 +5145,7 @@ const check_313 = (value) =>
   value.opacity >= 0;
 
 // @ts-ignore
-const check_314 = (value) =>
+const check_315 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5091,20 +5158,20 @@ const check_314 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "sf_coordinates")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_315(value.render)) &&
-  (!("aes" in value) || check_316(value.aes)) &&
-  (!("data" in value) || check_317(value.data)) &&
-  (!("params" in value) || check_318(value.params)) &&
+  (!("render" in value) || check_316(value.render)) &&
+  (!("aes" in value) || check_317(value.aes)) &&
+  (!("data" in value) || check_318(value.data)) &&
+  (!("params" in value) || check_319(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_315 = (value) =>
+const check_316 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_316 = (value) =>
+const check_317 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5138,10 +5205,10 @@ const check_316 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_317 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_318 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_318 = (value) =>
+const check_319 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5164,7 +5231,7 @@ const check_318 = (value) =>
     (typeof value.haloColor === "string" && Guard.IsMinLength(value.haloColor, 1)));
 
 // @ts-ignore
-const check_319 = (value) =>
+const check_320 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5177,20 +5244,20 @@ const check_319 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "sf_coordinates")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_320(value.render)) &&
-  (!("aes" in value) || check_321(value.aes)) &&
-  (!("data" in value) || check_322(value.data)) &&
-  (!("params" in value) || check_323(value.params)) &&
+  (!("render" in value) || check_321(value.render)) &&
+  (!("aes" in value) || check_322(value.aes)) &&
+  (!("data" in value) || check_323(value.data)) &&
+  (!("params" in value) || check_324(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_320 = (value) =>
+const check_321 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_321 = (value) =>
+const check_322 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5224,10 +5291,10 @@ const check_321 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_322 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_323 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_323 = (value) =>
+const check_324 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5249,7 +5316,7 @@ const check_323 = (value) =>
   (!("linewidth" in value) || (Number.isFinite(value.linewidth) && value.linewidth > 0));
 
 // @ts-ignore
-const check_324 = (value) =>
+const check_325 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5262,20 +5329,20 @@ const check_324 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "identity")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_325(value.render)) &&
-  (!("aes" in value) || check_326(value.aes)) &&
-  (!("data" in value) || check_327(value.data)) &&
-  (!("params" in value) || check_328(value.params)) &&
+  (!("render" in value) || check_326(value.render)) &&
+  (!("aes" in value) || check_327(value.aes)) &&
+  (!("data" in value) || check_328(value.data)) &&
+  (!("params" in value) || check_329(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_325 = (value) =>
+const check_326 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_326 = (value) =>
+const check_327 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5309,10 +5376,10 @@ const check_326 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_327 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_328 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_328 = (value) =>
+const check_329 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5322,7 +5389,7 @@ const check_328 = (value) =>
   true;
 
 // @ts-ignore
-const check_329 = (value) =>
+const check_330 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5335,20 +5402,20 @@ const check_329 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "identity")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_330(value.render)) &&
-  (!("aes" in value) || check_331(value.aes)) &&
-  (!("data" in value) || check_332(value.data)) &&
-  (!("params" in value) || check_333(value.params)) &&
+  (!("render" in value) || check_331(value.render)) &&
+  (!("aes" in value) || check_332(value.aes)) &&
+  (!("data" in value) || check_333(value.data)) &&
+  (!("params" in value) || check_334(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_330 = (value) =>
+const check_331 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_331 = (value) =>
+const check_332 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5382,10 +5449,10 @@ const check_331 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_332 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_333 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_333 = (value) =>
+const check_334 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5400,14 +5467,14 @@ const check_333 = (value) =>
     (typeof value.lineend === "string" && value.lineend === "butt") ||
     (typeof value.lineend === "string" && value.lineend === "round") ||
     (typeof value.lineend === "string" && value.lineend === "square")) &&
-  (!("strokePaint" in value) || check_334(value.strokePaint)) &&
-  (!("glow" in value) || check_335(value.glow));
+  (!("strokePaint" in value) || check_335(value.strokePaint)) &&
+  (!("glow" in value) || check_336(value.glow));
 
 // @ts-ignore
-const check_334 = (value) => check_31(value) || check_34(value);
+const check_335 = (value) => check_31(value) || check_34(value);
 
 // @ts-ignore
-const check_335 = (value) =>
+const check_336 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5425,7 +5492,7 @@ const check_335 = (value) =>
   value.opacity >= 0;
 
 // @ts-ignore
-const check_336 = (value) =>
+const check_337 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5438,20 +5505,20 @@ const check_336 = (value) =>
   (!("stat" in value) || (typeof value.stat === "string" && value.stat === "identity")) &&
   (!("position" in value) ||
     (typeof value.position === "string" && value.position === "identity")) &&
-  (!("render" in value) || check_337(value.render)) &&
-  (!("aes" in value) || check_338(value.aes)) &&
-  (!("data" in value) || check_339(value.data)) &&
-  (!("params" in value) || check_340(value.params)) &&
+  (!("render" in value) || check_338(value.render)) &&
+  (!("aes" in value) || check_339(value.aes)) &&
+  (!("data" in value) || check_340(value.data)) &&
+  (!("params" in value) || check_341(value.params)) &&
   (!("inspect" in value) || (typeof value.inspect === "boolean" && value.inspect === false));
 
 // @ts-ignore
-const check_337 = (value) =>
+const check_338 = (value) =>
   (typeof value === "string" && value === "svg") ||
   (typeof value === "string" && value === "canvas") ||
   (typeof value === "string" && value === "auto");
 
 // @ts-ignore
-const check_338 = (value) =>
+const check_339 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5485,10 +5552,10 @@ const check_338 = (value) =>
   (!("radius" in value) || check_12(value.radius));
 
 // @ts-ignore
-const check_339 = (value) => check_3(value) || check_5(value) || check_7(value);
+const check_340 = (value) => check_3(value) || check_5(value) || check_7(value);
 
 // @ts-ignore
-const check_340 = (value) =>
+const check_341 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5505,29 +5572,29 @@ const check_340 = (value) =>
   (!("linewidth" in value) || (Number.isFinite(value.linewidth) && value.linewidth > 0));
 
 // @ts-ignore
-const check_341 = (value) =>
+const check_342 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
   Object.getOwnPropertyNames(value).every(
     (var_330, var_331) => External[193].test(var_330) || false,
   ) &&
-  (!("wrap" in value) || check_342(value.wrap)) &&
-  (!("rows" in value) || check_342(value.rows)) &&
-  (!("cols" in value) || check_342(value.cols)) &&
+  (!("wrap" in value) || check_343(value.wrap)) &&
+  (!("rows" in value) || check_343(value.rows)) &&
+  (!("cols" in value) || check_343(value.cols)) &&
   (!("ncol" in value) ||
     (Number.isInteger(value.ncol) &&
       (!(Number.isFinite(value.ncol) || typeof value.ncol === "bigint") || value.ncol >= 1))) &&
-  (!("scales" in value) || check_344(value.scales)) &&
+  (!("scales" in value) || check_345(value.scales)) &&
   (!("space" in value) ||
     (typeof value.space === "string" && value.space === "fixed") ||
     (typeof value.space === "string" && value.space === "free") ||
     (typeof value.space === "string" && value.space === "free_x") ||
     (typeof value.space === "string" && value.space === "free_y")) &&
-  (!("strip" in value) || check_345(value.strip));
+  (!("strip" in value) || check_346(value.strip));
 
 // @ts-ignore
-const check_342 = (value) =>
+const check_343 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5538,7 +5605,7 @@ const check_342 = (value) =>
   typeof value.field === "string" &&
   (!("levels" in value) ||
     (Array.isArray(value.levels) &&
-      value.levels.every((element, index) => check_343(element)) &&
+      value.levels.every((element, index) => check_344(element)) &&
       value.levels.length >= 1)) &&
   (!("labels" in value) ||
     (typeof value.labels === "object" &&
@@ -5549,21 +5616,21 @@ const check_342 = (value) =>
       )));
 
 // @ts-ignore
-const check_343 = (value) =>
+const check_344 = (value) =>
   typeof value === "string" ||
   Number.isFinite(value) ||
   typeof value === "boolean" ||
   value === null;
 
 // @ts-ignore
-const check_344 = (value) =>
+const check_345 = (value) =>
   (typeof value === "string" && value === "fixed") ||
   (typeof value === "string" && value === "free") ||
   (typeof value === "string" && value === "free_x") ||
   (typeof value === "string" && value === "free_y");
 
 // @ts-ignore
-const check_345 = (value) =>
+const check_346 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5578,11 +5645,11 @@ const check_345 = (value) =>
   (!("show" in value) || typeof value.show === "boolean");
 
 // @ts-ignore
-const check_346 = (value) =>
-  check_347(value) || check_348(value) || check_350(value) || check_351(value) || check_352(value);
+const check_347 = (value) =>
+  check_348(value) || check_349(value) || check_351(value) || check_352(value) || check_353(value);
 
 // @ts-ignore
-const check_347 = (value) =>
+const check_348 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5592,7 +5659,7 @@ const check_347 = (value) =>
     (typeof value.type === "string" && value.type === "flip"));
 
 // @ts-ignore
-const check_348 = (value) =>
+const check_349 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5602,12 +5669,12 @@ const check_348 = (value) =>
   ) &&
   typeof value.type === "string" &&
   value.type === "transform" &&
-  (!("x" in value) || check_349(value.x)) &&
-  (!("y" in value) || check_349(value.y)) &&
+  (!("x" in value) || check_350(value.x)) &&
+  (!("y" in value) || check_350(value.y)) &&
   (!("clip" in value) || typeof value.clip === "boolean");
 
 // @ts-ignore
-const check_349 = (value) =>
+const check_350 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5627,7 +5694,7 @@ const check_349 = (value) =>
   (!("expand" in value) || typeof value.expand === "boolean");
 
 // @ts-ignore
-const check_350 = (value) =>
+const check_351 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5640,7 +5707,7 @@ const check_350 = (value) =>
   (!("ratio" in value) || (Number.isFinite(value.ratio) && value.ratio > 0));
 
 // @ts-ignore
-const check_351 = (value) =>
+const check_352 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5653,7 +5720,7 @@ const check_351 = (value) =>
   (!("ratio" in value) || (Number.isFinite(value.ratio) && value.ratio > 0));
 
 // @ts-ignore
-const check_352 = (value) =>
+const check_353 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5689,25 +5756,25 @@ const check_352 = (value) =>
       value.rLimits.length >= 2));
 
 // @ts-ignore
-const check_353 = (value) =>
+const check_354 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
   Object.getOwnPropertyNames(value).every(
     (var_348, var_349) => External[202].test(var_348) || false,
   ) &&
-  (!("x" in value) || check_354(value.x)) &&
-  (!("y" in value) || check_354(value.y)) &&
-  (!("color" in value) || check_369(value.color)) &&
-  (!("fill" in value) || check_369(value.fill)) &&
-  (!("size" in value) || check_373(value.size)) &&
-  (!("linewidth" in value) || check_373(value.linewidth)) &&
-  (!("alpha" in value) || check_377(value.alpha)) &&
-  (!("shape" in value) || check_381(value.shape)) &&
-  (!("linetype" in value) || check_384(value.linetype));
+  (!("x" in value) || check_355(value.x)) &&
+  (!("y" in value) || check_355(value.y)) &&
+  (!("color" in value) || check_370(value.color)) &&
+  (!("fill" in value) || check_370(value.fill)) &&
+  (!("size" in value) || check_374(value.size)) &&
+  (!("linewidth" in value) || check_374(value.linewidth)) &&
+  (!("alpha" in value) || check_378(value.alpha)) &&
+  (!("shape" in value) || check_382(value.shape)) &&
+  (!("linetype" in value) || check_385(value.linetype));
 
 // @ts-ignore
-const check_354 = (value) =>
+const check_355 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5729,7 +5796,7 @@ const check_354 = (value) =>
     (typeof value.temporalKind === "string" && value.temporalKind === "datetime") ||
     (typeof value.temporalKind === "string" && value.temporalKind === "time") ||
     (typeof value.temporalKind === "string" && value.temporalKind === "monthDay")) &&
-  (!("parse" in value) || check_355(value.parse)) &&
+  (!("parse" in value) || check_356(value.parse)) &&
   (!("parseFailure" in value) ||
     (typeof value.parseFailure === "string" && value.parseFailure === "error") ||
     (typeof value.parseFailure === "string" && value.parseFailure === "censor")) &&
@@ -5771,7 +5838,7 @@ const check_354 = (value) =>
     (typeof value.weekStart === "string" && value.weekStart === "sunday")) &&
   (!("domain" in value) ||
     (Array.isArray(value.domain) &&
-      value.domain.every((element, index) => check_356(element)) &&
+      value.domain.every((element, index) => check_357(element)) &&
       value.domain.length >= 1)) &&
   (!("nice" in value) || typeof value.nice === "boolean") &&
   (!("zero" in value) || typeof value.zero === "boolean") &&
@@ -5787,7 +5854,7 @@ const check_354 = (value) =>
     (Array.isArray(value.labels) &&
       value.labels.every((element, index) => typeof element === "string") &&
       value.labels.length >= 1)) &&
-  (!("expand" in value) || check_357(value.expand)) &&
+  (!("expand" in value) || check_358(value.expand)) &&
   (!("oob" in value) ||
     (typeof value.oob === "string" && value.oob === "censor") ||
     (typeof value.oob === "string" && value.oob === "squish")) &&
@@ -5796,7 +5863,7 @@ const check_354 = (value) =>
     (Array.isArray(value.minorBreaks) &&
       value.minorBreaks.every((element, index) => Number.isFinite(element)) &&
       value.minorBreaks.length >= 1)) &&
-  (!("guide" in value) || check_358(value.guide) || check_368(value.guide)) &&
+  (!("guide" in value) || check_359(value.guide) || check_369(value.guide)) &&
   ((typeof value === "object" &&
     value !== null &&
     !Array.isArray(value) &&
@@ -5819,7 +5886,7 @@ const check_354 = (value) =>
         (typeof value.type === "string" && value.type === "band"))));
 
 // @ts-ignore
-const check_355 = (value) =>
+const check_356 = (value) =>
   (typeof value === "string" && value === "iso") ||
   (typeof value === "string" && value === "year") ||
   (typeof value === "string" && value === "ym") ||
@@ -5861,14 +5928,14 @@ const check_355 = (value) =>
       (typeof value.epoch === "string" && value.epoch === "milliseconds")));
 
 // @ts-ignore
-const check_356 = (value) =>
+const check_357 = (value) =>
   typeof value === "string" ||
   Number.isFinite(value) ||
   typeof value === "boolean" ||
   value === null;
 
 // @ts-ignore
-const check_357 = (value) =>
+const check_358 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5889,11 +5956,11 @@ const check_357 = (value) =>
       value.add.length >= 2));
 
 // @ts-ignore
-const check_358 = (value) =>
-  check_359(value) || check_361(value) || check_363(value) || check_365(value) || check_367(value);
+const check_359 = (value) =>
+  check_360(value) || check_362(value) || check_364(value) || check_366(value) || check_368(value);
 
 // @ts-ignore
-const check_359 = (value) =>
+const check_360 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5911,10 +5978,10 @@ const check_359 = (value) =>
     (typeof value.collision === "string" && value.collision === "auto") ||
     (typeof value.collision === "string" && value.collision === "preserve") ||
     (typeof value.collision === "string" && value.collision === "ellipsis")) &&
-  (!("theme" in value) || check_360(value.theme));
+  (!("theme" in value) || check_361(value.theme));
 
 // @ts-ignore
-const check_360 = (value) =>
+const check_361 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5943,7 +6010,7 @@ const check_360 = (value) =>
       value.colorbarLength >= 48));
 
 // @ts-ignore
-const check_361 = (value) =>
+const check_362 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -5979,10 +6046,10 @@ const check_361 = (value) =>
     (typeof value.collision === "string" && value.collision === "wrap") ||
     (typeof value.collision === "string" && value.collision === "error")) &&
   (!("force" in value) || typeof value.force === "boolean") &&
-  (!("theme" in value) || check_362(value.theme));
+  (!("theme" in value) || check_363(value.theme));
 
 // @ts-ignore
-const check_362 = (value) =>
+const check_363 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -6011,7 +6078,7 @@ const check_362 = (value) =>
       value.colorbarLength >= 48));
 
 // @ts-ignore
-const check_363 = (value) =>
+const check_364 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -6041,10 +6108,10 @@ const check_363 = (value) =>
     (typeof value.collision === "string" && value.collision === "ellipsis") ||
     (typeof value.collision === "string" && value.collision === "error")) &&
   (!("force" in value) || typeof value.force === "boolean") &&
-  (!("theme" in value) || check_364(value.theme));
+  (!("theme" in value) || check_365(value.theme));
 
 // @ts-ignore
-const check_364 = (value) =>
+const check_365 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -6073,7 +6140,7 @@ const check_364 = (value) =>
       value.colorbarLength >= 48));
 
 // @ts-ignore
-const check_365 = (value) =>
+const check_366 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -6102,10 +6169,10 @@ const check_365 = (value) =>
     (typeof value.collision === "string" && value.collision === "ellipsis") ||
     (typeof value.collision === "string" && value.collision === "error")) &&
   (!("force" in value) || typeof value.force === "boolean") &&
-  (!("theme" in value) || check_366(value.theme));
+  (!("theme" in value) || check_367(value.theme));
 
 // @ts-ignore
-const check_366 = (value) =>
+const check_367 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -6134,7 +6201,7 @@ const check_366 = (value) =>
       value.colorbarLength >= 48));
 
 // @ts-ignore
-const check_367 = (value) =>
+const check_368 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -6144,7 +6211,7 @@ const check_367 = (value) =>
   value.type === "none";
 
 // @ts-ignore
-const check_368 = (value) =>
+const check_369 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -6161,7 +6228,7 @@ const check_368 = (value) =>
   (!("wrap" in value) || (Number.isFinite(value.wrap) && value.wrap <= 8 && value.wrap >= 1));
 
 // @ts-ignore
-const check_369 = (value) =>
+const check_370 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -6181,7 +6248,7 @@ const check_369 = (value) =>
   (!("temporalKind" in value) ||
     (typeof value.temporalKind === "string" && value.temporalKind === "date") ||
     (typeof value.temporalKind === "string" && value.temporalKind === "datetime")) &&
-  (!("parse" in value) || check_370(value.parse)) &&
+  (!("parse" in value) || check_371(value.parse)) &&
   (!("parseFailure" in value) ||
     (typeof value.parseFailure === "string" && value.parseFailure === "error") ||
     (typeof value.parseFailure === "string" && value.parseFailure === "censor")) &&
@@ -6196,7 +6263,7 @@ const check_369 = (value) =>
     (typeof value.disambiguation === "string" && value.disambiguation === "reject")) &&
   (!("domain" in value) ||
     (Array.isArray(value.domain) &&
-      value.domain.every((element, index) => check_371(element)) &&
+      value.domain.every((element, index) => check_372(element)) &&
       value.domain.length >= 1)) &&
   (!("domainMode" in value) ||
     (typeof value.domainMode === "string" && value.domainMode === "grow") ||
@@ -6333,7 +6400,7 @@ const check_369 = (value) =>
     (typeof value.onExhaust === "string" && value.onExhaust === "cycle") ||
     (typeof value.onExhaust === "string" && value.onExhaust === "error")) &&
   (!("labels" in value) || typeof value.labels === "string") &&
-  (!("guide" in value) || check_372(value.guide)) &&
+  (!("guide" in value) || check_373(value.guide)) &&
   ((typeof value === "object" &&
     value !== null &&
     !Array.isArray(value) &&
@@ -6424,7 +6491,7 @@ const check_369 = (value) =>
       (!("type" in value) || !true)));
 
 // @ts-ignore
-const check_370 = (value) =>
+const check_371 = (value) =>
   (typeof value === "string" && value === "iso") ||
   (typeof value === "string" && value === "year") ||
   (typeof value === "string" && value === "ym") ||
@@ -6466,18 +6533,18 @@ const check_370 = (value) =>
       (typeof value.epoch === "string" && value.epoch === "milliseconds")));
 
 // @ts-ignore
-const check_371 = (value) =>
+const check_372 = (value) =>
   typeof value === "string" ||
   Number.isFinite(value) ||
   typeof value === "boolean" ||
   value === null;
 
 // @ts-ignore
-const check_372 = (value) =>
-  check_359(value) || check_361(value) || check_363(value) || check_365(value) || check_367(value);
+const check_373 = (value) =>
+  check_360(value) || check_362(value) || check_364(value) || check_366(value) || check_368(value);
 
 // @ts-ignore
-const check_373 = (value) =>
+const check_374 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -6493,7 +6560,7 @@ const check_373 = (value) =>
   (!("temporalKind" in value) ||
     (typeof value.temporalKind === "string" && value.temporalKind === "date") ||
     (typeof value.temporalKind === "string" && value.temporalKind === "datetime")) &&
-  (!("parse" in value) || check_374(value.parse)) &&
+  (!("parse" in value) || check_375(value.parse)) &&
   (!("parseFailure" in value) ||
     (typeof value.parseFailure === "string" && value.parseFailure === "error") ||
     (typeof value.parseFailure === "string" && value.parseFailure === "censor")) &&
@@ -6508,7 +6575,7 @@ const check_373 = (value) =>
     (typeof value.disambiguation === "string" && value.disambiguation === "reject")) &&
   (!("domain" in value) ||
     (Array.isArray(value.domain) &&
-      value.domain.every((element, index) => check_375(element)) &&
+      value.domain.every((element, index) => check_376(element)) &&
       value.domain.length >= 1)) &&
   (!("domainMode" in value) ||
     (typeof value.domainMode === "string" && value.domainMode === "grow") ||
@@ -6534,7 +6601,7 @@ const check_373 = (value) =>
     (typeof value.onExhaust === "string" && value.onExhaust === "cycle") ||
     (typeof value.onExhaust === "string" && value.onExhaust === "error")) &&
   (!("labels" in value) || typeof value.labels === "string") &&
-  (!("guide" in value) || check_376(value.guide)) &&
+  (!("guide" in value) || check_377(value.guide)) &&
   (!("sizeUnit" in value) ||
     (typeof value.sizeUnit === "string" && value.sizeUnit === "area") ||
     (typeof value.sizeUnit === "string" && value.sizeUnit === "radius") ||
@@ -6547,7 +6614,7 @@ const check_373 = (value) =>
     value.type === "binned" &&
     (!("domain" in value) ||
       (Array.isArray(value.domain) &&
-        value.domain.every((element, index) => check_375(element)) &&
+        value.domain.every((element, index) => check_376(element)) &&
         value.domain.length <= 2 &&
         value.domain.length >= 2)) &&
     (!("breaks" in value) ||
@@ -6625,7 +6692,7 @@ const check_373 = (value) =>
       value.type === "sequential" &&
       (!("domain" in value) ||
         (Array.isArray(value.domain) &&
-          value.domain.every((element, index) => check_375(element)) &&
+          value.domain.every((element, index) => check_376(element)) &&
           value.domain.length <= 2 &&
           value.domain.length >= 2)) &&
       (!("range" in value) ||
@@ -6640,7 +6707,7 @@ const check_373 = (value) =>
       (!("type" in value) || !true)));
 
 // @ts-ignore
-const check_374 = (value) =>
+const check_375 = (value) =>
   (typeof value === "string" && value === "iso") ||
   (typeof value === "string" && value === "year") ||
   (typeof value === "string" && value === "ym") ||
@@ -6682,18 +6749,18 @@ const check_374 = (value) =>
       (typeof value.epoch === "string" && value.epoch === "milliseconds")));
 
 // @ts-ignore
-const check_375 = (value) =>
+const check_376 = (value) =>
   typeof value === "string" ||
   Number.isFinite(value) ||
   typeof value === "boolean" ||
   value === null;
 
 // @ts-ignore
-const check_376 = (value) =>
-  check_359(value) || check_361(value) || check_363(value) || check_365(value) || check_367(value);
+const check_377 = (value) =>
+  check_360(value) || check_362(value) || check_364(value) || check_366(value) || check_368(value);
 
 // @ts-ignore
-const check_377 = (value) =>
+const check_378 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -6709,7 +6776,7 @@ const check_377 = (value) =>
   (!("temporalKind" in value) ||
     (typeof value.temporalKind === "string" && value.temporalKind === "date") ||
     (typeof value.temporalKind === "string" && value.temporalKind === "datetime")) &&
-  (!("parse" in value) || check_378(value.parse)) &&
+  (!("parse" in value) || check_379(value.parse)) &&
   (!("parseFailure" in value) ||
     (typeof value.parseFailure === "string" && value.parseFailure === "error") ||
     (typeof value.parseFailure === "string" && value.parseFailure === "censor")) &&
@@ -6724,7 +6791,7 @@ const check_377 = (value) =>
     (typeof value.disambiguation === "string" && value.disambiguation === "reject")) &&
   (!("domain" in value) ||
     (Array.isArray(value.domain) &&
-      value.domain.every((element, index) => check_379(element)) &&
+      value.domain.every((element, index) => check_380(element)) &&
       value.domain.length >= 1)) &&
   (!("domainMode" in value) ||
     (typeof value.domainMode === "string" && value.domainMode === "grow") ||
@@ -6753,7 +6820,7 @@ const check_377 = (value) =>
     (typeof value.onExhaust === "string" && value.onExhaust === "cycle") ||
     (typeof value.onExhaust === "string" && value.onExhaust === "error")) &&
   (!("labels" in value) || typeof value.labels === "string") &&
-  (!("guide" in value) || check_380(value.guide)) &&
+  (!("guide" in value) || check_381(value.guide)) &&
   ((typeof value === "object" &&
     value !== null &&
     !Array.isArray(value) &&
@@ -6762,7 +6829,7 @@ const check_377 = (value) =>
     value.type === "binned" &&
     (!("domain" in value) ||
       (Array.isArray(value.domain) &&
-        value.domain.every((element, index) => check_379(element)) &&
+        value.domain.every((element, index) => check_380(element)) &&
         value.domain.length <= 2 &&
         value.domain.length >= 2)) &&
     (!("breaks" in value) ||
@@ -6844,7 +6911,7 @@ const check_377 = (value) =>
       value.type === "sequential" &&
       (!("domain" in value) ||
         (Array.isArray(value.domain) &&
-          value.domain.every((element, index) => check_379(element)) &&
+          value.domain.every((element, index) => check_380(element)) &&
           value.domain.length <= 2 &&
           value.domain.length >= 2)) &&
       (!("range" in value) ||
@@ -6861,7 +6928,7 @@ const check_377 = (value) =>
       (!("type" in value) || !true)));
 
 // @ts-ignore
-const check_378 = (value) =>
+const check_379 = (value) =>
   (typeof value === "string" && value === "iso") ||
   (typeof value === "string" && value === "year") ||
   (typeof value === "string" && value === "ym") ||
@@ -6903,18 +6970,18 @@ const check_378 = (value) =>
       (typeof value.epoch === "string" && value.epoch === "milliseconds")));
 
 // @ts-ignore
-const check_379 = (value) =>
+const check_380 = (value) =>
   typeof value === "string" ||
   Number.isFinite(value) ||
   typeof value === "boolean" ||
   value === null;
 
 // @ts-ignore
-const check_380 = (value) =>
-  check_359(value) || check_361(value) || check_363(value) || check_365(value) || check_367(value);
+const check_381 = (value) =>
+  check_360(value) || check_362(value) || check_364(value) || check_366(value) || check_368(value);
 
 // @ts-ignore
-const check_381 = (value) =>
+const check_382 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -6928,7 +6995,7 @@ const check_381 = (value) =>
     (typeof value.type === "string" && value.type === "identity")) &&
   (!("domain" in value) ||
     (Array.isArray(value.domain) &&
-      value.domain.every((element, index) => check_382(element)) &&
+      value.domain.every((element, index) => check_383(element)) &&
       value.domain.length >= 1)) &&
   (!("domainMode" in value) ||
     (typeof value.domainMode === "string" && value.domainMode === "grow") ||
@@ -6971,7 +7038,7 @@ const check_381 = (value) =>
     (typeof value.onExhaust === "string" && value.onExhaust === "cycle") ||
     (typeof value.onExhaust === "string" && value.onExhaust === "error")) &&
   (!("labels" in value) || typeof value.labels === "string") &&
-  (!("guide" in value) || check_383(value.guide)) &&
+  (!("guide" in value) || check_384(value.guide)) &&
   ((typeof value === "object" &&
     value !== null &&
     !Array.isArray(value) &&
@@ -7041,18 +7108,18 @@ const check_381 = (value) =>
       (!("type" in value) || !true)));
 
 // @ts-ignore
-const check_382 = (value) =>
+const check_383 = (value) =>
   typeof value === "string" ||
   Number.isFinite(value) ||
   typeof value === "boolean" ||
   value === null;
 
 // @ts-ignore
-const check_383 = (value) =>
-  check_359(value) || check_361(value) || check_363(value) || check_365(value) || check_367(value);
+const check_384 = (value) =>
+  check_360(value) || check_362(value) || check_364(value) || check_366(value) || check_368(value);
 
 // @ts-ignore
-const check_384 = (value) =>
+const check_385 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -7066,7 +7133,7 @@ const check_384 = (value) =>
     (typeof value.type === "string" && value.type === "identity")) &&
   (!("domain" in value) ||
     (Array.isArray(value.domain) &&
-      value.domain.every((element, index) => check_385(element)) &&
+      value.domain.every((element, index) => check_386(element)) &&
       value.domain.length >= 1)) &&
   (!("domainMode" in value) ||
     (typeof value.domainMode === "string" && value.domainMode === "grow") ||
@@ -7106,7 +7173,7 @@ const check_384 = (value) =>
     (typeof value.onExhaust === "string" && value.onExhaust === "cycle") ||
     (typeof value.onExhaust === "string" && value.onExhaust === "error")) &&
   (!("labels" in value) || typeof value.labels === "string") &&
-  (!("guide" in value) || check_386(value.guide)) &&
+  (!("guide" in value) || check_387(value.guide)) &&
   ((typeof value === "object" &&
     value !== null &&
     !Array.isArray(value) &&
@@ -7175,40 +7242,40 @@ const check_384 = (value) =>
       (!("type" in value) || !true)));
 
 // @ts-ignore
-const check_385 = (value) =>
+const check_386 = (value) =>
   typeof value === "string" ||
   Number.isFinite(value) ||
   typeof value === "boolean" ||
   value === null;
 
 // @ts-ignore
-const check_386 = (value) =>
-  check_359(value) || check_361(value) || check_363(value) || check_365(value) || check_367(value);
+const check_387 = (value) =>
+  check_360(value) || check_362(value) || check_364(value) || check_366(value) || check_368(value);
 
 // @ts-ignore
-const check_387 = (value) =>
+const check_388 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
   Object.getOwnPropertyNames(value).every(
     (var_382, var_383) => External[226].test(var_382) || false,
   ) &&
-  (!("x" in value) || check_388(value.x)) &&
-  (!("y" in value) || check_388(value.y)) &&
-  (!("color" in value) || check_388(value.color)) &&
-  (!("fill" in value) || check_388(value.fill)) &&
-  (!("size" in value) || check_388(value.size)) &&
-  (!("linewidth" in value) || check_388(value.linewidth)) &&
-  (!("alpha" in value) || check_388(value.alpha)) &&
-  (!("shape" in value) || check_388(value.shape)) &&
-  (!("linetype" in value) || check_388(value.linetype));
-
-// @ts-ignore
-const check_388 = (value) =>
-  check_359(value) || check_361(value) || check_363(value) || check_365(value) || check_367(value);
+  (!("x" in value) || check_389(value.x)) &&
+  (!("y" in value) || check_389(value.y)) &&
+  (!("color" in value) || check_389(value.color)) &&
+  (!("fill" in value) || check_389(value.fill)) &&
+  (!("size" in value) || check_389(value.size)) &&
+  (!("linewidth" in value) || check_389(value.linewidth)) &&
+  (!("alpha" in value) || check_389(value.alpha)) &&
+  (!("shape" in value) || check_389(value.shape)) &&
+  (!("linetype" in value) || check_389(value.linetype));
 
 // @ts-ignore
 const check_389 = (value) =>
+  check_360(value) || check_362(value) || check_364(value) || check_366(value) || check_368(value);
+
+// @ts-ignore
+const check_390 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -7221,7 +7288,7 @@ const check_389 = (value) =>
     (typeof value.order === "string" && value.order === "sorted"));
 
 // @ts-ignore
-const check_390 = (value) =>
+const check_391 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
@@ -7242,7 +7309,7 @@ const check_390 = (value) =>
   (!("linetype" in value) || typeof value.linetype === "string");
 
 // @ts-ignore
-const check_391 = (value) =>
+const check_392 = (value) =>
   (typeof value === "string" && value === "default") ||
   (typeof value === "string" && value === "light") ||
   (typeof value === "string" && value === "dark") ||
@@ -7278,14 +7345,14 @@ const check_391 = (value) =>
   (typeof value === "string" && value === "test");
 
 // @ts-ignore
-const check_392 = (value) =>
+const check_393 = (value) =>
   typeof value === "object" &&
   value !== null &&
   !Array.isArray(value) &&
   Object.getOwnPropertyNames(value).every(
     (var_388, var_389) => External[229].test(var_388) || false,
   ) &&
-  (!("name" in value) || check_393(value.name)) &&
+  (!("name" in value) || check_394(value.name)) &&
   (!("ink" in value) || typeof value.ink === "string") &&
   (!("paper" in value) || typeof value.paper === "string") &&
   (!("accent" in value) || typeof value.accent === "string") &&
@@ -7391,7 +7458,7 @@ const check_392 = (value) =>
   (!("showPanelBorder" in value) || typeof value.showPanelBorder === "boolean");
 
 // @ts-ignore
-const check_393 = (value) =>
+const check_394 = (value) =>
   (typeof value === "string" && value === "default") ||
   (typeof value === "string" && value === "light") ||
   (typeof value === "string" && value === "dark") ||

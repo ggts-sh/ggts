@@ -11,11 +11,13 @@ import {
   GeomLine,
   GeomPoint,
   GeomRule,
+  GeomText,
   GeomVline,
   Labs,
   ScaleColorDiscrete,
   ThemeMinimal,
   type GGPlotHandle,
+  registerManual,
 } from "../src/index.js";
 
 const rows = [
@@ -98,6 +100,35 @@ describe("scale stability through the component", () => {
 });
 
 describe("declaration-only children", () => {
+  it("renders repelled endpoint labels and leaders", () => {
+    registerManual();
+    const data = [
+      { year: 2023, value: 10, series: "Alpha series" },
+      { year: 2024, value: 10.1, series: "Alpha series" },
+      { year: 2023, value: 10.04, series: "Beta series" },
+      { year: 2024, value: 10.095, series: "Beta series" },
+    ];
+    const { container } = render(
+      <GGPlot data={data} aes={{ x: "year", y: "value", color: "series" }} width={480} height={240}>
+        <GeomLine />
+        <GeomText
+          stat="manual"
+          fun="last"
+          aes={{ label: "series" }}
+          position="repel"
+          positionParams={{ leader: true }}
+          anchor="start"
+          dx={6}
+        />
+      </GGPlot>,
+    );
+
+    expect(container.querySelectorAll(".gg-repel-leader").length).toBeGreaterThan(0);
+    expect(container.querySelector(".gg-batch.gg-glyphs")?.getAttribute("clip-path")).toBeNull();
+    expect(container.querySelector(".gg-batch.gg-paths")?.getAttribute("clip-path")).toMatch(
+      /^url\(#/,
+    );
+  });
   it("children render the same mark count as equivalent layers", () => {
     const children = render(
       <GGPlot data={rows} aes={{ x: "x", y: "y", color: "cls" }} width={480} height={320}>

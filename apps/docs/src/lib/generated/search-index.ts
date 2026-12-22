@@ -6758,6 +6758,56 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["Compatible geoms"],
   },
   {
+    id: "page:reference-positions-repel",
+    kind: "page",
+    title: "position repel",
+    summary:
+      'position "repel": Move text or label marks along one screen axis to remove measured collisions within the panel, with optional leaders back to their data anchors.',
+    href: "/reference/positions/repel",
+    keywords: [],
+    exact: ["position repel"],
+  },
+  {
+    id: "heading:reference-positions-repel:usage",
+    kind: "heading",
+    title: "Usage",
+    summary:
+      'Usage in position repel. position "repel": Move text or label marks along one screen axis to remove measured collisions within the panel, with optional leaders back to their data anchors.',
+    href: "/reference/positions/repel#usage",
+    keywords: ["position repel", "documentation"],
+    exact: ["Usage"],
+  },
+  {
+    id: "heading:reference-positions-repel:params",
+    kind: "heading",
+    title: "positionParams",
+    summary:
+      'positionParams in position repel. position "repel": Move text or label marks along one screen axis to remove measured collisions within the panel, with optional leaders back to their data anchors.',
+    href: "/reference/positions/repel#params",
+    keywords: ["position repel", "documentation"],
+    exact: ["positionParams"],
+  },
+  {
+    id: "heading:reference-positions-repel:default-for",
+    kind: "heading",
+    title: "Default for geoms",
+    summary:
+      'Default for geoms in position repel. position "repel": Move text or label marks along one screen axis to remove measured collisions within the panel, with optional leaders back to their data anchors.',
+    href: "/reference/positions/repel#default-for",
+    keywords: ["position repel", "documentation"],
+    exact: ["Default for geoms"],
+  },
+  {
+    id: "heading:reference-positions-repel:compatible-geoms",
+    kind: "heading",
+    title: "Compatible geoms",
+    summary:
+      'Compatible geoms in position repel. position "repel": Move text or label marks along one screen axis to remove measured collisions within the panel, with optional leaders back to their data anchors.',
+    href: "/reference/positions/repel#compatible-geoms",
+    keywords: ["position repel", "documentation"],
+    exact: ["Compatible geoms"],
+  },
+  {
     id: "page:reference-scales-alpha_binned",
     kind: "page",
     title: "ScaleAlphaBinned",
@@ -20832,14 +20882,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/core"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-406",
+    id: "heading:guide-lifecycle:experimental-407",
     kind: "heading",
-    title: "experimental (406)",
+    title: "experimental (407)",
     summary:
-      "experimental (406) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-406",
+      "experimental (407) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-407",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (406)"],
+    exact: ["experimental (407)"],
   },
   {
     id: "heading:guide-lifecycle:stable-intent-2",
@@ -20942,14 +20992,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/core (./headless/register)"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-20",
+    id: "heading:guide-lifecycle:experimental-21-3",
     kind: "heading",
-    title: "experimental (20)",
+    title: "experimental (21)",
     summary:
-      "experimental (20) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-20",
+      "experimental (21) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-21-3",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (20)"],
+    exact: ["experimental (21)"],
   },
   {
     id: "heading:guide-lifecycle:ggts-sh-core-temporal",
@@ -21042,14 +21092,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/svelte"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-550",
+    id: "heading:guide-lifecycle:experimental-551",
     kind: "heading",
-    title: "experimental (550)",
+    title: "experimental (551)",
     summary:
-      "experimental (550) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-550",
+      "experimental (551) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-551",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (550)"],
+    exact: ["experimental (551)"],
   },
   {
     id: "heading:guide-lifecycle:stable-intent-238",
@@ -21072,14 +21122,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/react"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-374",
+    id: "heading:guide-lifecycle:experimental-375",
     kind: "heading",
-    title: "experimental (374)",
+    title: "experimental (375)",
     summary:
-      "experimental (374) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-374",
+      "experimental (375) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-375",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (374)"],
+    exact: ["experimental (375)"],
   },
   {
     id: "heading:guide-lifecycle:stable-intent-1",
@@ -35155,6 +35205,15 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["registerRaster"],
   },
   {
+    id: "api:ggts-sh-core:registerRepel",
+    kind: "api",
+    title: "registerRepel",
+    summary: "@ggts-sh/core · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core",
+    keywords: ["@ggts-sh/core", ".", "value", "experimental"],
+    exact: ["registerRepel"],
+  },
+  {
     id: "api:ggts-sh-core:registerRug",
     kind: "api",
     title: "registerRug",
@@ -38717,6 +38776,15 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-core-headless-register",
     keywords: ["@ggts-sh/core", "./headless/register", "value", "experimental"],
     exact: ["registerOrdinalColor"],
+  },
+  {
+    id: "api:ggts-sh-core-headless-register:registerRepel",
+    kind: "api",
+    title: "registerRepel",
+    summary: "@ggts-sh/core ./headless/register · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core-headless-register",
+    keywords: ["@ggts-sh/core", "./headless/register", "value", "experimental"],
+    exact: ["registerRepel"],
   },
   {
     id: "api:ggts-sh-core-headless-register:registerSequentialColor",
@@ -44632,6 +44700,15 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["registerRaster"],
   },
   {
+    id: "api:ggts-sh-svelte:registerRepel",
+    kind: "api",
+    title: "registerRepel",
+    summary: "@ggts-sh/svelte · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-svelte",
+    keywords: ["@ggts-sh/svelte", ".", "value", "experimental"],
+    exact: ["registerRepel"],
+  },
+  {
     id: "api:ggts-sh-svelte:registerRug",
     kind: "api",
     title: "registerRug",
@@ -49742,6 +49819,15 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-react",
     keywords: ["@ggts-sh/react", ".", "value", "experimental"],
     exact: ["registerRaster"],
+  },
+  {
+    id: "api:ggts-sh-react:registerRepel",
+    kind: "api",
+    title: "registerRepel",
+    summary: "@ggts-sh/react · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-react",
+    keywords: ["@ggts-sh/react", ".", "value", "experimental"],
+    exact: ["registerRepel"],
   },
   {
     id: "api:ggts-sh-react:registerRug",

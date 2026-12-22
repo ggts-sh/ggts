@@ -256,6 +256,10 @@ function compactGlyphs(batch: GlyphsBatch, removed: Uint8Array): void {
     if (kept !== i) {
       batch.positions[kept * 2] = batch.positions[i * 2]!;
       batch.positions[kept * 2 + 1] = batch.positions[i * 2 + 1]!;
+      if (batch.repelAnchors !== undefined) {
+        batch.repelAnchors[kept * 2] = batch.repelAnchors[i * 2]!;
+        batch.repelAnchors[kept * 2 + 1] = batch.repelAnchors[i * 2 + 1]!;
+      }
       batch.rowIndex[kept] = batch.rowIndex[i]!;
       for (const key of numericFields) {
         const values = batch[key];
@@ -269,6 +273,9 @@ function compactGlyphs(batch: GlyphsBatch, removed: Uint8Array): void {
     kept++;
   }
   batch.positions = batch.positions.subarray(0, kept * 2);
+  if (batch.repelAnchors !== undefined) {
+    batch.repelAnchors = batch.repelAnchors.subarray(0, kept * 2);
+  }
   batch.rowIndex = batch.rowIndex.subarray(0, kept);
   for (const key of numericFields) {
     const values = batch[key];

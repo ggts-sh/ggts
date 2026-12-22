@@ -79,6 +79,22 @@ function writeNumAttr(el: Element, name: string, value: number): void {
   writeIfChanged(el, name, px(value));
 }
 
+function usesPerBatchClip(panel: ScenePanel, batches: readonly GeometryBatch[]): boolean {
+  return (
+    panel.clip !== false && batches.some((batch) => batch.kind === "glyphs" && batch.clip === false)
+  );
+}
+
+function batchClipPath(
+  batch: GeometryBatch,
+  perBatchClip: boolean,
+  idScope: string,
+  panelIndex: number,
+): string | undefined {
+  const unclipped = batch.kind === "glyphs" && batch.clip === false;
+  return perBatchClip && !unclipped ? `url(#${idScope}gg-clip-${panelIndex})` : undefined;
+}
+
 /**
  * Mount a computed Scene as live, patchable SVG DOM under `root`.
  * Initial mount reuses the string renderer (markup identical to
@@ -296,6 +312,7 @@ export function mountSceneSvg(
     }
     const marks = group.querySelector(":scope > g.gg-marks");
     if (marks === null) return false;
+    const perBatchClip = usesPerBatchClip(panel, nextBatches);
     // Grid groups re-serialize (tick counts move with domains); they sit
     // between the background and the marks group in emission order.
     const gridNodes = parseFragment(renderGrid(panel, theme));
@@ -307,7 +324,7 @@ export function mountSceneSvg(
       for (const node of gridNodes) marks.before(node);
     }
     // Marks: positional batch patching with per-batch rebuild fallback.
-    if (panel.clip === false) marks.removeAttribute("clip-path");
+    if (panel.clip === false || perBatchClip) marks.removeAttribute("clip-path");
     else writeIfChanged(marks, "clip-path", `url(#${idScope}gg-clip-${index})`);
     if (prevBatches === undefined) return false;
     const batchGroups = marks.querySelectorAll(":scope > g.gg-batch");
@@ -315,9 +332,13 @@ export function mountSceneSvg(
     const ctx = { theme, paintMode, idScope };
     for (let b = 0; b < nextBatches.length; b++) {
       const g = batchGroups[b] as SVGGElement;
-      const ok = patchBatchGroup(g, prevBatches[b]!, nextBatches[b]!, ctx);
+      const batch = nextBatches[b]!;
+      const clipPath = batchClipPath(batch, perBatchClip, idScope, index);
+      if (clipPath === undefined) g.removeAttribute("clip-path");
+      else writeIfChanged(g, "clip-path", clipPath);
+      const ok = patchBatchGroup(g, prevBatches[b]!, batch, ctx);
       if (!ok) {
-        const fresh = parseFragment(renderBatch(nextBatches[b]!, theme, paintMode));
+        const fresh = parseFragment(renderBatch(batch, theme, paintMode, idScope, clipPath));
         if (fresh[0] === undefined) return false;
         g.replaceWith(fresh[0]);
       }

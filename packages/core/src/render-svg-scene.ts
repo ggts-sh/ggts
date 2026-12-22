@@ -92,16 +92,23 @@ function renderScenePanels(
   const { byPanel } = groupBatchesByPanel(scene.panels.length, scene.batches, false);
   for (let i = 0; i < scene.panels.length; i++) {
     const p = scene.panels[i]!;
+    const perBatchClip =
+      p.clip !== false &&
+      byPanel[i]!.some((batch) => batch.kind === "glyphs" && batch.clip === false);
     parts.push(
       `<g class="gg-panel" data-panel="${i}" transform="translate(${px(p.x)},${px(p.y)})">`,
       mode === "marks" || theme.panel === "none"
         ? ""
         : `<rect class="gg-panel-background" width="${px(p.width)}" height="${px(p.height)}" fill="${themeVar("panel", theme)}"/>`,
       mode === "marks" ? "" : renderGrid(p, theme),
-      `<g class="gg-marks"${p.clip === false ? "" : ` clip-path="url(#${scope}gg-clip-${i})"`}>`,
+      `<g class="gg-marks"${p.clip === false || perBatchClip ? "" : ` clip-path="url(#${scope}gg-clip-${i})"`}>`,
     );
     if (mode !== "chrome-bottom") {
-      for (const batch of byPanel[i]!) parts.push(renderBatch(batch, theme, paintMode, scope));
+      for (const batch of byPanel[i]!) {
+        const unclipped = batch.kind === "glyphs" && batch.clip === false;
+        const clipPath = perBatchClip && !unclipped ? `url(#${scope}gg-clip-${i})` : undefined;
+        parts.push(renderBatch(batch, theme, paintMode, scope, clipPath));
+      }
     }
     parts.push("</g>");
     if (mode !== "marks" && theme.showPanelBorder) {

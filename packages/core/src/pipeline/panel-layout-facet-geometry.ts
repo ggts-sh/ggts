@@ -107,6 +107,7 @@ function computeFacetOuterChrome(input: {
   layoutHeight: number;
   stripBand: number;
   stripConfig: FacetStripConfig;
+  rightLabelMargin: number;
 }): FacetOuterChrome {
   const {
     nrow,
@@ -120,6 +121,7 @@ function computeFacetOuterChrome(input: {
     layoutHeight,
     stripBand,
     stripConfig,
+    rightLabelMargin,
   } = input;
 
   const spacing = PANEL_SPACING;
@@ -135,7 +137,10 @@ function computeFacetOuterChrome(input: {
   const vertical = isVerticalStrip(stripConfig.position);
   const stripH = vertical ? nrow * stripBand : 0;
   const stripW = vertical ? 0 : ncol * stripBand;
-  const approxW = Math.max(40, (gridW - stripW - (ncol - 1) * spacing) / ncol);
+  const approxW = Math.max(
+    40,
+    (gridW - stripW - (ncol - 1) * spacing - ncol * rightLabelMargin) / ncol,
+  );
   const approxH = Math.max(40, (gridH - stripH - (nrow - 1) * spacing) / nrow);
 
   return {
@@ -222,6 +227,7 @@ export function computeFacetPanelSize(input: {
   stripConfig?: FacetStripConfig;
   gridW: number;
   gridH: number;
+  rightLabelMargin?: number;
 }): { panelW: number; panelH: number } {
   const {
     nrow,
@@ -234,6 +240,7 @@ export function computeFacetPanelSize(input: {
     stripConfig = DEFAULT_FACET_STRIP,
     gridW,
     gridH,
+    rightLabelMargin = 0,
   } = input;
   const leftCount = freeV ? ncol : 1;
   const bottomCount = freeH ? nrow : 1;
@@ -242,7 +249,13 @@ export function computeFacetPanelSize(input: {
   const stripH = vertical ? nrow * strip : 0;
   const panelW = Math.max(
     1,
-    (gridW - leftCount * mMax.left - mMax.right - stripW - (ncol - 1) * spacing) / ncol,
+    (gridW -
+      leftCount * mMax.left -
+      mMax.right -
+      stripW -
+      (ncol - 1) * spacing -
+      ncol * rightLabelMargin) /
+      ncol,
   );
   const panelH = Math.max(
     1,
@@ -265,6 +278,7 @@ function computeFacetColRowPlacements(input: {
   stripConfig?: FacetStripConfig;
   colW: readonly number[];
   rowH: readonly number[];
+  rightLabelMargin?: number;
 }): { colX: number[]; rowY: number[]; bottomMostRow: number[] } {
   const {
     facetPanels,
@@ -280,6 +294,7 @@ function computeFacetColRowPlacements(input: {
     stripConfig = DEFAULT_FACET_STRIP,
     colW,
     rowH,
+    rightLabelMargin = 0,
   } = input;
 
   const colX: number[] = [];
@@ -288,7 +303,7 @@ function computeFacetColRowPlacements(input: {
     if (stripConfig.position === "left") xCursor += strip;
     if (c === 0 || freeV) xCursor += mMax.left;
     colX.push(xCursor);
-    xCursor += colW[c]!;
+    xCursor += colW[c]! + rightLabelMargin;
     if (stripConfig.position === "right") xCursor += strip;
     xCursor += spacing;
   }
@@ -355,6 +370,7 @@ export function computeFacetGridGeometry(input: FacetGridLayoutInput): FacetGrid
     layoutHeight: input.layoutHeight,
     stripBand: input.stripBand,
     stripConfig: input.stripConfig,
+    rightLabelMargin: input.rightLabelMargin ?? 0,
   });
 
   const sharedInput = {
@@ -399,6 +415,7 @@ export function computeFacetGridGeometry(input: FacetGridLayoutInput): FacetGrid
     stripConfig: outer.stripConfig,
     gridW: outer.gridW,
     gridH: outer.gridH,
+    rightLabelMargin: input.rightLabelMargin ?? 0,
     colShare,
     rowShare,
   };

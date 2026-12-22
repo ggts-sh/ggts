@@ -116,6 +116,16 @@ interface Glyph {
   fill: string;
   size: number;
   alpha: number;
+  leader:
+    | {
+        x1: number;
+        y1: number;
+        x2: number;
+        y2: number;
+        stroke: string;
+        width: number;
+      }
+    | undefined;
   /** Present only for geom_label / sf_label visual chrome. */
   box:
     | {
@@ -310,6 +320,21 @@ export function createBatchPresentation(deps: BatchPresentationDeps): BatchPrese
           radius: styleNumber(batch.boxRadius ?? 0),
         };
       }
+      const anchorX = batch.repelAnchors?.[j * 2];
+      const anchorY = batch.repelAnchors?.[j * 2 + 1];
+      const leader =
+        anchorX === undefined ||
+        anchorY === undefined ||
+        Math.hypot(x - anchorX, y - anchorY) <= 0.5
+          ? undefined
+          : {
+              x1: anchorX,
+              y1: anchorY,
+              x2: x,
+              y2: y,
+              stroke: batch.leaderColor ?? mark.fill,
+              width: batch.leaderWidth ?? 1,
+            };
       return {
         index: j,
         x,
@@ -318,6 +343,7 @@ export function createBatchPresentation(deps: BatchPresentationDeps): BatchPrese
         fill: mark.fill,
         size: styleNumber(mark.size),
         alpha: styleNumber(mark.alpha),
+        leader,
         box,
       };
     });

@@ -250,6 +250,7 @@ export function placeFacetPanelsFromChrome(input: {
   space: FacetSpaceFlags;
   axis: Readonly<{ x: LayoutAxisPresentation; y: LayoutAxisPresentation }>;
   options: Pick<RunOptions, "width">;
+  rightLabelMargin?: number;
 }): PanelPlacement[] {
   const { nrow, ncol, facetPanels, strip, stripBand, chrome, space, axis, options } = input;
   return placeFacetPanels({
@@ -265,6 +266,7 @@ export function placeFacetPanelsFromChrome(input: {
     axisTitleBand: chrome.axisTitleBand,
     legendWidth: chrome.legendBlock.width,
     legendBottomHeight: chrome.legendBlock.bottomHeight,
+    rightLabelMargin: input.rightLabelMargin ?? 0,
     optionsWidth: options.width,
     layoutHeight: chrome.layoutHeight,
     topBand: chrome.topBand,

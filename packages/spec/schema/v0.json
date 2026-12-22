@@ -2069,10 +2069,42 @@
         "y": {
           "type": "number",
           "description": "NUDGE ONLY: vertical offset — data units on continuous y, band-step fractions on discrete y. Default 0."
+        },
+        "direction": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "y"
+            },
+            {
+              "type": "string",
+              "const": "x"
+            }
+          ],
+          "description": "REPEL ONLY: axis along which labels move to remove collisions. Default \"y\"."
+        },
+        "minGap": {
+          "type": "number",
+          "minimum": 0,
+          "description": "REPEL ONLY: minimum visible gap between label boxes in px. Default 2."
+        },
+        "leader": {
+          "type": "boolean",
+          "description": "REPEL ONLY: draw a leader from the original data anchor to a displaced label. Default false."
+        },
+        "leaderColor": {
+          "type": "string",
+          "minLength": 1,
+          "description": "REPEL ONLY: leader stroke CSS color. Default: the label text color."
+        },
+        "leaderWidth": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "REPEL ONLY: leader stroke width in px. Default 1."
         }
       },
       "additionalProperties": false,
-      "description": "Parameters for the jitter (width, height, seed) and nudge (x, y) position adjustments."
+      "description": "Parameters for jitter (width, height, seed), nudge (x, y), and repel (direction, minGap, leader styling)."
     },
     "AreaParams": {
       "type": "object",
@@ -2919,6 +2951,39 @@
           "type": "boolean",
           "description": "Drop labels that overlap an earlier retained label in the same layer and panel (greedy, draw order). Default false: labels draw exactly where placed. Overlaps emit a text-label-overlap warning naming the layer index and overlapping mark count."
         },
+        "fun": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "first"
+            },
+            {
+              "type": "string",
+              "const": "last"
+            },
+            {
+              "type": "string",
+              "const": "mean"
+            },
+            {
+              "type": "string",
+              "const": "median"
+            },
+            {
+              "type": "string",
+              "const": "min"
+            },
+            {
+              "type": "string",
+              "const": "max"
+            },
+            {
+              "type": "string",
+              "const": "sum"
+            }
+          ],
+          "description": "STAT MANUAL ONLY: portable named transform (first|last|mean|median|min|max|sum). Required when stat is \"manual\"."
+        },
         "halo": {
           "type": "boolean",
           "description": "Draw a rounded stroke behind the text fill. Default false."
@@ -2979,6 +3044,39 @@
         "checkOverlap": {
           "type": "boolean",
           "description": "Drop labels that overlap an earlier retained label in the same layer and panel (greedy, draw order). Default false: labels draw exactly where placed. Overlaps emit a text-label-overlap warning naming the layer index and overlapping mark count."
+        },
+        "fun": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "first"
+            },
+            {
+              "type": "string",
+              "const": "last"
+            },
+            {
+              "type": "string",
+              "const": "mean"
+            },
+            {
+              "type": "string",
+              "const": "median"
+            },
+            {
+              "type": "string",
+              "const": "min"
+            },
+            {
+              "type": "string",
+              "const": "max"
+            },
+            {
+              "type": "string",
+              "const": "sum"
+            }
+          ],
+          "description": "STAT MANUAL ONLY: portable named transform (first|last|mean|median|min|max|sum). Required when stat is \"manual\"."
         },
         "padding": {
           "type": "number",
@@ -4780,7 +4878,17 @@
           "description": "Text geometry: one label per data row at (x, y). Labels draw exactly where placed unless params.checkOverlap skips colliding ones. Requires x, y, and label channels."
         },
         "stat": {
-          "$ref": "#/$defs/IdentityOrUniqueStat"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IdentityOrUniqueStat"
+            },
+            {
+              "type": "string",
+              "const": "manual",
+              "description": "Portable named per-group transform (params.fun required: first|last|mean|median|min|max|sum)."
+            }
+          ],
+          "description": "Text stat: \"identity\" (default), \"unique\", or \"manual\"."
         },
         "position": {
           "anyOf": [
@@ -4791,9 +4899,13 @@
             {
               "type": "string",
               "const": "nudge"
+            },
+            {
+              "type": "string",
+              "const": "repel"
             }
           ],
-          "description": "Position adjustment: \"identity\" (default) or \"nudge\" (fixed offsets from the anchor — set positionParams.x/y; useful for labels beside marks)."
+          "description": "Position adjustment: \"identity\" (default), \"nudge\" (fixed data-unit offsets), or \"repel\" (measured one-axis label de-collision)."
         },
         "positionParams": {
           "$ref": "#/$defs/PositionParams"
@@ -4832,9 +4944,17 @@
           "description": "Label geometry: text with a rounded rectangular background box. Requires x, y, and label channels. Labels draw exactly where placed unless params.checkOverlap skips colliding ones."
         },
         "stat": {
-          "type": "string",
-          "const": "identity",
-          "description": "Label layers draw the data as-is."
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IdentityOrUniqueStat"
+            },
+            {
+              "type": "string",
+              "const": "manual",
+              "description": "Portable named per-group transform (params.fun required: first|last|mean|median|min|max|sum)."
+            }
+          ],
+          "description": "Label stat: \"identity\" (default), \"unique\", or \"manual\"."
         },
         "position": {
           "anyOf": [
@@ -4845,9 +4965,13 @@
             {
               "type": "string",
               "const": "nudge"
+            },
+            {
+              "type": "string",
+              "const": "repel"
             }
           ],
-          "description": "Position adjustment: \"identity\" (default) or \"nudge\" (fixed offsets — set positionParams.x/y)."
+          "description": "Position adjustment: \"identity\" (default), \"nudge\" (fixed data-unit offsets), or \"repel\" (measured one-axis label de-collision)."
         },
         "positionParams": {
           "$ref": "#/$defs/PositionParams"
