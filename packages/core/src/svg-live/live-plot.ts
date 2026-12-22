@@ -134,6 +134,19 @@ export function mountSceneSvg(
     return nodes;
   };
 
+  const chromeMarkup = new WeakMap<Element, string>();
+  const patchChrome = (el: Element, markup: string, previous: () => string): void => {
+    const prevMarkup = chromeMarkup.get(el) ?? previous();
+    if (prevMarkup === markup) {
+      chromeMarkup.set(el, markup);
+      return;
+    }
+    const fresh = parseFragment(markup)[0];
+    if (fresh === undefined) return;
+    el.replaceWith(fresh);
+    chromeMarkup.set(fresh, markup);
+  };
+
   const renderToNode = (s: Scene): SVGSVGElement => {
     mountHost.innerHTML = sceneToSVGString(s, {
       paintMode,
@@ -313,16 +326,23 @@ export function mountSceneSvg(
     const marks = group.querySelector(":scope > g.gg-marks");
     if (marks === null) return false;
     const perBatchClip = usesPerBatchClip(panel, nextBatches);
-    // Grid groups re-serialize (tick counts move with domains); they sit
-    // between the background and the marks group in emission order.
-    const gridNodes = parseFragment(renderGrid(panel, theme));
+    // Grid groups sit between the background and marks in emission order.
+    const gridMarkup = renderGrid(panel, theme);
     const oldGrids = Array.from(group.querySelectorAll(":scope > g.gg-grid"));
-    if (oldGrids.length === gridNodes.length) {
-      for (let g = 0; g < oldGrids.length; g++) oldGrids[g]!.replaceWith(gridNodes[g]!);
-    } else {
-      for (const g of oldGrids) g.remove();
-      for (const node of gridNodes) marks.before(node);
+    const prevGridMarkup =
+      chromeMarkup.get(oldGrids[0]!) ?? renderGrid(current.panels[index]!, current.theme);
+    let mountedGrid = oldGrids[0]!;
+    if (gridMarkup !== prevGridMarkup) {
+      const gridNodes = parseFragment(gridMarkup);
+      if (oldGrids.length === gridNodes.length) {
+        for (let g = 0; g < oldGrids.length; g++) oldGrids[g]!.replaceWith(gridNodes[g]!);
+      } else {
+        for (const g of oldGrids) g.remove();
+        for (const node of gridNodes) marks.before(node);
+      }
+      mountedGrid = gridNodes[0]!;
     }
+    chromeMarkup.set(mountedGrid, gridMarkup);
     // Marks: positional batch patching with per-batch rebuild fallback.
     if (panel.clip === false || perBatchClip) marks.removeAttribute("clip-path");
     else writeIfChanged(marks, "clip-path", `url(#${idScope}gg-clip-${index})`);
@@ -362,8 +382,8 @@ export function mountSceneSvg(
       const el = strips[k];
       k++;
       if (el === undefined) return;
-      const fresh = parseFragment(renderStrip(panel, next, i, idScope));
-      if (fresh[0] !== undefined) el.replaceWith(fresh[0]);
+      const markup = renderStrip(panel, next, i, idScope);
+      patchChrome(el, markup, () => renderStrip(current.panels[i]!, current, i, idScope));
     }
   };
 
@@ -372,18 +392,27 @@ export function mountSceneSvg(
     // signature-stable, so consume the existing list in that order.
     const existing = Array.from(svg.querySelectorAll(":scope > g.gg-axis"));
     let k = 0;
-    for (const panel of next.panels) {
-      const fresh = parseFragment(renderPanelAxes(panel, next.theme));
+    for (let i = 0; i < next.panels.length; i++) {
+      const panel = next.panels[i]!;
+      const prevPanel = current.panels[i]!;
       for (const axis of [
-        { cls: "gg-axis-x", ticks: panel.axisX },
-        { cls: "gg-axis-y", ticks: panel.axisY },
+        { key: "x" as const, ticks: panel.axisX },
+        { key: "y" as const, ticks: panel.axisY },
       ]) {
         if (axis.ticks === null) continue;
         const old = existing[k];
         k++;
         if (old === undefined) return;
-        const node = fresh.find((n) => n.classList.contains(axis.cls));
-        if (node !== undefined) old.replaceWith(node);
+        const markup = renderPanelAxes(
+          axis.key === "x" ? { ...panel, axisY: null } : { ...panel, axisX: null },
+          next.theme,
+        );
+        patchChrome(old, markup, () =>
+          renderPanelAxes(
+            axis.key === "x" ? { ...prevPanel, axisY: null } : { ...prevPanel, axisX: null },
+            current.theme,
+          ),
+        );
       }
     }
   };
@@ -391,11 +420,18 @@ export function mountSceneSvg(
   const patchAxisTitles = (next: Scene): void => {
     const titles = Array.from(svg.querySelectorAll(":scope > text.gg-axis-title"));
     if (titles.length === 0) return;
-    const fresh = parseFragment(renderAxisTitles(next));
-    for (let t = 0; t < titles.length; t++) {
-      const node = fresh[t];
-      if (node !== undefined) titles[t]!.replaceWith(node);
+    const markup = renderAxisTitles(next);
+    const prevMarkup = chromeMarkup.get(titles[0]!) ?? renderAxisTitles(current);
+    let mountedTitle = titles[0]!;
+    if (markup !== prevMarkup) {
+      const fresh = parseFragment(markup);
+      for (let t = 0; t < titles.length; t++) {
+        const node = fresh[t];
+        if (node !== undefined) titles[t]!.replaceWith(node);
+      }
+      mountedTitle = fresh[0] ?? mountedTitle;
     }
+    chromeMarkup.set(mountedTitle, markup);
   };
 
   const patchLegends = (next: Scene): void => {
@@ -403,10 +439,11 @@ export function mountSceneSvg(
     for (let i = 0; i < existing.length; i++) {
       const legend: SceneLegend | undefined = next.legends[i];
       if (legend === undefined) return;
-      const fresh = parseFragment(
-        renderLegend(legend, next.theme, `${idScope}gg-ramp-${legend.scale}`),
-      );
-      if (fresh[0] !== undefined) existing[i]!.replaceWith(fresh[0]);
+      const markup = renderLegend(legend, next.theme, `${idScope}gg-ramp-${legend.scale}`);
+      patchChrome(existing[i]!, markup, () => {
+        const prevLegend = current.legends[i]!;
+        return renderLegend(prevLegend, current.theme, `${idScope}gg-ramp-${prevLegend.scale}`);
+      });
     }
   };
 
