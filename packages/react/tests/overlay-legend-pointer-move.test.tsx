@@ -279,6 +279,88 @@ describe("pressed legend entry", () => {
   });
 });
 
+/** Rows of the marks that the interaction does not mute. */
+function plainRows(container: HTMLElement): number[] {
+  return [...container.querySelectorAll<SVGElement>(".gg-points circle")].flatMap((mark, row) =>
+    mark.style.opacity === "" ? [row] : [],
+  );
+}
+
+describe("marks outside a stored interval", () => {
+  const interval = (keys: string[], low: number, high: number) => ({
+    panelId: "panel:all",
+    preset: "independent" as const,
+    domains: { x: { kind: "linear" as const, domain: [low, high] as [number, number] } },
+    keys,
+  });
+  it("follow the controller through set, replace, and clear", () => {
+    const interaction = createPlotInteraction();
+    const view = render(
+      <GGPlot
+        data={rowsOf(6)}
+        aes={{ x: "x", y: "y" }}
+        width={480}
+        height={320}
+        identity="id"
+        select="interval"
+        interaction={interaction}
+        interactionScope={scope}
+      >
+        <GeomPoint />
+      </GGPlot>,
+    );
+    const expectPlain = (marks: number[]) => {
+      expect(plainRows(view.container)).toEqual(marks);
+    };
+    expectPlain([0, 1, 2, 3, 4, 5]);
+    act(() => {
+      interaction.setInterval(interval(["r1", "r2"], 1, 2), { scope });
+    });
+    expectPlain([1, 2]);
+    act(() => {
+      interaction.setInterval(interval(["r4"], 4, 4), { scope });
+    });
+    expectPlain([4]);
+    act(() => {
+      interaction.clearIntervals({ scope });
+    });
+    expectPlain([0, 1, 2, 3, 4, 5]);
+  });
+
+  it("follow a brush without a controller", () => {
+    const view = render(
+      <GGPlot
+        data={rowsOf(6)}
+        aes={{ x: "x", y: "y" }}
+        width={480}
+        height={320}
+        identity="id"
+        select="interval"
+        tool="select-area"
+      >
+        <GeomPoint />
+      </GGPlot>,
+    );
+    const capture = view.container.querySelector(".gg-capture")!;
+    const brush = (row: number) => {
+      const box = view.container.querySelectorAll(".gg-points circle")[row].getBoundingClientRect();
+      const pointer = { pointerId: 1, pointerType: "mouse", isPrimary: true, button: 0 };
+      const end = { ...pointer, clientX: box.right + 5, clientY: box.bottom + 5 };
+      fireEvent.pointerDown(capture, {
+        ...pointer,
+        clientX: box.left - 5,
+        clientY: box.top - 5,
+      });
+      fireEvent.pointerMove(capture, end);
+      fireEvent.pointerUp(capture, end);
+    };
+    brush(1);
+    expect(plainRows(view.container)).toEqual([1]);
+    brush(3);
+    expect(plainRows(view.container)).toEqual([3]);
+  });
+});
+
 describe("work on a pointer move", () => {
   const CANDIDATES = 1000;
   const KEYS = 500;
@@ -339,6 +421,44 @@ describe("work on a pointer move", () => {
     adds.mockRestore();
     expect(hits).toBeGreaterThan(0);
     // One walk of the selection is 500 adds. A move used to do two, and now does none.
+    expect(addsPerMove).toBeLessThan(KEYS);
+  });
+
+  it("builds no key set with a stored interval", () => {
+    const interaction = createPlotInteraction();
+    const chart = (
+      <GGPlot
+        data={rowsOf(CANDIDATES)}
+        aes={{ x: "x", y: "y" }}
+        width={800}
+        height={500}
+        identity="id"
+        select="interval"
+        interaction={interaction}
+        interactionScope={scope}
+      >
+        <GeomPoint />
+        <Inspect mode="xy" />
+      </GGPlot>
+    );
+    const view = render(chart);
+    act(() => {
+      interaction.setInterval(
+        {
+          panelId: "panel:all",
+          preset: "independent",
+          domains: { x: { kind: "linear", domain: [0, KEYS - 1] } },
+          keys: ids(0, KEYS),
+        },
+        { scope },
+      );
+    });
+    expect(plainRows(view.container)).toHaveLength(KEYS);
+    const adds = vi.spyOn(Set.prototype, "add");
+    const hits = hoverAcross(view.container, MOVES);
+    const addsPerMove = adds.mock.calls.length / MOVES;
+    adds.mockRestore();
+    expect(hits).toBeGreaterThan(0);
     expect(addsPerMove).toBeLessThan(KEYS);
   });
 

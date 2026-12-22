@@ -80,9 +80,12 @@ export function usePlotInteractions(input: {
   const selected = input.deferred
     ? localSelection
     : (props.interaction?.selected(scope) ?? localSelection);
-  const intervals = input.deferred
-    ? localIntervals
-    : (props.interaction?.intervals(scope) ?? localIntervals);
+  // The controller returns a new array for each call, so read it again only after a change.
+  const interaction = input.deferred ? undefined : props.interaction;
+  const intervals = useMemo(
+    () => interaction?.intervals(scope) ?? localIntervals,
+    [interaction, interaction?.revision, scope, localIntervals],
+  );
   const intervalKeys = useMemo(
     () =>
       model === null
