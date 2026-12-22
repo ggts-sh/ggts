@@ -52,7 +52,7 @@ export type SemanticCandidateProjection = {
 
 /**
  * Own the one semantic walk over CandidateStore and all presentation shapes
- * derived from it. Counts gate the walk so key-only changes reuse projection.
+ * derived from it. A gate on "any key" lets key changes reuse the projection.
  */
 export function createSemanticCandidateProjection(
   deps: SemanticCandidateProjectionDeps,
@@ -88,13 +88,14 @@ export function createSemanticCandidateProjection(
   // the non-union gate has been handled.
   const intervalKeyCount = $derived(deps.intervalKeys().length);
 
+  // One boolean, so that a new key count does not walk the candidates again.
+  const needsProjection = $derived(
+    needIntervalConsumptionWalk ||
+      selectedKeyCount + intervalKeyCount + emphasisKeyCount + presentationFocusKeyCount > 0,
+  );
+
   const sharedCandidateProjection = $derived.by((): SemanticCandidate[] => {
-    if (
-      !needIntervalConsumptionWalk &&
-      selectedKeyCount + intervalKeyCount + emphasisKeyCount + presentationFocusKeyCount === 0
-    ) {
-      return [];
-    }
+    if (!needsProjection) return [];
     const model = deps.model();
     if (model === null) return [];
     return collectCandidates(model.candidates, (candidate) => {
