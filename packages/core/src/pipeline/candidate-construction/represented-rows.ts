@@ -1,30 +1,29 @@
 import { bandKey } from "../../scales/train.js";
 import { binIndexOf } from "../../stats/bin-breaks.js";
 import type { ColumnTable } from "../../table.js";
-import { shouldAggregateOnSemanticTemporalX } from "../frame-stats-shared.js";
 import { positionColumn, xConversionOf, yConversionOf } from "../temporal-position.js";
 import type { LayerBinding, LayerFrame } from "../types.js";
+import { aggregateLineageXKey, resolveAggregateLineageXView } from "./identity-buckets.js";
 
 export function filterAggregateXRows(input: {
   table: ColumnTable;
   field: string;
   outputX: unknown;
   baseRows: readonly number[];
-  /** When present, temporal summary/count keys match semantic epoch frame xValues. */
+  /** When present, keys match the frame xValues of a temporal or transformed aggregate. */
   binding?: LayerBinding;
 }): number[] {
+  const { table, field, binding, baseRows } = input;
   const outputKey = bandKey(input.outputX);
-  if (input.binding !== undefined) {
-    const conversion = xConversionOf(input.binding);
-    const parsed = input.table.parsed(input.field, conversion.sourceParser, conversion.options);
-    if (shouldAggregateOnSemanticTemporalX(input.binding, parsed.decision.status)) {
-      return input.baseRows.filter(
-        (row) => bandKey(parsed.valid[row] === 1 ? parsed.semantic[row] : null) === outputKey,
-      );
-    }
+  if (binding === undefined) {
+    const column = table.column(field);
+    return baseRows.filter((row) => bandKey(column[row]) === outputKey);
   }
-  const col = input.table.column(input.field);
-  return input.baseRows.filter((row) => bandKey(col[row]) === outputKey);
+  // Same keys as the group×x index, so the filter and the index cannot disagree.
+  const view = resolveAggregateLineageXView(table, field, binding);
+  return baseRows.filter(
+    (row) => aggregateLineageXKey(table, field, row, binding, view) === outputKey,
+  );
 }
 
 export function filterBinRepresentedRows(input: {

@@ -1,4 +1,5 @@
 import { bandKey } from "../../scales/train.js";
+import type { ScaleTransform } from "../../scales/transform.js";
 import type { CellValue } from "../../table.js";
 import { ColumnTable } from "../../table.js";
 import { binIndexOf } from "../../stats/bin-breaks.js";
@@ -23,6 +24,11 @@ export type AggregateLineageXView =
       readonly semantic: Float64Array;
       readonly valid: Uint8Array;
     }
+  | {
+      readonly kind: "transformed";
+      readonly transformed: Float64Array;
+      readonly transform: ScaleTransform;
+    }
   | { readonly kind: "raw"; readonly column: readonly CellValue[] };
 
 /** Resolve conversion/parsed/position columns once for a frame's x field. */
@@ -45,6 +51,15 @@ export function resolveAggregateLineageXView(
   if (shouldAggregateOnSemanticTemporalX(binding, parsed.decision.status)) {
     return { kind: "semantic", semantic: parsed.semantic, valid: parsed.valid };
   }
+  // Count and summary show inverse(forward(raw)), which is often not the raw double.
+  // Boxplot groups on the raw cell.
+  if (binding.xTransform !== undefined && binding.layer.stat !== "boxplot") {
+    return {
+      kind: "transformed",
+      transformed: positionColumn(table, field, conversion, binding.xTransform),
+      transform: binding.xTransform.transform,
+    };
+  }
   return { kind: "raw", column: table.column(field) };
 }
 
@@ -54,6 +69,10 @@ function aggregateLineageXKeyFromView(view: AggregateLineageXView, localRow: num
   }
   if (view.kind === "semantic") {
     return bandKey(view.valid[localRow] === 1 ? view.semantic[localRow] : null);
+  }
+  if (view.kind === "transformed") {
+    const value = view.transformed[localRow]!;
+    return bandKey(Number.isFinite(value) ? view.transform.inverse(value) : null);
   }
   return bandKey(view.column[localRow]);
 }
