@@ -15,7 +15,6 @@ import { LINT_CATALOG } from "./lint-catalog.js";
 import { MIN_YEAR_LIKE_SAMPLES, YEAR_LIKE_MIN } from "./lint-scale-rules.js";
 import type { SpecAdvisory } from "./lint.js";
 import type { Aes, CellValue } from "./schema.js";
-import { parseTemporalColumn } from "./temporal-column.js";
 import {
   effectiveChannel,
   type FieldEvidenceEntry,
@@ -52,13 +51,12 @@ interface PeriodGrid {
  * still pass when UTC month/day match.
  */
 function temporalGrid(values: readonly CellValue[], entry: FieldEvidenceEntry): PeriodGrid | null {
-  if (entry.temporal?.status !== "temporal") return null;
-  const parsed = parseTemporalColumn(values);
+  const { parsed } = entry;
+  if (parsed === undefined) return null;
   const order: number[] = [];
   const distinct = new Set<number>();
   let year = true;
   let quarter = true;
-  let monthStart = true;
   for (let index = 0; index < values.length; index++) {
     const epoch = parsed.semantic[index]!;
     order.push(epoch);
@@ -66,13 +64,12 @@ function temporalGrid(values: readonly CellValue[], entry: FieldEvidenceEntry): 
     if (parsed.valid[index] !== 1 || !Number.isFinite(epoch)) return null;
     const date = new Date(epoch);
     const month = date.getUTCMonth();
-    const day = date.getUTCDate();
+    if (date.getUTCDate() !== 1) return null;
     distinct.add(epoch);
-    monthStart &&= day === 1;
-    quarter &&= day === 1 && QUARTER_START_MONTHS.has(month);
-    year &&= day === 1 && month === 0;
+    quarter &&= QUARTER_START_MONTHS.has(month);
+    year &&= month === 0;
   }
-  if (!monthStart || distinct.size < 2) return null;
+  if (distinct.size < 2) return null;
   if (year) return { label: "year grid", detail: "every value is 1 January", order };
   if (quarter) {
     return {

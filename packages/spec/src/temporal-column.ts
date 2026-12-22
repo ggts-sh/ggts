@@ -270,6 +270,28 @@ export function inferTemporalColumn(
   return inferTemporalColumnInternal(values, options);
 }
 
+/**
+ * inferTemporalColumn that keeps the parsed cells of a temporal column. Number
+ * and category columns are never scanned, so they do not pay for the arrays.
+ */
+export function inferTemporalEvidence(values: readonly unknown[]): {
+  temporal: TemporalDecision;
+  parsed?: ParsedTemporalColumn;
+} {
+  let cells: Omit<ParsedTemporalColumn, "decision"> | undefined;
+  const temporal = inferTemporalColumnInternal(values, {}, (index, epochMs) => {
+    cells ??= {
+      semantic: new Float64Array(values.length).fill(Number.NaN),
+      valid: new Uint8Array(values.length),
+    };
+    cells.semantic[index] = epochMs;
+    cells.valid[index] = 1;
+  });
+  return temporal.status === "temporal" && cells !== undefined
+    ? { temporal, parsed: { decision: temporal, ...cells } }
+    : { temporal };
+}
+
 export function parseTemporalColumn(
   values: readonly unknown[],
   parser: TemporalParserSpec | "auto" = "auto",
