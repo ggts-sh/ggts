@@ -147,7 +147,7 @@ describe("runPipeline runtime row filters", () => {
       {
         get(target, key, receiver) {
           if (typeof key === "string" && /^(0|[1-9]\d*)$/.test(key)) sourceReads++;
-          return Reflect.get(target, key, receiver);
+          return Reflect.get(target, key, receiver) as unknown;
         },
       },
     );
