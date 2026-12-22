@@ -34,6 +34,23 @@ describe("shared facet frames", () => {
     expect(distinct).toEqual([6, 1, 2]);
   });
 
+  it("builds one frame for all panels without rows", () => {
+    const { panelFrames } = preparePanels(
+      gg(rows, aes({ x: "x", y: "y" }))
+        .geomPoint()
+        .geomSmooth({ data: rows.filter((row) => row.col === "c0"), method: "lm" })
+        .facet({ wrap: "col" })
+        .spec(),
+      size,
+      [],
+      [],
+    );
+    const [first, second, third] = panelFrames.map((frames) => frames[1]!);
+    expect(first!.n).toBeGreaterThan(0);
+    expect(second!.n).toBe(0);
+    expect(third).toBe(second);
+  });
+
   it("reports the diagnostics of a shared frame once, in layer order", () => {
     const { warnings, advisories } = runPipeline(
       gg(rows, aes({ x: "x", y: "y" }))

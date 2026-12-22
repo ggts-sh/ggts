@@ -53,6 +53,9 @@ function panelFacetEncodedValues(panel: FacetPanelDef): Map<string, string> {
   return out;
 }
 
+/** One array, so that all empty panels of a layer share a slice. */
+const NO_ROWS: readonly number[] = [];
+
 export interface LayerPanelSlicerInput {
   filteredTable: ColumnTable;
   filteredToSource: number[] | null;
@@ -164,8 +167,9 @@ export function createLayerPanelSlicer(
     // and sparse grid combinations both name values the layer never sees.
     const keep =
       buckets.fields === 1
-        ? (buckets.byA.get(wantedFor(presentFields[0]!)) ?? [])
-        : (buckets.byAB.get(wantedFor(presentFields[0]!))?.get(wantedFor(presentFields[1]!)) ?? []);
+        ? (buckets.byA.get(wantedFor(presentFields[0]!)) ?? NO_ROWS)
+        : (buckets.byAB.get(wantedFor(presentFields[0]!))?.get(wantedFor(presentFields[1]!)) ??
+          NO_ROWS);
 
     let slice = sliceByRows.get(keep);
     if (slice === undefined) {
