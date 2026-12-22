@@ -41,6 +41,9 @@ type FoundationBag = {
   titleWeight: number;
   subtitleSize: number;
   subtitleWeight: number;
+  titlePosition?: "plot" | "panel";
+  captionPosition?: "plot" | "panel";
+  captionAlign?: "left" | "right";
   axisTitleSize: number;
   axisTitleWeight: number;
   guideTitleSize: number;
@@ -92,6 +95,9 @@ function foundationFromTokens(t: ThemeTokens): FoundationBag {
     titleWeight: t.titleWeight,
     subtitleSize: t.subtitleSize,
     subtitleWeight: t.subtitleWeight,
+    ...(t.titlePosition !== undefined && { titlePosition: t.titlePosition }),
+    ...(t.captionPosition !== undefined && { captionPosition: t.captionPosition }),
+    ...(t.captionAlign !== undefined && { captionAlign: t.captionAlign }),
     axisTitleSize: t.axisTitleSize,
     axisTitleWeight: t.axisTitleWeight,
     guideTitleSize: t.guideTitleSize,
@@ -169,12 +175,18 @@ function mergeFoundationTypography(
   | "titleWeight"
   | "subtitleSize"
   | "subtitleWeight"
+  | "titlePosition"
+  | "captionPosition"
+  | "captionAlign"
   | "axisTitleSize"
   | "axisTitleWeight"
   | "guideTitleSize"
   | "yTitlePosition"
 > {
   const yTitlePosition = theme.yTitlePosition ?? fromBase.yTitlePosition;
+  const titlePosition = theme.titlePosition ?? fromBase.titlePosition;
+  const captionPosition = theme.captionPosition ?? fromBase.captionPosition;
+  const captionAlign = theme.captionAlign ?? fromBase.captionAlign;
   return {
     fontFamily: theme.fontFamily ?? fromBase.fontFamily,
     fontSize: theme.fontSize ?? fromBase.fontSize,
@@ -184,6 +196,9 @@ function mergeFoundationTypography(
     titleWeight: theme.titleWeight ?? fromBase.titleWeight,
     subtitleSize: theme.subtitleSize ?? fromBase.subtitleSize,
     subtitleWeight: theme.subtitleWeight ?? fromBase.subtitleWeight,
+    ...(titlePosition !== undefined && { titlePosition }),
+    ...(captionPosition !== undefined && { captionPosition }),
+    ...(captionAlign !== undefined && { captionAlign }),
     axisTitleSize: theme.axisTitleSize ?? fromBase.axisTitleSize,
     axisTitleWeight: theme.axisTitleWeight ?? fromBase.axisTitleWeight,
     guideTitleSize: theme.guideTitleSize ?? fromBase.guideTitleSize,

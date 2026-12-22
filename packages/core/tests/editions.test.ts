@@ -82,7 +82,7 @@ describe("resolveEditionDefaults", () => {
 
   it("unknown editions fall back to the latest known and report it", () => {
     const r = resolveEditionDefaults(7, EDITIONS_WITH_FAKE_2);
-    expect(r.edition).toBe(3);
+    expect(r.edition).toBe(4);
     expect(r.unknownRequested).toBe(7);
   });
 });

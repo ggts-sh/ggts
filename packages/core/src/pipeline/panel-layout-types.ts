@@ -11,6 +11,7 @@ import type { AxisGuidePlan } from "../layout/temporal-guide.js";
 import type { TextMeasurer } from "../layout/measure.js";
 import type { PositionScale } from "../scales/train.js";
 import { buildLegends } from "../legend.js";
+import type { SceneHeading } from "../scene-heading.js";
 
 import type { AxisGuideAppearance } from "./guide-config.js";
 
@@ -50,6 +51,7 @@ export interface PanelLayoutResult {
   title: string;
   subtitle: string;
   caption: string;
+  heading: SceneHeading;
   hTitle: string;
   vTitle: string;
   xTitle: string;

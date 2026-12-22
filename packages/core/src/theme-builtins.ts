@@ -7,7 +7,11 @@
  * theme-construct.ts; resolution is theme-resolve.ts.
  */
 import type { ThemeName } from "@ggts-sh/spec";
-import { WEB_DEFAULT_THEME, type ThemeTokens } from "./theme-construct.js";
+import {
+  WEB_DEFAULT_THEME,
+  WEB_DEFAULT_THEME_EDITION_4,
+  type ThemeTokens,
+} from "./theme-construct.js";
 import { CORE_BUILTIN_THEMES } from "./theme-builtins-core.js";
 import { SOLARIZED_BUILTIN_THEMES } from "./theme-builtins-ggthemes.js";
 import { PUBLICATION_BUILTIN_THEMES } from "./theme-builtins-publication.js";
@@ -23,10 +27,16 @@ export const EDITION_2_BUILTIN_THEMES: Readonly<Record<ThemeName, ThemeTokens>> 
   ...PUBLICATION_BUILTIN_THEMES,
 });
 
-/** Current edition-3 catalog; only the unnamed default changes from edition 2. */
-export const BUILTIN_THEMES: Readonly<Record<ThemeName, ThemeTokens>> = Object.freeze({
+/** Edition-3 catalog; only the unnamed default changes from edition 2. */
+export const EDITION_3_BUILTIN_THEMES: Readonly<Record<ThemeName, ThemeTokens>> = Object.freeze({
   ...EDITION_2_BUILTIN_THEMES,
   default: WEB_DEFAULT_THEME,
+});
+
+/** Current edition-4 catalog; web-native captions align left by default. */
+export const BUILTIN_THEMES: Readonly<Record<ThemeName, ThemeTokens>> = Object.freeze({
+  ...EDITION_3_BUILTIN_THEMES,
+  default: WEB_DEFAULT_THEME_EDITION_4,
 });
 
 export const LEGACY_BUILTIN_THEMES: Readonly<Record<ThemeName, ThemeTokens>> =

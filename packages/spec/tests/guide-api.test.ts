@@ -118,6 +118,21 @@ describe("responsive guide authoring API", () => {
     expect(Value.Check(SpecModule.Import("ThemeSpec"), { yTitlePosition: "auto" })).toBe(false);
   });
 
+  it("accepts plot heading positions and caption alignment", () => {
+    for (const titlePosition of ["plot", "panel"] as const) {
+      expect(Value.Check(SpecModule.Import("ThemeSpec"), { titlePosition })).toBe(true);
+      expect(Value.Check(SpecModule.Import("ThemeSpec"), { captionPosition: titlePosition })).toBe(
+        true,
+      );
+    }
+    for (const captionAlign of ["left", "right"] as const) {
+      expect(Value.Check(SpecModule.Import("ThemeSpec"), { captionAlign })).toBe(true);
+    }
+    expect(Value.Check(SpecModule.Import("ThemeSpec"), { titlePosition: "figure" })).toBe(false);
+    expect(Value.Check(SpecModule.Import("ThemeSpec"), { captionPosition: "figure" })).toBe(false);
+    expect(Value.Check(SpecModule.Import("ThemeSpec"), { captionAlign: "center" })).toBe(false);
+  });
+
   it("keeps theme-owned guide roles bounded in runtime schema", () => {
     expect(
       Value.Check(SpecModule.Import("ThemeSpec"), {

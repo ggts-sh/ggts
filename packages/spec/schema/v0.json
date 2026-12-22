@@ -9432,6 +9432,45 @@
           "minimum": 1,
           "maximum": 1000
         },
+        "titlePosition": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "plot"
+            },
+            {
+              "type": "string",
+              "const": "panel"
+            }
+          ],
+          "description": "Title and subtitle alignment: \"panel\" (default) at the panel edge or \"plot\" at the outer figure edge."
+        },
+        "captionPosition": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "plot"
+            },
+            {
+              "type": "string",
+              "const": "panel"
+            }
+          ],
+          "description": "Caption alignment boundary: \"plot\" (default) for the outer figure or \"panel\" for the panel grid."
+        },
+        "captionAlign": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "left"
+            },
+            {
+              "type": "string",
+              "const": "right"
+            }
+          ],
+          "description": "Caption horizontal alignment within its selected position boundary."
+        },
         "axisTitleSize": {
           "type": "number",
           "minimum": 1
@@ -10022,7 +10061,7 @@
         "edition": {
           "type": "integer",
           "minimum": 1,
-          "description": "Defaults edition this spec was authored against (currently 3). normalize() stamps the current edition when absent, so a spec keeps ITS edition's default look (theme roles, categorical palette) even after ggts's defaults improve in a later edition. Explicit theme/scale settings always win over edition defaults."
+          "description": "Defaults edition this spec was authored against (currently 4). normalize() stamps the current edition when absent, so a spec keeps ITS edition's default look (theme roles, categorical palette) even after ggts's defaults improve in a later edition. Explicit theme/scale settings always win over edition defaults."
         },
         "data": {
           "$ref": "#/$defs/DataRef",

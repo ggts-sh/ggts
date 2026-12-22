@@ -4586,6 +4586,10 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
+        "SceneHeading": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
         "SceneInteractiveStepsLegendEntry": {
           "kind": "type",
           "lifecycle": "experimental"
@@ -5419,6 +5423,10 @@
           "lifecycle": "experimental"
         },
         "scalesForCoordExpand": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "sceneHeadingGeometry": {
           "kind": "value",
           "lifecycle": "experimental"
         },

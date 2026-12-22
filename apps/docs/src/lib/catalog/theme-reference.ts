@@ -265,6 +265,27 @@ export const THEME_TYPE_AND_GEOMETRY_ROLES = [
     css: "authored layout option (no CSS token)",
   },
   {
+    name: "titlePosition",
+    kind: "choice",
+    affects:
+      'Title and subtitle alignment: "panel" at the panel edge (default) or "plot" at the outer figure edge.',
+    css: "authored layout option (no CSS token)",
+  },
+  {
+    name: "captionPosition",
+    kind: "choice",
+    affects:
+      'Caption alignment boundary: "plot" for the outer figure (default) or "panel" for the panel grid.',
+    css: "authored layout option (no CSS token)",
+  },
+  {
+    name: "captionAlign",
+    kind: "choice",
+    affects:
+      'Caption horizontal alignment: "left" for the web-native default, "right" for legacy themes, or an explicit override.',
+    css: "authored layout option (no CSS token)",
+  },
+  {
     name: "legendTitlePosition",
     kind: "choice",
     affects:

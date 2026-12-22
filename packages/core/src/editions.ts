@@ -26,6 +26,7 @@ import { CATEGORICAL_PALETTE_10 } from "./scales/train.js";
 import {
   BUILTIN_THEMES,
   EDITION_2_BUILTIN_THEMES,
+  EDITION_3_BUILTIN_THEMES,
   LEGACY_BUILTIN_THEMES,
 } from "./theme-builtins.js";
 import {
@@ -49,6 +50,11 @@ export const EDITION_DEFAULTS: Readonly<Record<number, EditionDefaults>> = Objec
     themes: EDITION_2_BUILTIN_THEMES,
   }),
   3: Object.freeze({
+    categoricalPalette: CATEGORICAL_PALETTE_10,
+    sequentialRamp: VIRIDIS_RAMP_10,
+    themes: EDITION_3_BUILTIN_THEMES,
+  }),
+  4: Object.freeze({
     categoricalPalette: CATEGORICAL_PALETTE_10,
     sequentialRamp: VIRIDIS_RAMP_10,
     themes: BUILTIN_THEMES,

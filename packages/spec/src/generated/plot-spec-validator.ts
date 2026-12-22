@@ -241,7 +241,7 @@ let External = [
   /(^x$|^y$|^color$|^fill$|^size$|^linewidth$|^alpha$|^shape$|^linetype$)/,
   /(^order$)/,
   /(^title$|^subtitle$|^caption$|^x$|^y$|^color$|^fill$|^size$|^linewidth$|^alpha$|^shape$|^linetype$)/,
-  /(^name$|^ink$|^paper$|^accent$|^grid$|^panel$|^panelAspect$|^letterboxFill$|^axisText$|^subtitleColor$|^axisLine$|^tickColor$|^panelBorder$|^stripFill$|^stripText$|^interactionInk$|^interactionMuted$|^focusRing$|^crosshair$|^selectionFill$|^selectionStroke$|^tooltipPaper$|^tooltipInk$|^tooltipBorder$|^toolActive$|^fontFamily$|^fontSize$|^axisTextSize$|^fontWeight$|^titleSize$|^titleWeight$|^subtitleSize$|^subtitleWeight$|^axisTitleSize$|^axisTitleWeight$|^guideTitleSize$|^yTitlePosition$|^legendTitlePosition$|^legendKeySize$|^legendKeyGap$|^legendRowGap$|^guideBlockGap$|^colorbarThickness$|^colorbarLengthMin$|^captionSize$|^stripSize$|^stripWeight$|^axisLineWidth$|^tickWidth$|^tickLength$|^gridWidth$|^panelBorderWidth$|^gridDasharray$|^axisLineX$|^axisLineY$|^ticksX$|^ticksY$|^labelsX$|^labelsY$|^gridX$|^gridY$|^showPanelBorder$)/,
+  /(^name$|^ink$|^paper$|^accent$|^grid$|^panel$|^panelAspect$|^letterboxFill$|^axisText$|^subtitleColor$|^axisLine$|^tickColor$|^panelBorder$|^stripFill$|^stripText$|^interactionInk$|^interactionMuted$|^focusRing$|^crosshair$|^selectionFill$|^selectionStroke$|^tooltipPaper$|^tooltipInk$|^tooltipBorder$|^toolActive$|^fontFamily$|^fontSize$|^axisTextSize$|^fontWeight$|^titleSize$|^titleWeight$|^subtitleSize$|^subtitleWeight$|^titlePosition$|^captionPosition$|^captionAlign$|^axisTitleSize$|^axisTitleWeight$|^guideTitleSize$|^yTitlePosition$|^legendTitlePosition$|^legendKeySize$|^legendKeyGap$|^legendRowGap$|^guideBlockGap$|^colorbarThickness$|^colorbarLengthMin$|^captionSize$|^stripSize$|^stripWeight$|^axisLineWidth$|^tickWidth$|^tickLength$|^gridWidth$|^panelBorderWidth$|^gridDasharray$|^axisLineX$|^axisLineY$|^ticksX$|^ticksY$|^labelsX$|^labelsY$|^gridX$|^gridY$|^showPanelBorder$)/,
 ];
 
 // @ts-ignore
@@ -7397,6 +7397,15 @@ const check_393 = (value) =>
     (Number.isFinite(value.subtitleWeight) &&
       value.subtitleWeight <= 1000 &&
       value.subtitleWeight >= 1)) &&
+  (!("titlePosition" in value) ||
+    (typeof value.titlePosition === "string" && value.titlePosition === "plot") ||
+    (typeof value.titlePosition === "string" && value.titlePosition === "panel")) &&
+  (!("captionPosition" in value) ||
+    (typeof value.captionPosition === "string" && value.captionPosition === "plot") ||
+    (typeof value.captionPosition === "string" && value.captionPosition === "panel")) &&
+  (!("captionAlign" in value) ||
+    (typeof value.captionAlign === "string" && value.captionAlign === "left") ||
+    (typeof value.captionAlign === "string" && value.captionAlign === "right")) &&
   (!("axisTitleSize" in value) ||
     (Number.isFinite(value.axisTitleSize) && value.axisTitleSize >= 1)) &&
   (!("axisTitleWeight" in value) ||

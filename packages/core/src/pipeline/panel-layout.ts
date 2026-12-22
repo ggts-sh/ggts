@@ -25,6 +25,7 @@ import type { AxisGuideAppearance } from "./guide-config.js";
 import { LEGEND_EDGE_PAD } from "./layout-helpers.js";
 import { containedRightLegendY } from "./legend-right-y.js";
 import { resolvePanelLayoutChrome, type PanelLayoutChrome } from "./panel-layout-chrome.js";
+import type { HeadingWidths } from "./panel-layout-heading.js";
 import { applyFixedAspectLayout, type FixedAspectCoordSpec } from "./panel-layout-fixed.js";
 import { buildPanelPlacements } from "./panel-layout-placements.js";
 import type {
@@ -118,6 +119,7 @@ function panelLayoutResultFromChrome(
     title: chrome.title,
     subtitle: chrome.subtitle,
     caption: chrome.caption,
+    heading: chrome.heading,
     hTitle: chrome.hTitle,
     vTitle: chrome.vTitle,
     xTitle: chrome.xTitle,
@@ -140,6 +142,79 @@ function panelLayoutResultFromChrome(
   };
 }
 
+function headingLinesFit(
+  measurer: PanelLayoutChrome["measurer"],
+  lines: readonly string[],
+  fontSize: number,
+  availableWidth: number,
+): boolean {
+  for (const line of lines) {
+    if (measurer.measureWidth(line, fontSize) > availableWidth + 1e-7) return false;
+  }
+  return true;
+}
+
+function constrainPanelHeadings(input: {
+  chrome: PanelLayoutChrome;
+  placements: PanelPlacement[];
+  theme: ThemeTokens;
+  sceneWidth: number;
+  warnings: PipelineWarning[];
+  resolveChrome: (widths: HeadingWidths) => PanelLayoutChrome;
+  buildPlacements: (chrome: PanelLayoutChrome) => PanelPlacement[];
+}): { chrome: PanelLayoutChrome; placements: PanelPlacement[] } {
+  let { chrome, placements } = input;
+  const warningCount = input.warnings.length;
+  for (;;) {
+    const panel = placements[0];
+    if (panel === undefined) break;
+    const allocation = panel.allocation;
+    const panelX = allocation?.x ?? panel.x;
+    const titleWidth =
+      input.theme.titlePosition === "panel"
+        ? Math.max(1, input.sceneWidth - panelX - 4)
+        : chrome.heading.titleWidth;
+    const captionWidth =
+      input.theme.captionPosition === "panel"
+        ? Math.max(1, allocation?.width ?? panel.width)
+        : chrome.heading.captionWidth;
+    const titleFits =
+      headingLinesFit(
+        chrome.measurer,
+        chrome.heading.titleLines,
+        input.theme.titleSize,
+        titleWidth,
+      ) &&
+      headingLinesFit(
+        chrome.measurer,
+        chrome.heading.subtitleLines,
+        input.theme.subtitleSize,
+        titleWidth,
+      );
+    const captionFits = headingLinesFit(
+      chrome.measurer,
+      chrome.heading.captionLines,
+      input.theme.captionSize,
+      captionWidth,
+    );
+    if (titleFits && captionFits) break;
+    const widths = {
+      title: Math.min(chrome.heading.titleWidth, titleWidth),
+      caption: Math.min(chrome.heading.captionWidth, captionWidth),
+    };
+    if (
+      widths.title === chrome.heading.titleWidth &&
+      widths.caption === chrome.heading.captionWidth
+    )
+      break;
+    // A retry replaces, rather than duplicates, diagnostics from the prior pass.
+    input.warnings.length = warningCount;
+    chrome = input.resolveChrome(widths);
+    placements = input.buildPlacements(chrome);
+  }
+  return { chrome, placements };
+}
+
 /**
  * Panel placement, chrome, and resolved axis guides.
  * Owns the two-pass layout (ADR-0003) end to end for this plot run.
@@ -151,27 +226,33 @@ export function layoutPanels(input: PanelLayoutInput): PanelLayoutResult {
   const freeY = freedom.freeY;
   const space = input.space ?? FIXED_SPACE;
 
-  const chrome = resolvePanelLayoutChrome({
-    flip: input.flip,
-    freeX,
-    freeY,
-    panelScales: input.panelScales,
-    allFrames: input.allFrames,
-    labs: input.labs,
-    scalesConfig: input.scalesConfig,
-    xScale: input.xScale,
-    yScale: input.yScale,
-    xTemporalKind: input.xTemporalKind,
-    yTemporalKind: input.yTemporalKind,
-    xTemporalPrecision: input.xTemporalPrecision,
-    yTemporalPrecision: input.yTemporalPrecision,
-    legendInputs: input.legendInputs,
-    legendOrder: input.legendOrder,
-    theme: input.theme,
-    layoutAxisTitleSize: input.layoutAxisTitleSize,
-    layoutAxisTextSize: input.layoutAxisTextSize,
-    options: input.options,
-    warnings: input.warnings,
+  const resolveChrome = (headingWidths: HeadingWidths) =>
+    resolvePanelLayoutChrome({
+      flip: input.flip,
+      freeX,
+      freeY,
+      panelScales: input.panelScales,
+      allFrames: input.allFrames,
+      labs: input.labs,
+      scalesConfig: input.scalesConfig,
+      xScale: input.xScale,
+      yScale: input.yScale,
+      xTemporalKind: input.xTemporalKind,
+      yTemporalKind: input.yTemporalKind,
+      xTemporalPrecision: input.xTemporalPrecision,
+      yTemporalPrecision: input.yTemporalPrecision,
+      legendInputs: input.legendInputs,
+      legendOrder: input.legendOrder,
+      theme: input.theme,
+      layoutAxisTitleSize: input.layoutAxisTitleSize,
+      layoutAxisTextSize: input.layoutAxisTextSize,
+      options: input.options,
+      headingWidths,
+      warnings: input.warnings,
+    });
+  let chrome = resolveChrome({
+    title: Math.max(1, options.width - 8),
+    caption: Math.max(1, options.width - 8),
   });
   let stripBand = measureFacetStripBand({
     faceted,
@@ -180,6 +261,30 @@ export function layoutPanels(input: PanelLayoutInput): PanelLayoutResult {
     measurer: chrome.measurer,
     stripSize: input.theme.stripSize,
   });
+  const buildPlacements = (resolvedChrome: PanelLayoutChrome) =>
+    buildPanelPlacements({
+      faceted,
+      nrow,
+      ncol,
+      facetPanels,
+      strip,
+      stripBand,
+      chrome: resolvedChrome,
+      space,
+      axis: { x: input.hGuide, y: input.vGuide },
+      options,
+      rightLabelMargin: input.rightLabelMargin ?? 0,
+    });
+  let placements = buildPlacements(chrome);
+  ({ chrome, placements } = constrainPanelHeadings({
+    chrome,
+    placements,
+    theme: input.theme,
+    sceneWidth: options.width,
+    warnings: input.warnings,
+    resolveChrome,
+    buildPlacements,
+  }));
   if (chrome.legendBlock.autoMovedBottom) {
     input.warnings.push({
       code: "guide-auto-bottom",
@@ -187,19 +292,6 @@ export function layoutPanels(input: PanelLayoutInput): PanelLayoutResult {
         "Auto-positioned guides moved below the panel to preserve at least 320 px of readable width.",
     });
   }
-  let placements = buildPanelPlacements({
-    faceted,
-    nrow,
-    ncol,
-    facetPanels,
-    strip,
-    stripBand,
-    chrome,
-    space,
-    axis: { x: input.hGuide, y: input.vGuide },
-    options,
-    rightLabelMargin: input.rightLabelMargin ?? 0,
-  });
   // Side strips rotate labels: advance becomes vertical. Remeasure the band
   // against the shortest panel height so reserved width matches the capped
   // rotated labels (#611). Left/right strip height does not feed approxH, so
@@ -221,19 +313,7 @@ export function layoutPanels(input: PanelLayoutInput): PanelLayoutResult {
     });
     if (cappedBand !== stripBand) {
       stripBand = cappedBand;
-      placements = buildPanelPlacements({
-        faceted,
-        nrow,
-        ncol,
-        facetPanels,
-        strip,
-        stripBand,
-        chrome,
-        space,
-        axis: { x: input.hGuide, y: input.vGuide },
-        options,
-        rightLabelMargin: input.rightLabelMargin ?? 0,
-      });
+      placements = buildPlacements(chrome);
     }
   }
   let degraded = false;

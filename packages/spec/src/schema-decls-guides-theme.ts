@@ -312,6 +312,23 @@ export const GuidesThemeDecls = {
       titleWeight: Type.Optional(Type.Number({ minimum: 1, maximum: 1000 })),
       subtitleSize: Type.Optional(Type.Number({ minimum: 1 })),
       subtitleWeight: Type.Optional(Type.Number({ minimum: 1, maximum: 1000 })),
+      titlePosition: Type.Optional(
+        Type.Union([Type.Literal("plot"), Type.Literal("panel")], {
+          description:
+            'Title and subtitle alignment: "panel" (default) at the panel edge or "plot" at the outer figure edge.',
+        }),
+      ),
+      captionPosition: Type.Optional(
+        Type.Union([Type.Literal("plot"), Type.Literal("panel")], {
+          description:
+            'Caption alignment boundary: "plot" (default) for the outer figure or "panel" for the panel grid.',
+        }),
+      ),
+      captionAlign: Type.Optional(
+        Type.Union([Type.Literal("left"), Type.Literal("right")], {
+          description: "Caption horizontal alignment within its selected position boundary.",
+        }),
+      ),
       axisTitleSize: Type.Optional(Type.Number({ minimum: 1 })),
       axisTitleWeight: Type.Optional(Type.Number({ minimum: 1, maximum: 1000 })),
       guideTitleSize: Type.Optional(Type.Number({ minimum: 8, maximum: 32 })),

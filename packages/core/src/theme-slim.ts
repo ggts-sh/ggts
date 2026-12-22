@@ -7,6 +7,7 @@ import {
   LEGACY_BASE_FOUNDATION,
   themed,
   WEB_DEFAULT_THEME,
+  WEB_DEFAULT_THEME_EDITION_4,
   type ThemeTokens,
 } from "./theme-construct.js";
 
@@ -48,3 +49,10 @@ export const SLIM_THEMES_WEB: Readonly<Partial<Record<ThemeName, ThemeTokens>>> 
   default: WEB_DEFAULT_THEME,
   void: THEME_VOID,
 });
+
+/** Edition-4 lean table: left-aligned web captions + void. */
+export const SLIM_THEMES_WEB_EDITION_4: Readonly<Partial<Record<ThemeName, ThemeTokens>>> =
+  Object.freeze({
+    default: WEB_DEFAULT_THEME_EDITION_4,
+    void: THEME_VOID,
+  });

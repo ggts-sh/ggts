@@ -103,5 +103,6 @@ export function finalizeGeometryAndScene(input: {
     title: panelLayout.title,
     subtitle: panelLayout.subtitle,
     caption: panelLayout.caption,
+    heading: panelLayout.heading,
   });
 }

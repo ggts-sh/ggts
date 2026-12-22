@@ -206,7 +206,7 @@ or linked-view code.
   plus every example with spec JSON and Svelte source); index at `/llms.txt`.
 - Error catalog: `/guide/errors`; advisories: `/guide/advisories`;
   lifecycle/editions: `/guide/lifecycle` (specs are stamped with the current
-  appearance edition, currently 3). Upgrading off deprecated props:
+  appearance edition, currently 4). Upgrading off deprecated props:
   `/guide/upgrading`.
 - References in this skill — read the one that matches the task:
   [geoms-and-stats.md](references/geoms-and-stats.md) (any geom/stat/position

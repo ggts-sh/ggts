@@ -20882,14 +20882,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/core"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-407",
+    id: "heading:guide-lifecycle:experimental-409",
     kind: "heading",
-    title: "experimental (407)",
+    title: "experimental (409)",
     summary:
-      "experimental (407) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-407",
+      "experimental (409) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-409",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (407)"],
+    exact: ["experimental (409)"],
   },
   {
     id: "heading:guide-lifecycle:stable-intent-2",
@@ -33585,6 +33585,15 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["SceneDiscreteLegend"],
   },
   {
+    id: "api:ggts-sh-core:SceneHeading",
+    kind: "api",
+    title: "SceneHeading",
+    summary: "@ggts-sh/core · type · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core",
+    keywords: ["@ggts-sh/core", ".", "type", "experimental"],
+    exact: ["SceneHeading"],
+  },
+  {
     id: "api:ggts-sh-core:SceneInteractiveStepsLegendEntry",
     kind: "api",
     title: "SceneInteractiveStepsLegendEntry",
@@ -35464,6 +35473,15 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-core",
     keywords: ["@ggts-sh/core", ".", "value", "experimental"],
     exact: ["scalesForCoordExpand"],
+  },
+  {
+    id: "api:ggts-sh-core:sceneHeadingGeometry",
+    kind: "api",
+    title: "sceneHeadingGeometry",
+    summary: "@ggts-sh/core · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core",
+    keywords: ["@ggts-sh/core", ".", "value", "experimental"],
+    exact: ["sceneHeadingGeometry"],
   },
   {
     id: "api:ggts-sh-core:sceneLabel",

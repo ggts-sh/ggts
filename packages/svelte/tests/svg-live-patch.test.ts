@@ -175,6 +175,43 @@ describe("svg-live patch parity", () => {
     container.remove();
   });
 
+  test("wrapped heading update preserves the root and matches a fresh render", () => {
+    const base: SpecInput = {
+      data: { values: [{ x: 1, y: 2 }] },
+      aes: { x: { field: "x" }, y: { field: "y" } },
+      layers: [{ geom: "point" }],
+      labs: {
+        title:
+          "A deliberately long chart title with alpha words that wraps at narrow viewport widths",
+        subtitle: "A detailed subtitle with enough words to continue onto another line",
+        caption: "Source: a deliberately long attribution that must stay inside the figure",
+      },
+      theme: { titlePosition: "plot", captionPosition: "plot", captionAlign: "left" },
+    };
+    const run = { width: 375, height: 400 } as const;
+    const sceneA = runScene(base, run);
+    const sceneB = runScene(
+      {
+        ...base,
+        labs: {
+          ...base.labs,
+          title:
+            "A deliberately long chart title with omega words that wraps at narrow viewport widths",
+        },
+      },
+      run,
+    );
+    const container = freshContainer();
+    const live = mountSceneSvg(container, sceneA);
+    const rootBefore = container.querySelector("svg")!;
+    expect(rootBefore.querySelectorAll("text.gg-title > tspan").length).toBeGreaterThan(1);
+    live.update(sceneB);
+    expect(container.querySelector("svg")).toBe(rootBefore);
+    expect(rootBefore.isEqualNode(freshSvg(sceneB))).toBe(true);
+    live.destroy();
+    container.remove();
+  });
+
   test("line update: parity; identical update writes nothing", () => {
     const a = series(500, 3);
     const moved = perturbSeries(a, 0.9);
