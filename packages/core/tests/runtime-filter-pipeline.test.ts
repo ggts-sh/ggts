@@ -131,6 +131,112 @@ describe("runPipeline runtime row filters", () => {
     expect(model.row(model.candidates.candidate(0)?.rowIndex ?? -1)?.id).toBe("b");
   });
 
+  test("snapshots shared-source filter values once per render", () => {
+    let reads = 0;
+    const values = ["east"];
+    Object.defineProperty(values, "0", {
+      get() {
+        reads++;
+        return "east";
+      },
+    });
+    const count = 12;
+    const model = runPipeline(
+      {
+        data: {
+          columns: {
+            x: Array.from({ length: count }, (_, index) => index),
+            y: Array.from({ length: count }, (_, index) => index),
+            group: Array.from({ length: count }, (_, index) => (index % 2 === 0 ? "west" : "east")),
+          },
+        },
+        aes: { x: "x", y: "y", color: "group" },
+        layers: Array.from({ length: 4 }, () => ({ geom: "point" as const })),
+      },
+      {
+        ...size,
+        rowFilters: [{ scale: "color", field: "group", mode: "exclude", values }],
+      },
+    );
+
+    expect(reads).toBe(1);
+    expect(model.candidates.size).toBe(24);
+  });
+
+  test("invalidates kept rows when a later dataset binding mutates the source", () => {
+    const group = ["keep", "keep"];
+    const model = runPipeline(
+      {
+        data: { columns: { x: [0, 1], y: [0, 1], group } },
+        aes: { x: "x", y: "y", color: "group" },
+        layers: [
+          { geom: "point" },
+          { geom: "point", data: { name: "other" }, aes: { color: "otherGroup" } },
+          { geom: "point" },
+        ],
+      },
+      {
+        ...size,
+        data: {
+          get other() {
+            group[0] = "drop";
+            return {
+              columns: { x: [10], y: [10], group: ["keep"], otherGroup: ["other"] },
+            };
+          },
+        },
+        rowFilters: [{ scale: "color", field: "group", mode: "exclude", values: ["drop"] }],
+      },
+    );
+    const facts = Array.from({ length: model.candidates.size }, (_, id) =>
+      model.candidates.candidate(id),
+    ).filter((candidate) => candidate !== null);
+
+    expect(facts.map((candidate) => [candidate.layerIndex, candidate.xValue])).toEqual([
+      [0, 0],
+      [0, 1],
+      [1, 10],
+      [2, 1],
+    ]);
+  });
+
+  test("keeps different applicable clauses isolated on a shared source", () => {
+    const model = runPipeline(
+      {
+        data: {
+          values: [
+            { x: 1, y: 1, group: "west", kind: "good" },
+            { x: 2, y: 2, group: "east", kind: "bad" },
+            { x: 3, y: 3, group: "east", kind: "good" },
+            { x: 4, y: 4, group: "west", kind: "bad" },
+          ],
+        },
+        aes: { x: "x", y: "y" },
+        layers: [
+          { geom: "point", aes: { color: "group" } },
+          { geom: "point", aes: { fill: "kind" } },
+        ],
+      },
+      {
+        ...size,
+        rowFilters: [
+          { scale: "color", field: "group", mode: "exclude", values: ["west"] },
+          { scale: "fill", field: "kind", mode: "exclude", values: ["bad"] },
+        ],
+      },
+    );
+    const facts = Array.from({ length: model.candidates.size }, (_, id) =>
+      model.candidates.candidate(id),
+    ).filter((candidate) => candidate !== null);
+
+    expect(
+      facts.filter((candidate) => candidate.layerIndex === 0).map((candidate) => candidate.xValue),
+    ).toEqual([2, 3]);
+    expect(
+      facts.filter((candidate) => candidate.layerIndex === 1).map((candidate) => candidate.xValue),
+    ).toEqual([1, 3]);
+  });
+
   test("keeps a recoverable legend when filters remove every row", () => {
     const model = runPipeline(spec, {
       ...size,
