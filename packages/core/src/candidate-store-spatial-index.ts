@@ -306,7 +306,16 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
   const extendedClasses = buildSizeClasses(() => true);
   // Filled-path reps only — strip shortlists for axis modes must not pull every
   // bar/segment whose tall AABB crosses an infinite strip (Devin #1342 review).
-  const filledExtendedClasses = buildSizeClasses((ei) => isFilledPath[extendedIds[ei]!] === 1);
+  const filledClasses = buildSizeClasses((ei) => isFilledPath[extendedIds[ei]!] === 1);
+  // Filled subpaths that auto mode can match away from the pointer. The others
+  // (map shapes, violins) match only when they contain it.
+  const snappingFilledClasses = buildSizeClasses((ei) => {
+    const rep = extendedIds[ei]!;
+    return (
+      isFilledPath[rep] === 1 &&
+      autoModes.subarray(rep, filledSpanEnd[rep]).some((mode) => mode !== AUTO_MODE_CODE.exact)
+    );
+  });
   const axis = flip ? ys : xs;
   if (filledXOrders.size > 0) {
     for (const id of flip ? indexes.traversal : indexes.orderByX) {
@@ -363,16 +372,6 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
     addFromClasses(extendedClasses, loX, loY, hiX, hiY, into);
   };
 
-  /** Filled-subpath reps only — for axis-strip shortlists that omit filled anchors. */
-  const addFilledPathIntersecting = (
-    loX: number,
-    loY: number,
-    hiX: number,
-    hiY: number,
-    into: Set<number> | number[],
-  ): void => {
-    addFromClasses(filledExtendedClasses, loX, loY, hiX, hiY, into);
-  };
   // Far-plane strip bounds: StaticQuadtree prunes on the finite axis only.
   const STRIP = 1e30;
 
@@ -398,21 +397,19 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
   const autoXStrip = autoStripTree((mode) => mode === autoXY || mode === (flip ? autoY : autoX));
   const autoYStrip = autoStripTree((mode) => mode === autoXY || mode === (flip ? autoX : autoY));
 
+  const anchorCount = isFilledPath.reduce((count, filled) => count - filled, n);
+
   /**
    * Radius of the first nearest pass, which holds about the same number of
-   * candidates at any chart size. `maxDistance` means one full pass, for searches
+   * anchors at any chart size. `maxDistance` means one full pass, for searches
    * where a narrow pass cannot help: exact-only anchors match at any radius, and
-   * each pass can scan every filled vertex when the span index cannot serve it.
+   * a chart of filled areas alone has no anchors to skip.
    */
   const firstNearestRadius = (mode: CandidateInspectMode, maxDistance: number): number => {
-    if (
-      mode === "exact" ||
-      filledExtendedClasses.length > 0 ||
-      (mode === "auto" && autoXStrip === null && autoYStrip === null)
-    )
+    if (mode === "exact" || (mode === "auto" && autoXStrip === null && autoYStrip === null))
       return maxDistance;
     let radius = maxDistance;
-    for (let count = n; count > 4096; count /= 4) radius /= 4;
+    for (let count = anchorCount; count > 4096; count /= 4) radius /= 4;
     return radius;
   };
 
@@ -438,47 +435,39 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
     // Dominant-axis distance is along semantic x (screen y when coord_flip).
     // Axis token maps stay for group(); nearest uses spatial strips.
     // Filled path verts are not in spatial (#1342) — filled-only strip AABBs.
-    const addXStrip = (tree: StaticQuadtree | null) => {
+    const addXStrip = (tree: StaticQuadtree | null, filled: readonly ExtendedClass[]) => {
       addRect(tree, px - maxDistance, -STRIP, px + maxDistance, STRIP);
-      addFilledPathIntersecting(px - maxDistance, -STRIP, px + maxDistance, STRIP, consider);
+      addFromClasses(filled, px - maxDistance, -STRIP, px + maxDistance, STRIP, consider);
     };
-    const addYStrip = (tree: StaticQuadtree | null) => {
+    const addYStrip = (tree: StaticQuadtree | null, filled: readonly ExtendedClass[]) => {
       addRect(tree, -STRIP, py - maxDistance, STRIP, py + maxDistance);
-      addFilledPathIntersecting(-STRIP, py - maxDistance, STRIP, py + maxDistance, consider);
+      addFromClasses(filled, -STRIP, py - maxDistance, STRIP, py + maxDistance, consider);
     };
     if (mode === "xy") {
-      addRect(spatial, px - maxDistance, py - maxDistance, px + maxDistance, py + maxDistance);
-      // Filled areas omit anchors from `spatial`; full extended tree still
-      // holds one rep per filled subpath plus rects/segments/stroked paths.
-      addExtendedIntersecting(
-        px - maxDistance,
-        py - maxDistance,
-        px + maxDistance,
-        py + maxDistance,
-        consider,
-      );
+      // Distance is to the anchor, so a bar or line whose box crosses the radius
+      // cannot match unless `spatial` finds it. Filled anchors are not in there.
+      const [x0, y0] = [px - maxDistance, py - maxDistance];
+      const [x1, y1] = [px + maxDistance, py + maxDistance];
+      addRect(spatial, x0, y0, x1, y1);
+      addFromClasses(filledClasses, x0, y0, x1, y1, consider);
     } else if (mode === "x") {
-      if (flip) addYStrip(spatial);
-      else addXStrip(spatial);
+      if (flip) addYStrip(spatial, filledClasses);
+      else addXStrip(spatial, filledClasses);
     } else if (mode === "y") {
-      if (flip) addXStrip(spatial);
-      else addYStrip(spatial);
+      if (flip) addXStrip(spatial, filledClasses);
+      else addYStrip(spatial, filledClasses);
     } else {
       // exact / auto: point anchors within hit reach + extended geometry whose
-      // AABB meets the probe (rects/segments/paths can sit far from anchors).
+      // AABB holds the probe (rects/segments/paths can sit far from anchors).
       // Filled path verts are NaN-skipped in spatial; reps arrive via extended.
       const r = maxPointReach;
       addRect(spatial, px - r, py - r, px + r, py + r);
+      addExtendedIntersecting(px, py, px, py, consider);
+      // Marks that auto mode can match away from the pointer.
       if (mode === "auto") {
-        addXStrip(autoXStrip);
-        addYStrip(autoYStrip);
+        addXStrip(autoXStrip, snappingFilledClasses);
+        addYStrip(autoYStrip, snappingFilledClasses);
       }
-      // exact containment uses the point AABB; auto still needs maxDistance pad
-      // for dominant-axis extended matches that refine after shortlist.
-      // Filled-path reps also need a pad on exact when the probe is outside the
-      // subpath AABB but within maxDistance of an anchor (rare for areas).
-      const pad = mode === "auto" ? maxDistance : 0;
-      addExtendedIntersecting(px - pad, py - pad, px + pad, py + pad, consider);
     }
     return [...consider].toSorted((a, b) => b - a);
   };

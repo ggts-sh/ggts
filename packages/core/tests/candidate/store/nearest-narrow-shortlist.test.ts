@@ -137,6 +137,33 @@ function filledBand(count: number, layerIndex = 0): GeometryBatch {
   };
 }
 
+/** Long segments between random points: each bounding box covers much of the panel. */
+function edges(count: number, seed: number): GeometryBatch {
+  const batch = segments(count, seed);
+  const next = seeded(seed + 1);
+  if (batch.kind !== "segments") throw new Error("expected segments");
+  batch.segments = batch.segments.map((_, i) => next() * (i % 2 === 0 ? WIDTH : HEIGHT));
+  return batch;
+}
+
+/** Small filled squares, such as the shapes of a map. */
+function shapes(count: number, seed: number): GeometryBatch {
+  const next = seeded(seed);
+  const positions = new Float32Array(count * 8);
+  for (let i = 0; i < count; i++) {
+    const x = next() * WIDTH;
+    const y = next() * HEIGHT;
+    positions.set([x, y, x + 2, y, x + 2, y + 2, x, y + 2], i * 8);
+  }
+  const batch = filledBand(count * 4);
+  if (batch.kind !== "paths") throw new Error("expected paths");
+  batch.positions = positions;
+  batch.pathOffsets = Uint32Array.from({ length: count + 1 }, (_, i) => i * 4);
+  batch.fills = Array.from({ length: count }, () => null);
+  batch.strokes = batch.fills;
+  return batch;
+}
+
 function plot(batches: readonly GeometryBatch[], panels = 1): Scene {
   const result = scene();
   result.batches = [...batches];
@@ -166,6 +193,12 @@ const SCENES: Record<string, { scene: () => Scene; options?: CandidateStoreOptio
   segments: { scene: () => plot([segments(COUNT, 17)]) },
   "segments flipped": { scene: () => plot([segments(COUNT, 17)]), options: { flip: true } },
   "points and filled band": { scene: () => plot([filledBand(COUNT), points(COUNT, 19, 0, 1)]) },
+  "line and filled band": { scene: () => plot([filledBand(COUNT), line(COUNT, 47, 1)]) },
+  edges: { scene: () => plot([edges(600, 53)]) },
+  "shapes with exact hits": {
+    scene: () => plot([shapes(COUNT / 4, 59)]),
+    options: { datum: () => ({ xValue: 1, yValue: 1, autoMode: "exact" }) },
+  },
   "two panels": { scene: () => plot([points(COUNT, 23, 0), points(COUNT, 29, 1, 1)], 2) },
   "points on a coarse grid": {
     scene: () => {
@@ -346,8 +379,40 @@ describe("nearest shortlist", () => {
     expect(large.firstNearestRadius("auto", 24)).toBe(24);
     expect(shortlist(plot([line(COUNT, 5)])).query.firstNearestRadius("auto", 24)).toBeLessThan(24);
     expect(shortlist(plot([points(4096, 3)])).query.firstNearestRadius("x", 24)).toBe(24);
-    // Filled spans may fall back to a full vertex scan on each pass.
-    const filled = shortlist(plot([filledBand(COUNT), points(COUNT, 19, 0, 1)])).query;
-    expect(filled.firstNearestRadius("x", 24)).toBe(24);
+    // Filled vertices are not anchors, so a chart of areas alone has nothing to narrow.
+    expect(shortlist(plot([filledBand(COUNT)])).query.firstNearestRadius("x", 24)).toBe(24);
+  });
+
+  it("searches a narrow radius first when a filled band sits behind many anchors", () => {
+    const band = shortlist(plot([filledBand(COUNT), points(COUNT, 19, 0, 1)])).query;
+    const alone = shortlist(plot([points(COUNT, 19)])).query;
+    expect(band.firstNearestRadius("x", 24)).toBe(alone.firstNearestRadius("x", 24));
+  });
+
+  it("xy mode shortlists only anchors inside the radius, not every box that crosses it", () => {
+    const { indexes, query } = shortlist(plot([edges(600, 53)]));
+    const ids = query.shortlistNearest(100, 60, "xy", 24);
+    expect(ids.length).toBeGreaterThan(0);
+    for (const id of ids) {
+      expect(Math.abs(indexes.xs[id]! - 100)).toBeLessThanOrEqual(24);
+      expect(Math.abs(indexes.ys[id]! - 60)).toBeLessThanOrEqual(24);
+    }
+  });
+
+  it("auto mode shortlists marks with exact hits only under the pointer", () => {
+    const exact: CandidateStoreOptions = {
+      datum: () => ({ xValue: 1, yValue: 1, autoMode: "exact" }),
+    };
+    for (const batch of [shapes(COUNT / 4, 59), rects(COUNT, 13)]) {
+      const { query } = shortlist(plot([batch]), exact);
+      for (const [px, py] of [
+        [100, 60],
+        [31, 17],
+        [170, 99],
+      ] as const) {
+        const auto = query.shortlistNearest(px, py, "auto", 24);
+        expect(auto).toEqual(query.shortlistNearest(px, py, "exact", 24));
+      }
+    }
   });
 });
