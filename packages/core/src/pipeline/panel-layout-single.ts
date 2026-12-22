@@ -146,7 +146,7 @@ export function placeSinglePanelFromChrome(
     ...(band.h !== undefined && { hBand: band.h }),
     ...(band.v !== undefined && { vBand: band.v }),
     hTitle: chrome.hTitle,
-    vTitle: chrome.vTitle,
+    vTitle: chrome.vTitlePosition === "top" ? "" : chrome.vTitle,
     axisTitleBand: chrome.axisTitleBand,
     legendWidth: chrome.legendBlock.width,
     legendBottomHeight: chrome.legendBlock.bottomHeight,

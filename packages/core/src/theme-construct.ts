@@ -63,6 +63,8 @@ export interface ThemeTokens {
   axisTitleSize: number;
   axisTitleWeight: number;
   guideTitleSize: number;
+  /** Vertical-axis title placement; absent preserves ggplot2 rotation. */
+  yTitlePosition?: "rotated" | "top";
   /** Default discrete legend title placement; absent = adaptive. */
   legendTitlePosition?: "top" | "bottom" | "left" | "right";
   legendKeySize: number;

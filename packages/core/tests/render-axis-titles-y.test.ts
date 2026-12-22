@@ -55,6 +55,29 @@ function yTitleTranslateX(svgFragment: string): number {
   return Number(match![1]);
 }
 
+function yTitleSpec(yTitlePosition?: "rotated" | "top"): SpecInput {
+  return {
+    data: { values: Array.from({ length: 4 }, (_, i) => ({ x: i, y: i + 1, g: i % 2 })) },
+    layers: [{ geom: "point", aes: { x: { field: "x" }, y: { field: "y" } } }],
+    labs: { x: "", y: "Children per woman" },
+    theme: { name: "classic", ...(yTitlePosition !== undefined && { yTitlePosition }) },
+  };
+}
+
+function panelOrigin(svg: string): { x: number; y: number } {
+  const match = svg.match(/class="gg-panel"[^>]*transform="translate\(([\d.]+),([\d.]+)\)/);
+  expect(match).not.toBeNull();
+  return { x: Number(match![1]), y: Number(match![2]) };
+}
+
+function horizontalYTitle(svg: string): { x: number; y: number } {
+  const match = svg.match(
+    /<text class="gg-axis-title" x="([\d.]+)" y="([\d.]+)" text-anchor="start"[^>]*>Children per woman<\/text>/,
+  );
+  expect(match).not.toBeNull();
+  return { x: Number(match![1]), y: Number(match![2]) };
+}
+
 describe("y-axis title placement (#1570)", () => {
   it("places the y title relative to gridLeft, not a fixed SVG x=12", () => {
     const gridLeft = 100;
@@ -138,5 +161,50 @@ describe("y-axis title placement (#1570)", () => {
     const html = renderAxisTitles(sceneWithYTitle(40, 80));
     // Half of default axisTitleSize (11) keeps rotate(-90) ink inside the viewBox.
     expect(yTitleTranslateX(html)).toBe(resolveTheme().axisTitleSize / 2);
+  });
+});
+
+describe("y-axis title position (#2092)", () => {
+  it("preserves rotated output byte-for-byte", () => {
+    expect(renderToSVGString(yTitleSpec("rotated"), { width: 640, height: 400 })).toBe(
+      renderToSVGString(yTitleSpec(), { width: 640, height: 400 }),
+    );
+  });
+
+  it("renders horizontally above the panel and reclaims the left title gutter at 375px", () => {
+    const rotated = renderToSVGString(yTitleSpec("rotated"), { width: 375, height: 400 });
+    const top = renderToSVGString(yTitleSpec("top"), { width: 375, height: 400 });
+    const rotatedPanel = panelOrigin(rotated);
+    const topPanel = panelOrigin(top);
+    const title = horizontalYTitle(top);
+
+    expect(topPanel.x).toBeLessThan(rotatedPanel.x);
+    expect(topPanel.y).toBeGreaterThan(rotatedPanel.y);
+    expect(title.x).toBe(topPanel.x);
+    expect(title.y).toBeLessThan(topPanel.y);
+    expect(top).not.toContain("rotate(-90)");
+  });
+
+  it.each([
+    ["wrap", { wrap: { field: "g" } }],
+    ["grid", { rows: { field: "g" } }],
+  ] as const)("clears headings and top strips with facet %s", (_kind, facet) => {
+    const svg = renderToSVGString(
+      {
+        ...yTitleSpec("top"),
+        facet,
+        labs: { title: "Fertility", subtitle: "Countries", x: "", y: "Children per woman" },
+      },
+      { width: 640, height: 400 },
+    );
+    const title = horizontalYTitle(svg);
+    const stripY = Number(
+      svg.match(/class="gg-strip" transform="translate\([\d.]+,([\d.]+)\)/)?.[1],
+    );
+    const subtitleY = Number(svg.match(/class="gg-subtitle"[^>]* y="([\d.]+)"/)?.[1]);
+
+    expect(title.x).toBe(panelOrigin(svg).x);
+    expect(title.y).toBeGreaterThan(subtitleY);
+    expect(title.y).toBeLessThan(stripY);
   });
 });

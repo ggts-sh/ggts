@@ -315,6 +315,12 @@ export const GuidesThemeDecls = {
       axisTitleSize: Type.Optional(Type.Number({ minimum: 1 })),
       axisTitleWeight: Type.Optional(Type.Number({ minimum: 1, maximum: 1000 })),
       guideTitleSize: Type.Optional(Type.Number({ minimum: 8, maximum: 32 })),
+      yTitlePosition: Type.Optional(
+        Type.Union([Type.Literal("rotated"), Type.Literal("top")], {
+          description:
+            'Vertical-axis title placement: "rotated" (default) beside the axis or "top" horizontally above the panel grid.',
+        }),
+      ),
       legendTitlePosition: Type.Optional(
         Type.Union(
           [

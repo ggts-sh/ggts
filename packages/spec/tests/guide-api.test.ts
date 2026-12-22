@@ -111,6 +111,13 @@ describe("responsive guide authoring API", () => {
     expect(Value.Check(SpecModule.Import("ThemeSpec"), { panelAspect: "fixed" })).toBe(false);
   });
 
+  it("accepts horizontal and rotated y-axis title positions", () => {
+    for (const yTitlePosition of ["rotated", "top"] as const) {
+      expect(Value.Check(SpecModule.Import("ThemeSpec"), { yTitlePosition })).toBe(true);
+    }
+    expect(Value.Check(SpecModule.Import("ThemeSpec"), { yTitlePosition: "auto" })).toBe(false);
+  });
+
   it("keeps theme-owned guide roles bounded in runtime schema", () => {
     expect(
       Value.Check(SpecModule.Import("ThemeSpec"), {

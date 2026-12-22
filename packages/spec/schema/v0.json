@@ -9208,6 +9208,19 @@
           "minimum": 8,
           "maximum": 32
         },
+        "yTitlePosition": {
+          "anyOf": [
+            {
+              "type": "string",
+              "const": "rotated"
+            },
+            {
+              "type": "string",
+              "const": "top"
+            }
+          ],
+          "description": "Vertical-axis title placement: \"rotated\" (default) beside the axis or \"top\" horizontally above the panel grid."
+        },
         "legendTitlePosition": {
           "anyOf": [
             {

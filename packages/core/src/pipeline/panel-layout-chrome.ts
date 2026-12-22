@@ -44,6 +44,7 @@ export interface PanelLayoutChrome {
   yTitle: string;
   hTitle: string;
   vTitle: string;
+  vTitlePosition: "rotated" | "top";
   topBand: number;
   bottomBand: number;
   axisTitleBand: number;
@@ -223,8 +224,10 @@ function resolvePanelLayoutLabs(input: {
   theme: ThemeTokens;
   axisTitleSize: number;
   height: number;
+  flip: boolean;
+  yTitlePosition: "rotated" | "top";
 }): PanelLayoutLabs & { layoutHeight: number } {
-  const { allFrames, labs, theme, axisTitleSize, height } = input;
+  const { allFrames, labs, theme, axisTitleSize, height, flip, yTitlePosition } = input;
 
   const title = labs.title ?? "";
   const subtitle = labs.subtitle ?? "";
@@ -240,7 +243,11 @@ function resolvePanelLayoutLabs(input: {
   const subtitleBand = Math.max(SUBTITLE_BAND, theme.subtitleSize + 4);
   const captionBand = Math.max(CAPTION_BAND, theme.captionSize + 5);
   const axisTitleBand = Math.max(AXIS_TITLE_BAND, axisTitleSize + 9);
-  const topBand = (title === "" ? 0 : titleBand) + (subtitle === "" ? 0 : subtitleBand);
+  const vTitle = flip ? xTitle : yTitle;
+  const topBand =
+    (title === "" ? 0 : titleBand) +
+    (subtitle === "" ? 0 : subtitleBand) +
+    (vTitle !== "" && yTitlePosition === "top" ? axisTitleBand : 0);
   const bottomBand = caption === "" ? 0 : captionBand;
   const layoutHeight = Math.max(40, height - topBand - bottomBand);
 
@@ -430,12 +437,15 @@ function resolvePanelLayoutLegends(input: {
 }
 
 export function resolvePanelLayoutChrome(input: PanelLayoutChromeInput): PanelLayoutChrome {
+  const vTitlePosition = input.theme.yTitlePosition ?? "rotated";
   const labsChrome = resolvePanelLayoutLabs({
     allFrames: input.allFrames,
     labs: input.labs,
     theme: input.theme,
     axisTitleSize: input.layoutAxisTitleSize,
     height: input.options.height,
+    flip: input.flip,
+    yTitlePosition: vTitlePosition,
   });
   const display = resolvePanelLayoutDisplay({
     flip: input.flip,
@@ -464,6 +474,7 @@ export function resolvePanelLayoutChrome(input: PanelLayoutChromeInput): PanelLa
   return {
     flip: input.flip,
     scalesConfig: input.scalesConfig,
+    vTitlePosition,
     ...labsChrome,
     ...display,
     ...legends,
