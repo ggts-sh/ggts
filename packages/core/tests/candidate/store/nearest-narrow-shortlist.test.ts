@@ -193,8 +193,10 @@ const options: CandidateStoreOptions = {
   }),
 };
 
-// Every candidate has both values, so a filled span can use its sorted orders.
 const complete: CandidateStoreOptions = { datum: () => ({ xValue: 1, yValue: 1 }) };
+const exactHits: CandidateStoreOptions = {
+  datum: () => ({ xValue: 1, yValue: 1, autoMode: "exact" }),
+};
 
 const SCENES: Record<string, { scene: () => Scene; options?: CandidateStoreOptions }> = {
   scatter: { scene: () => plot([points(COUNT, 3)]) },
@@ -212,10 +214,12 @@ const SCENES: Record<string, { scene: () => Scene; options?: CandidateStoreOptio
     scene: () => plot([wavyBand(COUNT, 61)]),
     options: { ...complete, flip: true },
   },
+  "wavy band with some values": { scene: () => plot([wavyBand(COUNT, 61)]), options },
+  "wavy band with exact hits": { scene: () => plot([wavyBand(COUNT, 61)]), options: exactHits },
   edges: { scene: () => plot([edges(600, 53)]) },
   "shapes with exact hits": {
     scene: () => plot([shapes(COUNT / 4, 59)]),
-    options: { datum: () => ({ xValue: 1, yValue: 1, autoMode: "exact" }) },
+    options: exactHits,
   },
   "two panels": { scene: () => plot([points(COUNT, 23, 0), points(COUNT, 29, 1, 1)], 2) },
   "points on a coarse grid": {
@@ -430,24 +434,30 @@ describe("nearest shortlist", () => {
     expect(band.firstNearestRadius("x", 24)).toBe(alone.firstNearestRadius("x", 24));
   });
 
-  it.each([
-    ["x", false],
-    ["y", false],
-    ["xy", false],
-    ["x", true],
-    ["y", true],
-    ["xy", true],
-  ] as const)("%s mode reads few vertices of a filled band (flip: %p)", (mode, flip) => {
+  const bands = { "all values": complete, "some values": options, "exact hits": exactHits };
+  it.each(
+    (["all values", "some values", "exact hits"] as const).flatMap((values) =>
+      (["auto", "x", "y", "xy"] as const).flatMap((mode) =>
+        [false, true].map((flip) => [mode, values, flip] as const),
+      ),
+    ),
+  )("%s mode reads few vertices of a filled band (%s, flip: %p)", (mode, values, flip) => {
+    // Auto mode with exact hits measures each vertex of the area under the pointer.
+    if (mode === "auto" && values === "exact hits") return;
     const count = 20_000;
-    const store = searchWith(plot([wavyBand(count, 61)]), { ...complete, flip });
+    const store = searchWith(plot([wavyBand(count, 61)]), { ...bands[values], flip });
     expect(store.search(100, 50, { mode, maxDistance: 5 })).not.toBeNull();
     // A scan of the band reads at least one coordinate of each of the 20,000 vertices.
     expect(store.reads()).toBeLessThan(count / 2);
   });
 
-  it("xy mode shortlists only anchors inside the radius, not every box that crosses it", () => {
-    const { indexes, query } = shortlist(plot([edges(600, 53)]));
-    const ids = query.shortlistNearest(100, 60, "xy", 24);
+  it.each(["xy", "auto"] as const)("%s mode shortlists only anchors inside the radius", (mode) => {
+    // Many boxes cross the radius, but the distance is to the anchor.
+    const nearest: CandidateStoreOptions = {
+      datum: () => ({ xValue: 1, yValue: 1, autoMode: "xy" }),
+    };
+    const { indexes, query } = shortlist(plot([edges(600, 53)]), nearest);
+    const ids = query.shortlistNearest(100, 60, mode, 24);
     expect(ids.length).toBeGreaterThan(0);
     for (const id of ids) {
       expect(Math.abs(indexes.xs[id]! - 100)).toBeLessThanOrEqual(24);
@@ -455,12 +465,18 @@ describe("nearest shortlist", () => {
     }
   });
 
-  it("auto mode shortlists marks with exact hits only under the pointer", () => {
-    const exact: CandidateStoreOptions = {
-      datum: () => ({ xValue: 1, yValue: 1, autoMode: "exact" }),
+  it("auto mode shortlists marks that match along x only inside the strip", () => {
+    const alongX: CandidateStoreOptions = {
+      datum: () => ({ xValue: 1, yValue: 1, autoMode: "x" }),
     };
+    const { query } = shortlist(plot([edges(600, 53)]), alongX);
+    const auto = query.shortlistNearest(100, 60, "auto", 24);
+    expect(auto).toEqual(query.shortlistNearest(100, 60, "x", 24));
+  });
+
+  it("auto mode shortlists marks with exact hits only under the pointer", () => {
     for (const batch of [shapes(COUNT / 4, 59), rects(COUNT, 13)]) {
-      const { query } = shortlist(plot([batch]), exact);
+      const { query } = shortlist(plot([batch]), exactHits);
       for (const [px, py] of [
         [100, 60],
         [31, 17],

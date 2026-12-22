@@ -11,7 +11,7 @@ import { pathRange } from "./candidate-geometry.js";
 import { StaticQuadtree } from "./dom/quadtree.js";
 import type { HitGeometry } from "./candidate-hit-geometry.js";
 import type { CandidateInspectMode } from "./candidate-store-types.js";
-import { createFilledSpanOrders } from "./candidate-store-filled-orders.js";
+import { createFilledSpanOrder, type FilledSpanOrder } from "./candidate-store-filled-orders.js";
 import { AUTO_MODE_CODE, type CandidateStoreIndexes } from "./candidate-store-indexes.js";
 
 type PointBatchIndex = {
@@ -33,10 +33,7 @@ export type SpatialIndex = {
    */
   readonly filledSpanStart: Int32Array;
   readonly filledSpanEnd: Int32Array;
-  /** Semantic x order for eligible spans, keyed by the span representative. */
-  readonly filledXOrders: ReadonlyMap<number, readonly number[]>;
-  /** The same along semantic y, for y mode. Built on first use. */
-  filledYOrders(): ReadonlyMap<number, readonly number[]>;
+  readonly filledOrder: FilledSpanOrder;
   readonly maxPointReach: number;
   readonly pointBatchIndexes: readonly PointBatchIndex[];
   addExtendedIntersecting(
@@ -319,9 +316,19 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
       autoModes.subarray(rep, filledSpanEnd[rep]).some((mode) => mode !== AUTO_MODE_CODE.exact)
     );
   });
-  const { filledXOrders, filledYOrders } = createFilledSpanOrders(
+  // Marks that auto mode matches by containment. The others match by the distance
+  // to their anchor, so a box around the pointer does not make them a candidate.
+  const canHitInAuto = (id: number) =>
+    isFilledPath[id] === 1
+      ? autoModes.subarray(id, filledSpanEnd[id]).includes(AUTO_MODE_CODE.exact)
+      : autoModes[id] === AUTO_MODE_CODE.exact;
+  const autoHitClasses = extendedIds.every((id) => canHitInAuto(id))
+    ? extendedClasses
+    : buildSizeClasses((ei) => canHitInAuto(extendedIds[ei]!));
+  const filledOrder = createFilledSpanOrder(
     indexes,
     filledSpanStart,
+    filledSpanEnd,
     longFilledSpans,
   );
 
@@ -366,15 +373,15 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
   // Far-plane strip bounds: StaticQuadtree prunes on the finite axis only.
   const STRIP = 1e30;
 
-  // In auto mode a candidate matches away from the pointer only along its own
-  // axis, so each strip searches only the anchors that can match on that axis.
-  // A chart whose anchors all match, such as a line chart on x, reuses `spatial`.
-  const autoStripTree = (matches: (autoMode: number) => boolean): StaticQuadtree | null => {
+  // In auto mode a candidate matches away from the pointer only in its own mode,
+  // so each search holds only the anchors of one mode. A chart whose anchors all
+  // have that mode, such as a line chart on x, reuses `spatial`.
+  const autoTree = (autoMode: number): StaticQuadtree | null => {
     let matched = false;
     let masked = false;
     const snapXs = spatialXs.map((x, id) => {
       if (Number.isNaN(x)) return x;
-      if (matches(autoModes[id]!)) {
+      if (autoModes[id] === autoMode) {
         matched = true;
         return x;
       }
@@ -385,8 +392,9 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
     return masked ? new StaticQuadtree(snapXs, spatialYs) : spatial;
   };
   const { x: autoX, y: autoY, xy: autoXY } = AUTO_MODE_CODE;
-  const autoXStrip = autoStripTree((mode) => mode === autoXY || mode === (flip ? autoY : autoX));
-  const autoYStrip = autoStripTree((mode) => mode === autoXY || mode === (flip ? autoX : autoY));
+  const autoXStrip = autoTree(flip ? autoY : autoX);
+  const autoYStrip = autoTree(flip ? autoX : autoY);
+  const autoBox = autoTree(autoXY);
 
   const anchorCount = isFilledPath.reduce((count, filled) => count - filled, n);
 
@@ -397,7 +405,7 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
    * a chart of filled areas alone has no anchors to skip.
    */
   const firstNearestRadius = (mode: CandidateInspectMode, maxDistance: number): number => {
-    if (mode === "exact" || (mode === "auto" && autoXStrip === null && autoYStrip === null))
+    if (mode === "exact" || (mode === "auto" && !(autoXStrip ?? autoYStrip ?? autoBox)))
       return maxDistance;
     let radius = maxDistance;
     for (let count = anchorCount; count > 4096; count /= 4) radius /= 4;
@@ -434,11 +442,11 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
       addRect(tree, -STRIP, py - maxDistance, STRIP, py + maxDistance);
       addFromClasses(filled, -STRIP, py - maxDistance, STRIP, py + maxDistance, consider);
     };
+    const [x0, y0] = [px - maxDistance, py - maxDistance];
+    const [x1, y1] = [px + maxDistance, py + maxDistance];
     if (mode === "xy") {
       // Distance is to the anchor, so a bar or line whose box crosses the radius
       // cannot match unless `spatial` finds it. Filled anchors are not in there.
-      const [x0, y0] = [px - maxDistance, py - maxDistance];
-      const [x1, y1] = [px + maxDistance, py + maxDistance];
       addRect(spatial, x0, y0, x1, y1);
       addFromClasses(filledClasses, x0, y0, x1, y1, consider);
     } else if (mode === "x") {
@@ -453,9 +461,11 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
       // Filled path verts are NaN-skipped in spatial; reps arrive via extended.
       const r = maxPointReach;
       addRect(spatial, px - r, py - r, px + r, py + r);
-      addExtendedIntersecting(px, py, px, py, consider);
+      const hitClasses = mode === "auto" ? autoHitClasses : extendedClasses;
+      addFromClasses(hitClasses, px, py, px, py, consider);
       // Marks that auto mode can match away from the pointer.
       if (mode === "auto") {
+        addRect(autoBox, x0, y0, x1, y1);
         addXStrip(autoXStrip, snappingFilledClasses);
         addYStrip(autoYStrip, snappingFilledClasses);
       }
@@ -469,8 +479,7 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
     isFilledPath,
     filledSpanStart,
     filledSpanEnd,
-    filledXOrders,
-    filledYOrders,
+    filledOrder,
     maxPointReach,
     pointBatchIndexes,
     addExtendedIntersecting,
