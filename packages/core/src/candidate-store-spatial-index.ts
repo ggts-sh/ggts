@@ -11,6 +11,7 @@ import { pathRange } from "./candidate-geometry.js";
 import { StaticQuadtree } from "./dom/quadtree.js";
 import type { HitGeometry } from "./candidate-hit-geometry.js";
 import type { CandidateInspectMode } from "./candidate-store-types.js";
+import { createFilledSpanOrders } from "./candidate-store-filled-orders.js";
 import { AUTO_MODE_CODE, type CandidateStoreIndexes } from "./candidate-store-indexes.js";
 
 type PointBatchIndex = {
@@ -318,43 +319,11 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
       autoModes.subarray(rep, filledSpanEnd[rep]).some((mode) => mode !== AUTO_MODE_CODE.exact)
     );
   });
-  /** Order each long filled span along one axis. A span with an ineligible id gets no order. */
-  const orderFilledSpans = (
-    ids: Uint32Array,
-    axis: Float32Array,
-    eligible: (id: number) => boolean,
-  ): Map<number, number[]> => {
-    const orders = new Map(longFilledSpans.map((rep): [number, number[]] => [rep, []]));
-    if (orders.size === 0) return orders;
-    for (const id of ids) {
-      const rep = filledSpanStart[id]!;
-      if (rep < 0) continue;
-      const order = orders.get(rep);
-      if (order === undefined) continue;
-      if (
-        !eligible(id) ||
-        !Number.isFinite(xs[id]! + ys[id]!) ||
-        (order.length > 0 && axis[id]! < axis[order.at(-1)!]!)
-      )
-        orders.delete(rep);
-      else order.push(id);
-    }
-    return orders;
-  };
-  // `orderByX` is sorted by screen x and `traversal` by screen y.
-  const { orderByX, traversal, xTokenIds, yTokenIds } = indexes;
-  const filledXOrders = orderFilledSpans(
-    flip ? traversal : orderByX,
-    flip ? ys : xs,
-    (id) => xTokenIds[id] !== -1 && autoModes[id] === AUTO_MODE_CODE.x,
+  const { filledXOrders, filledYOrders } = createFilledSpanOrders(
+    indexes,
+    filledSpanStart,
+    longFilledSpans,
   );
-  let yOrders: ReadonlyMap<number, readonly number[]> | null = null;
-  const filledYOrders = () =>
-    (yOrders ??= orderFilledSpans(
-      flip ? orderByX : traversal,
-      flip ? xs : ys,
-      (id) => yTokenIds[id] !== -1,
-    ));
 
   const addFromClasses = (
     classes: readonly ExtendedClass[],
