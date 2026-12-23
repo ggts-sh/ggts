@@ -83,7 +83,12 @@ export function bwNRD0(sorted: Float64Array): number {
 
 const INV_SQRT_2PI = 1 / Math.sqrt(2 * Math.PI);
 
-/** Exact direct kernel sum over the ±8·bw window (small groups). */
+/**
+ * Exact direct kernel sum over the ±8·bw window (small groups). The grid has equal steps h (in
+ * bandwidths), so each kernel value follows from the one before with two products:
+ * φ(z + h) = φ(z)·r with r = exp(−h·z − h²/2), and the next r is r·exp(−h²). Each sample starts at
+ * its nearest grid point, so the products only make values smaller, and errors stay near 1e-14.
+ */
 function directWindowDensities(
   sorted: Float64Array,
   sortedW: Float64Array | null,
@@ -94,20 +99,31 @@ function directWindowDensities(
   window: number,
   densities: Float64Array,
 ): void {
-  const nx = sorted.length;
-  let lo = 0;
-  for (let k = 0; k < gridN; k++) {
-    const x0 = from + k * step;
-    while (lo < nx && sorted[lo]! < x0 - window) lo++;
-    let d = 0;
-    for (let j = lo; j < nx; j++) {
-      const v = sorted[j]!;
-      if (v > x0 + window) break;
-      const z = (x0 - v) / bw;
-      const kern = (INV_SQRT_2PI * Math.exp(-0.5 * z * z)) / bw;
-      d += (sortedW === null ? 1 / nx : sortedW[j]!) * kern;
+  const h = step / bw;
+  const bend = Math.exp(-h * h);
+  const reach = step > 0 ? window / step : gridN;
+  for (let j = 0; j < sorted.length; j++) {
+    const at = step > 0 ? (sorted[j]! - from) / step : 0;
+    const nearest = Math.min(gridN - 1, Math.max(0, Math.round(at)));
+    const z = (from + nearest * step - sorted[j]!) / bw;
+    const weight = sortedW === null ? 1 / sorted.length : sortedW[j]!;
+    const peak = (weight * INV_SQRT_2PI * Math.exp(-0.5 * z * z)) / bw;
+    const hi = Math.min(gridN - 1, Math.floor(at + reach));
+    let kern = peak;
+    let ratio = Math.exp(-h * (z + 0.5 * h));
+    for (let k = nearest; k <= hi; k++) {
+      densities[k] = densities[k]! + kern;
+      kern *= ratio;
+      ratio *= bend;
     }
-    densities[k] = d;
+    const lo = Math.max(0, Math.ceil(at - reach));
+    kern = peak;
+    ratio = Math.exp(h * (z - 0.5 * h));
+    for (let k = nearest - 1; k >= lo; k--) {
+      kern *= ratio;
+      ratio *= bend;
+      densities[k] = densities[k]! + kern;
+    }
   }
 }
 
@@ -150,16 +166,14 @@ function sortedValues(input: DensityStatInput, rows: number[]) {
   const values = new Float64Array(rows.length);
   for (let i = 0; i < rows.length; i++) values[i] = input.x[rows[i]!]!;
   const weights = normalizedWeights(input.weights, rows);
+  if (weights === null) return { sorted: values.sort(), sortedWeights: null };
   const order = Array.from({ length: rows.length }, (_, i) => i).toSorted(
     (a, b) => values[a]! - values[b]!,
   );
-  const sorted = new Float64Array(rows.length);
-  const sortedWeights = weights === null ? null : new Float64Array(rows.length);
-  for (let i = 0; i < rows.length; i++) {
-    sorted[i] = values[order[i]!]!;
-    if (sortedWeights !== null) sortedWeights[i] = weights![order[i]!]!;
-  }
-  return { sorted, sortedWeights };
+  return {
+    sorted: Float64Array.from(order, (i) => values[i]!),
+    sortedWeights: Float64Array.from(order, (i) => weights[i]!),
+  };
 }
 
 function binnedDensities(
