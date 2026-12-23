@@ -97,6 +97,27 @@ describe("line-over-period-totals", () => {
     expect(lookups).toBeLessThan(500);
   });
 
+  it("reads the periods once for all layers with the same columns", () => {
+    // Without a gap and without a decline, both shape tests read all periods.
+    const spec = lineSpec(jaggedYears(1950, 12, (i) => i + 1));
+    const line = spec.layers[0]!;
+    const lookups = (layers: Record<string, unknown>[]) => {
+      const mapGet = spyOn(Map.prototype, "get");
+      try {
+        expect(lintSpec({ ...spec, layers })).toEqual([]);
+        return mapGet.mock.calls.filter(([key]) => typeof key === "number" && key >= 1950).length;
+      } finally {
+        mapGet.mockRestore();
+      }
+    };
+    const one = lookups([line]);
+    expect(one).toBeGreaterThan(0);
+    expect(lookups([line, line, { ...line, geom: "step" }])).toBe(one);
+    // Another y column has other counts.
+    const other = { ...line, aes: { ...(line["aes"] as object), y: { field: "year" } } };
+    expect(lookups([line, other])).toBeGreaterThan(one);
+  });
+
   it("fires on the issue #1963 repro via lintSpec and validate({ lint: true })", () => {
     const spec = issueReproSpec();
     const lintAdvisories = lintSpec(spec);

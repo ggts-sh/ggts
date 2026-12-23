@@ -147,11 +147,7 @@ interface PeriodRow {
  * issue #1882 endorses cumulative and rate series, and negative y belongs to
  * stacked-area-negative. Gap (B1) firings skip this gate.
  */
-function countsShaped(
-  rows: readonly PeriodRow[],
-  byGroup: ReadonlyMap<string, ReadonlyMap<number, number>>,
-  keys: readonly number[],
-): boolean {
+function countsShaped({ rows, byGroup, keys }: PeriodSeries): boolean {
   if (!rows.every((row) => Number.isInteger(row.y) && row.y >= 0)) return false;
   for (const series of byGroup.values()) {
     const size = series.size;
@@ -227,6 +223,14 @@ interface PeriodSeries {
   keys: number[];
   indexByKey: Map<number, number>;
   byGroup: Map<string, Map<number, number>>;
+  /** Result of {@link countsShaped}, set when a layer first needs it. */
+  counts?: boolean;
+}
+
+/** Layers often read one table, so layers with the same columns share their result. */
+interface PeriodCache {
+  grids: Map<readonly CellValue[], PeriodGrid | null>;
+  series: { columns: LayerColumns; series: PeriodSeries | null }[];
 }
 
 function periodSeries(columns: LayerColumns, grid: PeriodGrid): PeriodSeries | null {
@@ -336,22 +340,28 @@ function resolvePeriodContext(input: {
   fields: FieldEvidenceMap;
   plotAes: Aes | undefined;
   scaleType: string | undefined;
-  grids: Map<readonly CellValue[], PeriodGrid | null>;
+  cache: PeriodCache;
 }): PeriodContext | null {
   const columns = layerColumns(input.layer, input.fields, input.plotAes);
   if (columns === null) return null;
-  const grid = resolveGrid(columns, input.scaleType, input.grids);
+  const grid = resolveGrid(columns, input.scaleType, input.cache.grids);
   if (grid === null) return null;
-  const series = periodSeries(columns, grid);
-  if (series === null) return null;
-  return { columns, grid, series };
+  let entry = input.cache.series.find(
+    ({ columns: { xValues, yValues, groups } }) =>
+      xValues === columns.xValues && yValues === columns.yValues && groups === columns.groups,
+  );
+  if (entry === undefined) {
+    entry = { columns, series: periodSeries(columns, grid) };
+    input.cache.series.push(entry);
+  }
+  return entry.series === null ? null : { columns, grid, series: entry.series };
 }
 
 function areaLayerAdvisory(index: number, ctx: PeriodContext): SpecAdvisory | null {
   const { columns, grid, series } = ctx;
   if (hasInteriorGap(series)) return areaPeriodAdvisory(index, columns.xField, grid);
   if (series.keys.length >= MAX_PERIOD_GRID_POINTS) return null;
-  if (!countsShaped(series.rows, series.byGroup, series.keys)) return null;
+  if (!(series.counts ??= countsShaped(series))) return null;
   return areaPeriodAdvisory(index, columns.xField, grid);
 }
 
@@ -362,7 +372,7 @@ function lineLayerAdvisory(
 ): SpecAdvisory | null {
   const { columns, grid, series } = ctx;
   if (series.keys.length < MIN_LINE_PERIOD_GRID_POINTS) return null;
-  if (!countsShaped(series.rows, series.byGroup, series.keys)) return null;
+  if (!(series.counts ??= countsShaped(series))) return null;
   return linePeriodAdvisory(index, geom, columns.xField, grid, series.keys.length);
 }
 
@@ -382,7 +392,7 @@ function layerAdvisory(input: {
   fields: FieldEvidenceMap;
   plotAes: Aes | undefined;
   scaleType: string | undefined;
-  grids: Map<readonly CellValue[], PeriodGrid | null>;
+  cache: PeriodCache;
 }): SpecAdvisory | null {
   const geom = input.layer["geom"];
   if (!isPeriodTargetGeom(geom)) return null;
@@ -413,9 +423,9 @@ export function collectPeriodTotalAdvisories(
 
   const plotAes = isRecord(spec["aes"]) ? (spec["aes"] as Aes) : undefined;
   const scaleType = readXScaleType(spec);
-  // Layers often read one table; key on the values array (evidence is per
-  // layer, so a field name does not identify the same data).
-  const grids = new Map<readonly CellValue[], PeriodGrid | null>();
+  // Key on the values arrays: evidence is per layer, so a field name does not
+  // identify the same data.
+  const cache: PeriodCache = { grids: new Map(), series: [] };
 
   const advisories: SpecAdvisory[] = [];
   for (let index = 0; index < layers.length; index++) {
@@ -423,7 +433,7 @@ export function collectPeriodTotalAdvisories(
     if (!isRecord(layer)) continue;
     const fields = index < layerEvidence.length ? layerEvidence[index] : plotEvidence;
     if (fields === null || fields === undefined) continue;
-    const advisory = layerAdvisory({ index, layer, fields, plotAes, scaleType, grids });
+    const advisory = layerAdvisory({ index, layer, fields, plotAes, scaleType, cache });
     if (advisory !== null) advisories.push(advisory);
   }
   return advisories;
