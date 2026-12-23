@@ -26,7 +26,7 @@ describe("explicit legend filtering", () => {
       id: String(index),
       x: index,
       y: index % 17,
-      group: groups[index % groups.length]!,
+      group: groups[index % groups.length],
     }));
     const { container } = render(LegendFilterPlot, { backend: "canvas", rows });
     await until(() => container.querySelectorAll(".gg-legend-filters input").length === 4);
