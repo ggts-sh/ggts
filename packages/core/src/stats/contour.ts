@@ -210,8 +210,7 @@ function gridCellSegments(
 }
 
 /**
- * The point id of each segment end: segment s has the ends 2s and 2s + 1. Ranges below 0.0001
- * use range-relative nine-decimal quantization; larger ranges keep absolute quantization.
+ * Segment end ids: nine decimals per axis range below 0.0001, absolute nine decimals otherwise.
  */
 function internEnds(points: readonly Pt[]): { ids: Int32Array; count: number } {
   const ids = new Int32Array(points.length);
