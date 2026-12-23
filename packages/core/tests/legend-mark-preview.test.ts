@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { createLegendMarkPreview, type InteractiveLegendEntry } from "../src/interaction-entry.js";
-import { legendIdentityKey } from "../src/legend-focus.js";
+import { legendIdentityKey, samePropertyKeySet } from "../src/legend-focus.js";
 
 /** One step per list. Each list holds the keys of the rows of that step. */
 function previewOf(steps: readonly (readonly string[])[]) {
@@ -62,5 +62,19 @@ describe("createLegendMarkPreview", () => {
     });
     expect(step(keys)).toBe(0);
     expect(reads).toBe(1);
+  });
+});
+
+describe("samePropertyKeySet", () => {
+  it("does not read the keys when both sides are the same array", () => {
+    let reads = 0;
+    const keys = new Proxy(["a", "b"], {
+      get(target, name, receiver) {
+        reads++;
+        return Reflect.get(target, name, receiver) as unknown;
+      },
+    });
+    expect(samePropertyKeySet(keys, keys)).toBe(true);
+    expect(reads).toBe(0);
   });
 });
