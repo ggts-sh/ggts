@@ -3,7 +3,7 @@
  *
  * Owns the per-mark presentation deriveds (points / subpaths / rects /
  * segments / glyphs) plus batch-level alpha, the keyboard-focusability cap,
- * the unfocused-before-focused presentation order, and per-item opacity
+ * the paint order (focused marks last), and per-item opacity
  * (interaction mute). All inputs arrive as LIVE getters — never prop
  * snapshots — so template reads re-run when the host's props change.
  */
@@ -141,11 +141,6 @@ interface Glyph {
     | undefined;
 }
 
-interface Presented<T extends { index: number }> {
-  item: T;
-  focused: boolean;
-}
-
 export type BatchPresentationDeps = {
   batch: () => GeometryBatch;
   theme: () => ThemeTokens;
@@ -163,10 +158,14 @@ export type BatchPresentation = {
   /** Batch-level opacity; undefined = SVG default (1). */
   readonly alpha: number | undefined;
   readonly pointsFocusable: boolean;
-  /** Unfocused marks paint before focused ones (z-order within the batch). */
-  presentationOrder<T extends { index: number }>(items: T[]): Presented<T>[];
+  /** Attachment of the mark group: unfocused marks paint before focused ones. */
+  raiseFocused(group: Element): void;
+  /** The list for the template. Svelte reads it before it changes the page, also with async Svelte. */
+  inListOrder<T extends { index: number }>(items: T[]): T[];
+  /** Focus of one mark; undefined without a mask. */
+  itemFocused(index: number): boolean | undefined;
   /** Interaction mute for one mark; undefined = SVG default (1). */
-  itemOpacity(mapped: number, focused: boolean): number | undefined;
+  itemOpacity(mapped: number, index: number): number | undefined;
 };
 
 export function createBatchPresentation(deps: BatchPresentationDeps): BatchPresentation {
@@ -351,20 +350,97 @@ export function createBatchPresentation(deps: BatchPresentationDeps): BatchPrese
 
   const alpha = $derived(batch.alpha === 1 ? undefined : batch.alpha);
 
-  function presentationOrder<T extends { index: number }>(items: T[]): Presented<T>[] {
-    if (focusMask === null) return items.map((item) => ({ item, focused: true }));
-    const presented = items.map((item) => ({
-      item,
-      focused: focusMask.isFocused(item.index),
-    }));
+  /** The marks in the order of the data, and the number of elements of each one. */
+  const marks: { index: number; parts: number }[] = $derived.by(() => {
+    if (batch.kind === "glyphs")
+      return glyphs.map(({ index, leader, box }) => ({
+        index,
+        parts: 1 + Number(leader !== undefined) + Number(box !== undefined),
+      }));
+    const single = { points, paths: subpaths, rects, segments }[batch.kind];
+    return single.map(({ index }) => ({ index, parts: 1 }));
+  });
+
+  // Svelte's keyed list takes quadratic time when many marks change places. So the order of the
+  // list never changes, and only the marks whose focus changes move: focused marks to the end,
+  // others back to their places. The list itself holds the marks of the first mask last, so HTML
+  // from the server has the paint order too.
+  const firstMask = deps.focusMask();
+  let group: Element | null = null;
+  /** The nodes of the group in the order of the list; null after each read of the list. */
+  let nodes: ChildNode[] | null = null;
+  /** The elements of each mark, in the order of the data. */
+  let elements: { index: number; parts: Element[] }[] = [];
+  /** The elements that are at the end now. */
+  let raised: ReadonlySet<Element> = new Set();
+
+  function listOrder<T extends { index: number }>(items: T[]): T[] {
+    if (firstMask === null) return items;
     return [
-      ...presented.filter((item) => !item.focused),
-      ...presented.filter((item) => item.focused),
+      ...items.filter(({ index }) => !firstMask.isFocused(index)),
+      ...items.filter(({ index }) => firstMask.isFocused(index)),
     ];
   }
 
-  function itemOpacity(mapped: number, focused: boolean): number | undefined {
-    const opacity = focusMask === null || focused ? mapped : mapped * theme.interactionMuted;
+  function inListOrder<T extends { index: number }>(items: T[]): T[] {
+    if (nodes !== null) {
+      // Svelte finds the nodes of a mark by their places, so each node must be in its own place.
+      let next: ChildNode | null = null;
+      for (let i = nodes.length - 1; i >= 0; i--) {
+        const node = nodes[i]!;
+        if (node.nextSibling !== next) group!.insertBefore(node, next);
+        next = node;
+      }
+      nodes = null;
+      raised = new Set();
+    }
+    return listOrder(items);
+  }
+
+  function elementsOf(mask: BatchInteractionMask | null): ReadonlySet<Element> {
+    if (mask === null) return new Set();
+    return new Set(elements.flatMap(({ index, parts }) => (mask.isFocused(index) ? parts : [])));
+  }
+
+  function raiseFocused(element: Element): void {
+    const mask = focusMask;
+    const items = marks;
+    if (mask === null && firstMask === null && raised.size === 0) return;
+    group = element;
+    if (nodes === null) {
+      nodes = Array.from(element.childNodes);
+      const listed = Array.from(element.children);
+      const partsOf = new Map<number, Element[]>();
+      let start = 0;
+      for (const { index, parts } of listOrder(items))
+        partsOf.set(index, listed.slice(start, (start += parts)));
+      elements = items.map(({ index }) => ({ index, parts: partsOf.get(index)! }));
+      raised = elementsOf(firstMask);
+    }
+    const focused = elementsOf(mask);
+    const ordered = elements.flatMap(({ parts }) => parts);
+    let last: Element | null = null;
+    for (const part of ordered) {
+      if (focused.has(part)) continue;
+      if (raised.has(part))
+        element.insertBefore(part, last === null ? element.firstChild : last.nextSibling);
+      last = part;
+    }
+    let next: Element | null = null;
+    for (const part of ordered.toReversed()) {
+      if (!focused.has(part)) continue;
+      if (!raised.has(part)) element.insertBefore(part, next);
+      next = part;
+    }
+    raised = focused;
+  }
+
+  function itemFocused(index: number): boolean | undefined {
+    return focusMask?.isFocused(index);
+  }
+
+  function itemOpacity(mapped: number, index: number): number | undefined {
+    const opacity = itemFocused(index) === false ? mapped * theme.interactionMuted : mapped;
     return opacity === 1 ? undefined : opacity;
   }
 
@@ -393,7 +469,9 @@ export function createBatchPresentation(deps: BatchPresentationDeps): BatchPrese
     get pointsFocusable() {
       return pointsFocusable;
     },
-    presentationOrder,
+    raiseFocused,
+    inListOrder,
+    itemFocused,
     itemOpacity,
   };
 }
