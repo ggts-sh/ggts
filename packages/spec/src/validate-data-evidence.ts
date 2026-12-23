@@ -145,6 +145,8 @@ function profileErrors(profile: unknown): SpecError[] {
   return [];
 }
 
+type Columns = Record<string, readonly CellValue[]>;
+
 /** The byte limit reads this many cells of each column. */
 const SAMPLE_ROWS = 100;
 
@@ -153,10 +155,7 @@ const SAMPLE_ROWS = 100;
  * rows. Past `maxBytes` only the cells that the limit check reads are kept: the first
  * column for the row count, and a sample of the others.
  */
-function columnsFromRows(
-  rows: readonly unknown[],
-  maxBytes: number,
-): Record<string, readonly CellValue[]> {
+function columnsFromRows(rows: readonly unknown[], maxBytes: number): Columns {
   // No prototype: a field can have a name such as "constructor".
   const columns = Object.create(null) as Record<string, CellValue[]>;
   let cells = 0;
@@ -181,33 +180,31 @@ function columnsFromRows(
 /**
  * Resolve inline columns from a data ref against optional named datasets.
  * Named refs that are not present in datasets return null (runtime-only data).
+ * `resolved` keeps the columns of each name and each inline table, because layers can share them.
  */
 function columnsFromDataRef(
   data: unknown,
   datasets: unknown,
   maxBytes: number,
-): Record<string, readonly CellValue[]> | null {
-  let ref = data;
-  if (isRecord(ref) && typeof ref["name"] === "string") {
-    ref = isRecord(datasets) ? datasets[ref["name"]] : undefined;
-  }
+  resolved: Map<unknown, Columns>,
+): Columns | null {
+  const name = isRecord(data) && typeof data["name"] === "string" ? data["name"] : undefined;
+  const named = name === undefined ? undefined : resolved.get(name);
+  if (named !== undefined) return named;
+  const ref = name === undefined ? data : isRecord(datasets) ? datasets[name] : undefined;
   if (!isRecord(ref)) return null;
-  if (Array.isArray(ref["values"])) return columnsFromRows(ref["values"], maxBytes);
-  if (isRecord(ref["columns"])) {
-    return ref["columns"] as Record<string, readonly CellValue[]>;
-  }
-  return null;
+  const key = name ?? ref["values"] ?? ref["columns"];
+  const inline = resolved.get(key);
+  if (inline !== undefined) return inline;
+  let columns: Columns;
+  if (Array.isArray(ref["values"])) columns = columnsFromRows(ref["values"], maxBytes);
+  else if (isRecord(ref["columns"])) columns = ref["columns"] as Columns;
+  else return null;
+  resolved.set(key, columns);
+  return columns;
 }
 
-/** Resolve the spec's plot-level inline columns ({values}, {columns}, or named). */
-function inlineColumns(
-  spec: Record<string, unknown>,
-  maxBytes: number,
-): Record<string, readonly CellValue[]> | null {
-  return columnsFromDataRef(spec["data"], spec["datasets"], maxBytes);
-}
-
-function evidenceFromColumns(columns: Record<string, readonly CellValue[]>): FieldEvidenceMap {
+function evidenceFromColumns(columns: Columns): FieldEvidenceMap {
   const fields: FieldEvidenceMap = new Map();
   for (const name of Object.keys(columns)) {
     const column = columns[name]!;
@@ -235,49 +232,36 @@ export function resolveLayerFieldEvidence(
     return evidenceFromProfile(options.profile, spec);
   }
 
-  const datasets = spec["datasets"];
-  const plotColumns = inlineColumns(spec, limits.maxBytes);
+  const resolved = new Map<unknown, Columns>();
+  const resolve = (data: unknown) =>
+    columnsFromDataRef(data, spec["datasets"], limits.maxBytes, resolved);
+  const plotColumns = resolve(spec["data"]);
   let totalRows = 0;
   let totalBytes = 0;
-  const countedTables = new Set<string>();
-  const countTable = (key: string, columns: Record<string, readonly CellValue[]>) => {
-    if (countedTables.has(key)) return;
-    countedTables.add(key);
+  const countedNames = new Set<string>();
+  // A table that has a name counts toward the limits one time, and inline data for each use.
+  const countTable = (data: unknown, columns: Columns) => {
+    const name = isRecord(data) ? data["name"] : undefined;
+    if (typeof name === "string") {
+      if (countedNames.has(name)) return;
+      countedNames.add(name);
+    }
     const names = Object.keys(columns);
     const rowCount = names.length === 0 ? 0 : (columns[names[0]!]?.length ?? 0);
     totalRows += rowCount;
     totalBytes += estimateBytes(columns, rowCount);
   };
-  if (plotColumns !== null) {
-    // Prefer name: key so plot-level { name } matching a layer named ref is not
-    // double-counted toward maxRows (same embedded/named dataset once).
-    const plotData = spec["data"];
-    const plotKey =
-      isRecord(plotData) && typeof plotData["name"] === "string"
-        ? `name:${plotData["name"]}`
-        : "__plot__";
-    countTable(plotKey, plotColumns);
-  }
+  if (plotColumns !== null) countTable(spec["data"], plotColumns);
 
-  const layers = Array.isArray(spec["layers"]) ? (spec["layers"] as unknown[]) : [];
-  // Several layers commonly name one dataset. Pivoting {values} rows into
-  // columns is O(rows x columns), so resolve each name once rather than once
-  // per reference. Inline data keeps its own table: equal content is not the
-  // same table.
-  const columnsByName = new Map<string, Record<string, readonly CellValue[]>>();
-  const plotData = spec["data"];
-  const plotName =
-    isRecord(plotData) && typeof plotData["name"] === "string" ? plotData["name"] : null;
-  // The plot's own table seeds it, so a layer naming the plot's dataset reuses
-  // that pivot instead of building a second one.
-  if (plotColumns !== null && plotName !== null) columnsByName.set(plotName, plotColumns);
-  const { layerColumns, layerNames } = resolveLayerColumns(
-    layers,
-    datasets,
-    columnsByName,
-    countTable,
-    limits.maxBytes,
-  );
+  // The copy gives an empty slot of the list an entry, so each layer index has its evidence.
+  const layers = Array.isArray(spec["layers"]) ? [...(spec["layers"] as unknown[])] : [];
+  const layerColumns = layers.map((layer) => {
+    if (!isRecord(layer) || layer["data"] === undefined) return null;
+    const columns = resolve(layer["data"]);
+    if (columns === null) return "runtime";
+    countTable(layer["data"], columns);
+    return columns;
+  });
 
   if (plotColumns === null && layerColumns.every((c) => c === null || c === "runtime")) {
     return { status: "none" };
@@ -308,23 +292,17 @@ export function resolveLayerFieldEvidence(
     };
   }
 
-  const plot = plotColumns === null ? null : evidenceFromColumns(plotColumns);
-  // Type inference walks every value of every column, so it too runs once per
-  // named dataset. The plot's own table seeds it, matching the row accounting
-  // above, which already treats a name the plot and a layer share as one table.
-  const evidenceByName = new Map<string, FieldEvidenceMap>();
-  if (plot !== null && plotName !== null) evidenceByName.set(plotName, plot);
-  const layerMaps: Array<FieldEvidenceMap | null> = layerColumns.map((cols, index) => {
-    if (cols === "runtime") return null;
-    if (cols === null) return plot;
-    const name = layerNames[index] ?? null;
-    if (name === null) return evidenceFromColumns(cols);
-    const cached = evidenceByName.get(name);
-    if (cached !== undefined) return cached;
-    const built = evidenceFromColumns(cols);
-    evidenceByName.set(name, built);
-    return built;
-  });
+  // Type inference walks every value of every column, so it runs once per table.
+  const evidenceByTable = new Map<Columns, FieldEvidenceMap>();
+  const evidenceOf = (columns: Columns) => {
+    const evidence = evidenceByTable.get(columns) ?? evidenceFromColumns(columns);
+    evidenceByTable.set(columns, evidence);
+    return evidence;
+  };
+  const plot = plotColumns === null ? null : evidenceOf(plotColumns);
+  const layerMaps = layerColumns.map((columns) =>
+    columns === "runtime" ? null : columns === null ? plot : evidenceOf(columns),
+  );
   return { status: "ok", plot, layers: layerMaps };
 }
 
@@ -342,46 +320,7 @@ function evidenceFromProfile(
   return { status: "ok", plot: fields, layers: layers.map(() => fields) };
 }
 
-function resolveLayerColumns(
-  layers: unknown[],
-  datasets: unknown,
-  columnsByName: Map<string, Record<string, readonly CellValue[]>>,
-  countTable: (key: string, columns: Record<string, readonly CellValue[]>) => void,
-  maxBytes: number,
-): {
-  layerColumns: Array<Record<string, readonly CellValue[]> | null | "runtime">;
-  layerNames: Array<string | null>;
-} {
-  const layerColumns: Array<Record<string, readonly CellValue[]> | null | "runtime"> = [];
-  const layerNames: Array<string | null> = [];
-  for (const layer of layers) {
-    if (!isRecord(layer) || layer["data"] === undefined) {
-      layerColumns.push(null);
-      layerNames.push(null);
-      continue;
-    }
-    const data = layer["data"];
-    const name = isRecord(data) && typeof data["name"] === "string" ? data["name"] : null;
-    let columns = name === null ? undefined : columnsByName.get(name);
-    if (columns === undefined) {
-      const resolved = columnsFromDataRef(data, datasets, maxBytes);
-      if (resolved === null) {
-        layerColumns.push("runtime");
-        layerNames.push(null);
-        continue;
-      }
-      columns = resolved;
-      if (name !== null) columnsByName.set(name, columns);
-    }
-    const key = name === null ? `inline:${layerColumns.length}` : `name:${name}`;
-    countTable(key, columns);
-    layerColumns.push(columns);
-    layerNames.push(name);
-  }
-  return { layerColumns, layerNames };
-}
-
-function estimateBytes(columns: Record<string, readonly CellValue[]>, rowCount: number): number {
+function estimateBytes(columns: Columns, rowCount: number): number {
   // Estimate from a bounded sample so the limit check itself stays cheap.
   const sample = Math.min(rowCount, SAMPLE_ROWS);
   if (sample === 0) return 0;
