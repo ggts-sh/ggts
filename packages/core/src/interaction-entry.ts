@@ -280,6 +280,8 @@ export {
 export {
   resolveSemanticKeys,
   resolveSemanticKeysForPlot,
+  sameMarks,
   sameSourceRows,
 } from "./semantic-keys-resolve.js";
 export type { ResolveSemanticKeysResult } from "./semantic-keys-resolve.js";
+export { anchorsOfMarks, collectSemanticMarks, type SemanticMark } from "./semantic-marks.js";

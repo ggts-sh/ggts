@@ -72,6 +72,8 @@ export type PlotLegendsState = {
 
 export function usePlotLegends(input: {
   model: RenderModel | null;
+  /** New when the marks are not the same, so that more than their places changed. */
+  marks: object | null;
   /** The part of the run that all sizes share. */
   prepared: unknown;
   registry: LayerRegistry;
@@ -124,14 +126,16 @@ export function usePlotLegends(input: {
   );
   const filterFields = buildLegendFilterFields(model, filterEntries);
   // The index reads every mark, so it waits for the first use of a legend entry or mark.
-  const keyIndex = useMemo(() => {
+  // One index serves all sizes with the same marks.
+  const indexOf = useMemo(() => {
     let index: ReturnType<typeof buildLegendEntryKeyIndexForPlot> | undefined;
-    return () =>
+    return (current: RenderModel | null) =>
       (index ??= buildLegendEntryKeyIndexForPlot({
-        model: entries.length === 0 ? null : model,
+        model: entries.length === 0 ? null : current,
         semanticKey: keyForRow,
       }));
-  }, [model, keyForRow, entries.length]);
+  }, [input.marks, keyForRow, entries.length]);
+  const keyIndex = () => indexOf(model);
   const previewEntries = useMemo(
     () => focusPreviewEntries(entries, capability, props),
     [entries, capability, props.legendFocus],
@@ -142,7 +146,7 @@ export function usePlotLegends(input: {
       inspection === null || previewEntries.length === 0
         ? null
         : markPreview(inspection, previewEntries, keyIndex()),
-    [markPreview, inspection, previewEntries, keyIndex],
+    [markPreview, inspection, previewEntries, indexOf],
   );
   const focusEnabled = legendFocusEnabled(capability, props.legendFocus);
   const selectedEntry = entries.find((entry) => same(preview, entry));
@@ -170,7 +174,7 @@ export function usePlotLegends(input: {
           ? null
           : { identity: entry.identity, keys: committed.keys },
     });
-  }, [pressedKeys, allEntries, keyIndex, committed]);
+  }, [pressedKeys, allEntries, indexOf, committed]);
   const isPressed = (entry: InteractiveLegendEntry) =>
     pressedIdentity !== null &&
     legendIdentityKey(entry.identity) === legendIdentityKey(pressedIdentity);
@@ -283,7 +287,7 @@ export function usePlotLegends(input: {
       if (props.interaction === undefined)
         emit({ type: "legend-focus", phase: "clear", source: "programmatic" });
     }
-  }, [model, keyIndex, deferred]);
+  }, [model, indexOf, deferred]);
   useEffect(() => {
     if (deferred || focusEnabled) return;
     setPreview(null);

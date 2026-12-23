@@ -37,6 +37,7 @@ describe("createLegendEntryKeyIndex", () => {
     const { value: service, destroy } = withFlushedEffectRoot(() =>
       createLegendEntryKeyIndex({
         model: () => modelBox.value,
+        marksEpoch: () => [modelBox.value, keysBox.value],
         keyAt: (i) => keysBox.value[i] ?? null,
       }),
     );

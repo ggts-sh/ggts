@@ -297,6 +297,7 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
   // semanticKeys, before inspection, so the construction DAG is unchanged.
   const legendEntryKeys = createLegendEntryKeyIndex({
     model: () => runtime.model,
+    marksEpoch: () => semanticKeys.marksEpoch(),
     keyAt: (i) => semanticKeys.keyAt(i),
   });
 
@@ -359,6 +360,7 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
   });
   semanticCandidateProjection = createSemanticCandidateProjection({
     model: () => runtime.model,
+    marksEpoch: () => semanticKeys.marksEpoch(),
     candidateSemanticKeys: (candidate) => semanticKeys.candidateSemanticKeys(candidate),
     selectedKeys: () => states.selection.effectiveSelectedKeys,
     intervalKeys: () => states.interval.effectiveIntervalKeys,

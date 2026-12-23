@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { CandidateFacts, CellValue, PlotRect, RenderModel } from "@ggts-sh/core";
 import {
-  anchorsFromCandidateKeys,
+  anchorsOfMarks,
   applyEmphasisRingDensityGate,
   crosshairGapForBox,
   crosshairGlyphObstacles,
@@ -13,7 +13,7 @@ import {
   panelBoundsFrom,
   HOVER_CROSSHAIR_GAP_RADIUS,
 } from "@ggts-sh/core/interaction";
-import type { SemanticCandidates } from "./plot-interactions-state.js";
+import type { SemanticMarks } from "./plot-interactions-state.js";
 import type {
   InspectCrosshair,
   InspectGuideAxes,
@@ -119,7 +119,7 @@ export function PlotOverlay({
   model,
   inspection,
   seed,
-  candidates,
+  marks,
   selected,
   emphasized,
   rectangles,
@@ -129,7 +129,7 @@ export function PlotOverlay({
   model: RenderModel;
   inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null;
   seed: CandidateFacts | null;
-  candidates: SemanticCandidates;
+  marks: SemanticMarks;
   selected: readonly PropertyKey[];
   emphasized: readonly PropertyKey[];
   rectangles: readonly PlotRect[];
@@ -137,24 +137,17 @@ export function PlotOverlay({
   /** Guides to paint; unset follows `inspection.mode`. */
   crosshair?: InspectCrosshair | undefined;
 }) {
-  const hasKeys = selected.length > 0 || emphasized.length > 0;
-  const presented = useMemo(
-    () =>
-      hasKeys
-        ? candidates().map((candidate) => {
-            const extent = candidateExtent(model, candidate);
-            return extent === null ? candidate : { ...candidate, ...extent };
-          })
-        : [],
-    [model, candidates, hasKeys],
-  );
+  const { scene } = model;
   const anchors = useMemo(
-    () => anchorsFromCandidateKeys(presented, selected),
-    [presented, selected],
+    () => (selected.length === 0 ? [] : anchorsOfMarks(scene, marks(model), selected)),
+    [model, marks, selected],
   );
   const emphasis = useMemo(
-    () => applyEmphasisRingDensityGate(anchorsFromCandidateKeys(presented, emphasized)),
-    [presented, emphasized],
+    () =>
+      emphasized.length === 0
+        ? []
+        : applyEmphasisRingDensityGate(anchorsOfMarks(scene, marks(model), emphasized)),
+    [model, marks, emphasized],
   );
   const selectedMarks = useMemo(() => anchorMarks(anchors, "gg-selected-ring", 8), [anchors]);
   const emphasisMarks = useMemo(() => anchorMarks(emphasis, "gg-emphasis-ring", 7), [emphasis]);

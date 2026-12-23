@@ -2,5 +2,6 @@
 export {
   resolveSemanticKeys,
   resolveSemanticKeysForPlot,
+  sameMarks,
   sameSourceRows,
 } from "@ggts-sh/core/interaction";

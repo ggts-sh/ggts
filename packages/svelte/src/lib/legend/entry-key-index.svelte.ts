@@ -7,14 +7,16 @@
  * imports (S16 ownership goal).
  */
 import type { RenderModel } from "@ggts-sh/core";
+import { untrack } from "svelte";
 
 import { buildLegendEntryKeyIndexForPlot } from "./entry-key-index.js";
 import { keysForLegendEntry } from "./focus.js";
 import type { LegendEntryAction } from "./focus.js";
 
 export type LegendEntryKeyIndexDeps = {
-  /** Reactive model source (thunk so `$derived` tracks host model updates). */
   model: () => RenderModel | null;
+  /** A new object when the marks or their keys change. One index serves all sizes between. */
+  marksEpoch: () => object;
   /**
    * Per-row semantic key lookup. Hosts pass `semanticKeys.keyAt(i)`.
    */
@@ -32,13 +34,14 @@ export type LegendEntryKeyAccess = {
 
 /**
  * Create the legend entry-key index. Construction registers the `$derived.by`
- * that rebuilds the index when `model` / `keyAt` reactive deps change.
+ * that rebuilds the index when `marksEpoch` changes.
  * Call during host init at the same relative position the index used to occupy
  * inside the semantic-key service (after semanticKeys, before inspection).
  */
 export function createLegendEntryKeyIndex(deps: LegendEntryKeyIndexDeps): LegendEntryKeyAccess {
   const legendEntryKeyIndex: ReadonlyMap<string, readonly PropertyKey[]> = $derived.by(() => {
-    const model = deps.model();
+    void deps.marksEpoch();
+    const model = untrack(deps.model);
     return buildLegendEntryKeyIndexForPlot({
       model:
         model === null

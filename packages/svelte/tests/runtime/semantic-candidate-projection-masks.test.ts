@@ -29,6 +29,7 @@ describe("createSemanticCandidateProjection", () => {
     const { value, destroy } = withFlushedEffectRoot(() =>
       createSemanticCandidateProjection({
         model: () => model,
+        marksEpoch: () => model,
         candidateSemanticKeys: (candidate) => {
           const key = names[candidate.rowIndex ?? -1];
           return key === undefined ? [] : [key];
@@ -90,6 +91,7 @@ describe("createSemanticCandidateProjection", () => {
     const { value, destroy } = withFlushedEffectRoot(() =>
       createSemanticCandidateProjection({
         model: () => model,
+        marksEpoch: () => model,
         candidateSemanticKeys: () => ["a"],
         selectedKeys: () => [],
         intervalKeys: () => [],
@@ -138,6 +140,7 @@ describe("createSemanticCandidateProjection", () => {
     const { value, destroy } = withFlushedEffectRoot(() =>
       createSemanticCandidateProjection({
         model: () => colModel,
+        marksEpoch: () => colModel,
         candidateSemanticKeys: () => [],
         selectedKeys: () => [],
         intervalKeys: () => [],
@@ -197,6 +200,7 @@ describe("createSemanticCandidateProjection", () => {
     const { value, destroy } = withFlushedEffectRoot(() =>
       createSemanticCandidateProjection({
         model: () => colModel,
+        marksEpoch: () => colModel,
         candidateSemanticKeys: () => [],
         selectedKeys: () => [],
         intervalKeys: () => [],
@@ -245,6 +249,7 @@ describe("createSemanticCandidateProjection", () => {
     const { value, destroy } = withFlushedEffectRoot(() =>
       createSemanticCandidateProjection({
         model: () => colModel,
+        marksEpoch: () => colModel,
         // No candidate has the emphasis key — only the rect seed should focus.
         candidateSemanticKeys: () => [],
         selectedKeys: () => [],
@@ -303,6 +308,7 @@ describe("createSemanticCandidateProjection", () => {
     const { value, destroy } = withFlushedEffectRoot(() =>
       createSemanticCandidateProjection({
         model: () => colModel,
+        marksEpoch: () => colModel,
         candidateSemanticKeys: keysForCol,
         selectedKeys: () => [],
         intervalKeys: () => [],
@@ -370,6 +376,7 @@ describe("createSemanticCandidateProjection", () => {
     const { value, destroy } = withFlushedEffectRoot(() =>
       createSemanticCandidateProjection({
         model: () => dualModel,
+        marksEpoch: () => dualModel,
         candidateSemanticKeys: keysForDual,
         selectedKeys: () => [],
         intervalKeys: () => [],
