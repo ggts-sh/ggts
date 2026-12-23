@@ -57,6 +57,7 @@ describe("defaultTickFormat", () => {
   it("formats default linear and log ticks in the requested locale", () => {
     expect(defaultTickFormat(1000, "de-DE")(15000)).toBe("15.000");
     expect(defaultTickFormat(0.05, "es-ES")(0.25)).toBe("0,25");
+    expect(defaultTickFormat(1e18, "de-DE")(2e18)).toBe("2,00e+18");
     expect(defaultLogTickFormat(0.01, "de-DE")).toBe("0,01");
   });
 

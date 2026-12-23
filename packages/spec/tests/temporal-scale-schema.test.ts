@@ -110,6 +110,7 @@ describe("temporal scale schema", () => {
       { type: "time" as const, locale: "zz-ZZ" },
       { type: "linear" as const, dateBreaks: "1 year" },
       { type: "band" as const, dateLabels: "%Y" },
+      { type: "band" as const, locale: "de-DE" },
     ]) {
       const result = validate(
         {

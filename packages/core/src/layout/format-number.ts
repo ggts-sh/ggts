@@ -92,6 +92,14 @@ export function formatNumericPercent(
   return cachedNumberFormat(locale, decimals, decimals, useGrouping, "percent").format(v);
 }
 
+export function formatNumericExponential(v: number, decimals: number, locale: string): string {
+  const exponential = v.toExponential(decimals);
+  if (locale === "en-US") return exponential;
+  const exponentAt = exponential.indexOf("e");
+  const mantissa = Number(exponential.slice(0, exponentAt));
+  return formatNumeric(mantissa, decimals, false, locale) + exponential.slice(exponentAt);
+}
+
 function trimZeros(s: string): string {
   return s.includes(".") ? s.replace(/\.?0+$/, "") : s;
 }

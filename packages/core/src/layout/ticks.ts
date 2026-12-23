@@ -5,7 +5,11 @@
  * steps are 1/2/5 x 10^k, chosen so the tick count is close to the request.
  */
 
-import { formatNumeric, formatNumericMaxDecimals } from "./format-number.js";
+import {
+  formatNumeric,
+  formatNumericExponential,
+  formatNumericMaxDecimals,
+} from "./format-number.js";
 
 const e10 = Math.sqrt(50);
 const e5 = Math.sqrt(10);
@@ -78,7 +82,7 @@ export function defaultLogTickFormat(v: number, locale = "en-US"): string {
   if (!Number.isFinite(v)) return String(v);
   const abs = Math.abs(v);
   if (abs >= 1e6 || (abs > 0 && abs < 1e-4)) {
-    return v.toExponential(0).replace("e+", "e");
+    return formatNumericExponential(v, 0, locale).replace("e+", "e");
   }
   const decimals = abs >= 1 ? 0 : Math.min(20, -Math.floor(Math.log10(abs)));
   return formatNumericMaxDecimals(v, decimals, true, locale);
@@ -99,7 +103,7 @@ export function defaultTickFormat(step: number, locale = "en-US"): (v: number) =
   const useGrouping = Number.isFinite(step) && Math.abs(step) >= 1000;
   return (v: number) => {
     if (!Number.isFinite(v)) return String(v);
-    if (Math.abs(v) >= 1e18) return v.toExponential(2);
+    if (Math.abs(v) >= 1e18) return formatNumericExponential(v, 2, locale);
     return formatNumeric(v, decimals, useGrouping, locale);
   };
 }

@@ -232,15 +232,8 @@ function breakLabelFormatter(
     ? [...scale.domain]
     : positionValuesToNumeric(breaks, positionConversionContext(config)).values;
   const byValue = new Map(Array.from(values, (value, index) => [value, labels[index]!]));
-  const fallback: TickFormatter =
-    base ??
-    (scale.transform === "log10"
-      ? (value) => defaultLogTickFormat(value as number)
-      : (value, step) =>
-          defaultTickFormat(
-            Number.isFinite(step) ? step : tickStep(scale.domain[0], scale.domain[1], 5),
-          )(value as number));
-  return (value, step) => byValue.get(value as number) ?? fallback(value, step);
+  // Band returned above; numeric and temporal defaults are always defined.
+  return (value, step) => byValue.get(value as number) ?? base!(value, step);
 }
 
 /** A time-scale label pattern: `dateLabels` compiles through the temporal runtime when present. */
@@ -300,7 +293,7 @@ export function makeAxisFormatter(
       code: "invalid-label-format",
       message: `Unrecognized labels format "${labels}" on scales.${axis}; using the default.`,
     });
-    return undefined;
+    return defaultAxisFormatter(scale, config, kind, resolvedTemporalPrecision);
   }
   return (value) => f.format(value as number);
 }
