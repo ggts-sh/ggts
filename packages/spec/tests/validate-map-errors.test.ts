@@ -44,6 +44,17 @@ describe("validate — TypeBox 1.x error mapping (Codex P2 regressions)", () => 
     );
   });
 
+  it("BigInt inline data cell returns invalid-type instead of throwing", () => {
+    const errors = errorsOf({
+      data: { values: [{ x: 1n, y: 1 }] },
+      aes: { x: { field: "x" }, y: { field: "y" } },
+      layers: [{ geom: "point" }],
+    });
+    expect(errors.some((e) => e.path === "/data/values/0/x" && e.code === "invalid-type")).toBe(
+      true,
+    );
+  });
+
   it("theme object with extra key reports unexpected-property, not theme-name enum", () => {
     const errors = errorsOf({
       layers: [{ geom: "point" }],

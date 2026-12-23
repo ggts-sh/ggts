@@ -18,6 +18,12 @@ import {
 import { additionalPropertyNames } from "./validate-map-forms.js";
 import type { MapErrorsContext } from "./validate-map-errors.js";
 
+function formatDiagnosticValue(value: unknown): string | undefined {
+  return JSON.stringify(value, (_key, nested) =>
+    typeof nested === "bigint" ? nested.toString() : nested,
+  );
+}
+
 /** Map remaining keywords after union classification (or when no anyOf/const). */
 export function mapKeywordPathGroup(
   instancePath: string,
@@ -44,7 +50,7 @@ export function mapKeywordPathGroup(
         return {
           code: "invalid-type" as const,
           path: propPath,
-          message: `Invalid value for "${prop}" (got ${JSON.stringify(propValue)}).`,
+          message: `Invalid value for "${prop}" (got ${formatDiagnosticValue(propValue)}).`,
         };
       });
     }
@@ -123,7 +129,7 @@ export function mapKeywordPathGroup(
     {
       code: "invalid-type",
       path,
-      message: `${message}${path === "" ? "" : ` at "${key}"`} (got ${JSON.stringify(valueAtPath)}).`,
+      message: `${message}${path === "" ? "" : ` at "${key}"`} (got ${formatDiagnosticValue(valueAtPath)}).`,
     },
   ];
 }
