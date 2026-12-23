@@ -104,11 +104,13 @@ function directWindowDensities(
   const reach = step > 0 ? window / step : gridN;
   for (let j = 0; j < sorted.length; j++) {
     const at = step > 0 ? (sorted[j]! - from) / step : 0;
+    const lo = Math.max(0, Math.ceil(at - reach));
+    const hi = Math.min(gridN - 1, Math.floor(at + reach));
+    if (lo > hi) continue;
     const nearest = Math.min(gridN - 1, Math.max(0, Math.round(at)));
     const z = (from + nearest * step - sorted[j]!) / bw;
     const weight = sortedW === null ? 1 / sorted.length : sortedW[j]!;
     const peak = (weight * INV_SQRT_2PI * Math.exp(-0.5 * z * z)) / bw;
-    const hi = Math.min(gridN - 1, Math.floor(at + reach));
     let kern = peak;
     let ratio = Math.exp(-h * (z + 0.5 * h));
     for (let k = nearest; k <= hi; k++) {
@@ -116,7 +118,6 @@ function directWindowDensities(
       kern *= ratio;
       ratio *= bend;
     }
-    const lo = Math.max(0, Math.ceil(at - reach));
     kern = peak;
     ratio = Math.exp(h * (z - 0.5 * h));
     for (let k = nearest - 1; k >= lo; k--) {

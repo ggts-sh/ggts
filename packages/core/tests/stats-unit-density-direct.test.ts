@@ -47,6 +47,12 @@ describe("statDensity: kernel sum of small groups", () => {
       expect(Math.abs(density - want[k]!)).toBeLessThan(1e-12 * peak);
   });
 
+  it("is zero on a grid that no sample reaches", () => {
+    const params = { bw: 1, cut: -20 };
+    const result = statDensity({ x: Float64Array.of(0, 100), groups: [0, 0], params });
+    expect([...result.density, ...result.scaled].every((value) => value === 0)).toBe(true);
+  });
+
   it("calls Math.exp a few times for each sample, not for each grid point", () => {
     const x = cloud(1000);
     const exp = spyOn(Math, "exp");
