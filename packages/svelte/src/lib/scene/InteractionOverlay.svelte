@@ -84,6 +84,11 @@
     committedInterval?: IntervalSelection | null;
   } = $props();
 
+  // Dense emphasis can give thousands of anchors without chrome. Loop only over the visible ones.
+  const isVisible = (anchor: PresentationAnchor): boolean => anchor.chrome !== "none";
+  const visibleSelected = $derived(selectedAnchors.filter(isVisible));
+  const visibleEmphasized = $derived(emphasizedAnchors.filter(isVisible));
+
   const focusHoverBox = $derived(
     inspection !== null && hoverChrome === "box"
       ? glyphHoverBox(inspection.focus.anchor, {
@@ -204,7 +209,7 @@
   <!-- Selection/emphasis chrome: rings for points, boxes for glyphs, mute-only
        for paths/rects/segments. Passive consumers (interactive=false) still show
        them. Dense emphasis is density-gated before it reaches this overlay. -->
-  {#each selectedAnchors as anchor, index (index)}
+  {#each visibleSelected as anchor, index (index)}
     {#if anchor.chrome === "ring"}
       <circle
         class="gg-selected-ring"
@@ -231,7 +236,7 @@
       />
     {/if}
   {/each}
-  {#each emphasizedAnchors as anchor, index (index)}
+  {#each visibleEmphasized as anchor, index (index)}
     {#if anchor.chrome === "ring"}
       <circle
         class="gg-emphasized-ring"
