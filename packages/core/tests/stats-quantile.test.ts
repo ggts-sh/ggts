@@ -302,6 +302,17 @@ describe("fitLinearQuantileRegression on the pairwise path", () => {
     return { intercept: best.intercept, slope: bestSlope };
   }
 
+  /** With x far from 0, the fit counts x from its lowest value, so the scan must also. */
+  function scanFarFromZero(x: Float64Array, y: Float64Array, tau: number) {
+    const lowest = Math.min(...x);
+    const { intercept, slope } = scanEveryPair(
+      x.map((value) => value - lowest),
+      y,
+      tau,
+    );
+    return { intercept: intercept - slope * lowest, slope };
+  }
+
   const random = (seed: number) => {
     let state = seed;
     return () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32;
@@ -328,6 +339,8 @@ describe("fitLinearQuantileRegression on the pairwise path", () => {
   };
 
   for (const [name, row] of Object.entries(shapes)) {
+    const isFar = name === "x in a tiny span near 1" || name === "x far from zero";
+    const scan = isFar ? scanFarFromZero : scanEveryPair;
     it(`keeps the slope of a scan of every pair: ${name}`, () => {
       for (const [n, seeds] of [
         [8, 150],
@@ -343,7 +356,7 @@ describe("fitLinearQuantileRegression on the pairwise path", () => {
             const y = Float64Array.from(rows, (r) => r[1]);
             const fit = fitLinearQuantileRegression(x, y, tau);
             if (fit === null) continue;
-            expect(fit).toEqual(scanEveryPair(x, y, tau));
+            expect(fit).toEqual(scan(x, y, tau));
           }
         }
       }
@@ -356,7 +369,7 @@ describe("fitLinearQuantileRegression on the pairwise path", () => {
     const x = Float64Array.from(rows, (r) => r[0]);
     const y = Float64Array.from(rows, (r) => r[1]);
     for (const tau of [0.25, 0.9]) {
-      expect(fitLinearQuantileRegression(x, y, tau)).toEqual(scanEveryPair(x, y, tau));
+      expect(fitLinearQuantileRegression(x, y, tau)).toEqual(scanFarFromZero(x, y, tau));
     }
   });
 

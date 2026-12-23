@@ -101,3 +101,25 @@ describe("quantile regression with more than 150 rows", () => {
     expect(steps(extreme)).toBeLessThan(steps(plain) + 10);
   });
 });
+
+it("compares few lines for 150 readings with a timestamp each second", () => {
+  let reads = 0;
+  const counted = new Proxy(y.slice(0, 150), {
+    get(target, key) {
+      reads++;
+      return Reflect.get(target, key) as unknown;
+    },
+  });
+  const seconds = Float64Array.from({ length: 150 }, (_, i) => i * 1000);
+  const start = Date.UTC(2024, 0, 1);
+  const rows = Array.from(seconds, (_, i) => i);
+  const fit = fitLinearQuantileRegression(
+    seconds.map((value) => value + start),
+    counted,
+    0.5,
+    rows,
+  )!;
+  // With x from 1970, rounding hides which slopes cannot win, and y is read 136,500 times.
+  expect(reads).toBeLessThan(50_000);
+  expect(fit.slope).toBe(fitLinearQuantileRegression(seconds, y.slice(0, 150), 0.5)!.slope);
+});
