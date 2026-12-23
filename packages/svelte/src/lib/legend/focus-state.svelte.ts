@@ -264,6 +264,7 @@ export function createLegendFocusState(deps: LegendFocusStateDeps): LegendFocusS
   function computeMarkPreviewIdentity(
     inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null,
   ): LegendEntryIdentity | null {
+    if (inspection === null) return null;
     if (!deps.legendFocusEnabled() || !deps.legendFocusPreviewEnabled()) return null;
     return markPreview(inspection, deps.entries(), deps.entryKeys().legendEntryKeyIndex);
   }
