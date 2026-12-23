@@ -188,7 +188,18 @@ function defaultAxisFormatter(
   kind: TemporalScaleKind,
   precision: TemporalPrecision | null | undefined,
 ): TickFormatter | undefined {
-  if (scale.type !== "time") return undefined;
+  if (scale.type === "band") return undefined;
+  if (scale.type !== "time") {
+    const locale = config?.locale ?? "en-US";
+    if (scale.transform === "log10") {
+      return (value) => defaultLogTickFormat(value as number, locale);
+    }
+    return (value, step) =>
+      defaultTickFormat(
+        Number.isFinite(step) ? step : tickStep(scale.domain[0], scale.domain[1], 5),
+        locale,
+      )(value as number);
+  }
   const compile = getTemporalRuntime()?.compileLabelFormat;
   const pattern = defaultTemporalAxisPattern(kind, precision, { lean: compile === undefined });
   if (compile === undefined) return (value) => formatTime(value as number, pattern);
@@ -283,7 +294,7 @@ export function makeAxisFormatter(
     return undefined;
   }
   if (scale.type === "time") return timeAxisFormatter(labels, config, kind);
-  const f = numberFormatter(labels);
+  const f = numberFormatter(labels, config?.locale);
   if (!f.ok) {
     warnings.push({
       code: "invalid-label-format",

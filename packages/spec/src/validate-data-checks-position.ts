@@ -42,7 +42,6 @@ export function temporalGuideTypeMismatchError(
     config?.dateBreaks !== undefined ||
     config?.dateMinorBreaks !== undefined ||
     config?.dateLabels !== undefined ||
-    config?.locale !== undefined ||
     config?.weekStart !== undefined;
   if (
     !hasGuideTemporalOption ||
@@ -78,7 +77,7 @@ export function scaleRequestsTime(
     config?.dateBreaks,
     config?.dateMinorBreaks,
     config?.dateLabels,
-    config?.locale,
+    config?.type === undefined ? config?.locale : undefined,
     config?.weekStart,
   ].some((value) => value !== undefined);
 }
@@ -130,6 +129,23 @@ export function validateTemporalAxisConfiguration(scales: Record<string, unknown
       invalidTemporalAxes.add(axis);
       errors.push(mismatch);
       continue;
+    }
+    if (
+      config?.locale !== undefined &&
+      (config.type === "linear" || config.type === "log" || config.type === "binned")
+    ) {
+      const error = temporalLocaleConfigurationError(config.locale);
+      if (error !== null) {
+        invalidTemporalAxes.add(axis);
+        errors.push({
+          code: "scale-type-mismatch",
+          path: `/scales/${axis}/locale`,
+          message: `scales.${axis} has invalid numeric locale: ${error}.`,
+          fix: {
+            description: "Use a supported BCP 47 locale such as en-US, es-ES, de-DE, or fr-FR.",
+          },
+        });
+      }
     }
     if (config?.type === "band" || !scaleRequestsTime(scales, axis)) continue;
     const configurationError = temporalAxisConfigurationError(config);

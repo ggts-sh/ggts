@@ -5,7 +5,7 @@
  * steps are 1/2/5 x 10^k, chosen so the tick count is close to the request.
  */
 
-import { formatEnUS, formatEnUSMaxDecimals } from "./format-en-us.js";
+import { formatNumeric, formatNumericMaxDecimals } from "./format-number.js";
 
 const e10 = Math.sqrt(50);
 const e5 = Math.sqrt(10);
@@ -74,14 +74,14 @@ export function logTicks(min: number, max: number, count: number): number[] {
 }
 
 /** Default log-tick formatter: plain numbers, exponential beyond 1e±6. */
-export function defaultLogTickFormat(v: number): string {
+export function defaultLogTickFormat(v: number, locale = "en-US"): string {
   if (!Number.isFinite(v)) return String(v);
   const abs = Math.abs(v);
   if (abs >= 1e6 || (abs > 0 && abs < 1e-4)) {
     return v.toExponential(0).replace("e+", "e");
   }
   const decimals = abs >= 1 ? 0 : Math.min(20, -Math.floor(Math.log10(abs)));
-  return formatEnUSMaxDecimals(v, decimals, true);
+  return formatNumericMaxDecimals(v, decimals, true, locale);
 }
 
 /**
@@ -91,7 +91,7 @@ export function defaultLogTickFormat(v: number): string {
  * (#779), while huge-number axes keep commas for readability. Exponential
  * fallback beyond 1e18 where grouping stops being legible.
  */
-export function defaultTickFormat(step: number): (v: number) => string {
+export function defaultTickFormat(step: number, locale = "en-US"): (v: number) => string {
   const decimals =
     !Number.isFinite(step) || step === 0
       ? 0
@@ -100,6 +100,6 @@ export function defaultTickFormat(step: number): (v: number) => string {
   return (v: number) => {
     if (!Number.isFinite(v)) return String(v);
     if (Math.abs(v) >= 1e18) return v.toExponential(2);
-    return formatEnUS(v, decimals, useGrouping);
+    return formatNumeric(v, decimals, useGrouping, locale);
   };
 }

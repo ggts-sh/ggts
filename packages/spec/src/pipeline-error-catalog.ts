@@ -68,7 +68,7 @@ export const PIPELINE_ERROR_CATALOG = {
     fix: "Use only the documented closed dateLabels token grammar.",
   },
   "invalid-temporal-locale": {
-    summary: "A temporal scale locale is not a valid supported BCP 47 locale.",
+    summary: "A scale locale is not a valid supported BCP 47 locale.",
     fix: "Use a canonical BCP 47 locale such as en-US, en-GB, fr-FR, or ja-JP.",
   },
   "temporal-parse-failed": {

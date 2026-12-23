@@ -395,3 +395,28 @@ describe("rug plot y-axis suppression (#700)", () => {
     expect(result.scene.panels[0]?.axisY).toBeNull();
   });
 });
+
+describe("numeric axis locales", () => {
+  it("formats default ticks, explicit label formats, and axis readouts with the scale locale", () => {
+    const result = runPipeline(
+      gg([{ x: 15000, y: 22500.5 }], aes({ x: "x", y: "y" }))
+        .geomPoint()
+        .scales({
+          x: { type: "linear", domain: [0, 30000], breaks: [0, 15000], locale: "de-DE" },
+          y: {
+            type: "linear",
+            domain: [0, 30000],
+            breaks: [22500.5],
+            labels: ",.1f",
+            locale: "es-ES",
+          },
+        })
+        .spec(),
+      { width: 640, height: 360 },
+    );
+    expect(result.scene.axes.x.ticks.map((tick) => tick.label)).toEqual(["0", "15.000"]);
+    expect(result.scene.axes.y.ticks.map((tick) => tick.label)).toEqual(["22.500,5"]);
+    expect(result.axisFormatters.x(15000)).toBe("15.000");
+    expect(result.axisFormatters.y(22500.5)).toBe("22.500,5");
+  });
+});

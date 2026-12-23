@@ -1,5 +1,10 @@
 import { describe, expect, it } from "bun:test";
-import { defaultTickFormat, linearTicks, tickStep } from "../src/layout/ticks.ts";
+import {
+  defaultLogTickFormat,
+  defaultTickFormat,
+  linearTicks,
+  tickStep,
+} from "../src/layout/ticks.ts";
 
 describe("linearTicks", () => {
   it("produces nice 1/2/5 steps inside the domain", () => {
@@ -47,6 +52,12 @@ describe("defaultTickFormat", () => {
     expect(defaultTickFormat(0.2)(0.6)).toBe("0.6");
     expect(defaultTickFormat(0.05)(0.25)).toBe("0.25");
     expect(defaultTickFormat(1)(3)).toBe("3");
+  });
+
+  it("formats default linear and log ticks in the requested locale", () => {
+    expect(defaultTickFormat(1000, "de-DE")(15000)).toBe("15.000");
+    expect(defaultTickFormat(0.05, "es-ES")(0.25)).toBe("0,25");
+    expect(defaultLogTickFormat(0.01, "de-DE")).toBe("0,01");
   });
 
   it("falls back to exponential beyond 1e18", () => {

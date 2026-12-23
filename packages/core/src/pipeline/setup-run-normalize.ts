@@ -98,7 +98,7 @@ export function normalizeAndValidateSpec(spec: SpecInput | PortableSpec): Normal
           code: "invalid-temporal-locale",
           severity: "error",
           path,
-          problem: "The temporal label locale is not a supported BCP 47 locale.",
+          problem: "The scale label locale is not a supported BCP 47 locale.",
           cause: error,
           fixes: [{ description: "Use a canonical locale such as en-US or fr-FR." }],
           documentationUrl: "/guide/temporal-scales#formatting",

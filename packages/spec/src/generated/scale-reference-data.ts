@@ -8430,6 +8430,13 @@ export const SCALE_REFERENCE_DATA = {
         required: false,
       },
       {
+        name: "locale",
+        description:
+          'BCP 47 locale for numeric and temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
+        typeSummary: "string",
+        required: false,
+      },
+      {
         name: "expand",
         description:
           "Display-domain padding. Non-temporal continuous/binned axes default to { mult: 0.05, add: 0 }; time axes default to zero. Pinned domains still receive display expansion.",
@@ -8538,6 +8545,13 @@ export const SCALE_REFERENCE_DATA = {
         description:
           "Tick label text: a format string, or an array of labels that names each explicit break in order. Omit for automatic formatting.",
         typeSummary: "string | Array<string>",
+        required: false,
+      },
+      {
+        name: "locale",
+        description:
+          'BCP 47 locale for numeric and temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
+        typeSummary: "string",
         required: false,
       },
       {
@@ -8718,7 +8732,7 @@ export const SCALE_REFERENCE_DATA = {
       {
         name: "locale",
         description:
-          'BCP 47 locale for temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
+          'BCP 47 locale for numeric and temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
         typeSummary: "string",
         required: false,
       },
@@ -8872,7 +8886,7 @@ export const SCALE_REFERENCE_DATA = {
       {
         name: "locale",
         description:
-          'BCP 47 locale for temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
+          'BCP 47 locale for numeric and temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
         typeSummary: "string",
         required: false,
       },
@@ -9020,6 +9034,13 @@ export const SCALE_REFERENCE_DATA = {
         description:
           "Tick label text: a format string, or an array of labels that names each explicit break in order. Omit for automatic formatting.",
         typeSummary: "string | Array<string>",
+        required: false,
+      },
+      {
+        name: "locale",
+        description:
+          'BCP 47 locale for numeric and temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
+        typeSummary: "string",
         required: false,
       },
       {
@@ -9193,7 +9214,7 @@ export const SCALE_REFERENCE_DATA = {
       {
         name: "locale",
         description:
-          'BCP 47 locale for temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
+          'BCP 47 locale for numeric and temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
         typeSummary: "string",
         required: false,
       },
@@ -9272,6 +9293,13 @@ export const SCALE_REFERENCE_DATA = {
         description:
           "Tick label text: a format string, or an array of labels that names each explicit break in order. Omit for automatic formatting.",
         typeSummary: "string | Array<string>",
+        required: false,
+      },
+      {
+        name: "locale",
+        description:
+          'BCP 47 locale for numeric and temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
+        typeSummary: "string",
         required: false,
       },
       {
@@ -9377,6 +9405,13 @@ export const SCALE_REFERENCE_DATA = {
         description:
           "Tick label text: a format string, or an array of labels that names each explicit break in order. Omit for automatic formatting.",
         typeSummary: "string | Array<string>",
+        required: false,
+      },
+      {
+        name: "locale",
+        description:
+          'BCP 47 locale for numeric and temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
+        typeSummary: "string",
         required: false,
       },
       {
@@ -9550,7 +9585,7 @@ export const SCALE_REFERENCE_DATA = {
       {
         name: "locale",
         description:
-          'BCP 47 locale for temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
+          'BCP 47 locale for numeric and temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
         typeSummary: "string",
         required: false,
       },
@@ -9629,6 +9664,13 @@ export const SCALE_REFERENCE_DATA = {
         description:
           "Tick label text: a format string, or an array of labels that names each explicit break in order. Omit for automatic formatting.",
         typeSummary: "string | Array<string>",
+        required: false,
+      },
+      {
+        name: "locale",
+        description:
+          'BCP 47 locale for numeric and temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
+        typeSummary: "string",
         required: false,
       },
       {
@@ -9740,6 +9782,13 @@ export const SCALE_REFERENCE_DATA = {
         description:
           "Tick label text: a format string, or an array of labels that names each explicit break in order. Omit for automatic formatting.",
         typeSummary: "string | Array<string>",
+        required: false,
+      },
+      {
+        name: "locale",
+        description:
+          'BCP 47 locale for numeric and temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
+        typeSummary: "string",
         required: false,
       },
       {
@@ -9920,7 +9969,7 @@ export const SCALE_REFERENCE_DATA = {
       {
         name: "locale",
         description:
-          'BCP 47 locale for temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
+          'BCP 47 locale for numeric and temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
         typeSummary: "string",
         required: false,
       },
@@ -10074,7 +10123,7 @@ export const SCALE_REFERENCE_DATA = {
       {
         name: "locale",
         description:
-          'BCP 47 locale for temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
+          'BCP 47 locale for numeric and temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
         typeSummary: "string",
         required: false,
       },
@@ -10222,6 +10271,13 @@ export const SCALE_REFERENCE_DATA = {
         description:
           "Tick label text: a format string, or an array of labels that names each explicit break in order. Omit for automatic formatting.",
         typeSummary: "string | Array<string>",
+        required: false,
+      },
+      {
+        name: "locale",
+        description:
+          'BCP 47 locale for numeric and temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
+        typeSummary: "string",
         required: false,
       },
       {
@@ -10395,7 +10451,7 @@ export const SCALE_REFERENCE_DATA = {
       {
         name: "locale",
         description:
-          'BCP 47 locale for temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
+          'BCP 47 locale for numeric and temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
         typeSummary: "string",
         required: false,
       },
@@ -10474,6 +10530,13 @@ export const SCALE_REFERENCE_DATA = {
         description:
           "Tick label text: a format string, or an array of labels that names each explicit break in order. Omit for automatic formatting.",
         typeSummary: "string | Array<string>",
+        required: false,
+      },
+      {
+        name: "locale",
+        description:
+          'BCP 47 locale for numeric and temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
+        typeSummary: "string",
         required: false,
       },
       {
@@ -10579,6 +10642,13 @@ export const SCALE_REFERENCE_DATA = {
         description:
           "Tick label text: a format string, or an array of labels that names each explicit break in order. Omit for automatic formatting.",
         typeSummary: "string | Array<string>",
+        required: false,
+      },
+      {
+        name: "locale",
+        description:
+          'BCP 47 locale for numeric and temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
+        typeSummary: "string",
         required: false,
       },
       {
@@ -10752,7 +10822,7 @@ export const SCALE_REFERENCE_DATA = {
       {
         name: "locale",
         description:
-          'BCP 47 locale for temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
+          'BCP 47 locale for numeric and temporal labels. Default "en-US". JSON Schema bounds the portable string shape; runtime validation canonicalizes the tag and verifies Intl support before rendering.',
         typeSummary: "string",
         required: false,
       },

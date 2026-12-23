@@ -22,7 +22,7 @@
         labels: ",d",
         minorBreaks: [2500, 3500],
       },
-      y: { type: "linear", labels: ".1f" },
+      y: { type: "linear", labels: ".1f", locale: "es-ES" },
     }}
   />
 </GGPlot>`;
@@ -74,8 +74,8 @@ const guides = {
       </dt>
       <dd>
         <code>breaks</code>, <code>minorBreaks</code>, <code>labels</code>
-        (format string), temporal <code>dateBreaks</code> /
-        <code>dateLabels</code> / <code>locale</code>, and scale-local
+        (format string), numeric and temporal <code>locale</code>, temporal
+        <code>dateBreaks</code> / <code>dateLabels</code>, and scale-local
         <code>guide</code> (including band-axis layout).
       </dd>
     </div>
@@ -176,6 +176,13 @@ const guides = {
       <code>dateLabels</code> + <code>locale</code> over the soft-fallback
       <code>labels</code> field — see
       <a href={`${base}/guide/temporal-scales`}>Dates without preprocessing</a>.
+    </li>
+    <li>
+      <code>locale</code> — BCP 47 locale for numeric and temporal labels;
+      default <code>"en-US"</code>. For example, <code>"de-DE"</code> formats a
+      grouped numeric tick as <code>15.000</code>, and
+      <code>"es-ES"</code> formats <code>22500.5</code> with
+      <code>labels: ",.1f"</code> as <code>22.500,5</code>.
     </li>
   </ul>
   <CopyCode
