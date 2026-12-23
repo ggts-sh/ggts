@@ -65,6 +65,10 @@ export function createSemanticCandidateProjection(
   });
   const presentationFocusKeys = $derived.by(() => {
     const emphasis = deps.emphasisKeys();
+    // Without this read, a hover does not mark every SVG mark as maybe changed.
+    if (!muteSiblingsOnInspect && emphasis.length === 0 && Object.isFrozen(emphasis)) {
+      return emphasis;
+    }
     const focus = deps.inspectionFocus();
     if (focus !== null && emphasis.length > 0) {
       const keys = emphasisKeySet;

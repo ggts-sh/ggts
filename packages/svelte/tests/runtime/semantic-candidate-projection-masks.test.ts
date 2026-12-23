@@ -78,6 +78,43 @@ describe("createSemanticCandidateProjection", () => {
     }
   });
 
+  it("does not depend on the inspection when nothing can mute a mark", () => {
+    const model = modelFor(
+      gg([{ x: 1, y: 1 }], aes({ x: "x", y: "y" }))
+        .geomPoint()
+        .spec(),
+    );
+    const emphasis = reactiveBox<readonly PropertyKey[]>(Object.freeze([]));
+    const focus = reactiveBox<PresentationInspectionFocus | null>(null);
+    let reads = 0;
+    const { value, destroy } = withFlushedEffectRoot(() =>
+      createSemanticCandidateProjection({
+        model: () => model,
+        candidateSemanticKeys: () => ["a"],
+        selectedKeys: () => [],
+        intervalKeys: () => [],
+        intervals: () => [],
+        emphasisKeys: () => emphasis.value,
+        inspectionFocus: () => {
+          reads++;
+          return focus.value;
+        },
+      }),
+    );
+    try {
+      expect(value.interactionMasks).toEqual([]);
+      focus.set({ kind: "points", key: "a", sourceKeys: ["a"] });
+      expect(value.interactionMasks).toEqual([]);
+      expect(reads).toBe(0);
+      emphasis.set(Object.freeze(["b"]));
+      expect(value.interactionMasks[0]?.isFocused(0)).toBe(true);
+      focus.set(null);
+      expect(value.interactionMasks[0]?.isFocused(0)).toBe(false);
+    } finally {
+      destroy();
+    }
+  });
+
   it("does not mute siblings from rect inspection by default (#633)", () => {
     const colModel = modelFor(
       gg(

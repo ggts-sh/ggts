@@ -41,6 +41,9 @@ export function resolveLegendPreviewKeysDecision(input: {
   };
 }
 
+/** Frozen, so that readers can rely on it to stay empty. */
+export const NO_EMPHASIS: readonly PropertyKey[] = Object.freeze([]);
+
 /**
  * Emphasis keys shown while legend focus is enabled vs disabled.
  * When disabled, chart-local preview and local commits must not mute the plot
@@ -52,7 +55,7 @@ export function resolveLegendEmphasisKeys(input: {
   readonly controllerKeys: readonly PropertyKey[] | null;
   readonly localKeys: readonly PropertyKey[];
 }): readonly PropertyKey[] {
-  if (!input.legendFocusEnabled) return input.controllerKeys ?? [];
+  if (!input.legendFocusEnabled) return input.controllerKeys ?? NO_EMPHASIS;
   return input.previewKeys ?? input.controllerKeys ?? input.localKeys;
 }
 
