@@ -199,7 +199,13 @@ export function resolveSemanticKeys(input: ResolveSemanticKeysInput): ResolveSem
   return { keys, diagnostics };
 }
 
-type Batch = Scene["batches"][number];
+/** The numbers that connect the marks of a batch to rows. Only paths have the last three. */
+type MarkIds = Pick<Scene["batches"][number], "kind" | "layerIndex" | "panelIndex" | "rowIndex"> & {
+  readonly frameRowIndex?: Uint32Array;
+  readonly semanticIndex?: Uint32Array;
+  readonly semanticAnchors?: Uint8Array;
+  readonly pathOffsets?: Uint32Array;
+};
 
 function sameIds(a?: ArrayLike<number>, b?: ArrayLike<number>): boolean {
   if (a === undefined || b === undefined) return a === b;
@@ -208,18 +214,10 @@ function sameIds(a?: ArrayLike<number>, b?: ArrayLike<number>): boolean {
   return true;
 }
 
-const pathOf = (batch: Batch) => (batch.kind === "paths" ? batch : undefined);
-
-/** The ids of the marks. A curved path has helper points between them, more in a larger size. */
-function markIds(batch: Batch, ids: Uint32Array | undefined) {
-  const anchors = pathOf(batch)?.semanticAnchors;
-  return anchors === undefined ? ids : ids?.filter((_, vertex) => anchors[vertex] !== 0);
-}
-
 function sameBatches(
-  a: Scene["batches"],
-  b: Scene["batches"],
-  same: (batch: Batch, other: Batch) => boolean,
+  a: readonly MarkIds[],
+  b: readonly MarkIds[],
+  same: (batch: MarkIds, other: MarkIds) => boolean,
 ): boolean {
   return (
     a.length === b.length &&
@@ -229,14 +227,16 @@ function sameBatches(
         batch.kind === other.kind &&
         batch.layerIndex === other.layerIndex &&
         batch.panelIndex === other.panelIndex &&
-        (batch.kind === "glyphs" ||
-          other.kind === "glyphs" ||
-          sameIds(batch.frameRowIndex, other.frameRowIndex)) &&
+        sameIds(batch.frameRowIndex, other.frameRowIndex) &&
         same(batch, other)
       );
     })
   );
 }
+
+/** A curved path has helper points between its marks, more in a larger size. */
+const withoutHelpers = ({ semanticAnchors: anchors }: MarkIds, ids?: Uint32Array) =>
+  anchors === undefined ? ids : ids?.filter((_, vertex) => anchors[vertex] !== 0);
 
 /**
  * True when two sizes of one chart show the same rows, so that its row keys stay as they are.
@@ -244,15 +244,10 @@ function sameBatches(
  * empties the list of its model.
  */
 export function sameSourceRows(a: Scene["batches"], b: Scene["batches"]): boolean {
-  return sameBatches(
-    a,
-    b,
-    (batch, other) =>
-      sameIds(markIds(batch, batch.rowIndex), markIds(other, other.rowIndex)) &&
-      sameIds(
-        markIds(batch, pathOf(batch)?.semanticIndex),
-        markIds(other, pathOf(other)?.semanticIndex),
-      ),
+  return sameBatches(a, b, (batch, other) =>
+    (["rowIndex", "semanticIndex"] as const).every((ids) =>
+      sameIds(withoutHelpers(batch, batch[ids]), withoutHelpers(other, other[ids])),
+    ),
   );
 }
 
@@ -261,13 +256,9 @@ export function sameSourceRows(a: Scene["batches"], b: Scene["batches"]): boolea
  * places differ. A path in polar coordinates has other numbers in each size.
  */
 export function sameMarks(a: Scene["batches"], b: Scene["batches"]): boolean {
-  return sameBatches(a, b, (batch, other) => {
-    const [path, otherPath] = [pathOf(batch), pathOf(other)];
-    return (
-      sameIds(batch.rowIndex, other.rowIndex) &&
-      sameIds(path?.semanticIndex, otherPath?.semanticIndex) &&
-      sameIds(path?.semanticAnchors, otherPath?.semanticAnchors) &&
-      sameIds(path?.pathOffsets, otherPath?.pathOffsets)
-    );
-  });
+  return sameBatches(a, b, (batch, other) =>
+    (["rowIndex", "semanticIndex", "semanticAnchors", "pathOffsets"] as const).every((ids) =>
+      sameIds(batch[ids], other[ids]),
+    ),
+  );
 }
