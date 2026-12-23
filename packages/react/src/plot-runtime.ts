@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { planStrata, runPipeline } from "@ggts-sh/core";
+import { planStrata, runPipeline, trainZoomBaseline } from "@ggts-sh/core";
 import type { RenderModel, RuntimeRowFilterClause, ScaleState } from "@ggts-sh/core";
 import type { PortableSpec } from "@ggts-sh/spec";
 
@@ -19,44 +19,41 @@ export function usePlotModel(input: {
 }) {
   const scales = useRef<Record<string, ScaleState> | null>(null);
   const [epoch, setEpoch] = useState(0);
+  const baselineSpec = input.baselineSpec === input.spec ? null : input.baselineSpec;
+  const baseline = useMemo(
+    () =>
+      baselineSpec === null
+        ? null
+        : captureRenderError(
+            () =>
+              trainZoomBaseline(baselineSpec, {
+                width: input.width,
+                height: input.height,
+                ...(scales.current !== null && { prevScales: scales.current }),
+                ...(input.rowFilters.length > 0 && { rowFilters: input.rowFilters }),
+              }),
+            null,
+            input.deferErrors,
+          ),
+    [baselineSpec, input.width, input.height, input.rowFilters, input.deferErrors, epoch],
+  );
   const computed = useMemo(() => {
     const spec = input.spec;
     if (spec === null) return { ok: true as const, value: null as RenderModel | null, error: null };
+    if (baseline?.ok === false) return { ...baseline, value: null };
     return captureRenderError<RenderModel | null>(
-      () => {
-        let previous = scales.current ?? undefined;
-        let baselineDomains: RenderModel["domains"]["effective"] | undefined;
-        if (input.baselineSpec !== null && input.baselineSpec !== spec) {
-          const baseline = runPipeline(input.baselineSpec, {
-            width: input.width,
-            height: input.height,
-            ...(previous !== undefined && { prevScales: previous }),
-            ...(input.rowFilters.length > 0 && { rowFilters: input.rowFilters }),
-          });
-          baselineDomains = baseline.domains.effective;
-          previous = baseline.scales.state;
-          baseline.dispose();
-        }
-        return runPipeline(spec, {
+      () =>
+        runPipeline(spec, {
           width: input.width,
           height: input.height,
-          ...(previous !== undefined && { prevScales: previous }),
-          ...(baselineDomains !== undefined && { baselineDomains }),
+          ...(scales.current !== null && { prevScales: scales.current }),
+          ...baseline?.value?.(scales.current ?? undefined),
           ...(input.rowFilters.length > 0 && { rowFilters: input.rowFilters }),
-        });
-      },
+        }),
       null,
       input.deferErrors,
     );
-  }, [
-    input.spec,
-    input.baselineSpec,
-    input.width,
-    input.height,
-    input.rowFilters,
-    input.deferErrors,
-    epoch,
-  ]);
+  }, [input.spec, baseline, input.width, input.height, input.rowFilters, input.deferErrors, epoch]);
   const model = computed.value;
   const error = computed.error;
   const strata = useMemo(

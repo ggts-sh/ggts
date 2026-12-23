@@ -20882,14 +20882,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/core"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-409",
+    id: "heading:guide-lifecycle:experimental-410",
     kind: "heading",
-    title: "experimental (409)",
+    title: "experimental (410)",
     summary:
-      "experimental (409) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-409",
+      "experimental (410) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-410",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (409)"],
+    exact: ["experimental (410)"],
   },
   {
     id: "heading:guide-lifecycle:stable-intent-2",
@@ -35693,6 +35693,15 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-core",
     keywords: ["@ggts-sh/core", ".", "value", "experimental"],
     exact: ["trainSequential"],
+  },
+  {
+    id: "api:ggts-sh-core:trainZoomBaseline",
+    kind: "api",
+    title: "trainZoomBaseline",
+    summary: "@ggts-sh/core · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core",
+    keywords: ["@ggts-sh/core", ".", "value", "experimental"],
+    exact: ["trainZoomBaseline"],
   },
   {
     id: "api:ggts-sh-core-interaction:A11Y_TABLE_CAP",
