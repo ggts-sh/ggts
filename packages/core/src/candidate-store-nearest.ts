@@ -272,21 +272,22 @@ function bestOnShortlist(
   for (const id of ctx.query.shortlistNearest(px, py, search.mode, radius)) {
     if (search.panelId !== undefined && ctx.scene.panels[ctx.panelIds[id]!]!.id !== search.panelId)
       continue;
-    const candidate = resolveNearestCandidate(ctx, id, px, py, isAuto, mode, search.maxDistance);
+    // A mark that snaps farther than the best one cannot win.
+    const limit = best === null ? search.maxDistance : Math.min(best.distance, search.maxDistance);
+    const candidate = resolveNearestCandidate(ctx, id, px, py, isAuto, mode, limit);
     if (candidate === null) continue;
     const geometric = isAuto && candidate.mode === "exact";
-    if (geometric && !bestGeometric) {
-      best = candidate;
-      bestGeometric = true;
-      continue;
-    }
     if (!geometric && bestGeometric) continue;
     if (
       best === null ||
+      geometric !== bestGeometric ||
       candidate.distance < best.distance ||
-      (candidate.distance === best.distance && candidate.orth < best.orth)
-    )
+      (candidate.distance === best.distance &&
+        (candidate.orth < best.orth || (candidate.orth === best.orth && candidate.id > best.id)))
+    ) {
       best = candidate;
+      bestGeometric = geometric;
+    }
   }
   return best;
 }

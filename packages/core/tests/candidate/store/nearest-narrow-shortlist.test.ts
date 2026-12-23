@@ -96,10 +96,13 @@ function probes(store: { x: Float32Array; y: Float32Array }) {
   return result;
 }
 
-/** The same search through `findNearest`, with every candidate on the shortlist. */
+/**
+ * The same search through `findNearest`, with every candidate on the shortlist.
+ * The topmost mark must win a tie although the lowest id comes first.
+ */
 function scanEveryCandidate(plotScene: Scene, storeOptions: CandidateStoreOptions) {
   const indexes = buildCandidateStoreIndexes(plotScene, storeOptions);
-  const every = Array.from({ length: indexes.n }, (_, i) => indexes.n - 1 - i);
+  const every = Array.from({ length: indexes.n }, (_, i) => i);
   return searchWith(plotScene, storeOptions, {
     shortlistNearest: () => every,
     firstNearestRadius: (_mode: CandidateInspectMode, maxDistance: number) => maxDistance,
