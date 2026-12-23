@@ -210,8 +210,8 @@ function gridCellSegments(
 }
 
 /**
- * The point id of each segment end: segment s has the ends 2s and 2s + 1. Points use the finer
- * of absolute and range-relative nine-decimal quantization to join near-equal segment ends.
+ * The point id of each segment end: segment s has the ends 2s and 2s + 1. Ranges below 0.0001
+ * use range-relative nine-decimal quantization; larger ranges keep absolute quantization.
  */
 function internEnds(points: readonly Pt[]): { ids: Int32Array; count: number } {
   const ids = new Int32Array(points.length);
@@ -234,13 +234,13 @@ function internEnds(points: readonly Pt[]): { ids: Int32Array; count: number } {
     const x =
       xRange === 0
         ? 0
-        : xRange < 1
+        : xRange < 1e-4
           ? Math.round(((point.x - minX) / xRange) * 1e9)
           : Math.round(point.x * 1e9);
     const y =
       yRange === 0
         ? 0
-        : yRange < 1
+        : yRange < 1e-4
           ? Math.round(((point.y - minY) / yRange) * 1e9)
           : Math.round(point.y * 1e9);
     let byY = byX.get(x);

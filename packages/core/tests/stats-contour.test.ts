@@ -53,6 +53,19 @@ describe("stitchSegments", () => {
     ]);
     expect(lines.map((line) => line.length)).toEqual([3]);
   });
+  it("preserves absolute joining for ranges at least 0.0001", () => {
+    const lines = stitchSegments([
+      [
+        { x: 0, y: 0 },
+        { x: 0.0001, y: 0 },
+      ],
+      [
+        { x: 1e-10, y: 0 },
+        { x: 0.0002, y: 0 },
+      ],
+    ]);
+    expect(lines.map((line) => line.length)).toEqual([3]);
+  });
 
   it("chains collinear segments", () => {
     const lines = stitchSegments([
