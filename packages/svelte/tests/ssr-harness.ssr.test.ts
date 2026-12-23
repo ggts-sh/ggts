@@ -6,6 +6,7 @@ import "../src/lib/host-init.js";
 import { createPlotInteraction } from "../src/lib/interaction/controller.svelte.js";
 import GGPlotHydrationFixture from "./fixtures/GGPlotHydrationFixture.svelte";
 import HydrationFixture from "./fixtures/HydrationFixture.svelte";
+import PlotLayerHost from "./fixtures/PlotLayerHost.svelte";
 import QuickstartSsrFixture from "./fixtures/QuickstartSsrFixture.svelte";
 import { withGrammarAsSpec } from "./helpers/ggplot-input.js";
 import { renderSsrFixture } from "./helpers/ssr.js";
@@ -16,6 +17,27 @@ const rows = [
 ];
 
 describe("SSR release fixture", () => {
+  it("copies the rows of a plot and of a layer once in each render", () => {
+    let copies = 0;
+    const counted = [
+      {
+        get x() {
+          copies++;
+          return 1;
+        },
+        y: 2,
+      },
+      { x: 2, y: 4 },
+    ];
+    const plot = { aes: { x: "x", y: "y" }, width: 480, height: 320 };
+    renderSsrFixture(PlotLayerHost, { ...plot, data: counted, markData: rows });
+    expect(copies).toBe(1);
+    renderSsrFixture(PlotLayerHost, { ...plot, data: rows, markData: counted });
+    expect(copies).toBe(2);
+    renderSsrFixture(GGPlot, { ...plot, data: counted, layers: [{ geom: "point" }] });
+    expect(copies).toBe(3);
+  });
+
   it("renders a chart without DOM globals and retains Svelte hydration markers", () => {
     const fixture = renderSsrFixture(GGPlot, {
       data: rows,

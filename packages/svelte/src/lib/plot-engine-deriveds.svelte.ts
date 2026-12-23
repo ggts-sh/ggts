@@ -17,7 +17,7 @@
  *
  * All inputs are lazy getters over live engine references — never snapshots.
  */
-import { sameValue, snapshotValue } from "@ggts-sh/compose";
+import { samePlot, sameValue, snapshotValue } from "@ggts-sh/compose";
 import type { GrammarLayerKind, Layer } from "@ggts-sh/compose";
 import type { LayerInput, PortableSpec } from "@ggts-sh/spec";
 
@@ -116,29 +116,44 @@ export function createPlotEngineDeriveds(
     return kept!;
   });
 
+  let drawn: PortableSpec | null = null;
+  let drawnFrom: readonly unknown[] = [];
+
   // Explicit `spec` short-circuits before registry/children so ignored props
   // do not become reactive dependencies of the assembled plot.
   function assembleCurrentSpec(): PortableSpec | null {
     const spec = host.props.spec;
     if (spec !== undefined) return assemblePortableSpec({ spec, layers: [] });
-    const { aes, a11y, marks, plotLayers } = grammar();
-    // Read rows here: the same array again (`data = data` after a `push`) must draw.
+    const settings = grammar();
+    const { aes, a11y, marks, plotLayers } = settings;
+    // Read rows here: the same array again (`data = data` after a `push`) can hold new rows.
     const data = host.props.data;
     const layers = host.props.layers;
-    return assemblePortableSpec({
+    const { markLayers } = host.registry;
+    if (typeof window === "undefined") {
+      // One server render reads the plot several times, and there nothing changes rows in place.
+      const from = [settings, data, layers, ...markLayers.map((layer) => layer.data)];
+      if (from.length === drawnFrom.length && from.every((input, i) => input === drawnFrom[i]))
+        return drawn;
+      drawnFrom = from;
+    }
+    const next = assemblePortableSpec({
       ...(data !== undefined && { data }),
       ...(aes !== undefined && { aes }),
       // Mark layers only: a `layers={[…]}` prop suppresses registry marks, not
       // non-mark plot layers (theme/scale/coord/facet/labs/guides/legend).
       layers:
-        layers ??
-        host.registry.markLayers.map(
+        // A copy of the settings, so that a change in place differs from the drawn plot.
+        (snapshotValue(layers) as typeof layers) ??
+        markLayers.map(
           ({ geom, data: rows }, i) =>
             ({ ...marks[i], ...toLayerInput({ geom, data: rows }) }) as LayerInput,
         ),
       plotLayers,
       ...(a11y !== undefined && { a11y }),
     });
+    if (!samePlot(drawn, next)) drawn = next;
+    return drawn;
   }
 
   // SSR one-pass recompute rationale lives on ssrSafeDerived (#982).
