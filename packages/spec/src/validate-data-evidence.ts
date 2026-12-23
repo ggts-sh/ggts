@@ -145,6 +145,39 @@ function profileErrors(profile: unknown): SpecError[] {
   return [];
 }
 
+/** The byte limit reads this many cells of each column. */
+const SAMPLE_ROWS = 100;
+
+/**
+ * Rows as columns, with null for a missing cell. Sparse rows can have as many fields as
+ * rows. Past `maxBytes` only the cells that the limit check reads are kept: the first
+ * column for the row count, and a sample of the others.
+ */
+function columnsFromRows(
+  rows: readonly unknown[],
+  maxBytes: number,
+): Record<string, readonly CellValue[]> {
+  // No prototype: a field can have a name such as "constructor".
+  const columns = Object.create(null) as Record<string, CellValue[]>;
+  let cells = 0;
+  for (const [index, row] of rows.entries()) {
+    if (!isRecord(row)) continue;
+    for (const key of Object.keys(row)) {
+      let column = columns[key];
+      if (column === undefined) {
+        // A cell takes at least 2 bytes of JSON.
+        const isSample = cells > 0 && 2 * (cells + rows.length) > maxBytes;
+        cells += rows.length;
+        const length = isSample ? Math.min(SAMPLE_ROWS, rows.length) : rows.length;
+        column = Array.from<CellValue>({ length }).fill(null);
+        columns[key] = column;
+      }
+      if (index < column.length) column[index] = (row[key] ?? null) as CellValue;
+    }
+  }
+  return columns;
+}
+
 /**
  * Resolve inline columns from a data ref against optional named datasets.
  * Named refs that are not present in datasets return null (runtime-only data).
@@ -152,25 +185,14 @@ function profileErrors(profile: unknown): SpecError[] {
 function columnsFromDataRef(
   data: unknown,
   datasets: unknown,
+  maxBytes: number,
 ): Record<string, readonly CellValue[]> | null {
   let ref = data;
   if (isRecord(ref) && typeof ref["name"] === "string") {
     ref = isRecord(datasets) ? datasets[ref["name"]] : undefined;
   }
   if (!isRecord(ref)) return null;
-  if (Array.isArray(ref["values"])) {
-    const rows = ref["values"] as Record<string, CellValue>[];
-    const columns: Record<string, CellValue[]> = {};
-    for (const row of rows) {
-      if (!isRecord(row)) continue;
-      for (const key of Object.keys(row)) columns[key] ??= [];
-    }
-    for (const key of Object.keys(columns)) {
-      const column = columns[key]!;
-      for (const row of rows) column.push(isRecord(row) ? (row[key] ?? null) : null);
-    }
-    return columns;
-  }
+  if (Array.isArray(ref["values"])) return columnsFromRows(ref["values"], maxBytes);
   if (isRecord(ref["columns"])) {
     return ref["columns"] as Record<string, readonly CellValue[]>;
   }
@@ -178,8 +200,11 @@ function columnsFromDataRef(
 }
 
 /** Resolve the spec's plot-level inline columns ({values}, {columns}, or named). */
-function inlineColumns(spec: Record<string, unknown>): Record<string, readonly CellValue[]> | null {
-  return columnsFromDataRef(spec["data"], spec["datasets"]);
+function inlineColumns(
+  spec: Record<string, unknown>,
+  maxBytes: number,
+): Record<string, readonly CellValue[]> | null {
+  return columnsFromDataRef(spec["data"], spec["datasets"], maxBytes);
 }
 
 function evidenceFromColumns(columns: Record<string, readonly CellValue[]>): FieldEvidenceMap {
@@ -211,7 +236,7 @@ export function resolveLayerFieldEvidence(
   }
 
   const datasets = spec["datasets"];
-  const plotColumns = inlineColumns(spec);
+  const plotColumns = inlineColumns(spec, limits.maxBytes);
   let totalRows = 0;
   let totalBytes = 0;
   const countedTables = new Set<string>();
@@ -251,6 +276,7 @@ export function resolveLayerFieldEvidence(
     datasets,
     columnsByName,
     countTable,
+    limits.maxBytes,
   );
 
   if (plotColumns === null && layerColumns.every((c) => c === null || c === "runtime")) {
@@ -321,6 +347,7 @@ function resolveLayerColumns(
   datasets: unknown,
   columnsByName: Map<string, Record<string, readonly CellValue[]>>,
   countTable: (key: string, columns: Record<string, readonly CellValue[]>) => void,
+  maxBytes: number,
 ): {
   layerColumns: Array<Record<string, readonly CellValue[]> | null | "runtime">;
   layerNames: Array<string | null>;
@@ -337,7 +364,7 @@ function resolveLayerColumns(
     const name = isRecord(data) && typeof data["name"] === "string" ? data["name"] : null;
     let columns = name === null ? undefined : columnsByName.get(name);
     if (columns === undefined) {
-      const resolved = columnsFromDataRef(data, datasets);
+      const resolved = columnsFromDataRef(data, datasets, maxBytes);
       if (resolved === null) {
         layerColumns.push("runtime");
         layerNames.push(null);
@@ -356,7 +383,7 @@ function resolveLayerColumns(
 
 function estimateBytes(columns: Record<string, readonly CellValue[]>, rowCount: number): number {
   // Estimate from a bounded sample so the limit check itself stays cheap.
-  const sample = Math.min(rowCount, 100);
+  const sample = Math.min(rowCount, SAMPLE_ROWS);
   if (sample === 0) return 0;
   let sampleBytes = 0;
   for (const column of Object.values(columns)) {
