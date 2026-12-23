@@ -54,8 +54,8 @@ exports[`fitLinearQuantileRegression output is pinned noisy line, n = 150 1`] = 
 exports[`fitLinearQuantileRegression output is pinned noisy line, n = 151 1`] = `
 [
   {
-    "intercept": -5.728160898545826,
-    "slope": 1.9727005574197145,
+    "intercept": -5.728160898545798,
+    "slope": 1.972700557419714,
   },
   {
     "intercept": 8.549689209251863,
@@ -310,15 +310,15 @@ exports[`fitLinearQuantileRegression output is pinned constant y, n = 151 1`] = 
 [
   {
     "intercept": 7,
-    "slope": -0,
+    "slope": 0,
   },
   {
     "intercept": 7,
-    "slope": -0,
+    "slope": 0,
   },
   {
     "intercept": 7,
-    "slope": -0,
+    "slope": 0,
   },
 ]
 `;
@@ -327,15 +327,15 @@ exports[`fitLinearQuantileRegression output is pinned constant y, n = 400 1`] = 
 [
   {
     "intercept": 7,
-    "slope": -0,
+    "slope": 0,
   },
   {
     "intercept": 7,
-    "slope": -0,
+    "slope": 0,
   },
   {
     "intercept": 7,
-    "slope": -0,
+    "slope": 0,
   },
 ]
 `;

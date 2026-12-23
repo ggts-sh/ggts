@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 
 import { fitLinearQuantileRegression, pinballLoss } from "../src/stats/quantile.ts";
 
@@ -80,5 +80,24 @@ describe("quantile regression with more than 150 rows", () => {
     const rows = Array.from({ length: 200 }, (_, i) => 500 * i);
     expect(fitLinearQuantileRegression(counted, x, 0.5, rows)!.slope).toBeCloseTo(1, 9);
     expect(reads).toBeLessThan(1000);
+  });
+
+  it("fits x from the lowest to the highest number", () => {
+    const x = Float64Array.from({ length: 151 }, (_, i) => ((2 * i) / 150 - 1) * 1e308);
+    expect(fitLinearQuantileRegression(x, x, 0.5)!.slope).toBeCloseTo(1, 9);
+  });
+
+  it("does not need more steps with one extreme value", () => {
+    const x = Float64Array.from({ length: 2000 }, (_, i) => i);
+    const plain = Float64Array.from(x, (value, i) => value + ((i * 7919) % 401) / 20);
+    const extreme = plain.with(3, 1e308);
+    const steps = (values: Float64Array) => {
+      const sign = spyOn(Math, "sign");
+      fitLinearQuantileRegression(x, values, 0.5);
+      const count = sign.mock.calls.length;
+      sign.mockRestore();
+      return count;
+    };
+    expect(steps(extreme)).toBeLessThan(steps(plain) + 10);
   });
 });

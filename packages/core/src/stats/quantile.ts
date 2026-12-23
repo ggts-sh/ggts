@@ -273,30 +273,24 @@ function fitByBisection(
   tau: number,
 ): QuantileFit {
   const scratch = new Float64Array(rows.length);
-  const range = (values: Float64Array) => {
-    let min = Infinity;
-    let max = -Infinity;
-    for (const row of rows) {
-      min = Math.min(min, values[row]!);
-      max = Math.max(max, values[row]!);
-    }
-    return Math.min(max - min, Number.MAX_VALUE / 2);
+  /** The spread of the middle half, so that a few extreme values do not count. */
+  const spread = (values: Float64Array) => {
+    const quarter = (at: number) => profiledIntercept(values, values, rows, 0, at, scratch);
+    const middle = quarter(0.75) - quarter(0.25);
+    return middle > 0 ? middle : quarter(1) - quarter(0);
   };
-  let hi = Math.min(range(y) / range(x), Number.MAX_VALUE / 2);
-  let lo = -hi;
-  for (let expand = 0; expand < 20; expand++) {
-    const sLo = slopeSubgradientSign(x, y, rows, lo, tau, scratch);
+  const LARGEST = Number.MAX_VALUE / 2;
+  let hi = Math.min(Math.min(spread(y), LARGEST) / Math.min(spread(x), LARGEST), LARGEST);
+  // The best slope lies where the sign changes. Widen the range until it holds that point.
+  while (hi < LARGEST) {
     const sHi = slopeSubgradientSign(x, y, rows, hi, tau, scratch);
-    if (sLo === 0) return residualToFit(x, y, rows, lo, tau, scratch);
     if (sHi === 0) return residualToFit(x, y, rows, hi, tau, scratch);
-    if (sLo !== sHi) break;
-    const width = hi - lo;
-    lo -= width;
-    hi += width;
+    if (slopeSubgradientSign(x, y, rows, -hi, tau, scratch) !== sHi) break;
+    hi = Math.min(1024 * hi, LARGEST);
   }
+  let lo = -hi;
   // lo moves only to a slope with this same sign, so one evaluation holds for the whole loop.
   const sLo = slopeSubgradientSign(x, y, rows, lo, tau, scratch);
-  // About 60 steps. One extreme y makes the first range wide, and that takes more of them.
   for (;;) {
     const mid = 0.5 * (lo + hi);
     // No double lies between lo and hi. The slope below is already mid.
@@ -346,13 +340,14 @@ export function fitLinearQuantileRegression(
   if (minX === maxX) return null;
   if (rows.length <= PAIRWISE_CAP) return fitByPairwise(x, y, rows, tau);
   // With x from its lowest value, a slope times x is never much larger than the range of y.
+  const origin = maxX - minX < Infinity ? minX : 0;
   const { intercept, slope } = fitByBisection(
-    Float64Array.from(rows, (row) => x[row]! - minX),
+    Float64Array.from(rows, (row) => x[row]! - origin),
     Float64Array.from(rows, (row) => y[row]!),
     rows.map((_, i) => i),
     tau,
   );
-  return { intercept: intercept - slope * minX, slope };
+  return { intercept: intercept - slope * origin, slope };
 }
 
 export function normalizeQuantiles(raw: readonly number[] | undefined): number[] {
