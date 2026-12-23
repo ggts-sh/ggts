@@ -29,7 +29,11 @@ import {
 } from "./focus.js";
 import type { InteractiveLegendEntry, LegendEntryAction, LegendEntryIdentity } from "./focus.js";
 import { createLegendMarkPreview } from "./mark-preview.js";
-import { resolveLegendEmphasisKeys, resolveLegendPreviewKeysDecision } from "./focus-emphasis.js";
+import {
+  NO_EMPHASIS,
+  resolveLegendEmphasisKeys,
+  resolveLegendPreviewKeysDecision,
+} from "./focus-emphasis.js";
 import {
   installLegendFocusReconcileEffects,
   type LegendFocusCommittedState,
@@ -125,7 +129,7 @@ export type LegendFocusState = {
  */
 export function createLegendFocusState(deps: LegendFocusStateDeps): LegendFocusState {
   const emphasisKeys = createScopedStore<readonly PropertyKey[]>({
-    initial: [],
+    initial: NO_EMPHASIS,
     controller: deps.interaction,
     scope: deps.resolvedInteractionScope,
     read: (controller, scope) => controller.emphasized(scope),

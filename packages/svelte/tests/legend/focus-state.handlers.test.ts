@@ -200,6 +200,19 @@ describe("createLegendFocusState local vs controller emphasis", () => {
   });
 });
 
+describe("createLegendFocusState without emphasis", () => {
+  // The candidate projection skips the inspection only for a frozen empty list.
+  it.each([true, false])("gives a frozen empty list when legend focus is %s", (enabled) => {
+    const { state, destroy } = mountFocusController({ legendFocusEnabled: () => enabled });
+    try {
+      expect(state.effectiveEmphasisKeys).toEqual([]);
+      expect(Object.isFrozen(state.effectiveEmphasisKeys)).toBe(true);
+    } finally {
+      destroy();
+    }
+  });
+});
+
 describe("createLegendFocusState suppress interplay", () => {
   it("touch pointerdown → pointerup commits once and suppresses synthetic click", () => {
     const events: LegendFocusEvent[] = [];
