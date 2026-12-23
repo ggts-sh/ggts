@@ -70,7 +70,8 @@ function snapDistance(
       : mode === "y"
         ? Math.abs((flip ? ys[id] : xs[id])! - (flip ? py : px))
         : 0;
-  return { distance, orth };
+  // A vertex without an x or a y has no position, so it cannot match.
+  return Number.isNaN(distance + orth) ? null : { distance, orth };
 }
 
 function scanFilledExact(
