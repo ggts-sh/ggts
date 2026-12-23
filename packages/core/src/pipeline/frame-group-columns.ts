@@ -1,7 +1,7 @@
 /**
  * Layer grouping and carried discrete columns for stats/identity frames.
  */
-import { deriveGroups, type ChannelGroupingOverrides } from "../grouping.js";
+import { deriveRowGroups, type ChannelGroupingOverrides } from "../grouping.js";
 import {
   cellToNumber,
   type CellValue,
@@ -138,10 +138,12 @@ export function deriveLayerGroups(binding: LayerBinding, table: ColumnTable): nu
   // discreteness / binned style probes (table.discreteness parses columns).
   const groupChannel = aes["group"];
   if (groupChannel !== undefined && groupChannel !== null && !("stat" in groupChannel)) {
-    return deriveGroups(table.columns(), { group: groupChannel }).groups as number[];
+    return deriveRowGroups(table.rowCount, table.columns(), { group: groupChannel })
+      .groups as number[];
   }
   const { declared, overrides } = groupingInputs(binding, table, aes);
-  return deriveGroups(table.columns(), aes, declared, overrides).groups as number[];
+  return deriveRowGroups(table.rowCount, table.columns(), aes, declared, overrides)
+    .groups as number[];
 }
 
 function groupingInputs(

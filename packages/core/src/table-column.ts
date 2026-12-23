@@ -68,6 +68,26 @@ function nonTemporalValues(
   return { ...fallbackNumericColumn(raw, inferTemporal), fieldType: null };
 }
 
+/** Columns that are built at their first read, because a chart reads few fields of wide data. */
+function lazyColumns(
+  names: Iterable<string>,
+  build: (name: string) => readonly CellValue[],
+): Record<string, readonly CellValue[]> {
+  const columns: Record<string, readonly CellValue[]> = {};
+  for (const name of names) {
+    Object.defineProperty(columns, name, {
+      enumerable: true,
+      configurable: true,
+      get() {
+        const value = build(name);
+        Object.defineProperty(columns, name, { enumerable: true, value });
+        return value;
+      },
+    });
+  }
+  return columns;
+}
+
 export class ColumnTable {
   readonly #columns: Record<string, readonly CellValue[]>;
   readonly #rowCount: number;
@@ -76,33 +96,36 @@ export class ColumnTable {
   readonly #typeCache = new Map<string, FieldType>();
   readonly #parent: ColumnTable | null;
   readonly #parentRows: readonly number[] | Uint32Array | null;
+  /** The source of a table from {@link fromRows}. */
+  readonly #rows: Rows | null;
 
   private constructor(
     columns: Record<string, readonly CellValue[]>,
     rowCount: number,
     parent: ColumnTable | null = null,
     parentRows: readonly number[] | Uint32Array | null = null,
+    rows: Rows | null = null,
   ) {
     this.#columns = columns;
     this.#rowCount = rowCount;
     this.#parent = parent;
     this.#parentRows = parentRows;
+    this.#rows = rows;
   }
 
   /** Build from row objects (missing keys become null). */
   static fromRows(rows: Rows): ColumnTable {
     const names = new Set<string>();
     for (const row of rows) for (const key of Object.keys(row)) names.add(key);
-    const columns: Record<string, CellValue[]> = {};
-    for (const name of names) {
+    const columns = lazyColumns(names, (name) => {
       const column = Array.from<CellValue>({ length: rows.length });
       for (let index = 0; index < rows.length; index++) {
         const value = rows[index]![name];
         column[index] = value === undefined ? null : value;
       }
-      columns[name] = column;
-    }
-    return new ColumnTable(columns, rows.length);
+      return column;
+    });
+    return new ColumnTable(columns, rows.length, null, null, rows);
   }
 
   /** Build from column arrays (all columns must have equal length). */
@@ -133,6 +156,19 @@ export class ColumnTable {
 
   columns(): Columns {
     return this.#columns;
+  }
+
+  /** One row as an object: every field, or only `field`. It builds no column. */
+  row(index: number, field?: string): Record<string, CellValue> {
+    if (this.#parent !== null) return this.#parent.row(this.#parentRows![index]!, field);
+    const source = this.#rows?.[index];
+    // An own check, because `has` also accepts inherited names such as "toString".
+    const names =
+      field === undefined ? this.fields : Object.hasOwn(this.#columns, field) ? [field] : [];
+    const out: Record<string, CellValue> = {};
+    for (const name of names)
+      out[name] = (source === undefined ? this.#columns[name]![index] : source[name]) ?? null;
+    return out;
   }
 
   column(name: string): readonly CellValue[] {
@@ -323,13 +359,12 @@ export class ColumnTable {
    * preserving source decisions and avoiding per-panel parsing.
    */
   subset(rows: readonly number[] | Uint32Array): ColumnTable {
-    const columns: Record<string, CellValue[]> = {};
-    for (const name of this.fields) {
+    const columns = lazyColumns(this.fields, (name) => {
       const source = this.#columns[name]!;
       const column = Array.from<CellValue>({ length: rows.length });
       for (let index = 0; index < rows.length; index++) column[index] = source[rows[index]!]!;
-      columns[name] = column;
-    }
+      return column;
+    });
     return new ColumnTable(columns, rows.length, this, rows);
   }
 

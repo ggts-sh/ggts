@@ -7,7 +7,7 @@ import type { CellValue } from "../table.js";
 import type { ColumnTable } from "../table.js";
 import type { LazyInteraction } from "../candidate-runtime.js";
 
-import { tableRow, type SourceRegistry } from "./source-registry.js";
+import type { SourceRegistry } from "./source-registry.js";
 import { NO_ROW } from "./types.js";
 
 export function createRenderModelLifecycle(input: {
@@ -33,7 +33,7 @@ export function createRenderModelLifecycle(input: {
       if (retainedRegistry !== null) return retainedRegistry.row(index, field);
       const source = retainedTable;
       if (source === null || index >= source.rowCount) return null;
-      return tableRow(source, index, field);
+      return source.row(index, field);
     },
     dispose(): void {
       if (disposed) return;
