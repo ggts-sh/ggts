@@ -199,6 +199,17 @@ function suppressesPanelShapeDiagnostics(theme: PortableSpec["theme"]): boolean 
   );
 }
 
+/** One check covers all layers, so only the first geom that has it runs it. */
+function geomLayoutWarnings(
+  input: Parameters<NonNullable<GeomHooks["checkLayout"]>>[0],
+): PipelineWarning[] {
+  for (const { layer } of input.prepared.bindings) {
+    const check = getGeomHooks(layer.geom)?.checkLayout;
+    if (check !== undefined) return check(input);
+  }
+  return [];
+}
+
 export function finalizePanelLayoutPass(input: {
   normalized: PortableSpec;
   options: RunOptions;
@@ -289,8 +300,6 @@ export function finalizePanelLayoutPass(input: {
   });
   perfStage("ggts:layout", layoutStart);
 
-  let checkLayout: GeomHooks["checkLayout"];
-  for (const { layer } of prepared.bindings) checkLayout ??= getGeomHooks(layer.geom)?.checkLayout;
   const panelShapeSuppressed = suppressesPanelShapeDiagnostics(normalized.theme);
   warnings.push(
     ...collectPanelLayoutWarnings({
@@ -300,7 +309,7 @@ export function finalizePanelLayoutPass(input: {
       suppressed: panelShapeSuppressed,
       theme,
     }),
-    ...(checkLayout?.({ prepared, trained, panelLayout, flip, coord: normalized.coord }) ?? []),
+    ...geomLayoutWarnings({ prepared, trained, panelLayout, flip, coord: normalized.coord }),
   );
   return panelLayout;
 }

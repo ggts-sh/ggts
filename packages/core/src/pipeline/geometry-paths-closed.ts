@@ -56,8 +56,7 @@ function appendEdge(
     for (let k = 0; k < rows.length; k++) {
       const row = rows[reverse ? rows.length - 1 - k : k]!;
       positions[cursor * 2] = xScale.normalizeTransformed(xNumeric[row]!) * innerWidth;
-      positions[cursor * 2 + 1] =
-        innerHeight - yScale.normalizeTransformed(y[row]!) * innerHeight;
+      positions[cursor * 2 + 1] = innerHeight - yScale.normalizeTransformed(y[row]!) * innerHeight;
       rowIndex[cursor] = frame.rowIndex[row]!;
       if (closedFrameRows !== undefined) closedFrameRows[cursor] = row;
       cursor++;

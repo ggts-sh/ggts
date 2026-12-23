@@ -36,7 +36,7 @@ export function patchMarkup(roots: readonly Element[], prev: string, next: strin
       // Text that is not the only child of its element is not a text write.
       const textMoved = a.slice(a.indexOf(">")) !== b.slice(b.indexOf(">"));
       if (!opens || tokenShape(a) !== tokenShape(b)) return false;
-      if (textMoved && !to[i + 1]?.startsWith("/")) return false;
+      if (textMoved && to[i + 1]?.startsWith("/") !== true) return false;
       changed.push({ index: count, token: i });
     }
     if (opens) count++;

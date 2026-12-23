@@ -82,6 +82,41 @@ function pathLikeGeom(frame: LayerFrame): boolean {
   return PATH_LIKE_GEOMS[geom];
 }
 
+type PanelScale = { x: PositionScale; y: PositionScale };
+
+/** Polar panels, and panels without expansion, use remapped scales. */
+function scalesForProjector(
+  panelScale: PanelScale,
+  projector: PanelCoordProjector | undefined,
+): PanelScale {
+  if (
+    projector === undefined ||
+    (!projector.joint &&
+      projector.expand &&
+      projector.thetaLimits === undefined &&
+      projector.rLimits === undefined)
+  ) {
+    return panelScale;
+  }
+  return scalesForCoordExpand(panelScale, projector.expand, {
+    ...(projector.polarTheta !== undefined && { theta: projector.polarTheta }),
+    ...(projector.thetaLimits !== undefined && { thetaLimits: projector.thetaLimits }),
+    ...(projector.rLimits !== undefined && { rLimits: projector.rLimits }),
+  });
+}
+
+/** Run the last step of the geom, if it has one. */
+function finishPanelBatches(
+  batches: GeometryBatch[],
+  frame: LayerFrame,
+  { width, height }: PanelPlacement,
+  clip: boolean,
+  warnings: PipelineWarning[],
+): GeometryBatch[] {
+  const finish = getGeomHooks(frame.binding.layer.geom)?.finish;
+  return finish === undefined ? batches : finish(batches, frame, { width, height, clip }, warnings);
+}
+
 function buildPanelGeometryBatches(input: {
   frame: LayerFrame;
   placement: PanelPlacement;
@@ -97,20 +132,7 @@ function buildPanelGeometryBatches(input: {
   const { frame, placement, panelScale, color, fill, styles, flip, projector, warnings } = input;
   const joint = projector?.joint === true;
   const pathLike = joint || pathLikeGeom(frame);
-  const needsPolarScaleRemap =
-    projector !== undefined &&
-    (projector.joint ||
-      !projector.expand ||
-      projector.thetaLimits !== undefined ||
-      projector.rLimits !== undefined);
-  const panelScalesForGeom =
-    projector !== undefined && needsPolarScaleRemap
-      ? scalesForCoordExpand(panelScale, projector.expand, {
-          ...(projector.polarTheta !== undefined && { theta: projector.polarTheta }),
-          ...(projector.thetaLimits !== undefined && { thetaLimits: projector.thetaLimits }),
-          ...(projector.rLimits !== undefined && { rLimits: projector.rLimits }),
-        })
-      : panelScale;
+  const panelScalesForGeom = scalesForProjector(panelScale, projector);
   const built = buildBatch(
     frame,
     {
@@ -150,10 +172,7 @@ function buildPanelGeometryBatches(input: {
       tessellationBudget,
     );
   }
-  const finish = getGeomHooks(frame.binding.layer.geom)?.finish;
-  if (finish === undefined) return panelBatches;
-  const { width, height } = placement;
-  return finish(panelBatches, frame, { width, height, clip: projector?.clip ?? true }, warnings);
+  return finishPanelBatches(panelBatches, frame, placement, projector?.clip ?? true, warnings);
 }
 
 export function buildGeometryBatches(input: {

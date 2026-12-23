@@ -299,7 +299,7 @@ describe("svg-live patch parity", () => {
     expect(chrome().every((el, i) => el === before[i])).toBe(true);
     // Another tick count draws the axis again.
     const sceneC = scene(7, "one");
-    expect(sceneC.panels[0]!.axisY!.length).not.toBe(sceneB.panels[0]!.axisY!.length);
+    expect(sceneC.panels[0].axisY?.length).not.toBe(sceneB.panels[0].axisY?.length);
     live.update(sceneC);
     expect(container.querySelector("svg")).toBe(svg);
     expect(svg.isEqualNode(freshSvg(sceneC))).toBe(true);

@@ -77,8 +77,7 @@ function parseLiteColumn(
   // string columns (color/group series labels) also skip ISO coercion below.
   // They must not enter the number loop: one string column makes it generic.
   const first = raw.find((value) => value !== null);
-  const numbers =
-    first === undefined || typeof first === "number" ? pureNumberSemantic(raw) : null;
+  const numbers = first === undefined || typeof first === "number" ? pureNumberSemantic(raw) : null;
   if (numbers !== null) {
     const { semantic, valid, nonNullCount } = numbers;
     return {
@@ -183,12 +182,7 @@ function nonTemporalLiteColumn(
   const { blockingNonString, sawNumber, sawDate, sawNumericLookingString, sawIso, sawLabel } =
     classification;
   const pureNonIsoLabelStrings =
-    sawLabel &&
-    !sawIso &&
-    !sawNumericLookingString &&
-    !sawNumber &&
-    !sawDate &&
-    !blockingNonString;
+    sawLabel && !sawIso && !sawNumericLookingString && !sawNumber && !sawDate && !blockingNonString;
   const { semantic, valid } = pureNonIsoLabelStrings
     ? allInvalidSemantic(raw.length)
     : fallbackNumericColumn(raw, true);

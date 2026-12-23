@@ -88,6 +88,17 @@ export function writeLineSubpaths(input: {
   };
 }
 
+/** Number of rows in each group. */
+function groupSizes(groups: LayerFrame["groups"], n: number): number[] {
+  const sizes: number[] = [];
+  for (let row = 0; row < n; row++) {
+    const g = groups[row]!;
+    while (sizes.length <= g) sizes.push(0);
+    sizes[g]!++;
+  }
+  return sizes;
+}
+
 /**
  * Continuous multi-series line: one pass that filters, maps to pixels, and
  * buckets by group, straight into the path buffers.
@@ -116,12 +127,7 @@ export function writeContinuousLineOnePass(input: {
   const groups = frame.groups;
   const n = frame.n;
 
-  const sizes: number[] = [];
-  for (let row = 0; row < n; row++) {
-    const g = groups[row]!;
-    while (sizes.length <= g) sizes.push(0);
-    sizes[g]!++;
-  }
+  const sizes = groupSizes(groups, n);
   // Each group writes into its own span, which has room for all of its rows.
   const starts: number[] = [];
   let start = 0;

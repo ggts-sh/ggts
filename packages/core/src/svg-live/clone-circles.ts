@@ -43,6 +43,7 @@ export function appendCircles(group: Element, batch: PointsBatch, theme: ThemeTo
     const circle = model.cloneNode() as Element;
     circle.setAttribute("cx", px(batch.positions[j * 2]!));
     circle.setAttribute("cy", px(batch.positions[j * 2 + 1]!));
+    // oxlint-disable-next-line unicorn/prefer-dom-node-append -- append() takes 40% longer for one node.
     group.appendChild(circle);
   }
 }
