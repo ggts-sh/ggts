@@ -104,12 +104,13 @@ export function destroyAllLives(lives: Map<number, LiveSvgHandle>): void {
 }
 
 /**
- * The scene of each SVG host's markup. A paint that changes only masks skips the O(nodes) rebuild.
+ * The markup of each SVG host and its scene. New nodes need a new text layout, so equal markup
+ * keeps them. A paint that changes only masks has the same scene and builds no markup.
  * The scene is enough: the strata come from the same model as the scene, the id prefix is fixed for
  * a host, the markup uses CSS variables, so a theme change does not alter it, and `labelStrata`
  * writes a new label.
  */
-const written = new WeakMap<HTMLElement, Scene>();
+const written = new WeakMap<HTMLElement, { scene: Scene; markup: string }>();
 
 /** Write a new label. It is no reason to paint the marks again. */
 export function labelStrata(
@@ -147,10 +148,11 @@ function syncSvgSlot(
   } else {
     lives.get(index)?.destroy();
     lives.delete(index);
-    if (written.get(element) === scene) return;
+    const last = written.get(element);
+    if (last?.scene === scene) return;
     const markup = slotSvg(scene, slot, prefix, label);
-    if (element.innerHTML !== markup) element.innerHTML = markup;
-    written.set(element, scene);
+    if (last?.markup !== markup) element.innerHTML = markup;
+    written.set(element, { scene, markup });
   }
 }
 
