@@ -189,11 +189,13 @@ function columnsFromDataRef(
   resolved: Map<unknown, Columns>,
 ): Columns | null {
   const name = isRecord(data) && typeof data["name"] === "string" ? data["name"] : undefined;
+  const named = name === undefined ? undefined : resolved.get(name);
+  if (named !== undefined) return named;
   const ref = name === undefined ? data : isRecord(datasets) ? datasets[name] : undefined;
   if (!isRecord(ref)) return null;
   const key = name ?? ref["values"] ?? ref["columns"];
-  const known = resolved.get(key);
-  if (known !== undefined) return known;
+  const inline = resolved.get(key);
+  if (inline !== undefined) return inline;
   let columns: Columns;
   if (Array.isArray(ref["values"])) columns = columnsFromRows(ref["values"], maxBytes);
   else if (isRecord(ref["columns"])) columns = ref["columns"] as Columns;

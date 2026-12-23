@@ -69,6 +69,7 @@ describe("tier 2 — single field-evidence pass", () => {
 
   it.each(["inline", "named"])("reads %s rows that several layers share one time", (kind) => {
     let reads = 0;
+    let accesses = 0;
     const values = Array.from({ length: 10 }, (_, x) => ({
       x,
       get y() {
@@ -78,12 +79,11 @@ describe("tier 2 — single field-evidence pass", () => {
     }));
     const data = kind === "inline" ? { values } : { name: "shared" };
     const spec = {
-      // A computed dataset can give a new array for each access.
+      // A computed dataset can give a new table for each access.
       datasets: {
-        shared: {
-          get values() {
-            return [...values];
-          },
+        get shared() {
+          accesses++;
+          return { values: [...values] };
         },
       },
       layers: ["point", "line", "area"].map((geom) => ({ geom, data })),
@@ -91,6 +91,7 @@ describe("tier 2 — single field-evidence pass", () => {
     const result = evidence.resolveLayerFieldEvidence(spec, {}, DEFAULT_VALIDATE_LIMITS);
     if (result.status !== "ok") throw new Error(result.status);
     expect(reads).toBe(10);
+    expect(accesses).toBe(kind === "named" ? 1 : 0);
     expect(result.layers.map((fields) => fields?.get("y")?.type)).toEqual([
       "quantitative",
       "quantitative",
