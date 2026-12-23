@@ -387,7 +387,7 @@ const pathsOps: KindOps = {
       // rectContainment is valid for ONE rect and caches a different
       // predicate than contains' point-containment map — never share the two.
       // A number, because a brush asks for the key of each vertex.
-      const containmentKey = indexes.batchIds[id]! * 2 ** 32 + range[0];
+      const containmentKey = range[0] * indexes.scene.batches.length + indexes.batchIds[id]!;
       let contained = rectContainment.get(containmentKey);
       if (contained === undefined) {
         const centerX = (loX + hiX) / 2 - panel.x;
