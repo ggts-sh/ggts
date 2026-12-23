@@ -289,7 +289,6 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
     datumKey: () => resolvedDatumKey(),
     data: () => host.props.data,
     spec: () => host.props.spec,
-    sourceIdentity: (value: unknown) => identityTracker.sourceIdentity(value),
     deliverDiagnostic,
   });
 

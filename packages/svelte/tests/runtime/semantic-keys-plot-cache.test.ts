@@ -17,15 +17,13 @@ describe("resolveSemanticKeysForPlot", () => {
       layers: [],
       datumKey: "id",
       priorKeys: new Map(),
-      dataToken: "d",
-      specToken: "s",
     });
     expect(result.keys.size).toBe(0);
     expect(result.diagnostics).toEqual([]);
   });
 
-  it("adapts a plot model and resolves keys with data/spec row identity tokens", () => {
-    const priorKeys = new Map<string, PropertyKey>();
+  it("adapts a plot model and records the key of each row", () => {
+    const priorKeys = new Map<number, PropertyKey>();
     const candidates = [{ id: 0, rowIndex: 0, layerIndex: 0, lineage: 0 }];
     const result = resolveSemanticKeysForPlot({
       model: {
@@ -39,11 +37,9 @@ describe("resolveSemanticKeysForPlot", () => {
       layers: [{ geom: "point" }],
       datumKey: "id",
       priorKeys,
-      dataToken: "d1",
-      specToken: "s1",
     });
     expect(result.keys.get(0)).toBe("row-a");
-    expect(priorKeys.get("d1:s1:0")).toBe("row-a");
+    expect(priorKeys.get(0)).toBe("row-a");
   });
 });
 

@@ -7,11 +7,10 @@ import { describe, expect, it } from "vitest";
 import type { CellValue } from "@ggts-sh/core";
 
 import { INTERACTION_DIAGNOSTIC_CATALOG } from "../../src/lib/interaction/interaction.js";
-import {
-  resolveSemanticKeys,
-  type SemanticKeyCandidate,
-  type SemanticKeyModelView,
-} from "../../src/lib/runtime/semantic-keys-resolve.js";
+import { resolveSemanticKeys } from "../../src/lib/runtime/semantic-keys-resolve.js";
+
+type SemanticKeyModelView = Parameters<typeof resolveSemanticKeys>[0]["model"];
+type SemanticKeyCandidate = NonNullable<ReturnType<SemanticKeyModelView["candidate"]>>;
 
 function modelView(options: {
   candidates?: SemanticKeyCandidate[];
@@ -42,7 +41,7 @@ function modelView(options: {
 
 describe("resolveSemanticKeys", () => {
   it("returns empty maps and no diagnostics when datumKey is undefined", () => {
-    const priorKeys = new Map<string, PropertyKey>();
+    const priorKeys = new Map<number, PropertyKey>();
     const result = resolveSemanticKeys({
       model: modelView({
         candidates: [{ id: 0, rowIndex: 0, layerIndex: 0, lineage: 0 }],
@@ -51,7 +50,6 @@ describe("resolveSemanticKeys", () => {
       }),
       datumKey: undefined,
       priorKeys,
-      rowIdentity: (rowIndex) => `r:${rowIndex}`,
     });
     expect(result.keys.size).toBe(0);
     expect(result.diagnostics).toEqual([]);
@@ -66,7 +64,6 @@ describe("resolveSemanticKeys", () => {
       }),
       datumKey: "id",
       priorKeys: new Map(),
-      rowIdentity: (rowIndex) => `r:${rowIndex}`,
     });
     expect(result.diagnostics).toEqual([
       {
@@ -91,7 +88,6 @@ describe("resolveSemanticKeys", () => {
       }),
       datumKey: "id",
       priorKeys: new Map(),
-      rowIdentity: (rowIndex) => `r:${rowIndex}`,
     });
     expect(result.diagnostics.map((d) => d.code)).toEqual([
       "INTERACTION_MISSING_LINEAGE",
@@ -106,7 +102,7 @@ describe("resolveSemanticKeys", () => {
 
   it("records field keys and treats symbols as valid", () => {
     const sym = Symbol("s");
-    const priorKeys = new Map<string, PropertyKey>();
+    const priorKeys = new Map<number, PropertyKey>();
     const result = resolveSemanticKeys({
       model: modelView({
         candidates: [
@@ -121,13 +117,12 @@ describe("resolveSemanticKeys", () => {
       }),
       datumKey: "id",
       priorKeys,
-      rowIdentity: (rowIndex) => `r:${rowIndex}`,
     });
     expect(result.keys.get(0)).toBe("a");
     expect(result.keys.get(1)).toBe(sym);
     expect(result.diagnostics).toEqual([]);
-    expect(priorKeys.get("r:0")).toBe("a");
-    expect(priorKeys.get("r:1")).toBe(sym);
+    expect(priorKeys.get(0)).toBe("a");
+    expect(priorKeys.get(1)).toBe(sym);
   });
 
   it("supports function accessors and invalid key types", () => {
@@ -146,7 +141,6 @@ describe("resolveSemanticKeys", () => {
       datumKey: (row: Record<string, CellValue>, index: number) =>
         index === 0 ? String(row.n) : fromAny<PropertyKey>({ bad: true }),
       priorKeys: new Map(),
-      rowIdentity: (rowIndex) => `r:${rowIndex}`,
     });
     expect(result.keys.get(0)).toBe("1");
     expect(result.keys.get(1)).toBeNull();
@@ -159,7 +153,7 @@ describe("resolveSemanticKeys", () => {
   });
 
   it("detects unstable keys against priorKeys and does not update the prior entry", () => {
-    const priorKeys = new Map<string, PropertyKey>([["r:0", "old"]]);
+    const priorKeys = new Map<number, PropertyKey>([[0, "old"]]);
     const result = resolveSemanticKeys({
       model: modelView({
         candidates: [{ id: 0, rowIndex: 0, layerIndex: 0, lineage: 0 }],
@@ -168,7 +162,6 @@ describe("resolveSemanticKeys", () => {
       }),
       datumKey: "id",
       priorKeys,
-      rowIdentity: (rowIndex) => `r:${rowIndex}`,
     });
     expect(result.keys.get(0)).toBeNull();
     expect(result.diagnostics).toEqual([
@@ -177,11 +170,11 @@ describe("resolveSemanticKeys", () => {
         actual: { previous: "old", current: "new" },
       },
     ]);
-    expect(priorKeys.get("r:0")).toBe("old");
+    expect(priorKeys.get(0)).toBe("old");
   });
 
   it("nulls both owners on duplicate keys and records one diagnostic with actual value", () => {
-    const priorKeys = new Map<string, PropertyKey>();
+    const priorKeys = new Map<number, PropertyKey>();
     const result = resolveSemanticKeys({
       model: modelView({
         candidates: [
@@ -198,7 +191,6 @@ describe("resolveSemanticKeys", () => {
       }),
       datumKey: "id",
       priorKeys,
-      rowIdentity: (rowIndex) => `r:${rowIndex}`,
     });
     expect(result.keys.get(0)).toBeNull();
     expect(result.keys.get(1)).toBeNull();
@@ -209,9 +201,9 @@ describe("resolveSemanticKeys", () => {
     ]);
     expect(result.diagnostics[0].actual).toBe("dup");
     // first owner was set before the first duplicate; later owners also mark prior null
-    expect(priorKeys.get("r:0")).toBe("dup");
-    expect(priorKeys.get("r:1")).toBe("dup");
-    expect(priorKeys.get("r:2")).toBe("dup");
+    expect(priorKeys.get(0)).toBe("dup");
+    expect(priorKeys.get(1)).toBe("dup");
+    expect(priorKeys.get(2)).toBe("dup");
   });
 
   it("collects lineage rows and candidate rowIndex into sourceRows in encounter order", () => {
@@ -229,7 +221,6 @@ describe("resolveSemanticKeys", () => {
       }),
       datumKey: "id",
       priorKeys: new Map(),
-      rowIdentity: (rowIndex) => `r:${rowIndex}`,
     });
     // encounter order: 9 (rowIndex), 3,1 (lineage), 4 (lineage of second)
     expect([...result.keys.keys()]).toEqual([9, 3, 1, 4]);
@@ -238,7 +229,7 @@ describe("resolveSemanticKeys", () => {
   });
 
   it("skips priorKeys mutation when the row is null", () => {
-    const priorKeys = new Map<string, PropertyKey>();
+    const priorKeys = new Map<number, PropertyKey>();
     const result = resolveSemanticKeys({
       model: modelView({
         candidates: [{ id: 0, rowIndex: 0, layerIndex: 0, lineage: 0 }],
@@ -247,31 +238,10 @@ describe("resolveSemanticKeys", () => {
       }),
       datumKey: "id",
       priorKeys,
-      rowIdentity: (rowIndex) => `r:${rowIndex}`,
     });
     expect(result.keys.get(0)).toBeNull();
     expect(result.diagnostics[0].code).toBe("INTERACTION_INVALID_KEY");
     expect(priorKeys.size).toBe(0);
-  });
-
-  it("uses a fresh priorKeys map when data/spec identity changes (caller responsibility)", () => {
-    // Component keeps one priorKeys Map for the instance; replacement data is
-    // a different rowIdentity namespace so instability does not fire.
-    const priorKeys = new Map<string, PropertyKey>([["dataA:0", "a"]]);
-    const result = resolveSemanticKeys({
-      model: modelView({
-        candidates: [{ id: 0, rowIndex: 0, layerIndex: 0, lineage: 0 }],
-        rows: [{ id: "b" }],
-        lineage: new Map([[0, [0]]]),
-      }),
-      datumKey: "id",
-      priorKeys,
-      rowIdentity: (rowIndex) => `dataB:${rowIndex}`,
-    });
-    expect(result.keys.get(0)).toBe("b");
-    expect(result.diagnostics).toEqual([]);
-    expect(priorKeys.get("dataB:0")).toBe("b");
-    expect(priorKeys.get("dataA:0")).toBe("a");
   });
 
   it("expands each lineage id once when many candidates share membership (#1140)", () => {
@@ -299,7 +269,6 @@ describe("resolveSemanticKeys", () => {
       model,
       datumKey: "id",
       priorKeys: new Map(),
-      rowIdentity: (rowIndex) => `r:${rowIndex}`,
     });
     expect(lineageCalls).toEqual([7]);
     expect(result.keys.size).toBe(50);
@@ -329,7 +298,6 @@ describe("resolveSemanticKeys", () => {
       model,
       datumKey: "id",
       priorKeys: new Map(),
-      rowIdentity: (rowIndex) => `r:${rowIndex}`,
     });
     expect(lineageCalls).toEqual([0]);
     expect(result.diagnostics.map((d) => d.code)).toEqual([

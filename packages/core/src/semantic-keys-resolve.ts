@@ -38,12 +38,10 @@ export type ResolveSemanticKeysInput = {
     | ((row: never, index: number) => PropertyKey)
     | undefined;
   /**
-   * Mutable per-component map of rowIdentity → last key. Caller owns lifetime;
-   * this function mutates it in place (same as GGPlot historically).
+   * Source row → last key, for the current data and spec. This function writes to
+   * it in place. The caller starts a new map when the data or the spec is replaced.
    */
-  readonly priorKeys: Map<string, PropertyKey>;
-  /** Stable identity for a source row within the current data/spec epoch. */
-  readonly rowIdentity: (rowIndex: number) => string;
+  readonly priorKeys: Map<number, PropertyKey>;
 };
 
 export type ResolveSemanticKeysResult = {
@@ -76,9 +74,7 @@ export function resolveSemanticKeysForPlot(input: {
   readonly model: SemanticKeysPlotModel | null;
   readonly layers: readonly SemanticKeyLayer[];
   readonly datumKey: ResolveSemanticKeysInput["datumKey"];
-  readonly priorKeys: Map<string, PropertyKey>;
-  readonly dataToken: string;
-  readonly specToken: string;
+  readonly priorKeys: Map<number, PropertyKey>;
 }): ResolveSemanticKeysResult {
   if (input.model === null) return emptySemanticKeysResult();
   const model = input.model;
@@ -92,7 +88,6 @@ export function resolveSemanticKeysForPlot(input: {
     },
     datumKey: input.datumKey,
     priorKeys: input.priorKeys,
-    rowIdentity: (rowIndex) => `${input.dataToken}:${input.specToken}:${rowIndex}`,
   });
 }
 
@@ -146,7 +141,7 @@ function sourceRowsForSemanticKeys(
 export function resolveSemanticKeys(input: ResolveSemanticKeysInput): ResolveSemanticKeysResult {
   const keys = new Map<number, PropertyKey | null>();
   const diagnostics: InteractionDiagnostic[] = [];
-  const { model, datumKey, priorKeys, rowIdentity } = input;
+  const { model, datumKey, priorKeys } = input;
   if (datumKey === undefined) return { keys, diagnostics };
 
   const owners = new Map<PropertyKey, number>();
@@ -174,8 +169,7 @@ export function resolveSemanticKeys(input: ResolveSemanticKeysInput): ResolveSem
       continue;
     }
     if (row !== null) {
-      const identity = rowIdentity(rowIndex);
-      const priorKey = priorKeys.get(identity);
+      const priorKey = priorKeys.get(rowIndex);
       if (priorKey !== undefined && priorKey !== value) {
         keys.set(rowIndex, null);
         diagnostics.push({
@@ -184,7 +178,7 @@ export function resolveSemanticKeys(input: ResolveSemanticKeysInput): ResolveSem
         });
         continue;
       }
-      priorKeys.set(identity, value);
+      priorKeys.set(rowIndex, value);
     }
     const prior = owners.get(value);
     if (prior !== undefined && prior !== rowIndex) {

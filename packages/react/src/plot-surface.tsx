@@ -107,7 +107,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
   const { model, strata } = runtime;
   const label = plotLabel(props, model);
   const rowIdentity = props.data ?? props.spec?.data;
-  const priorKeys = useMemo(() => new Map<string, PropertyKey>(), [rowIdentity, datumKey]);
+  const priorKeys = useMemo(() => new Map<number, PropertyKey>(), [rowIdentity, datumKey]);
   const hasLegendIntent = inputs.error === null && hasPlotLegendIntent(registry, props);
   const keyResolutionResult = usePlotSemanticKeys({
     enabled: config.interactive || props.interaction !== undefined || hasLegendIntent,

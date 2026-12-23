@@ -73,7 +73,7 @@ export function usePlotSemanticKeys(input: {
   model: RenderModel | null;
   layers: readonly { readonly geom: string; readonly params?: Record<string, unknown> }[];
   datumKey: DatumKey;
-  priorKeys: Map<string, PropertyKey>;
+  priorKeys: Map<number, PropertyKey>;
 }) {
   return useMemo(
     () =>
@@ -84,8 +84,6 @@ export function usePlotSemanticKeys(input: {
             layers: input.layers,
             datumKey: input.datumKey,
             priorKeys: input.priorKeys,
-            dataToken: "data",
-            specToken: "spec",
           }),
         EMPTY_KEY_RESOLUTION,
         input.deferErrors,

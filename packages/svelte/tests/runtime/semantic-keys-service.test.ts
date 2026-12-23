@@ -8,7 +8,6 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { RenderModel } from "@ggts-sh/core";
 
-import { createSourceIdentityTracker } from "../../src/lib/runtime/semantic-source-identity.js";
 import { createSemanticKeyService } from "../../src/lib/runtime/semantic-keys.svelte.js";
 import { withEffectRoot, withFlushedEffectRoot } from "../helpers/effect-root.svelte.js";
 import { buildPointModel } from "../helpers/point-model.js";
@@ -31,7 +30,6 @@ describe("createSemanticKeyService", () => {
     ];
     const buildModel = () => buildPointModel(mutableRows);
     const model = reactiveBox(buildModel());
-    const tracker = createSourceIdentityTracker();
     const diagnostics: string[] = [];
 
     const { value: service, destroy } = withFlushedEffectRoot(() => {
@@ -45,7 +43,6 @@ describe("createSemanticKeyService", () => {
         datumKey: () => "id",
         data: () => mutableRows,
         spec: () => null,
-        sourceIdentity: (value) => tracker.sourceIdentity(value),
         deliverDiagnostic: (d) => {
           diagnostics.push(d.code);
         },
@@ -96,7 +93,6 @@ describe("createSemanticKeyService", () => {
     ];
     const dataBox = reactiveBox(dataA);
     const model = reactiveBox(buildPointModel(dataA));
-    const tracker = createSourceIdentityTracker();
 
     const { value: service, destroy } = withFlushedEffectRoot(() => {
       const created = createSemanticKeyService({
@@ -105,7 +101,6 @@ describe("createSemanticKeyService", () => {
         datumKey: () => "id",
         data: () => dataBox.value,
         spec: () => null,
-        sourceIdentity: (value) => tracker.sourceIdentity(value),
         deliverDiagnostic: () => {},
       });
       return created;
@@ -124,6 +119,44 @@ describe("createSemanticKeyService", () => {
     destroy();
   });
 
+  it("does not keep the keys of replaced data", () => {
+    const rowsAt = (step: number) =>
+      Array.from({ length: 50 }, (_, i) => ({ id: `${step}-${i}`, x: i, y: i }));
+    const data = reactiveBox(rowsAt(0));
+    const model = reactiveBox(buildPointModel(data.value));
+    const maps = new Set<Map<unknown, unknown>>();
+    const write = vi.spyOn(Map.prototype, "set");
+    const { value: service, destroy } = withFlushedEffectRoot(() =>
+      createSemanticKeyService({
+        model: () => model.value,
+        assembled: () => null,
+        datumKey: () => "id",
+        data: () => data.value,
+        spec: () => null,
+        deliverDiagnostic: () => {},
+      }),
+    );
+    try {
+      for (let step = 1; step <= 5; step++) {
+        const previous = model.value;
+        data.set(rowsAt(step));
+        model.set(buildPointModel(data.value));
+        flushSync();
+        expect(service.keyAt(0)).toBe(`${step}-0`);
+        previous.dispose();
+      }
+      for (const map of write.mock.contexts as Map<unknown, unknown>[]) maps.add(map);
+    } finally {
+      write.mockRestore();
+      model.value.dispose();
+      destroy();
+    }
+    // Each map holds the 50 rows of one data array at most.
+    const holdsKeys = [...maps].filter((map) => [...map.values()].includes("5-0"));
+    expect(holdsKeys.length).toBeGreaterThan(0);
+    for (const map of holdsKeys) expect(map.size).toBe(50);
+  });
+
   it("delivers diagnostics once per change (behavior, not implementation)", () => {
     const duplicateRows = () => [
       { id: "a", x: 1, y: 1 },
@@ -134,7 +167,6 @@ describe("createSemanticKeyService", () => {
     const dataBox = reactiveBox(duplicateRows());
     const modelBox = reactiveBox<RenderModel | null>(buildModel(dataBox.value));
     const diagnostics: string[] = [];
-    const tracker = createSourceIdentityTracker();
 
     const { destroy } = withFlushedEffectRoot(() => {
       const created = createSemanticKeyService({
@@ -147,7 +179,6 @@ describe("createSemanticKeyService", () => {
         datumKey: () => "id",
         data: () => dataBox.value,
         spec: () => null,
-        sourceIdentity: (value) => tracker.sourceIdentity(value),
         deliverDiagnostic: (d) => {
           diagnostics.push(d.code);
         },
@@ -188,10 +219,6 @@ describe("createSemanticKeyService", () => {
         datumKey: () => counting("id" as const),
         data: () => counting(rows),
         spec: () => counting(null),
-        sourceIdentity: (v) => {
-          calls++;
-          return String(v);
-        },
         deliverDiagnostic: () => {
           calls++;
         },
@@ -204,7 +231,6 @@ describe("createSemanticKeyService", () => {
 
   it("returns per-candidate semantic keys from lineage + row keys", () => {
     const model = buildPointModel(rows);
-    const tracker = createSourceIdentityTracker();
     const { value: service, destroy } = withFlushedEffectRoot(() =>
       createSemanticKeyService({
         model: () => model,
@@ -212,7 +238,6 @@ describe("createSemanticKeyService", () => {
         datumKey: () => "id",
         data: () => rows,
         spec: () => null,
-        sourceIdentity: (value) => tracker.sourceIdentity(value),
         deliverDiagnostic: () => {},
       }),
     );
@@ -234,7 +259,6 @@ describe("createSemanticKeyService", () => {
     // Within one model/key epoch, N full walks must not re-pay O(C×L).
     const model = buildPointModel(rows);
     const keysSpy = vi.spyOn(model.lineage, "keys");
-    const tracker = createSourceIdentityTracker();
     const { value: service, destroy } = withFlushedEffectRoot(() =>
       createSemanticKeyService({
         model: () => model,
@@ -242,7 +266,6 @@ describe("createSemanticKeyService", () => {
         datumKey: () => "id",
         data: () => rows,
         spec: () => null,
-        sourceIdentity: (value) => tracker.sourceIdentity(value),
         deliverDiagnostic: () => {},
       }),
     );
@@ -305,8 +328,6 @@ describe("createSemanticKeyService", () => {
       row: (index: number) => ({ id: `k${String(index)}` }),
       dispose() {},
     } as unknown as RenderModel;
-
-    const tracker = createSourceIdentityTracker();
     const { value: service, destroy } = withFlushedEffectRoot(() =>
       createSemanticKeyService({
         model: () => model,
@@ -314,7 +335,6 @@ describe("createSemanticKeyService", () => {
         datumKey: () => "id",
         data: () => sharedRows.map((i) => ({ id: `k${String(i)}` })),
         spec: () => null,
-        sourceIdentity: (value) => tracker.sourceIdentity(value),
         deliverDiagnostic: () => {},
       }),
     );
@@ -348,7 +368,6 @@ describe("createSemanticKeyService", () => {
     ];
     const dataBox = reactiveBox(dataA);
     const modelBox = reactiveBox(buildPointModel(dataA));
-    const tracker = createSourceIdentityTracker();
 
     const { value: service, destroy } = withFlushedEffectRoot(() =>
       createSemanticKeyService({
@@ -357,7 +376,6 @@ describe("createSemanticKeyService", () => {
         datumKey: () => "id",
         data: () => dataBox.value,
         spec: () => null,
-        sourceIdentity: (value) => tracker.sourceIdentity(value),
         deliverDiagnostic: () => {},
       }),
     );
@@ -391,7 +409,6 @@ describe("createSemanticKeyService", () => {
     // plots do not pay O(C×L) on every model tick.
     const model = buildPointModel(rows);
     const keysSpy = vi.spyOn(model.lineage, "keys");
-    const tracker = createSourceIdentityTracker();
     const { value: service, destroy } = withFlushedEffectRoot(() =>
       createSemanticKeyService({
         model: () => model,
@@ -399,7 +416,6 @@ describe("createSemanticKeyService", () => {
         datumKey: () => "id",
         data: () => rows,
         spec: () => null,
-        sourceIdentity: (value) => tracker.sourceIdentity(value),
         deliverDiagnostic: () => {},
       }),
     );
@@ -424,7 +440,6 @@ describe("createSemanticKeyService", () => {
     // regress click cost from O(L) to O(C×L); cache must fill per id.
     const model = buildPointModel(rows);
     const keysSpy = vi.spyOn(model.lineage, "keys");
-    const tracker = createSourceIdentityTracker();
     const { value: service, destroy } = withFlushedEffectRoot(() =>
       createSemanticKeyService({
         model: () => model,
@@ -432,7 +447,6 @@ describe("createSemanticKeyService", () => {
         datumKey: () => "id",
         data: () => rows,
         spec: () => null,
-        sourceIdentity: (value) => tracker.sourceIdentity(value),
         deliverDiagnostic: () => {},
       }),
     );
@@ -457,7 +471,6 @@ describe("createSemanticKeyService", () => {
     const candidate = model.candidates.candidate(0);
     expect(candidate).not.toBeNull();
     const modelBox = reactiveBox<RenderModel | null>(model);
-    const tracker = createSourceIdentityTracker();
     const { value: service, destroy } = withFlushedEffectRoot(() =>
       createSemanticKeyService({
         model: () => modelBox.value,
@@ -465,7 +478,6 @@ describe("createSemanticKeyService", () => {
         datumKey: () => "id",
         data: () => rows,
         spec: () => null,
-        sourceIdentity: (value) => tracker.sourceIdentity(value),
         deliverDiagnostic: () => {},
       }),
     );
