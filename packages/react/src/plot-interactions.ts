@@ -5,6 +5,7 @@ import {
   buildIntervalSelectionFromScene,
   buildPointSelectionEvent,
   consumeIntervalKeys,
+  createSharedKeyTest,
   intervalQuerySceneFromModel,
   materializeInspection,
   nextLocalIntervalRecords,
@@ -441,9 +442,9 @@ export function usePlotInteractions(input: {
       closeInspection("programmatic");
       return;
     }
-    const key = current.focus.key ?? current.focus.sourceKeys[0];
+    const hasKey = createSharedKeyTest(new Set([current.focus.key ?? current.focus.sourceKeys[0]]));
     const candidate = candidates.find(
-      (item) => item.layerIndex === current.focus.layerIndex && item.keys.includes(key!),
+      (item) => item.layerIndex === current.focus.layerIndex && hasKey(item.keys),
     );
     if (candidate === undefined) closeInspection("programmatic");
     else inspectCandidate(candidate, "programmatic", true);

@@ -6113,6 +6113,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "createSharedKeyTest": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "createSourceKeysCache": {
           "kind": "value",
           "lifecycle": "experimental"

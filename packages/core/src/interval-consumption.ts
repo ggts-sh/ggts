@@ -5,6 +5,7 @@ import type {
   ReadonlyIntervalDomains,
   SemanticIntervalAxis,
 } from "./interaction-types.js";
+import { createSharedKeyCollector } from "./shared-keys.js";
 
 /** The stable identity surface needed to decide whether stored state is live. */
 interface IntervalConsumptionPanel {
@@ -83,7 +84,8 @@ function prepareCandidateInInterval(
 
 function uniqueKeys<Key extends PropertyKey>(candidates: Iterable<readonly Key[]>): readonly Key[] {
   const keys = new Set<Key>();
-  for (const candidateKeys of candidates) for (const key of candidateKeys) keys.add(key);
+  const collect = createSharedKeyCollector(keys);
+  for (const candidateKeys of candidates) collect(candidateKeys);
   return Object.freeze([...keys]);
 }
 
@@ -121,9 +123,8 @@ export function consumeIntervalKeys<Key extends PropertyKey>(
           const recordKeys = new Set<Key>(record.keys);
           const panelCandidates = candidatesByPanel.get(record.panelId);
           if (panelCandidates === undefined) return [];
-          return panelCandidates.map((candidate) =>
-            candidate.keys.filter((key) => recordKeys.has(key)),
-          );
+          const panelKeys = uniqueKeys(panelCandidates.map((candidate) => candidate.keys));
+          return [panelKeys.filter((key) => recordKeys.has(key))];
         }),
     );
   }
@@ -214,11 +215,12 @@ export function recomputePanelIntervalProjection<Key extends PropertyKey>(
 ): { readonly keys: readonly Key[]; readonly lineageCount: number } {
   const inInterval = prepareCandidateInInterval(input.domains);
   const keys = new Set<Key>();
+  const collect = createSharedKeyCollector(keys);
   const rows = new Set<number>();
   let trackRows = false;
   for (const candidate of input.candidates) {
     if (candidate.panelId !== input.panelId || !inInterval(candidate)) continue;
-    for (const key of candidate.keys) keys.add(key);
+    collect(candidate.keys);
     if (candidate.sourceRows === undefined) continue;
     trackRows = true;
     for (const rowIndex of candidate.sourceRows) rows.add(rowIndex);
@@ -260,13 +262,14 @@ export function recomputePanelIntervalFromLookup<Key extends PropertyKey>(
 ): { readonly keys: readonly Key[]; readonly lineageCount: number } {
   const inInterval = prepareCandidateInInterval(input.domains);
   const keys = new Set<Key>();
+  const collect = createSharedKeyCollector(keys);
   const rows = new Set<number>();
   const expandedLineages = new Set<number>();
   for (let id = 0; id < input.size; id++) {
     const candidate = input.candidate(id);
     if (candidate === null || candidate.panelId !== input.panelId) continue;
     if (!inInterval(candidate)) continue;
-    for (const key of candidate.keys) keys.add(key);
+    collect(candidate.keys);
     if (!expandedLineages.has(candidate.lineage)) {
       expandedLineages.add(candidate.lineage);
       for (const rowIndex of input.lineageKeys(candidate.lineage)) rows.add(rowIndex);
