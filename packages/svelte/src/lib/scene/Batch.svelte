@@ -47,19 +47,19 @@
   // Function members close over live signals; destructuring them here keeps
   // markup unchanged. Data members (alpha, points, ...) are getters and must
   // be read as `presentation.*` in the template.
-  const { itemOpacity, presentationOrder } = presentation;
+  const { itemFocused, itemOpacity, raiseFocused } = presentation;
 </script>
 
 {#if batch.kind === "points"}
   <g
     clip-path={clipPath}
+    {@attach raiseFocused}
     class="gg-batch gg-points"
     data-layer={batch.layerIndex}
     fill-opacity={presentation.alpha}
     stroke-opacity={presentation.alpha}
   >
-    {#each presentationOrder(presentation.points) as presented (presented.item.index)}
-      {@const p = presented.item}
+    {#each presentation.points as p (p.index)}
       {@const focusAttrs =
         presentation.pointsFocusable && p.row !== null
           ? {
@@ -78,8 +78,8 @@
           width={p.geometry.width}
           height={p.geometry.height}
           fill={p.fill}
-          opacity={itemOpacity(p.alpha, presented.focused)}
-          data-gg-focused={focusMask === null ? undefined : presented.focused}
+          opacity={itemOpacity(p.alpha, p.index)}
+          data-gg-focused={itemFocused(p.index)}
           {...focusAttrs}
         />
       {:else if p.geometry.kind === "polygon"}
@@ -87,8 +87,8 @@
           class={`gg-shape-${p.shape}`}
           d={pointShapePathD(p.geometry)}
           fill={p.fill}
-          opacity={itemOpacity(p.alpha, presented.focused)}
-          data-gg-focused={focusMask === null ? undefined : presented.focused}
+          opacity={itemOpacity(p.alpha, p.index)}
+          data-gg-focused={itemFocused(p.index)}
           {...focusAttrs}
         />
       {:else if p.geometry.kind === "lines"}
@@ -98,8 +98,8 @@
           fill="none"
           stroke={p.fill}
           stroke-width={p.geometry.strokeWidth}
-          opacity={itemOpacity(p.alpha, presented.focused)}
-          data-gg-focused={focusMask === null ? undefined : presented.focused}
+          opacity={itemOpacity(p.alpha, p.index)}
+          data-gg-focused={itemFocused(p.index)}
           {...focusAttrs}
         />
       {:else}
@@ -113,8 +113,8 @@
           stroke-width={p.geometry.mode === "stroke"
             ? p.geometry.strokeWidth
             : undefined}
-          opacity={itemOpacity(p.alpha, presented.focused)}
-          data-gg-focused={focusMask === null ? undefined : presented.focused}
+          opacity={itemOpacity(p.alpha, p.index)}
+          data-gg-focused={itemFocused(p.index)}
           {...focusAttrs}
         />
       {/if}
@@ -123,12 +123,12 @@
 {:else if batch.kind === "paths"}
   <g
     clip-path={clipPath}
+    {@attach raiseFocused}
     class={`gg-batch ${batch.fills !== undefined ? "gg-areas" : "gg-paths"}`}
     data-layer={batch.layerIndex}
     opacity={presentation.alpha}
   >
-    {#each presentationOrder(presentation.subpaths) as presented (presented.item.index)}
-      {@const p = presented.item}
+    {#each presentation.subpaths as p (p.index)}
       <path
         d={p.d}
         fill={p.fill}
@@ -138,20 +138,20 @@
         stroke-dasharray={p.stroke === "none" ? undefined : p.dasharray}
         stroke-linejoin={p.stroke === "none" ? undefined : p.linejoin}
         stroke-linecap={p.stroke === "none" ? undefined : p.linecap}
-        opacity={itemOpacity(p.alpha, presented.focused)}
-        data-gg-focused={focusMask === null ? undefined : presented.focused}
+        opacity={itemOpacity(p.alpha, p.index)}
+        data-gg-focused={itemFocused(p.index)}
       />
     {/each}
   </g>
 {:else if batch.kind === "rects"}
   <g
     clip-path={clipPath}
+    {@attach raiseFocused}
     class="gg-batch gg-rects"
     data-layer={batch.layerIndex}
     opacity={presentation.alpha}
   >
-    {#each presentationOrder(presentation.rects) as presented (presented.item.index)}
-      {@const r = presented.item}
+    {#each presentation.rects as r (r.index)}
       <rect
         x={r.x}
         y={r.y}
@@ -161,20 +161,20 @@
         stroke={r.stroke}
         stroke-width={r.stroke === undefined ? undefined : r.strokeWidth}
         stroke-dasharray={r.stroke === undefined ? undefined : r.dasharray}
-        opacity={itemOpacity(r.alpha, presented.focused)}
-        data-gg-focused={focusMask === null ? undefined : presented.focused}
+        opacity={itemOpacity(r.alpha, r.index)}
+        data-gg-focused={itemFocused(r.index)}
       />
     {/each}
   </g>
 {:else if batch.kind === "segments"}
   <g
     clip-path={clipPath}
+    {@attach raiseFocused}
     class="gg-batch gg-segments"
     data-layer={batch.layerIndex}
     opacity={presentation.alpha}
   >
-    {#each presentationOrder(presentation.segments) as presented (presented.item.index)}
-      {@const s = presented.item}
+    {#each presentation.segments as s (s.index)}
       {#if s.d !== undefined}
         <path
           d={s.d}
@@ -183,8 +183,8 @@
           stroke-width={s.linewidth}
           stroke-dasharray={s.dasharray}
           stroke-linecap={s.linecap}
-          opacity={itemOpacity(s.alpha, presented.focused)}
-          data-gg-focused={focusMask === null ? undefined : presented.focused}
+          opacity={itemOpacity(s.alpha, s.index)}
+          data-gg-focused={itemFocused(s.index)}
         />
       {:else}
         <line
@@ -196,8 +196,8 @@
           stroke-width={s.linewidth}
           stroke-dasharray={s.dasharray}
           stroke-linecap={s.linecap}
-          opacity={itemOpacity(s.alpha, presented.focused)}
-          data-gg-focused={focusMask === null ? undefined : presented.focused}
+          opacity={itemOpacity(s.alpha, s.index)}
+          data-gg-focused={itemFocused(s.index)}
         />
       {/if}
     {/each}
@@ -205,14 +205,14 @@
 {:else if batch.kind === "glyphs"}
   <g
     clip-path={clipPath}
+    {@attach raiseFocused}
     class="gg-batch gg-glyphs"
     data-layer={batch.layerIndex}
     font-size={batch.size}
     text-anchor={batch.anchor}
     opacity={presentation.alpha}
   >
-    {#each presentationOrder(presentation.glyphs) as presented (presented.item.index)}
-      {@const glyph = presented.item}
+    {#each presentation.glyphs as glyph (glyph.index)}
       {#if glyph.leader !== undefined}
         <line
           class="gg-repel-leader"
@@ -224,7 +224,7 @@
           stroke-width={glyph.leader.width}
           shape-rendering="crispEdges"
           vector-effect="non-scaling-stroke"
-          opacity={itemOpacity(glyph.alpha, presented.focused)}
+          opacity={itemOpacity(glyph.alpha, glyph.index)}
         />
       {/if}
       {#if glyph.box !== undefined}
@@ -238,8 +238,8 @@
           fill={glyph.box.fill}
           stroke={glyph.box.stroke}
           stroke-width={glyph.box.strokeWidth}
-          opacity={itemOpacity(glyph.alpha, presented.focused)}
-          data-gg-focused={focusMask === null ? undefined : presented.focused}
+          opacity={itemOpacity(glyph.alpha, glyph.index)}
+          data-gg-focused={itemFocused(glyph.index)}
         />
       {/if}
       <text
@@ -256,8 +256,8 @@
         stroke={presentation.glyphHalo?.stroke}
         stroke-width={presentation.glyphHalo?.width}
         font-size={glyph.size}
-        opacity={itemOpacity(glyph.alpha, presented.focused)}
-        data-gg-focused={focusMask === null ? undefined : presented.focused}
+        opacity={itemOpacity(glyph.alpha, glyph.index)}
+        data-gg-focused={itemFocused(glyph.index)}
         >{glyph.text}</text
       >
     {/each}
