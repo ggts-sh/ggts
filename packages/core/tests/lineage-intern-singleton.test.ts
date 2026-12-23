@@ -26,6 +26,25 @@ describe("LineageStore.internSingleton", () => {
     expect(store.keys(viaSingleton)).toEqual([42]);
   });
 
+  it("shares one ref with every form of a single-member intern, in both orders", () => {
+    const forms: ((store: LineageStore<number>) => number)[] = [
+      (store) => store.intern(new Set([7])),
+      (store) => store.intern([7, 7]),
+      (store) => store.intern([7].values()),
+      (store) => store.internShared([7]),
+    ];
+    for (const form of forms) {
+      const singletonFirst = new LineageStore<number>();
+      const ref = singletonFirst.internSingleton(7);
+      expect(form(singletonFirst)).toBe(ref);
+
+      const formFirst = new LineageStore<number>();
+      const formRef = form(formFirst);
+      expect(formFirst.internSingleton(7)).toBe(formRef);
+      expect(formFirst.keys(formRef)).toEqual([7]);
+    }
+  });
+
   it("interns distinct keys to distinct refs and repeats to the same ref", () => {
     const store = new LineageStore<number>();
     const a = store.internSingleton(1);
