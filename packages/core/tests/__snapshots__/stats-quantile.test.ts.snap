@@ -54,7 +54,7 @@ exports[`fitLinearQuantileRegression output is pinned noisy line, n = 150 1`] = 
 exports[`fitLinearQuantileRegression output is pinned noisy line, n = 151 1`] = `
 [
   {
-    "intercept": -5.728160898545823,
+    "intercept": -5.728160898545826,
     "slope": 1.9727005574197145,
   },
   {
@@ -71,15 +71,15 @@ exports[`fitLinearQuantileRegression output is pinned noisy line, n = 151 1`] = 
 exports[`fitLinearQuantileRegression output is pinned noisy line, n = 400 1`] = `
 [
   {
-    "intercept": -5.7871521552503395,
-    "slope": 1.993247971507082,
+    "intercept": -5.787152155250312,
+    "slope": 1.9932479715070817,
   },
   {
-    "intercept": 4.90092884021638,
+    "intercept": 4.900928840216403,
     "slope": 2.010975572947479,
   },
   {
-    "intercept": 17.225507943258975,
+    "intercept": 17.225507943258965,
     "slope": 1.997375352280605,
   },
 ]
@@ -139,8 +139,8 @@ exports[`fitLinearQuantileRegression output is pinned integer grid with non-uniq
 exports[`fitLinearQuantileRegression output is pinned integer grid with non-unique optima, n = 151 1`] = `
 [
   {
-    "intercept": -2.481541837659083e-24,
-    "slope": 8.271806125530277e-25,
+    "intercept": 0,
+    "slope": 0,
   },
   {
     "intercept": 3.1999999999999997,
@@ -148,7 +148,7 @@ exports[`fitLinearQuantileRegression output is pinned integer grid with non-uniq
   },
   {
     "intercept": 8,
-    "slope": 6.344131604737206e-17,
+    "slope": 6.344131569286608e-17,
   },
 ]
 `;
@@ -156,12 +156,12 @@ exports[`fitLinearQuantileRegression output is pinned integer grid with non-uniq
 exports[`fitLinearQuantileRegression output is pinned integer grid with non-unique optima, n = 400 1`] = `
 [
   {
-    "intercept": 6.617444900424222e-24,
-    "slope": -8.271806125530277e-25,
+    "intercept": 0,
+    "slope": -0,
   },
   {
-    "intercept": 4,
-    "slope": -4.934324507935106e-17,
+    "intercept": 4.000000000000001,
+    "slope": -4.9343245538895856e-17,
   },
   {
     "intercept": 7.875,
@@ -479,16 +479,16 @@ exports[`fitLinearQuantileRegression output is pinned negative x, n = 150 1`] = 
 exports[`fitLinearQuantileRegression output is pinned negative x, n = 151 1`] = `
 [
   {
-    "intercept": 4.597108549069489,
+    "intercept": 4.597108549069475,
     "slope": -0.25167627319614827,
   },
   {
-    "intercept": 26.989395516607303,
-    "slope": -0.24860117684800426,
+    "intercept": 26.989395516607317,
+    "slope": -0.24860117684800415,
   },
   {
-    "intercept": 51.013358540308914,
-    "slope": -0.2388882273518509,
+    "intercept": 51.01335854030893,
+    "slope": -0.23888822735185078,
   },
 ]
 `;
@@ -500,12 +500,12 @@ exports[`fitLinearQuantileRegression output is pinned negative x, n = 400 1`] = 
     "slope": -0.2545149544781081,
   },
   {
-    "intercept": 23.56556463118599,
+    "intercept": 23.565564631185993,
     "slope": -0.25288809352758534,
   },
   {
-    "intercept": 45.24070428082902,
-    "slope": -0.24969879889498875,
+    "intercept": 45.24070428082908,
+    "slope": -0.2496987988949887,
   },
 ]
 `;

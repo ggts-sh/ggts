@@ -280,7 +280,7 @@ function fitByBisection(
       min = Math.min(min, values[row]!);
       max = Math.max(max, values[row]!);
     }
-    return max - min;
+    return Math.min(max - min, Number.MAX_VALUE / 2);
   };
   let hi = range(y) / range(x);
   let lo = -hi;
@@ -296,7 +296,8 @@ function fitByBisection(
   }
   // lo moves only to a slope with this same sign, so one evaluation holds for the whole loop.
   const sLo = slopeSubgradientSign(x, y, rows, lo, tau, scratch);
-  for (let iter = 0; iter < 80; iter++) {
+  // About 60 steps. One extreme y makes the first range wide, and that takes more of them.
+  for (;;) {
     const mid = 0.5 * (lo + hi);
     // No double lies between lo and hi. The slope below is already mid.
     if (mid === lo || mid === hi) break;
@@ -344,7 +345,14 @@ export function fitLinearQuantileRegression(
   }
   if (minX === maxX) return null;
   if (rows.length <= PAIRWISE_CAP) return fitByPairwise(x, y, rows, tau);
-  return fitByBisection(x, y, rows, tau);
+  // With x from its lowest value, a slope times x is never much larger than the range of y.
+  const { intercept, slope } = fitByBisection(
+    x.map((value) => value - minX),
+    y,
+    rows,
+    tau,
+  );
+  return { intercept: intercept - slope * minX, slope };
 }
 
 export function normalizeQuantiles(raw: readonly number[] | undefined): number[] {

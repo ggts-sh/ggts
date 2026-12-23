@@ -41,4 +41,22 @@ describe("quantile regression with more than 150 rows", () => {
       expect(lossOf(0, 1, tau)).toBeLessThanOrEqual(lowest + 1e-6);
     }
   });
+
+  for (const [name, start, step] of [
+    ["x from 0", 0, 1],
+    ["timestamps", Date.UTC(2024, 0, 1), 1000],
+  ] as const) {
+    it(`ignores one extreme value: ${name}`, () => {
+      const n = 151;
+      const x = Float64Array.from({ length: n }, (_, i) => start + i * step);
+      for (const extreme of [1e30, 1e200, -1e200, 1e308]) {
+        const values = Float64Array.from({ length: n }, (_, i) => (i === 3 ? extreme : i * step));
+        expect(fitLinearQuantileRegression(x, values, 0.5)!.slope).toBeCloseTo(1, 9);
+      }
+      const both = Float64Array.from({ length: n }, (_, i) =>
+        i === 0 ? -1e308 : i === 1 ? 1e308 : i * step,
+      );
+      expect(fitLinearQuantileRegression(x, both, 0.5)!.slope).toBeCloseTo(1, 9);
+    });
+  }
 });
