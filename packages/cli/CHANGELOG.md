@@ -1,5 +1,29 @@
 # @ggts-sh/cli
 
+## 0.58.1
+
+### Patch Changes
+
+- 3f7a70a: Prevent `ggts render` from truncating piped SVG output larger than 64 KiB by allowing Node to drain stdout before exiting.
+
+  Migration: none.
+
+- Updated dependencies [1a795af]
+- Updated dependencies [5fca2c6]
+- Updated dependencies [89a3bb9]
+- Updated dependencies [cae57dd]
+- Updated dependencies [b9c9a11]
+- Updated dependencies [a5a78d5]
+- Updated dependencies [f2fcf9a]
+- Updated dependencies [6487b5e]
+- Updated dependencies [ac61776]
+- Updated dependencies [14ec109]
+- Updated dependencies [994009c]
+- Updated dependencies [af9b112]
+- Updated dependencies [9232eb8]
+- Updated dependencies [07677a7]
+  - @ggts-sh/core@0.58.1
+
 ## 0.58.0
 
 ### Patch Changes
