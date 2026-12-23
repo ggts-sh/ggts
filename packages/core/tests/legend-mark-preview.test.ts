@@ -14,7 +14,8 @@ function previewOf(steps: readonly (readonly string[])[]) {
   );
   const preview = createLegendMarkPreview();
   return (sourceKeys: readonly string[]) =>
-    preview({ focus: { sourceKeys, key: null } } as never, entries, index)?.entryIndex ?? null;
+    preview({ focus: { sourceKeys, key: null } } as never, entries, () => index)?.entryIndex ??
+    null;
 }
 
 describe("createLegendMarkPreview", () => {
@@ -34,6 +35,20 @@ describe("createLegendMarkPreview", () => {
     expect(step(["b"])).toBeNull();
     expect(step(["a", "b", "c"])).toBeNull();
     expect(step(["d"])).toBeNull();
+  });
+
+  it("does not ask for the index of all rows without a stepped legend", () => {
+    const entries = [
+      { legend: { type: "discrete", scale: "color" }, identity: { scale: "color", entryIndex: 0 } },
+    ] as unknown as InteractiveLegendEntry[];
+    let reads = 0;
+    const index = () => {
+      reads++;
+      return new Map([["color:0", ["a"]]]);
+    };
+    const inspection = { focus: { sourceKeys: ["a"], key: null } } as never;
+    expect(createLegendMarkPreview()(inspection, entries, index)).toBeNull();
+    expect(reads).toBe(0);
   });
 
   it("reads the rows of a mark one time", () => {

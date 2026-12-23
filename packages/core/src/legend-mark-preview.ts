@@ -14,11 +14,14 @@ type PreviewCache = {
   readonly owners: ReadonlyMap<PropertyKey, LegendEntryIdentity | null>;
 };
 
-/** Build a read-only inspected-mark → colorsteps preview resolver. */
+/**
+ * Build a read-only inspected-mark → colorsteps preview resolver. The index reads
+ * every row, so the resolver asks for it only if a stepped legend needs it.
+ */
 export function createLegendMarkPreview(): (
   inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null,
   entries: readonly InteractiveLegendEntry[],
-  keyIndex: ReadonlyMap<string, readonly PropertyKey[]>,
+  keyIndex: () => ReadonlyMap<string, readonly PropertyKey[]>,
 ) => LegendEntryIdentity | null {
   let cache: PreviewCache | null = null;
 
@@ -52,7 +55,6 @@ export function createLegendMarkPreview(): (
   ): LegendEntryIdentity | null {
     if (keys.length === 0) return null;
     const current = context(entries, keyIndex);
-    if (current.stepEntries.length === 0) return null;
     let match: LegendEntryIdentity | null = null;
     for (const key of keys) {
       const owner = current.owners.get(key);
@@ -73,10 +75,10 @@ export function createLegendMarkPreview(): (
   }
 
   return (inspection, entries, keyIndex) => {
-    if (inspection === null) return null;
+    if (inspection === null || !entries.some((entry) => entry.legend.type === "steps")) return null;
     const sourceKeys = inspection.focus.sourceKeys;
-    if (sourceKeys.length > 0) return previewForKeys(sourceKeys, entries, keyIndex);
+    if (sourceKeys.length > 0) return previewForKeys(sourceKeys, entries, keyIndex());
     const key = inspection.focus.key;
-    return key === null ? null : previewForKeys([key], entries, keyIndex);
+    return key === null ? null : previewForKeys([key], entries, keyIndex());
   };
 }
