@@ -6,6 +6,7 @@ import type {
   LayoutTheme,
   Margins,
   PassResult,
+  ShareAxis,
   TickFormatter,
 } from "../layout/layout.js";
 import { layoutPass } from "../layout/layout.js";
@@ -94,6 +95,7 @@ function mapFacetPanelPlacements(input: {
   measurer: TextMeasurer;
   layoutTheme: LayoutTheme;
   axis: Readonly<{ x: LayoutAxisPresentation; y: LayoutAxisPresentation }>;
+  shareAxis: ShareAxis;
 }): PanelPlacement[] {
   const {
     facetPanels,
@@ -116,6 +118,7 @@ function mapFacetPanelPlacements(input: {
     measurer,
     layoutTheme,
     axis,
+    shareAxis,
   } = input;
 
   const passOnce = memoByParts<PassResult>();
@@ -139,6 +142,7 @@ function mapFacetPanelPlacements(input: {
           previousGuidePlans: previous,
           measurer,
           axis,
+          shareAxis,
         },
         layoutTheme,
       );
@@ -158,7 +162,8 @@ function mapFacetPanelPlacements(input: {
 }
 
 function placeFacetPanels(input: FacetGridLayoutInput): PanelPlacement[] {
-  const geometry = computeFacetGridGeometry(input);
+  const shareAxis: ShareAxis = memoByParts();
+  const geometry = computeFacetGridGeometry(input, shareAxis);
   return mapFacetPanelPlacements({
     facetPanels: input.facetPanels,
     freeH: input.freeH,
@@ -180,6 +185,7 @@ function placeFacetPanels(input: FacetGridLayoutInput): PanelPlacement[] {
     measurer: input.measurer,
     layoutTheme: input.layoutTheme,
     axis: input.axis,
+    shareAxis,
   });
 }
 

@@ -1,7 +1,12 @@
 import type { AxisGuidePlan } from "./guide-plan-types.js";
 import { xEdgeLabelOverhangs } from "./axis-edge-margins.js";
 import { BAND_THIN_MIN_CATEGORIES, MIN_BAND_LABEL_GAP_PX } from "./band-label-layout.js";
-import { deriveTicks, type AxisTicks, type DeriveTicksContext } from "./layout-derive-ticks.js";
+import {
+  deriveAxis,
+  deriveTicks,
+  type AxisTicks,
+  type DeriveTicksContext,
+} from "./layout-derive-ticks.js";
 import type { TextMeasurer } from "./measure.js";
 import { truncateToFit } from "./truncate.js";
 import type { LayoutInput, LayoutTheme, Margins, PassResult } from "./layout-types.js";
@@ -167,14 +172,8 @@ function deriveInitialAxes(
       previousGuidePlan: input.previousGuidePlans.y,
     }),
   };
-  const xAxis = presentForLayout(
-    deriveTicks(input.x, xCount, input.formatX, 1, xContext),
-    visibility.xPreserve,
-  );
-  const yAxis = presentForLayout(
-    deriveTicks(input.y, yCount, input.formatY, 1, yContext),
-    visibility.yPreserve,
-  );
+  const xAxis = presentForLayout(deriveAxis(input, "x", xCount, xContext), visibility.xPreserve);
+  const yAxis = presentForLayout(deriveAxis(input, "y", yCount, yContext), visibility.yPreserve);
   if (xAxis.empty) degradations.push("x:empty-domain");
   if (yAxis.empty) degradations.push("y:empty-domain");
   if (visibility.xLabelsVisible && !visibility.xPreserve && xAxis.guidePlan !== undefined) {

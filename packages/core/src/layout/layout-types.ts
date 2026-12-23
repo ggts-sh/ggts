@@ -7,6 +7,7 @@
 import type { PositionScaleSpec, TemporalScaleKind } from "@ggts-sh/spec";
 
 import type { CellValue } from "../table.js";
+import type { AxisTicks } from "./layout-derive-ticks.js";
 import type { TextMeasurer } from "./measure.js";
 import type { AxisGuidePlan } from "./temporal-guide.js";
 
@@ -156,7 +157,11 @@ export interface LayoutInput {
   reserve?: Partial<Margins>;
   /** @internal Pass-A temporal plans used as monotonic Pass-B hints. */
   previousGuidePlans?: Readonly<{ x?: AxisGuidePlan; y?: AxisGuidePlan }>;
+  /** @internal Computes an axis once for each distinct key, when facet panels share scales. */
+  shareAxis?: ShareAxis;
 }
+
+export type ShareAxis = (key: readonly unknown[], compute: () => AxisTicks) => AxisTicks;
 
 export interface PassResult {
   margins: Margins;
