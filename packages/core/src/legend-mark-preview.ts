@@ -53,20 +53,21 @@ export function createLegendMarkPreview(): (
     if (keys.length === 0) return null;
     const current = context(entries, keyIndex);
     if (current.stepEntries.length === 0) return null;
-    const exact = findLegendPressedIdentity({
-      keys,
-      entries: current.stepEntries,
-      keyIndex,
-      committed: null,
-    });
-    if (exact !== null) return exact;
     let match: LegendEntryIdentity | null = null;
-    for (const key of new Set(keys)) {
+    for (const key of keys) {
       const owner = current.owners.get(key);
       if (owner === undefined) continue;
-      if (owner === null) return null;
-      if (match === null) match = owner;
-      else if (match.scale !== owner.scale || match.entryIndex !== owner.entryIndex) return null;
+      // Several entries have this row. Only an entry with exactly these rows is a match.
+      if (owner === null)
+        return findLegendPressedIdentity({
+          keys,
+          entries: current.stepEntries,
+          keyIndex,
+          committed: null,
+        });
+      // Each entry has one identity object, and `owners` holds that object.
+      if (match !== null && match !== owner) return null;
+      match = owner;
     }
     return match;
   }
