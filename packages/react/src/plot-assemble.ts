@@ -5,7 +5,9 @@ import type { GGPlotProps } from "./plot-props.js";
 import type { LayerRegistry } from "./registry.js";
 
 export function assembleFromProps(
-  props: Pick<GGPlotProps, "spec" | "data" | "aes" | "layers" | "a11y">,
+  props: Pick<GGPlotProps, "spec" | "data" | "a11y">,
+  aes: GGPlotProps["aes"],
+  layers: GGPlotProps["layers"],
   registry: LayerRegistry,
 ): PortableSpec | null {
   if (props.spec !== undefined) {
@@ -13,8 +15,8 @@ export function assembleFromProps(
   }
   return assemblePortableSpec({
     ...(props.data !== undefined && { data: props.data }),
-    ...(props.aes !== undefined && { aes: props.aes }),
-    layers: props.layers ?? registry.markLayers.map(toLayerInput),
+    ...(aes !== undefined && { aes }),
+    layers: layers ?? registry.markLayers.map(toLayerInput),
     plotLayers: registry.layers.filter((layer) => layer.kind !== "mark" && !isHostPlotLayer(layer)),
     ...(props.a11y !== undefined && { a11y: props.a11y }),
   });

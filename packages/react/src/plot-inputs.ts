@@ -24,7 +24,7 @@ import type { PlotInteractionsState } from "./plot-interactions.js";
 import type { GGPlotProps, GGPlotHandle } from "./plot-props.js";
 import type { DatumKey } from "./datum-key.js";
 import type { InspectOptions, ResolvedInteractionConfig } from "./interaction.js";
-import type { LayerRegistry, RenderPass } from "./registry.js";
+import { useEquivalent, type LayerRegistry, type RenderPass } from "./registry.js";
 
 export function useContainerWidthObserver(
   root: RefObject<HTMLDivElement | null>,
@@ -175,9 +175,12 @@ export function usePlotInputs(
   const width =
     typeof props.width === "number" ? props.width : containerWidth > 0 ? containerWidth : 832;
   const height = props.height ?? 400;
+  const aes = useEquivalent(props.aes);
+  const layers = useEquivalent(props.layers);
   const assembledResult = useMemo(
-    () => captureRenderError(() => assembleFromProps(props, registry), null, deferErrors),
-    [props.spec, props.data, props.aes, props.layers, props.a11y, registry, revision, deferErrors],
+    () =>
+      captureRenderError(() => assembleFromProps(props, aes, layers, registry), null, deferErrors),
+    [props.spec, props.data, aes, layers, props.a11y, registry, revision, deferErrors],
   );
   const assembled = assembledResult.value;
   const inspectChildren = useMemo(() => registry.capabilities("inspect"), [registry, revision]);
