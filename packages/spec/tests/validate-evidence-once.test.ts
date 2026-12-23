@@ -67,6 +67,38 @@ describe("tier 2 — single field-evidence pass", () => {
     expect(errors).toEqual([]);
   });
 
+  it.each(["inline", "named"])("reads %s rows that several layers share one time", (kind) => {
+    let reads = 0;
+    const values = Array.from({ length: 10 }, (_, x) => ({
+      x,
+      get y() {
+        reads++;
+        return x;
+      },
+    }));
+    const data = kind === "inline" ? { values } : { name: "shared" };
+    const spec = {
+      ...(kind === "named" && { datasets: { shared: { values } } }),
+      layers: ["point", "line", "area"].map((geom) => ({ geom, data })),
+    };
+    const result = evidence.resolveLayerFieldEvidence(spec, {}, DEFAULT_VALIDATE_LIMITS);
+    if (result.status !== "ok") throw new Error(result.status);
+    expect(reads).toBe(10);
+    expect(result.layers.map((fields) => fields?.get("y")?.type)).toEqual([
+      "quantitative",
+      "quantitative",
+      "quantitative",
+    ]);
+
+    // Each inline table still counts toward the row limit. A named table counts one time.
+    const limited = evidence.resolveLayerFieldEvidence(
+      spec,
+      {},
+      { ...DEFAULT_VALIDATE_LIMITS, maxRows: 20 },
+    );
+    expect(limited.status).toBe(kind === "inline" ? "errors" : "ok");
+  });
+
   it("aggregate maxRows failure skips data-backed lint advisories", () => {
     // Plot alone is under the limit; plot + distinct layer table exceeds it.
     // Shared layer evidence is status "errors", so lint must not get plot values.
