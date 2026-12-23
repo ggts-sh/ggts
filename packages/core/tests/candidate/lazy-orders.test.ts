@@ -56,6 +56,11 @@ describe("sorted orders of the candidate store", () => {
     );
     expect([...first]).toEqual(byPosition);
     expect([...later]).toEqual(byPosition);
+    // A small brush takes the other path: it sorts only the ranks of its own marks.
+    const few = byPosition.filter((id) => store.x[id]! <= 20 && store.y[id]! <= 20);
+    expect(few.length).toBeGreaterThan(1);
+    expect(few.length * 16).toBeLessThan(N);
+    expect([...store.queryRect(0, 0, 20, 20)]).toEqual(few);
   });
 });
 
