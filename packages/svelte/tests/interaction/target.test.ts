@@ -125,7 +125,7 @@ describe("resolveTarget distance policy outcomes", () => {
       { width: 400, height: 300 },
     );
     const candidate = model.candidates.candidate(0)!;
-    const panel = model.scene.panels[0]!;
+    const panel = model.scene.panels[0];
     const point = {
       x: candidate.x,
       y: (candidate.y + panel.y + panel.height) / 2,
