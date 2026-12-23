@@ -1,7 +1,7 @@
 /**
  * CandidateStore construction for a completed pipeline scene.
  *
- * This is the sole outer seam. Source-backed and identity-indexed strategies,
+ * This is the sole outer seam. Source-backed and identity-indexed layers,
  * including their lazy lineage and datum resolution, remain implementation
  * details of this module.
  */
@@ -13,7 +13,6 @@ import type { ColumnTable } from "../table.js";
 import { createIdentityCandidateDatumResolver } from "./candidate-construction/datum.js";
 import { createLazyIdentityIndex } from "./candidate-construction/identity-index.js";
 import { createRawCandidateDatumColumnsResolver } from "./candidate-source-columns.js";
-import { createRawCandidateDatumResolver } from "./candidate-source-resolver.js";
 import { createRawResolverState } from "./candidate-source-state.js";
 import type { FacetPanelDef } from "./facets.js";
 import type {
@@ -25,8 +24,8 @@ import type {
 import type { SourceRegistry } from "./source-registry.js";
 
 /**
- * Layers the author marked `inspect: false` (#1065). Both candidate strategies
- * pass this through, so the opt-out holds whichever one a spec takes.
+ * Layers the author marked `inspect: false` (#1065). The store skips them
+ * before either strategy runs.
  */
 function uninspectableLayers(bindings: readonly LayerBinding[]): ReadonlySet<number> {
   const opted = new Set<number>();
@@ -50,114 +49,17 @@ function barLayers(bindings: readonly LayerBinding[]): ReadonlySet<number> {
   return bars;
 }
 
-// ---------------------------------------------------------------------------
-// Source-backed strategy
-// ---------------------------------------------------------------------------
-function isAllSourceBacked(bindings: readonly LayerBinding[]): boolean {
-  return bindings.every(
-    (binding) =>
-      (binding.layer.stat ?? "identity") === "identity" && binding.ruleForm !== "annotation",
-  );
+/** Whether each mark of a layer is one source row, so that its values are the cells of that row. */
+function isSourceBacked(binding: LayerBinding): boolean {
+  return (binding.layer.stat ?? "identity") === "identity" && binding.ruleForm !== "annotation";
 }
 
-// No plot `table` here: every value and every group this strategy resolves is
-// read through `sources`, which owns the per-layer tables.
-function buildSourceBackedCandidates(input: {
-  scene: Scene;
-  runId: number;
-  flip: boolean;
-  bindings: readonly LayerBinding[];
-  panelFrames: readonly (readonly FinalizedLayerFrame[])[];
-  sources: SourceRegistry;
-  color: ResolvedColorScale | null;
-  fill: ResolvedColorScale | null;
-  lineage: LineageStore<number>;
-}): CandidateStore {
-  const { scene, runId, flip, bindings, panelFrames, sources, color, fill, lineage } = input;
-  const shared = createRawResolverState(bindings, color, fill);
-  return buildCandidateStore(scene, {
-    epoch: runId,
-    flip,
-    uninspectableLayers: uninspectableLayers(bindings),
-    barLayers: barLayers(bindings),
-    datum: createRawCandidateDatumResolver(
-      bindings,
-      sources,
-      color,
-      fill,
-      lineage,
-      shared,
-      scene,
-      panelFrames,
-    ),
-    datumColumns: createRawCandidateDatumColumnsResolver({
-      scene,
-      bindings,
-      sources,
-      color,
-      fill,
-      lineage,
-      shared,
-      panelFrames,
-    }),
-  });
-}
-
-function buildIdentityIndexedCandidates(input: {
-  scene: Scene;
-  runId: number;
-  flip: boolean;
-  bindings: readonly LayerBinding[];
-  panelFrames: readonly (readonly FinalizedLayerFrame[])[];
-  facetPanels: readonly FacetPanelDef[];
-  table: ColumnTable;
-  sources: SourceRegistry;
-  layerFields: readonly MappedField[][];
-  color: ResolvedColorScale | null;
-  fill: ResolvedColorScale | null;
-  lineage: LineageStore<number>;
-}): CandidateStore {
-  const {
-    scene,
-    runId,
-    flip,
-    bindings,
-    panelFrames,
-    facetPanels,
-    table,
-    sources,
-    layerFields,
-    color,
-    fill,
-    lineage,
-  } = input;
-
-  const getIdentityIndex = createLazyIdentityIndex(panelFrames, facetPanels);
-
-  return buildCandidateStore(scene, {
-    epoch: runId,
-    flip,
-    uninspectableLayers: uninspectableLayers(bindings),
-    barLayers: barLayers(bindings),
-    datum: createIdentityCandidateDatumResolver({
-      scene,
-      bindings,
-      panelFrames,
-      facetPanels,
-      table,
-      sources,
-      layerFields,
-      color,
-      fill,
-      lineage,
-      getIdentityIndex,
-    }),
-  });
-}
-
-// ---------------------------------------------------------------------------
-// Candidate construction interface
-// ---------------------------------------------------------------------------
+/**
+ * Build the store with one strategy per layer. The marks of a source-backed
+ * layer resolve as whole columns, read through `sources`, which owns the tables
+ * of the layers. Any other mark resolves through the identity index, which the
+ * first such mark builds.
+ */
 export function buildPipelineCandidates(input: {
   scene: Scene;
   runId: number;
@@ -172,8 +74,33 @@ export function buildPipelineCandidates(input: {
   fill: ResolvedColorScale | null;
   lineage: LineageStore<number>;
 }): CandidateStore {
-  if (isAllSourceBacked(input.bindings)) {
-    return buildSourceBackedCandidates(input);
-  }
-  return buildIdentityIndexedCandidates(input);
+  const { scene, runId, flip, bindings, panelFrames, facetPanels, color, fill } = input;
+  const allSourceBacked = bindings.every((binding) => isSourceBacked(binding));
+  // Next to a stat layer, an area reports the values of its shared x grid, not of its rows.
+  const columnLayers = new Set(
+    bindings
+      .filter(
+        (binding) => allSourceBacked || (isSourceBacked(binding) && binding.layer.geom !== "area"),
+      )
+      .map((binding) => binding.index),
+  );
+  const sourceColumns = createRawCandidateDatumColumnsResolver({
+    ...input,
+    shared: createRawResolverState(bindings, color, fill),
+    seriesFromFrame: !allSourceBacked,
+  });
+  const indexedFrames = panelFrames.map((frames) =>
+    frames.filter((frame) => !columnLayers.has(frame.binding.index)),
+  );
+  return buildCandidateStore(scene, {
+    epoch: runId,
+    flip,
+    uninspectableLayers: uninspectableLayers(bindings),
+    barLayers: barLayers(bindings),
+    datum: createIdentityCandidateDatumResolver({
+      ...input,
+      getIdentityIndex: createLazyIdentityIndex(indexedFrames, facetPanels),
+    }),
+    datumColumns: (facts) => (columnLayers.has(facts.layerIndex) ? sourceColumns(facts) : null),
+  });
 }
