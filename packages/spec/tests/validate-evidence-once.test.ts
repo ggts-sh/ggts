@@ -99,6 +99,13 @@ describe("tier 2 — single field-evidence pass", () => {
     expect(limited.status).toBe(kind === "inline" ? "errors" : "ok");
   });
 
+  it("does not throw for an empty slot in the list of layers", () => {
+    const layers = Array.from<object>({ length: 2 });
+    delete layers[0];
+    layers[1] = { geom: "point", aes: { x: { field: "x" }, y: { field: "x" } } };
+    expect(validate({ data: { columns: { x: [1] } }, layers }, {}).ok).toBe(true);
+  });
+
   it("aggregate maxRows failure skips data-backed lint advisories", () => {
     // Plot alone is under the limit; plot + distinct layer table exceeds it.
     // Shared layer evidence is status "errors", so lint must not get plot values.

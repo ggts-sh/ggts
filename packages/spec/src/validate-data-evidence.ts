@@ -252,7 +252,8 @@ export function resolveLayerFieldEvidence(
   };
   if (plotColumns !== null) countTable(spec["data"], plotColumns);
 
-  const layers = Array.isArray(spec["layers"]) ? (spec["layers"] as unknown[]) : [];
+  // The copy gives an empty slot of the list an entry, so each layer index has its evidence.
+  const layers = Array.isArray(spec["layers"]) ? [...(spec["layers"] as unknown[])] : [];
   const layerColumns = layers.map((layer) => {
     if (!isRecord(layer) || layer["data"] === undefined) return null;
     const columns = resolve(layer["data"]);
