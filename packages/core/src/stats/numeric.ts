@@ -72,7 +72,7 @@ export function resolution(values: readonly number[] | Float64Array): number {
   let ordered = true;
   for (let i = 0; i < values.length; i++) {
     const v = values[i]!;
-    if (!Number.isFinite(v)) continue;
+    if (v === last || !Number.isFinite(v) || seen.has(v)) continue;
     if (v < last) ordered = false;
     last = v;
     seen.add(v);
