@@ -12,6 +12,8 @@ interface FacetField {
 interface PanelRows {
   values: string[];
   rows: number[];
+  /** Segment panels only: made for the first point layer, used by all of them. */
+  endpoints?: Endpoints;
 }
 
 interface Coordinates {
@@ -158,7 +160,7 @@ function matchesPanels(
       JSON.stringify(segmentIndices.map((index) => panel.values[index])),
     );
     if (candidates === undefined) continue;
-    const endpoints = segmentEndpoints(segment, panel.rows);
+    const endpoints = (panel.endpoints ??= segmentEndpoints(segment, panel.rows));
     if (candidates.some((nodes) => hasNetwork(endpoints, nodes))) return true;
   }
   return false;
