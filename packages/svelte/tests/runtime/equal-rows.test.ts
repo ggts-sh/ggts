@@ -6,6 +6,7 @@ import { expect, it } from "vitest";
 
 import type { PortableSpec } from "@ggts-sh/spec";
 
+import GGPlot from "../../src/lib/GGPlot.svelte";
 import SharedRowsPlot from "../fixtures/SharedRowsPlot.svelte";
 import { render } from "../helpers/render.js";
 
@@ -49,4 +50,23 @@ it("draws each change of the rows in place", async () => {
   expect(await change()).toBe(3);
   rows.push({ x: 4, y: 4, day: new Date(2024, 0, 5) });
   expect(await change()).toBe(4);
+});
+
+it("keeps the chart for an equal `layers` prop and draws a change in place", async () => {
+  const builds: PortableSpec[] = [];
+  const onrender = (_model: unknown, spec: PortableSpec): void => {
+    builds.push(spec);
+  };
+  const layersOf = (size: number) => [{ geom: "point" as const, params: { size } }];
+  const props = { data: rowsOf(), aes: { x: "x", y: "y" }, width: 320, height: 240, onrender };
+  const { rerender } = render(GGPlot, { props: { ...props, layers: layersOf(3) } });
+  await tick();
+  const layers = layersOf(3);
+  await rerender({ layers });
+  expect(builds).toHaveLength(1);
+
+  layers[0].params.size = 6;
+  await rerender({ layers: [...layers] });
+  expect(builds).toHaveLength(2);
+  expect(builds[1].layers[0].params).toMatchObject({ size: 6 });
 });
