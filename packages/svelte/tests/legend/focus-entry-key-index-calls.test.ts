@@ -10,7 +10,7 @@ import { adapter } from "./focus-entry-key-index-fixtures.js";
 import { discreteFill } from "./focus-fixtures.js";
 
 describe("buildLegendEntryKeyIndex", () => {
-  it("calls layerFields once per distinct layer and lineageKeys once per unique lineage", () => {
+  it("calls layerFields once per distinct layer and lineageKeys once per legend and lineage", () => {
     let layerFieldsCalls = 0;
     let lineageKeysCalls = 0;
     const dualLegend: SceneLegend = {
@@ -48,8 +48,8 @@ describe("buildLegendEntryKeyIndex", () => {
     expect(index.get("color:0")).toEqual(["a", "b", "c"]);
     // One layerFields call per distinct layerIndex (0 and 1), not per candidate×legend.
     expect(layerFieldsCalls).toBe(2);
-    // One lineageKeys call per unique lineage id (1, 2, 3).
-    expect(lineageKeysCalls).toBe(3);
+    // Two legends, each with the lineages 1, 2, and 3.
+    expect(lineageKeysCalls).toBe(6);
   });
 
   it("expands a shared lineage once across many candidates (smooth eval grid)", () => {

@@ -5,7 +5,7 @@
  */
 import type { CellValue, SceneLegend, SceneLegendEntry } from "./index.js";
 import { cellToNumber, encodeKey } from "./index.js";
-import { type SceneDiscreteLegend, type SceneStepsLegend } from "./scene.js";
+import type { SceneStepsLegend } from "./scene.js";
 import type { BinnedColorScale } from "./scales/non-position-color.js";
 import { isInteractiveStepsLegendEntry } from "./scene-legend-steps.js";
 
@@ -104,16 +104,14 @@ export type LegendKeyIndexAdapter = {
  *   channel (scaled constant aes) and match the constant against entries.
  * - Row membership = lineage row indexes (insertion order) then candidate
  *   rowIndex if not already present.
- * - Visit key is scale:layerIndex:aesthetic:field|const:lineageId (one expand
- *   of the shared bag per lineage; candidate-local rowIndex outside the bag is
- *   a separate one-shot). Drops per-row visited probes across smooth grids.
+ * - Each layer, legend, and aesthetic reads a lineage once and a source row once,
+ *   because the row alone decides its entry. A stat value belongs to the
+ *   candidate, so there each legend entry reads them once.
  * - Skip null rows (field path) / null keys; constant path only needs keys.
  * - Match entry values via pre-built token→index maps (NaN, Date, -0/0);
  *   O(E) prep + O(1) per row, not findIndex.
  * - Layer field maps built once per layer (first non-stat channel → field,
- *   otherwise first stat mapping); lineage Sets once per lineage id when any
- *   discrete legend applies (smooth eval-grid marks share membership — not
- *   once per candidate).
+ *   otherwise first stat mapping).
  * - Final keys are first-seen unique order, frozen.
  */
 /** Row field value or scaled constant; `skip` when the row is missing. */
@@ -203,10 +201,6 @@ function indexLayerFieldsByChannel(
   return byChannel;
 }
 
-type InteractiveStepsLegend = SceneStepsLegend & {
-  readonly scale: LegendEntryIdentity["scale"];
-};
-type InteractiveKeyLegend = SceneDiscreteLegend | InteractiveStepsLegend;
 type StepLookupEntry = BinBounds & {
   readonly entryIndex: number;
 };
@@ -297,174 +291,138 @@ function candidateChannelValue(candidate: LegendKeyCandidate, channel: string): 
   }
 }
 
+/** Rows and lineages that one legend mapping has already read. */
+type VisitedRows = { readonly lineages: Set<number>; readonly rows: Set<number> };
+type LegendTarget = VisitedRows & { readonly keys: PropertyKey[] };
+
+/** One discrete or stepped legend with its entry lookup and the keys of each entry. */
+type LegendKeyTargets = {
+  readonly aesthetics: readonly string[];
+  readonly entryIndexFor: (value: unknown) => number | undefined;
+  readonly targets: ReadonlyMap<number, LegendTarget>;
+};
+
+/** How one layer feeds one legend: a source field, a scaled constant, or a stat value. */
+type LegendLayerSlot = VisitedRows & {
+  readonly legend: LegendKeyTargets;
+  readonly aesthetic: string;
+  readonly field: string | undefined;
+  readonly scaledConstant: unknown;
+  readonly stat: boolean;
+};
+
+function visitedRows(): VisitedRows {
+  return { lineages: new Set(), rows: new Set() };
+}
+
+function legendKeyTargets(
+  adapter: LegendKeyIndexAdapter,
+  sceneLegend: SceneLegend,
+): (LegendKeyTargets & { readonly scale: LegendEntryIdentity["scale"] }) | undefined {
+  if (sceneLegend.type === "discrete") {
+    if (sceneLegend.interactive === false) return undefined;
+    const lookup = buildEntryIndexByToken(sceneLegend.entries);
+    return {
+      scale: sceneLegend.scale,
+      aesthetics: sceneLegend.aesthetics ?? [sceneLegend.scale],
+      entryIndexFor: (value) => lookup.get(legendValueToken(value)),
+      targets: new Map(
+        sceneLegend.entries.map((_, entryIndex) => [entryIndex, { ...visitedRows(), keys: [] }]),
+      ),
+    };
+  }
+  if (sceneLegend.type !== "steps" || !isInteractiveLegendScale(sceneLegend.scale))
+    return undefined;
+  const lookup = buildStepLookup(sceneLegend.entries);
+  if (lookup.length === 0) return undefined;
+  const binnedScale = adapter.binnedScale?.(sceneLegend.scale);
+  const scaleLookup =
+    binnedScale === undefined ? undefined : buildStepScaleLookup(binnedScale, lookup);
+  return {
+    scale: sceneLegend.scale,
+    aesthetics: sceneLegend.aesthetics ?? [sceneLegend.scale],
+    entryIndexFor: (value) => stepEntryIndex(lookup, value, scaleLookup),
+    targets: new Map(lookup.map(({ entryIndex }) => [entryIndex, { ...visitedRows(), keys: [] }])),
+  };
+}
+
+/** Resolved once per layer, so a candidate needs no lookup by name. */
+function legendLayerSlots(
+  adapter: LegendKeyIndexAdapter,
+  legends: readonly LegendKeyTargets[],
+  layerIndex: number,
+): LegendLayerSlot[] {
+  const byChannel = indexLayerFieldsByChannel(adapter.layerFields(layerIndex));
+  return legends.flatMap((legend) =>
+    legend.aesthetics.flatMap((aesthetic) => {
+      const mapping = byChannel.get(aesthetic);
+      const scaledConstant =
+        mapping === undefined ? adapter.layerScaledConstant?.(layerIndex, aesthetic) : undefined;
+      if (mapping === undefined && scaledConstant === undefined) return [];
+      const stat = mapping?.source === "stat";
+      const field = mapping?.field;
+      return [{ ...visitedRows(), legend, aesthetic, field, scaledConstant, stat }];
+    }),
+  );
+}
+
 export function buildLegendEntryKeyIndex(
   adapter: LegendKeyIndexAdapter,
 ): ReadonlyMap<string, readonly PropertyKey[]> {
-  const index = new Map<string, PropertyKey[]>();
-  /** Discrete and fully described stepped legends; ramps never contribute. */
-  const interactiveLegends: InteractiveKeyLegend[] = [];
-  /** Per discrete legend: value-token → first matching entryIndex. */
-  const entryLookupByLegend = new Map<SceneDiscreteLegend, ReadonlyMap<string, number>>();
-  /** Per steps legend: lower-bound sorted display-entry indexes. */
-  const stepLookupByLegend = new Map<InteractiveStepsLegend, readonly StepLookupEntry[]>();
-  /** Per steps legend: binned scale-order bin → display-order entry index. */
-  const stepScaleByLegend = new Map<InteractiveStepsLegend, StepScaleLookup>();
-  for (const sceneLegend of adapter.legends) {
-    if (sceneLegend.type === "discrete") {
-      if (sceneLegend.interactive === false) continue;
-      interactiveLegends.push(sceneLegend);
-      for (let entryIndex = 0; entryIndex < sceneLegend.entries.length; entryIndex++)
-        index.set(legendIdentityKey({ scale: sceneLegend.scale, entryIndex }), []);
-      entryLookupByLegend.set(sceneLegend, buildEntryIndexByToken(sceneLegend.entries));
-      continue;
-    }
-    if (sceneLegend.type !== "steps" || !isInteractiveLegendScale(sceneLegend.scale)) continue;
-    const stepsLegend = sceneLegend as InteractiveStepsLegend;
-    const lookup = buildStepLookup(stepsLegend.entries);
-    if (lookup.length === 0) continue;
-    interactiveLegends.push(stepsLegend);
-    stepLookupByLegend.set(stepsLegend, lookup);
-    const binnedScale = adapter.binnedScale?.(stepsLegend.scale);
-    if (binnedScale !== undefined) {
-      const scaleLookup = buildStepScaleLookup(binnedScale, lookup);
-      if (scaleLookup !== undefined) stepScaleByLegend.set(stepsLegend, scaleLookup);
-    }
-    for (const entry of lookup)
-      index.set(legendIdentityKey({ scale: stepsLegend.scale, entryIndex: entry.entryIndex }), []);
-  }
-  // Lazy: layerIndex → channel → selected field mapping (O(F) once per layer).
-  const fieldsByLayer = new Map<number, ReadonlyMap<string, ChannelMapping>>();
-  const mappingFor = (layerIndex: number, scale: string): ChannelMapping | undefined => {
-    let byChannel = fieldsByLayer.get(layerIndex);
-    if (byChannel === undefined) {
-      byChannel = indexLayerFieldsByChannel(adapter.layerFields(layerIndex));
-      fieldsByLayer.set(layerIndex, byChannel);
-    }
-    return byChannel.get(scale);
-  };
+  const legends = adapter.legends.flatMap((legend) => legendKeyTargets(adapter, legend) ?? []);
+  const slotsByLayer = new Map<number, LegendLayerSlot[]>();
 
-  // Visit key is scale:layer:aesthetic:field|const:lineageId — one expand of
-  // the shared bag per lineage (smooth eval grids ~80 vertices), not per row
-  // per candidate (#1329). Candidate-local rowIndex outside the bag is a
-  // separate one-shot visit.
-  const visitedLineages = new Set<string>();
-  const visitedExtraRows = new Set<string>();
-  const visitedStatLineages = new Set<string>();
-
-  // Lineage membership once per lineage id (smooth shares one bag across
-  // the eval grid). Candidates may still append their own rowIndex.
-  const rowsByLineage = new Map<number, Set<number>>();
-  const lineageRows = (lineageId: number): Set<number> => {
-    let rows = rowsByLineage.get(lineageId);
-    if (rows === undefined) {
-      rows = new Set(adapter.lineageKeys(lineageId));
-      rowsByLineage.set(lineageId, rows);
-    }
-    return rows;
-  };
-
-  const entryIndexFor = (sceneLegend: InteractiveKeyLegend, value: unknown): number | undefined =>
-    sceneLegend.type === "discrete"
-      ? entryLookupByLegend.get(sceneLegend)!.get(legendValueToken(value))
-      : stepEntryIndex(
-          stepLookupByLegend.get(sceneLegend)!,
-          value,
-          stepScaleByLegend.get(sceneLegend),
-        );
-
-  const indexRow = (input: {
-    sceneLegend: InteractiveKeyLegend;
-    field: string | undefined;
-    scaledConstant: unknown;
-    rowIndex: number;
-  }): void => {
-    const { sceneLegend, field, scaledConstant, rowIndex } = input;
-    const key = adapter.semanticKey(rowIndex);
-    if (key === null || key === undefined) return;
-    const matched = resolveLegendMatchValue(adapter, field, scaledConstant, rowIndex);
-    if (matched.skip) return;
-    const entryIndex = entryIndexFor(sceneLegend, matched.value);
-    if (entryIndex === undefined) return;
-    index.get(legendIdentityKey({ scale: sceneLegend.scale, entryIndex }))?.push(key);
-  };
-
-  const indexStatLineage = (
-    sceneLegend: InteractiveKeyLegend,
-    entryIndex: number,
+  /** Read each lineage once (smooth marks share one), then the candidate's own row. */
+  const visitRows = (
+    visited: VisitedRows,
     candidate: LegendKeyCandidate,
-    sharedRows: () => Set<number>,
+    visit: (rowIndex: number, key: PropertyKey) => void,
   ): void => {
-    const identity = legendIdentityKey({ scale: sceneLegend.scale, entryIndex });
-    const target = index.get(identity);
-    if (target === undefined) return;
-    const rows = sharedRows();
-    // All vertices of a stat mark share one lineage and, in most cases, one entry.
-    const visit = `${identity}:${String(candidate.lineage)}`;
-    if (!visitedStatLineages.has(visit)) {
-      visitedStatLineages.add(visit);
-      for (const rowIndex of rows) {
-        const key = adapter.semanticKey(rowIndex);
-        if (key !== null && key !== undefined) target.push(key);
-      }
+    const visitRow = (rowIndex: number): void => {
+      if (visited.rows.has(rowIndex)) return;
+      visited.rows.add(rowIndex);
+      const key = adapter.semanticKey(rowIndex);
+      if (key !== null && key !== undefined) visit(rowIndex, key);
+    };
+    if (!visited.lineages.has(candidate.lineage)) {
+      visited.lineages.add(candidate.lineage);
+      for (const rowIndex of adapter.lineageKeys(candidate.lineage)) visitRow(rowIndex);
     }
-    if (candidate.rowIndex === null || rows.has(candidate.rowIndex)) return;
-    const key = adapter.semanticKey(candidate.rowIndex);
-    if (key !== null && key !== undefined) target.push(key);
-  };
-
-  const statValues = new Map<string, unknown>();
-  const indexAesthetic = (input: {
-    sceneLegend: InteractiveKeyLegend;
-    candidate: LegendKeyCandidate;
-    aesthetic: string;
-    sharedRows: () => Set<number>;
-  }): void => {
-    const { sceneLegend, candidate, aesthetic, sharedRows } = input;
-    const mapping = mappingFor(candidate.layerIndex, aesthetic);
-    if (mapping?.source === "stat") {
-      if (!statValues.has(aesthetic))
-        statValues.set(aesthetic, candidateChannelValue(candidate, aesthetic));
-      const statValue = statValues.get(aesthetic);
-      if (statValue === MISSING_CANDIDATE_VALUE) return;
-      const entryIndex = entryIndexFor(sceneLegend, statValue);
-      if (entryIndex === undefined) return;
-      indexStatLineage(sceneLegend, entryIndex, candidate, sharedRows);
-      return;
-    }
-    const field = mapping?.field;
-    const scaledConstant =
-      mapping === undefined
-        ? adapter.layerScaledConstant?.(candidate.layerIndex, aesthetic)
-        : undefined;
-    if (mapping === undefined && scaledConstant === undefined) return;
-    const visitField = field ?? `const:${String(scaledConstant)}`;
-    const lineageVisit = `${sceneLegend.scale}:${String(candidate.layerIndex)}:${aesthetic}:${visitField}:${String(candidate.lineage)}`;
-    if (!visitedLineages.has(lineageVisit)) {
-      visitedLineages.add(lineageVisit);
-      for (const rowIndex of sharedRows())
-        indexRow({ sceneLegend, field, scaledConstant, rowIndex });
-    }
-    if (candidate.rowIndex === null || sharedRows().has(candidate.rowIndex)) return;
-    const extraVisit = `${lineageVisit}:r${String(candidate.rowIndex)}`;
-    if (visitedExtraRows.has(extraVisit)) return;
-    visitedExtraRows.add(extraVisit);
-    indexRow({ sceneLegend, field, scaledConstant, rowIndex: candidate.rowIndex });
+    if (candidate.rowIndex !== null) visitRow(candidate.rowIndex);
   };
 
   for (const candidate of adapter.candidates()) {
-    statValues.clear();
-    let shared: Set<number> | null = null;
-    const sharedRows = (): Set<number> => {
-      shared ??= lineageRows(candidate.lineage);
-      return shared;
-    };
-
-    for (const sceneLegend of interactiveLegends) {
-      for (const aesthetic of sceneLegend.aesthetics ?? [sceneLegend.scale])
-        indexAesthetic({ sceneLegend, candidate, aesthetic, sharedRows });
+    let slots = slotsByLayer.get(candidate.layerIndex);
+    if (slots === undefined) {
+      slots = legendLayerSlots(adapter, legends, candidate.layerIndex);
+      slotsByLayer.set(candidate.layerIndex, slots);
+    }
+    for (const slot of slots) {
+      const { entryIndexFor, targets } = slot.legend;
+      if (slot.stat) {
+        const value = candidateChannelValue(candidate, slot.aesthetic);
+        const entryIndex = value === MISSING_CANDIDATE_VALUE ? undefined : entryIndexFor(value);
+        const target = entryIndex === undefined ? undefined : targets.get(entryIndex);
+        if (target !== undefined)
+          visitRows(target, candidate, (_, key) => {
+            target.keys.push(key);
+          });
+        continue;
+      }
+      visitRows(slot, candidate, (rowIndex, key) => {
+        const matched = resolveLegendMatchValue(adapter, slot.field, slot.scaledConstant, rowIndex);
+        if (matched.skip) return;
+        const entryIndex = entryIndexFor(matched.value);
+        if (entryIndex !== undefined) targets.get(entryIndex)?.keys.push(key);
+      });
     }
   }
   return new Map(
-    [...index].map(([identity, keys]) => [identity, Object.freeze([...new Set(keys)])]),
+    legends.flatMap(({ scale, targets }) =>
+      [...targets].map(([entryIndex, { keys }]) => [
+        legendIdentityKey({ scale, entryIndex }),
+        Object.freeze([...new Set(keys)]),
+      ]),
+    ),
   );
 }
