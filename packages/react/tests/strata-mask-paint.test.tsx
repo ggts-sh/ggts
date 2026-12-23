@@ -34,6 +34,7 @@ const canvasRows = rowsOf(CANVAS_ROWS);
 
 function chart(input: {
   data?: ReturnType<typeof rowsOf>;
+  labelData?: ReturnType<typeof rowsOf>;
   width?: number;
   interaction: ReturnType<typeof createPlotInteraction>;
 }) {
@@ -48,7 +49,7 @@ function chart(input: {
       interactionScope={scope}
     >
       <GeomPoint />
-      <GeomText aes={{ label: "label" }} />
+      <GeomText aes={{ label: "label" }} {...(input.labelData && { data: input.labelData })} />
     </GGPlot>
   );
 }
@@ -131,6 +132,43 @@ describe("SVG hosts of a canvas chart", () => {
     view.rerender(labelled("second"));
     expect(onrender.mock.calls.length).toBe(builds);
     expect(svg().getAttribute("aria-label")).toBe("second");
+  });
+
+  it("keep their labels and chrome when only canvas marks change", () => {
+    const interaction = createPlotInteraction();
+    const labelData = canvasRows.slice(0, 4);
+    // Other places in the same domains.
+    const moved = canvasRows.map((row, i) => ({ ...row, y: canvasRows[CANVAS_ROWS - 1 - i].y }));
+    const view = render(chart({ interaction, labelData }));
+    act(() => {
+      interaction.setEmphasis(["r1"], { scope });
+    });
+    const nodes = hosts(view.container).map((host) => host.firstElementChild);
+    const muted = labels(view.container);
+    view.rerender(chart({ interaction, labelData, data: moved }));
+    hosts(view.container).forEach((host, i) => {
+      expect(host.firstElementChild).toBe(nodes[i]);
+    });
+    expect(labels(view.container)).toEqual(muted);
+    act(() => {
+      interaction.clearEmphasis({ scope });
+    });
+    view.rerender(chart({ interaction, labelData }));
+    expect(labels(view.container).map((label) => label.opacity)).toEqual(["", "", "", ""]);
+  });
+
+  it("show the present label after a rename and new data", () => {
+    const named = (ariaLabel: string, data: ReturnType<typeof rowsOf>) => (
+      <GGPlot data={data} aes={{ x: "x", y: "y" }} width={640} height={400} ariaLabel={ariaLabel}>
+        <GeomPoint />
+      </GGPlot>
+    );
+    const view = render(named("first", canvasRows));
+    view.rerender(named("second", canvasRows));
+    view.rerender(named("first", [...canvasRows, canvasRows[0]]));
+    for (const host of hosts(view.container)) {
+      expect(host.querySelector("svg")!.getAttribute("aria-label")).toBe("first");
+    }
   });
 
   it("mute SVG labels with the mask, move the mute, and clear it", () => {
