@@ -144,7 +144,7 @@ function bestFilledInSpan(
   const start = ctx.filledSpanStart[repId]!;
   const end = ctx.filledSpanEnd[repId]!;
   if (start < 0 || end <= start) return null;
-  if (Number.isFinite(px) && Number.isFinite(py) && Number.isFinite(maxDistance)) {
+  if (Number.isFinite(px) && Number.isFinite(py)) {
     const order = ctx.query.filledOrder?.(repId, isAuto ? "auto" : explicitMode) ?? null;
     if (order !== null)
       return bestInFilledOrder(order, isAuto ? "x" : explicitMode, px, py, maxDistance, ctx);
@@ -201,6 +201,7 @@ type NearestContext = FilledSpanContext & {
       py: number,
       mode: CandidateInspectMode,
       maxDistance: number,
+      unboundedAutoX?: boolean,
     ): number[];
     firstNearestRadius(mode: CandidateInspectMode, maxDistance: number): number;
     addExtendedIntersecting(
@@ -228,12 +229,14 @@ function resolveNearestCandidate(
   isAuto: boolean,
   mode: ResolvedCandidateInspectMode,
   maxDistance: number,
+  unboundedAutoX: boolean,
 ): FilledSpanResult | null {
+  const candidateModeValue = candidateMode(id, isAuto, mode, ctx.autoModes);
+  const distanceLimit = unboundedAutoX ? (candidateModeValue === "x" ? Infinity : 24) : maxDistance;
   if (ctx.isFilledPath[id] === 1) {
     if (ctx.filledSpanStart[id] !== id) return null;
-    return bestFilledInSpan(id, isAuto, mode, px, py, maxDistance, ctx);
+    return bestFilledInSpan(id, isAuto, mode, px, py, distanceLimit, ctx);
   }
-  const candidateModeValue = candidateMode(id, isAuto, mode, ctx.autoModes);
   if (!hasAxisToken(id, candidateModeValue, ctx.xTokenIds, ctx.yTokenIds)) return null;
   if (candidateModeValue === "exact") {
     const distance = ctx.probe.distance(id);
@@ -247,7 +250,7 @@ function resolveNearestCandidate(
     py,
     ctx.xs,
     ctx.ys,
-    maxDistance,
+    distanceLimit,
   );
   return measured === null ? null : { id, ...measured, mode: candidateModeValue };
 }
@@ -264,17 +267,18 @@ function bestOnShortlist(
   py: number,
   search: NearestSearch,
   radius: number,
+  unboundedAutoX: boolean,
 ): FilledSpanResult | null {
   const isAuto = search.mode === "auto";
   const mode: ResolvedCandidateInspectMode = search.mode === "auto" ? "exact" : search.mode;
   let best: FilledSpanResult | null = null;
   let bestGeometric = false;
-  for (const id of ctx.query.shortlistNearest(px, py, search.mode, radius)) {
+  for (const id of ctx.query.shortlistNearest(px, py, search.mode, radius, unboundedAutoX)) {
     if (search.panelId !== undefined && ctx.scene.panels[ctx.panelIds[id]!]!.id !== search.panelId)
       continue;
     // A mark that snaps farther than the best one cannot win.
     const limit = best === null ? search.maxDistance : Math.min(best.distance, search.maxDistance);
-    const candidate = resolveNearestCandidate(ctx, id, px, py, isAuto, mode, limit);
+    const candidate = resolveNearestCandidate(ctx, id, px, py, isAuto, mode, limit, unboundedAutoX);
     if (candidate === null) continue;
     const geometric = isAuto && candidate.mode === "exact";
     if (!geometric && bestGeometric) continue;
@@ -376,16 +380,18 @@ export function findNearest(
 ): CandidateMatch | null {
   const { mode, maxDistance } = search;
   if (mode === "auto" && Number.isNaN(maxDistance)) return null;
+  const unboundedAutoX = mode === "auto" && maxDistance === -Infinity;
+  const reach = unboundedAutoX ? Infinity : maxDistance;
   // Search a narrow radius first and widen it in steps. A candidate outside the
   // radius is farther than the radius, so a closer match ends the search. Exact
   // hits are in every shortlist. A radius that rounds to 0 cannot grow by a factor.
   const isClosest = (match: FilledSpanResult | null, searched: number) =>
     match !== null && ((mode === "auto" && match.mode === "exact") || match.distance < searched);
-  let radius = ctx.query.firstNearestRadius(mode, maxDistance);
-  let best = bestOnShortlist(ctx, px, py, search, radius);
-  while (radius < maxDistance && !isClosest(best, radius)) {
-    radius = Math.min(radius * 4 || maxDistance, maxDistance);
-    best = bestOnShortlist(ctx, px, py, search, radius);
+  let radius = ctx.query.firstNearestRadius(mode, reach);
+  let best = bestOnShortlist(ctx, px, py, search, radius, unboundedAutoX);
+  while (radius < reach && !isClosest(best, radius)) {
+    radius = Math.min(radius * 4 || reach, reach);
+    best = bestOnShortlist(ctx, px, py, search, radius, unboundedAutoX);
   }
   best ??= nearestBar(ctx, px, py, search);
   if (best === null) return null;

@@ -48,6 +48,7 @@ export type SpatialIndex = {
     py: number,
     mode: CandidateInspectMode,
     maxDistance: number,
+    unboundedAutoX?: boolean,
   ): number[];
   firstNearestRadius(mode: CandidateInspectMode, maxDistance: number): number;
 };
@@ -424,6 +425,7 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
     py: number,
     mode: CandidateInspectMode,
     maxDistance: number,
+    unboundedAutoX = false,
   ): number[] => {
     const consider: number[] = [];
     const addRect = (
@@ -439,13 +441,21 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
     // Dominant-axis distance is along semantic x (screen y when coord_flip).
     // Axis token maps stay for group(); nearest uses spatial strips.
     // Filled path verts are not in spatial (#1342) — filled-only strip AABBs.
-    const addXStrip = (tree: StaticQuadtree | null, filled: readonly ExtendedClass[]) => {
-      addRect(tree, px - maxDistance, -STRIP, px + maxDistance, STRIP);
-      addFromClasses(filled, px - maxDistance, -STRIP, px + maxDistance, STRIP, consider);
+    const addXStrip = (
+      tree: StaticQuadtree | null,
+      filled: readonly ExtendedClass[],
+      reach = maxDistance,
+    ) => {
+      addRect(tree, px - reach, -STRIP, px + reach, STRIP);
+      addFromClasses(filled, px - reach, -STRIP, px + reach, STRIP, consider);
     };
-    const addYStrip = (tree: StaticQuadtree | null, filled: readonly ExtendedClass[]) => {
-      addRect(tree, -STRIP, py - maxDistance, STRIP, py + maxDistance);
-      addFromClasses(filled, -STRIP, py - maxDistance, STRIP, py + maxDistance, consider);
+    const addYStrip = (
+      tree: StaticQuadtree | null,
+      filled: readonly ExtendedClass[],
+      reach = maxDistance,
+    ) => {
+      addRect(tree, -STRIP, py - reach, STRIP, py + reach);
+      addFromClasses(filled, -STRIP, py - reach, STRIP, py + reach, consider);
     };
     const [x0, y0] = [px - maxDistance, py - maxDistance];
     const [x1, y1] = [px + maxDistance, py + maxDistance];
@@ -470,9 +480,16 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
       addFromClasses(hitClasses, px, py, px, py, consider);
       // Marks that auto mode can match away from the pointer.
       if (mode === "auto") {
-        addRect(autoBox, x0, y0, x1, y1);
-        addXStrip(flip ? autoY : autoX, snappingFilledClasses);
-        addYStrip(flip ? autoX : autoY, snappingFilledClasses);
+        const limitedReach = unboundedAutoX ? 24 : maxDistance;
+        addRect(
+          autoBox,
+          px - limitedReach,
+          py - limitedReach,
+          px + limitedReach,
+          py + limitedReach,
+        );
+        addXStrip(flip ? autoY : autoX, snappingFilledClasses, flip ? limitedReach : maxDistance);
+        addYStrip(flip ? autoX : autoY, snappingFilledClasses, flip ? maxDistance : limitedReach);
       }
     }
     return consider;

@@ -24,6 +24,7 @@ function resolveInspect<Row, Key>(
 ): ResolvedInspect<Row, Key> {
   if (input === undefined || input === false) return null;
   const value = input === true ? {} : input;
+  const mode = value.mode ?? "auto";
   const maxDistance = value.maxDistance ?? 24;
   if (!Number.isFinite(maxDistance) || maxDistance < 0) {
     diagnostics.push({
@@ -33,9 +34,11 @@ function resolveInspect<Row, Key>(
     return null;
   }
   return Object.freeze({
-    mode: value.mode ?? "auto",
+    mode,
     pin: value.pin ?? true,
-    maxDistance,
+    // Negative infinity marks an omitted auto distance; candidate search removes
+    // the limit only for auto-to-x snapping and retains 24px for the other modes.
+    maxDistance: value.maxDistance === undefined && mode === "auto" ? -Infinity : maxDistance,
     contentMode: value.contentMode ?? "informational",
     muteSiblings: value.muteSiblings ?? false,
     tooltipTotal: value.tooltipTotal ?? "auto",

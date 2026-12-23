@@ -234,6 +234,10 @@ add space around a chart for its tooltip.
 midpoint of the gap to the next bar. `maxDistance` does not limit them. Bars in a radial
 coordinate match only inside their shape.
 
+With `mode="auto"` and no `maxDistance`, marks that snap to x (lines, areas,
+and ribbons) match the nearest x value anywhere in the panel. An exact point
+hit still wins. Setting `maxDistance` restores the distance limit.
+
 ### Crosshair-only readouts
 
 `mode="xy"` paints both axis readouts (`.gg-crosshair-axis-label-x` / `-y`,

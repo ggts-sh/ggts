@@ -173,13 +173,19 @@ describe("filled-area hit shortlist (#1342)", () => {
   it("nearest auto on a filled-only area x-snaps to the oracle vertex", () => {
     const plot = stackedAreaScene(2, 30);
     const store = areaStore(plot);
-    const maxDistance = 24;
-    for (let i = 0; i < 8; i++) {
-      const px = 20 + i * 20;
-      const py = 55;
-      const got = store.nearest(px, py, { mode: "auto", maxDistance })?.id ?? null;
-      const want = oracleNearestX(plot, px, py, maxDistance);
-      expect(got).toBe(want);
+    for (const maxDistance of [24, -Infinity]) {
+      for (let i = 0; i < 8; i++) {
+        const px = 20 + i * 20;
+        const py = 55;
+        const got = store.nearest(px, py, { mode: "auto", maxDistance })?.id ?? null;
+        const want = oracleNearestX(
+          plot,
+          px,
+          py,
+          maxDistance === -Infinity ? Infinity : maxDistance,
+        );
+        expect(got).toBe(want);
+      }
     }
   });
 

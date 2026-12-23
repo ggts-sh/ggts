@@ -243,6 +243,16 @@ describe("CandidateStore — hit-test-geometry", () => {
       id: 1,
       mode: "y",
     });
+    // The omitted-distance sentinel lifts only x's limit. Direct positive
+    // infinity retains its existing meaning and lifts both axis limits.
+    expect(segmentStore.nearest(90, 70, { mode: "auto", maxDistance: -Infinity })).toMatchObject({
+      id: 0,
+      mode: "x",
+    });
+    expect(segmentStore.nearest(90, 70, { mode: "auto", maxDistance: Infinity })).toMatchObject({
+      id: 1,
+      mode: "y",
+    });
   });
   it("uses polygon containment for exact filled-path lookup", () => {
     const areaScene = scene();
