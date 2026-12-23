@@ -80,6 +80,54 @@ describe("React host parity", () => {
     expect(result.container.querySelectorAll(".gg-points circle")).toHaveLength(0);
   });
 
+  it.each<[string, () => Pick<GGPlotProps, "aes" | "layers">]>([
+    ["aes", () => ({ aes: { x: "x", y: { field: "y" }, color: { value: "red" } } })],
+    [
+      "layers",
+      () => ({ aes: { x: "x", y: "y" }, layers: [{ geom: "point", params: { size: 4 } }] }),
+    ],
+  ])("keeps the model when a parent rerender passes an equal inline %s", (_name, inline) => {
+    const onrender = vi.fn<NonNullable<GGPlotProps["onrender"]>>();
+    const chart = () => (
+      <GGPlot data={rows} {...inline()} width={400} height={300} onrender={onrender}>
+        <GeomPoint />
+      </GGPlot>
+    );
+    const { rerender } = render(chart());
+    rerender(chart());
+    rerender(chart());
+    expect(onrender).toHaveBeenCalledTimes(1);
+  });
+
+  it("rebuilds the model when an inline aes changes", () => {
+    const onrender = vi.fn<NonNullable<GGPlotProps["onrender"]>>();
+    const chart = (y: string) => (
+      <GGPlot data={rows} aes={{ x: "x", y }} width={400} height={300} onrender={onrender}>
+        <GeomPoint />
+      </GGPlot>
+    );
+    const { rerender } = render(chart("y"));
+    rerender(chart("x"));
+    expect(onrender).toHaveBeenCalledTimes(2);
+    expect(onrender.mock.lastCall?.[1].layers[0]?.aes?.y).toEqual({ field: "x" });
+  });
+
+  it("rebuilds the model when a mutated aes arrives as a new object", () => {
+    const onrender = vi.fn<NonNullable<GGPlotProps["onrender"]>>();
+    const mutable = { x: "x", y: "y" };
+    const chart = (value: typeof mutable) => (
+      <GGPlot data={rows} aes={value} width={400} height={300} onrender={onrender}>
+        <GeomPoint />
+      </GGPlot>
+    );
+    const { rerender } = render(chart(mutable));
+    mutable.y = "x";
+    rerender(chart(mutable));
+    rerender(chart({ ...mutable }));
+    expect(onrender).toHaveBeenCalledTimes(2);
+    expect(onrender.mock.lastCall?.[1].layers[0]?.aes?.y).toEqual({ field: "x" });
+  });
+
   it("does not invoke onrender for an equivalent parent rerender", () => {
     const callback = vi.fn<NonNullable<GGPlotProps["onrender"]>>();
     function Parent() {

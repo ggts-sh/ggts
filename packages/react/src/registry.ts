@@ -49,6 +49,13 @@ function sameValue(a: unknown, b: unknown, field?: string): boolean {
   );
 }
 
+/** One copy of a prop for as long as its content is equal, so an inline prop does not retrain the plot. */
+export function useEquivalent<T>(value: T): T | undefined {
+  const kept = useRef<T>(undefined);
+  if (!sameValue(kept.current, value)) kept.current = snapshotValue(value) as T;
+  return kept.current;
+}
+
 let nextId = 0;
 
 /** One GGPlot render. It is read once PlotSurface renders and stays open until React commits it. */
