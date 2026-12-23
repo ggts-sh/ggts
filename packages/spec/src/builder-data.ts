@@ -163,7 +163,7 @@ export function toDataRef(
   drawn?: DataRef,
 ): DataRef {
   if (drawn !== undefined && isCopyOf(drawn, data, calendarFields)) return drawn;
-  if ("name" in data) return data;
+  if ("name" in data) return { ...data };
   if ("values" in data) return { values: portableRows(data.values, calendarFields) };
   return { columns: portableColumns(data.columns, calendarFields) };
 }

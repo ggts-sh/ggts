@@ -47,6 +47,14 @@ describe("rows of an assembled plot", () => {
     }
   });
 
+  it("does not share the reference to a named dataset with the caller", () => {
+    const data = { name: "a" };
+    const drawn = assemble(data);
+    data.name = "b";
+    expect(drawn.data).toEqual({ name: "a" });
+    expect(assemble(data, drawn).data).toEqual({ name: "b" });
+  });
+
   it("copies equal rows when their dates get another form", () => {
     const drawn = assemble(rows());
     const calendar = { x: { type: "time", temporalKind: "date" } } as Scales;
