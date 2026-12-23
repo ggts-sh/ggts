@@ -339,6 +339,22 @@ export function labelBoxOrigin(
   return { x: left, y: y - height / 2 };
 }
 
+/**
+ * Measured extents alone do not paint a label box (geom_text measures for
+ * inspect hover/hit). Visual chrome is geom_label / sf_label only.
+ */
+export function paintsGlyphBoxes(batch: GlyphsBatch): boolean {
+  return (
+    batch.boxWidths !== undefined &&
+    batch.boxHeights !== undefined &&
+    (batch.boxRadius !== undefined ||
+      batch.boxFill !== undefined ||
+      batch.boxFills !== undefined ||
+      batch.boxStroke !== undefined ||
+      batch.boxStrokes !== undefined)
+  );
+}
+
 function renderGlyphs(batch: GlyphsBatch, theme: ThemeTokens): string {
   let out = `<g class="gg-batch gg-glyphs" data-layer="${batch.layerIndex}" font-size="${px(batch.size)}" text-anchor="${batch.anchor}"${alphaAttr(batch.alpha)}>`;
   const n = batch.texts.length;
@@ -349,16 +365,7 @@ function renderGlyphs(batch: GlyphsBatch, theme: ThemeTokens): string {
     halo === undefined
       ? ""
       : ` paint-order="stroke" stroke-linejoin="round" stroke="${halo.stroke}" stroke-width="${px(halo.width)}"`;
-  // Measured extents alone do not paint a label box (geom_text measures for
-  // inspect hover/hit). Visual chrome is geom_label / sf_label only.
-  const hasBox =
-    batch.boxWidths !== undefined &&
-    batch.boxHeights !== undefined &&
-    (batch.boxRadius !== undefined ||
-      batch.boxFill !== undefined ||
-      batch.boxFills !== undefined ||
-      batch.boxStroke !== undefined ||
-      batch.boxStrokes !== undefined);
+  const hasBox = paintsGlyphBoxes(batch);
   for (let j = 0; j < n; j++) {
     out += renderGlyph(batch, j, themeInk, themePaper, hasBox, haloAttrs);
   }

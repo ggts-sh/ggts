@@ -15,11 +15,12 @@
  * both the format and the setAttribute (a same-value write still dirties the
  * node in Chromium's style engine).
  *
- * Per-kind writers live in patch-{attrs,points,paths,rects,segments}.ts; this
+ * Per-kind writers live in patch-{attrs,glyphs,points,paths,rects,segments}.ts; this
  * module keeps the group-level attrs writer and the batch-kind dispatcher.
  */
 import type {
   GeometryBatch,
+  GlyphsBatch,
   PathsBatch,
   PointsBatch,
   RectsBatch,
@@ -28,6 +29,7 @@ import type {
 import { px } from "../render-svg-format.js";
 import { writeAttrs } from "./patch-attrs.js";
 import type { BatchPatchContext } from "./patch-attrs.js";
+import { patchGlyphs } from "./patch-glyphs.js";
 import { patchPoints } from "./patch-points.js";
 import { patchPaths } from "./patch-paths.js";
 import { patchRects } from "./patch-rects.js";
@@ -65,8 +67,8 @@ function patchGroupAttrs(
 
 /**
  * Patch one mounted batch group against the next batch. Returns false when
- * the batch is not positionally patchable (glyphs, or any structural
- * surprise) — the caller rebuilds the group from the emitter string.
+ * the batch is not positionally patchable (changed text boxes, or any
+ * structural surprise) — the caller rebuilds the group from the emitter string.
  */
 export function patchBatchGroup(
   group: SVGGElement,
@@ -90,7 +92,8 @@ export function patchBatchGroup(
       ok = patchSegments(group, prev as SegmentsBatch, next, ctx);
       break;
     case "glyphs":
-      return false;
+      ok = patchGlyphs(group, prev as GlyphsBatch, next, ctx);
+      break;
   }
   if (ok) patchGroupAttrs(group, prev, next, ctx);
   return ok;

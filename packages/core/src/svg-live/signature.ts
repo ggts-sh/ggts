@@ -47,8 +47,8 @@ function batchSignature(batch: GeometryBatch): string {
     case "segments":
       return `s:${batch.rowIndex.length}:${batch.renderPositions === undefined ? "line" : "path"}`;
     case "glyphs":
-      // Glyphs (labels) take the batch-rebuild path on every update; only
-      // count stability is required to keep the group node position stable.
+      // A batch with text boxes can take the batch-rebuild path; only count
+      // stability is required to keep the group node position stable.
       return `g:${batch.rowIndex.length}:${batch.clip === false ? "unclipped" : "clipped"}`;
   }
   // Exhaustive over the closed GeometryBatch union; unreachable, and here so
