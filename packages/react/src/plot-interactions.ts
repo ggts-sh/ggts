@@ -37,6 +37,7 @@ import {
   type Inspection,
   type PlotInteractionsState,
   type Point,
+  type SemanticCandidates,
 } from "./plot-interactions-state.js";
 export type { PlotInteractionsState } from "./plot-interactions-state.js";
 export function usePlotInteractions(input: {
@@ -48,7 +49,7 @@ export function usePlotInteractions(input: {
   capture: RefObject<HTMLDivElement | null>;
   keyForRow: (index: number) => PropertyKey | null;
   sourceKeysOf: SourceKeysOf<PropertyKey>;
-  candidates: readonly (CandidateFacts & { keys: readonly PropertyKey[] })[];
+  candidates: SemanticCandidates;
   zoom: ZoomDomains | null;
   onZoom: (domains: ZoomDomains | null, source: InteractionSource) => void;
   deferred: boolean;
@@ -89,13 +90,11 @@ export function usePlotInteractions(input: {
     () => interaction?.intervals(scope) ?? localIntervals,
     [interaction, interaction?.revision, scope, localIntervals],
   );
-  const intervalKeys = useMemo(
-    () =>
-      model === null
-        ? []
-        : consumeIntervalKeys({ records: intervals, panels: model.viewport.panels, candidates }),
-    [model, intervals, candidates],
-  );
+  const intervalKeys = useMemo(() => {
+    if (model === null || intervals.length === 0) return [];
+    const { panels } = model.viewport;
+    return consumeIntervalKeys({ records: intervals, panels, candidates: candidates() });
+  }, [model, intervals, candidates]);
 
   const publishInspection = (next: Inspection | null, source: InteractionSource) => {
     inspectionRef.current = next;
@@ -443,7 +442,7 @@ export function usePlotInteractions(input: {
       return;
     }
     const hasKey = createSharedKeyTest(new Set([current.focus.key ?? current.focus.sourceKeys[0]]));
-    const candidate = candidates.find(
+    const candidate = candidates().find(
       (item) => item.layerIndex === current.focus.layerIndex && hasKey(item.keys),
     );
     if (candidate === undefined) closeInspection("programmatic");

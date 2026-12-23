@@ -83,6 +83,8 @@ export function usePlotModel(input: {
   }, [model]);
   return {
     model,
+    /** The same object for all sizes of one chart. */
+    prepared: prepared.value as object | null,
     strata,
     error,
     resetScales() {

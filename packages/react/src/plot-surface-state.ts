@@ -1,10 +1,10 @@
 import type { RefObject } from "react";
 import type { PortableSpec } from "@ggts-sh/spec";
-import type { CandidateFacts, GeometryBatch, PlotRect, RenderModel } from "@ggts-sh/core";
+import type { GeometryBatch, PlotRect, RenderModel } from "@ggts-sh/core";
 import type { PlotExportInput } from "@ggts-sh/core/dom";
 import type { InteractionSource, ZoomDomains } from "@ggts-sh/core/interaction";
 import type { ResolvedInteractionConfig } from "./interaction.js";
-import type { PlotInteractionsState } from "./plot-interactions-state.js";
+import type { PlotInteractionsState, SemanticCandidates } from "./plot-interactions-state.js";
 import { needsImplicitFocusPreviewInspect } from "./plot-legend-capabilities.js";
 import type { PlotLegendsState } from "./plot-legends.js";
 import type { SurfaceProps } from "./plot-inputs.js";
@@ -24,9 +24,7 @@ export type PlotSurfaceState = {
   readonly model: RenderModel | null;
   readonly height: number;
   readonly initialHTML: { readonly __html: string };
-  readonly semanticCandidates: readonly (CandidateFacts & {
-    readonly keys: readonly PropertyKey[];
-  })[];
+  readonly semanticCandidates: SemanticCandidates;
   readonly rectangles: PlotRect[];
   readonly assembled: PortableSpec | null;
   readonly interactive: boolean;

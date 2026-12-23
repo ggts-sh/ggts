@@ -35,6 +35,7 @@ describe("createSemanticKeyService", () => {
     const { value: service, destroy } = withFlushedEffectRoot(() => {
       const created = createSemanticKeyService({
         model: () => model.value,
+        prepared: () => model.value,
         assembled: () => ({
           data: mutableRows,
           layers: [{ geom: "point" }],
@@ -97,6 +98,7 @@ describe("createSemanticKeyService", () => {
     const { value: service, destroy } = withFlushedEffectRoot(() => {
       const created = createSemanticKeyService({
         model: () => model.value,
+        prepared: () => model.value,
         assembled: () => null,
         datumKey: () => "id",
         data: () => dataBox.value,
@@ -129,6 +131,7 @@ describe("createSemanticKeyService", () => {
     const { value: service, destroy } = withFlushedEffectRoot(() =>
       createSemanticKeyService({
         model: () => model.value,
+        prepared: () => model.value,
         assembled: () => null,
         datumKey: () => "id",
         data: () => data.value,
@@ -171,6 +174,7 @@ describe("createSemanticKeyService", () => {
     const { destroy } = withFlushedEffectRoot(() => {
       const created = createSemanticKeyService({
         model: () => modelBox.value,
+        prepared: () => modelBox.value,
         assembled: () => ({
           data: dataBox.value,
           layers: [{ geom: "point" }],
@@ -215,6 +219,7 @@ describe("createSemanticKeyService", () => {
     const { destroy } = withEffectRoot(() =>
       createSemanticKeyService({
         model: () => counting(model),
+        prepared: () => counting(model),
         assembled: () => counting(null),
         datumKey: () => counting("id" as const),
         data: () => counting(rows),
@@ -234,6 +239,7 @@ describe("createSemanticKeyService", () => {
     const { value: service, destroy } = withFlushedEffectRoot(() =>
       createSemanticKeyService({
         model: () => model,
+        prepared: () => model,
         assembled: () => null,
         datumKey: () => "id",
         data: () => rows,
@@ -262,6 +268,7 @@ describe("createSemanticKeyService", () => {
     const { value: service, destroy } = withFlushedEffectRoot(() =>
       createSemanticKeyService({
         model: () => model,
+        prepared: () => model,
         assembled: () => null,
         datumKey: () => "id",
         data: () => rows,
@@ -331,6 +338,7 @@ describe("createSemanticKeyService", () => {
     const { value: service, destroy } = withFlushedEffectRoot(() =>
       createSemanticKeyService({
         model: () => model,
+        prepared: () => model,
         assembled: () => null,
         datumKey: () => "id",
         data: () => sharedRows.map((i) => ({ id: `k${String(i)}` })),
@@ -372,6 +380,7 @@ describe("createSemanticKeyService", () => {
     const { value: service, destroy } = withFlushedEffectRoot(() =>
       createSemanticKeyService({
         model: () => modelBox.value,
+        prepared: () => modelBox.value,
         assembled: () => null,
         datumKey: () => "id",
         data: () => dataBox.value,
@@ -412,6 +421,7 @@ describe("createSemanticKeyService", () => {
     const { value: service, destroy } = withFlushedEffectRoot(() =>
       createSemanticKeyService({
         model: () => model,
+        prepared: () => model,
         assembled: () => null,
         datumKey: () => "id",
         data: () => rows,
@@ -443,6 +453,7 @@ describe("createSemanticKeyService", () => {
     const { value: service, destroy } = withFlushedEffectRoot(() =>
       createSemanticKeyService({
         model: () => model,
+        prepared: () => model,
         assembled: () => null,
         datumKey: () => "id",
         data: () => rows,
@@ -474,6 +485,7 @@ describe("createSemanticKeyService", () => {
     const { value: service, destroy } = withFlushedEffectRoot(() =>
       createSemanticKeyService({
         model: () => modelBox.value,
+        prepared: () => modelBox.value,
         assembled: () => null,
         datumKey: () => "id",
         data: () => rows,

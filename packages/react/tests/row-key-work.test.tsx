@@ -1,0 +1,106 @@
+import { act, fireEvent, render } from "@testing-library/react";
+import { expect, it, vi } from "vitest";
+import type { RenderModel } from "@ggts-sh/core";
+
+import { createPlotInteraction, GeomPoint, GGPlot, Inspect } from "../src/index.js";
+import type { GGPlotProps } from "../src/index.js";
+
+const N = 30;
+const rows = Array.from({ length: N }, (_, i) => ({ id: `row ${i}`, x: i, y: (i * 7) % N }));
+
+it("reads the row keys of a new size at the first use", () => {
+  const identity = vi.fn((row: Record<string, unknown>) => String(row["id"]));
+  const oninspect = vi.fn<NonNullable<GGPlotProps["oninspect"]>>();
+  let model: RenderModel | undefined;
+  const chart = (width: number) => (
+    <GGPlot
+      data={rows}
+      aes={{ x: "x", y: "y" }}
+      width={width}
+      height={320}
+      oninspect={oninspect}
+      onrender={(next) => {
+        model = next;
+      }}
+    >
+      <GeomPoint />
+      <Inspect mode="exact" identity={identity} />
+    </GGPlot>
+  );
+  const view = render(chart(480));
+  // The first size reads all keys, because it reports missing and equal keys.
+  expect(identity).toHaveBeenCalledTimes(N);
+
+  identity.mockClear();
+  view.rerender(chart(300));
+  view.rerender(chart(400));
+  expect(model!.scene.width).toBe(400);
+  expect(identity).not.toHaveBeenCalled();
+
+  const target = model!.candidates.candidate(4)!;
+  const capture = view.container.querySelector(".gg-capture")!;
+  const box = capture.getBoundingClientRect();
+  act(() => {
+    fireEvent.pointerMove(capture, {
+      clientX: box.left + target.x,
+      clientY: box.top + target.y,
+      pointerType: "mouse",
+    });
+  });
+  expect(identity).toHaveBeenCalledTimes(N);
+  expect(oninspect.mock.calls.at(-1)?.[0]).toMatchObject({
+    focus: { key: rows[target.rowIndex!]!.id },
+  });
+});
+
+it("reports equal keys one time for all sizes and again for new data", () => {
+  const ondiagnostic = vi.fn<NonNullable<GGPlotProps["ondiagnostic"]>>();
+  const equal = () => [0, 1].map((x) => ({ id: "same", x, y: x }));
+  const chart = (data: ReturnType<typeof equal>, width: number) => (
+    <GGPlot
+      data={data}
+      aes={{ x: "x", y: "y" }}
+      width={width}
+      height={320}
+      ondiagnostic={ondiagnostic}
+    >
+      <GeomPoint />
+      <Inspect identity="id" />
+    </GGPlot>
+  );
+  const reports = () =>
+    ondiagnostic.mock.calls.filter(([{ code }]) => code === "INTERACTION_DUPLICATE_KEY").length;
+  const first = equal();
+  const view = render(chart(first, 480));
+  expect(reports()).toBe(1);
+  view.rerender(chart([...first, { id: "other", x: 3, y: 3 }], 480));
+  expect(reports()).toBe(2);
+});
+
+it("keeps the selected marks in focus for a new size", () => {
+  const scope = { keys: "rows" };
+  const interaction = createPlotInteraction();
+  interaction.setSelection(["row 3"], { scope });
+  const chart = (width: number) => (
+    <GGPlot
+      data={rows}
+      aes={{ x: "x", y: "y" }}
+      width={width}
+      height={320}
+      interaction={interaction}
+      interactionScope={scope}
+    >
+      <GeomPoint />
+      <Inspect identity="id" />
+    </GGPlot>
+  );
+  const view = render(chart(480));
+  const muted = () =>
+    [...view.container.querySelectorAll<SVGElement>(".gg-points circle")].map(
+      (mark) => mark.style.opacity,
+    );
+  const before = muted();
+  expect(new Set(before).size).toBe(2);
+  view.rerender(chart(300));
+  expect(muted()).toEqual(before);
+});

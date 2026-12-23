@@ -73,6 +73,7 @@ describe("runtime + legend-focus real cycle", () => {
       });
       const semanticKeys = createSemanticKeyService({
         model: () => runtime.model,
+        prepared: () => runtime.model,
         assembled: () => runtimeDeps.assembled(),
         datumKey: () => "id",
         data: () => both,

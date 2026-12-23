@@ -1,6 +1,7 @@
 import {
   hasPlotLegendIntent,
   isPlotReady,
+  lazy,
   useContainerWidthObserver,
   usePlotInputs,
   usePlotSemanticKeys,
@@ -115,20 +116,19 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
   const label = plotLabel(props, model);
   const priorKeys = useMemo(() => new Map<number, PropertyKey>(), [inputs.rows, datumKey]);
   const hasLegendIntent = inputs.error === null && hasPlotLegendIntent(registry, props);
-  const keyResolutionResult = usePlotSemanticKeys({
-    enabled: config.interactive || props.interaction !== undefined || hasLegendIntent,
+  const needsKeys = config.interactive || props.interaction !== undefined || hasLegendIntent;
+  const { result: keyResolutionResult, keys } = usePlotSemanticKeys({
+    enabled: needsKeys,
     deferErrors,
     model,
+    prepared: runtime.prepared,
     layers: assembled?.layers ?? [],
     datumKey,
     priorKeys,
   });
   const keyResolution = keyResolutionResult.value;
   const preLegendError = firstCapturedError(inputs.error, runtime.error, keyResolutionResult.error);
-  const keyForRow = useCallback(
-    (index: number) => keyResolution.keys.get(index) ?? null,
-    [keyResolution],
-  );
+  const keyForRow = useCallback((index: number) => keys().get(index) ?? null, [keys]);
   const onZoom = (domains: ZoomDomains | null, source: InteractionSource) => {
     const next = domains === null ? null : sanitizePartialZoomDomains(domains, model?.scales, zoom);
     if (domains !== null && next === null) return;
@@ -141,17 +141,18 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     props.oninteraction?.(event);
   };
   const sourceKeysOf = useMemo(() => createSourceKeysCache(keyForRow), [keyForRow]);
-  const semanticCandidates = useMemo(() => {
-    if (
-      model === null ||
-      (!config.interactive && !hasLegendIntent && props.interaction === undefined)
-    )
-      return [];
-    return [...iterateCandidates(model.candidates)].map((candidate) => ({
-      ...candidate,
-      keys: sourceKeysOf(model.lineage.keys(candidate.lineage)),
-    }));
-  }, [model, sourceKeysOf, config.interactive, hasLegendIntent, props.interaction]);
+  const semanticCandidates = useMemo(
+    () =>
+      lazy(() =>
+        model === null || !needsKeys
+          ? []
+          : [...iterateCandidates(model.candidates)].map((candidate) => ({
+              ...candidate,
+              keys: sourceKeysOf(model.lineage.keys(candidate.lineage)),
+            })),
+      ),
+    [model, sourceKeysOf, needsKeys],
+  );
   const focusPreviewInspect = useMemo(
     () =>
       resolveFocusPreviewInspect({
@@ -212,7 +213,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     () =>
       model === null || focusToken.current.length === 0
         ? NO_MASKS
-        : buildInteractionMasks(model.scene.batches, focusToken.current, semanticCandidates),
+        : buildInteractionMasks(model.scene.batches, focusToken.current, semanticCandidates()),
     [model, semanticCandidates, focusToken.current],
   );
   // Server render and hydration only. On a client mount the layout effect paints before the browser does.

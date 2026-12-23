@@ -15,6 +15,10 @@ import type { PlotInspectionChange, ResolvedInteractionConfig } from "./interact
 
 export type Point = { x: number; y: number };
 export type Inspection = PlotInspectionChange<Record<string, CellValue>, PropertyKey>;
+/** All marks with their row keys. The list exists after its first read. */
+export type SemanticCandidates = () => readonly (CandidateFacts & {
+  readonly keys: readonly PropertyKey[];
+})[];
 export type Brush = { start: Point; end: Point; panelId: string; source: InteractionSource };
 
 export const ARROW_DIRECTIONS = {

@@ -74,37 +74,60 @@ function sameKeys(a: ResolveSemanticKeysResult, b: ResolveSemanticKeysResult): b
   return true;
 }
 
+/** Compute a value at its first read. */
+export function lazy<T>(compute: () => T): () => T {
+  let settled: { readonly value: T } | null = null;
+  return () => (settled ??= { value: compute() }).value;
+}
+
 export function usePlotSemanticKeys(input: {
   enabled: boolean;
   deferErrors: boolean;
   model: RenderModel | null;
+  /** The part of the run that all sizes share. */
+  prepared: unknown;
   layers: readonly { readonly geom: string; readonly params?: Record<string, unknown> }[];
   datumKey: DatumKey;
   priorKeys: Map<number, PropertyKey>;
 }) {
-  const result = useMemo(
-    () =>
-      captureRenderError(
-        () =>
-          resolveSemanticKeysForPlot({
-            model: input.enabled ? input.model : null,
-            layers: input.layers,
-            datumKey: input.datumKey,
-            priorKeys: input.priorKeys,
-          }),
-        EMPTY_KEY_RESOLUTION,
-        input.deferErrors,
-      ),
-    [input.enabled, input.deferErrors, input.model, input.layers, input.datumKey, input.priorKeys],
+  const resolve = () =>
+    captureRenderError(
+      () =>
+        resolveSemanticKeysForPlot({
+          model: input.enabled ? input.model : null,
+          layers: input.layers,
+          datumKey: input.datumKey,
+          priorKeys: input.priorKeys,
+        }),
+      EMPTY_KEY_RESOLUTION,
+      input.deferErrors,
+    );
+  const runId = input.model?.runId;
+  const first = useMemo(
+    () => ({ runId, result: resolve() }),
+    [
+      input.enabled,
+      input.deferErrors,
+      input.prepared,
+      input.layers,
+      input.datumKey,
+      input.priorKeys,
+    ],
   );
   // An inline identity function is new in each render. With equal keys, the marks stay as they are.
-  const kept = useRef(result);
+  const kept = useRef(first.result);
   if (
-    kept.current !== result &&
-    !(kept.current.ok && result.ok && sameKeys(kept.current.value, result.value))
+    kept.current !== first.result &&
+    !(kept.current.ok && first.result.ok && sameKeys(kept.current.value, first.result.value))
   )
-    kept.current = result;
-  return kept.current;
+    kept.current = first.result;
+  const result = kept.current;
+  // Another size can drop marks, so it has its own keys. They wait for their first reader.
+  const keys = useMemo(
+    () => (runId === first.runId ? () => result.value.keys : lazy(() => resolve().value.keys)),
+    [result, runId],
+  );
+  return { result, keys };
 }
 
 const selection = (axis: ReadonlyIntervalDomains["x"]) =>

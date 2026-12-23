@@ -84,6 +84,7 @@ export function mountFocusController(
   const { value: state, destroy } = withFlushedEffectRoot(() => {
     const semanticKeys = createSemanticKeyService({
       model,
+      prepared: model,
       assembled: () => colorSpec(data()),
       datumKey: () => "id",
       data,
