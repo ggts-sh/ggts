@@ -5,7 +5,7 @@
  */
 import type { CellValue, SceneLegend, SceneLegendEntry } from "./index.js";
 import { cellToNumber, encodeKey } from "./index.js";
-import { type SceneDiscreteLegend, type SceneStepsLegend } from "./scene.js";
+import type { SceneStepsLegend } from "./scene.js";
 import type { BinnedColorScale } from "./scales/non-position-color.js";
 import { isInteractiveStepsLegendEntry } from "./scene-legend-steps.js";
 
@@ -104,16 +104,14 @@ export type LegendKeyIndexAdapter = {
  *   channel (scaled constant aes) and match the constant against entries.
  * - Row membership = lineage row indexes (insertion order) then candidate
  *   rowIndex if not already present.
- * - Visit key is scale:layerIndex:aesthetic:field|const:lineageId (one expand
- *   of the shared bag per lineage; candidate-local rowIndex outside the bag is
- *   a separate one-shot). Drops per-row visited probes across smooth grids.
+ * - Each layer, legend, and aesthetic reads a lineage once and a source row once,
+ *   because the row alone decides its entry. A stat value belongs to the
+ *   candidate, so there each legend entry reads them once.
  * - Skip null rows (field path) / null keys; constant path only needs keys.
  * - Match entry values via pre-built token→index maps (NaN, Date, -0/0);
  *   O(E) prep + O(1) per row, not findIndex.
  * - Layer field maps built once per layer (first non-stat channel → field,
- *   otherwise first stat mapping); lineage Sets once per lineage id when any
- *   discrete legend applies (smooth eval-grid marks share membership — not
- *   once per candidate).
+ *   otherwise first stat mapping).
  * - Final keys are first-seen unique order, frozen.
  */
 /** Row field value or scaled constant; `skip` when the row is missing. */
@@ -203,9 +201,6 @@ function indexLayerFieldsByChannel(
   return byChannel;
 }
 
-type InteractiveStepsLegend = SceneStepsLegend & {
-  readonly scale: LegendEntryIdentity["scale"];
-};
 type StepLookupEntry = BinBounds & {
   readonly entryIndex: number;
 };
