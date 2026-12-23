@@ -48,10 +48,23 @@ function columnHasDate(values: readonly AuthoringCellValue[]): boolean {
   return false;
 }
 
+/** Copy each row. Only the Date cells need a conversion. */
+function copyRows<Cell extends AuthoringCellValue>(
+  rows: AuthoringRows,
+  dateCell: (value: Date, key: string) => Cell,
+): Record<string, CellValue | Cell>[] {
+  return rows.map((row) => {
+    const copy: Record<string, AuthoringCellValue> = { ...row };
+    for (const key of Object.keys(row)) {
+      const value = copy[key];
+      if (value instanceof Date) copy[key] = dateCell(value, key);
+    }
+    return copy as Record<string, CellValue | Cell>;
+  });
+}
+
 function snapshotRows(rows: AuthoringRows): Record<string, AuthoringCellValue>[] {
-  return rows.map((row) =>
-    Object.fromEntries(Object.entries(row).map(([key, value]) => [key, snapshotCell(value)])),
-  );
+  return copyRows(rows, snapshotCell);
 }
 
 function snapshotColumns(columns: AuthoringColumns): Record<string, AuthoringCellValue[]> {
@@ -85,14 +98,7 @@ function portableRows(
   rows: AuthoringRows,
   calendarFields: ReadonlySet<string>,
 ): Record<string, CellValue>[] {
-  return rows.map((row) =>
-    Object.fromEntries(
-      Object.entries(row).map(([key, value]) => [
-        key,
-        portableCell(value, calendarFields.has(key)),
-      ]),
-    ),
-  );
+  return copyRows(rows, (value, key) => portableCell(value, calendarFields.has(key)));
 }
 
 function portableColumns(
