@@ -7,8 +7,8 @@
  * Filled candidates are omitted from the main anchor tree so strip shortlists
  * stay O(non-filled + subpaths) instead of O(all area vertices).
  */
-import { pathRange } from "./candidate-geometry.js";
 import { StaticQuadtree } from "./dom/quadtree.js";
+import { collectExtendedBuild } from "./candidate-store-extended-build.js";
 import type { HitGeometry } from "./candidate-hit-geometry.js";
 import type { CandidateInspectMode } from "./candidate-store-types.js";
 import { createFilledSpanOrder, type FilledSpanOrder } from "./candidate-store-filled-orders.js";
@@ -48,16 +48,9 @@ export type SpatialIndex = {
     py: number,
     mode: CandidateInspectMode,
     maxDistance: number,
+    unboundedAutoX?: boolean,
   ): number[];
   firstNearestRadius(mode: CandidateInspectMode, maxDistance: number): number;
-};
-
-type ExtendedBuild = {
-  readonly extendedIds: number[];
-  readonly extMinX: number[];
-  readonly extMinY: number[];
-  readonly extMaxX: number[];
-  readonly extMaxY: number[];
 };
 
 function classifySpatialCandidates(
@@ -94,72 +87,6 @@ function classifySpatialCandidates(
     }
   }
   return { pointIdsByBatch, maxPointReach };
-}
-
-function collectExtendedBuild(
-  scene: CandidateStoreIndexes["scene"],
-  n: number,
-  batchIds: Uint32Array,
-  primitiveIds: Uint32Array,
-  isPoint: Uint8Array,
-  isFilledPath: Uint8Array,
-  hit: HitGeometry,
-  filledSpanStart: Int32Array,
-  filledSpanEnd: Int32Array,
-  longFilledSpans: number[],
-): ExtendedBuild {
-  const extendedIds: number[] = [];
-  const extMinX: number[] = [];
-  const extMinY: number[] = [];
-  const extMaxX: number[] = [];
-  const extMaxY: number[] = [];
-  const pathAabbCache = new Map<string, readonly [number, number, number, number]>();
-  for (let id = 0; id < n;) {
-    if (isPoint[id] === 1) {
-      id++;
-      continue;
-    }
-    if (isFilledPath[id] === 1) {
-      const batchIndex = batchIds[id]!;
-      const batch = scene.batches[batchIndex]!;
-      if (batch.kind !== "paths") {
-        id++;
-        continue;
-      }
-      const range = pathRange(batch, primitiveIds[id]!);
-      const range0 = range?.[0] ?? -1;
-      const range1 = range?.[1] ?? -1;
-      const startId = id;
-      id++;
-      while (id < n && isFilledPath[id] === 1 && batchIds[id] === batchIndex) {
-        const next = primitiveIds[id]!;
-        if (next < range0 || next >= range1) break;
-        id++;
-      }
-      const endId = id;
-      if (endId - startId >= 32) longFilledSpans.push(startId);
-      for (let j = startId; j < endId; j++) {
-        filledSpanStart[j] = startId;
-        filledSpanEnd[j] = endId;
-      }
-      extendedIds.push(startId);
-      const [minX, minY, maxX, maxY] = hit.aabb(startId, pathAabbCache);
-      extMinX.push(minX);
-      extMinY.push(minY);
-      extMaxX.push(maxX);
-      extMaxY.push(maxY);
-      continue;
-    }
-    extendedIds.push(id);
-    const [minX, minY, maxX, maxY] = hit.aabb(id, pathAabbCache);
-    extMinX.push(minX);
-    extMinY.push(minY);
-    extMaxX.push(maxX);
-    extMaxY.push(maxY);
-    id++;
-  }
-  pathAabbCache.clear();
-  return { extendedIds, extMinX, extMinY, extMaxX, extMaxY };
 }
 
 /** Build shortlist indexes and shortlist helpers for an eager store. */
@@ -424,6 +351,7 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
     py: number,
     mode: CandidateInspectMode,
     maxDistance: number,
+    unboundedAutoX = false,
   ): number[] => {
     const consider: number[] = [];
     const addRect = (
@@ -439,13 +367,21 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
     // Dominant-axis distance is along semantic x (screen y when coord_flip).
     // Axis token maps stay for group(); nearest uses spatial strips.
     // Filled path verts are not in spatial (#1342) — filled-only strip AABBs.
-    const addXStrip = (tree: StaticQuadtree | null, filled: readonly ExtendedClass[]) => {
-      addRect(tree, px - maxDistance, -STRIP, px + maxDistance, STRIP);
-      addFromClasses(filled, px - maxDistance, -STRIP, px + maxDistance, STRIP, consider);
+    const addXStrip = (
+      tree: StaticQuadtree | null,
+      filled: readonly ExtendedClass[],
+      reach = maxDistance,
+    ) => {
+      addRect(tree, px - reach, -STRIP, px + reach, STRIP);
+      addFromClasses(filled, px - reach, -STRIP, px + reach, STRIP, consider);
     };
-    const addYStrip = (tree: StaticQuadtree | null, filled: readonly ExtendedClass[]) => {
-      addRect(tree, -STRIP, py - maxDistance, STRIP, py + maxDistance);
-      addFromClasses(filled, -STRIP, py - maxDistance, STRIP, py + maxDistance, consider);
+    const addYStrip = (
+      tree: StaticQuadtree | null,
+      filled: readonly ExtendedClass[],
+      reach = maxDistance,
+    ) => {
+      addRect(tree, -STRIP, py - reach, STRIP, py + reach);
+      addFromClasses(filled, -STRIP, py - reach, STRIP, py + reach, consider);
     };
     const [x0, y0] = [px - maxDistance, py - maxDistance];
     const [x1, y1] = [px + maxDistance, py + maxDistance];
@@ -470,9 +406,16 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
       addFromClasses(hitClasses, px, py, px, py, consider);
       // Marks that auto mode can match away from the pointer.
       if (mode === "auto") {
-        addRect(autoBox, x0, y0, x1, y1);
-        addXStrip(flip ? autoY : autoX, snappingFilledClasses);
-        addYStrip(flip ? autoX : autoY, snappingFilledClasses);
+        const limitedReach = unboundedAutoX ? 24 : maxDistance;
+        addRect(
+          autoBox,
+          px - limitedReach,
+          py - limitedReach,
+          px + limitedReach,
+          py + limitedReach,
+        );
+        addXStrip(flip ? autoY : autoX, snappingFilledClasses, flip ? limitedReach : maxDistance);
+        addYStrip(flip ? autoX : autoY, snappingFilledClasses, flip ? maxDistance : limitedReach);
       }
     }
     return consider;

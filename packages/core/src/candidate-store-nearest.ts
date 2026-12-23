@@ -1,11 +1,6 @@
-import {
-  directionalNearestInOrder,
-  lowerBoundOrth,
-  panelRangeInOrder,
-} from "./candidate-geometry-nearest.js";
+import { lowerBoundOrth } from "./candidate-geometry-nearest.js";
 import type { FilledSpanOrder } from "./candidate-store-filled-orders.js";
 import { AUTO_MODES } from "./candidate-store-indexes.js";
-import type { CandidateOrders } from "./candidate-store-orders.js";
 import type {
   CandidateFacts,
   CandidateInspectMode,
@@ -112,13 +107,15 @@ function scanFilledSnap(
   explicitMode: ResolvedCandidateInspectMode,
   maxDistance: number,
   order?: readonly number[],
+  unboundedAutoX = false,
 ): FilledSpanResult | null {
   let best: FilledSpanResult | null = null;
   for (let at = end - 1; at >= start; at--) {
     const id = order?.[at] ?? at;
     const mode = candidateMode(id, isAuto, explicitMode, ctx.autoModes);
     if (mode === "exact" || !hasAxisToken(id, mode, ctx.xTokenIds, ctx.yTokenIds)) continue;
-    const measured = snapDistance(id, mode, ctx.flip, px, py, ctx.xs, ctx.ys, maxDistance);
+    const limit = unboundedAutoX && mode !== "x" ? Math.min(24, maxDistance) : maxDistance;
+    const measured = snapDistance(id, mode, ctx.flip, px, py, ctx.xs, ctx.ys, limit);
     if (measured === null) continue;
     if (
       best === null ||
@@ -140,18 +137,38 @@ function bestFilledInSpan(
   py: number,
   maxDistance: number,
   ctx: NearestContext,
+  unboundedAutoX = false,
 ): FilledSpanResult | null {
   const start = ctx.filledSpanStart[repId]!;
   const end = ctx.filledSpanEnd[repId]!;
   if (start < 0 || end <= start) return null;
-  if (Number.isFinite(px) && Number.isFinite(py) && Number.isFinite(maxDistance)) {
+  if (Number.isFinite(px) && Number.isFinite(py)) {
     const order = ctx.query.filledOrder?.(repId, isAuto ? "auto" : explicitMode) ?? null;
     if (order !== null)
-      return bestInFilledOrder(order, isAuto ? "x" : explicitMode, px, py, maxDistance, ctx);
+      return bestInFilledOrder(
+        order,
+        isAuto ? "x" : explicitMode,
+        px,
+        py,
+        maxDistance,
+        ctx,
+        unboundedAutoX,
+      );
   }
   return (
     scanFilledExact(start, end, ctx, px, py, isAuto, explicitMode) ??
-    scanFilledSnap(start, end, ctx, px, py, isAuto, explicitMode, maxDistance)
+    scanFilledSnap(
+      start,
+      end,
+      ctx,
+      px,
+      py,
+      isAuto,
+      explicitMode,
+      maxDistance,
+      undefined,
+      unboundedAutoX,
+    )
   );
 }
 
@@ -163,6 +180,7 @@ function bestInFilledOrder(
   py: number,
   maxDistance: number,
   ctx: FilledSpanContext,
+  unboundedAutoX = false,
 ): FilledSpanResult | null {
   const vertical = (mode === "y") !== ctx.flip;
   const axis = vertical ? ctx.ys : ctx.xs;
@@ -172,7 +190,7 @@ function bestInFilledOrder(
     // pixel keeps a vertex that rounding could put just outside.
     const from = lowerBoundOrth(order, axis, 0, order.length, p - maxDistance - 1);
     const to = lowerBoundOrth(order, axis, from, order.length, p + maxDistance + 1);
-    return scanFilledSnap(from, to, ctx, px, py, false, mode, maxDistance, order);
+    return scanFilledSnap(from, to, ctx, px, py, false, mode, maxDistance, order, unboundedAutoX);
   }
   const gap = (at: number) => Math.abs(axis[order[at]!]! - p);
   const matches = (at: number) => hasAxisToken(order[at]!, mode, ctx.xTokenIds, ctx.yTokenIds);
@@ -189,7 +207,18 @@ function bestInFilledOrder(
   // More vertices can have the same distance, on both sides.
   while (first >= 0 && gap(first) <= distance) first--;
   while (last < order.length && gap(last) <= distance) last++;
-  return scanFilledSnap(first + 1, last, ctx, px, py, false, mode, maxDistance, order);
+  return scanFilledSnap(
+    first + 1,
+    last,
+    ctx,
+    px,
+    py,
+    false,
+    mode,
+    maxDistance,
+    order,
+    unboundedAutoX,
+  );
 }
 
 type NearestContext = FilledSpanContext & {
@@ -201,6 +230,7 @@ type NearestContext = FilledSpanContext & {
       py: number,
       mode: CandidateInspectMode,
       maxDistance: number,
+      unboundedAutoX?: boolean,
     ): number[];
     firstNearestRadius(mode: CandidateInspectMode, maxDistance: number): number;
     addExtendedIntersecting(
@@ -228,12 +258,18 @@ function resolveNearestCandidate(
   isAuto: boolean,
   mode: ResolvedCandidateInspectMode,
   maxDistance: number,
+  unboundedAutoX: boolean,
 ): FilledSpanResult | null {
+  const candidateModeValue = candidateMode(id, isAuto, mode, ctx.autoModes);
+  const distanceLimit = unboundedAutoX
+    ? candidateModeValue === "x"
+      ? maxDistance
+      : Math.min(24, maxDistance)
+    : maxDistance;
   if (ctx.isFilledPath[id] === 1) {
     if (ctx.filledSpanStart[id] !== id) return null;
-    return bestFilledInSpan(id, isAuto, mode, px, py, maxDistance, ctx);
+    return bestFilledInSpan(id, isAuto, mode, px, py, maxDistance, ctx, unboundedAutoX);
   }
-  const candidateModeValue = candidateMode(id, isAuto, mode, ctx.autoModes);
   if (!hasAxisToken(id, candidateModeValue, ctx.xTokenIds, ctx.yTokenIds)) return null;
   if (candidateModeValue === "exact") {
     const distance = ctx.probe.distance(id);
@@ -247,7 +283,7 @@ function resolveNearestCandidate(
     py,
     ctx.xs,
     ctx.ys,
-    maxDistance,
+    distanceLimit,
   );
   return measured === null ? null : { id, ...measured, mode: candidateModeValue };
 }
@@ -264,17 +300,18 @@ function bestOnShortlist(
   py: number,
   search: NearestSearch,
   radius: number,
+  unboundedAutoX: boolean,
 ): FilledSpanResult | null {
   const isAuto = search.mode === "auto";
   const mode: ResolvedCandidateInspectMode = search.mode === "auto" ? "exact" : search.mode;
   let best: FilledSpanResult | null = null;
   let bestGeometric = false;
-  for (const id of ctx.query.shortlistNearest(px, py, search.mode, radius)) {
+  for (const id of ctx.query.shortlistNearest(px, py, search.mode, radius, unboundedAutoX)) {
     if (search.panelId !== undefined && ctx.scene.panels[ctx.panelIds[id]!]!.id !== search.panelId)
       continue;
     // A mark that snaps farther than the best one cannot win.
     const limit = best === null ? search.maxDistance : Math.min(best.distance, search.maxDistance);
-    const candidate = resolveNearestCandidate(ctx, id, px, py, isAuto, mode, limit);
+    const candidate = resolveNearestCandidate(ctx, id, px, py, isAuto, mode, limit, unboundedAutoX);
     if (candidate === null) continue;
     const geometric = isAuto && candidate.mode === "exact";
     if (!geometric && bestGeometric) continue;
@@ -376,84 +413,34 @@ export function findNearest(
 ): CandidateMatch | null {
   const { mode, maxDistance } = search;
   if (mode === "auto" && Number.isNaN(maxDistance)) return null;
+  const unboundedAutoX = mode === "auto" && maxDistance === -Infinity;
+  const boundedSearch = unboundedAutoX ? { ...search, maxDistance: 24 } : search;
+  const reach = boundedSearch.maxDistance;
   // Search a narrow radius first and widen it in steps. A candidate outside the
   // radius is farther than the radius, so a closer match ends the search. Exact
   // hits are in every shortlist. A radius that rounds to 0 cannot grow by a factor.
   const isClosest = (match: FilledSpanResult | null, searched: number) =>
     match !== null && ((mode === "auto" && match.mode === "exact") || match.distance < searched);
-  let radius = ctx.query.firstNearestRadius(mode, maxDistance);
-  let best = bestOnShortlist(ctx, px, py, search, radius);
-  while (radius < maxDistance && !isClosest(best, radius)) {
-    radius = Math.min(radius * 4 || maxDistance, maxDistance);
-    best = bestOnShortlist(ctx, px, py, search, radius);
+  let radius = ctx.query.firstNearestRadius(mode, reach);
+  let best = bestOnShortlist(ctx, px, py, boundedSearch, radius, false);
+  while (radius < reach && !isClosest(best, radius)) {
+    radius = Math.min(radius * 4 || reach, reach);
+    best = bestOnShortlist(ctx, px, py, boundedSearch, radius, false);
   }
-  best ??= nearestBar(ctx, px, py, search);
+  if (best === null && unboundedAutoX) {
+    best = nearestBar(ctx, px, py, boundedSearch);
+    best ??= ctx.scene.panels.some(
+      ({ id, x, y, width, height }) =>
+        (search.panelId === undefined || id === search.panelId) &&
+        px >= x &&
+        px <= x + width &&
+        py >= y &&
+        py <= y + height,
+    )
+      ? bestOnShortlist(ctx, px, py, { ...search, maxDistance: Infinity }, Infinity, true)
+      : null;
+  } else best ??= nearestBar(ctx, px, py, boundedSearch);
   if (best === null) return null;
   const found = ctx.indexesFact(best.id);
   return found === null ? null : { ...found, distance: best.distance, mode: best.mode };
-}
-
-function traverseSequential(
-  startId: number | null,
-  direction: "next" | "previous",
-  step: number | undefined,
-  n: number,
-  orders: CandidateOrders,
-): number | null {
-  const traversal = orders.traversal();
-  if (startId !== null && (!Number.isInteger(startId) || startId < 0 || startId >= n))
-    return traversal[0]!;
-  if (startId === null && step === undefined) return traversal[0]!;
-  const resolvedStep = step ?? 1;
-  if (!Number.isInteger(resolvedStep) || !Number.isFinite(resolvedStep)) return startId;
-  const at = startId === null ? -1 : orders.traversalRank()[startId]!;
-  const delta = direction === "next" ? resolvedStep : -resolvedStep;
-  return traversal[(((at + delta) % n) + n) % n]!;
-}
-
-function traverseDirectional(
-  startId: number,
-  direction: "left" | "right" | "up" | "down",
-  panelIds: Uint32Array,
-  orders: CandidateOrders,
-  xs: Float32Array,
-  ys: Float32Array,
-): number {
-  const panel = panelIds[startId]!;
-  const horizontal = direction === "left" || direction === "right";
-  const order = horizontal ? orders.orderByX() : orders.traversal();
-  const primary = horizontal ? xs : ys;
-  const orth = horizontal ? ys : xs;
-  const [panelStart, panelEnd] = panelRangeInOrder(order, panelIds, panel);
-  return directionalNearestInOrder(
-    order,
-    primary,
-    orth,
-    panelStart,
-    panelEnd,
-    startId,
-    primary[startId]!,
-    orth[startId]!,
-    direction === "right" || direction === "down",
-  );
-}
-
-export function traverseCandidate(
-  startId: number | null,
-  direction: "next" | "previous" | "first" | "last" | "left" | "right" | "up" | "down",
-  step: number | undefined,
-  n: number,
-  orders: CandidateOrders,
-  panelIds: Uint32Array,
-  xs: Float32Array,
-  ys: Float32Array,
-): number | null {
-  if (n === 0) return null;
-  if (direction === "first") return orders.traversal()[0]!;
-  if (direction === "last") return orders.traversal()[n - 1]!;
-  if (direction === "next" || direction === "previous")
-    return traverseSequential(startId, direction, step, n, orders);
-  if (startId === null) return orders.traversal()[0]!;
-  if (!Number.isInteger(startId) || startId < 0 || startId >= n) return orders.traversal()[0]!;
-  return traverseDirectional(startId, direction, panelIds, orders, xs, ys);
 }
