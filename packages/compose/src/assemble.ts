@@ -3,6 +3,7 @@ import type {
   AesInput,
   CoordSpec,
   DataInput,
+  DataRef,
   FacetInput,
   GuidesSpec,
   Labs,
@@ -45,13 +46,14 @@ function isWrappedDataRef(data: object): data is NonNullable<LayerInput["data"]>
 function layerDataRef(
   data: DataInput | readonly Record<string, unknown>[],
 ): NonNullable<LayerInput["data"]> {
+  return typeof data === "object" && data !== null ? wrapData(data as DataInput) : { values: [] };
+}
+
+/** The caller's rows or columns as a DataRef, not copied. */
+function wrapData(data: DataInput): NonNullable<LayerInput["data"]> {
   if (Array.isArray(data)) return { values: data as never };
-  if (typeof data === "object" && data !== null) {
-    if (isWrappedDataRef(data)) return data;
-    // Column-oriented bare object.
-    return { columns: data as never };
-  }
-  return { values: [] };
+  // A bare object holds columns.
+  return isWrappedDataRef(data) ? data : { columns: data as never };
 }
 
 /** Convert a registry descriptor into a LayerInput (reads live getters). */
@@ -94,6 +96,11 @@ export type AssemblePortableSpecInput = {
   readonly theme?: ThemeName | ThemeSpec;
   readonly labs?: Labs;
   readonly a11y?: A11yMode;
+  /**
+   * The assembled plot that is drawn now. It must not come from the `spec` input,
+   * because only then its rows are copies. Equal rows keep these copies.
+   */
+  readonly drawn?: PortableSpec | null;
 };
 
 /**
@@ -118,45 +125,47 @@ export function isFacetedPlotIntent(input: {
 }
 
 /**
- * Snapshot layer data so later mutation of caller-owned arrays cannot leak
- * into the assembled spec (same contract as builder.layer / layerFrom).
+ * Copies the caller's rows, so that a later change of them cannot reach the plot.
+ * Layers that use the same rows share one copy, and rows that are equal to the
+ * drawn rows keep the drawn copy.
  */
-function snapshotLayerInput(layer: LayerInput): LayerInput {
-  // Same pattern as builder-core.layer: assign through DataInput for snapshot.
-  if (layer.data === undefined) return layer;
-  const data: DataInput = layer.data;
-  return { ...layer, data: toAuthoringDataRef(data) } as LayerInput;
+function createRowCopier(calendarFields: ReadonlySet<string>) {
+  const copies = new Map<unknown, DataRef>();
+  return (data: DataInput, drawn: DataRef | undefined): DataRef => {
+    const ref = wrapData(data);
+    const rows = "values" in ref ? ref.values : "columns" in ref ? ref.columns : ref;
+    let copy = copies.get(rows);
+    if (copy === undefined) {
+      // toDataRef copies rows, but it shares columns without dates.
+      copy = toDataRef("values" in ref ? ref : toAuthoringDataRef(ref), calendarFields, drawn);
+      copies.set(rows, copy);
+    }
+    return copy;
+  };
 }
 
 /**
  * Materialize authoring data (Date → ISO) then normalize — TypeBox validate
  * stays on builder.spec() / validate(), not the GGPlot assemble path.
- *
- * Layers are already snapshotted in `assemblePortableSpec` before fold; do not
- * re-snapshot here (#1327). `foldPlotLayer` never mutates mark layer data.
  */
-function materializeAndNormalize(draft: AssembleDraft): PortableSpec {
+function materializeAndNormalize(draft: AssembleDraft, drawn: PortableSpec | null): PortableSpec {
   const layers = draft.layers;
-  const authoringData =
-    draft.data === undefined ? undefined : toAuthoringDataRef(draft.data as DataInput);
-  const calendarFields = calendarDateFields({
-    layers,
-    ...(draft.aes !== undefined && { aes: draft.aes }),
-    ...(draft.scales !== undefined && { scales: draft.scales }),
-  });
-  const portableLayers: LayerInput[] = layers.map((layer) => {
-    if (layer.data === undefined) return layer;
-    // assemblePortableSpec stores AuthoringDataRef; portable ISO conversion here.
-    const data = toDataRef(layer.data, calendarFields);
-    return { ...layer, data };
-  });
+  const copyRows = createRowCopier(
+    calendarDateFields({
+      layers,
+      ...(draft.aes !== undefined && { aes: draft.aes }),
+      ...(draft.scales !== undefined && { scales: draft.scales }),
+    }),
+  );
   const coord = draft.coord === "flip" ? ({ type: "flip" } as const) : draft.coord;
   const input: SpecInput = {
-    ...(authoringData !== undefined && {
-      data: toDataRef(authoringData, calendarFields),
-    }),
+    ...(draft.data !== undefined && { data: copyRows(draft.data as DataInput, drawn?.data) }),
     ...(draft.aes !== undefined && { aes: draft.aes }),
-    layers: portableLayers,
+    layers: layers.map((layer, i) =>
+      layer.data === undefined
+        ? layer
+        : { ...layer, data: copyRows(layer.data, drawn?.layers[i]?.data) },
+    ),
     ...(draft.facet !== undefined && { facet: draft.facet }),
     ...(coord !== undefined && { coord }),
     ...(draft.a11y !== undefined && { a11y: draft.a11y }),
@@ -189,7 +198,7 @@ export function assemblePortableSpec(input: AssemblePortableSpecInput): Portable
   let draft: AssembleDraft = {
     ...(input.data !== undefined && { data: input.data }),
     ...(input.aes !== undefined && { aes: input.aes }),
-    layers: input.layers.map(snapshotLayerInput),
+    layers: [...input.layers],
     ...(input.facet !== undefined && { facet: input.facet }),
     ...(input.coord !== undefined && { coord: input.coord }),
     ...(input.a11y !== undefined && { a11y: input.a11y }),
@@ -202,7 +211,7 @@ export function assemblePortableSpec(input: AssemblePortableSpecInput): Portable
   for (const plotLayer of input.plotLayers ?? []) {
     draft = foldPlotLayer(draft, plotLayer);
   }
-  return materializeAndNormalize(draft);
+  return materializeAndNormalize(draft, input.drawn ?? null);
 }
 
 /**
