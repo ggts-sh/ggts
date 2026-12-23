@@ -1,6 +1,9 @@
+import { flushSync } from "svelte";
+import { fromStore, writable } from "svelte/store";
 import { describe, expect, it, vi } from "vitest";
 
 import BatchFocusHarness from "../fixtures/BatchFocusHarness.svelte";
+import { hydrateSsrFixture } from "../helpers/hydration.js";
 import { render } from "../helpers/render.js";
 import {
   batches,
@@ -10,11 +13,40 @@ import {
   paintOrder,
   paintOrderCases,
   range,
+  serverBody,
   theme,
 } from "./batch-focus-order.cases.js";
 
 describe("paint order of focused marks", () => {
   paintOrderCases();
+
+  it("keeps the elements and their order when it hydrates HTML from the server", async () => {
+    const target = document.createElement("div");
+    target.innerHTML = serverBody;
+    const elements = [...target.querySelectorAll(".gg-batch > *")];
+    const mask = writable<typeof every4th | null>(every4th);
+    const current = fromStore(mask);
+    const stop = hydrateSsrFixture(BatchFocusHarness, target, {
+      batch: batches["segments"](5),
+      theme,
+      get focusMask() {
+        return current.current;
+      },
+    });
+    const show = (next: typeof every4th | null) => {
+      flushSync(() => {
+        mask.set(next);
+      });
+      return paintOrder(target);
+    };
+    expect(paintOrder(target)).toEqual([1, 2, 3, 0, 4]);
+    expect([...target.querySelectorAll(".gg-batch > *")]).toEqual(elements);
+    expect(show(focus((i) => i === 2))).toEqual([0, 1, 3, 4, 2]);
+    expect(show(every4th)).toEqual([1, 2, 3, 0, 4]);
+    expect(show(null)).toEqual([0, 1, 2, 3, 4]);
+    expect(new Set(target.querySelectorAll(".gg-batch > *"))).toEqual(new Set(elements));
+    await stop();
+  });
 
   it("keeps the element of each mark, so that its opacity can ease", async () => {
     const batch = batches["points"](12);
@@ -34,8 +66,9 @@ describe("paint order of focused marks", () => {
     const { container, rerender } = render(BatchFocusHarness, {
       batch,
       theme,
-      focusMask: every4th,
+      focusMask: null,
     });
+    await rerender({ batch, theme, focusMask: every4th });
     // Svelte adds each element that it walks over to a set when it looks for a moved one.
     const walked = vi.spyOn(Set.prototype, "add");
     await rerender({ batch, theme, focusMask: focus((i) => i % 4 === 1) });
@@ -51,8 +84,9 @@ describe("paint order of focused marks", () => {
     const { container, rerender } = render(BatchFocusHarness, {
       batch,
       theme,
-      focusMask: every4th,
+      focusMask: null,
     });
+    await rerender({ batch, theme, focusMask: every4th });
     const moves = vi.spyOn(Node.prototype, "insertBefore");
     const appends = vi.spyOn(Element.prototype, "append");
     // As when the pointer rests on mark 5, and then on mark 22, while a legend entry has the focus.

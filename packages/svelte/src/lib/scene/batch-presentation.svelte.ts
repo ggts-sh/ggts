@@ -161,7 +161,7 @@ export type BatchPresentation = {
   /** Attachment of the mark group: unfocused marks paint before focused ones. */
   raiseFocused(group: Element): void;
   /** The list for the template. Svelte reads it before it changes the page, also with async Svelte. */
-  inDataOrder<T>(items: T[]): T[];
+  inListOrder<T extends { index: number }>(items: T[]): T[];
   /** Focus of one mark; undefined without a mask. */
   itemFocused(index: number): boolean | undefined;
   /** Interaction mute for one mark; undefined = SVG default (1). */
@@ -388,16 +388,29 @@ export function createBatchPresentation(deps: BatchPresentationDeps): BatchPrese
     raised = focused;
   }
 
-  function inDataOrder<T>(items: T[]): T[] {
+  // The first list itself holds the focused marks last, so HTML from the server has the paint order.
+  const firstMask = deps.focusMask();
+  let first = true;
+  const listedLast = $derived.by(() => {
+    first &&= focusMask === firstMask;
+    return first ? firstMask : null;
+  });
+
+  function inListOrder<T extends { index: number }>(items: T[]): T[] {
     if (raised.size > 0) raise(new Set());
     nodes = null;
-    return items;
+    const mask = listedLast;
+    if (mask === null) return items;
+    return [
+      ...items.filter(({ index }) => !mask.isFocused(index)),
+      ...items.filter(({ index }) => mask.isFocused(index)),
+    ];
   }
 
   function raiseFocused(element: Element): void {
     const mask = focusMask;
     const items = marks;
-    if (mask === null && raised.size === 0) return;
+    if (listedLast !== null || (mask === null && raised.size === 0)) return;
     group = element;
     nodes ??= Array.from(element.childNodes);
     const focused = new Set<ChildNode>();
@@ -448,7 +461,7 @@ export function createBatchPresentation(deps: BatchPresentationDeps): BatchPrese
       return pointsFocusable;
     },
     raiseFocused,
-    inDataOrder,
+    inListOrder,
     itemFocused,
     itemOpacity,
   };

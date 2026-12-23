@@ -19,6 +19,7 @@ export const focus = (isFocused: (index: number) => boolean): BatchInteractionMa
 
 export const range = <T>(n: number, value: (index: number) => T) =>
   Array.from({ length: n }, (_, i) => value(i));
+export const every4th = focus((i) => i % 4 === 0);
 const base = { layerIndex: 0, panelIndex: 0, alpha: 1 };
 const pairs = (n: number) => Float32Array.from(range(n * 2, (i) => i));
 const rowIndex = (n: number) => Uint32Array.from(range(n, (i) => i));
@@ -109,9 +110,9 @@ export const paintOrder = (container: HTMLElement) =>
     .map((element) => markOf(element))
     .filter((mark, i, all) => mark !== all[i - 1]);
 
-export const every4th = focus((i) => i % 4 === 0);
 const second = focus((i) => i % 4 === 1);
-const steps: [name: string, n: number, mask: BatchInteractionMask | null, variant?: number][] = [
+type Step = [name: string, n: number, mask: BatchInteractionMask | null, variant?: number];
+const steps: Step[] = [
   ["no mask", 12, null],
   ["a mask", 12, every4th],
   ["another mask", 12, second],
@@ -127,20 +128,48 @@ const steps: [name: string, n: number, mask: BatchInteractionMask | null, varian
   ["no mask again", 12, null],
 ];
 
-/** One test for each kind of mark. */
+const serverLine = (i: number) =>
+  `<!--[-1--><line x1="${i * 4}" y1="${i * 4 + 1}" x2="${i * 4 + 2}" y2="${i * 4 + 3}" stroke="c${i}" stroke-width="1"${
+    every4th.isFocused(i) ? ' data-gg-focused="true"' : ' opacity="0.25" data-gg-focused="false"'
+  }></line><!--]-->`;
+/** HTML from the server for 5 segments with the mask every4th. The server test keeps it current. */
+export const serverBody = `<!--[--><svg width="100" height="100"><!--[3--><g class="gg-batch gg-segments" data-layer="0"><!--[-->${[
+  1, 2, 3, 0, 4,
+]
+  .map((i) => serverLine(i))
+  .join("")}<!--]--></g><!--]--><!----></svg><!--]-->`;
+
+/** The marks that a batch draws, with the focused ones last. */
+export function expectedOrder(
+  kind: string,
+  n: number,
+  mask: BatchInteractionMask | null,
+  variant = 0,
+): number[] {
+  const all = range(n, (i) => i).filter((i) => kind !== "paths" || !isEmptyPath(i, variant));
+  if (mask === null) return all;
+  return [...all.filter((i) => !mask.isFocused(i)), ...all.filter((i) => mask.isFocused(i))];
+}
+
+/** Each kind of mark goes through all steps, first drawn without a mask and first drawn with one. */
 export function paintOrderCases(): void {
-  it.each(Object.keys(batches))("%s: focused marks are last through each change", async (kind) => {
-    const props = { batch: batches[kind](12), theme, focusMask: null };
-    const { container, rerender } = render(BatchFocusHarness, props);
+  const starts = ["no mask", "a mask", "another mask"];
+  const cases = Object.keys(batches).flatMap((kind) => starts.map((start) => ({ kind, start })));
+  it.each(cases)("$kind: focused marks are last, first drawn with $start", async (test) => {
+    const { kind, start } = test;
+    const [first, ...rest] = steps.slice(steps.findIndex(([name]) => name === start));
+    const props = ([, n, focusMask, variant]: Step) => ({
+      batch: batches[kind](n, variant),
+      theme,
+      focusMask,
+    });
+    const { container, rerender } = render(BatchFocusHarness, props(first));
+    expect(paintOrder(container)).toEqual(expectedOrder(kind, first[1], first[2]));
     const parts = container.querySelectorAll(".gg-batch > *").length;
-    for (const [name, n, mask, variant = 0] of steps) {
-      await rerender({ batch: batches[kind](n, variant), theme, focusMask: mask });
-      const all = range(n, (i) => i).filter((i) => kind !== "paths" || !isEmptyPath(i, variant));
-      const expected =
-        mask === null
-          ? all
-          : [...all.filter((i) => !mask.isFocused(i)), ...all.filter((i) => mask.isFocused(i))];
-      expect(paintOrder(container), name).toEqual(expected);
+    for (const step of rest) {
+      const [name, n, mask, variant] = step;
+      await rerender(props(step));
+      expect(paintOrder(container), name).toEqual(expectedOrder(kind, n, mask, variant));
     }
     expect(container.querySelectorAll(".gg-batch > *")).toHaveLength(parts);
   });
