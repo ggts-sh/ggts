@@ -32,7 +32,7 @@ const batches: Record<string, (n: number) => GeometryBatch> = {
     rowIndex: rowIndex(n),
     size: 3,
     shape: "circle",
-    shapes: range(n, (i) => (["circle", "square", "triangle", "cross"] as const)[i % 4]!),
+    shapes: range(n, (i) => (["circle", "square", "triangle", "cross"] as const)[i % 4]),
     fill: null,
     colors: range(n, (i) => `c${i}`),
   }),
@@ -85,7 +85,7 @@ const batches: Record<string, (n: number) => GeometryBatch> = {
 const markOf = (element: Element) =>
   Number(
     [element.getAttribute("fill"), element.getAttribute("stroke")]
-      .find((color) => color?.startsWith("c"))!
+      .find((color) => color?.startsWith("c") === true)!
       .slice(1),
   );
 /** The marks in paint order; the parts of one label count once. */
@@ -110,11 +110,11 @@ const steps: [name: string, n: number, mask: BatchInteractionMask | null][] = [
 
 describe("paint order of focused marks", () => {
   it.each(Object.keys(batches))("%s: focused marks are last through each change", async (kind) => {
-    const props = { batch: batches[kind]!(12), theme, focusMask: null };
+    const props = { batch: batches[kind](12), theme, focusMask: null };
     const { container, rerender } = render(BatchFocusHarness, props);
     const parts = container.querySelectorAll(".gg-batch > *").length;
     for (const [name, n, mask] of steps) {
-      await rerender({ batch: batches[kind]!(n), theme, focusMask: mask });
+      await rerender({ batch: batches[kind](n), theme, focusMask: mask });
       const all = range(n, (i) => i);
       const expected =
         mask === null
@@ -126,7 +126,7 @@ describe("paint order of focused marks", () => {
   });
 
   it("keeps the element of each mark, so that its opacity can ease", async () => {
-    const batch = batches["points"]!(12);
+    const batch = batches["points"](12);
     const { container, rerender } = render(BatchFocusHarness, { batch, theme, focusMask: null });
     const elements = () =>
       new Map([...container.querySelectorAll(".gg-batch > *")].map((el) => [markOf(el), el]));
@@ -139,7 +139,7 @@ describe("paint order of focused marks", () => {
 
   it("does work in proportion to the marks when the focus moves", async () => {
     const n = 400;
-    const batch = batches["points"]!(n);
+    const batch = batches["points"](n);
     const { container, rerender } = render(BatchFocusHarness, {
       batch,
       theme,
@@ -149,9 +149,9 @@ describe("paint order of focused marks", () => {
     const walked = vi.spyOn(Set.prototype, "add");
     await rerender({ batch, theme, focusMask: focus((i) => i % 4 === 1) });
     await rerender({ batch, theme, focusMask: null });
-    const steps = walked.mock.calls.length;
+    const walks = walked.mock.calls.length;
     walked.mockRestore();
     expect(paintOrder(container)).toEqual(range(n, (i) => i));
-    expect(steps).toBeLessThan(n * 10);
+    expect(walks).toBeLessThan(n * 10);
   });
 });
