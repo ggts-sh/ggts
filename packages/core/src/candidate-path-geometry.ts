@@ -52,16 +52,16 @@ export function pathSegmentsIntersectRect(
   hiX: number,
   hiY: number,
 ): boolean {
-  const drawn: number[] = Array.from({ length: MAX_DRAWN_EDGE_POINTS * 2 }, () => 0);
+  const drawn: number[] = [];
   for (let edge = range[0]; edge < range[1]; edge++) {
-    const points = drawnEdgeInto(
-      drawn,
-      panelX + batch.positions[edge * 2]!,
-      panelY + batch.positions[edge * 2 + 1]!,
-      panelX + batch.positions[(edge + 1) * 2]!,
-      panelY + batch.positions[(edge + 1) * 2 + 1]!,
-      batch.curve,
-    );
+    const x0 = panelX + batch.positions[edge * 2]!;
+    const y0 = panelY + batch.positions[edge * 2 + 1]!;
+    const x1 = panelX + batch.positions[(edge + 1) * 2]!;
+    const y1 = panelY + batch.positions[(edge + 1) * 2 + 1]!;
+    // Also a stepped edge stays between its two ends, so most edges need no exact test.
+    if ((x0 < loX && x1 < loX) || (x0 > hiX && x1 > hiX)) continue;
+    if ((y0 < loY && y1 < loY) || (y0 > hiY && y1 > hiY)) continue;
+    const points = drawnEdgeInto(drawn, x0, y0, x1, y1, batch.curve);
     for (let leg = 0; leg + 1 < points; leg++) {
       if (
         segmentIntersectsRect(

@@ -305,6 +305,28 @@ describe("path AABB / edge helpers (candidate-path-geometry)", () => {
     expect(pathSegmentsIntersectRect(batch, 0, 0, [0, 1], 20, 20, 30, 30)).toBe(false);
   });
 
+  it("pathSegmentsIntersectRect does not draw an edge that lies on one side of the box", () => {
+    let drawn = 0;
+    const batch = {
+      ...pathsBatch([0, 2]),
+      positions: Float32Array.from([0, 0, 10, 10]),
+      get curve(): "step" {
+        drawn++;
+        return "step";
+      },
+    };
+    for (const box of [
+      [11, 0, 20, 10],
+      [-9, 0, -1, 10],
+      [0, 11, 10, 20],
+      [0, -9, 10, -1],
+    ] as const)
+      expect(pathSegmentsIntersectRect(batch, 0, 0, [0, 1], ...box)).toBe(false);
+    expect(drawn).toBe(0);
+    expect(pathSegmentsIntersectRect(batch, 0, 0, [0, 1], 10, 10, 20, 20)).toBe(true);
+    expect(drawn).toBe(1);
+  });
+
   it("pathSegmentsIntersectRect crosses the drawn stair, not the chord", () => {
     const batch = pathsBatch([0, 2]);
     batch.positions = Float32Array.from([0, 0, 100, 100]);
