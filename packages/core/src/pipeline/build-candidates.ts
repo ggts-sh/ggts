@@ -87,7 +87,7 @@ export function buildPipelineCandidates(input: {
   const sourceColumns = createRawCandidateDatumColumnsResolver({
     ...input,
     shared: createRawResolverState(bindings, color, fill),
-    seriesPerPanel: !allSourceBacked && facetPanels.length > 1,
+    seriesFromFrame: !allSourceBacked,
   });
   const indexedFrames = panelFrames.map((frames) =>
     frames.filter((frame) => !columnLayers.has(frame.binding.index)),

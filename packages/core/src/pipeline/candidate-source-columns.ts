@@ -160,15 +160,15 @@ export function createRawCandidateDatumColumnsResolver(input: {
   lineage: LineageStore<number>;
   shared: ReturnType<typeof createRawResolverState>;
   panelFrames: readonly (readonly FinalizedLayerFrame[])[];
-  /** Number the series of a layer in each panel by itself, as a stat layer does. */
-  seriesPerPanel: boolean;
+  /** Number the series as a stat layer does: from the rows that a filter keeps, in each panel. */
+  seriesFromFrame: boolean;
 }): (facts: CandidateBatchFacts) => CandidateDatumColumns | null {
   const { scene, bindings, sources, lineage, shared, panelFrames } = input;
   const { stateFor, constantsFor, colorOrdinal, fillOrdinal } = shared;
 
   /** Lookup from the number of a series in its table to the number that its marks report. */
   const seriesLookup = (facts: CandidateBatchFacts): ((group: number) => number) => {
-    if (!input.seriesPerPanel) return (group) => group;
+    if (!input.seriesFromFrame) return (group) => group;
     // A layer reads one source table, so a table number names one series here.
     const { rowIndex, groups } = panelFrames[facts.panelIndex]![facts.layerIndex]!;
     const numbers: number[] = [];
@@ -200,7 +200,7 @@ export function createRawCandidateDatumColumnsResolver(input: {
     // Series: the groups array itself when the batch spans the table.
     const tableSeries = slice(state.groups);
     const seriesOf = seriesLookup(facts);
-    const seriesId = input.seriesPerPanel
+    const seriesId = input.seriesFromFrame
       ? tableSeries.map((group) => seriesOf(group))
       : tableSeries;
 

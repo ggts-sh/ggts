@@ -61,33 +61,40 @@ describe("candidates of a layer next to a stat layer", () => {
     expect(facts.filter((fact) => fact.yValue === null)).toEqual([]);
   });
 
-  it("numbers the series of each facet panel from its own rows", () => {
-    const values = [
-      { x: 1, y: 1, g: "a", p: "left" },
-      { x: 2, y: 2, g: "b", p: "left" },
-      { x: 1, y: 3, g: "b", p: "right" },
-      { x: 2, y: 4, g: "a", p: "right" },
-    ];
-    const point = { geom: "point" } as const;
-    const summary = { geom: "point", stat: "summary" } as const;
-    const model = runPipeline(
-      { ...spec([point, summary]), data: { values }, facet: { wrap: "p" } },
-      { width: 400, height: 300 },
-    );
-    const series = (layerIndex: number) =>
-      Array.from({ length: model.candidates.size }, (_, id) => model.candidates.candidate(id))
-        .filter((candidate) => candidate?.layerIndex === layerIndex)
-        .map((candidate) => [candidate!.colorValue, candidate!.panelIndex, candidate!.seriesId]);
-    // Both layers use one number for a series, and "b" comes first in the right panel.
-    expect(series(0)).toEqual([
-      ["a", 0, 0],
-      ["b", 0, 1],
-      ["b", 1, 0],
-      ["a", 1, 1],
-    ]);
-    expect(new Set(series(1).map(String))).toEqual(new Set(series(0).map(String)));
-    model.dispose();
-  });
+  // Series number of the rows x = 1, 2, 3, 4. In the right panel "b" comes first.
+  for (const [name, facet, numbers] of [
+    ["the rows that a filter keeps", undefined, [0, 1, 1, 0]],
+    ["its own rows in each facet panel", { wrap: "p" }, [0, 1, 0, 1]],
+  ] as const)
+    it(`numbers the series from ${name}`, () => {
+      const values = [
+        { x: 1, y: 9, g: "hidden", p: "left" },
+        { x: 1, y: 1, g: "a", p: "left" },
+        { x: 2, y: 2, g: "b", p: "left" },
+        { x: 3, y: 3, g: "b", p: "right" },
+        { x: 4, y: 4, g: "a", p: "right" },
+      ];
+      const point = { geom: "point" } as const;
+      const summary = { geom: "point", stat: "summary" } as const;
+      const model = runPipeline(
+        { ...spec([point, summary]), data: { values }, ...(facet && { facet }) },
+        {
+          width: 400,
+          height: 300,
+          rowFilters: [{ scale: "color", field: "g", mode: "exclude", values: ["hidden"] }],
+        },
+      );
+      // Both layers use the same number for a series.
+      for (const layerIndex of [0, 1]) {
+        const series = new Map(
+          Array.from({ length: model.candidates.size }, (_, id) => model.candidates.candidate(id)!)
+            .filter((candidate) => candidate.layerIndex === layerIndex)
+            .map((candidate) => [candidate.xValue, candidate.seriesId]),
+        );
+        expect([1, 2, 3, 4].map((x) => series.get(x))).toEqual([...numbers]);
+      }
+      model.dispose();
+    });
 
   for (const facet of [undefined, { wrap: "g" }])
     it(`does not add work for the marks of a point layer${facet ? " in facet panels" : ""}`, () => {
