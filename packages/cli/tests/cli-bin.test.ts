@@ -49,6 +49,27 @@ describe("workspace bin smoke test", () => {
     expect(cliStderr).toBe("");
   });
 
+  it("drains piped stdout for renders larger than 64 KiB", async () => {
+    const binPath = join(import.meta.dir, "..", "bin", "ggts.js");
+    const dir = mkdtempSync(join(tmpdir(), "ggsvelte-cli-"));
+    const specPath = join(dir, "spec.json");
+    const largeSpec = {
+      ...SPEC,
+      data: {
+        values: Array.from({ length: 1500 }, (_, i) => ({ x: i, y: (i * 37) % 1500 })),
+      },
+    };
+    writeFileSync(specPath, JSON.stringify(largeSpec));
+    const proc = Bun.spawn(["sh", "-c", 'node "$1" render "$2" | cat', "sh", binPath, specPath], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const [stdout, exitCode] = await Promise.all([new Response(proc.stdout).text(), proc.exited]);
+    expect(exitCode).toBe(0);
+    expect(stdout.length).toBeGreaterThan(65_536);
+    expect(stdout.trimEnd()).toEndWith("</svg>");
+  }, 20_000);
+
   it("bun packages/cli/bin/ggts.js render spec.json > out.svg", async () => {
     const binPath = join(import.meta.dir, "..", "bin", "ggts.js");
     const dir = mkdtempSync(join(tmpdir(), "ggsvelte-cli-"));

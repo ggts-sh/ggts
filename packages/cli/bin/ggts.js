@@ -52,4 +52,4 @@ const code = await runCommand(
   },
   { version: packageVersion },
 );
-process.exit(code);
+process.exitCode = code;
