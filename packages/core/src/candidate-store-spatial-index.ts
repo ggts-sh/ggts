@@ -418,15 +418,14 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
     return radius;
   };
 
-  /** Shortlist candidate ids for a nearest query (reverse-id order for topmost ties). */
+  /** Shortlist candidate ids for a nearest query, in no order. An id can occur twice. */
   const shortlistNearest = (
     px: number,
     py: number,
     mode: CandidateInspectMode,
     maxDistance: number,
   ): number[] => {
-    if (n === 0) return [];
-    const consider = new Set<number>();
+    const consider: number[] = [];
     const addRect = (
       tree: StaticQuadtree | null,
       x0: number,
@@ -435,7 +434,7 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
       y1: number,
     ) => {
       if (tree === null) return;
-      for (const id of tree.queryRect(x0, y0, x1, y1)) consider.add(id);
+      for (const id of tree.queryRect(x0, y0, x1, y1)) consider.push(id);
     };
     // Dominant-axis distance is along semantic x (screen y when coord_flip).
     // Axis token maps stay for group(); nearest uses spatial strips.
@@ -476,7 +475,7 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
         addYStrip(flip ? autoX : autoY, snappingFilledClasses);
       }
     }
-    return [...consider].toSorted((a, b) => b - a);
+    return consider;
   };
 
   return {
