@@ -282,8 +282,10 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
   });
   // Semantic resolution as soon as the runtime model exists — early
   // construction keeps interval projection safe with shared controllers (#165).
+  const needsRowKeys = $derived(interactive() || host.props.interaction !== undefined);
   const semanticKeys = createSemanticKeyService({
-    model: () => runtime.model,
+    model: () => (needsRowKeys ? runtime.model : null),
+    prepared: () => (needsRowKeys ? runtime.prepared : null),
     assembled,
     datumKey: () => resolvedDatumKey(),
     data: () => host.props.data,

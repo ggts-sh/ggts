@@ -13,6 +13,7 @@ import {
   panelBoundsFrom,
   HOVER_CROSSHAIR_GAP_RADIUS,
 } from "@ggts-sh/core/interaction";
+import type { SemanticCandidates } from "./plot-interactions-state.js";
 import type {
   InspectCrosshair,
   InspectGuideAxes,
@@ -128,7 +129,7 @@ export function PlotOverlay({
   model: RenderModel;
   inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null;
   seed: CandidateFacts | null;
-  candidates: readonly (CandidateFacts & { keys: readonly PropertyKey[] })[];
+  candidates: SemanticCandidates;
   selected: readonly PropertyKey[];
   emphasized: readonly PropertyKey[];
   rectangles: readonly PlotRect[];
@@ -140,7 +141,7 @@ export function PlotOverlay({
   const presented = useMemo(
     () =>
       hasKeys
-        ? candidates.map((candidate) => {
+        ? candidates().map((candidate) => {
             const extent = candidateExtent(model, candidate);
             return extent === null ? candidate : { ...candidate, ...extent };
           })

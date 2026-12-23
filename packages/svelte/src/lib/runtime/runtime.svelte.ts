@@ -41,6 +41,8 @@ export type PlotRuntimeDeps = {
 
 export type PlotRuntime = {
   readonly model: RenderModel | null;
+  /** The same object for all sizes of one chart. Null in a server render, which has one size. */
+  readonly prepared: object | null;
   readonly resolvedWidth: number;
   readonly resolvedHeight: number;
   readonly strata: readonly Stratum[];
@@ -251,6 +253,9 @@ export function createPlotRuntime(deps: PlotRuntimeDeps): PlotRuntime {
   return {
     get model() {
       return currentModel();
+    },
+    get prepared() {
+      return typeof window === "undefined" ? null : prepared();
     },
     get resolvedWidth() {
       return resolvedWidth;

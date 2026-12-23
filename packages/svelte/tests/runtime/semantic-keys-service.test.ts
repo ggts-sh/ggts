@@ -8,7 +8,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import type { RenderModel } from "@ggts-sh/core";
 
-import { createSemanticKeyService } from "../../src/lib/runtime/semantic-keys.svelte.js";
+import {
+  createSemanticKeyService,
+  type SemanticKeyServiceDeps,
+} from "../../src/lib/runtime/semantic-keys.svelte.js";
 import { withEffectRoot, withFlushedEffectRoot } from "../helpers/effect-root.svelte.js";
 import { buildPointModel } from "../helpers/point-model.js";
 import { reactiveBox } from "../helpers/reactive-box.svelte.js";
@@ -20,6 +23,10 @@ const rows = [
 
 // Reactive service (from plot-shared-services.test.ts)
 // ---------------------------------------------------------------------------
+
+/** Each model in these tests is one chart at one size. */
+const createService = (deps: Omit<SemanticKeyServiceDeps, "prepared">) =>
+  createSemanticKeyService({ ...deps, prepared: deps.model });
 
 describe("createSemanticKeyService", () => {
   it("keeps stable identity across a data-preserving re-render and flags key mutation as unstable", () => {
@@ -33,7 +40,7 @@ describe("createSemanticKeyService", () => {
     const diagnostics: string[] = [];
 
     const { value: service, destroy } = withFlushedEffectRoot(() => {
-      const created = createSemanticKeyService({
+      const created = createService({
         model: () => model.value,
         assembled: () => ({
           data: mutableRows,
@@ -95,7 +102,7 @@ describe("createSemanticKeyService", () => {
     const model = reactiveBox(buildPointModel(dataA));
 
     const { value: service, destroy } = withFlushedEffectRoot(() => {
-      const created = createSemanticKeyService({
+      const created = createService({
         model: () => model.value,
         assembled: () => null,
         datumKey: () => "id",
@@ -127,7 +134,7 @@ describe("createSemanticKeyService", () => {
     const maps = new Set<Map<unknown, unknown>>();
     const write = vi.spyOn(Map.prototype, "set");
     const { value: service, destroy } = withFlushedEffectRoot(() =>
-      createSemanticKeyService({
+      createService({
         model: () => model.value,
         assembled: () => null,
         datumKey: () => "id",
@@ -169,7 +176,7 @@ describe("createSemanticKeyService", () => {
     const diagnostics: string[] = [];
 
     const { destroy } = withFlushedEffectRoot(() => {
-      const created = createSemanticKeyService({
+      const created = createService({
         model: () => modelBox.value,
         assembled: () => ({
           data: dataBox.value,
@@ -213,7 +220,7 @@ describe("createSemanticKeyService", () => {
     };
     const model = buildPointModel(rows);
     const { destroy } = withEffectRoot(() =>
-      createSemanticKeyService({
+      createService({
         model: () => counting(model),
         assembled: () => counting(null),
         datumKey: () => counting("id" as const),
@@ -232,7 +239,7 @@ describe("createSemanticKeyService", () => {
   it("returns per-candidate semantic keys from lineage + row keys", () => {
     const model = buildPointModel(rows);
     const { value: service, destroy } = withFlushedEffectRoot(() =>
-      createSemanticKeyService({
+      createService({
         model: () => model,
         assembled: () => null,
         datumKey: () => "id",
@@ -260,7 +267,7 @@ describe("createSemanticKeyService", () => {
     const model = buildPointModel(rows);
     const keysSpy = vi.spyOn(model.lineage, "keys");
     const { value: service, destroy } = withFlushedEffectRoot(() =>
-      createSemanticKeyService({
+      createService({
         model: () => model,
         assembled: () => null,
         datumKey: () => "id",
@@ -329,7 +336,7 @@ describe("createSemanticKeyService", () => {
       dispose() {},
     } as unknown as RenderModel;
     const { value: service, destroy } = withFlushedEffectRoot(() =>
-      createSemanticKeyService({
+      createService({
         model: () => model,
         assembled: () => null,
         datumKey: () => "id",
@@ -370,7 +377,7 @@ describe("createSemanticKeyService", () => {
     const modelBox = reactiveBox(buildPointModel(dataA));
 
     const { value: service, destroy } = withFlushedEffectRoot(() =>
-      createSemanticKeyService({
+      createService({
         model: () => modelBox.value,
         assembled: () => null,
         datumKey: () => "id",
@@ -410,7 +417,7 @@ describe("createSemanticKeyService", () => {
     const model = buildPointModel(rows);
     const keysSpy = vi.spyOn(model.lineage, "keys");
     const { value: service, destroy } = withFlushedEffectRoot(() =>
-      createSemanticKeyService({
+      createService({
         model: () => model,
         assembled: () => null,
         datumKey: () => "id",
@@ -441,7 +448,7 @@ describe("createSemanticKeyService", () => {
     const model = buildPointModel(rows);
     const keysSpy = vi.spyOn(model.lineage, "keys");
     const { value: service, destroy } = withFlushedEffectRoot(() =>
-      createSemanticKeyService({
+      createService({
         model: () => model,
         assembled: () => null,
         datumKey: () => "id",
@@ -472,7 +479,7 @@ describe("createSemanticKeyService", () => {
     expect(candidate).not.toBeNull();
     const modelBox = reactiveBox<RenderModel | null>(model);
     const { value: service, destroy } = withFlushedEffectRoot(() =>
-      createSemanticKeyService({
+      createService({
         model: () => modelBox.value,
         assembled: () => null,
         datumKey: () => "id",

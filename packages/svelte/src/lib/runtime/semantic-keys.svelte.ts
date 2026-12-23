@@ -8,6 +8,8 @@
 import type { CandidateFacts, RenderModel } from "@ggts-sh/core";
 import type { PortableSpec } from "@ggts-sh/spec";
 
+import { untrack } from "svelte";
+
 import type { InteractionDiagnostic } from "../interaction/interaction.js";
 import {
   candidateSemanticKeysFromCache,
@@ -16,7 +18,10 @@ import {
 import { resolveSemanticKeysForPlot } from "./semantic-keys-resolve.js";
 
 export type SemanticKeyServiceDeps = {
+  /** Null for a chart that needs no keys. */
   model: () => RenderModel | null;
+  /** The part of the run that all sizes of the model share. Null in a server render. */
+  prepared: () => object | null;
   assembled: () => PortableSpec | null;
   datumKey: () =>
     | string
@@ -52,8 +57,18 @@ export function createSemanticKeyService(deps: SemanticKeyServiceDeps): Semantic
     return new Map<number, PropertyKey>();
   });
 
+  // All sizes of one chart share this object. Its first size resolves and checks each key.
+  const run = $derived.by(() => {
+    void deps.prepared();
+    void deps.datumKey();
+    void priorKeys;
+    return { checked: false };
+  });
+
   const semanticKeys = $derived.by(() => {
     const model = deps.model();
+    const keepPriorKeys = run.checked;
+    run.checked = model !== null;
     return resolveSemanticKeysForPlot({
       model:
         model === null
@@ -66,11 +81,17 @@ export function createSemanticKeyService(deps: SemanticKeyServiceDeps): Semantic
       layers: deps.assembled()?.layers ?? [],
       datumKey: deps.datumKey(),
       priorKeys,
+      keepPriorKeys,
     });
   });
 
+  // A new size does not start this effect. The keys of the rows that it adds wait for their
+  // first reader.
   $effect(() => {
-    for (const diagnostic of semanticKeys.diagnostics) deps.deliverDiagnostic(diagnostic);
+    void run;
+    untrack(() => {
+      for (const diagnostic of semanticKeys.diagnostics) deps.deliverDiagnostic(diagnostic);
+    });
   });
 
   /**

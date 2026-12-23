@@ -42,6 +42,8 @@ export type ResolveSemanticKeysInput = {
    * it in place. The caller starts a new map when the data or the spec is replaced.
    */
   readonly priorKeys: Map<number, PropertyKey>;
+  /** For another size of a chart whose keys are resolved: a row with a prior key keeps it unread. */
+  readonly keepPriorKeys?: boolean;
 };
 
 export type ResolveSemanticKeysResult = {
@@ -75,6 +77,7 @@ export function resolveSemanticKeysForPlot(input: {
   readonly layers: readonly SemanticKeyLayer[];
   readonly datumKey: ResolveSemanticKeysInput["datumKey"];
   readonly priorKeys: Map<number, PropertyKey>;
+  readonly keepPriorKeys?: boolean;
 }): ResolveSemanticKeysResult {
   if (input.model === null) return emptySemanticKeysResult();
   const model = input.model;
@@ -88,6 +91,7 @@ export function resolveSemanticKeysForPlot(input: {
     },
     datumKey: input.datumKey,
     priorKeys: input.priorKeys,
+    keepPriorKeys: input.keepPriorKeys === true,
   });
 }
 
@@ -152,10 +156,11 @@ export function resolveSemanticKeys(input: ResolveSemanticKeysInput): ResolveSem
   const sourceRows = sourceRowsForSemanticKeys(model, diagnostics);
 
   for (const rowIndex of sourceRows) {
-    const row = model.row(rowIndex, keyField);
+    const kept = input.keepPriorKeys === true ? priorKeys.get(rowIndex) : undefined;
+    const row = kept === undefined ? model.row(rowIndex, keyField) : null;
     const value =
       row === null
-        ? null
+        ? (kept ?? null)
         : typeof datumKey === "function"
           ? (datumKey as (row: Record<string, CellValue>, index: number) => PropertyKey)(
               row,
