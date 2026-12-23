@@ -321,6 +321,7 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
   const states = interactionAssembly.complete({
     interval: {
       consumptionCandidates: () => semanticCandidateProjection.intervalConsumptionCandidates,
+      marksEpoch: () => semanticKeys.marksEpoch(),
     },
     surface: {
       toolProp: () => host.props.tool,

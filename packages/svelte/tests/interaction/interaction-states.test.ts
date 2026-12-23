@@ -45,6 +45,7 @@ function mountAssembly(
     return assembly.complete({
       interval: {
         consumptionCandidates: () => [],
+        marksEpoch: () => null,
       },
       surface: {
         toolProp: () => {

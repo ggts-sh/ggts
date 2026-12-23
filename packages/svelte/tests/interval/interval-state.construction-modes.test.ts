@@ -56,6 +56,7 @@ describe("createIntervalState construction", () => {
           consumptionCandidates: () => {
             throw new Error("consumptionCandidates must remain lazy for empty intervals");
           },
+          marksEpoch: () => constructionModel,
           emitSelection: () => {
             emitCalls++;
           },

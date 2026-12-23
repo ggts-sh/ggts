@@ -66,7 +66,7 @@ type InteractionStates = {
  * getters) are wired internally — hosts never see them.
  */
 type InteractionStatesOptions = {
-  readonly interval: Pick<IntervalStateOptions, "consumptionCandidates">;
+  readonly interval: Omit<IntervalStateOptions, "emitSelection">;
   readonly surface: Pick<
     SurfaceStateOptions,
     "toolProp" | "initialTool" | "availableTools" | "pointSelectEnabled" | "surfaceInteractive"
@@ -110,7 +110,7 @@ export function createInteractionAssembly(
       const selection = createSelectionState(context);
 
       interval = createIntervalState(context, {
-        consumptionCandidates: phase2.interval.consumptionCandidates,
+        ...phase2.interval,
         emitSelection: (event) => {
           selection.emitSelection(event);
         },

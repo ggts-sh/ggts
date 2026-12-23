@@ -137,6 +137,8 @@ export function createPlotInteraction<Key extends PropertyKey = PropertyKey>(
   const selectionSets = new Map<string, Set<Key>>();
   const emphasisSets = new Map<string, Set<Key>>();
   const intervals = new Map<string, Map<string, ScopedInteractionInterval<Key>>>();
+  // One list per scope until an interval changes: a new list makes a chart read all its marks.
+  const intervalLists = new Map<string, ReadonlyArray<ScopedInteractionInterval<Key>>>();
   const zoomX = new Map<string, readonly [number, number]>();
   const zoomY = new Map<string, readonly [number, number]>();
   let notifying = false;
@@ -174,6 +176,7 @@ export function createPlotInteraction<Key extends PropertyKey = PropertyKey>(
     source: InteractionSource,
   ): PlotInteractionTransition<Key> => {
     revision += 1;
+    if (changes.includes("interval")) intervalLists.delete(scope.intervals ?? scope.keys);
     const transition = Object.freeze({
       revision,
       kind,
@@ -270,7 +273,11 @@ export function createPlotInteraction<Key extends PropertyKey = PropertyKey>(
       const intervalScope = scope.intervals ?? scope.keys;
       const panels = intervals.get(intervalScope);
       if (panels === undefined) return EMPTY_KEYS;
-      return Object.freeze(sortedScopes(panels).map(([, interval]) => interval));
+      const list =
+        intervalLists.get(intervalScope) ??
+        Object.freeze(sortedScopes(panels).map(([, interval]) => interval));
+      intervalLists.set(intervalScope, list);
+      return list;
     },
     setInterval(input, mutation) {
       assertMutationAllowed();

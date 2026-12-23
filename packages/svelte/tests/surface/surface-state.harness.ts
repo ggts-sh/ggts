@@ -337,6 +337,7 @@ export function mountSurfaceComposite(
 
     // 4. interval AFTER surface (production order — deferred surface→interval)
     interval = createIntervalState(context, {
+      marksEpoch: () => model,
       consumptionCandidates: () => {
         const candidates = [];
         for (let id = 0; id < model.candidates.size; id++) {

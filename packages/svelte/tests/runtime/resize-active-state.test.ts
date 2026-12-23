@@ -42,6 +42,15 @@ function show(spec: SpecInput, startWidth: number) {
     rowsOf(30).flatMap(({ id, g }) => (g === "g1" ? [id] : [])),
     { scope },
   );
+  interaction.setInterval(
+    {
+      panelId: "panel:all",
+      preset: "independent",
+      domains: { x: { kind: "linear", domain: [5, 9] } },
+      keys: ["row 7"],
+    },
+    { scope },
+  );
   const view = render(SizedPlot, {
     spec,
     key: "id",

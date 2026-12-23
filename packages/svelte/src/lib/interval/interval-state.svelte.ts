@@ -11,6 +11,7 @@
  * interval projection evaluates on first read, not at construction).
  */
 import { encodeKey } from "@ggts-sh/core";
+import { untrack } from "svelte";
 
 import type { InteractionContext } from "../interaction/interaction-context.svelte.js";
 import type {
@@ -43,6 +44,8 @@ export type IntervalStateOptions = {
    * Projection ownership stays outside interval behavior.
    */
   readonly consumptionCandidates: () => readonly IntervalConsumptionCandidate<PropertyKey>[];
+  /** A new object when the panels, the marks, or their keys change. */
+  readonly marksEpoch: () => object | null;
   /** Selection controller write path (stable fn). */
   readonly emitSelection: (event: PlotSelection) => void;
 };
@@ -84,18 +87,10 @@ export function createIntervalState(
   const effectiveIntervals = $derived(committedIntervals.value);
 
   const effectiveIntervalKeys: readonly PropertyKey[] = $derived.by(() => {
-    const model = context.model();
+    // The keys do not depend on places, so they stay for all sizes between two epochs.
+    void options.marksEpoch();
+    const model = untrack(() => context.model());
     if (model === null || effectiveIntervals.length === 0) return [];
-    // Union consumes only stored record keys, and this derived re-runs on
-    // every controller revision — skip the O(candidates) semantic projection
-    // whenever the preset never reads it.
-    const preset = effectiveIntervals[0]?.preset;
-    if (preset === "union")
-      return consumeIntervalKeys({
-        records: effectiveIntervals,
-        panels: model.scene.panels,
-        candidates: [],
-      });
     return consumeIntervalKeys({
       records: effectiveIntervals,
       panels: model.scene.panels,

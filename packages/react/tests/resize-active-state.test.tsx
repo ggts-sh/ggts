@@ -1,4 +1,4 @@
-import { act, render } from "@testing-library/react";
+import { act, fireEvent, render } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { SpecInput } from "@ggts-sh/spec";
 
@@ -35,6 +35,15 @@ function chartOf(spec: SpecInput, width: number, selected: readonly string[]) {
   interaction.setSelection(selected, { scope });
   interaction.setEmphasis(
     rowsOf(30).flatMap(({ id, g }) => (g === "g1" ? [id] : [])),
+    { scope },
+  );
+  interaction.setInterval(
+    {
+      panelId: "panel:all",
+      preset: "independent",
+      domains: { x: { kind: "linear", domain: [5, 9] } },
+      keys: ["row 7"],
+    },
     { scope },
   );
   return (size = width) => (
@@ -85,4 +94,20 @@ it("reads the row keys of the marks one time for all sizes", () => {
     get.mockRestore();
   }
   expect(view.container.querySelectorAll(".gg-selected-ring")).toHaveLength(1);
+});
+
+it("keeps a pinned tooltip at its mark for a new size", () => {
+  const spec: SpecInput = { ...charts["points"]!, data: { values: rowsOf(30) } };
+  const sized = chartOf(spec, 400, []);
+  const view = render(sized());
+  const capture = view.container.querySelector<HTMLElement>(".gg-capture")!;
+  const mark = view.container.querySelectorAll(".gg-marks circle")[9]!.getBoundingClientRect();
+  const touch = { clientX: mark.x + 2, clientY: mark.y + 2, pointerType: "touch" };
+  fireEvent.pointerDown(capture, touch);
+  fireEvent.pointerUp(capture, touch);
+  const card = () => view.container.querySelector<HTMLElement>(".gg-tooltip-pinned")!;
+  const [text, left] = [card().textContent, card().getBoundingClientRect().left];
+  view.rerender(sized(700));
+  expect(card().textContent).toBe(text);
+  expect(card().getBoundingClientRect().left).toBeGreaterThan(left + 50);
 });
