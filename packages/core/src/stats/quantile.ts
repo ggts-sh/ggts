@@ -152,7 +152,12 @@ function pairwiseSlopes(x: Float64Array, y: Float64Array, rows: readonly number[
   return slopes;
 }
 
-/** Sign of profiled pinball derivative wrt slope (for bisection). */
+/**
+ * Sign of the slope of the profiled pinball loss (for bisection). At the best
+ * intercept the weights of all rows add up to 0: τ − 1 below the line, τ above it,
+ * and the rest on the line. So x counts from the rows on the line. With x from 0,
+ * a guess for their weight outweighs all other rows when x is a timestamp.
+ */
 function slopeSubgradientSign(
   x: Float64Array,
   y: Float64Array,
@@ -162,17 +167,21 @@ function slopeSubgradientSign(
   scratch: Float64Array,
 ): number {
   const intercept = profiledIntercept(x, y, rows, slope, tau, scratch);
-  // d/db ρ_τ(y − a − b x) = −x · (τ − 1{r < 0}) with care at zero residuals.
+  let onLine = 0;
+  let sum = 0;
+  for (const row of rows) {
+    if (y[row]! - slope * x[row]! !== intercept) continue;
+    onLine++;
+    sum += x[row]!;
+  }
+  const origin = sum / onLine;
   let g = 0;
   for (const row of rows) {
-    const r = y[row]! - intercept - slope * x[row]!;
-    const xv = x[row]!;
-    if (r < -1e-12) g += -(tau - 1) * xv;
-    else if (r > 1e-12) g += -tau * xv;
-    else g += -(tau - 0.5) * xv; // midpoint of subgradient interval at kink
+    const value = y[row]! - slope * x[row]!;
+    if (value < intercept) g += (1 - tau) * (x[row]! - origin);
+    else if (value > intercept) g -= tau * (x[row]! - origin);
   }
-  if (Math.abs(g) < 1e-10) return 0;
-  return g > 0 ? 1 : -1;
+  return Math.sign(g);
 }
 
 /**
@@ -264,8 +273,17 @@ function fitByBisection(
   tau: number,
 ): QuantileFit {
   const scratch = new Float64Array(rows.length);
-  let lo = -1;
-  let hi = 1;
+  const range = (values: Float64Array) => {
+    let min = Infinity;
+    let max = -Infinity;
+    for (const row of rows) {
+      min = Math.min(min, values[row]!);
+      max = Math.max(max, values[row]!);
+    }
+    return max - min;
+  };
+  let hi = range(y) / range(x);
+  let lo = -hi;
   for (let expand = 0; expand < 20; expand++) {
     const sLo = slopeSubgradientSign(x, y, rows, lo, tau, scratch);
     const sHi = slopeSubgradientSign(x, y, rows, hi, tau, scratch);
