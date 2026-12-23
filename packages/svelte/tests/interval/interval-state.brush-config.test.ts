@@ -64,7 +64,8 @@ describe("createIntervalState finishBrushSelect", () => {
     expect(state.effectiveIntervals).toHaveLength(1);
     expect(events).toHaveLength(1);
     expect(events[0]?.phase).toBe("end");
-    expect(observedAtEmit[0]).not.toBeNull();
+    // The same object, not a proxy: a proxy makes each read of a key slow.
+    expect(observedAtEmit[0]).toBe(events[0]);
 
     state.clearIntervalSelection("programmatic");
     flushSync();

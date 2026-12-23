@@ -147,12 +147,20 @@ describe("anchorsFromCandidateKeys", () => {
     ]);
   });
 
-  it("uses String(x):String(y) identity for dedup", () => {
-    const dupes = [
-      { x: 1, y: 2, keys: ["a"], kind: "points" },
-      { x: 1, y: 2, keys: ["a"], kind: "points" },
-    ];
-    expect(anchorsFromCandidateKeys(dupes, ["a"])).toEqual([{ x: 1, y: 2, chrome: "ring" }]);
+  it("gives one anchor for each position", () => {
+    const at = (x: number, y: number) => ({ x, y, keys: ["a"], kind: "points" });
+    expect(
+      anchorsFromCandidateKeys(
+        [at(1, 2), at(1, 2), at(1, 3), at(2, 1), at(0, 1), at(-0, 1), at(NaN, 1), at(NaN, 1)],
+        ["a"],
+      ).map(({ x, y }) => [x, y]),
+    ).toEqual([
+      [1, 2],
+      [1, 3],
+      [2, 1],
+      [0, 1],
+      [NaN, 1],
+    ]);
   });
 
   it("marks rect candidates as chrome none", () => {

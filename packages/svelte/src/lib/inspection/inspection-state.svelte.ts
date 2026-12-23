@@ -138,7 +138,7 @@ export function createInspectionState(
   options: InspectionStateOptions,
 ): InspectionState {
   const reducerOf = (): InteractionReducer => resolveReducer(options.reducer);
-  let inspection = $state<PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null>(
+  let inspection = $state.raw<PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null>(
     null,
   );
   let inspectionSeed: CandidateFacts | null = null;

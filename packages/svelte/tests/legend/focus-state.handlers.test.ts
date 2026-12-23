@@ -144,6 +144,8 @@ describe("createLegendFocusState preview → commit cycle", () => {
         keys: ["a", "c"],
       },
     ]);
+    // The same list, not a proxy: a proxy makes each read of a key slow.
+    expect(state.effectiveEmphasisKeys).toBe((events[0] as { keys: unknown }).keys);
     expect(announcements.at(-1)).toMatch(/previewed/);
 
     state.onLegendKeydown(keyEvent("Enter"), northIndex);
