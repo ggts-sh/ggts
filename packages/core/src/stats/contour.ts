@@ -176,11 +176,6 @@ export function cellSegments(
   }
 }
 
-function keyPt(p: Pt): string {
-  // Round to avoid float join failures.
-  return `${p.x.toFixed(9)},${p.y.toFixed(9)}`;
-}
-
 /** Marching-squares segments for every complete cell on a regular grid. */
 function gridCellSegments(
   xs: ArrayLike<number>,
@@ -214,114 +209,100 @@ function gridCellSegments(
   return segs;
 }
 
-/** Stitch undirected segments into polylines (open or closed). O(E) total. */
-export function stitchSegments(segments: Array<[Pt, Pt]>): Pt[][] {
-  if (segments.length === 0) return [];
-  type Edge = { a: string; b: string; pa: Pt; pb: Pt; used: boolean };
-  const edges: Edge[] = segments.map(([pa, pb]) => ({
-    a: keyPt(pa),
-    b: keyPt(pb),
-    pa,
-    pb,
-    used: false,
-  }));
-  const adj = new Map<string, number[]>();
-  const remDeg = new Map<string, number>();
-  for (let i = 0; i < edges.length; i++) {
-    const e = edges[i]!;
-    if (!adj.has(e.a)) adj.set(e.a, []);
-    if (!adj.has(e.b)) adj.set(e.b, []);
-    adj.get(e.a)!.push(i);
-    adj.get(e.b)!.push(i);
-    remDeg.set(e.a, (remDeg.get(e.a) ?? 0) + 1);
-    remDeg.set(e.b, (remDeg.get(e.b) ?? 0) + 1);
+/**
+ * The point id of each segment end: segment s has the ends 2s and 2s + 1. Points that are equal
+ * to nine decimals have one id, so small rounding differences do not break a line.
+ */
+function internEnds(points: readonly Pt[]): { ids: Int32Array; count: number } {
+  const ids = new Int32Array(points.length);
+  const byX = new Map<number, Map<number, number>>();
+  let count = 0;
+  for (let end = 0; end < points.length; end++) {
+    const x = Math.round(points[end]!.x * 1e9);
+    const y = Math.round(points[end]!.y * 1e9);
+    let byY = byX.get(x);
+    if (byY === undefined) byX.set(x, (byY = new Map<number, number>()));
+    let id = byY.get(y);
+    if (id === undefined) byY.set(y, (id = count++));
+    ids[end] = id;
   }
+  return { ids, count };
+}
+
+/** Stitch undirected segments into polylines (open or closed). O(E) total. */
+export function stitchSegments(segments: ReadonlyArray<readonly [Pt, Pt]>): Pt[][] {
+  const n = segments.length;
+  const points = segments.flat();
+  const { ids, count } = internEnds(points);
+
+  // The ends at point p are endsAt[first[p] .. first[p + 1]], in segment order.
+  const unusedAt = new Int32Array(count);
+  for (const id of ids) unusedAt[id]!++;
+  const first = new Int32Array(count + 1);
+  for (let p = 0; p < count; p++) first[p + 1] = first[p]! + unusedAt[p]!;
+  const next = first.slice();
+  const endsAt = new Int32Array(2 * n);
+  for (let end = 0; end < ids.length; end++) endsAt[next[ids[end]!]!++] = end;
 
   // Prefer degree-1 seeds without O(E) unused-edge rescans: maintain a stack of
   // edges that currently touch a remaining-degree-1 vertex (#977).
+  const used = new Uint8Array(n);
   const open: number[] = [];
-  const inOpen = new Uint8Array(edges.length);
-  const enqueueIfEndpoint = (ei: number): void => {
-    if (edges[ei]!.used || inOpen[ei] === 1) return;
-    const e = edges[ei]!;
-    if ((remDeg.get(e.a) ?? 0) === 1 || (remDeg.get(e.b) ?? 0) === 1) {
-      open.push(ei);
-      inOpen[ei] = 1;
+  const inOpen = new Uint8Array(n);
+  const enqueueIfEndpoint = (s: number): void => {
+    if (used[s] === 1 || inOpen[s] === 1) return;
+    if (unusedAt[ids[2 * s]!] === 1 || unusedAt[ids[2 * s + 1]!] === 1) {
+      open.push(s);
+      inOpen[s] = 1;
     }
   };
-  for (let i = 0; i < edges.length; i++) enqueueIfEndpoint(i);
+  for (let s = 0; s < n; s++) enqueueIfEndpoint(s);
 
-  const markUsed = (ei: number): void => {
-    const e = edges[ei]!;
-    if (e.used) return;
-    e.used = true;
-    for (const v of [e.a, e.b] as const) {
-      const d = (remDeg.get(v) ?? 0) - 1;
-      remDeg.set(v, d);
-      if (d === 1) {
-        for (const nei of adj.get(v) ?? []) {
-          if (!edges[nei]!.used) enqueueIfEndpoint(nei);
-        }
-      }
+  const markUsed = (s: number): void => {
+    used[s] = 1;
+    for (const p of [ids[2 * s]!, ids[2 * s + 1]!]) {
+      unusedAt[p]!--;
+      if (unusedAt[p] !== 1) continue;
+      for (let k = first[p]!; k < first[p + 1]!; k++) enqueueIfEndpoint(endsAt[k]! >> 1);
     }
   };
 
   let scan = 0;
   const nextSeed = (): number => {
     while (open.length > 0) {
-      const ei = open.pop()!;
-      inOpen[ei] = 0;
-      if (!edges[ei]!.used) return ei;
+      const s = open.pop()!;
+      inOpen[s] = 0;
+      if (used[s] === 0) return s;
     }
-    while (scan < edges.length && edges[scan]!.used) scan++;
-    return scan < edges.length ? scan : -1;
+    while (scan < n && used[scan] === 1) scan++;
+    return scan < n ? scan : -1;
+  };
+
+  /** Follow unused segments from point `p`, and add each new point to `line`. */
+  const walk = (p: number, line: Pt[]): void => {
+    let k = first[p]!;
+    while (k < first[p + 1]!) {
+      const end = endsAt[k]!;
+      if (used[end >> 1] === 1) {
+        k++;
+        continue;
+      }
+      markUsed(end >> 1);
+      // `end ^ 1` is the other end of the same segment.
+      line.push(points[end ^ 1]!);
+      p = ids[end ^ 1]!;
+      k = first[p]!;
+    }
   };
 
   const polylines: Pt[][] = [];
-  for (;;) {
-    const seed = nextSeed();
-    if (seed < 0) break;
-    const e0 = edges[seed]!;
+  for (let seed = nextSeed(); seed >= 0; seed = nextSeed()) {
     markUsed(seed);
-    // prefix collects the backward walk with push; reverse once at the end
-    // instead of chain.unshift per edge (O(E²) → O(E)).
+    const chain = [points[2 * seed]!, points[2 * seed + 1]!];
+    walk(ids[2 * seed + 1]!, chain);
     const prefix: Pt[] = [];
-    const chain: Pt[] = [e0.pa, e0.pb];
-    // Extend forward from pb
-    let head = e0.b;
-    let guard = 0;
-    while (guard++ < edges.length + 2) {
-      const cand = (adj.get(head) ?? []).find((j) => !edges[j]!.used);
-      if (cand === undefined) break;
-      const e = edges[cand]!;
-      markUsed(cand);
-      if (e.a === head) {
-        chain.push(e.pb);
-        head = e.b;
-      } else {
-        chain.push(e.pa);
-        head = e.a;
-      }
-    }
-    // Extend backward from pa
-    let tail = e0.a;
-    guard = 0;
-    while (guard++ < edges.length + 2) {
-      const cand = (adj.get(tail) ?? []).find((j) => !edges[j]!.used);
-      if (cand === undefined) break;
-      const e = edges[cand]!;
-      markUsed(cand);
-      if (e.a === tail) {
-        prefix.push(e.pb);
-        tail = e.b;
-      } else {
-        prefix.push(e.pa);
-        tail = e.a;
-      }
-    }
-    prefix.reverse();
-    const poly = prefix.length === 0 ? chain : prefix.concat(chain);
-    if (poly.length >= 2) polylines.push(poly);
+    walk(ids[2 * seed]!, prefix);
+    polylines.push(prefix.toReversed().concat(chain));
   }
   return polylines;
 }
