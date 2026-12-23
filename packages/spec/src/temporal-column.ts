@@ -209,20 +209,25 @@ function inferTemporalColumnInternal(
   };
 }
 
-const TEMPORAL_PARSE_CACHE_LIMIT = 256;
-
-function parseTemporalCached(
-  value: unknown,
+/** Parses the cells of one column and remembers repeated texts. */
+function createTemporalParser(
   parser: TemporalParserSpec,
   options: TemporalParseOptions,
-  cache: Map<string, TemporalParseResult>,
-): TemporalParseResult {
-  if (typeof value !== "string") return parseTemporal(value, parser, options);
-  const cached = cache.get(value);
-  if (cached !== undefined) return cached;
-  const parsed = parseTemporal(value, parser, options);
-  if (cache.size < TEMPORAL_PARSE_CACHE_LIMIT) cache.set(value, parsed);
-  return parsed;
+): (value: unknown) => TemporalParseResult {
+  const cache = new Map<string, TemporalParseResult>();
+  let hits = 0;
+  return (value) => {
+    if (typeof value !== "string") return parseTemporal(value, parser, options);
+    const cached = cache.get(value);
+    if (cached !== undefined) {
+      hits++;
+      return cached;
+    }
+    const parsed = parseTemporal(value, parser, options);
+    // Only hits let the cache grow: for texts that never repeat, it costs more than the parse.
+    if (cache.size < 256 + 4 * hits) cache.set(value, parsed);
+    return parsed;
+  };
 }
 
 function scanTemporalValues(
@@ -240,16 +245,16 @@ function scanTemporalValues(
   const failures: TemporalFailure[] = [];
   let kind: TemporalKind | null = null;
   let precision: TemporalPrecision | null = null;
-  const cache = new Map<string, TemporalParseResult>();
+  const parse = parser === null ? null : createTemporalParser(parser, options);
   for (let index = 0; index < values.length; index++) {
     const value = values[index];
     if (value === null || value === undefined) continue;
     const parsed =
       value instanceof Date
         ? parseTemporal(value, "iso", options)
-        : parser === null
+        : parse === null
           ? temporalParseFailure("mixed non-Date value in native Date column")
-          : parseTemporalCached(value, parser, options, cache);
+          : parse(value);
     if (!parsed.ok) {
       if (failures.length < 5)
         failures.push({ index, value: evidenceValue(value), reason: parsed.reason });
@@ -319,13 +324,13 @@ export function parseTemporalColumn(
   let precision: TemporalPrecision | null = null;
   const failures: TemporalFailure[] = [];
   const evidence: (string | number | boolean | null)[] = [];
-  const cache = new Map<string, TemporalParseResult>();
+  const parse = createTemporalParser(parser, options);
   for (let index = 0; index < values.length; index++) {
     const value = values[index];
     if (value === null || value === undefined) continue;
     nonNullCount++;
     if (evidence.length < 8) evidence.push(evidenceValue(value));
-    const result = parseTemporalCached(value, parser, options, cache);
+    const result = parse(value);
     if (!result.ok) {
       if (failures.length < 5)
         failures.push({ index, value: evidenceValue(value), reason: result.reason });
