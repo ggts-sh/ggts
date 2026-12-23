@@ -154,13 +154,12 @@ describe("y-axis title placement (#1570)", () => {
     const titleX = yTitleTranslateX(svg);
     // Labels hidden → default 32 (or clamp), not the wide-label band.
     expect(panelX - titleX).toBeLessThanOrEqual(32);
-    expect(titleX).toBeGreaterThanOrEqual(0);
+    expect(titleX).toBe(11);
   });
 
-  it("floors a synthetic titleOffset so rotated glyphs stay on-canvas", () => {
+  it("floors a synthetic titleOffset so rotated ascenders stay on-canvas (#2190)", () => {
     const html = renderAxisTitles(sceneWithYTitle(40, 80));
-    // Half of default axisTitleSize (11) keeps rotate(-90) ink inside the viewBox.
-    expect(yTitleTranslateX(html)).toBe(resolveTheme().axisTitleSize / 2);
+    expect(yTitleTranslateX(html)).toBe(resolveTheme().axisTitleSize);
   });
 });
 

@@ -90,6 +90,46 @@ describe("band label rendering (#387)", () => {
     }
   });
 
+  it.each([
+    ["mode wrap", { mode: "wrap", wrap: 2 }],
+    ["an explicit wrap line budget", { wrap: 2 }],
+  ] as const)("wraps native vertical band labels with %s (#2190)", (_name, guide) => {
+    const verticalSpec: SpecInput = {
+      data: {
+        values: [
+          { category: "Long category label requiring two lines", value: 42 },
+          { category: "Another long category label for vertical band wrap", value: 27 },
+        ],
+      },
+      layers: [{ geom: "point", aes: { x: { field: "value" }, y: { field: "category" } } }],
+      scales: { y: { type: "band", guide } },
+    };
+    const scene = runPipeline(verticalSpec, { width: 420, height: 300 }).scene;
+    const ticks = scene.panels[0]?.axisY ?? [];
+
+    expect(ticks.some((tick) => (tick.lines?.length ?? 1) > 1)).toBe(true);
+    expect(ticks.every((tick) => !tick.label.includes("…"))).toBe(true);
+    expect(renderToSVGString(verticalSpec, { width: 420, height: 300 })).toContain("<tspan");
+  });
+
+  it("wraps a categorical x axis after coord_flip (#2190)", () => {
+    const flippedSpec: SpecInput = {
+      data: {
+        values: [
+          { category: "Long category label requiring two lines", value: 42 },
+          { category: "Another long category label for vertical band wrap", value: 27 },
+        ],
+      },
+      layers: [{ geom: "col", aes: { x: { field: "category" }, y: { field: "value" } } }],
+      scales: { x: { type: "band", guide: { mode: "wrap", wrap: 2 } } },
+      coord: { type: "flip" },
+    };
+    const ticks = runPipeline(flippedSpec, { width: 420, height: 300 }).scene.panels[0]?.axisY;
+
+    expect(ticks?.some((tick) => (tick.lines?.length ?? 1) > 1)).toBe(true);
+    expect(renderToSVGString(flippedSpec, { width: 420, height: 300 })).toContain("<tspan");
+  });
+
   it("keeps single-line rendering unchanged for short labels", () => {
     const shortSpec: SpecInput = {
       data: {

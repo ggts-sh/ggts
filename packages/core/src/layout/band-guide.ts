@@ -10,9 +10,8 @@
  *     → thin (labelEvery)
  *     → overlap warning
  *
- * Vertical axes stay single-line: density-thin only at high cardinality,
- * width-thin only when that shrinks the widest shown label, truncate any
- * remaining left-margin overflow, and otherwise report overlap.
+ * Vertical axes keep their single-line default, with density/width thinning
+ * and truncation; authored wrapping fits labels into the left label column.
  *
  * Author pins via `scales.*.guide` (`mode` / `angle` / `wrap`) skip auto
  * escalation and report honest overlap/overflow when the pin cannot fit.
@@ -62,6 +61,34 @@ function resolvePinnedAngle(angle: number | undefined): number | undefined {
   if (angle === undefined || !Number.isFinite(angle)) return undefined;
   const signed = angle > 0 ? -angle : angle;
   return Math.min(0, Math.max(-90, signed));
+}
+
+function measureVerticalLabels(
+  entries: readonly BandLayoutEntry[],
+  widthCap: number,
+  measurer: BandAxisPlanInput["measurer"],
+  fontSize: number,
+  maxWrapLines: number,
+  guideMode: NonNullable<BandAxisPlanInput["config"]>["mode"],
+  wrap: number | undefined,
+  lineHeight: number,
+): { lines?: string[][]; widths: number[]; heights: number[] } {
+  if (guideMode !== "wrap" && wrap === undefined) {
+    return {
+      widths: entries.map((entry) => entry.width),
+      heights: entries.map(() => lineHeight),
+    };
+  }
+  const lines = entries.map((entry) =>
+    wrapLabel(entry.label, widthCap, measurer, fontSize, maxWrapLines, { force: true })!,
+  );
+  return {
+    lines,
+    widths: lines.map((labelLines) =>
+      Math.max(...labelLines.map((line) => measurer.measureWidth(line, fontSize))),
+    ),
+    heights: lines.map((labelLines) => labelLines.length * lineHeight),
+  };
 }
 
 export function planBandAxis(input: BandAxisPlanInput): BandAxisPlan {
@@ -185,21 +212,42 @@ export function planBandAxis(input: BandAxisPlanInput): BandAxisPlan {
 
   const verticalPlan = (): BandAxisPlan => {
     const widthCap = Math.max(1, budget(orthogonalMarginCapPx));
+    const presentation = measureVerticalLabels(
+      entries,
+      widthCap,
+      measurer,
+      fontSize,
+      maxWrapLines,
+      guideMode,
+      config?.wrap,
+      lineHeight,
+    );
+    const wrappedLines = presentation.lines;
     const byCenter = entries
-      .map((entry, index) => ({ index, center: entry.center }))
+      .map((entry, index) => ({
+        index,
+        center: entry.center,
+        height: presentation.heights[index]!,
+      }))
       .toSorted((a, b) => a.center - b.center);
     const overlaps = (every: number): boolean => {
-      let previous: number | undefined;
+      let previous: { center: number; height: number } | undefined;
       for (const entry of byCenter) {
         if (entry.index % every !== 0) continue;
-        if (previous !== undefined && previous + lineHeight + gap > entry.center) return true;
-        previous = entry.center;
+        if (
+          previous !== undefined &&
+          previous.center + previous.height / 2 + gap + entry.height / 2 > entry.center
+        )
+          return true;
+        previous = entry;
       }
       return false;
     };
     const maxShownWidth = (every: number): number => {
       let max = 0;
-      for (let i = 0; i < entries.length; i += every) max = Math.max(max, entries[i]!.width);
+      for (let i = 0; i < entries.length; i += every) {
+        max = Math.max(max, presentation.widths[i]!);
+      }
       return max;
     };
 
@@ -240,11 +288,17 @@ export function planBandAxis(input: BandAxisPlanInput): BandAxisPlan {
     let marginOverflow = false;
     for (let i = 0; i < entries.length; i += labelEvery) {
       const center = entries[i]!.center;
-      startOverhang = Math.max(startOverhang, lineHeight / 2 - center);
-      endOverhang = Math.max(endOverhang, lineHeight / 2 - (extentPx - center));
+      const halfHeight = presentation.heights[i]! / 2;
+      startOverhang = Math.max(startOverhang, halfHeight - center);
+      endOverhang = Math.max(endOverhang, halfHeight - (extentPx - center));
     }
 
     const ticks = buildTicks(labelEvery, (entry, index) => {
+      const lines = wrappedLines?.[index];
+      if (lines !== undefined) {
+        if (presentation.widths[index]! > widthCap) marginOverflow = true;
+        return { label: lines.join(" "), lines };
+      }
       if (index % labelEvery !== 0 || entry.width <= widthCap) return { label: entry.label };
       const label = truncateToFit(entry.label, widthCap, measurer, fontSize, ellipsis);
       if (label !== entry.label) marginOverflow = true;
@@ -254,7 +308,7 @@ export function planBandAxis(input: BandAxisPlanInput): BandAxisPlan {
     if (marginOverflow || labelEvery > densityEvery) degraded.push("band-label-margin-overflow");
 
     return withPin({
-      mode: "single-line",
+      mode: wrappedLines === undefined ? "single-line" : "wrapped",
       angle: 0,
       ticks,
       labelEvery,

@@ -142,16 +142,38 @@
           />
         {/if}
         {#if tick.label !== "" && tick.showLabel !== false}
-          <text
-            x={-(theme.ticksY && tick.showTick !== false
-              ? theme.tickLength
-              : 0) - 3}
-            dy="0.32em"
-            text-anchor="end"
-            fill={axisText}
-            font-size={tick.labelSize ?? theme.axisTextSize}
-            font-weight={theme.fontWeight}>{tick.label}</text
-          >
+          {@const labelSize = tick.labelSize ?? theme.axisTextSize}
+          {@const x =
+            -(theme.ticksY && tick.showTick !== false ? theme.tickLength : 0) -
+            3}
+          {#if tick.lines !== undefined && tick.lines.length > 1}
+            {@const lineHeight = labelSize * 1.15}
+            <text
+              text-anchor="end"
+              fill={axisText}
+              font-size={labelSize}
+              font-weight={theme.fontWeight}
+            >
+              {#each tick.lines as line, li (li)}
+                <tspan
+                  {x}
+                  dy={li === 0
+                    ? labelSize * 0.32 -
+                      ((tick.lines.length - 1) * lineHeight) / 2
+                    : lineHeight}>{line}</tspan
+                >
+              {/each}
+            </text>
+          {:else}
+            <text
+              {x}
+              dy="0.32em"
+              text-anchor="end"
+              fill={axisText}
+              font-size={labelSize}
+              font-weight={theme.fontWeight}>{tick.label}</text
+            >
+          {/if}
         {/if}
       </g>
     {/each}
