@@ -12,7 +12,7 @@
  */
 import { beforeAll, describe, expect, test } from "vitest";
 
-import { runScene } from "@ggts-sh/core/headless";
+import { runScene, type Scene } from "@ggts-sh/core/headless";
 import {
   registerBasicAreas,
   registerBasicBars,

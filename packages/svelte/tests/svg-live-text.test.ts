@@ -92,11 +92,17 @@ test("text marks keep their elements when place, text, or style changes", () => 
   container.remove();
 });
 
-test("text and label marks can replace each other", () => {
+test("other changes draw the text marks again", () => {
   const container = freshContainer();
   const live = mountSceneSvg(container, labelScene(0, plain));
-  for (const layer of [boxed, plain, { geom: "label", params: { fill: "#eee" } }]) {
-    const next = labelScene(0.5, layer);
+  const special = labelScene(0.5, plain);
+  for (const batch of special.batches) if (batch.kind === "glyphs") batch.texts[0] = "a\r\nb\0c";
+  for (const next of [
+    labelScene(0.5, boxed),
+    labelScene(0.5, plain),
+    special,
+    labelScene(0.5, { geom: "label", params: { fill: "#eee" } }),
+  ]) {
     live.update(next);
     expect(live.svg.isEqualNode(freshSvg(next))).toBe(true);
   }

@@ -63,7 +63,11 @@ export function patchGlyphs(
     const el = kids[j]!;
     if (el.tagName !== "text") return false;
     writeAttrs(el, nextAttrs(j), prevAttrs(j));
-    if (prev.texts[j] !== next.texts[j]) el.textContent = next.texts[j]!;
+    const text = next.texts[j]!;
+    if (prev.texts[j] === text) continue;
+    // The parser of a new batch changes these characters.
+    if (text.includes("\r") || text.includes("\0")) return false;
+    el.textContent = text;
   }
   return true;
 }
