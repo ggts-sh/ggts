@@ -242,9 +242,9 @@ describe("node-link-layout", () => {
     ).not.toContain("node-link-layout");
   });
 
-  it("reads each segment once, whatever the number of point panels", () => {
+  it("reads each segment once, whatever the number of point panels and point layers", () => {
     const SEGMENTS = 20;
-    const reads = (panels: number) => {
+    const reads = (panels: number, pointLayers = 1) => {
       const points = Array.from({ length: panels * 4 }, (_, i) => ({
         x: i,
         y: i,
@@ -254,7 +254,10 @@ describe("node-link-layout", () => {
         aes: { x: { field: "x" }, y: { field: "y" } },
         facet: { wrap: { field: "panel" } },
         layers: [
-          { geom: "point", data: { values: points } },
+          ...Array.from({ length: pointLayers }, () => ({
+            geom: "point",
+            data: { values: points },
+          })),
           {
             geom: "segment",
             data: {
@@ -273,8 +276,9 @@ describe("node-link-layout", () => {
       if (evidence.status !== "ok") throw new Error(evidence.status);
       const { layers, plot } = evidence;
       let count = 0;
-      const xend = layers[1]!.get("xend")!;
-      layers[1]!.set("xend", {
+      const segments = layers[pointLayers]!;
+      const xend = segments.get("xend")!;
+      segments.set("xend", {
         ...xend,
         values: new Proxy([...xend.values!], {
           get(target, key, receiver) {
@@ -289,5 +293,6 @@ describe("node-link-layout", () => {
     const one = reads(1);
     expect(one).toBeGreaterThanOrEqual(SEGMENTS);
     expect(reads(12)).toBe(one);
+    expect(reads(1, 3)).toBe(one);
   });
 });
