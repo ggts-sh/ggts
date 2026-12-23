@@ -70,8 +70,9 @@ export interface RenderModel {
   /** Trained semantic formatters. Coord transforms never swap x and y here. */
   axisFormatters: Readonly<{ x: AxisValueFormatter; y: AxisValueFormatter }>;
   /** The source data row behind a hit-index rowIndex (null for synthesized
-   *  stat rows). Reads the bound table — do not call after dispose(). */
-  row(index: number): Record<string, CellValue> | null;
+   *  stat rows). With `field`, the row holds only that field, so the cost does not
+   *  grow with the number of fields. Reads the bound table — do not call after dispose(). */
+  row(index: number, field?: string): Record<string, CellValue> | null;
   /**
    * Release this model's geometry and caches (plan: memory ownership). The
    * Svelte adapter disposes the previous model on commit and the current one

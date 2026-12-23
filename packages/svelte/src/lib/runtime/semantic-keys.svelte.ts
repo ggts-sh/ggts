@@ -62,7 +62,7 @@ export function createSemanticKeyService(deps: SemanticKeyServiceDeps): Semantic
           : {
               candidates: model.candidates,
               lineage: model.lineage,
-              row: (rowIndex) => model.row(rowIndex),
+              row: (rowIndex, field) => model.row(rowIndex, field),
             },
       layers: deps.assembled()?.layers ?? [],
       datumKey: deps.datumKey(),
