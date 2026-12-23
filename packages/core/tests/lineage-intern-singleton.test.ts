@@ -1,11 +1,10 @@
 /**
  * `LineageStore.internSingleton(key)` is the allocation-free twin of
  * `intern([key])` for the dense-identity hot path: one Map hit per repeat,
- * no per-candidate `[key]` array. It must share the singleton cache AND the
- * token cache with `intern` in BOTH directions so a membership keeps one ref
- * however it is interned.
+ * no per-candidate `[key]` array. It must share its refs with `intern` in BOTH
+ * directions so a membership keeps one ref however it is interned.
  */
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 
 import { LineageStore } from "../src/identity.ts";
 
@@ -60,6 +59,18 @@ describe("LineageStore.internSingleton", () => {
       expect(calls).toBe(0);
     } finally {
       LineageStore.prototype.intern = original;
+    }
+  });
+
+  it("writes one map entry for each new key", () => {
+    const store = new LineageStore<number>();
+    const set = spyOn(Map.prototype, "set");
+    try {
+      for (let row = 0; row < 100; row++) store.internSingleton(row);
+      for (let row = 0; row < 100; row++) store.internSingleton(row);
+      expect(set).toHaveBeenCalledTimes(100);
+    } finally {
+      set.mockRestore();
     }
   });
 

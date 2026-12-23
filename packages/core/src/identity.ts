@@ -9,12 +9,13 @@ export type LineageRef = number;
 export class LineageStore<Key extends PropertyKey = PropertyKey> {
   readonly empty: LineageRef = 0;
   readonly #members: (readonly Key[])[] = [[]];
-  readonly #refs = new Map<string, LineageRef>([["", 0]]);
+  /** Refs of memberships with two or more keys, by the ids of the keys. */
+  readonly #refs = new Map<string, LineageRef>();
   readonly #ids = new Map<Key, number>();
   /** Identity cache for arrays that cannot change: frozen, or given to `internShared`. */
   readonly #byArray = new WeakMap<object, LineageRef>();
-  /** Direct key → ref index for singleton memberships (one per candidate row). */
-  readonly #singletonRefs = new Map<Key, LineageRef>();
+  /** Key id → ref of the membership that holds only this key; `empty` = none yet. */
+  readonly #singletonRefs: LineageRef[] = [];
 
   intern(keys: Iterable<Key>): LineageRef {
     if (!Array.isArray(keys)) return this.#internMembers(keys);
@@ -29,9 +30,8 @@ export class LineageStore<Key extends PropertyKey = PropertyKey> {
     if (cached !== undefined) return cached;
     // Singleton fast path: identity geoms intern [sourceRow] once per
     // candidate, so the general path's Set + sort + join tokenization ran
-    // per mark. One Map hit per repeat; first-seen singletons register in
-    // #refs under the same token the general path computes, so a membership
-    // keeps ONE ref however it is interned.
+    // per mark. Every path sends a single key here, so a membership keeps
+    // ONE ref however it is interned.
     if (arr.length === 1) return this.#internSingleton(arr[0]!);
     const ref = this.#internMembers(arr);
     if (Object.isFrozen(arr)) this.#byArray.set(arr, ref);
@@ -55,6 +55,7 @@ export class LineageStore<Key extends PropertyKey = PropertyKey> {
   #internMembers(keys: Iterable<Key>): LineageRef {
     const unique = [...new Set(keys)];
     if (unique.length === 0) return this.empty;
+    if (unique.length === 1) return this.#internSingleton(unique[0]!);
     unique.sort((a, b) => this.#id(a) - this.#id(b));
     const token = unique.map((key) => this.#id(key)).join(",");
     const prior = this.#refs.get(token);
@@ -68,31 +69,23 @@ export class LineageStore<Key extends PropertyKey = PropertyKey> {
 
   /**
    * Allocation-free twin of `intern([key])` for the dense-identity hot path
-   * (one singleton membership per candidate row). Shares the singleton and
-   * token caches with `intern` in both directions, so a membership keeps one
-   * ref however it is interned.
+   * (one singleton membership per candidate row). Shares its refs with `intern`.
    */
   internSingleton(key: Key): LineageRef {
     return this.#internSingleton(key);
   }
 
   #internSingleton(key: Key): LineageRef {
-    const prior = this.#singletonRefs.get(key);
-    if (prior !== undefined) return prior;
-    const token = String(this.#id(key));
-    const shared = this.#refs.get(token);
-    if (shared !== undefined) {
-      this.#singletonRefs.set(key, shared);
-      return shared;
-    }
+    const id = this.#id(key);
+    const prior = this.#singletonRefs[id]!;
+    if (prior !== this.empty) return prior;
     const ref = this.#members.length;
     // Not frozen: dense identity plots intern one singleton per row, so a
     // freeze per row showed up in profiles. The array is never exposed for
     // mutation (keys() consumers get it read-only by type) — immutable by
     // convention, as with candidate coincident stacks.
     this.#members.push([key]);
-    this.#refs.set(token, ref);
-    this.#singletonRefs.set(key, ref);
+    this.#singletonRefs[id] = ref;
     return ref;
   }
 
@@ -113,6 +106,7 @@ export class LineageStore<Key extends PropertyKey = PropertyKey> {
     if (id === undefined) {
       id = this.#ids.size;
       this.#ids.set(key, id);
+      this.#singletonRefs.push(this.empty);
     }
     return id;
   }
