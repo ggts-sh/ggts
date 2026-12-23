@@ -13,20 +13,28 @@ export const DELTA2_EXACT_LIMIT = 300;
  * Each sum still adds its terms in the order of k, so the bits do not change.
  */
 export function exactDelta2(dense: Float64Array, n: number): number {
-  // Column r of I − L in one block, and the part of it that is not 0.
+  // Column r of I − L in one block. Its values from starts[r] to ends[r] are not 0.
   const columns = new Float64Array(n * n);
   for (let k = 0; k < n; k++)
     for (let r = 0; r < n; r++) columns[r * n + k] = (k === r ? 1 : 0) - dense[k * n + r]!;
+  const starts = new Uint16Array(n);
+  const ends = new Uint16Array(n);
+  for (let r = 0; r < n; r++) {
+    const column = columns.subarray(r * n, r * n + n);
+    ends[r] = column.findLastIndex((value) => value !== 0) + 1;
+    if (ends[r]! > 0) starts[r] = column.findIndex((value) => value !== 0);
+  }
   const b = new Float64Array(n * n);
   for (let r = 0; r < n; r++) {
     const column = columns.subarray(r * n, r * n + n);
-    const from = Math.max(
-      column.findIndex((value) => value !== 0),
-      0,
-    );
-    const to = column.findLastIndex((value) => value !== 0) + 1;
     let c = r;
     for (; c + 3 < n; c += 4) {
+      // Outside of both columns, each term is 0.
+      const from = Math.max(
+        starts[r]!,
+        Math.min(starts[c]!, starts[c + 1]!, starts[c + 2]!, starts[c + 3]!),
+      );
+      const to = Math.min(ends[r]!, Math.max(ends[c]!, ends[c + 1]!, ends[c + 2]!, ends[c + 3]!));
       let v0 = 0;
       let v1 = 0;
       let v2 = 0;
@@ -46,7 +54,7 @@ export function exactDelta2(dense: Float64Array, n: number): number {
     }
     for (; c < n; c++) {
       let v = 0;
-      for (let k = from; k < to; k++) v += column[k]! * columns[c * n + k]!;
+      for (let k = starts[r]!; k < ends[r]!; k++) v += column[k]! * columns[c * n + k]!;
       b[r * n + c] = v;
     }
     for (let left = 0; left < r; left++) b[r * n + left] = b[left * n + r]!;

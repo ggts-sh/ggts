@@ -372,7 +372,8 @@ export function createPlotInteraction<Key extends PropertyKey = PropertyKey>(
     reconcileKeys(validKeys, mutation) {
       assertMutationAllowed();
       const scope = normalizedScope(mutation.scope);
-      const valid = new Set(canonicalKeys(validKeys));
+      for (const key of validKeys) assertKey(key);
+      const valid = new Set(validKeys);
       const priorSelection = selections.get(scope.keys) ?? EMPTY_KEYS;
       const priorEmphasis = emphases.get(scope.keys) ?? EMPTY_KEYS;
       const nextSelection = Object.freeze(priorSelection.filter((key) => valid.has(key)));
