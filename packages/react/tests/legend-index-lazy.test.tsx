@@ -43,9 +43,11 @@ describe("legend key index", () => {
   });
 
   it("is not built when the pointer moves over a mark", () => {
-    const oninspect = vi.fn();
+    const oninspect = vi.fn<() => void>();
     let model: RenderModel | undefined;
-    const onrender = (next: RenderModel) => (model = next);
+    const onrender = (next: RenderModel) => {
+      model = next;
+    };
     const view = render(chart({ legendFocus: true, oninspect, onrender }));
     const mark = model!.candidates.candidate(4)!;
     const capture = view.container.querySelector(".gg-capture")!;
