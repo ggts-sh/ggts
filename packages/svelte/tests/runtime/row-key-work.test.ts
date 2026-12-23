@@ -82,3 +82,17 @@ it("keeps the selected marks in focus for a new size", async () => {
   expect(view.container.querySelector(".gg-points circle")!.getAttribute("cx")).not.toBe(at480);
   await expect.poll(focused).toEqual(before);
 });
+
+it("reports equal keys one time for all sizes and again for new data", async () => {
+  const ondiagnostic = vi.fn();
+  const equal = [0, 1].map((x) => ({ id: "same", x, y: x }));
+  const reports = () =>
+    ondiagnostic.mock.calls.filter(([{ code }]) => code === "INTERACTION_DUPLICATE_KEY").length;
+  const view = render(GGPlot, { ...plot, data: equal, key: "id", inspect: true, ondiagnostic });
+  flushSync();
+  expect(reports()).toBe(1);
+  await view.rerender({ width: 300 });
+  expect(reports()).toBe(1);
+  await view.rerender({ data: [...equal, { id: "other", x: 3, y: 3 }] });
+  expect(reports()).toBe(2);
+});

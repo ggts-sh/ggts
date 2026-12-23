@@ -81,8 +81,9 @@ export function createSemanticKeyService(deps: SemanticKeyServiceDeps): Semantic
     void deps.assembled();
     void deps.datumKey();
     void priorKeys;
-    const { diagnostics } = untrack(() => semanticKeys);
-    for (const diagnostic of diagnostics) deps.deliverDiagnostic(diagnostic);
+    untrack(() => {
+      for (const diagnostic of semanticKeys.diagnostics) deps.deliverDiagnostic(diagnostic);
+    });
   });
 
   /**
