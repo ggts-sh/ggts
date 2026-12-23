@@ -7,7 +7,13 @@ import type { BandAxisPlan, BandGuideConfig } from "./band-guide-types.js";
 import { deriveContinuousTicks } from "./continuous-ticks.js";
 import type { TextMeasurer } from "./measure.js";
 import { truncateToFit } from "./truncate.js";
-import type { BandLayoutDomainContext, Domain, Tick, TickFormatter } from "./layout-types.js";
+import type {
+  BandLayoutDomainContext,
+  Domain,
+  LayoutInput,
+  Tick,
+  TickFormatter,
+} from "./layout-types.js";
 
 /** First-occurrence domain index by discrete identity (`encodeKey`, trainBand parity). O(D) build, O(1) lookup. */
 export function firstDomainIndexByEncodeKey(
@@ -358,4 +364,34 @@ export function deriveTicks(
     return deriveBandTicks(domain, requestedCount, format, labelEvery, context);
   }
   return deriveContinuousTicks(domain, requestedCount, format, context);
+}
+
+/**
+ * Ticks of one axis. A band axis depends on its categories, its length, and the caps, but
+ * not on the other axis, so panels with free y scales still share the labels of x. No later
+ * step changes an axis that has a guide plan.
+ */
+export function deriveAxis(
+  input: LayoutInput,
+  aesthetic: "x" | "y",
+  count: number,
+  context: DeriveTicksContext,
+): AxisTicks {
+  const domain = input[aesthetic];
+  const format = aesthetic === "x" ? input.formatX : input.formatY;
+  const derive = () => deriveTicks(domain, count, format, 1, context);
+  if (input.shareAxis === undefined || domain.type !== "band" || domain.band === undefined)
+    return derive();
+  const { extentPx, marginCapPx, orthogonalMarginCapPx, previousGuidePlan } = context;
+  return input.shareAxis(
+    [
+      aesthetic,
+      domain.rawCategories,
+      extentPx,
+      marginCapPx,
+      orthogonalMarginCapPx,
+      previousGuidePlan?.bandLabelMode,
+    ],
+    derive,
+  );
 }

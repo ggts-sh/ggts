@@ -23,6 +23,7 @@ export {
   type LayoutTheme,
   type Margins,
   type PassResult,
+  type ShareAxis,
   type TemporalLayoutDomainContext,
   type Tick,
   type TickFormatter,

@@ -10,22 +10,26 @@ import { runPipeline } from "../../src/pipeline.ts";
 const CATEGORIES = 12;
 const NCOL = 4;
 
-function barSpec(panels: number, scales: "fixed" | "free") {
+type FacetScales = "fixed" | "free_x" | "free_y" | "free";
+
+/** The y range differs in each panel, and the width of its labels only a little. */
+function barSpec(panels: number, scales: FacetScales) {
   const rows = Array.from({ length: panels * CATEGORIES }, (_, row) => ({
     category: `category ${row % CATEGORIES}`,
     panel: `p${String(Math.floor(row / CATEGORIES)).padStart(2, "0")}`,
+    value: 1000 + row,
   }));
-  return gg(rows, aes({ x: "category" }))
-    .geomBar()
+  return gg(rows, aes({ x: "category", y: "value" }))
+    .geomCol()
     .facet({ wrap: "panel", ncol: NCOL, scales })
     .spec();
 }
 
 /** Category label measurements in one run; the height keeps the cell size close to constant. */
-function categoryMeasurements(panels: number): number {
+function categoryMeasurements(panels: number, scales: FacetScales): number {
   const metrics = new MetricsTableMeasurer(FONT_METRICS);
   let calls = 0;
-  runPipeline(barSpec(panels, "fixed"), {
+  runPipeline(barSpec(panels, scales), {
     width: 800,
     height: 220 * (panels / NCOL),
     measureText: {
@@ -40,11 +44,14 @@ function categoryMeasurements(panels: number): number {
 }
 
 describe("shared facet layout", () => {
-  it("does not measure the axis labels again for each identical panel", () => {
-    const one = categoryMeasurements(NCOL);
-    expect(one).toBeGreaterThan(0);
-    expect(categoryMeasurements(NCOL * 6)).toBeLessThan(one * 2);
-  });
+  for (const scales of ["fixed", "free_x", "free_y", "free"] as const) {
+    it(`does not measure equal category labels again for each panel with ${scales} scales`, () => {
+      const one = categoryMeasurements(NCOL, scales);
+      expect(one).toBeGreaterThan(0);
+      // The width of the y labels changes the length of x a little, so a few lengths occur.
+      expect(categoryMeasurements(NCOL * 6, scales)).toBeLessThan(one * 3);
+    });
+  }
 
   // Fixed scales draw the x axis below the last row only.
   for (const [scales, panels] of [

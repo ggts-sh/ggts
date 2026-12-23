@@ -6,6 +6,7 @@ import type {
   LayoutAxisPresentation,
   LayoutTheme,
   Margins,
+  ShareAxis,
   TickFormatter,
 } from "../layout/layout.js";
 import { layout } from "../layout/layout.js";
@@ -191,6 +192,7 @@ function computeFacetSharedMargins(input: {
   measurer: TextMeasurer;
   layoutTheme: LayoutTheme;
   axis: Readonly<{ x: LayoutAxisPresentation; y: LayoutAxisPresentation }>;
+  shareAxis: ShareAxis;
 }): FacetSharedMarginsResult {
   const {
     facetPanels,
@@ -205,6 +207,7 @@ function computeFacetSharedMargins(input: {
     measurer,
     layoutTheme,
     axis,
+    shareAxis,
   } = input;
 
   let mMax: Margins = { top: 0, right: 0, bottom: 0, left: 0 };
@@ -230,6 +233,7 @@ function computeFacetSharedMargins(input: {
         measurer,
         axis,
         theme: layoutTheme,
+        shareAxis,
       });
       return {
         margins: run.margins,
@@ -389,7 +393,10 @@ function hasBandPlan(shared: FacetSharedMarginsResult): boolean {
   );
 }
 
-export function computeFacetGridGeometry(input: FacetGridLayoutInput): FacetGridGeometry {
+export function computeFacetGridGeometry(
+  input: FacetGridLayoutInput,
+  shareAxis: ShareAxis,
+): FacetGridGeometry {
   const outer = computeFacetOuterChrome({
     nrow: input.nrow,
     ncol: input.ncol,
@@ -417,6 +424,7 @@ export function computeFacetGridGeometry(input: FacetGridLayoutInput): FacetGrid
     measurer: input.measurer,
     layoutTheme: input.layoutTheme,
     axis: input.axis,
+    shareAxis,
   };
 
   const colShare = spaceShares({
