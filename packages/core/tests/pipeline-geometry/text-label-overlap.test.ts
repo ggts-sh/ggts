@@ -356,6 +356,35 @@ describe("checkTextLabelOverlap", () => {
   }, 30_000);
 
   it.each([
+    [
+      "a row and a column",
+      (i: number, next: () => number) => {
+        const along = i * 40;
+        return i % 2 === 0 ? { x: along, y: next() * 3 } : { x: next() * 5, y: along };
+      },
+    ],
+    [
+      "a dense cloud and one far label",
+      (i: number, next: () => number) =>
+        i === 5 ? { x: 1e7, y: 1e7 } : { x: next() * 7_000, y: next() * 2_500 },
+    ],
+  ] as const)(
+    "does not compare most pairs of unclipped labels in %s",
+    (_name, place) => {
+      const next = seeded(23);
+      const labels = Array.from({ length: 64_000 }, (_, i) => ({
+        ...place(i, next),
+        width: 30,
+        height: 12,
+      }));
+      const started = performance.now();
+      run(labels, false, false);
+      expect(performance.now() - started).toBeLessThan(500);
+    },
+    30_000,
+  );
+
+  it.each([
     ["far perpendicular outlier", 0, true],
     ["large x offset", 1e9, false],
   ] as const)(

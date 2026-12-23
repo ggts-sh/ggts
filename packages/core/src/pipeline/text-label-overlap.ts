@@ -22,7 +22,7 @@ export function checkTextLabelOverlap(
   const x = measureLabelAxis(boxes, n, 0);
   const y = measureLabelAxis(boxes, n, 1);
   const bandAxis = x.count > y.count ? x : y;
-  const grid = !options.clip && n >= 1_024 ? createLabelGrid(boxes, n, x, y) : null;
+  const grid = !options.clip && n >= 1_024 ? createLabelGrid(boxes, x, y) : null;
   const bands = grid ?? createLabelBands(boxes, bandAxis);
   const overlapping = new Uint8Array(n);
   const dropped: number[] = [];
@@ -107,8 +107,7 @@ function measureLabelAxis(boxes: Float64Array, n: number, axis: 0 | 1) {
  * overlap, so labels inside the panel leave few in each band, and a lookup does
  * not grow with the label count.
  *
- * Large unclipped runs can crowd one band. Use the sparse grid when the
- * caller detects likely aligned labels.
+ * Large unclipped runs can crowd one band. The caller uses the sparse grid for those.
  */
 function createLabelBands(
   boxes: Float64Array,
@@ -158,16 +157,9 @@ function createLabelBands(
  */
 function createLabelGrid(
   boxes: Float64Array,
-  n: number,
   xAxis: ReturnType<typeof measureLabelAxis>,
   yAxis: ReturnType<typeof measureLabelAxis>,
 ) {
-  // Sample two boxes two rows apart around the first quarter of the batch.
-  const sample = n - (n % 4);
-  if (boxes[sample] !== boxes[sample + 8] && boxes[sample + 1] !== boxes[sample + 9]) {
-    return null;
-  }
-
   const columns = (xAxis.end - xAxis.start) / xAxis.maxLength;
   const rows = (yAxis.end - yAxis.start) / yAxis.maxLength;
   // This bounds the area ratio of any two positive-area boxes. Kept labels
