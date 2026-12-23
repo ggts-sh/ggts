@@ -50,7 +50,7 @@ export function finalizeFrameSourceRows(
   frame: LayerFrame,
   map: PanelSourceRowMap,
 ): FinalizedLayerFrame {
-  frame.inputSourceRows = [...map.globalSourceRows];
+  frame.inputSourceRows = map.globalSourceRows;
   remapPanelLocalIndicesToGlobal(frame.rowIndex, map.globalSourceRows);
   if (frame.box !== null) {
     remapPanelLocalIndicesToGlobal(frame.box.outlierRow, map.globalSourceRows);

@@ -50,6 +50,20 @@ function appendEdge(
   const { positions, rowIndex, closedFrameRows } = buffers;
   const clip = fx.clip === true;
   let cursor = start;
+  if (!clip && fx.xScale.type !== "band" && fx.yScale.type !== "band" && frame.xNumeric !== null) {
+    const { xScale, yScale, innerWidth, innerHeight } = fx;
+    const xNumeric = frame.xNumeric;
+    for (let k = 0; k < rows.length; k++) {
+      const row = rows[reverse ? rows.length - 1 - k : k]!;
+      positions[cursor * 2] = xScale.normalizeTransformed(xNumeric[row]!) * innerWidth;
+      positions[cursor * 2 + 1] =
+        innerHeight - yScale.normalizeTransformed(y[row]!) * innerHeight;
+      rowIndex[cursor] = frame.rowIndex[row]!;
+      if (closedFrameRows !== undefined) closedFrameRows[cursor] = row;
+      cursor++;
+    }
+    return cursor;
+  }
   const put = (tx: number, ty: number, row: number): void => {
     positions[cursor * 2] = tx * fx.innerWidth;
     positions[cursor * 2 + 1] = fx.innerHeight - ty * fx.innerHeight;

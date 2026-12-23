@@ -6,6 +6,7 @@
  * @lifecycle experimental
  */
 import type { GeometryBatch } from "../scene.js";
+import { expandRasterFrame } from "./frame-edge-expand.js";
 import { rasterRectsBatch } from "./geometry-edge-rects.js";
 import { registerGeomBatch } from "./geometry-registry.js";
 
@@ -19,7 +20,10 @@ let registered = false;
 export function registerRaster(): void {
   if (registered) return;
   registered = true;
-  registerGeomBatch("raster", (frame, fx, _color, fill, styles, warnings) =>
-    single(rasterRectsBatch(frame, fx, fill, styles, warnings)),
+  registerGeomBatch(
+    "raster",
+    (frame, fx, _color, fill, styles, warnings) =>
+      single(rasterRectsBatch(frame, fx, fill, styles, warnings)),
+    { expand: expandRasterFrame },
   );
 }

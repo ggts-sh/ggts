@@ -6,19 +6,23 @@ import type { Frame } from "./geometry-shared.js";
 import { positionOf, removedWarning } from "./geometry-shared.js";
 import { paintVector } from "./geometry-style.js";
 
+export type LineBuffers = {
+  positions: Float32Array;
+  rowIndex: Uint32Array;
+  frameRowIndex?: Uint32Array;
+  pathOffsets: Uint32Array;
+  strokes: (string | null)[];
+  /** The first frame row of each subpath. */
+  styleRows: ArrayLike<number>;
+};
+
 export function writeLineSubpaths(input: {
   frame: LayerFrame;
   fx: Frame;
   color: ResolvedColorScale | null;
   subpaths: readonly (readonly number[])[];
   includeFrameRows?: boolean;
-}): {
-  positions: Float32Array;
-  rowIndex: Uint32Array;
-  frameRowIndex?: Uint32Array;
-  pathOffsets: Uint32Array;
-  strokes: (string | null)[];
-} {
+}): LineBuffers {
   const { frame, fx, color, subpaths, includeFrameRows = false } = input;
 
   let total = 0;
@@ -80,32 +84,25 @@ export function writeLineSubpaths(input: {
     ...(frameRowIndex !== undefined && { frameRowIndex }),
     pathOffsets,
     strokes,
+    styleRows,
   };
 }
 
 /**
- * Continuous multi-series line: single normalize+pixel pass that also builds
- * group buckets (replaces bucketByGroup + writeLineSubpaths when no per-vertex
- * style split applies). Stores pixel coords on the first normalize so write
- * never re-maps the same vertices.
+ * Continuous multi-series line: one pass that filters, maps to pixels, and
+ * buckets by group, straight into the path buffers.
  *
- * Returns null when every row is dropped, or when the scale/data shape is not
- * continuous (caller falls back to the two-step path).
+ * Returns null when the general path (bucket, sort, write) must run: every row
+ * is dropped, a scale is not continuous, or `sortByX` finds x out of order.
  */
 export function writeContinuousLineOnePass(input: {
   frame: LayerFrame;
   fx: Frame;
   color: ResolvedColorScale | null;
   warnings: PipelineWarning[];
-}): {
-  positions: Float32Array;
-  rowIndex: Uint32Array;
-  pathOffsets: Uint32Array;
-  strokes: (string | null)[];
-  /** Non-empty group row lists (for single-observation warnings / x-sort). */
-  groupRows: number[][];
-} | null {
-  const { frame, fx, color, warnings } = input;
+  sortByX: boolean;
+}): LineBuffers | null {
+  const { frame, fx, color, warnings, sortByX } = input;
   const xNum = frame.xNumeric;
   const yNum = frame.yNumeric;
   if (fx.xScale.type === "band" || fx.yScale.type === "band" || xNum === null || yNum === null) {
@@ -119,65 +116,73 @@ export function writeContinuousLineOnePass(input: {
   const groups = frame.groups;
   const n = frame.n;
 
-  let maxG = -1;
+  const sizes: number[] = [];
   for (let row = 0; row < n; row++) {
     const g = groups[row]!;
-    if (g > maxG) maxG = g;
+    while (sizes.length <= g) sizes.push(0);
+    sizes[g]!++;
   }
-  if (maxG < 0) return null;
-
-  // Growable per-group buffers (row indices + pixel pairs). Competitive
-  // multi-series has few groups (3) so Array push is fine.
-  const keptRows: number[][] = Array.from({ length: maxG + 1 }, () => []);
-  const keptPx: number[][] = Array.from({ length: maxG + 1 }, () => []);
-  let removed = 0;
+  // Each group writes into its own span, which has room for all of its rows.
+  const starts: number[] = [];
+  let start = 0;
+  for (const size of sizes) {
+    starts.push(start);
+    start += size;
+  }
+  const ends = starts.slice();
+  const firstRows = new Uint32Array(sizes.length);
+  const lastX = new Float64Array(sizes.length).fill(-Infinity);
+  let positions = new Float32Array(n * 2);
+  let rowIndex = new Uint32Array(n);
   let kept = 0;
   for (let row = 0; row < n; row++) {
     const xv = xNum[row]!;
     const yv = yNum[row]!;
-    if (!Number.isFinite(xv) || !Number.isFinite(yv)) {
-      removed++;
-      continue;
-    }
+    if (!Number.isFinite(xv) || !Number.isFinite(yv)) continue;
     const tx = xScale.normalizeTransformed(xv);
     const ty = yScale.normalizeTransformed(yv);
-    if (Number.isNaN(tx) || Number.isNaN(ty)) {
-      removed++;
-      continue;
-    }
+    if (Number.isNaN(tx) || Number.isNaN(ty)) continue;
     const g = groups[row]!;
-    keptRows[g]!.push(row);
-    keptPx[g]!.push(tx * iw, ih - ty * ih);
+    if (sortByX) {
+      if (xv < lastX[g]!) return null;
+      lastX[g] = xv;
+    }
+    const at = ends[g]!;
+    if (at === starts[g]) firstRows[g] = row;
+    positions[at * 2] = tx * iw;
+    positions[at * 2 + 1] = ih - ty * ih;
+    rowIndex[at] = sourceRows[row]!;
+    ends[g] = at + 1;
     kept++;
   }
-  removedWarning(removed, frame.binding.index, warnings);
   if (kept === 0) return null;
+  removedWarning(n - kept, frame.binding.index, warnings);
 
-  const nonEmpty: number[] = [];
-  for (let g = 0; g <= maxG; g++) {
-    if (keptRows[g]!.length > 0) nonEmpty.push(g);
-  }
-  const pathOffsets = new Uint32Array(nonEmpty.length + 1);
-  const positions = new Float32Array(kept * 2);
-  const rowIndex = new Uint32Array(kept);
-  const styleRows = new Uint32Array(nonEmpty.length);
-  const groupRows: number[][] = [];
+  const styleRows: number[] = [];
+  const offsets = [0];
   let cursor = 0;
-  for (let s = 0; s < nonEmpty.length; s++) {
-    const g = nonEmpty[s]!;
-    const rows = keptRows[g]!;
-    const px = keptPx[g]!;
-    pathOffsets[s] = cursor;
-    styleRows[s] = rows[0]!;
-    groupRows.push(rows);
-    for (let i = 0; i < rows.length; i++) {
-      positions[cursor * 2] = px[i * 2]!;
-      positions[cursor * 2 + 1] = px[i * 2 + 1]!;
-      rowIndex[cursor] = sourceRows[rows[i]!]!;
-      cursor++;
+  for (let g = 0; g < sizes.length; g++) {
+    const from = starts[g]!;
+    const to = ends[g]!;
+    if (to === from) continue;
+    // Close the gap that dropped rows left.
+    if (from > cursor) {
+      positions.copyWithin(cursor * 2, from * 2, to * 2);
+      rowIndex.copyWithin(cursor, from, to);
     }
+    cursor += to - from;
+    styleRows.push(firstRows[g]!);
+    offsets.push(cursor);
   }
-  pathOffsets[nonEmpty.length] = cursor;
-  const strokes = paintVector(frame, "color", color, styleRows);
-  return { positions, rowIndex, pathOffsets, strokes, groupRows };
+  if (kept < n) {
+    positions = positions.slice(0, kept * 2);
+    rowIndex = rowIndex.slice(0, kept);
+  }
+  return {
+    positions,
+    rowIndex,
+    pathOffsets: Uint32Array.from(offsets),
+    strokes: paintVector(frame, "color", color, styleRows),
+    styleRows,
+  };
 }

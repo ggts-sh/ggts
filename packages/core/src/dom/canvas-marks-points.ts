@@ -189,7 +189,6 @@ function drawIndexedPointsInRowOrder(
   const indexes = batch.colorIndexes!;
   const resolved: (string | undefined)[] =
     preResolved === undefined ? Array.from({ length: palette.length }) : [...preResolved];
-  const fallback = batch.fill === null ? themeInk : resolve(batch.fill);
   let lastFill: string | undefined;
   const n = batch.rowIndex.length;
   for (let j = 0; j < n; j++) {
@@ -197,8 +196,7 @@ function drawIndexedPointsInRowOrder(
     const id = indexes[j]!;
     let color = resolved[id];
     if (color === undefined) {
-      const raw = palette[id];
-      color = raw === undefined ? fallback : resolve(raw);
+      color = resolve(palette[id] ?? batch.fill ?? themeInk);
       resolved[id] = color;
     }
     if (color !== lastFill) {
@@ -291,7 +289,7 @@ function drawSingleColorPoints(
   resolve: ColorResolver,
   include: ((index: number) => boolean) | null,
 ): void {
-  const resolvedColor = batch.fill === null ? themeInk : resolve(batch.fill);
+  const resolvedColor = resolve(batch.fill ?? themeInk);
   fillPointRange(ctx, batch, resolvedColor, 0, batch.rowIndex.length, include);
 }
 
@@ -421,7 +419,7 @@ export function drawPoints(
   theme: ThemeTokens,
   resolve: ColorResolver,
 ): void {
-  const themeInk = resolve(themeVar("ink", theme));
+  const themeInk = themeVar("ink", theme);
   if (needsIndividualPaint(batch)) {
     drawIndividualPoints(ctx, batch, themeInk, resolve, null);
     return;
@@ -446,7 +444,7 @@ export function drawPointsSubset(
   focused: boolean,
 ): void {
   const includes = (index: number) => maskIncludes(mask, index) === focused;
-  const themeInk = resolve(themeVar("ink", theme));
+  const themeInk = themeVar("ink", theme);
   if (needsIndividualPaint(batch)) {
     drawIndividualPoints(ctx, batch, themeInk, resolve, includes);
     return;

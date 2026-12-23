@@ -175,56 +175,33 @@ export interface IndexedPaint {
 
 const MAX_INDEXED_PALETTE = 256;
 
+function isObject(value: unknown): boolean {
+  return typeof value === "object" && value !== null;
+}
+
 function indexUniqueThenFanOut(
   rows: ArrayLike<number>,
   valueAt: (row: number) => unknown,
   mapOne: (value: unknown) => string,
 ): IndexedPaint | null {
-  const n = rows.length;
-  if (n === 0) return { palette: [], indexes: new Uint8Array(0) };
-
-  const first = valueAt(rows[0]!);
-  let allSame = true;
-  for (let i = 1; i < n; i++) {
-    if (!Object.is(valueAt(rows[i]!), first)) {
-      allSame = false;
-      break;
-    }
-  }
-  if (allSame) {
-    return { palette: [mapOne(first)], indexes: new Uint8Array(n) };
-  }
-
-  const probe = Math.min(n, UNIQUE_PROBE);
-  const probeSeen = new Set<unknown>();
-  let probeUniques = 0;
-  for (let i = 0; i < probe; i++) {
-    const value = valueAt(rows[i]!);
-    if (typeof value === "object" && value !== null) {
-      probeUniques++;
-      continue;
-    }
-    if (!probeSeen.has(value)) {
-      probeSeen.add(value);
-      probeUniques++;
-    }
-  }
-  // Small columns: 3/4 uniques is still a 3-color palette. Only skip when
-  // the probe is full-length and nearly every sample is distinct.
-  if (n >= UNIQUE_PROBE && probeUniques >= probe * HIGH_CARDINALITY_RATIO) return null;
-
   const palette: string[] = [];
   const indexOf = new Map<unknown, number>();
-  const indexes = new Uint8Array(n);
-  for (let i = 0; i < n; i++) {
+  const indexes = new Uint8Array(rows.length);
+  let previous: unknown = indexOf;
+  let id: number | undefined;
+  for (let i = 0; i < rows.length; i++) {
     const value = valueAt(rows[i]!);
-    if (typeof value === "object" && value !== null) return null;
-    let id = indexOf.get(value);
-    if (id === undefined && !indexOf.has(value)) {
-      if (palette.length >= MAX_INDEXED_PALETTE) return null;
-      id = palette.length;
-      indexOf.set(value, id);
-      palette.push(mapOne(value));
+    if (value !== previous) {
+      // Objects have no palette, except when all rows hold the same one.
+      if (i > 0 && (isObject(value) || isObject(previous))) return null;
+      previous = value;
+      id = indexOf.get(value);
+      if (id === undefined) {
+        if (palette.length >= MAX_INDEXED_PALETTE) return null;
+        id = palette.length;
+        indexOf.set(value, id);
+        palette.push(mapOne(value));
+      }
     }
     indexes[i] = id!;
   }

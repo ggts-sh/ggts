@@ -7,46 +7,26 @@
  *
  * Rounding must match ICU, which rounds the SHORTEST decimal
  * representation of the double half-up (1.005 → "1.01" even though the
- * stored binary value is 1.00499999…). `toFixed` rounds the binary value
- * and is not a substitute. The manual path therefore rounds the decimal
- * string produced by `String(abs)` (shortest round-trip digits). Values
- * whose shortest repr is exponential (|v| < 1e-6 or ≥ 1e21) delegate to
- * ICU — output is identical everywhere by construction.
+ * stored binary value is 1.00499999…). `toFixed` rounds the binary value,
+ * and the two differ only when the shortest form is a tie. A tie therefore
+ * goes to `toFixed` with a last digit of 6. Values whose shortest repr is
+ * exponential (|v| < 1e-6 or ≥ 1e21) delegate to ICU.
  *
  * Package-internal; not exported from the package barrel.
  */
 
 function roundShortestDecimal(abs: number, decimals: number): string | null {
   const repr = String(abs);
-  if (repr.includes("e") || repr.includes("E")) return null;
+  if (repr.includes("e")) return null;
   const dot = repr.indexOf(".");
-  const intStr = dot === -1 ? repr : repr.slice(0, dot);
-  const fracStr = dot === -1 ? "" : repr.slice(dot + 1);
-  if (fracStr.length <= decimals) {
-    if (decimals === 0) return intStr;
-    return `${intStr}.${fracStr.padEnd(decimals, "0")}`;
+  const fractionDigits = dot === -1 ? 0 : repr.length - dot - 1;
+  if (fractionDigits <= decimals) {
+    if (decimals === 0) return repr;
+    return (dot === -1 ? `${repr}.` : repr) + "0".repeat(decimals - fractionDigits);
   }
-  // Combined kept digits (integer part + kept fraction) as a mutable array.
-  const kept = intStr + fracStr.slice(0, decimals);
-  const digits = Array.from(kept, (ch) => ch.codePointAt(0)! - 48);
-  if (fracStr.codePointAt(decimals)! >= 53) {
-    // '5' — round half-up, like ICU on the shortest decimal form.
-    let i = digits.length - 1;
-    while (i >= 0) {
-      if (digits[i]! < 9) {
-        digits[i] = digits[i]! + 1;
-        break;
-      }
-      digits[i] = 0;
-      i--;
-    }
-    if (i < 0) digits.unshift(1);
-  }
-  const intLen = digits.length - decimals;
-  let out = "";
-  for (let i = 0; i < digits.length; i++) out += String(digits[i]);
-  if (decimals === 0) return out;
-  return `${out.slice(0, intLen)}.${out.slice(intLen)}`;
+  // Only a tie (one more digit, and it is 5) can round differently in binary.
+  const tie = fractionDigits === decimals + 1 && repr.endsWith("5");
+  return (tie ? Number(`${repr.slice(0, -1)}6`) : abs).toFixed(decimals);
 }
 
 export function formatEnUS(v: number, decimals: number, useGrouping: boolean): string {

@@ -133,12 +133,20 @@ function fieldDiscreteness(
 function internPrimitiveColumn(
   n: number,
   column: readonly CellValue[],
-): { ids: Uint32Array; count: number } | null {
-  const ids = new Uint32Array(n);
+): { groups: number[]; groupCount: number } | null {
+  const groups: number[] = [];
   const interner = new Map<CellValue, number>();
   let kind: "string" | "number" | "boolean" | "bigint" | "null" | null = null;
+  // Long-form series repeat one value for many rows. No cell equals the Map.
+  let previous: unknown = interner;
+  let id: number | undefined;
   for (let i = 0; i < n; i++) {
     const v = column[i]!;
+    if (v === previous) {
+      groups.push(id!);
+      continue;
+    }
+    previous = v;
     const t = typeof v;
     const vKind =
       v === null
@@ -149,30 +157,14 @@ function internPrimitiveColumn(
     if (vKind === null) return null; // Date (or any object): epoch-ms grouping
     if (kind === null) kind = vKind;
     else if (kind !== vKind) return null; // mixed types: cellKey separates them
-    let id = interner.get(v);
+    id = interner.get(v);
     if (id === undefined) {
       id = interner.size;
       interner.set(v, id);
     }
-    ids[i] = id;
+    groups.push(id);
   }
-  return { ids, count: interner.size };
-}
-
-/** Uint32Array → number[] without Array.from(typed) (~20× slower at 30k). */
-function uint32ToNumberArray(ids: Uint32Array): number[] {
-  const groups: number[] = [];
-  for (let i = 0; i < ids.length; i++) groups.push(ids[i]!);
-  return groups;
-}
-
-function canonicalGroupsSingleColumn(
-  n: number,
-  column: readonly CellValue[],
-): { groups: number[]; groupCount: number } | null {
-  const interned = internPrimitiveColumn(n, column);
-  if (interned === null) return null;
-  return { groups: uint32ToNumberArray(interned.ids), groupCount: interned.count };
+  return { groups, groupCount: interner.size };
 }
 
 /**
@@ -187,12 +179,12 @@ function canonicalGroupsMultiColumn(
   n: number,
   columns: readonly (readonly CellValue[])[],
 ): { groups: number[]; groupCount: number } | null {
-  const interned: { ids: Uint32Array; count: number }[] = [];
+  const interned: { groups: number[]; groupCount: number }[] = [];
   let product = 1;
   for (const column of columns) {
     const one = internPrimitiveColumn(n, column);
     if (one === null) return null;
-    product *= Math.max(1, one.count);
+    product *= Math.max(1, one.groupCount);
     if (product > Number.MAX_SAFE_INTEGER / Math.max(1, n)) return null;
     interned.push(one);
   }
@@ -200,8 +192,8 @@ function canonicalGroupsMultiColumn(
   const ids = new Map<number, number>();
   for (let i = 0; i < n; i++) {
     let key = 0;
-    for (const { ids: columnIds, count } of interned) {
-      key = key * Math.max(1, count) + columnIds[i]!;
+    for (const column of interned) {
+      key = key * Math.max(1, column.groupCount) + column.groups[i]!;
     }
     let id = ids.get(key);
     if (id === undefined) {
@@ -280,7 +272,7 @@ export function deriveRowGroups(
   const fast =
     constantKey === ""
       ? discreteColumns.length === 1
-        ? canonicalGroupsSingleColumn(n, discreteColumns[0]!.column)
+        ? internPrimitiveColumn(n, discreteColumns[0]!.column)
         : canonicalGroupsMultiColumn(
             n,
             discreteColumns.map(({ column }) => column),
@@ -325,7 +317,7 @@ function explicitGroupDerivation(
   }
   // Group by value regardless of discreteness (matches ggplot2's id()).
   const { groups, groupCount } =
-    canonicalGroupsSingleColumn(n, column) ?? canonicalGroups(n, (i) => cellKey(column[i]!));
+    internPrimitiveColumn(n, column) ?? canonicalGroups(n, (i) => cellKey(column[i]!));
   return {
     groups,
     groupCount,

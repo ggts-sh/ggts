@@ -6,6 +6,7 @@
  * @lifecycle experimental
  */
 import type { GeometryBatch } from "../scene.js";
+import { expandTileFrame } from "./frame-edge-expand.js";
 import { tileRectsBatch } from "./geometry-edge-rects.js";
 import { registerGeomBatch } from "./geometry-registry.js";
 
@@ -19,7 +20,10 @@ let registered = false;
 export function registerTile(): void {
   if (registered) return;
   registered = true;
-  registerGeomBatch("tile", (frame, fx, color, fill, styles, warnings) =>
-    single(tileRectsBatch(frame, fx, fill, color, styles, warnings)),
+  registerGeomBatch(
+    "tile",
+    (frame, fx, color, fill, styles, warnings) =>
+      single(tileRectsBatch(frame, fx, fill, color, styles, warnings)),
+    { expand: expandTileFrame },
   );
 }

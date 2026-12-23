@@ -6,7 +6,7 @@
 import type { PortableSpec, SpecInput } from "@ggts-sh/spec";
 
 import { EDITION_DEFAULTS } from "../editions.js";
-import { perfMark, perfMeasure } from "../perf.js";
+import { perfNow, perfStage } from "../perf.js";
 import type { ScaleState } from "../scales/state.js";
 
 import { buildRenderModelScaleState } from "./assemble-render-model-scales.js";
@@ -32,10 +32,9 @@ export function preparePipeline(
 }
 
 export function runPipeline(spec: SpecInput | PortableSpec, options: RunOptions): RenderModel {
-  perfMark("ggts:pipeline:start");
+  const pipelineStart = perfNow();
   const model = preparePipeline(spec, options)(options);
-  perfMark("ggts:pipeline:end");
-  perfMeasure("ggts:pipeline", "ggts:pipeline:start", "ggts:pipeline:end");
+  perfStage("ggts:pipeline", pipelineStart);
   return model;
 }
 

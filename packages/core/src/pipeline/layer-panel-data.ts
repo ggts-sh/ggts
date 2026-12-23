@@ -18,8 +18,8 @@ export interface LayerPanelSlice {
   /**
    * Panel-local row → global source-row id (SourceRegistry).
    *
-   * Readonly because panels that take the whole table share one array; the
-   * consumer ({@link finalizeFrameSourceRows}) copies before it stores.
+   * Readonly because panels that take the whole table, and their frames,
+   * share one array.
    */
   globalSourceRows: readonly number[];
 }
@@ -105,12 +105,12 @@ export function createLayerPanelSlicer(
     const count = filteredTable.rowCount;
     // A valid last row proves the unfiltered local indexes map to one contiguous range.
     const last = filteredToSource ? NO_ROW : registry.toGlobal(sourceId, count - 1);
-    for (let i = 0; i < count; i++) {
-      allGlobals.push(
-        last === NO_ROW
-          ? registry.toGlobal(sourceId, filteredToSource?.[i] ?? i)
-          : last - count + 1 + i,
-      );
+    if (last === NO_ROW) {
+      for (let i = 0; i < count; i++) {
+        allGlobals.push(registry.toGlobal(sourceId, filteredToSource?.[i] ?? i));
+      }
+    } else {
+      for (let id = last - count + 1; id <= last; id++) allGlobals.push(id);
     }
 
     const presentFields =
@@ -138,8 +138,7 @@ export function createLayerPanelSlicer(
   const { allGlobals, presentFields } = membership;
 
   // Unfaceted, or no facet field on this layer → every panel takes the whole
-  // table. finalizeFrameSourceRows copies globalSourceRows, so one shared slice
-  // cannot leak between panels.
+  // table. globalSourceRows is readonly, so the panels can share one slice.
   if (membership.buckets === null) {
     const whole: LayerPanelSlice = { table: filteredTable, globalSourceRows: allGlobals };
     return () => whole;

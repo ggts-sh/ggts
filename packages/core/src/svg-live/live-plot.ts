@@ -28,12 +28,14 @@ import { PipelineError } from "../pipeline/public-api.js";
 import { collectPaintResources, sceneLabel, sceneToSVGString } from "../render-svg-scene.js";
 import { sceneHeadingGeometry } from "../scene-heading.js";
 
+import { appendCircles, isPlainCircles } from "./clone-circles.js";
 import { createChromePatcher } from "./patch-chrome.js";
 import { patchBatchGroup } from "./patch-marks.js";
 import { sceneSignature } from "./signature.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const DEFAULT_MAX_MARKS = 100_000;
+const NO_ROWS = new Uint32Array(0);
 
 export interface LiveSvgOptions {
   /** Refuse to mount/update scenes with more marks than this (default 100_000). */
@@ -130,15 +132,23 @@ export function mountSceneSvg(
   };
 
   const renderToNode = (s: Scene): SVGSVGElement => {
-    mountHost.innerHTML = sceneToSVGString(s, {
-      paintMode,
-      ...(idPrefix === undefined ? {} : { idPrefix }),
-    });
+    // Plain circles get an empty group here, and then clones instead of text.
+    const batches = s.batches.map((batch) =>
+      isPlainCircles(batch) ? { ...batch, rowIndex: NO_ROWS } : batch,
+    );
+    mountHost.innerHTML = sceneToSVGString(
+      { ...s, batches },
+      { paintMode, ...(idPrefix === undefined ? {} : { idPrefix }) },
+    );
     const fresh = mountHost.firstElementChild;
-    mountHost.innerHTML = "";
     if (fresh === null) {
       throw new PipelineError("renderer-failure", "", "The SVG renderer produced no output.");
     }
+    const groups = fresh.querySelectorAll("g.gg-marks > g.gg-batch");
+    const { byPanel } = groupBatchesByPanel(s.panels.length, s.batches, false);
+    byPanel.flat().forEach((batch, i) => {
+      if (isPlainCircles(batch)) appendCircles(groups[i]!, batch, s.theme);
+    });
     return fresh as SVGSVGElement;
   };
 

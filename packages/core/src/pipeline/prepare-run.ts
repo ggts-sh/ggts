@@ -10,7 +10,7 @@ import { allocatePipelineRunId } from "./run-id.js";
 import { setupPipelineRun } from "./setup-run.js";
 import { trainPipelineScales } from "./train-pipeline-scales.js";
 import type { Advisory, PipelineWarning, PlotSize, UnsizedRunOptions } from "./types.js";
-import { perfMark, perfMeasure } from "../perf.js";
+import { perfNow, perfStage } from "../perf.js";
 
 /** The part of a run that all plot sizes share. */
 export type PreparedRun = Omit<PipelineRunState, "runId" | "options"> & {
@@ -44,23 +44,21 @@ export function preparePipelineRun(
 
   let runOptions = options;
   if (needsUncensoredBaselinePass(options, normalized.scales)) {
-    perfMark("ggts:baseline:start");
+    const baselineStart = perfNow();
     const baselineDomains = trainUncensoredBaselineDomains({
       normalized,
       options,
       editionDefaults,
     });
     runOptions = { ...options, baselineDomains };
-    perfMark("ggts:baseline:end");
-    perfMeasure("ggts:baseline", "ggts:baseline:start", "ggts:baseline:end");
+    perfStage("ggts:baseline", baselineStart);
   }
 
-  perfMark("ggts:bind:start");
+  const bindStart = perfNow();
   const prepared = preparePanels(normalized, runOptions, warnings, advisories);
-  perfMark("ggts:bind:end");
-  perfMeasure("ggts:bind", "ggts:bind:start", "ggts:bind:end");
+  perfStage("ggts:bind", bindStart);
 
-  perfMark("ggts:scales:start");
+  const scalesStart = perfNow();
   const trained = trainPipelineScales({
     normalized,
     options: runOptions,
@@ -77,8 +75,7 @@ export function preparePipelineRun(
     warnings,
     advisories,
   });
-  perfMark("ggts:scales:end");
-  perfMeasure("ggts:scales", "ggts:scales:start", "ggts:scales:end");
+  perfStage("ggts:scales", scalesStart);
 
   return {
     normalized,

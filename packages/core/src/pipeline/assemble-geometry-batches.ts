@@ -4,7 +4,7 @@
 import type { NormalizedGeomName } from "@ggts-sh/spec";
 
 import { scalesForCoordExpand, type PanelCoordProjector } from "../coord-projector.js";
-import type { GeometryBatch, GlyphsBatch } from "../scene.js";
+import type { GeometryBatch } from "../scene.js";
 import type { PositionScale } from "../scales/train.js";
 
 import { geometryPanelFrame } from "./assemble-geometry-panel-frame.js";
@@ -12,17 +12,10 @@ import { createCoordTessellationBudget, projectGeometryBatch } from "./coord-geo
 import { projectPolarGeometryBatches } from "./coord-polar-geometry.js";
 import type { FacetPanelDef } from "./facets.js";
 import { buildBatch, flipBatchInPlace } from "./geometry.js";
-import { withAnnotationRuleLabels } from "./geometry-rule-labels.js";
+import { getGeomHooks } from "./geometry-registry.js";
 import type { PanelPlacement } from "./panel-layout.js";
 import type { ResolvedStyleScales } from "./geometry-style.js";
-import {
-  PipelineError,
-  type LayerFrame,
-  type PipelineWarning,
-  type ResolvedColorScale,
-} from "./types.js";
-import { checkTextLabelOverlap } from "./text-label-overlap.js";
-import { getRepelRuntime } from "./position-repel-registry.js";
+import type { LayerFrame, PipelineWarning, ResolvedColorScale } from "./types.js";
 
 /**
  * Which geoms defer projection so path topology survives to
@@ -157,31 +150,10 @@ function buildPanelGeometryBatches(input: {
       tessellationBudget,
     );
   }
-  return withAnnotationRuleLabels(frame, panelBatches, placement.width, placement.height);
-}
-
-function applyRepelPosition(
-  batch: GlyphsBatch,
-  frame: LayerFrame,
-  placement: PanelPlacement,
-): void {
-  const runtime = getRepelRuntime();
-  if (runtime === null) {
-    throw new PipelineError(
-      "unsupported-param",
-      `/layers/${frame.binding.index}/position`,
-      'Position "repel" is not registered in this build. Call registerRepel() or registerAll().',
-    );
-  }
-  const layer = frame.binding.layer;
-  if (layer.geom !== "text" && layer.geom !== "label") return;
-  runtime.repelGlyphs(
-    batch,
-    layer.positionParams ?? {},
-    placement.width,
-    placement.height,
-    layer.geom === "label",
-  );
+  const finish = getGeomHooks(frame.binding.layer.geom)?.finish;
+  if (finish === undefined) return panelBatches;
+  const { width, height } = placement;
+  return finish(panelBatches, frame, { width, height, clip: projector?.clip ?? true }, warnings);
 }
 
 export function buildGeometryBatches(input: {
@@ -230,23 +202,6 @@ export function buildGeometryBatches(input: {
         panelIndex: p,
       });
       batches.push(...panelBatches);
-      const layer = frame.binding.layer;
-      if (layer.geom !== "text" && layer.geom !== "label") continue;
-      for (const batch of panelBatches) {
-        if (batch.kind !== "glyphs") continue;
-        if (layer.position === "repel") applyRepelPosition(batch, frame, placement);
-        checkTextLabelOverlap(
-          batch,
-          {
-            withBox: layer.geom === "label",
-            checkOverlap: layer.params?.checkOverlap === true,
-            width: placement.width,
-            height: placement.height,
-            clip: projector?.clip ?? true,
-          },
-          warnings,
-        );
-      }
     }
   }
   return batches;

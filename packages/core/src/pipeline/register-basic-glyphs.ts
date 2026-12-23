@@ -1,6 +1,7 @@
 import type { GeometryBatch } from "../scene.js";
 
 import { registerGeomBatch, type GeometryBatchBuilder } from "./geometry-registry.js";
+import { finishGlyphs } from "./geometry-glyphs-finish.js";
 import { glyphsBatch } from "./geometry-glyphs.js";
 
 function single(batch: GeometryBatch | null): GeometryBatch[] {
@@ -16,6 +17,6 @@ let registered = false;
 export function registerBasicGlyphs(): void {
   if (registered) return;
   registered = true;
-  registerGeomBatch("text", glyphs);
-  registerGeomBatch("label", glyphs);
+  registerGeomBatch("text", glyphs, { finish: finishGlyphs });
+  registerGeomBatch("label", glyphs, { finish: finishGlyphs });
 }

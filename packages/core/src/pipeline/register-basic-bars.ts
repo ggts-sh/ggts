@@ -6,6 +6,7 @@ import { registerBandGuide } from "../layout/register-band-guide.js";
 import { registerStatFrame } from "./frame-stats-registry.js";
 import { registerGeomBatch, type GeometryBatchBuilder } from "./geometry-registry.js";
 import { rectsBatch } from "./geometry-rects.js";
+import { collectStackBandWarnings } from "./stack-band-diagnostics.js";
 
 function single(batch: GeometryBatch | null): GeometryBatch[] {
   return batch === null ? [] : [batch];
@@ -21,8 +22,8 @@ export function registerBasicBars(): void {
   if (registered) return;
   registered = true;
   registerBandGuide();
-  registerGeomBatch("col", rects);
-  registerGeomBatch("bar", rects);
+  registerGeomBatch("col", rects, { checkLayout: collectStackBandWarnings });
+  registerGeomBatch("bar", rects, { checkLayout: collectStackBandWarnings });
   registerStatFrame("count", (binding, table, groups, warnings) =>
     buildCountFrame(binding, table, groups, warnings),
   );

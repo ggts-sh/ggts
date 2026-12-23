@@ -146,7 +146,7 @@ export interface LayerFrame extends LayerFrameCore {
    * ids after filter/facet remap). Length is `table.rowCount`. Set by
    * {@link finalizeFrameSourceRows} during panel assembly (#626).
    */
-  inputSourceRows: number[] | null;
+  inputSourceRows: readonly number[] | null;
   /** Discrete bin ids — only bin/count/rect consumers read this. */
   bin: BinPayload | null;
   /** Stat-owned bin cut — only bin-edge interaction lineage reads this. */
@@ -167,5 +167,5 @@ export interface LayerFrame extends LayerFrameCore {
  * type system replaces the pre-finalize runtime throw at the call site.
  */
 export type FinalizedLayerFrame = Omit<LayerFrame, "inputSourceRows"> & {
-  inputSourceRows: number[];
+  inputSourceRows: readonly number[];
 };

@@ -6,19 +6,19 @@ import { getTemporalRuntime } from "../temporal-runtime.js";
 
 import { buildPolarProjector } from "../coord-polar.js";
 import { scalesForCoordExpand } from "../coord-projector.js";
-import { perfMark, perfMeasure } from "../perf.js";
+import { perfNow, perfStage } from "../perf.js";
 import type { ThemeTokens } from "../theme.js";
 
 import { TemporalGuideIntervalError } from "../layout/temporal-guide.js";
 import { facetSpaceFlags } from "./facets-form.js";
 import { prepareLegendInputs, resolveAxisGuide, type AxisGuideAppearance } from "./guide-config.js";
 import { collectPanelLayoutWarnings } from "./panel-diagnostics.js";
+import { type GeomHooks, getGeomHooks } from "./geometry-registry.js";
 import { collectResolvedStyleScales } from "./geometry-style.js";
 import { getRepelRuntime } from "./position-repel-registry.js";
 import { layoutPanels } from "./panel-layout.js";
 import type { PanelLayoutResult } from "./panel-layout.js";
 import type { PreparedPanels } from "./prepare-panels.js";
-import { collectStackBandWarnings } from "./stack-band-diagnostics.js";
 import type { TrainedPipelineScales } from "./train-pipeline-scales.js";
 import { PipelineError, type PipelineWarning, type RunOptions } from "./types.js";
 
@@ -252,7 +252,7 @@ export function finalizePanelLayoutPass(input: {
           ),
         );
 
-  perfMark("ggts:layout:start");
+  const layoutStart = perfNow();
   const panelLayout = runLayoutPanels({
     flip,
     faceted,
@@ -287,9 +287,10 @@ export function finalizePanelLayoutPass(input: {
     warnings,
     rightLabelMargin,
   });
-  perfMark("ggts:layout:end");
-  perfMeasure("ggts:layout", "ggts:layout:start", "ggts:layout:end");
+  perfStage("ggts:layout", layoutStart);
 
+  let checkLayout: GeomHooks["checkLayout"];
+  for (const { layer } of prepared.bindings) checkLayout ??= getGeomHooks(layer.geom)?.checkLayout;
   const panelShapeSuppressed = suppressesPanelShapeDiagnostics(normalized.theme);
   warnings.push(
     ...collectPanelLayoutWarnings({
@@ -299,13 +300,7 @@ export function finalizePanelLayoutPass(input: {
       suppressed: panelShapeSuppressed,
       theme,
     }),
-    ...collectStackBandWarnings({
-      prepared,
-      trained,
-      panelLayout,
-      flip,
-      coord: normalized.coord,
-    }),
+    ...(checkLayout?.({ prepared, trained, panelLayout, flip, coord: normalized.coord }) ?? []),
   );
   return panelLayout;
 }
