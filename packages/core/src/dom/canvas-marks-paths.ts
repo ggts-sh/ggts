@@ -124,6 +124,24 @@ function isSolidLineHot(batch: PathsBatch, isArea: boolean, needBounds: boolean)
   );
 }
 
+/** Segments in one stroke of a long line. */
+const STROKE_SEGMENTS = 2000;
+
+/**
+ * One stroke with very many points costs the browser more than the same line
+ * in parts. Round caps cover the place where two parts meet, but a color that
+ * is not opaque would show the overlap. The canvas returns `#rrggbb` only for
+ * an opaque color.
+ */
+function canStrokeInParts(ctx: CanvasRenderingContext2D): boolean {
+  return (
+    ctx.lineJoin === "round" &&
+    ctx.lineCap === "round" &&
+    ctx.globalAlpha === 1 &&
+    String(ctx.strokeStyle).startsWith("#")
+  );
+}
+
 function drawSolidLines(
   ctx: CanvasRenderingContext2D,
   batch: PathsBatch,
@@ -139,12 +157,19 @@ function drawSolidLines(
     const end = batch.pathOffsets[s + 1]!;
     if (end <= start) continue;
     ctx.strokeStyle = resolve(batch.strokes[s] ?? batch.strokePaint?.fallback ?? ink);
-    ctx.beginPath();
-    ctx.moveTo(batch.positions[start * 2]!, batch.positions[start * 2 + 1]!);
-    for (let i = start + 1; i < end; i++) {
-      ctx.lineTo(batch.positions[i * 2]!, batch.positions[i * 2 + 1]!);
-    }
-    ctx.stroke();
+    const last = end - 1;
+    const step = canStrokeInParts(ctx) ? STROKE_SEGMENTS : last - start;
+    let from = start;
+    do {
+      const to = Math.min(from + step, last);
+      ctx.beginPath();
+      ctx.moveTo(batch.positions[from * 2]!, batch.positions[from * 2 + 1]!);
+      for (let i = from + 1; i <= to; i++) {
+        ctx.lineTo(batch.positions[i * 2]!, batch.positions[i * 2 + 1]!);
+      }
+      ctx.stroke();
+      from = to;
+    } while (from < last);
   }
 }
 
