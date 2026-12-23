@@ -5,8 +5,12 @@
 
   import GGPlot from "../../src/lib/GGPlot.svelte";
 
-  let { width, ...plot }: Omit<ComponentProps<typeof GGPlot>, "width"> & { width: Readable<number> } =
-    $props();
+  let {
+    width,
+    ...plot
+  }: Omit<ComponentProps<typeof GGPlot>, "width"> & {
+    width: Readable<number>;
+  } = $props();
 </script>
 
 <GGPlot {...plot} width={$width} />

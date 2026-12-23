@@ -51,8 +51,7 @@ function chartOf(spec: SpecInput, width: number, selected: readonly string[]) {
   );
 }
 /** The drawing without the ids, which are new for each chart. */
-const drawing = (container: HTMLElement) =>
-  container.innerHTML.replaceAll(/_r_\w+_/g, "ID");
+const drawing = (container: HTMLElement) => container.innerHTML.replaceAll(/_r_\w+_/g, "ID");
 
 for (const [name, chart] of Object.entries(charts))
   it(`shows the same state after a new size as a new chart of that size: ${name}`, () => {

@@ -20912,14 +20912,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/core (./interaction)"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-228",
+    id: "heading:guide-lifecycle:experimental-232",
     kind: "heading",
-    title: "experimental (228)",
+    title: "experimental (232)",
     summary:
-      "experimental (228) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-228",
+      "experimental (232) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-232",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (228)"],
+    exact: ["experimental (232)"],
   },
   {
     id: "heading:guide-lifecycle:ggts-sh-core-data",
@@ -36721,6 +36721,15 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["SemanticIntervalAxis"],
   },
   {
+    id: "api:ggts-sh-core-interaction:SemanticMark",
+    kind: "api",
+    title: "SemanticMark",
+    summary: "@ggts-sh/core ./interaction · type · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core-interaction",
+    keywords: ["@ggts-sh/core", "./interaction", "type", "experimental"],
+    exact: ["SemanticMark"],
+  },
+  {
     id: "api:ggts-sh-core-interaction:SourceKeysOf",
     kind: "api",
     title: "SourceKeysOf",
@@ -36865,6 +36874,15 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["anchorsFromCandidateKeys"],
   },
   {
+    id: "api:ggts-sh-core-interaction:anchorsOfMarks",
+    kind: "api",
+    title: "anchorsOfMarks",
+    summary: "@ggts-sh/core ./interaction · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core-interaction",
+    keywords: ["@ggts-sh/core", "./interaction", "value", "experimental"],
+    exact: ["anchorsOfMarks"],
+  },
+  {
     id: "api:ggts-sh-core-interaction:applyEmphasisRingDensityGate",
     kind: "api",
     title: "applyEmphasisRingDensityGate",
@@ -37007,6 +37025,15 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-core-interaction",
     keywords: ["@ggts-sh/core", "./interaction", "value", "experimental"],
     exact: ["collectCanvasRowIndexes"],
+  },
+  {
+    id: "api:ggts-sh-core-interaction:collectSemanticMarks",
+    kind: "api",
+    title: "collectSemanticMarks",
+    summary: "@ggts-sh/core ./interaction · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core-interaction",
+    keywords: ["@ggts-sh/core", "./interaction", "value", "experimental"],
+    exact: ["collectSemanticMarks"],
   },
   {
     id: "api:ggts-sh-core-interaction:compositionGroupTotal",
@@ -37610,6 +37637,15 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-core-interaction",
     keywords: ["@ggts-sh/core", "./interaction", "value", "experimental"],
     exact: ["sameIntervalRecord"],
+  },
+  {
+    id: "api:ggts-sh-core-interaction:sameMarks",
+    kind: "api",
+    title: "sameMarks",
+    summary: "@ggts-sh/core ./interaction · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core-interaction",
+    keywords: ["@ggts-sh/core", "./interaction", "value", "experimental"],
+    exact: ["sameMarks"],
   },
   {
     id: "api:ggts-sh-core-interaction:sameOrderedPropertyKeys",

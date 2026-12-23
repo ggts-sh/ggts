@@ -14,14 +14,7 @@ import { createSharedKeyTest } from "./shared-keys.js";
 /** It has no place, because the place depends on the size of the chart. */
 export type SemanticMark = Pick<
   CandidateFacts,
-  | "id"
-  | "layerIndex"
-  | "batchIndex"
-  | "primitiveIndex"
-  | "panelId"
-  | "kind"
-  | "xValue"
-  | "yValue"
+  "id" | "layerIndex" | "batchIndex" | "primitiveIndex" | "panelId" | "kind" | "xValue" | "yValue"
 > & { readonly keys: readonly PropertyKey[] };
 
 export function collectSemanticMarks(

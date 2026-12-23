@@ -66,9 +66,11 @@ const frame = () =>
 /** The drawing without the ids, which are new for each chart, and with sorted attributes. */
 const drawing = (container: HTMLElement) =>
   container.innerHTML
-    .replaceAll(/(?: [\w:-]+="[^"]*")+/g, (list) =>
-      (list.match(/ [\w:-]+="[^"]*"/g) ?? []).toSorted().join(""),
-    )
+    .replaceAll(/(?: [\w:-]+="[^"]*")+/g, (list) => {
+      const attributes = list.split(/ (?=[\w:-]+=")/);
+      attributes.sort();
+      return attributes.join(" ");
+    })
     .replaceAll(/<!--.*?-->/g, "")
     .replaceAll(/gg-[a-z]?\d+[\w-]*|c\d+-\w+|[cs]\d+/g, "ID");
 
@@ -107,7 +109,5 @@ it("reads the row keys of the marks one time for all sizes and for a cleared emp
   } finally {
     get.mockRestore();
   }
-  await expect
-    .poll(() => view.container.querySelectorAll(".gg-selected-ring").length)
-    .toBe(1);
+  await expect.poll(() => view.container.querySelectorAll(".gg-selected-ring").length).toBe(1);
 });
