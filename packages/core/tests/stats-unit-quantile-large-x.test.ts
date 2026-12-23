@@ -59,4 +59,26 @@ describe("quantile regression with more than 150 rows", () => {
       expect(fitLinearQuantileRegression(x, both, 0.5)!.slope).toBeCloseTo(1, 9);
     });
   }
+
+  it("stays finite when the slope of the outer values is above the largest number", () => {
+    const x = Float64Array.from({ length: 151 }, (_, i) => i * 1e-320);
+    const values = x.map((value, i) => (i === 3 ? 1e308 : value));
+    const fit = fitLinearQuantileRegression(x, values, 0.5)!;
+    expect(fit.slope).toBeCloseTo(1, 1);
+    expect(Number.isFinite(fit.intercept)).toBe(true);
+  });
+
+  it("reads only the rows of its group", () => {
+    const x = Float64Array.from({ length: 100_000 }, (_, i) => i);
+    let reads = 0;
+    const counted = new Proxy(x, {
+      get(target, key) {
+        reads++;
+        return Reflect.get(target, key) as unknown;
+      },
+    });
+    const rows = Array.from({ length: 200 }, (_, i) => 500 * i);
+    expect(fitLinearQuantileRegression(counted, x, 0.5, rows)!.slope).toBeCloseTo(1, 9);
+    expect(reads).toBeLessThan(1000);
+  });
 });

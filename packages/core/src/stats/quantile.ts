@@ -282,7 +282,7 @@ function fitByBisection(
     }
     return Math.min(max - min, Number.MAX_VALUE / 2);
   };
-  let hi = range(y) / range(x);
+  let hi = Math.min(range(y) / range(x), Number.MAX_VALUE / 2);
   let lo = -hi;
   for (let expand = 0; expand < 20; expand++) {
     const sLo = slopeSubgradientSign(x, y, rows, lo, tau, scratch);
@@ -347,9 +347,9 @@ export function fitLinearQuantileRegression(
   if (rows.length <= PAIRWISE_CAP) return fitByPairwise(x, y, rows, tau);
   // With x from its lowest value, a slope times x is never much larger than the range of y.
   const { intercept, slope } = fitByBisection(
-    x.map((value) => value - minX),
-    y,
-    rows,
+    Float64Array.from(rows, (row) => x[row]! - minX),
+    Float64Array.from(rows, (row) => y[row]!),
+    rows.map((_, i) => i),
     tau,
   );
   return { intercept: intercept - slope * minX, slope };
