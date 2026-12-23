@@ -215,7 +215,8 @@ function fitByBisection(x: Float64Array, y: Float64Array, tau: number): Quantile
     const sHi = slopeSubgradientSign(x, y, hi, tau, scratch);
     if (sHi === 0) return throughTwoRows(x, y, hi, tau, scratch);
     if (slopeSubgradientSign(x, y, -hi, tau, scratch) !== sHi) break;
-    hi = Math.min(1024 * hi, LARGEST);
+    // A slope below the smallest number starts as 0, and 0 does not grow.
+    hi = Math.min(1024 * hi || Number.MIN_VALUE, LARGEST);
   }
   let lo = -hi;
   // lo moves only to a slope with this same sign, so one evaluation holds for the whole loop.
@@ -255,6 +256,7 @@ function throughTwoRows(
     const other = (y[row]! - y[on]!) / (x[row]! - x[on]!);
     if (Math.abs(other - slope) < Math.abs(nearest - slope)) nearest = other;
   }
+  if (nearest === Infinity) return { intercept: start, slope };
   return { intercept: profiledIntercept(x, y, nearest, tau, scratch), slope: nearest };
 }
 
