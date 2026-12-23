@@ -70,7 +70,7 @@ export function createTooltipPresenceState(options: {
   let hadLiveInspection = false;
   const ghostEpoch = { n: 0 };
   let ghostTimer: ReturnType<typeof setTimeout> | undefined;
-  let ghost = $state<AnyInspection | null>(null);
+  let ghost = $state.raw<AnyInspection | null>(null);
   let syncFrame = 0;
 
   $effect(() => () => {

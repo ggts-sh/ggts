@@ -98,7 +98,10 @@ describe("createInspectionState completeness selection", () => {
     expect(transientCount).toBe(8);
 
     // Enable oninspect (current deps) → complete resolve carries all members.
-    oninspectBox.set(() => {});
+    let received: unknown;
+    oninspectBox.set((event) => {
+      received = event;
+    });
     // Re-resolve via clear + apply so resolveInspectionCompleteness re-runs.
     state.setInspection(null, "pointer");
     flushSync();
@@ -106,6 +109,8 @@ describe("createInspectionState completeness selection", () => {
     flushSync();
     expect(state.inspection!.members.length).toBeGreaterThan(8);
     expect(state.inspection!.members.length).toBe(12);
+    // The same object, not a proxy: a proxy makes each read of a source key slow.
+    expect(state.inspection).toBe(received);
 
     destroy();
   });

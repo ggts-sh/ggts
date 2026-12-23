@@ -72,10 +72,10 @@ export function createIntervalState(
   context: InteractionContext,
   options: IntervalStateOptions,
 ): IntervalState {
-  let committedInterval = $state<IntervalSelection | null>(null);
+  let committedInterval = $state.raw<IntervalSelection | null>(null);
   // Semantic snapshot of the record backing `committedInterval`, so external
   // same-panel replacements are detected by content, not just presence.
-  let committedIntervalRecord = $state<PlotInteractionInterval<PropertyKey> | null>(null);
+  let committedIntervalRecord = $state.raw<PlotInteractionInterval<PropertyKey> | null>(null);
   const committedIntervals = createIntervalScopedStore({
     controller: context.interaction,
     scope: context.resolvedInteractionScope,

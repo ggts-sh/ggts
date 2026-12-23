@@ -146,8 +146,9 @@ export function createLegendFocusState(deps: LegendFocusStateDeps): LegendFocusS
       controller.clearEmphasis({ scope, source }) !== null,
     same: samePropertyKeySet,
   });
-  let legendPreview = $state<LegendFocusPreviewState>(null);
-  let legendCommitted = $state<LegendFocusCommittedState>(null);
+  // Raw, because a deep proxy costs a lookup for each read of a key.
+  let legendPreview = $state.raw<LegendFocusPreviewState>(null);
+  let legendCommitted = $state.raw<LegendFocusCommittedState>(null);
   let legendRovingIndex = $state(0);
   let legendTouchIndex = -1;
   let legendClearPointerType: string | null = null;
