@@ -5,12 +5,7 @@
  * Effects register at construction (#627)
  * so relative order vs host effects is preserved.
  */
-import {
-  installCandidates,
-  planStrata,
-  preparePipeline,
-  trainZoomBaseline,
-} from "@ggts-sh/core";
+import { installCandidates, planStrata, preparePipeline, trainZoomBaseline } from "@ggts-sh/core";
 import type { RenderModel, ScaleState, Stratum } from "@ggts-sh/core";
 import type { PortableSpec } from "@ggts-sh/spec";
 import { untrack } from "svelte";
@@ -41,8 +36,7 @@ export type PlotRuntimeDeps = {
    * getter invocation in `untrack` so callback identity is not a dependency
    * (matches GGPlot.svelte:677-680).
    */
-  onrender: () =>
-    ((model: RenderModel, spec: PortableSpec) => void) | undefined;
+  onrender: () => ((model: RenderModel, spec: PortableSpec) => void) | undefined;
 };
 
 export type PlotRuntime = {
@@ -74,8 +68,7 @@ export function createPlotRuntime(deps: PlotRuntimeDeps): PlotRuntime {
 
   $effect(() => {
     // No-op cleanup keeps every code path returning a teardown (consistent-return).
-    if (!isContainerWidthProp(deps.widthProp()) || deps.root() === null)
-      return () => {};
+    if (!isContainerWidthProp(deps.widthProp()) || deps.root() === null) return () => {};
     const el = deps.root()!;
     let frame = 0;
     // Synchronous first measure: do not wait a frame (or a late RO delivery)
@@ -182,9 +175,7 @@ export function createPlotRuntime(deps: PlotRuntimeDeps): PlotRuntime {
   // ---------------------------------------------------------- strata plan
   const resolveStrata = () => {
     const current = currentModel();
-    return current === null
-      ? []
-      : planStrata(current.scene, current.layerBackends);
+    return current === null ? [] : planStrata(current.scene, current.layerBackends);
   };
   const strata = $derived(resolveStrata());
   const currentStrata = (): readonly Stratum[] => {
@@ -196,9 +187,7 @@ export function createPlotRuntime(deps: PlotRuntimeDeps): PlotRuntime {
     if (ssrModel !== undefined) ssrStrata = next;
     return next;
   };
-  const canvasCount = $derived(
-    currentStrata().filter((s) => s.backend === "canvas").length,
-  );
+  const canvasCount = $derived(currentStrata().filter((s) => s.backend === "canvas").length);
   const hasCanvas = $derived(canvasCount > 0);
 
   // Canvas first-paint tracking: data-gg-ready waits for every distinct
@@ -236,8 +225,7 @@ export function createPlotRuntime(deps: PlotRuntimeDeps): PlotRuntime {
       widthMode: isContainerWidthProp(deps.widthProp()) ? "container" : "fixed",
       containerHasPositiveWidth,
       hasCanvas,
-      paintComplete:
-        model !== null && paintLedger.isComplete(model.runId, canvasCount),
+      paintComplete: model !== null && paintLedger.isComplete(model.runId, canvasCount),
     });
   });
 
@@ -251,8 +239,7 @@ export function createPlotRuntime(deps: PlotRuntimeDeps): PlotRuntime {
   $effect(() => {
     const m = model;
     const assembled = deps.assembled();
-    if (m !== null && assembled !== null)
-      untrack(() => deps.onrender()?.(m, assembled));
+    if (m !== null && assembled !== null) untrack(() => deps.onrender()?.(m, assembled));
   });
 
   // clientFlush via $effect: never runs during SSR → prerender stays
