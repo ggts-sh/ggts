@@ -243,8 +243,17 @@ export function deriveGroups(
   declaredDiscreteness: DeclaredDiscreteness = {},
   channelOverrides: ChannelGroupingOverrides = {},
 ): GroupDerivation {
-  const n = rowCount(columns);
+  return deriveRowGroups(rowCount(columns), columns, aes, declaredDiscreteness, channelOverrides);
+}
 
+/** `deriveGroups` for `n` rows of equal columns. It reads only the mapped columns. */
+export function deriveRowGroups(
+  n: number,
+  columns: Columns,
+  aes: AesMapping,
+  declaredDiscreteness: DeclaredDiscreteness = {},
+  channelOverrides: ChannelGroupingOverrides = {},
+): GroupDerivation {
   // 1. Explicit aes.group override wins.
   const explicit = explicitGroupDerivation(n, columns, aes);
   if (explicit !== null) return explicit;
