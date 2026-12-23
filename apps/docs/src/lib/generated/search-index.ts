@@ -20882,14 +20882,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/core"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-410",
+    id: "heading:guide-lifecycle:experimental-411",
     kind: "heading",
-    title: "experimental (410)",
+    title: "experimental (411)",
     summary:
-      "experimental (410) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-410",
+      "experimental (411) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-411",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (410)"],
+    exact: ["experimental (411)"],
   },
   {
     id: "heading:guide-lifecycle:stable-intent-2",
@@ -34802,6 +34802,15 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-core",
     keywords: ["@ggts-sh/core", ".", "value", "experimental"],
     exact: ["positionStack"],
+  },
+  {
+    id: "api:ggts-sh-core:preparePipeline",
+    kind: "api",
+    title: "preparePipeline",
+    summary: "@ggts-sh/core · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core",
+    keywords: ["@ggts-sh/core", ".", "value", "experimental"],
+    exact: ["preparePipeline"],
   },
   {
     id: "api:ggts-sh-core:rampColor",

@@ -9,15 +9,30 @@ import { preparePanels } from "./prepare-panels.js";
 import { allocatePipelineRunId } from "./run-id.js";
 import { setupPipelineRun } from "./setup-run.js";
 import { trainPipelineScales } from "./train-pipeline-scales.js";
-import type { Advisory, PipelineWarning, RunOptions } from "./types.js";
+import type { Advisory, PipelineWarning, PlotSize, UnsizedRunOptions } from "./types.js";
 import { perfMark, perfMeasure } from "../perf.js";
+
+/** The part of a run that all plot sizes share. */
+export type PreparedRun = Omit<PipelineRunState, "runId" | "options"> & {
+  readonly options: UnsizedRunOptions;
+};
+
+/** One run of the shared part: layout adds its own messages to the lists. */
+export function runAtSize(run: PreparedRun, { width, height }: PlotSize): PipelineRunState {
+  return {
+    ...run,
+    runId: allocatePipelineRunId(),
+    options: { ...run.options, width, height },
+    warnings: [...run.warnings],
+    advisories: [...run.advisories],
+  };
+}
 
 /** Setup, bind, and train the shared run state consumed by either finalizer. */
 export function preparePipelineRun(
   spec: SpecInput | PortableSpec,
-  options: RunOptions,
-): PipelineRunState {
-  const runId = allocatePipelineRunId();
+  options: UnsizedRunOptions,
+): PreparedRun {
   const warnings: PipelineWarning[] = [];
   const advisories: Advisory[] = [];
 
@@ -66,7 +81,6 @@ export function preparePipelineRun(
   perfMeasure("ggts:scales", "ggts:scales:start", "ggts:scales:end");
 
   return {
-    runId,
     normalized,
     options: runOptions,
     theme,

@@ -49,3 +49,7 @@ export interface RunOptions {
    * layout, candidates, and rendering. Source-row identity is preserved. */
   rowFilters?: readonly RuntimeRowFilterClause[];
 }
+
+export type PlotSize = Pick<RunOptions, "width" | "height">;
+/** The options of the work that does not depend on the plot size. */
+export type UnsizedRunOptions = Omit<RunOptions, keyof PlotSize>;

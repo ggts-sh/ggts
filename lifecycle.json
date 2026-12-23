@@ -5110,6 +5110,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "preparePipeline": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "rampColor": {
           "kind": "value",
           "lifecycle": "experimental"

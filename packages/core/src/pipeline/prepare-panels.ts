@@ -25,7 +25,7 @@ import type {
   FinalizedLayerFrame,
   LayerBinding,
   PipelineWarning,
-  RunOptions,
+  UnsizedRunOptions,
   ScaleDecision,
   ScaleDiagnostic,
 } from "./types.js";
@@ -84,7 +84,7 @@ function unionFacetKeyColumns(
 function layerMapsLegendFilter(
   layer: NormalizedSpec["layers"][number],
   plotAes: PortableSpec["aes"],
-  clause: NonNullable<RunOptions["rowFilters"]>[number],
+  clause: NonNullable<UnsizedRunOptions["rowFilters"]>[number],
 ): boolean {
   const channel = clause.scale;
   const mapped = layer.aes?.[channel] ?? plotAes?.[channel];
@@ -116,7 +116,7 @@ interface KeptRowFilterCache {
 /** Apply rowFilters only for clauses this layer maps on the matching scale. */
 function filterLayerTable(
   table: ColumnTable,
-  clauses: RunOptions["rowFilters"],
+  clauses: UnsizedRunOptions["rowFilters"],
   layer: NormalizedSpec["layers"][number] | undefined,
   plotAes: PortableSpec["aes"] | undefined,
   scaleConfigs: RuntimeRowFilterScaleConfigs,
@@ -152,7 +152,7 @@ function filterLayerTable(
 
 function buildLayerContexts(
   normalized: NormalizedSpec,
-  options: RunOptions,
+  options: UnsizedRunOptions,
   plotSource: ColumnTable | null,
   registry: SourceRegistry,
   scaleConfigs: RuntimeRowFilterScaleConfigs,
@@ -296,7 +296,7 @@ function buildFacetLayout(
 
 export function preparePanels(
   normalized: NormalizedSpec,
-  options: RunOptions,
+  options: UnsizedRunOptions,
   warnings: PipelineWarning[],
   advisories: Advisory[],
 ): PreparedPanels {

@@ -65,3 +65,36 @@ it("runs the unzoomed plot one time for all zoom steps on the same data", () => 
   expect(model!.scales.x).toMatchObject({ domain: [5, 15] });
   expect(model!.domains.baseline).not.toEqual(natural);
 });
+
+it("builds a new size without a read of the rows, also during a zoom", () => {
+  const { spec, work } = countedSpec(20);
+  const interaction = createPlotInteraction();
+  let model: RenderModel | undefined;
+  const chart = (width: number) => (
+    <GGPlot
+      spec={spec}
+      identity="x"
+      width={width}
+      height={320}
+      zoom
+      interaction={interaction}
+      interactionScope={scope}
+      onrender={(next) => {
+        model = next;
+      }}
+    />
+  );
+  const view = render(chart(480));
+  const resizeTo = (width: number) => {
+    work.reads = 0;
+    view.rerender(chart(width));
+    expect(model!.scene.width).toBe(width);
+    expect(work.reads).toBe(0);
+  };
+  resizeTo(300);
+  act(() => {
+    interaction.setZoom({ x: [0, 10] }, { scope });
+  });
+  resizeTo(400);
+  expect(model!.scales.x).toMatchObject({ domain: [0, 10] });
+});

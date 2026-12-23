@@ -38,10 +38,10 @@ describe("trainZoomBaseline", () => {
     // "z" is a color of an earlier data set. It must keep its place in the palette.
     const first = runPipeline(plot([row(1, "z"), row(2, "b")]), SIZE).scales.state;
     for (const start of [undefined, first]) {
-      const baseline = trainZoomBaseline(plot(rows), {
-        ...SIZE,
-        ...(start !== undefined && { prevScales: start }),
-      });
+      const baseline = trainZoomBaseline(
+        plot(rows),
+        start === undefined ? {} : { prevScales: start },
+      );
       let expected = start;
       let actual = start;
       // The last two steps show no row and then all rows.
