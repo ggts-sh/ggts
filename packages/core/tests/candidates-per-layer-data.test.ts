@@ -87,9 +87,8 @@ describe("candidates with per-layer data", () => {
 });
 
 /**
- * The suite above pins the identity-indexed path: its `smooth` layer is a stat,
- * so `isAllSourceBacked` is false. A plot whose layers are *all* identity takes
- * the source-backed path instead, and that one derived grouping from the plot's
+ * The suite above has a stat layer. A plot whose layers are *all* identity
+ * resolves every layer from its source columns, and that path derived grouping from the plot's
  * table rather than the row's owning table — so it threw on the same shape the
  * suite above proves fixed. `examples/point/layer-data-bands` is exactly this
  * shape (rect + point + text, every layer with its own data, no plot-level

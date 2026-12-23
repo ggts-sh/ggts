@@ -60,6 +60,7 @@ function ordinalRank(
 
 function seriesRanks(
   count: number,
+  /** Series number of each mark of the batch. */
   groups: readonly number[],
   colorColumn: readonly CellValue[] | null,
   fillColumn: readonly CellValue[] | null,
@@ -74,7 +75,7 @@ function seriesRanks(
     const colorRank =
       colorRankOf === null || colorColumn === null ? -1 : colorRankOf(colorColumn[row]!);
     const fillRank = fillRankOf === null || fillColumn === null ? -1 : fillRankOf(fillColumn[row]!);
-    const group = groups[row] ?? 0;
+    const group = groups[i] ?? 0;
     ranks[i] = colorRank >= 0 ? colorRank : fillRank >= 0 ? fillRank : group;
   }
   return ranks;
@@ -97,7 +98,7 @@ function styleColumn(
 ): CandidateStyleColumn {
   if (style.column === null) {
     // Unmapped styles carry an undefined constant — elide to the null
-    // column so the store skips the writes (callback pushes undefined,
+    // column so the store skips the writes (a constant can be undefined,
     // which `fact()` also reads back as null).
     return style.constant === undefined || style.constant === null
       ? null
@@ -135,9 +136,8 @@ function styleColumnFrom(values: CellValue[]): CandidateStyleColumn {
 }
 
 /**
- * Columnar twin of {@link createRawCandidateDatumResolver}: resolves the same
- * values a batch at a time, so dense source-backed layers never materialize
- * per-candidate objects. Two shapes:
+ * Resolves the marks of a source-backed layer a batch at a time, so a dense
+ * layer never materializes per-candidate objects. Two shapes:
  *
  * - CONTIGUOUS (all rows backed, ascending, one table — the dense common
  *   case): x/y/style/series columns are the table's own arrays (whole-column
@@ -145,11 +145,11 @@ function styleColumnFrom(values: CellValue[]): CandidateStyleColumn {
  *   fill through `internSingleton`; ordinal ranks memoize `indexOf` per
  *   unique value.
  * - SCATTERED (NO_ROW gaps, multi-table, non-monotonic): per-candidate
- *   resolution mirroring the callback line-for-line, written into columns.
+ *   resolution, written into columns.
  *
- * Both reproduce the callback's observable semantics exactly, including the
- * early-`{}` cases: NO_ROW rows take store defaults everywhere (constants
- * dropped), while locatable-miss rows keep constants and singleton lineage.
+ * Both agree on rows without a source: NO_ROW rows take store defaults
+ * everywhere (constants dropped), while locatable-miss rows keep constants and
+ * singleton lineage.
  */
 export function createRawCandidateDatumColumnsResolver(input: {
   scene: Scene;
@@ -160,9 +160,24 @@ export function createRawCandidateDatumColumnsResolver(input: {
   lineage: LineageStore<number>;
   shared: ReturnType<typeof createRawResolverState>;
   panelFrames: readonly (readonly FinalizedLayerFrame[])[];
+  /** Number the series of a layer in each panel by itself, as a stat layer does. */
+  seriesPerPanel: boolean;
 }): (facts: CandidateBatchFacts) => CandidateDatumColumns | null {
   const { scene, bindings, sources, lineage, shared, panelFrames } = input;
   const { stateFor, constantsFor, colorOrdinal, fillOrdinal } = shared;
+
+  /** Lookup from the number of a series in its table to the number that its marks report. */
+  const seriesLookup = (facts: CandidateBatchFacts): ((group: number) => number) => {
+    if (!input.seriesPerPanel) return (group) => group;
+    const { rowIndex, groups } = panelFrames[facts.panelIndex]![facts.layerIndex]!;
+    const numbers: number[] = [];
+    for (let i = 0; i < rowIndex.length; i++) {
+      const located = sources.locate(rowIndex[i]!);
+      if (located === null) continue;
+      numbers[stateFor(facts.layerIndex, located.table).groups[located.localRow]!] = groups[i]!;
+    }
+    return (group) => numbers[group] ?? 0;
+  };
 
   const contiguousColumns = (
     binding: LayerBinding,
@@ -172,7 +187,7 @@ export function createRawCandidateDatumColumnsResolver(input: {
   ): CandidateDatumColumns | null => {
     const count = facts.primitiveIds.length;
     const state = stateFor(facts.layerIndex, table);
-    // Slice semantics degrade exactly like the callback's out-of-bounds reads
+    // Slice semantics give `undefined` out of bounds, as single reads do
     // (`column[localRow]` → undefined → null / `?? 0`), so columns shorter
     // than the run need no special-casing.
     const slice = <T>(column: readonly T[]): readonly T[] =>
@@ -182,7 +197,11 @@ export function createRawCandidateDatumColumnsResolver(input: {
     const localRow = (i: number): number => localStart + i;
 
     // Series: the groups array itself when the batch spans the table.
-    const seriesId: ArrayLike<number> = slice(state.groups);
+    const tableSeries = slice(state.groups);
+    const seriesOf = seriesLookup(facts);
+    const seriesId = input.seriesPerPanel
+      ? tableSeries.map((group) => seriesOf(group))
+      : tableSeries;
 
     // Ordinal ranks with the full colorRank → fillRank → group precedence.
     const colorRankOf =
@@ -191,7 +210,7 @@ export function createRawCandidateDatumColumnsResolver(input: {
       binding.fill.field === null || state.fill === null ? null : rankMemo(fillOrdinal);
     const seriesRank = seriesRanks(
       count,
-      state.groups,
+      seriesId,
       state.color,
       state.fill,
       colorRankOf,
@@ -276,11 +295,12 @@ export function createRawCandidateDatumColumnsResolver(input: {
     const sourceOrderCol = new Uint32Array(count);
     const lineageCol = new Uint32Array(count);
     const autoModeCol = new Uint8Array(count);
+    const seriesOf = seriesLookup(facts);
     for (let i = 0; i < count; i++) {
       const rowId = facts.rowIds[i]!;
       const primitiveIndex = facts.primitiveIds[i]!;
       if (rowId === NO_ROW) {
-        // Early `{}` return in the callback: store defaults everywhere.
+        // No source row: store defaults everywhere.
         sourceOrderCol[i] = primitiveIndex;
         autoModeCol[i] = AUTO_MODE_CODE[defaultAutoMode(batch, primitiveIndex)]!;
         continue;
@@ -320,7 +340,7 @@ export function createRawCandidateDatumColumnsResolver(input: {
       styleScratch.alpha[i] = readStyle(state.alpha) ?? null;
       styleScratch.shape[i] = readStyle(state.shape) ?? null;
       styleScratch.linetype[i] = readStyle(state.linetype) ?? null;
-      const group = localRow < 0 ? 0 : (state.groups[localRow] ?? 0);
+      const group = localRow < 0 ? 0 : seriesOf(state.groups[localRow] ?? 0);
       const cr = ordinalRank(colorRankOf, state.color, localRow);
       const fr = ordinalRank(fillRankOf, state.fill, localRow);
       seriesCol[i] = group;
