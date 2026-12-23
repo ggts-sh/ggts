@@ -25,28 +25,34 @@ it("reads no row key for a chart without an interaction", () => {
   expect(key).not.toHaveBeenCalled();
 });
 
-it("reads the row keys of a new size at the first use", async () => {
-  const key = identityOf();
+it("keeps the row keys for a new size and reads the keys of new rows at the first use", async () => {
+  let suffix = "";
+  const identity = vi.fn((row: Record<string, unknown>) => String(row["id"]) + suffix);
   const oninspect = vi.fn();
+  const ondiagnostic = vi.fn();
   let model: RenderModel | undefined;
+  // Overlapping labels are not drawn: the narrow chart shows 17 rows and the wide chart all 30.
   const view = render(GGPlot, {
     ...plot,
-    key,
-    inspect: { mode: "exact" as const },
+    layers: [{ geom: "text" as const, aes: { label: "id" }, params: { checkOverlap: true } }],
+    width: 120,
+    inspect: { mode: "xy" as const, identity },
     oninspect,
+    ondiagnostic,
     onrender: (next: RenderModel) => {
       model = next;
     },
   });
   flushSync();
-  // The first size reads all keys, because it reports missing and equal keys.
-  expect(key).toHaveBeenCalledTimes(N);
+  const shown = new Set(identity.mock.calls.map(([row]) => row["id"]));
+  expect(shown.size).toBe(17);
+  expect(identity).toHaveBeenCalledTimes(17);
 
-  key.mockClear();
+  identity.mockClear();
+  suffix = " changed";
   await view.rerender({ width: 300 });
-  await view.rerender({ width: 400 });
-  expect(model!.scene.width).toBe(400);
-  expect(key).not.toHaveBeenCalled();
+  expect(model!.candidates.size).toBe(N);
+  expect(identity).not.toHaveBeenCalled();
 
   const target = model!.candidates.candidate(4)!;
   const capture = view.container.querySelector(".gg-capture")!;
@@ -59,10 +65,11 @@ it("reads the row keys of a new size at the first use", async () => {
     }),
   );
   await expect.poll(() => oninspect.mock.calls.length).toBeGreaterThan(0);
-  expect(key).toHaveBeenCalledTimes(N);
-  expect(oninspect.mock.calls.at(-1)?.[0]).toMatchObject({
-    focus: { key: rows[target.rowIndex!].id },
-  });
+  expect(oninspect.mock.calls.at(-1)?.[0]).toMatchObject({ focus: { key: "row 4" } });
+  expect(identity.mock.calls.map(([row]) => row["id"])).toEqual(
+    rows.map((row) => row.id).filter((id) => !shown.has(id)),
+  );
+  expect(ondiagnostic).not.toHaveBeenCalled();
 });
 
 it("keeps the selected marks in focus for a new size", async () => {

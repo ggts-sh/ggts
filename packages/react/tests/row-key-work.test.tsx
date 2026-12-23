@@ -2,15 +2,22 @@ import { act, fireEvent, render } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { RenderModel } from "@ggts-sh/core";
 
-import { createPlotInteraction, GeomPoint, GGPlot, Inspect } from "../src/index.js";
+import { createPlotInteraction, GeomPoint, GeomText, GGPlot, Inspect } from "../src/index.js";
 import type { GGPlotProps } from "../src/index.js";
 
 const N = 30;
 const rows = Array.from({ length: N }, (_, i) => ({ id: `row ${i}`, x: i, y: (i * 7) % N }));
 
-it("reads the row keys of a new size at the first use", () => {
-  const identity = vi.fn((row: Record<string, unknown>) => String(row["id"]));
+/** Overlapping labels are not drawn: the narrow chart shows 17 rows and the wide chart all 30. */
+const labels = <GeomText aes={{ label: "id" }} checkOverlap />;
+const NARROW = 120;
+const WIDE = 300;
+
+it("keeps the row keys for a new size and reads the keys of new rows at the first use", () => {
+  let suffix = "";
+  const identity = vi.fn((row: Record<string, unknown>) => String(row["id"]) + suffix);
   const oninspect = vi.fn<NonNullable<GGPlotProps["oninspect"]>>();
+  const ondiagnostic = vi.fn<NonNullable<GGPlotProps["ondiagnostic"]>>();
   let model: RenderModel | undefined;
   const chart = (width: number) => (
     <GGPlot
@@ -19,22 +26,24 @@ it("reads the row keys of a new size at the first use", () => {
       width={width}
       height={320}
       oninspect={oninspect}
+      ondiagnostic={ondiagnostic}
       onrender={(next) => {
         model = next;
       }}
     >
-      <GeomPoint />
-      <Inspect mode="exact" identity={identity} />
+      {labels}
+      <Inspect mode="xy" identity={identity} />
     </GGPlot>
   );
-  const view = render(chart(480));
-  // The first size reads all keys, because it reports missing and equal keys.
-  expect(identity).toHaveBeenCalledTimes(N);
+  const view = render(chart(NARROW));
+  const shown = new Set(identity.mock.calls.map(([row]) => row["id"]));
+  expect(shown.size).toBe(17);
+  expect(identity).toHaveBeenCalledTimes(17);
 
   identity.mockClear();
-  view.rerender(chart(300));
-  view.rerender(chart(400));
-  expect(model!.scene.width).toBe(400);
+  suffix = " changed";
+  view.rerender(chart(WIDE));
+  expect(model!.candidates.size).toBe(N);
   expect(identity).not.toHaveBeenCalled();
 
   const target = model!.candidates.candidate(4)!;
@@ -47,10 +56,11 @@ it("reads the row keys of a new size at the first use", () => {
       pointerType: "mouse",
     });
   });
-  expect(identity).toHaveBeenCalledTimes(N);
-  expect(oninspect.mock.calls.at(-1)?.[0]).toMatchObject({
-    focus: { key: rows[target.rowIndex!].id },
-  });
+  expect(oninspect.mock.calls.at(-1)?.[0]).toMatchObject({ focus: { key: "row 4" } });
+  expect(identity.mock.calls.map(([row]) => row["id"])).toEqual(
+    rows.map((row) => row.id).filter((id) => !shown.has(id)),
+  );
+  expect(ondiagnostic).not.toHaveBeenCalled();
 });
 
 it("reports equal keys one time for all sizes and again for new data", () => {
@@ -107,7 +117,7 @@ it("keeps the selected marks in focus for a new size", () => {
   expect(muted()).toEqual(before);
 });
 
-it("throws the error of a row key that a new size reads", () => {
+it("throws the error of a row key that only a new size reads", () => {
   const log = vi.spyOn(console, "error").mockImplementation(() => {});
   const scope = { keys: "rows" };
   const interaction = createPlotInteraction();
@@ -125,13 +135,13 @@ it("throws the error of a row key that a new size reads", () => {
       interaction={interaction}
       interactionScope={scope}
     >
-      <GeomPoint />
+      {labels}
       <Inspect identity={identity} />
     </GGPlot>
   );
-  const view = render(chart(480));
+  const view = render(chart(NARROW));
   broken = true;
-  view.rerender(chart(300));
+  view.rerender(chart(WIDE));
   expect(() => {
     act(() => {
       interaction.setSelection(["row 3"], { scope });

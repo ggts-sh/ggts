@@ -41,7 +41,7 @@ export type PlotRuntimeDeps = {
 
 export type PlotRuntime = {
   readonly model: RenderModel | null;
-  /** The same object for all sizes of one chart. A server render makes a new one for each read. */
+  /** The same object for all sizes of one chart. Null in a server render, which has one size. */
   readonly prepared: object | null;
   readonly resolvedWidth: number;
   readonly resolvedHeight: number;
@@ -255,7 +255,7 @@ export function createPlotRuntime(deps: PlotRuntimeDeps): PlotRuntime {
       return currentModel();
     },
     get prepared() {
-      return prepared();
+      return typeof window === "undefined" ? null : prepared();
     },
     get resolvedWidth() {
       return resolvedWidth;
