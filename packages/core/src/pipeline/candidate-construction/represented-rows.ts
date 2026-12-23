@@ -104,6 +104,16 @@ function groupXValue(frame: LayerFrame, frameRow: number): unknown {
   return shown ?? frame.xNumeric?.[frameRow] ?? null;
 }
 
+/** Statistics whose marks represent only the rows of their group at one x, or in one bin. */
+const X_STATS = new Set(["count", "summary", "boxplot"]);
+const BIN_STATS = new Set(["bin", "summary_bin"]);
+
+/** Whether each mark of a layer represents all rows of its group, as each vertex of a curve does. */
+export function representsWholeGroup({ binding }: LayerFrame): boolean {
+  const stat = binding.layer.stat ?? "identity";
+  return binding.xField === null || !(X_STATS.has(stat) || BIN_STATS.has(stat));
+}
+
 function representedRowsContext(input: RepresentedRowsInput): RepresentedRowsContext {
   const { frame, frameRow } = input;
   const stat = frame.binding.layer.stat ?? "identity";
@@ -115,13 +125,10 @@ function representedRowsContext(input: RepresentedRowsInput): RepresentedRowsCon
     input.panelIndex !== undefined && input.layerIndex !== undefined
       ? `${input.panelIndex}:${input.layerIndex}:${group}`
       : null;
-  const needsX =
-    aggregateXField !== null &&
-    outputX !== null &&
-    (stat === "count" || stat === "summary" || stat === "boxplot");
+  const needsX = aggregateXField !== null && outputX !== null && X_STATS.has(stat);
   // summary_bin: bin-edge membership like bin (finite-x only). Non-finite y is
   // dropped at stat time for the summary value, not from lineage membership.
-  const needsBin = (stat === "bin" || stat === "summary_bin") && aggregateXField !== null;
+  const needsBin = BIN_STATS.has(stat) && aggregateXField !== null;
   const needsY =
     (stat === "smooth" || stat === "summary" || stat === "boxplot") && aggregateYField !== null;
   return {

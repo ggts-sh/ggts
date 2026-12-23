@@ -30,7 +30,7 @@ export interface CandidateDatum {
   readonly sourceOrder?: number;
   readonly lineage?: LineageRef;
   /** Semantic policy used when nearest() is requested with mode "auto". */
-  readonly autoMode?: ResolvedCandidateInspectMode;
+  readonly autoMode?: ResolvedCandidateInspectMode | undefined;
 }
 export interface CandidateBuildFacts {
   readonly candidateIndex: number;

@@ -2,7 +2,7 @@
  * Shared context shapes for identity candidate datum resolution.
  * Implementation modules: datum-locate, datum-series, datum (factory).
  */
-import type { LineageStore } from "../../identity.js";
+import type { LineageRef, LineageStore } from "../../identity.js";
 import type { CellValue, ColumnTable } from "../../table.js";
 import type { FacetPanelDef } from "../facets.js";
 import type {
@@ -11,7 +11,7 @@ import type {
   MappedField,
   ResolvedColorScale,
 } from "../types.js";
-import type { Scene } from "../../scene.js";
+import type { GeometryBatch, Scene } from "../../scene.js";
 import type { CandidateIdentityIndex } from "./identity-index.js";
 import type { SourceRegistry } from "../source-registry.js";
 
@@ -30,21 +30,26 @@ export interface IdentityCandidateResolveContext {
   getIdentityIndex: () => CandidateIdentityIndex;
 }
 
-/** Intermediate locate result before series/logical/lineage assembly. */
-export interface LocatedIdentityCandidate {
-  sourceRow: number | null;
+/** What every mark of one batch shares, so that a dense curve resolves it once. */
+export interface IdentityBatchFacts {
+  batchIndex: number;
+  batch: GeometryBatch;
   frame: FinalizedLayerFrame | undefined;
-  outlierSourceRow: number | null;
-  frameRow: number;
-  derivedGroup: number;
-  sourceValue: (field: string | undefined) => CellValue;
+  orderedGroups: readonly number[];
   xField: string | undefined;
   yField: string | undefined;
   colorField: string | undefined;
   fillField: string | undefined;
-  seriesByRow: Map<string, number>;
-  sourceRowsByGroup: Map<string, number[]>;
-  sourceRowsByGroupX: Map<string, number[]>;
-  sourceRowsByGroupBin: Map<string, number[]>;
-  sourceRowsByGroupY: Map<string, number[]>;
+  /** Lineage by group, when each mark represents all rows of its group; otherwise null. */
+  groupLineage: Map<number, LineageRef> | null;
+}
+
+/** Intermediate locate result before series/logical/lineage assembly. */
+export interface LocatedIdentityCandidate {
+  shared: IdentityBatchFacts;
+  sourceRow: number | null;
+  outlierSourceRow: number | null;
+  frameRow: number;
+  derivedGroup: number;
+  sourceValue: (field: string | undefined) => CellValue;
 }

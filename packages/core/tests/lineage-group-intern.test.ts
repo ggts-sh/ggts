@@ -12,15 +12,17 @@ import { LineageStore } from "../src/identity.ts";
 import { runPipeline } from "../src/pipeline.ts";
 
 /**
- * Two measurements while `run` builds a candidate store:
+ * Three measurements while `run` builds a candidate store:
  *  - `distinctArrays`: how many *different* arrays are handed to the store.
  *    Sharing one frozen bucket across a group's marks makes this 1; cloning
  *    per mark makes it one per mark.
+ *  - `sharedLookups`: how often a mark asks for the lineage of a list.
  *  - `sealedElements`: elements walked by `Object.freeze` or `Object.isFrozen`.
  *    Both are linear in JavaScriptCore, and a frozen array is slow to read there.
  */
 function internStats(run: () => ReturnType<typeof runPipeline>): {
   distinctArrays: number;
+  sharedLookups: number;
   sealedElements: number;
   candidates: number;
 } {
@@ -32,6 +34,7 @@ function internStats(run: () => ReturnType<typeof runPipeline>): {
   const originalFreeze = Object.freeze;
   const arrays = new Set<object>();
   let sealedElements = 0;
+  let sharedLookups = 0;
   LineageStore.prototype.intern = function counting(this: LineageStore, keys: Iterable<never>) {
     if (Array.isArray(keys)) arrays.add(keys);
     return originalIntern.call(this, keys);
@@ -41,6 +44,7 @@ function internStats(run: () => ReturnType<typeof runPipeline>): {
     keys: readonly PropertyKey[],
   ) {
     arrays.add(keys);
+    sharedLookups++;
     return originalInternShared.call(this, keys);
   };
   Object.isFrozen = function countingIsFrozen(value: unknown) {
@@ -57,7 +61,7 @@ function internStats(run: () => ReturnType<typeof runPipeline>): {
     const candidates = model.candidates.size;
     for (let id = 0; id < candidates; id++) model.candidates.candidate(id);
     model.dispose();
-    return { distinctArrays: arrays.size, sealedElements, candidates };
+    return { distinctArrays: arrays.size, sharedLookups, sealedElements, candidates };
   } finally {
     LineageStore.prototype.intern = originalIntern;
     LineageStore.prototype.internShared = originalInternShared;
@@ -107,6 +111,23 @@ describe("stat lineage interning", () => {
     );
     // Axes and guides freeze a few short lists. The 2,000 rows are not in them.
     expect(sealedElements).toBeLessThan(500);
+  });
+
+  it("resolves the rows of a density curve once for each group", () => {
+    const rows = Array.from({ length: 300 }, (_, i) => ({
+      x: (i * 7) % 53,
+      g: `g${String(i % 3)}`,
+    }));
+    const { sharedLookups, candidates } = internStats(() =>
+      runPipeline(
+        gg(rows, aes({ x: "x", fill: "g" }))
+          .geomDensity()
+          .spec(),
+        { width: 640, height: 400 },
+      ),
+    );
+    expect(candidates).toBeGreaterThan(1000);
+    expect(sharedLookups).toBe(3);
   });
 
   it("keeps every candidate's lineage membership unchanged", () => {
