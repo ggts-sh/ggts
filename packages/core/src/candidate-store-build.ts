@@ -2,7 +2,8 @@ import { createHitGeometry } from "./candidate-hit-geometry.js";
 import { resolveTopmostHit } from "./candidate-hit-resolve.js";
 import { buildCandidateStoreIndexes } from "./candidate-store-indexes.js";
 import { buildSpatialIndex, type SpatialIndex } from "./candidate-store-spatial-index.js";
-import { findNearest, traverseCandidate } from "./candidate-store-nearest.js";
+import { traverseCandidate } from "./candidate-geometry-nearest.js";
+import { findNearest } from "./candidate-store-nearest.js";
 import type { CandidateStore, CandidateStoreOptions } from "./candidate-store-types.js";
 import type { Scene } from "./scene.js";
 

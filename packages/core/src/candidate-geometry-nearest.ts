@@ -11,6 +11,8 @@
  * Matches the historical linear scan: min |orth-seed|, then higher batchId,
  * then lower source; full equality keeps the earlier (left) member.
  */
+import type { CandidateOrders } from "./candidate-store-orders.js";
+
 function betterOrthCandidate(
   id: number,
   bestId: number,
@@ -275,4 +277,68 @@ export function panelRangeInOrder(
     else hi = mid;
   }
   return [start, lo];
+}
+function traverseSequential(
+  startId: number | null,
+  direction: "next" | "previous",
+  step: number | undefined,
+  n: number,
+  orders: CandidateOrders,
+): number | null {
+  const traversal = orders.traversal();
+  if (startId !== null && (!Number.isInteger(startId) || startId < 0 || startId >= n))
+    return traversal[0]!;
+  if (startId === null && step === undefined) return traversal[0]!;
+  const resolvedStep = step ?? 1;
+  if (!Number.isInteger(resolvedStep) || !Number.isFinite(resolvedStep)) return startId;
+  const at = startId === null ? -1 : orders.traversalRank()[startId]!;
+  const delta = direction === "next" ? resolvedStep : -resolvedStep;
+  return traversal[(((at + delta) % n) + n) % n]!;
+}
+
+function traverseDirectional(
+  startId: number,
+  direction: "left" | "right" | "up" | "down",
+  panelIds: Uint32Array,
+  orders: CandidateOrders,
+  xs: Float32Array,
+  ys: Float32Array,
+): number {
+  const panel = panelIds[startId]!;
+  const horizontal = direction === "left" || direction === "right";
+  const order = horizontal ? orders.orderByX() : orders.traversal();
+  const primary = horizontal ? xs : ys;
+  const orth = horizontal ? ys : xs;
+  const [panelStart, panelEnd] = panelRangeInOrder(order, panelIds, panel);
+  return directionalNearestInOrder(
+    order,
+    primary,
+    orth,
+    panelStart,
+    panelEnd,
+    startId,
+    primary[startId]!,
+    orth[startId]!,
+    direction === "right" || direction === "down",
+  );
+}
+
+export function traverseCandidate(
+  startId: number | null,
+  direction: "next" | "previous" | "first" | "last" | "left" | "right" | "up" | "down",
+  step: number | undefined,
+  n: number,
+  orders: CandidateOrders,
+  panelIds: Uint32Array,
+  xs: Float32Array,
+  ys: Float32Array,
+): number | null {
+  if (n === 0) return null;
+  if (direction === "first") return orders.traversal()[0]!;
+  if (direction === "last") return orders.traversal()[n - 1]!;
+  if (direction === "next" || direction === "previous")
+    return traverseSequential(startId, direction, step, n, orders);
+  if (startId === null) return orders.traversal()[0]!;
+  if (!Number.isInteger(startId) || startId < 0 || startId >= n) return orders.traversal()[0]!;
+  return traverseDirectional(startId, direction, panelIds, orders, xs, ys);
 }

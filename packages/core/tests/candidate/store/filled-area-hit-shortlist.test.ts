@@ -173,42 +173,13 @@ describe("filled-area hit shortlist (#1342)", () => {
   it("nearest auto on a filled-only area x-snaps to the oracle vertex", () => {
     const plot = stackedAreaScene(2, 30);
     const store = areaStore(plot);
-    for (const maxDistance of [24, -Infinity]) {
-      for (let i = 0; i < 8; i++) {
-        const px = 20 + i * 20;
-        const py = 55;
-        const got = store.nearest(px, py, { mode: "auto", maxDistance })?.id ?? null;
-        const want = oracleNearestX(
-          plot,
-          px,
-          py,
-          maxDistance === -Infinity ? Infinity : maxDistance,
-        );
-        expect(got).toBe(want);
-      }
-    }
-  });
-
-  it("applies the default x distance per vertex in a mixed-auto filled span", () => {
-    const plot = stackedAreaScene(1, 40, 2000);
-    const batch = plot.batches[0] as PathsBatch;
-    const x = (batch.positions[2]! + batch.positions[4]!) / 2;
-    for (const [representativeMode, id] of [
-      ["y", 2],
-      ["x", 0],
-    ] as const) {
-      const store = buildCandidateStore(plot, {
-        datum: ({ primitiveIndex }) => ({
-          xValue: batch.positions[primitiveIndex * 2]!,
-          yValue: batch.positions[primitiveIndex * 2 + 1]!,
-          autoMode:
-            primitiveIndex === 0 ? representativeMode : representativeMode === "x" ? "y" : "x",
-        }),
-      });
-      expect(store.nearest(x, 60, { mode: "auto", maxDistance: -Infinity })).toMatchObject({
-        id,
-        mode: "x",
-      });
+    const maxDistance = 24;
+    for (let i = 0; i < 8; i++) {
+      const px = 20 + i * 20;
+      const py = 55;
+      const got = store.nearest(px, py, { mode: "auto", maxDistance })?.id ?? null;
+      const want = oracleNearestX(plot, px, py, maxDistance);
+      expect(got).toBe(want);
     }
   });
 

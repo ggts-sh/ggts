@@ -36,6 +36,11 @@ describe("sparse line inspection", () => {
     expect(missing).toEqual([]);
   });
 
+  it("does not keep a target outside the panel", () => {
+    const inspect = normalizeInteractionConfig({ inspect: true }).inspect!;
+    expect(nearestRow(model, model.scene.panels[0]!.x - 100, inspect.maxDistance)).toBeUndefined();
+  });
+
   it("keeps gaps when maxDistance is explicit", () => {
     const inspect = normalizeInteractionConfig({ inspect: { maxDistance: 1 } }).inspect!;
     const xs = Array.from(model.candidates.x);

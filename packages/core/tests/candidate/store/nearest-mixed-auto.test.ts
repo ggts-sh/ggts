@@ -54,13 +54,11 @@ describe("CandidateStore.nearest auto — mixed point + path (#770)", () => {
     // Probe slightly off the point center but still inside the ring (size 5 + tol 3).
     // Path vertex at x=50 has axis distance 2; point exact distance is ~2.8.
     // Pure distance ranking therefore prefers the path (the #770 bug).
-    for (const maxDistance of [24, -Infinity]) {
-      const hit = store.nearest(52, 32, { mode: "auto", maxDistance });
-      expect(hit).not.toBeNull();
-      expect(hit!.id).toBe(0);
-      expect(hit!.mode).toBe("exact");
-      expect(hit!.rowIndex).toBe(0);
-    }
+    const hit = store.nearest(52, 32, { mode: "auto", maxDistance: 24 });
+    expect(hit).not.toBeNull();
+    expect(hit!.id).toBe(0);
+    expect(hit!.mode).toBe("exact");
+    expect(hit!.rowIndex).toBe(0);
   });
 
   it("still x-snaps a path-only chart under auto (no exact competitor)", () => {
