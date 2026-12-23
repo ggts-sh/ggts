@@ -1,5 +1,70 @@
 # @ggts-sh/svelte
 
+## 0.58.0
+
+### Minor Changes
+
+- d4d0130: Render charts from rows with many fields faster. The pipeline now builds the column of a field at its first read, so fields that the chart does not use cost almost nothing, also in facets. `ColumnTable` has a new method `row(index, field?)`.
+
+  If you call `runPipeline` with your own rows and change them in place afterwards, `model.row()` can show the changed values. Data in columns already worked like this.
+
+  Migration: none — additive.
+
+- 1247f96: Resolve the data keys of a chart with `key` (Svelte) or `identity` (React) faster, and without a text for each row. In `@ggts-sh/svelte`, the keys of replaced data no longer stay in memory for the life of the chart. If a chart gets an earlier data array again, its rows start without stored keys, as in `@ggts-sh/react`.
+
+  Migration: <https://ggts.sh/guide/upgrading#data-keys-resolve-by-row-number>
+
+- 463e34f: Resolve data keys and legend keys faster on data with many fields: only the necessary field of each row is read. `model.row(index, field)` now accepts a field name and gives a row with only that field.
+
+  Migration: none — additive.
+
+### Patch Changes
+
+- 6b563a7: Make an interval brush faster: a move without `onselect` or `oninteraction` no longer collects the selected rows. In Svelte, a move with a listener no longer builds a record for each selected row.
+- e685aeb: Make the first hover faster on charts that combine a layer such as points with a statistic layer such as a fit line.
+- 6fa8685: Build the index from legend entries to data keys only when the reader first uses a legend entry or a mark. Before, `@ggts-sh/svelte` built it for each new model of a chart with `key` and a legend, and `@ggts-sh/react` built it for each new model of a chart with legend focus or a legend filter. A legend filter in `@ggts-sh/react` no longer builds it at all.
+
+  Migration: none.
+
+- 0814ae0: Update charts with row keys (`identity` or `key`) faster when the pointer is not on the chart. The index for pointer queries is now built at the first pointer query, not when the keys are read.
+- 3ca6343: Build the index of data keys for the legend faster. This index is made at the first hover, focus, or filter of a legend entry, and again when the data changes while an entry is active.
+- 4bdee62: Copy row data faster when a chart is built from an array of rows. Charts with new data render sooner.
+- 638f714: Match point selection to hover hit-testing so clicking any part of a bar selects the inspected bar.
+- e3e1c0f: Prevent Chromium from crashing when a legend filter changes canvas data while its accessibility table is open. The table remains a plot-sized overlay.
+
+  Migration: none.
+
+- 1255cea: Fix slow focus changes on SVG charts with many marks. When a legend entry, a selection, or another focus moved, the time grew with the square of the number of marks. Now it grows with the number of marks. Focused marks still paint last. This is also true for HTML from the server.
+- 0dde032: Make legend focus, stored emphasis, and stored selection faster on charts with many points. In Svelte, the overlay no longer makes DOM nodes for points that show no ring, and the list of focused keys is no longer a reactive proxy.
+- f74fabb: Make hover on SVG charts independent of the number of marks. Each pointer move made Svelte check every mark for a change, also when a hover cannot mute any mark. On a chart with 16,000 SVG points, a move now takes about 2.5 ms instead of 17 ms.
+
+  Migration: none.
+
+- cd0db64: Draw and update SVG marks faster in Svelte. The first draw writes all marks of a layer as one text, and an update changes only the attributes that differ. A page that lists its allowed Trusted Types policies can add `ggts-svelte` to that list.
+- Updated dependencies [e685aeb]
+- Updated dependencies [04008f3]
+- Updated dependencies [87d7485]
+- Updated dependencies [a8f8574]
+- Updated dependencies [1844874]
+- Updated dependencies [6f0e7da]
+- Updated dependencies [ac2a97a]
+- Updated dependencies [d4d0130]
+- Updated dependencies [e297945]
+- Updated dependencies [0814ae0]
+- Updated dependencies [3ca6343]
+- Updated dependencies [2c9681c]
+- Updated dependencies [6771692]
+- Updated dependencies [4bdee62]
+- Updated dependencies [1247f96]
+- Updated dependencies [463e34f]
+- Updated dependencies [0dde032]
+- Updated dependencies [75fb0ce]
+- Updated dependencies [1c20bbb]
+- Updated dependencies [7639675]
+  - @ggts-sh/core@0.58.0
+  - @ggts-sh/spec@0.58.0
+  - @ggts-sh/compose@0.58.0
+
 ## 0.57.0
 
 ### Minor Changes
