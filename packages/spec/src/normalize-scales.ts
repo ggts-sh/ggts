@@ -60,9 +60,9 @@ function normalizePositionScale(scale: PositionScaleSpec): PositionScaleSpec {
   if (scale.type === "log" && (scale.transform === undefined || scale.transform === "log10")) {
     return { ...scale, type: "linear", transform: "log10" };
   }
-  // Binned is a quantitative position family; it never requests a time scale.
-  // Contradictory temporal options are left for validate() to reject.
-  if (scale.type === "binned") {
+  // Explicit quantitative families never request a time scale. Contradictory
+  // temporal options are left for validate() to reject.
+  if (scale.type === "linear" || scale.type === "binned") {
     return { ...scale };
   }
   const hasTemporalGuideOption =
@@ -71,7 +71,7 @@ function normalizePositionScale(scale: PositionScaleSpec): PositionScaleSpec {
     scale.dateLabels !== undefined ||
     scale.locale !== undefined ||
     scale.weekStart !== undefined;
-  if ((scale.type === "linear" || scale.type === "log") && hasTemporalGuideOption) {
+  if (scale.type === "log" && hasTemporalGuideOption) {
     return { ...scale };
   }
   const requestsTime =

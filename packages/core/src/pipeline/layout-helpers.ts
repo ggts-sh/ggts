@@ -188,7 +188,18 @@ function defaultAxisFormatter(
   kind: TemporalScaleKind,
   precision: TemporalPrecision | null | undefined,
 ): TickFormatter | undefined {
-  if (scale.type !== "time") return undefined;
+  if (scale.type === "band") return undefined;
+  if (scale.type !== "time") {
+    const locale = config?.locale ?? "en-US";
+    if (scale.transform === "log10") {
+      return (value) => defaultLogTickFormat(value as number, locale);
+    }
+    return (value, step) =>
+      defaultTickFormat(
+        Number.isFinite(step) ? step : tickStep(scale.domain[0], scale.domain[1], 5),
+        locale,
+      )(value as number);
+  }
   const compile = getTemporalRuntime()?.compileLabelFormat;
   const pattern = defaultTemporalAxisPattern(kind, precision, { lean: compile === undefined });
   if (compile === undefined) return (value) => formatTime(value as number, pattern);
@@ -221,15 +232,8 @@ function breakLabelFormatter(
     ? [...scale.domain]
     : positionValuesToNumeric(breaks, positionConversionContext(config)).values;
   const byValue = new Map(Array.from(values, (value, index) => [value, labels[index]!]));
-  const fallback: TickFormatter =
-    base ??
-    (scale.transform === "log10"
-      ? (value) => defaultLogTickFormat(value as number)
-      : (value, step) =>
-          defaultTickFormat(
-            Number.isFinite(step) ? step : tickStep(scale.domain[0], scale.domain[1], 5),
-          )(value as number));
-  return (value, step) => byValue.get(value as number) ?? fallback(value, step);
+  // Band returned above; numeric and temporal defaults are always defined.
+  return (value, step) => byValue.get(value as number) ?? base!(value, step);
 }
 
 /** A time-scale label pattern: `dateLabels` compiles through the temporal runtime when present. */
@@ -283,13 +287,13 @@ export function makeAxisFormatter(
     return undefined;
   }
   if (scale.type === "time") return timeAxisFormatter(labels, config, kind);
-  const f = numberFormatter(labels);
+  const f = numberFormatter(labels, config?.locale);
   if (!f.ok) {
     warnings.push({
       code: "invalid-label-format",
       message: `Unrecognized labels format "${labels}" on scales.${axis}; using the default.`,
     });
-    return undefined;
+    return defaultAxisFormatter(scale, config, kind, resolvedTemporalPrecision);
   }
   return (value) => f.format(value as number);
 }

@@ -87,6 +87,13 @@ describe("label format strings", () => {
     expect(numberFormatter("~s").format(0.002)).toBe("2m");
   });
 
+  it("formats numeric separators, percent, and SI labels in the requested locale", () => {
+    expect(numberFormatter(",d", "de-DE").format(15000)).toBe("15.000");
+    expect(numberFormatter(",.1f", "es-ES").format(22500.5)).toBe("22.500,5");
+    expect(numberFormatter(".0%", "fr-FR").format(0.421)).toBe("42 %");
+    expect(numberFormatter("~s", "de-DE").format(1500)).toBe("1,5k");
+  });
+
   it("unknown formats report ok: false (fallback, never throw)", () => {
     const f = numberFormatter("bogus");
     expect(f.ok).toBe(false);

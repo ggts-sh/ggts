@@ -54,6 +54,9 @@ describe("helper families — canonical output + alias identity", () => {
   });
 
   it("forwards options into the emitted scale", () => {
+    expect(scaleXContinuous({ locale: "fr-FR" })).toEqual({
+      x: { type: "linear", locale: "fr-FR" },
+    });
     expect(scaleXLog10({ oob: "squish", naValue: 1 })).toEqual({
       x: { type: "linear", transform: "log10", oob: "squish", naValue: 1 },
     });

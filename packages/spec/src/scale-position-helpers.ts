@@ -26,7 +26,6 @@ export type ContinuousPositionScaleOptions = Omit<
   | "dateBreaks"
   | "dateMinorBreaks"
   | "dateLabels"
-  | "locale"
   | "weekStart"
 > & {
   /** Pin the scale to [min, max] in source units (sugar for `domain`). */

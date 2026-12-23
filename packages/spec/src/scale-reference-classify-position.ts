@@ -24,6 +24,7 @@ const POSITION_CONTINUOUS_KEYS = [
   "breaks",
   "includeEndpoints",
   "labels",
+  "locale",
   "expand",
   "oob",
   "naValue",

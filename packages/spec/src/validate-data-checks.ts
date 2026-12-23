@@ -83,10 +83,10 @@ export function dataChecks(
   const temporalDecisionCache: TemporalDecisionCache = new Map();
   const scales = isRecord(spec["scales"]) ? spec["scales"] : undefined;
 
-  // Pre-evidence: temporal axis configuration (errors even without data/profile).
+  // Pre-evidence: position axis configuration (errors even without data/profile).
   const temporalConfig = validateTemporalAxisConfiguration(scales);
   errors.push(...temporalConfig.errors);
-  const { invalidTemporalAxes } = temporalConfig;
+  const { invalidPositionAxes } = temporalConfig;
 
   // One pass over plot + layer tables (#589 multi-table evidence).
   const layerResolved = preResolvedLayer ?? resolveLayerFieldEvidence(spec, options, limits);
@@ -159,7 +159,7 @@ export function dataChecks(
       fields,
       evidenceForUse,
       axisFields: walk.axisFields,
-      invalidTemporalAxes,
+      invalidPositionAxes,
       temporalDecisionCache,
     }),
     ...checkColorScaleDataCompatibility({

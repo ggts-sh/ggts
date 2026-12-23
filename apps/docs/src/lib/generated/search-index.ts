@@ -51122,7 +51122,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "diagnostic:pipeline:invalid-temporal-locale",
     kind: "diagnostic",
     title: "invalid-temporal-locale · pipeline",
-    summary: "A temporal scale locale is not a valid supported BCP 47 locale.",
+    summary: "A scale locale is not a valid supported BCP 47 locale.",
     href: "/guide/errors#invalid-temporal-locale",
     keywords: [
       "pipeline",

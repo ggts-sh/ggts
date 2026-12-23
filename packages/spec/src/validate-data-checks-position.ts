@@ -2,7 +2,7 @@
  * Position (x/y) data-aware scale checks.
  *
  * Two entry points (must stay on opposite sides of resolveFieldEvidence):
- *  - validateTemporalAxisConfiguration — pre-evidence config errors + invalidTemporalAxes
+ *  - validateTemporalAxisConfiguration — pre-evidence config errors + invalidPositionAxes
  *  - checkPositionScaleDataCompatibility — post-layer scale/type vs field evidence
  *
  * Shared temporal memoization: validate-data-checks-temporal.ts.
@@ -42,7 +42,7 @@ export function temporalGuideTypeMismatchError(
     config?.dateBreaks !== undefined ||
     config?.dateMinorBreaks !== undefined ||
     config?.dateLabels !== undefined ||
-    config?.locale !== undefined ||
+    (config?.type === "band" && config.locale !== undefined) ||
     config?.weekStart !== undefined;
   if (
     !hasGuideTemporalOption ||
@@ -78,7 +78,7 @@ export function scaleRequestsTime(
     config?.dateBreaks,
     config?.dateMinorBreaks,
     config?.dateLabels,
-    config?.locale,
+    config?.type === undefined ? config?.locale : undefined,
     config?.weekStart,
   ].some((value) => value !== undefined);
 }
@@ -115,26 +115,43 @@ function temporalIntervalConfigurationError(config: PositionScaleSpec | undefine
 /**
  * Validate temporal axis configuration before field evidence is resolved.
  * Errors here are included even when data/profile is missing or invalid.
- * Returns invalidTemporalAxes so post-layer position checks skip broken axes.
+ * Returns invalidPositionAxes so post-layer position checks skip broken axes.
  */
 export function validateTemporalAxisConfiguration(scales: Record<string, unknown> | undefined): {
   errors: SpecError[];
-  invalidTemporalAxes: Set<"x" | "y">;
+  invalidPositionAxes: Set<"x" | "y">;
 } {
   const errors: SpecError[] = [];
-  const invalidTemporalAxes = new Set<"x" | "y">();
+  const invalidPositionAxes = new Set<"x" | "y">();
   for (const axis of AXIS_CHANNELS) {
     const config = scales?.[axis] as PositionScaleSpec | undefined;
     const mismatch = temporalGuideTypeMismatchError(scales, axis);
     if (mismatch !== null) {
-      invalidTemporalAxes.add(axis);
+      invalidPositionAxes.add(axis);
       errors.push(mismatch);
       continue;
+    }
+    if (
+      config?.locale !== undefined &&
+      (config.type === "linear" || config.type === "log" || config.type === "binned")
+    ) {
+      const error = temporalLocaleConfigurationError(config.locale);
+      if (error !== null) {
+        invalidPositionAxes.add(axis);
+        errors.push({
+          code: "scale-type-mismatch",
+          path: `/scales/${axis}/locale`,
+          message: `scales.${axis} has invalid numeric locale: ${error}.`,
+          fix: {
+            description: "Use a supported BCP 47 locale such as en-US, es-ES, de-DE, or fr-FR.",
+          },
+        });
+      }
     }
     if (config?.type === "band" || !scaleRequestsTime(scales, axis)) continue;
     const configurationError = temporalAxisConfigurationError(config);
     if (configurationError === null) continue;
-    invalidTemporalAxes.add(axis);
+    invalidPositionAxes.add(axis);
     errors.push({
       code: "scale-type-mismatch",
       path: `/scales/${axis}`,
@@ -144,7 +161,7 @@ export function validateTemporalAxisConfiguration(scales: Record<string, unknown
       },
     });
   }
-  return { errors, invalidTemporalAxes };
+  return { errors, invalidPositionAxes };
 }
 
 /** Post-layer x/y scale type compatibility against collected field uses. */
@@ -158,10 +175,10 @@ export function checkPositionScaleDataCompatibility(input: {
    */
   evidenceForUse?: (use: ChannelFieldUse) => FieldEvidenceEntry | undefined;
   axisFields: Record<"x" | "y", ChannelFieldUse[]>;
-  invalidTemporalAxes: ReadonlySet<"x" | "y">;
+  invalidPositionAxes: ReadonlySet<"x" | "y">;
   temporalDecisionCache: TemporalDecisionCache;
 }): SpecError[] {
-  const { scales, fields, axisFields, invalidTemporalAxes, temporalDecisionCache } = input;
+  const { scales, fields, axisFields, invalidPositionAxes, temporalDecisionCache } = input;
   const errors: SpecError[] = [];
   const evidenceOf = (use: ChannelFieldUse) => input.evidenceForUse?.(use) ?? fields.get(use.field);
 
@@ -169,7 +186,7 @@ export function checkPositionScaleDataCompatibility(input: {
     const config = scales?.[axis] as PositionScaleSpec | undefined;
     const declared =
       config?.type === "band" ? "band" : scaleRequestsTime(scales, axis) ? "time" : config?.type;
-    if (declared === undefined || declared === "band" || invalidTemporalAxes.has(axis)) continue;
+    if (declared === undefined || declared === "band" || invalidPositionAxes.has(axis)) continue;
     for (const use of axisFields[axis]) {
       const info = evidenceOf(use);
       if (info === undefined || info.type === null) continue;

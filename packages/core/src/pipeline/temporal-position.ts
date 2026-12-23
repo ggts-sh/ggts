@@ -323,7 +323,7 @@ function requestsTemporalPosition(config: PositionScaleSpec): boolean {
     config.dateBreaks !== undefined ||
     config.dateMinorBreaks !== undefined ||
     config.dateLabels !== undefined ||
-    config.locale !== undefined ||
+    (config.type === undefined && config.locale !== undefined) ||
     config.weekStart !== undefined
   );
 }

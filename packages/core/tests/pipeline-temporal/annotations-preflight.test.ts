@@ -127,15 +127,16 @@ describe("temporal pipeline: annotations and preflight", () => {
 
   it("preflights locale and dateLabels into stable structured pipeline errors", () => {
     for (const [config, code, path] of [
-      [{ locale: "not_a_locale" }, "invalid-temporal-locale", "/scales/x/locale"],
-      [{ dateLabels: "%Q" }, "invalid-temporal-labels", "/scales/x/dateLabels"],
+      [{ type: "time", locale: "not_a_locale" }, "invalid-temporal-locale", "/scales/x/locale"],
+      [{ type: "linear", locale: "not_a_locale" }, "invalid-temporal-locale", "/scales/x/locale"],
+      [{ type: "time", dateLabels: "%Q" }, "invalid-temporal-labels", "/scales/x/dateLabels"],
     ] as const) {
       try {
         runPipeline(
           {
             data: { values: [] },
             layers: [{ geom: "point" }],
-            scales: { x: { type: "time", ...config } },
+            scales: { x: config },
           },
           size,
         );

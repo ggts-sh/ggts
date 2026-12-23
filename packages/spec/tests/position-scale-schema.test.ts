@@ -34,6 +34,25 @@ describe("PositionScaleSpec new fields — TypeBox/runtime parity", () => {
     expect(accepts({ type: "linear", transform: "log2" })).toBe(false);
   });
 
+  it("accepts BCP 47 locales on numeric scales and rejects unsupported tags", () => {
+    expect(accepts({ type: "linear", locale: "es-ES" })).toBe(true);
+    expect(accepts({ type: "binned", locale: "de-DE" })).toBe(true);
+    for (const [locale, expected] of [
+      ["es-ES", true],
+      ["not_a_locale", false],
+    ] as const) {
+      const result = validate(
+        {
+          data: { name: "runtime" },
+          layers: [{ geom: "rule", params: { xintercept: 1 } }],
+          scales: { x: { type: "linear" as const, locale } },
+        },
+        {},
+      );
+      expect(result.ok).toBe(expected);
+    }
+  });
+
   it("accepts a binned scale type", () => {
     expect(accepts({ type: "binned" })).toBe(true);
     expect(accepts({ type: "binned", transform: "log10" })).toBe(true);
@@ -104,6 +123,18 @@ describe("PositionScaleSpec new fields — TypeBox/runtime parity", () => {
 describe("normalize — canonical type:log matrix", () => {
   const scaleOf = (x: PositionScaleSpec) =>
     normalize({ layers: [{ geom: "point", aes: { x: "a", y: "b" } }], scales: { x } }).scales?.x;
+
+  it("keeps numeric locales explicit without changing untyped temporal inference", () => {
+    expect(scaleOf({ type: "linear", locale: "es-ES" })).toEqual({
+      type: "linear",
+      locale: "es-ES",
+    });
+    expect(scaleOf({ type: "binned", locale: "de-DE" })).toEqual({
+      type: "binned",
+      locale: "de-DE",
+    });
+    expect(scaleOf({ locale: "fr-FR" })).toEqual({ type: "time", locale: "fr-FR" });
+  });
 
   it("rewrites bare type:log to linear + log10", () => {
     expect(scaleOf({ type: "log" })).toEqual({ type: "linear", transform: "log10" });

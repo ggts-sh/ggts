@@ -10,7 +10,7 @@
  *
  * Unknown format strings fall back to default formatting and report `ok: false`.
  */
-import { formatEnUS } from "./format-en-us.js";
+import { formatEnUS, formatEnUSMaxDecimals } from "./format-en-us.js";
 
 const NUMERIC_FORMAT_RE = /^(,)?(?:\.(\d+))?(~)?([dfs%])$/;
 
@@ -25,11 +25,86 @@ const SI_PREFIXES: [number, string][] = [
   [1e-9, "n"],
 ];
 
+const MAX_NUMBER_FORMAT_CACHE_ENTRIES = 64;
+const NUMBER_FORMAT_CACHE = new Map<string, Intl.NumberFormat>();
+
+function cachedNumberFormat(
+  locale: string,
+  minimumFractionDigits: number,
+  maximumFractionDigits: number,
+  useGrouping: boolean,
+  style: "decimal" | "percent",
+): Intl.NumberFormat {
+  const key = JSON.stringify([
+    locale,
+    minimumFractionDigits,
+    maximumFractionDigits,
+    useGrouping,
+    style,
+  ]);
+  const cached = NUMBER_FORMAT_CACHE.get(key);
+  if (cached !== undefined) {
+    NUMBER_FORMAT_CACHE.delete(key);
+    NUMBER_FORMAT_CACHE.set(key, cached);
+    return cached;
+  }
+  const formatter = new Intl.NumberFormat(locale, {
+    minimumFractionDigits,
+    maximumFractionDigits,
+    useGrouping,
+    style,
+  });
+  if (NUMBER_FORMAT_CACHE.size >= MAX_NUMBER_FORMAT_CACHE_ENTRIES) {
+    const oldest = NUMBER_FORMAT_CACHE.keys().next().value;
+    if (oldest !== undefined) NUMBER_FORMAT_CACHE.delete(oldest);
+  }
+  NUMBER_FORMAT_CACHE.set(key, formatter);
+  return formatter;
+}
+
+export function formatNumeric(
+  v: number,
+  decimals: number,
+  useGrouping: boolean,
+  locale: string,
+): string {
+  if (locale === "en-US") return formatEnUS(v, decimals, useGrouping);
+  return cachedNumberFormat(locale, decimals, decimals, useGrouping, "decimal").format(v);
+}
+
+export function formatNumericMaxDecimals(
+  v: number,
+  maxDecimals: number,
+  useGrouping: boolean,
+  locale: string,
+): string {
+  if (locale === "en-US") return formatEnUSMaxDecimals(v, maxDecimals, useGrouping);
+  return cachedNumberFormat(locale, 0, maxDecimals, useGrouping, "decimal").format(v);
+}
+
+function formatNumericPercent(
+  v: number,
+  decimals: number,
+  useGrouping: boolean,
+  locale: string,
+): string {
+  if (locale === "en-US") return `${formatEnUS(v * 100, decimals, useGrouping)}%`;
+  return cachedNumberFormat(locale, decimals, decimals, useGrouping, "percent").format(v);
+}
+
+export function formatNumericExponential(v: number, decimals: number, locale: string): string {
+  const exponential = v.toExponential(decimals);
+  if (locale === "en-US") return exponential;
+  const exponentAt = exponential.indexOf("e");
+  const mantissa = Number(exponential.slice(0, exponentAt));
+  return formatNumeric(mantissa, decimals, false, locale) + exponential.slice(exponentAt);
+}
+
 function trimZeros(s: string): string {
   return s.includes(".") ? s.replace(/\.?0+$/, "") : s;
 }
 
-function siFormat(v: number, tilde: boolean, precision: number): string {
+function siFormat(v: number, tilde: boolean, precision: number, locale: string): string {
   if (v === 0) return "0";
   const abs = Math.abs(v);
   let scale = 1;
@@ -42,8 +117,17 @@ function siFormat(v: number, tilde: boolean, precision: number): string {
     }
   }
   const scaled = v / scale;
-  const digits = Math.max(0, precision - 1 - Math.floor(Math.log10(Math.abs(scaled))));
-  const fixed = scaled.toFixed(Math.min(20, digits));
+  const digits = Math.min(
+    20,
+    Math.max(0, precision - 1 - Math.floor(Math.log10(Math.abs(scaled)))),
+  );
+  if (locale !== "en-US") {
+    const formatted = tilde
+      ? formatNumericMaxDecimals(scaled, digits, false, locale)
+      : formatNumeric(scaled, digits, false, locale);
+    return formatted + prefix;
+  }
+  const fixed = scaled.toFixed(digits);
   return (tilde ? trimZeros(fixed) : fixed) + prefix;
 }
 
@@ -54,7 +138,7 @@ export interface NumberFormatter {
 }
 
 /** Compile a numeric label format string (subset documented above). */
-export function numberFormatter(spec: string): NumberFormatter {
+export function numberFormatter(spec: string, locale = "en-US"): NumberFormatter {
   const match = NUMERIC_FORMAT_RE.exec(spec);
   if (match === null) {
     return { ok: false, format: String };
@@ -63,28 +147,29 @@ export function numberFormatter(spec: string): NumberFormatter {
   const decimals = match[2] === undefined ? undefined : Number(match[2]);
   const tilde = match[3] === "~";
   const type = match[4]!;
-  const locale = (v: number, digits: number) => formatEnUS(v, digits, grouped);
+  const formatFixed = (v: number, digits: number) => formatNumeric(v, digits, grouped, locale);
   switch (type) {
     case "d":
       return {
         ok: true,
-        format: (v) => (Number.isFinite(v) ? locale(Math.round(v), 0) : String(v)),
+        format: (v) => (Number.isFinite(v) ? formatFixed(Math.round(v), 0) : String(v)),
       };
     case "f": {
       const digits = decimals ?? 2;
-      return { ok: true, format: (v) => (Number.isFinite(v) ? locale(v, digits) : String(v)) };
+      return { ok: true, format: (v) => (Number.isFinite(v) ? formatFixed(v, digits) : String(v)) };
     }
     case "%": {
       const digits = decimals ?? 0;
       return {
         ok: true,
-        format: (v) => (Number.isFinite(v) ? locale(v * 100, digits) + "%" : String(v)),
+        format: (v) =>
+          Number.isFinite(v) ? formatNumericPercent(v, digits, grouped, locale) : String(v),
       };
     }
     default: // "s"
       return {
         ok: true,
-        format: (v) => (Number.isFinite(v) ? siFormat(v, tilde, decimals ?? 3) : String(v)),
+        format: (v) => (Number.isFinite(v) ? siFormat(v, tilde, decimals ?? 3, locale) : String(v)),
       };
   }
 }
