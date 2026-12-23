@@ -152,7 +152,12 @@ function pairwiseSlopes(x: Float64Array, y: Float64Array, rows: readonly number[
   return slopes;
 }
 
-/** Sign of profiled pinball derivative wrt slope (for bisection). */
+/**
+ * Sign of the slope of the profiled pinball loss (for bisection). At the best
+ * intercept the weights of all rows add up to 0: τ − 1 below the line, τ above it,
+ * and the rest on the line. So x counts from the rows on the line. With x from 0,
+ * a guess for their weight outweighs all other rows when x is a timestamp.
+ */
 function slopeSubgradientSign(
   x: Float64Array,
   y: Float64Array,
@@ -162,17 +167,21 @@ function slopeSubgradientSign(
   scratch: Float64Array,
 ): number {
   const intercept = profiledIntercept(x, y, rows, slope, tau, scratch);
-  // d/db ρ_τ(y − a − b x) = −x · (τ − 1{r < 0}) with care at zero residuals.
+  let onLine = 0;
+  let sum = 0;
+  for (const row of rows) {
+    if (y[row]! - slope * x[row]! !== intercept) continue;
+    onLine++;
+    sum += x[row]!;
+  }
+  const origin = sum / onLine;
   let g = 0;
   for (const row of rows) {
-    const r = y[row]! - intercept - slope * x[row]!;
-    const xv = x[row]!;
-    if (r < -1e-12) g += -(tau - 1) * xv;
-    else if (r > 1e-12) g += -tau * xv;
-    else g += -(tau - 0.5) * xv; // midpoint of subgradient interval at kink
+    const value = y[row]! - slope * x[row]!;
+    if (value < intercept) g += (1 - tau) * (x[row]! - origin);
+    else if (value > intercept) g -= tau * (x[row]! - origin);
   }
-  if (Math.abs(g) < 1e-10) return 0;
-  return g > 0 ? 1 : -1;
+  return Math.sign(g);
 }
 
 /**
@@ -264,21 +273,25 @@ function fitByBisection(
   tau: number,
 ): QuantileFit {
   const scratch = new Float64Array(rows.length);
-  let lo = -1;
-  let hi = 1;
-  for (let expand = 0; expand < 20; expand++) {
-    const sLo = slopeSubgradientSign(x, y, rows, lo, tau, scratch);
+  /** The spread of the middle half, so that a few extreme values do not count. */
+  const spread = (values: Float64Array) => {
+    const quarter = (at: number) => profiledIntercept(values, values, rows, 0, at, scratch);
+    const middle = quarter(0.75) - quarter(0.25);
+    return middle > 0 ? middle : quarter(1) - quarter(0);
+  };
+  const LARGEST = Number.MAX_VALUE / 2;
+  let hi = Math.min(Math.min(spread(y), LARGEST) / Math.min(spread(x), LARGEST), LARGEST);
+  // The best slope lies where the sign changes. Widen the range until it holds that point.
+  while (hi < LARGEST) {
     const sHi = slopeSubgradientSign(x, y, rows, hi, tau, scratch);
-    if (sLo === 0) return residualToFit(x, y, rows, lo, tau, scratch);
     if (sHi === 0) return residualToFit(x, y, rows, hi, tau, scratch);
-    if (sLo !== sHi) break;
-    const width = hi - lo;
-    lo -= width;
-    hi += width;
+    if (slopeSubgradientSign(x, y, rows, -hi, tau, scratch) !== sHi) break;
+    hi = Math.min(1024 * hi, LARGEST);
   }
+  let lo = -hi;
   // lo moves only to a slope with this same sign, so one evaluation holds for the whole loop.
   const sLo = slopeSubgradientSign(x, y, rows, lo, tau, scratch);
-  for (let iter = 0; iter < 80; iter++) {
+  for (;;) {
     const mid = 0.5 * (lo + hi);
     // No double lies between lo and hi. The slope below is already mid.
     if (mid === lo || mid === hi) break;
@@ -326,7 +339,15 @@ export function fitLinearQuantileRegression(
   }
   if (minX === maxX) return null;
   if (rows.length <= PAIRWISE_CAP) return fitByPairwise(x, y, rows, tau);
-  return fitByBisection(x, y, rows, tau);
+  // With x from its lowest value, a slope times x is never much larger than the range of y.
+  const origin = maxX - minX < Infinity ? minX : 0;
+  const { intercept, slope } = fitByBisection(
+    Float64Array.from(rows, (row) => x[row]! - origin),
+    Float64Array.from(rows, (row) => y[row]!),
+    rows.map((_, i) => i),
+    tau,
+  );
+  return { intercept: intercept - slope * origin, slope };
 }
 
 export function normalizeQuantiles(raw: readonly number[] | undefined): number[] {
