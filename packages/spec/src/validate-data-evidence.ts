@@ -180,27 +180,26 @@ function columnsFromRows(rows: readonly unknown[], maxBytes: number): Columns {
 /**
  * Resolve inline columns from a data ref against optional named datasets.
  * Named refs that are not present in datasets return null (runtime-only data).
- * `pivoted` keeps the columns of each rows array, because several layers can share one.
+ * `resolved` keeps the columns of each name and each inline table, because layers can share them.
  */
 function columnsFromDataRef(
   data: unknown,
   datasets: unknown,
   maxBytes: number,
-  pivoted: Map<unknown, Columns>,
+  resolved: Map<unknown, Columns>,
 ): Columns | null {
-  let ref = data;
-  if (isRecord(ref) && typeof ref["name"] === "string") {
-    ref = isRecord(datasets) ? datasets[ref["name"]] : undefined;
-  }
+  const name = isRecord(data) && typeof data["name"] === "string" ? data["name"] : undefined;
+  const ref = name === undefined ? data : isRecord(datasets) ? datasets[name] : undefined;
   if (!isRecord(ref)) return null;
-  const rows = ref["values"];
-  if (Array.isArray(rows)) {
-    const columns = pivoted.get(rows) ?? columnsFromRows(rows, maxBytes);
-    pivoted.set(rows, columns);
-    return columns;
-  }
-  if (isRecord(ref["columns"])) return ref["columns"] as Columns;
-  return null;
+  const key = name ?? ref["values"] ?? ref["columns"];
+  const known = resolved.get(key);
+  if (known !== undefined) return known;
+  let columns: Columns;
+  if (Array.isArray(ref["values"])) columns = columnsFromRows(ref["values"], maxBytes);
+  else if (isRecord(ref["columns"])) columns = ref["columns"] as Columns;
+  else return null;
+  resolved.set(key, columns);
+  return columns;
 }
 
 function evidenceFromColumns(columns: Columns): FieldEvidenceMap {
@@ -231,9 +230,9 @@ export function resolveLayerFieldEvidence(
     return evidenceFromProfile(options.profile, spec);
   }
 
-  const pivoted = new Map<unknown, Columns>();
+  const resolved = new Map<unknown, Columns>();
   const resolve = (data: unknown) =>
-    columnsFromDataRef(data, spec["datasets"], limits.maxBytes, pivoted);
+    columnsFromDataRef(data, spec["datasets"], limits.maxBytes, resolved);
   const plotColumns = resolve(spec["data"]);
   let totalRows = 0;
   let totalBytes = 0;

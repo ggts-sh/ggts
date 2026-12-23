@@ -78,7 +78,14 @@ describe("tier 2 — single field-evidence pass", () => {
     }));
     const data = kind === "inline" ? { values } : { name: "shared" };
     const spec = {
-      ...(kind === "named" && { datasets: { shared: { values } } }),
+      // A computed dataset can give a new array for each access.
+      datasets: {
+        shared: {
+          get values() {
+            return [...values];
+          },
+        },
+      },
       layers: ["point", "line", "area"].map((geom) => ({ geom, data })),
     };
     const result = evidence.resolveLayerFieldEvidence(spec, {}, DEFAULT_VALIDATE_LIMITS);
