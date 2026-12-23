@@ -13,6 +13,16 @@ it("finds the same rows in two sizes of one chart", () => {
   expect(sameSourceRows(marks(120), marks(300))).toBe(true);
 });
 
+it("ignores the helper points of a curved path, whose number depends on the size", () => {
+  const spec = gg(rows, mapping).geomLine().coordRadial().spec();
+  const marks = (width: number) => runPipeline(spec, { width, height: width }).scene.batches;
+  const [small, large] = [marks(120), marks(900)];
+  expect(small[0]!.rowIndex.length).not.toBe(large[0]!.rowIndex.length);
+  expect(sameSourceRows(small, large)).toBe(true);
+  const rowIndex = large[0]!.rowIndex.toReversed();
+  expect(sameSourceRows(small, [{ ...large[0]!, rowIndex }])).toBe(false);
+});
+
 it("finds other rows when a size hides labels or a mark reads another row", () => {
   const spec = gg(rows, mapping).geomText({ checkOverlap: true }).spec();
   const marks = (width: number) => runPipeline(spec, { width, height: 320 }).scene.batches;

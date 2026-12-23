@@ -211,6 +211,12 @@ const frameRows = (batch: Scene["batches"][number]) =>
 const semanticRows = (batch: Scene["batches"][number]) =>
   batch.kind === "paths" ? batch.semanticIndex : undefined;
 
+/** The ids of the marks. A curved path has helper points between them, more in a larger size. */
+function markIds(batch: Scene["batches"][number], ids: Uint32Array | undefined) {
+  const anchors = batch.kind === "paths" ? batch.semanticAnchors : undefined;
+  return anchors === undefined ? ids : ids?.filter((_, vertex) => anchors[vertex] !== 0);
+}
+
 /**
  * True when two sizes of one chart show the same rows, so that its row keys stay as they are.
  * Another size can hide other labels. Pass a copy of the list of an older size: `dispose()`
@@ -225,9 +231,9 @@ export function sameSourceRows(a: Scene["batches"], b: Scene["batches"]): boolea
         batch.kind === other.kind &&
         batch.layerIndex === other.layerIndex &&
         batch.panelIndex === other.panelIndex &&
-        sameIds(batch.rowIndex, other.rowIndex) &&
+        sameIds(markIds(batch, batch.rowIndex), markIds(other, other.rowIndex)) &&
         sameIds(frameRows(batch), frameRows(other)) &&
-        sameIds(semanticRows(batch), semanticRows(other))
+        sameIds(markIds(batch, semanticRows(batch)), markIds(other, semanticRows(other)))
       );
     })
   );
