@@ -53,6 +53,19 @@ describe("stitchSegments", () => {
     ]);
     expect(lines.map((line) => line.length)).toEqual([3]);
   });
+  it("preserves absolute joining for ranges at least 0.0001", () => {
+    const lines = stitchSegments([
+      [
+        { x: 0, y: 0 },
+        { x: 0.0001, y: 0 },
+      ],
+      [
+        { x: 1e-10, y: 0 },
+        { x: 0.0002, y: 0 },
+      ],
+    ]);
+    expect(lines.map((line) => line.length)).toEqual([3]);
+  });
 
   it("chains collinear segments", () => {
     const lines = stitchSegments([
@@ -129,6 +142,37 @@ describe("stitchSegments", () => {
     ]);
     expect(lines.length).toBe(2);
     expect(lines.every((line) => line.length === 2)).toBe(true);
+  });
+
+  it("keeps tiny-range components separate (issue #2173)", () => {
+    for (const scale of [1, 1e-4, 1e-6, 1e-7, 1e-8]) {
+      const segments = [0, 0.01].map(
+        (offset) =>
+          [
+            { x: offset * scale, y: 0 },
+            { x: (offset + 0.004) * scale, y: 0 },
+          ] as const,
+      );
+      const lines = stitchSegments(segments);
+      expect(lines.map((line) => line.length)).toEqual([2, 2]);
+    }
+  });
+  it("does not coarsen tolerance for large coordinate ranges", () => {
+    const lines = stitchSegments([
+      [
+        { x: 0, y: 0 },
+        { x: 1e-5, y: 0 },
+      ],
+      [
+        { x: 2e-5, y: 0 },
+        { x: 3e-5, y: 0 },
+      ],
+      [
+        { x: 1e6, y: 0 },
+        { x: 1e6 + 1, y: 0 },
+      ],
+    ]);
+    expect(lines.map((line) => line.length)).toEqual([2, 2, 2]);
   });
 
   it("does not Array.unshift while stitching a long open chain (issue #977)", () => {
