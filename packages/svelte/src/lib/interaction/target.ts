@@ -27,7 +27,7 @@ import type { PlotPoint } from "../surface/area-brush.js";
 export type TargetIntent = "hover" | "tap" | "point-select";
 
 /**
- * Inspect fields that feed hover/tap distance policy.
+ * Inspect fields that feed target distance policy.
  * Host: resolved `interactionConfig.inspect` (mode + maxDistance), or the
  * pure-table snapshot already taken for the gesture.
  */
@@ -36,11 +36,7 @@ export type TargetInspectPolicy = {
   readonly maxDistance: number;
 } | null;
 
-/**
- * Nearest-candidate radius (plot px) for point-tool click.
- * Deliberate constant — distinct from inspect.maxDistance (default also 24,
- * but hover/tap read config; point-select does not).
- */
+/** Fallback nearest-candidate radius (plot px) when inspect is disabled. */
 export const POINT_SELECT_NEAREST_MAX_DISTANCE_PX = 24;
 
 /** Resolved nearest-search params for one intent. */
@@ -52,11 +48,11 @@ export type TargetSearch = {
 /**
  * Intent → nearest search params.
  *
- * | intent       | mode              | maxDistance                          |
- * |--------------|-------------------|--------------------------------------|
- * | hover        | inspect.mode      | inspect.maxDistance                  |
- * | tap          | inspect.mode      | inspect.maxDistance                  |
- * | point-select | always `"xy"`     | `POINT_SELECT_NEAREST_MAX_DISTANCE_PX` |
+ * | intent       | mode                       | maxDistance                                      |
+ * |--------------|----------------------------|--------------------------------------------------|
+ * | hover        | inspect.mode               | inspect.maxDistance                              |
+ * | tap          | inspect.mode               | inspect.maxDistance                              |
+ * | point-select | inspect.mode, else `"auto"` | inspect.maxDistance, else the 24px fallback      |
  *
  * Returns null when hover/tap has no inspect snapshot (nothing to resolve).
  */
@@ -64,13 +60,11 @@ export function targetSearch(
   intent: TargetIntent,
   inspect: TargetInspectPolicy,
 ): TargetSearch | null {
-  if (intent === "point-select") {
-    return {
-      mode: "xy",
-      maxDistance: POINT_SELECT_NEAREST_MAX_DISTANCE_PX,
-    };
+  if (inspect === null) {
+    return intent === "point-select"
+      ? { mode: "auto", maxDistance: POINT_SELECT_NEAREST_MAX_DISTANCE_PX }
+      : null;
   }
-  if (inspect === null) return null;
   return {
     mode: inspect.mode,
     maxDistance: inspect.maxDistance,
@@ -99,9 +93,10 @@ export type ResolveTargetInput = {
   readonly point: PlotPoint;
   readonly intent: TargetIntent;
   /**
-   * Inspect policy for hover/tap. Ignored for point-select (uses the table).
-   * Pass the pure-table snapshot when the gesture already captured mode /
-   * maxDistance so callers do not re-read live config.
+   * Inspect policy shared by hover, tap, and point-select. Point-select falls
+   * back to auto + 24px when inspect is disabled. Pass the pure-table snapshot
+   * when the gesture already captured mode/maxDistance so callers do not
+   * re-read live config.
    */
   readonly inspect: TargetInspectPolicy;
   /**
