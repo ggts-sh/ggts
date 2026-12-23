@@ -61,7 +61,7 @@ export function medianOfSorted(values: ArrayLike<number>, n: number): number {
  */
 export function applySummaryFun(
   fun: SummaryFunName,
-  values: readonly number[],
+  values: readonly number[] | Float64Array,
   sorted: boolean,
 ): number {
   switch (fun) {
@@ -110,13 +110,13 @@ function needsSortedSummaryValues(
  * summary_bin so mean_se / median-sort stay identical).
  */
 export function summarizeValues(
-  values: number[],
+  input: readonly number[],
   fun: SummaryFunName,
   funMin: SummaryFunName | undefined,
   funMax: SummaryFunName | undefined,
 ): { y: number; ymin: number; ymax: number } {
   const sortValues = needsSortedSummaryValues(fun, funMin, funMax);
-  if (sortValues) values.sort((a, b) => a - b);
+  const values = sortValues ? Float64Array.from(input).toSorted() : input;
   const center = applySummaryFun(fun, values, sortValues);
   if (funMin === undefined && funMax === undefined && fun === "mean") {
     // mean_se: mean ± sd/sqrt(n); a single observation has no spread.

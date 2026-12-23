@@ -67,16 +67,20 @@ export function quantile7(sorted: readonly number[] | Float64Array, p: number): 
  * multiset O(R log R). Duplicates never affect the min positive gap.
  */
 export function resolution(values: readonly number[] | Float64Array): number {
-  const unique: number[] = [];
   const seen = new Set<number>();
+  let last = -Infinity;
+  let ordered = true;
   for (let i = 0; i < values.length; i++) {
     const v = values[i]!;
-    if (!Number.isFinite(v) || seen.has(v)) continue;
+    if (v === last || !Number.isFinite(v) || seen.has(v)) continue;
+    if (v < last) ordered = false;
+    last = v;
     seen.add(v);
-    unique.push(v);
   }
-  if (unique.length < 2) return 0;
-  unique.sort((a, b) => a - b);
+  if (seen.size < 2) return 0;
+  // A typed array sorts by value without a comparator call for each comparison.
+  const unique = Float64Array.from(seen);
+  if (!ordered) unique.sort();
   let min = Infinity;
   for (let i = 1; i < unique.length; i++) {
     const d = unique[i]! - unique[i - 1]!;

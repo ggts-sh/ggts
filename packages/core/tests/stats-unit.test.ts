@@ -46,6 +46,17 @@ describe("numeric helpers", () => {
     expect(resolution([0, -0, 1])).toBe(1);
   });
 
+  it("resolution orders unsorted values by number", () => {
+    const random = mulberry32(7);
+    const values = Array.from({ length: 400 }, () => Math.round((random() - 0.5) * 1e6) / 16);
+    let gap = Infinity;
+    for (const a of values) for (const b of values) if (a > b) gap = Math.min(gap, a - b);
+    expect(resolution(values)).toBe(gap);
+    expect(resolution([100, 9, -20])).toBe(29);
+    expect(resolution([1, 5, 5, NaN, 7])).toBe(2);
+    expect(resolution([1, 5, 9, 4])).toBe(1); // only the last value is out of order
+  });
+
   it("mulberry32 is deterministic and uniform in [0, 1)", () => {
     const a = mulberry32(42);
     const b = mulberry32(42);
