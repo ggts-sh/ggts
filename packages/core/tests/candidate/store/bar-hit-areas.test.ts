@@ -6,6 +6,7 @@
 import { describe, expect, it } from "bun:test";
 
 import type { CandidateInspectMode, RenderModel } from "../../../src/index.js";
+import { normalizeInteractionConfig } from "../../../src/normalize-interaction-config.js";
 import { runPipeline } from "../../../src/pipeline/run-pipeline.js";
 
 const size = { width: 600, height: 400 };
@@ -156,6 +157,20 @@ describe("bar hit areas", () => {
         ?.layerIndex;
     expect(layerAt(at.y)).toBe(1);
     expect(layerAt(at.y + 30)).toBe(0);
+  });
+
+  it("keeps bar areas when a sparse line has an unbounded default x-match", () => {
+    const model = runPipeline(usageSpec({ layers: [{ geom: "col" }, { geom: "line" }] }), size);
+    const inspect = normalizeInteractionConfig({ inspect: true }).inspect!;
+    const left = barOf(model, 0);
+    const right = barOf(model, 1);
+    const panel = model.scene.panels[0]!;
+    const at = { x: (left.right + right.left) / 2, y: panel.y + 5 };
+    const hit = model.viewport.panelAtOrOnly(at)!.nearest(at, {
+      mode: "auto",
+      maxDistance: inspect.maxDistance,
+    });
+    expect(hit).toMatchObject({ layerIndex: 0, mode: "exact" });
   });
 
   it("leaves tiles, points, and free two-dimensional search as they were", () => {

@@ -112,13 +112,15 @@ function scanFilledSnap(
   explicitMode: ResolvedCandidateInspectMode,
   maxDistance: number,
   order?: readonly number[],
+  unboundedAutoX = false,
 ): FilledSpanResult | null {
   let best: FilledSpanResult | null = null;
   for (let at = end - 1; at >= start; at--) {
     const id = order?.[at] ?? at;
     const mode = candidateMode(id, isAuto, explicitMode, ctx.autoModes);
     if (mode === "exact" || !hasAxisToken(id, mode, ctx.xTokenIds, ctx.yTokenIds)) continue;
-    const measured = snapDistance(id, mode, ctx.flip, px, py, ctx.xs, ctx.ys, maxDistance);
+    const limit = unboundedAutoX && mode !== "x" ? Math.min(24, maxDistance) : maxDistance;
+    const measured = snapDistance(id, mode, ctx.flip, px, py, ctx.xs, ctx.ys, limit);
     if (measured === null) continue;
     if (
       best === null ||
@@ -140,6 +142,7 @@ function bestFilledInSpan(
   py: number,
   maxDistance: number,
   ctx: NearestContext,
+  unboundedAutoX = false,
 ): FilledSpanResult | null {
   const start = ctx.filledSpanStart[repId]!;
   const end = ctx.filledSpanEnd[repId]!;
@@ -147,11 +150,30 @@ function bestFilledInSpan(
   if (Number.isFinite(px) && Number.isFinite(py)) {
     const order = ctx.query.filledOrder?.(repId, isAuto ? "auto" : explicitMode) ?? null;
     if (order !== null)
-      return bestInFilledOrder(order, isAuto ? "x" : explicitMode, px, py, maxDistance, ctx);
+      return bestInFilledOrder(
+        order,
+        isAuto ? "x" : explicitMode,
+        px,
+        py,
+        maxDistance,
+        ctx,
+        unboundedAutoX,
+      );
   }
   return (
     scanFilledExact(start, end, ctx, px, py, isAuto, explicitMode) ??
-    scanFilledSnap(start, end, ctx, px, py, isAuto, explicitMode, maxDistance)
+    scanFilledSnap(
+      start,
+      end,
+      ctx,
+      px,
+      py,
+      isAuto,
+      explicitMode,
+      maxDistance,
+      undefined,
+      unboundedAutoX,
+    )
   );
 }
 
@@ -163,6 +185,7 @@ function bestInFilledOrder(
   py: number,
   maxDistance: number,
   ctx: FilledSpanContext,
+  unboundedAutoX = false,
 ): FilledSpanResult | null {
   const vertical = (mode === "y") !== ctx.flip;
   const axis = vertical ? ctx.ys : ctx.xs;
@@ -172,7 +195,7 @@ function bestInFilledOrder(
     // pixel keeps a vertex that rounding could put just outside.
     const from = lowerBoundOrth(order, axis, 0, order.length, p - maxDistance - 1);
     const to = lowerBoundOrth(order, axis, from, order.length, p + maxDistance + 1);
-    return scanFilledSnap(from, to, ctx, px, py, false, mode, maxDistance, order);
+    return scanFilledSnap(from, to, ctx, px, py, false, mode, maxDistance, order, unboundedAutoX);
   }
   const gap = (at: number) => Math.abs(axis[order[at]!]! - p);
   const matches = (at: number) => hasAxisToken(order[at]!, mode, ctx.xTokenIds, ctx.yTokenIds);
@@ -189,7 +212,18 @@ function bestInFilledOrder(
   // More vertices can have the same distance, on both sides.
   while (first >= 0 && gap(first) <= distance) first--;
   while (last < order.length && gap(last) <= distance) last++;
-  return scanFilledSnap(first + 1, last, ctx, px, py, false, mode, maxDistance, order);
+  return scanFilledSnap(
+    first + 1,
+    last,
+    ctx,
+    px,
+    py,
+    false,
+    mode,
+    maxDistance,
+    order,
+    unboundedAutoX,
+  );
 }
 
 type NearestContext = FilledSpanContext & {
@@ -232,10 +266,14 @@ function resolveNearestCandidate(
   unboundedAutoX: boolean,
 ): FilledSpanResult | null {
   const candidateModeValue = candidateMode(id, isAuto, mode, ctx.autoModes);
-  const distanceLimit = unboundedAutoX ? (candidateModeValue === "x" ? Infinity : 24) : maxDistance;
+  const distanceLimit = unboundedAutoX
+    ? candidateModeValue === "x"
+      ? maxDistance
+      : Math.min(24, maxDistance)
+    : maxDistance;
   if (ctx.isFilledPath[id] === 1) {
     if (ctx.filledSpanStart[id] !== id) return null;
-    return bestFilledInSpan(id, isAuto, mode, px, py, distanceLimit, ctx);
+    return bestFilledInSpan(id, isAuto, mode, px, py, maxDistance, ctx, unboundedAutoX);
   }
   if (!hasAxisToken(id, candidateModeValue, ctx.xTokenIds, ctx.yTokenIds)) return null;
   if (candidateModeValue === "exact") {
@@ -381,19 +419,24 @@ export function findNearest(
   const { mode, maxDistance } = search;
   if (mode === "auto" && Number.isNaN(maxDistance)) return null;
   const unboundedAutoX = mode === "auto" && maxDistance === -Infinity;
-  const reach = unboundedAutoX ? Infinity : maxDistance;
+  const boundedSearch = unboundedAutoX ? { ...search, maxDistance: 24 } : search;
+  const reach = boundedSearch.maxDistance;
   // Search a narrow radius first and widen it in steps. A candidate outside the
   // radius is farther than the radius, so a closer match ends the search. Exact
   // hits are in every shortlist. A radius that rounds to 0 cannot grow by a factor.
   const isClosest = (match: FilledSpanResult | null, searched: number) =>
     match !== null && ((mode === "auto" && match.mode === "exact") || match.distance < searched);
   let radius = ctx.query.firstNearestRadius(mode, reach);
-  let best = bestOnShortlist(ctx, px, py, search, radius, unboundedAutoX);
+  let best = bestOnShortlist(ctx, px, py, boundedSearch, radius, false);
   while (radius < reach && !isClosest(best, radius)) {
     radius = Math.min(radius * 4 || reach, reach);
-    best = bestOnShortlist(ctx, px, py, search, radius, unboundedAutoX);
+    best = bestOnShortlist(ctx, px, py, boundedSearch, radius, false);
   }
-  best ??= nearestBar(ctx, px, py, search);
+  if (best === null && unboundedAutoX) {
+    best = nearestBar(ctx, px, py, boundedSearch);
+    if (best === null)
+      best = bestOnShortlist(ctx, px, py, { ...search, maxDistance: Infinity }, Infinity, true);
+  } else best ??= nearestBar(ctx, px, py, boundedSearch);
   if (best === null) return null;
   const found = ctx.indexesFact(best.id);
   return found === null ? null : { ...found, distance: best.distance, mode: best.mode };

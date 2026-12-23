@@ -189,6 +189,29 @@ describe("filled-area hit shortlist (#1342)", () => {
     }
   });
 
+  it("applies the default x distance per vertex in a mixed-auto filled span", () => {
+    const plot = stackedAreaScene(1, 40, 2000);
+    const batch = plot.batches[0] as PathsBatch;
+    const x = (batch.positions[2]! + batch.positions[4]!) / 2;
+    for (const [representativeMode, id] of [
+      ["y", 2],
+      ["x", 0],
+    ] as const) {
+      const store = buildCandidateStore(plot, {
+        datum: ({ primitiveIndex }) => ({
+          xValue: batch.positions[primitiveIndex * 2]!,
+          yValue: batch.positions[primitiveIndex * 2 + 1]!,
+          autoMode:
+            primitiveIndex === 0 ? representativeMode : representativeMode === "x" ? "y" : "x",
+        }),
+      });
+      expect(store.nearest(x, 60, { mode: "auto", maxDistance: -Infinity })).toMatchObject({
+        id,
+        mode: "x",
+      });
+    }
+  });
+
   it("ranks vertices on both sides of a tied axis position, including after a flip", () => {
     for (const flip of [false, true]) {
       const plot = stackedAreaScene(1, 40);
