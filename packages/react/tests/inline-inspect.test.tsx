@@ -1,8 +1,9 @@
-/** A parent render with an inline tooltip or identity function does not draw the chart again. */
+/** A parent render with an inline tooltip, an identity function, or a new label does not draw the chart again. */
 import { act } from "react";
 import { fireEvent, render } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
+import { sceneLabel } from "@ggts-sh/core";
 import { createPlotInteraction, GGPlot, GeomPoint, Inspect } from "../src/index.js";
 import type { GGPlotProps, InspectOptions } from "../src/index.js";
 
@@ -101,5 +102,44 @@ describe("a parent render with inline functions", () => {
     // Other keys no longer match the selection, so the marks change.
     view.show(props("!"), nearest);
     expect(view.paints()).toBeGreaterThan(0);
+  });
+});
+
+describe("a parent render with a new label", () => {
+  const labels = (container: HTMLElement) =>
+    [...container.querySelectorAll(".gg-svg-host > svg")].map((svg) =>
+      svg.getAttribute("aria-label"),
+    );
+  const titles = (container: HTMLElement) =>
+    [...container.querySelectorAll(".gg-svg-host > svg > title")].map((title) => title.textContent);
+
+  it("renames the chart without a new paint", () => {
+    const view = mount({ ariaLabel: "first" });
+    view.paints();
+    view.show({ ariaLabel: 'Sales & "costs" <now>' });
+    expect(view.paints()).toBe(0);
+    expect(labels(view.container)).toEqual(['Sales & "costs" <now>', 'Sales & "costs" <now>']);
+    expect(titles(view.container)).toEqual(labels(view.container));
+    // The label of the scene comes back, also in a paint after the change.
+    view.show({});
+    const { scene } = view.onrender.mock.calls[0][0];
+    expect(labels(view.container)).toEqual([sceneLabel(scene), sceneLabel(scene)]);
+    view.show({ ariaLabel: "last", width: 500 });
+    expect(view.paints()).toBeGreaterThan(0);
+    expect(labels(view.container)).toEqual(["last", "last"]);
+    expect(titles(view.container)).toEqual(["last", "last"]);
+  });
+
+  it("renames an SVG chart", () => {
+    const plot = (ariaLabel: string) => (
+      <GGPlot data={data} aes={aes} width={480} height={320} ariaLabel={ariaLabel}>
+        <GeomPoint render="svg" />
+      </GGPlot>
+    );
+    const { container, rerender } = render(plot("first"));
+    const mark = container.querySelector(".gg-marks circle");
+    rerender(plot("second"));
+    expect(labels(container)).toEqual(["second"]);
+    expect(container.querySelector(".gg-marks circle")).toBe(mark);
   });
 });

@@ -58,7 +58,13 @@ import {
 import { usePlotModel } from "./plot-runtime.js";
 import { useHostLayoutEffect } from "./host-effect.js";
 import { useRegistryCommit, useRegistryRevisions } from "./registry.js";
-import { destroyAllLives, renderStackHTML, syncStrata } from "./strata-sync.js";
+import {
+  destroyAllLives,
+  labelStrata,
+  observeTheme,
+  renderStackHTML,
+  syncStrata,
+} from "./strata-sync.js";
 
 const EMPTY_FILTERS: readonly LegendFilterClause[] = [];
 const NO_MASKS: readonly (BatchInteractionMask | null)[] = [];
@@ -248,17 +254,11 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     };
     paint();
     if (!strata.some((stratum) => stratum.backend === "canvas")) return () => {};
-    const observer = new MutationObserver(paint);
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class", "data-theme", "style"],
-    });
-    // A local theme provider can override canvas CSS without replacing chart props.
-    observer.observe(element, { attributes: true, attributeFilter: ["class", "style"] });
-    return () => {
-      observer.disconnect();
-    };
-  }, [model, strata, plotId, label, masks, effectiveSpec, registry, layerRevision, deferred]);
+    return observeTheme(element, paint);
+  }, [model, strata, plotId, masks, effectiveSpec, registry, layerRevision, deferred]);
+  useHostLayoutEffect(() => {
+    if (stack.current !== null && !deferred) labelStrata(stack.current, lives.current, label);
+  }, [label, deferred]);
   useHostLayoutEffect(
     () => () => {
       destroyAllLives(lives.current);

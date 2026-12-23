@@ -104,11 +104,25 @@ export function destroyAllLives(lives: Map<number, LiveSvgHandle>): void {
 }
 
 /**
- * The inputs of each SVG host's markup. A paint that changes only masks skips the O(nodes) rebuild.
- * The scene and the label are enough: the strata come from the same model as the scene, the id
- * prefix is fixed for a host, and the markup uses CSS variables, so a theme change does not alter it.
+ * The scene of each SVG host's markup. A paint that changes only masks skips the O(nodes) rebuild.
+ * The scene is enough: the strata come from the same model as the scene, the id prefix is fixed for
+ * a host, the markup uses CSS variables, so a theme change does not alter it, and `labelStrata`
+ * writes a new label.
  */
-const written = new WeakMap<HTMLElement, { scene: Scene; label: string | undefined }>();
+const written = new WeakMap<HTMLElement, Scene>();
+
+/** Write a new label. It is no reason to paint the marks again. */
+export function labelStrata(
+  stack: HTMLDivElement,
+  lives: ReadonlyMap<number, LiveSvgHandle>,
+  label: string,
+): void {
+  for (const svg of stack.querySelectorAll(".gg-svg-host > svg")) {
+    svg.setAttribute("aria-label", label);
+    // A live SVG keeps the title of its scene.
+    if (lives.size === 0) svg.querySelector(":scope > title")!.textContent = label;
+  }
+}
 
 function syncSvgSlot(
   element: HTMLElement,
@@ -133,11 +147,10 @@ function syncSvgSlot(
   } else {
     lives.get(index)?.destroy();
     lives.delete(index);
-    const last = written.get(element);
-    if (last?.scene === scene && last.label === label) return;
+    if (written.get(element) === scene) return;
     const markup = slotSvg(scene, slot, prefix, label);
     if (element.innerHTML !== markup) element.innerHTML = markup;
-    written.set(element, { scene, label });
+    written.set(element, scene);
   }
 }
 
@@ -195,4 +208,18 @@ export function syncStrata(
     maskMarks(element, scene, slot.batches, masks);
   }
   return painted;
+}
+
+/** Canvas marks take their colors from CSS variables, so a theme change needs a new paint. */
+export function observeTheme(stack: HTMLDivElement, paint: () => void): () => void {
+  const observer = new MutationObserver(paint);
+  observer.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["class", "data-theme", "style"],
+  });
+  // A local theme provider can override canvas CSS without replacing chart props.
+  observer.observe(stack, { attributes: true, attributeFilter: ["class", "style"] });
+  return () => {
+    observer.disconnect();
+  };
 }
