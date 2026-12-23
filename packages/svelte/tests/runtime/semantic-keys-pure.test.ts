@@ -173,38 +173,6 @@ describe("resolveSemanticKeys", () => {
     expect(priorKeys.get(0)).toBe("old");
   });
 
-  it("keeps the prior keys for another size and reads only the other rows", () => {
-    const read: number[] = [];
-    const model = modelView({
-      candidates: [0, 1, 2].map((id) => ({ id, rowIndex: id, layerIndex: 0, lineage: id })),
-      rows: [{ id: "a" }, { id: "b" }, { id: "c" }],
-      lineage: new Map([0, 1, 2].map((id) => [id, [id]])),
-    });
-    const priorKeys = new Map<number, PropertyKey>([
-      [0, "a"],
-      [2, "first c"],
-    ]);
-    const result = resolveSemanticKeys({
-      model: {
-        ...model,
-        row(index, field) {
-          read.push(index);
-          return model.row(index, field);
-        },
-      },
-      datumKey: "id",
-      priorKeys,
-      keepPriorKeys: true,
-    });
-    expect([...result.keys]).toEqual([
-      [0, "a"],
-      [1, "b"],
-      [2, "first c"],
-    ]);
-    expect(result.diagnostics).toEqual([]);
-    expect(read).toEqual([1]);
-  });
-
   it("nulls both owners on duplicate keys and records one diagnostic with actual value", () => {
     const priorKeys = new Map<number, PropertyKey>();
     const result = resolveSemanticKeys({

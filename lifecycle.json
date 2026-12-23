@@ -6373,6 +6373,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "sameSourceRows": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "sameZoomDomains": {
           "kind": "value",
           "lifecycle": "experimental"

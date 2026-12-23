@@ -1,10 +1,10 @@
 import {
   hasPlotLegendIntent,
   isPlotReady,
-  lazy,
   useContainerWidthObserver,
   usePlotInputs,
   usePlotSemanticKeys,
+  useSemanticCandidates,
   useInteractionRevision,
   plotOverlayRectangles,
   plotLabel,
@@ -28,7 +28,6 @@ import {
   buildZoomEvent,
   filterScopeChannelsByZoomMode,
   INTERACTION_DIAGNOSTIC_CATALOG,
-  iterateCandidates,
   sameOrderedPropertyKeys,
   sanitizePartialZoomDomains,
   themeTokensToCssVars,
@@ -116,9 +115,8 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
   const label = plotLabel(props, model);
   const priorKeys = useMemo(() => new Map<number, PropertyKey>(), [inputs.rows, datumKey]);
   const hasLegendIntent = inputs.error === null && hasPlotLegendIntent(registry, props);
-  const needsKeys = config.interactive || props.interaction !== undefined || hasLegendIntent;
-  const { result: keyResolutionResult, keys } = usePlotSemanticKeys({
-    enabled: needsKeys,
+  const keyResolutionResult = usePlotSemanticKeys({
+    enabled: config.interactive || props.interaction !== undefined || hasLegendIntent,
     deferErrors,
     model,
     prepared: runtime.prepared,
@@ -128,7 +126,10 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
   });
   const keyResolution = keyResolutionResult.value;
   const preLegendError = firstCapturedError(inputs.error, runtime.error, keyResolutionResult.error);
-  const keyForRow = useCallback((index: number) => keys().get(index) ?? null, [keys]);
+  const keyForRow = useCallback(
+    (index: number) => keyResolution.keys.get(index) ?? null,
+    [keyResolution],
+  );
   const onZoom = (domains: ZoomDomains | null, source: InteractionSource) => {
     const next = domains === null ? null : sanitizePartialZoomDomains(domains, model?.scales, zoom);
     if (domains !== null && next === null) return;
@@ -141,18 +142,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     props.oninteraction?.(event);
   };
   const sourceKeysOf = useMemo(() => createSourceKeysCache(keyForRow), [keyForRow]);
-  const semanticCandidates = useMemo(
-    () =>
-      lazy(() =>
-        model === null || !needsKeys
-          ? []
-          : [...iterateCandidates(model.candidates)].map((candidate) => ({
-              ...candidate,
-              keys: sourceKeysOf(model.lineage.keys(candidate.lineage)),
-            })),
-      ),
-    [model, sourceKeysOf, needsKeys],
-  );
+  const semanticCandidates = useSemanticCandidates(model, sourceKeysOf);
   const focusPreviewInspect = useMemo(
     () =>
       resolveFocusPreviewInspect({

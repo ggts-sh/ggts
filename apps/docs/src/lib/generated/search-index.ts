@@ -20912,14 +20912,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/core (./interaction)"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-227",
+    id: "heading:guide-lifecycle:experimental-228",
     kind: "heading",
-    title: "experimental (227)",
+    title: "experimental (228)",
     summary:
-      "experimental (227) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-227",
+      "experimental (228) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-228",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (227)"],
+    exact: ["experimental (228)"],
   },
   {
     id: "heading:guide-lifecycle:ggts-sh-core-data",
@@ -37628,6 +37628,15 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-core-interaction",
     keywords: ["@ggts-sh/core", "./interaction", "value", "experimental"],
     exact: ["samePropertyKeySet"],
+  },
+  {
+    id: "api:ggts-sh-core-interaction:sameSourceRows",
+    kind: "api",
+    title: "sameSourceRows",
+    summary: "@ggts-sh/core ./interaction · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core-interaction",
+    keywords: ["@ggts-sh/core", "./interaction", "value", "experimental"],
+    exact: ["sameSourceRows"],
   },
   {
     id: "api:ggts-sh-core-interaction:sameZoomDomains",

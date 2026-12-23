@@ -7,6 +7,7 @@ import type { CellValue } from "./table.js";
 
 import type { InteractionDiagnostic } from "./interaction-diagnostics.js";
 import { INTERACTION_DIAGNOSTIC_CATALOG } from "./interaction-diagnostics.js";
+import type { Scene } from "./scene.js";
 
 type SemanticKeyCandidate = {
   readonly id: number;
@@ -42,8 +43,6 @@ export type ResolveSemanticKeysInput = {
    * it in place. The caller starts a new map when the data or the spec is replaced.
    */
   readonly priorKeys: Map<number, PropertyKey>;
-  /** For another size of a chart whose keys are resolved: a row with a prior key keeps it unread. */
-  readonly keepPriorKeys?: boolean;
 };
 
 export type ResolveSemanticKeysResult = {
@@ -77,7 +76,6 @@ export function resolveSemanticKeysForPlot(input: {
   readonly layers: readonly SemanticKeyLayer[];
   readonly datumKey: ResolveSemanticKeysInput["datumKey"];
   readonly priorKeys: Map<number, PropertyKey>;
-  readonly keepPriorKeys?: boolean;
 }): ResolveSemanticKeysResult {
   if (input.model === null) return emptySemanticKeysResult();
   const model = input.model;
@@ -91,7 +89,6 @@ export function resolveSemanticKeysForPlot(input: {
     },
     datumKey: input.datumKey,
     priorKeys: input.priorKeys,
-    keepPriorKeys: input.keepPriorKeys === true,
   });
 }
 
@@ -156,11 +153,10 @@ export function resolveSemanticKeys(input: ResolveSemanticKeysInput): ResolveSem
   const sourceRows = sourceRowsForSemanticKeys(model, diagnostics);
 
   for (const rowIndex of sourceRows) {
-    const kept = input.keepPriorKeys === true ? priorKeys.get(rowIndex) : undefined;
-    const row = kept === undefined ? model.row(rowIndex, keyField) : null;
+    const row = model.row(rowIndex, keyField);
     const value =
       row === null
-        ? (kept ?? null)
+        ? null
         : typeof datumKey === "function"
           ? (datumKey as (row: Record<string, CellValue>, index: number) => PropertyKey)(
               row,
@@ -201,4 +197,38 @@ export function resolveSemanticKeys(input: ResolveSemanticKeysInput): ResolveSem
     }
   }
   return { keys, diagnostics };
+}
+
+function sameIds(a: Uint32Array | undefined, b: Uint32Array | undefined): boolean {
+  if (a === undefined || b === undefined) return a === b;
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+  return true;
+}
+
+const frameRows = (batch: Scene["batches"][number]) =>
+  batch.kind === "glyphs" ? undefined : batch.frameRowIndex;
+const semanticRows = (batch: Scene["batches"][number]) =>
+  batch.kind === "paths" ? batch.semanticIndex : undefined;
+
+/**
+ * True when two sizes of one chart show the same rows, so that its row keys stay as they are.
+ * Another size can hide other labels. Pass a copy of the list of an older size: `dispose()`
+ * empties the list of its model.
+ */
+export function sameSourceRows(a: Scene["batches"], b: Scene["batches"]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((batch, i) => {
+      const other = b[i]!;
+      return (
+        batch.kind === other.kind &&
+        batch.layerIndex === other.layerIndex &&
+        batch.panelIndex === other.panelIndex &&
+        sameIds(batch.rowIndex, other.rowIndex) &&
+        sameIds(frameRows(batch), frameRows(other)) &&
+        sameIds(semanticRows(batch), semanticRows(other))
+      );
+    })
+  );
 }

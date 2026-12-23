@@ -277,5 +277,9 @@ export {
   themeTokensToCss,
 } from "./host-chrome.js";
 
-export { resolveSemanticKeys, resolveSemanticKeysForPlot } from "./semantic-keys-resolve.js";
+export {
+  resolveSemanticKeys,
+  resolveSemanticKeysForPlot,
+  sameSourceRows,
+} from "./semantic-keys-resolve.js";
 export type { ResolveSemanticKeysResult } from "./semantic-keys-resolve.js";

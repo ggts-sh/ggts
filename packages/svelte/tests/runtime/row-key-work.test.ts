@@ -25,18 +25,15 @@ it("reads no row key for a chart without an interaction", () => {
   expect(key).not.toHaveBeenCalled();
 });
 
-it("keeps the row keys for a new size and reads the keys of new rows at the first use", async () => {
+it("keeps the row keys for a new size", async () => {
   let suffix = "";
   const identity = vi.fn((row: Record<string, unknown>) => String(row["id"]) + suffix);
   const oninspect = vi.fn();
   const ondiagnostic = vi.fn();
   let model: RenderModel | undefined;
-  // Overlapping labels are not drawn: the narrow chart shows 17 rows and the wide chart all 30.
   const view = render(GGPlot, {
     ...plot,
-    layers: [{ geom: "text" as const, aes: { label: "id" }, params: { checkOverlap: true } }],
-    width: 120,
-    inspect: { mode: "xy" as const, identity },
+    inspect: { mode: "exact" as const, identity },
     oninspect,
     ondiagnostic,
     onrender: (next: RenderModel) => {
@@ -44,16 +41,13 @@ it("keeps the row keys for a new size and reads the keys of new rows at the firs
     },
   });
   flushSync();
-  const shown = new Set(identity.mock.calls.map(([row]) => row["id"]));
-  expect(shown.size).toBe(17);
-  expect(identity).toHaveBeenCalledTimes(17);
+  expect(identity).toHaveBeenCalledTimes(N);
 
   identity.mockClear();
   suffix = " changed";
   await view.rerender({ width: 300 });
-  expect(model!.candidates.size).toBe(N);
-  expect(identity).not.toHaveBeenCalled();
-
+  await view.rerender({ width: 400 });
+  expect(model!.scene.width).toBe(400);
   const target = model!.candidates.candidate(4)!;
   const capture = view.container.querySelector(".gg-capture")!;
   const box = capture.getBoundingClientRect();
@@ -66,10 +60,29 @@ it("keeps the row keys for a new size and reads the keys of new rows at the firs
   );
   await expect.poll(() => oninspect.mock.calls.length).toBeGreaterThan(0);
   expect(oninspect.mock.calls.at(-1)?.[0]).toMatchObject({ focus: { key: "row 4" } });
-  expect(identity.mock.calls.map(([row]) => row["id"])).toEqual(
-    rows.map((row) => row.id).filter((id) => !shown.has(id)),
-  );
+  expect(identity).not.toHaveBeenCalled();
   expect(ondiagnostic).not.toHaveBeenCalled();
+});
+
+it("reports the equal keys of labels that only a wide chart shows", async () => {
+  const ondiagnostic = vi.fn();
+  // Labels that overlap are not drawn. The narrow chart hides rows 13 to 25.
+  const view = render(GGPlot, {
+    ...plot,
+    data: rows.map((row) => (row.x === 15 ? { ...row, id: "row 14" } : row)),
+    layers: [{ geom: "text" as const, aes: { label: "id" }, params: { checkOverlap: true } }],
+    width: 120,
+    inspect: { identity: "id" },
+    ondiagnostic,
+  });
+  flushSync();
+  const reports = () =>
+    ondiagnostic.mock.calls.filter(([{ code }]) => code === "INTERACTION_DUPLICATE_KEY").length;
+  expect(reports()).toBe(0);
+  await view.rerender({ width: 300 });
+  expect(reports()).toBe(1);
+  await view.rerender({ width: 320 });
+  expect(reports()).toBe(1);
 });
 
 it("keeps the selected marks in focus for a new size", async () => {

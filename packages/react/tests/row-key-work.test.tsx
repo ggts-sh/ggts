@@ -8,12 +8,7 @@ import type { GGPlotProps } from "../src/index.js";
 const N = 30;
 const rows = Array.from({ length: N }, (_, i) => ({ id: `row ${i}`, x: i, y: (i * 7) % N }));
 
-/** Overlapping labels are not drawn: the narrow chart shows 17 rows and the wide chart all 30. */
-const labels = <GeomText aes={{ label: "id" }} checkOverlap />;
-const NARROW = 120;
-const WIDE = 300;
-
-it("keeps the row keys for a new size and reads the keys of new rows at the first use", () => {
+it("keeps the row keys for a new size", () => {
   let suffix = "";
   const identity = vi.fn((row: Record<string, unknown>) => String(row["id"]) + suffix);
   const oninspect = vi.fn<NonNullable<GGPlotProps["oninspect"]>>();
@@ -31,21 +26,18 @@ it("keeps the row keys for a new size and reads the keys of new rows at the firs
         model = next;
       }}
     >
-      {labels}
-      <Inspect mode="xy" identity={identity} />
+      <GeomPoint />
+      <Inspect mode="exact" identity={identity} />
     </GGPlot>
   );
-  const view = render(chart(NARROW));
-  const shown = new Set(identity.mock.calls.map(([row]) => row["id"]));
-  expect(shown.size).toBe(17);
-  expect(identity).toHaveBeenCalledTimes(17);
+  const view = render(chart(480));
+  expect(identity).toHaveBeenCalledTimes(N);
 
   identity.mockClear();
   suffix = " changed";
-  view.rerender(chart(WIDE));
-  expect(model!.candidates.size).toBe(N);
-  expect(identity).not.toHaveBeenCalled();
-
+  view.rerender(chart(300));
+  view.rerender(chart(400));
+  expect(model!.scene.width).toBe(400);
   const target = model!.candidates.candidate(4)!;
   const capture = view.container.querySelector(".gg-capture")!;
   const box = capture.getBoundingClientRect();
@@ -57,10 +49,34 @@ it("keeps the row keys for a new size and reads the keys of new rows at the firs
     });
   });
   expect(oninspect.mock.calls.at(-1)?.[0]).toMatchObject({ focus: { key: "row 4" } });
-  expect(identity.mock.calls.map(([row]) => row["id"])).toEqual(
-    rows.map((row) => row.id).filter((id) => !shown.has(id)),
-  );
+  expect(identity).not.toHaveBeenCalled();
   expect(ondiagnostic).not.toHaveBeenCalled();
+});
+
+it("reports the equal keys of labels that only a wide chart shows", () => {
+  const ondiagnostic = vi.fn<NonNullable<GGPlotProps["ondiagnostic"]>>();
+  // Labels that overlap are not drawn. The narrow chart hides rows 13 to 25.
+  const equal = rows.map((row) => (row.x === 15 ? { ...row, id: "row 14" } : row));
+  const chart = (width: number) => (
+    <GGPlot
+      data={equal}
+      aes={{ x: "x", y: "y", label: "id" }}
+      width={width}
+      height={320}
+      ondiagnostic={ondiagnostic}
+    >
+      <GeomText checkOverlap />
+      <Inspect identity="id" />
+    </GGPlot>
+  );
+  const reports = () =>
+    ondiagnostic.mock.calls.filter(([{ code }]) => code === "INTERACTION_DUPLICATE_KEY").length;
+  const view = render(chart(120));
+  expect(reports()).toBe(0);
+  view.rerender(chart(300));
+  expect(reports()).toBe(1);
+  view.rerender(chart(320));
+  expect(reports()).toBe(1);
 });
 
 it("reports equal keys one time for all sizes and again for new data", () => {
@@ -115,37 +131,4 @@ it("keeps the selected marks in focus for a new size", () => {
   expect(new Set(before).size).toBe(2);
   view.rerender(chart(300));
   expect(muted()).toEqual(before);
-});
-
-it("throws the error of a row key that only a new size reads", () => {
-  const log = vi.spyOn(console, "error").mockImplementation(() => {});
-  const scope = { keys: "rows" };
-  const interaction = createPlotInteraction();
-  let broken = false;
-  const identity = (row: Record<string, unknown>) => {
-    if (broken) throw new Error("no key");
-    return String(row["id"]);
-  };
-  const chart = (width: number) => (
-    <GGPlot
-      data={rows}
-      aes={{ x: "x", y: "y" }}
-      width={width}
-      height={320}
-      interaction={interaction}
-      interactionScope={scope}
-    >
-      {labels}
-      <Inspect identity={identity} />
-    </GGPlot>
-  );
-  const view = render(chart(NARROW));
-  broken = true;
-  view.rerender(chart(WIDE));
-  expect(() => {
-    act(() => {
-      interaction.setSelection(["row 3"], { scope });
-    });
-  }).toThrow("no key");
-  log.mockRestore();
 });
