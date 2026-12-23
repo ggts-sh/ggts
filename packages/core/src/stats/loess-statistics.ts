@@ -1,26 +1,55 @@
 /**
  * LOESS statistics — exact δ2 = tr(((I−L)ᵀ(I−L))²) over a dense influence
  * matrix L, plus the size gate that falls back to the δ1 approximation.
- * Moved verbatim from `loess.ts`; the algebra must stay bit-identical
- * (R parity fixtures pin the bits).
+ * The sums must stay bit-identical (R parity fixtures pin the bits).
  */
 
 /** Exact-δ2 size limit (above it, df falls back to δ1). */
 export const DELTA2_EXACT_LIMIT = 300;
 
-/** δ2 = tr(((I−L)ᵀ(I−L))²) = ‖(I−L)ᵀ(I−L)‖²_F over a dense L (n ≤ limit). */
+/**
+ * δ2 = tr(((I−L)ᵀ(I−L))²) = ‖(I−L)ᵀ(I−L)‖²_F over a dense L (n ≤ limit).
+ * The product is symmetric, so only c ≥ r is summed. Four sums run side by side.
+ * Each sum still adds its terms in the order of k, so the bits do not change.
+ */
 export function exactDelta2(dense: Float64Array, n: number): number {
+  // Column r of I − L in one block, and the part of it that is not 0.
+  const columns = new Float64Array(n * n);
+  for (let k = 0; k < n; k++)
+    for (let r = 0; r < n; r++) columns[r * n + k] = (k === r ? 1 : 0) - dense[k * n + r]!;
   const b = new Float64Array(n * n);
   for (let r = 0; r < n; r++) {
-    for (let c = 0; c < n; c++) {
-      let v = 0;
-      for (let k = 0; k < n; k++) {
-        const ikr = (k === r ? 1 : 0) - dense[k * n + r]!;
-        const ikc = (k === c ? 1 : 0) - dense[k * n + c]!;
-        v += ikr * ikc;
+    const column = columns.subarray(r * n, r * n + n);
+    const from = Math.max(
+      column.findIndex((value) => value !== 0),
+      0,
+    );
+    const to = column.findLastIndex((value) => value !== 0) + 1;
+    let c = r;
+    for (; c + 3 < n; c += 4) {
+      let v0 = 0;
+      let v1 = 0;
+      let v2 = 0;
+      let v3 = 0;
+      for (let k = from; k < to; k++) {
+        const value = column[k]!;
+        const i = c * n + k;
+        v0 += value * columns[i]!;
+        v1 += value * columns[i + n]!;
+        v2 += value * columns[i + 2 * n]!;
+        v3 += value * columns[i + 3 * n]!;
       }
+      b[r * n + c] = v0;
+      b[r * n + c + 1] = v1;
+      b[r * n + c + 2] = v2;
+      b[r * n + c + 3] = v3;
+    }
+    for (; c < n; c++) {
+      let v = 0;
+      for (let k = from; k < to; k++) v += column[k]! * columns[c * n + k]!;
       b[r * n + c] = v;
     }
+    for (let left = 0; left < r; left++) b[r * n + left] = b[left * n + r]!;
   }
   let delta2 = 0;
   for (let i = 0; i < n * n; i++) delta2 += b[i]! * b[i]!;
