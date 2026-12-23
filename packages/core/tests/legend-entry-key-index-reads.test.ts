@@ -1,0 +1,41 @@
+import { describe, expect, it } from "bun:test";
+
+import { buildLegendEntryKeyIndex } from "../src/legend-entry-key-index.ts";
+
+type Adapter = Parameters<typeof buildLegendEntryKeyIndex>[0];
+
+describe("buildLegendEntryKeyIndex row reads", () => {
+  it("reads each source row once when the lineages of a layer overlap", () => {
+    const rowCount = 40;
+    let rowReads = 0;
+    let keyReads = 0;
+    const index = buildLegendEntryKeyIndex({
+      legends: [
+        {
+          type: "discrete",
+          scale: "color",
+          entries: ["a", "b"].map((value) => ({ value, label: value })),
+        },
+      ] as unknown as Adapter["legends"],
+      // Candidate n represents the rows 0..n, as cumulative marks do.
+      candidates: () =>
+        Array.from({ length: rowCount }, (_, id) => ({ layerIndex: 0, lineage: id, rowIndex: id })),
+      layerFields: () => [{ channel: "color", field: "g" }],
+      lineageKeys: (lineage) => Array.from({ length: lineage + 1 }, (_, row) => row),
+      row: (rowIndex) => {
+        rowReads++;
+        return { g: rowIndex % 2 === 0 ? "a" : "b" };
+      },
+      semanticKey: (rowIndex) => {
+        keyReads++;
+        return rowIndex;
+      },
+    });
+    const rows = Array.from({ length: rowCount }, (_, row) => row);
+    expect([...index]).toEqual([
+      ["color:0", rows.filter((row) => row % 2 === 0)],
+      ["color:1", rows.filter((row) => row % 2 === 1)],
+    ]);
+    expect({ rowReads, keyReads }).toEqual({ rowReads: rowCount, keyReads: rowCount });
+  });
+});
