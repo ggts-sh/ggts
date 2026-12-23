@@ -5,17 +5,16 @@
  * Method v1: linear rq only (formula y ~ x). No rqss, no weights.
  *
  * Fit: for fixed slope b, optimal intercept is the pinball-minimizing
- * order statistic of residuals y − b·x (⌈τ n⌉-th). Optimal slope chosen
- * among pairwise slopes (LP vertex property) for n ≤ PAIRWISE_CAP;
- * otherwise derivative-bisection on the profiled pinball loss without
- * pairwise enumeration (default bracket + expand until subgradient signs differ).
+ * order statistic of residuals y − b·x (⌈τ n⌉-th). An optimal line goes through
+ * two rows (LP vertex property). For n ≤ PAIRWISE_CAP the fit tries every pair;
+ * otherwise derivative-bisection on the profiled pinball loss finds the slope
+ * (default bracket + expand until subgradient signs differ).
  */
 
 import type { CellValue } from "../table.js";
 
-const PAIRWISE_CAP = 150;
-/** Below this many rows, the range search costs more than it saves. */
-const PAIRWISE_SCAN_ALL = 8;
+/** Up to this many rows, a test of every pair is faster than bisection. */
+const PAIRWISE_CAP = 8;
 /**
  * With x this many ranges away from 0, x counts from its lowest value. A timestamp has
  * 13 digits, and rounding would hide which slopes are too steep or too flat to win.
@@ -119,39 +118,37 @@ export function empiricalQuantileOrderStat(values: readonly number[], tau: numbe
 function profiledIntercept(
   x: Float64Array,
   y: Float64Array,
-  rows: readonly number[],
   slope: number,
   tau: number,
   scratch: Float64Array,
 ): number {
-  for (let i = 0; i < rows.length; i++) scratch[i] = y[rows[i]!]! - slope * x[rows[i]!]!;
-  return selectKth(scratch, orderStatRank(rows.length, tau));
+  for (let i = 0; i < x.length; i++) scratch[i] = y[i]! - slope * x[i]!;
+  return selectKth(scratch, orderStatRank(x.length, tau));
 }
 
 function residualPinball(
   x: Float64Array,
   y: Float64Array,
-  rows: readonly number[],
   slope: number,
   tau: number,
   scratch: Float64Array,
 ): { intercept: number; loss: number } {
-  const intercept = profiledIntercept(x, y, rows, slope, tau, scratch);
+  const intercept = profiledIntercept(x, y, slope, tau, scratch);
   // Selection reordered `scratch`. Refill it in row order: rounding in this sum
   // can decide a tie between slopes.
-  for (let i = 0; i < rows.length; i++) {
-    scratch[i] = y[rows[i]!]! - slope * x[rows[i]!]! - intercept;
+  for (let i = 0; i < x.length; i++) {
+    scratch[i] = y[i]! - slope * x[i]! - intercept;
   }
   return { intercept, loss: pinballLoss(scratch, tau) };
 }
 
-function pairwiseSlopes(x: Float64Array, y: Float64Array, rows: readonly number[]): number[] {
+function pairwiseSlopes(x: Float64Array, y: Float64Array): number[] {
   const slopes: number[] = [0];
-  for (let i = 0; i < rows.length; i++) {
-    for (let j = i + 1; j < rows.length; j++) {
-      const dx = x[rows[j]!]! - x[rows[i]!]!;
+  for (let i = 0; i < x.length; i++) {
+    for (let j = i + 1; j < x.length; j++) {
+      const dx = x[j]! - x[i]!;
       if (dx === 0) continue;
-      slopes.push((y[rows[j]!]! - y[rows[i]!]!) / dx);
+      slopes.push((y[j]! - y[i]!) / dx);
     }
   }
   return slopes;
@@ -166,22 +163,21 @@ function pairwiseSlopes(x: Float64Array, y: Float64Array, rows: readonly number[
 function slopeSubgradientSign(
   x: Float64Array,
   y: Float64Array,
-  rows: readonly number[],
   slope: number,
   tau: number,
   scratch: Float64Array,
 ): number {
-  const intercept = profiledIntercept(x, y, rows, slope, tau, scratch);
+  const intercept = profiledIntercept(x, y, slope, tau, scratch);
   let onLine = 0;
   let sum = 0;
-  for (const row of rows) {
+  for (let row = 0; row < x.length; row++) {
     if (y[row]! - slope * x[row]! !== intercept) continue;
     onLine++;
     sum += x[row]!;
   }
   const origin = sum / onLine;
   let g = 0;
-  for (const row of rows) {
+  for (let row = 0; row < x.length; row++) {
     const value = y[row]! - slope * x[row]!;
     if (value < intercept) g += (1 - tau) * (x[row]! - origin);
     else if (value > intercept) g -= tau * (x[row]! - origin);
@@ -189,95 +185,13 @@ function slopeSubgradientSign(
   return Math.sign(g);
 }
 
-/**
- * The range of slopes that can win `fitByPairwise`. A winner's loss is within
- * rounding of the minimum, and the profiled loss is convex in the slope, so a
- * slope past one whose loss clears the minimum by more than that rounding cannot
- * win. The margin holds for every slope, so `x` packed into a tiny span far from
- * zero makes it exceed the starting loss, and then no slope is worth skipping.
- * Input too large to bound the rounding also gets all slopes.
- */
-function possibleSlopeRange(
-  x: Float64Array,
-  y: Float64Array,
-  rows: readonly number[],
-  slopes: readonly number[],
-  startLoss: number,
-  tau: number,
-  scratch: Float64Array,
-): readonly [number, number] {
-  let maxX = 0;
-  let maxY = 0;
-  for (const row of rows) {
-    maxX = Math.max(maxX, Math.abs(x[row]!));
-    maxY = Math.max(maxY, Math.abs(y[row]!));
-  }
-  let steepest = 0;
-  for (const slope of slopes) steepest = Math.max(steepest, Math.abs(slope));
-  const margin = 1e-11 * (100 + rows.length * (maxY + steepest * maxX));
-  if (!(margin < 1e100) || margin >= startLoss) return [-Infinity, Infinity];
-
-  const all = Float64Array.from(slopes);
-  const loss = (slope: number) => residualPinball(x, y, rows, slope, tau, scratch).loss;
-  const [below, above] = splitSlopes(
-    all,
-    (slope) => slopeSubgradientSign(x, y, rows, slope, tau, scratch) > 0,
-  );
-  const best = above === Infinity || loss(below) <= loss(above) ? below : above;
-  const limit = loss(best) + margin;
-  return [
-    splitSlopes(all, (slope) => slope >= best || loss(slope) < limit)[1],
-    splitSlopes(all, (slope) => slope > best && loss(slope) >= limit)[0],
-  ];
-}
-
-/**
- * The two neighbouring slopes around the point where `isAbove` changes from false to true.
- * It tests about log(n) slopes, and no sort is needed.
- */
-function splitSlopes(
-  slopes: Float64Array,
-  isAbove: (slope: number) => boolean,
-): readonly [below: number, above: number] {
-  let below = -Infinity;
-  let above = Infinity;
-  const rest = slopes.slice();
-  let count = rest.length;
-  while (count > 0) {
-    const pivot = rest[count >> 1]!;
-    if (isAbove(pivot)) above = pivot;
-    else below = pivot;
-    let kept = 0;
-    for (let i = 0; i < count; i++) {
-      const slope = rest[i]!;
-      rest[kept] = slope;
-      kept += Number(slope > below) & Number(slope < above);
-    }
-    count = kept;
-  }
-  return [below, above];
-}
-
-function fitByPairwise(
-  x: Float64Array,
-  y: Float64Array,
-  rows: readonly number[],
-  tau: number,
-): QuantileFit {
-  const scratch = new Float64Array(rows.length);
-  const slopes = pairwiseSlopes(x, y, rows);
+function fitByPairwise(x: Float64Array, y: Float64Array, tau: number): QuantileFit {
+  const scratch = new Float64Array(x.length);
   let bestSlope = 0;
-  let best = residualPinball(x, y, rows, 0, tau, scratch);
-  const [low, high] =
-    rows.length < PAIRWISE_SCAN_ALL
-      ? [-Infinity, Infinity]
-      : possibleSlopeRange(x, y, rows, slopes, best.loss, tau, scratch);
-  const seen = new Set<number>();
-  for (const slope of slopes) {
-    // A repeated slope has the same loss, so it cannot beat the best a second time.
-    if (slope < low || slope > high || seen.has(slope)) continue;
-    seen.add(slope);
-    const cand = residualPinball(x, y, rows, slope, tau, scratch);
+  let best = residualPinball(x, y, 0, tau, scratch);
+  // A repeated slope has the same loss, so it cannot beat the best a second time.
+  for (const slope of new Set(pairwiseSlopes(x, y))) {
+    const cand = residualPinball(x, y, slope, tau, scratch);
     if (cand.loss < best.loss - 1e-15) {
       best = cand;
       bestSlope = slope;
@@ -286,16 +200,11 @@ function fitByPairwise(
   return { intercept: best.intercept, slope: bestSlope };
 }
 
-function fitByBisection(
-  x: Float64Array,
-  y: Float64Array,
-  rows: readonly number[],
-  tau: number,
-): QuantileFit {
-  const scratch = new Float64Array(rows.length);
+function fitByBisection(x: Float64Array, y: Float64Array, tau: number): QuantileFit {
+  const scratch = new Float64Array(x.length);
   /** The spread of the middle half, so that a few extreme values do not count. */
   const spread = (values: Float64Array) => {
-    const quarter = (at: number) => profiledIntercept(values, values, rows, 0, at, scratch);
+    const quarter = (at: number) => profiledIntercept(values, values, 0, at, scratch);
     const middle = quarter(0.75) - quarter(0.25);
     return middle > 0 ? middle : quarter(1) - quarter(0);
   };
@@ -303,36 +212,50 @@ function fitByBisection(
   let hi = Math.min(Math.min(spread(y), LARGEST) / Math.min(spread(x), LARGEST), LARGEST);
   // The best slope lies where the sign changes. Widen the range until it holds that point.
   while (hi < LARGEST) {
-    const sHi = slopeSubgradientSign(x, y, rows, hi, tau, scratch);
-    if (sHi === 0) return residualToFit(x, y, rows, hi, tau, scratch);
-    if (slopeSubgradientSign(x, y, rows, -hi, tau, scratch) !== sHi) break;
+    const sHi = slopeSubgradientSign(x, y, hi, tau, scratch);
+    if (sHi === 0) return throughTwoRows(x, y, hi, tau, scratch);
+    if (slopeSubgradientSign(x, y, -hi, tau, scratch) !== sHi) break;
     hi = Math.min(1024 * hi, LARGEST);
   }
   let lo = -hi;
   // lo moves only to a slope with this same sign, so one evaluation holds for the whole loop.
-  const sLo = slopeSubgradientSign(x, y, rows, lo, tau, scratch);
+  const sLo = slopeSubgradientSign(x, y, lo, tau, scratch);
   for (;;) {
     const mid = 0.5 * (lo + hi);
     // No double lies between lo and hi. The slope below is already mid.
     if (mid === lo || mid === hi) break;
-    const s = slopeSubgradientSign(x, y, rows, mid, tau, scratch);
-    if (s === 0) return residualToFit(x, y, rows, mid, tau, scratch);
+    const s = slopeSubgradientSign(x, y, mid, tau, scratch);
+    if (s === 0) return throughTwoRows(x, y, mid, tau, scratch);
     if (sLo === s) lo = mid;
     else hi = mid;
   }
   const slope = 0.5 * (lo + hi);
-  return residualToFit(x, y, rows, slope, tau, scratch);
+  return throughTwoRows(x, y, slope, tau, scratch);
 }
 
-function residualToFit(
+/**
+ * Bisection ends beside the best line, or, where a range of slopes fits equally well,
+ * inside that range. The line turns around the row that it goes through until it reaches
+ * the next row, and no residual changes its sign before that.
+ */
+function throughTwoRows(
   x: Float64Array,
   y: Float64Array,
-  rows: readonly number[],
   slope: number,
   tau: number,
   scratch: Float64Array,
 ): QuantileFit {
-  return { intercept: profiledIntercept(x, y, rows, slope, tau, scratch), slope };
+  const start = profiledIntercept(x, y, slope, tau, scratch);
+  // A flat line needs only one row, because it is also a good answer.
+  if (slope === 0) return { intercept: start, slope };
+  const on = x.findIndex((value, row) => y[row]! - slope * value === start);
+  let nearest = Infinity;
+  for (let row = 0; row < x.length; row++) {
+    if (x[row] === x[on]) continue;
+    const other = (y[row]! - y[on]!) / (x[row]! - x[on]!);
+    if (Math.abs(other - slope) < Math.abs(nearest - slope)) nearest = other;
+  }
+  return { intercept: profiledIntercept(x, y, nearest, tau, scratch), slope: nearest };
 }
 
 /**
@@ -358,15 +281,12 @@ export function fitLinearQuantileRegression(
     if (xv > maxX) maxX = xv;
   }
   if (minX === maxX) return null;
-  const isSmall = rows.length <= PAIRWISE_CAP;
-  if (isSmall && Math.max(-minX, maxX) < FAR_FROM_ZERO * (maxX - minX))
-    return fitByPairwise(x, y, rows, tau);
+  const fitRows = rows.length <= PAIRWISE_CAP ? fitByPairwise : fitByBisection;
   // With x from its lowest value, a slope times x is never much larger than the range of y.
-  const origin = maxX - minX < Infinity ? minX : 0;
-  const { intercept, slope } = (isSmall ? fitByPairwise : fitByBisection)(
+  const origin = Math.max(-minX, maxX) < FAR_FROM_ZERO * (maxX - minX) ? 0 : minX;
+  const { intercept, slope } = fitRows(
     Float64Array.from(rows, (row) => x[row]! - origin),
     Float64Array.from(rows, (row) => y[row]!),
-    rows.map((_, i) => i),
     tau,
   );
   return { intercept: intercept - slope * origin, slope };

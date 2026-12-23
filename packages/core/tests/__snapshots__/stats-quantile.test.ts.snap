@@ -54,7 +54,7 @@ exports[`fitLinearQuantileRegression output is pinned noisy line, n = 150 1`] = 
 exports[`fitLinearQuantileRegression output is pinned noisy line, n = 151 1`] = `
 [
   {
-    "intercept": -5.728160898545798,
+    "intercept": -5.728160898545809,
     "slope": 1.972700557419714,
   },
   {
@@ -71,15 +71,15 @@ exports[`fitLinearQuantileRegression output is pinned noisy line, n = 151 1`] = 
 exports[`fitLinearQuantileRegression output is pinned noisy line, n = 400 1`] = `
 [
   {
-    "intercept": -5.787152155250312,
-    "slope": 1.9932479715070817,
+    "intercept": -5.787152155250318,
+    "slope": 1.9932479715070819,
   },
   {
-    "intercept": 4.900928840216403,
-    "slope": 2.010975572947479,
+    "intercept": 4.900928840216423,
+    "slope": 2.0109755729474785,
   },
   {
-    "intercept": 17.225507943258965,
+    "intercept": 17.225507943258975,
     "slope": 1.997375352280605,
   },
 ]
@@ -106,7 +106,7 @@ exports[`fitLinearQuantileRegression output is pinned integer grid with non-uniq
 [
   {
     "intercept": 0,
-    "slope": 0,
+    "slope": -0,
   },
   {
     "intercept": 4,
@@ -143,12 +143,12 @@ exports[`fitLinearQuantileRegression output is pinned integer grid with non-uniq
     "slope": 0,
   },
   {
-    "intercept": 3.1999999999999997,
-    "slope": 0.20000000000000007,
+    "intercept": 3.2,
+    "slope": 0.2,
   },
   {
     "intercept": 8,
-    "slope": 6.344131569286608e-17,
+    "slope": 0,
   },
 ]
 `;
@@ -160,12 +160,12 @@ exports[`fitLinearQuantileRegression output is pinned integer grid with non-uniq
     "slope": -0,
   },
   {
-    "intercept": 4.000000000000001,
-    "slope": -4.9343245538895856e-17,
+    "intercept": 4,
+    "slope": -0,
   },
   {
     "intercept": 7.875,
-    "slope": 0.12499999999999994,
+    "slope": 0.125,
   },
 ]
 `;
@@ -190,12 +190,12 @@ exports[`fitLinearQuantileRegression output is pinned duplicate x, n = 12 1`] = 
 exports[`fitLinearQuantileRegression output is pinned duplicate x, n = 120 1`] = `
 [
   {
-    "intercept": 0.15139301074668765,
-    "slope": 2.982846630504355,
+    "intercept": 0.1565247173421085,
+    "slope": 2.9802807772066444,
   },
   {
-    "intercept": 0.5032275938428938,
-    "slope": 2.9941454915485033,
+    "intercept": 0.5021877666004002,
+    "slope": 3.0042694334406406,
   },
   {
     "intercept": 0.9465090963058174,
@@ -229,11 +229,11 @@ exports[`fitLinearQuantileRegression output is pinned duplicate x, n = 151 1`] =
   },
   {
     "intercept": 0.5021877666004002,
-    "slope": 2.989565400484329,
+    "slope": 2.9895654004843286,
   },
   {
     "intercept": 0.932772068772465,
-    "slope": 2.99605982696327,
+    "slope": 2.9960598269632706,
   },
 ]
 `;
@@ -241,12 +241,12 @@ exports[`fitLinearQuantileRegression output is pinned duplicate x, n = 151 1`] =
 exports[`fitLinearQuantileRegression output is pinned duplicate x, n = 400 1`] = `
 [
   {
-    "intercept": 0.14714612020179452,
-    "slope": 2.976558420884734,
+    "intercept": 0.1471461202017963,
+    "slope": 2.9765584208847335,
   },
   {
     "intercept": 0.5090608731843531,
-    "slope": 2.9872743649563436,
+    "slope": 2.987274364956344,
   },
   {
     "intercept": 0.9306188663467765,
@@ -479,16 +479,16 @@ exports[`fitLinearQuantileRegression output is pinned negative x, n = 150 1`] = 
 exports[`fitLinearQuantileRegression output is pinned negative x, n = 151 1`] = `
 [
   {
-    "intercept": 4.597108549069475,
-    "slope": -0.25167627319614827,
+    "intercept": 4.597108549069503,
+    "slope": -0.2516762731961482,
   },
   {
-    "intercept": 26.989395516607317,
-    "slope": -0.24860117684800415,
+    "intercept": 26.989395516607303,
+    "slope": -0.24860117684800426,
   },
   {
-    "intercept": 51.01335854030893,
-    "slope": -0.23888822735185078,
+    "intercept": 51.013358540308914,
+    "slope": -0.2388882273518509,
   },
 ]
 `;
@@ -500,12 +500,12 @@ exports[`fitLinearQuantileRegression output is pinned negative x, n = 400 1`] = 
     "slope": -0.2545149544781081,
   },
   {
-    "intercept": 23.565564631185993,
+    "intercept": 23.56556463118599,
     "slope": -0.25288809352758534,
   },
   {
-    "intercept": 45.24070428082908,
-    "slope": -0.2496987988949887,
+    "intercept": 45.24070428082902,
+    "slope": -0.24969879889498878,
   },
 ]
 `;

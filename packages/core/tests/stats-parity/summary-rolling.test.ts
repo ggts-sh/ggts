@@ -6,7 +6,7 @@
  * Partial windows at the series ends are kept (divergence from zoo's default
  * NA padding — a running line should reach both ends of the data).
  */
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 
 import { statSummaryRolling } from "../../src/stats/summary-rolling.ts";
 import { applySummaryFun, type SummaryFunName } from "../../src/stats/summary.ts";
@@ -91,6 +91,26 @@ describe("statSummaryRolling", () => {
       expect(performance.now() - started).toBeLessThan(2000);
     }, 30_000);
   }
+
+  it("moves only the values between the row that leaves the window and the row that enters", () => {
+    const { x, y } = seededSeries(2000, (row) => row, 5);
+    const move = spyOn(Float64Array.prototype, "copyWithin");
+    let moved = 0;
+    try {
+      statSummaryRolling({
+        x,
+        y,
+        groups: Array.from(x, () => 0),
+        params: { window: 200, fun: "median" },
+      });
+      for (const [, start, end] of move.mock.calls) moved += end! - start;
+    } finally {
+      move.mockRestore();
+    }
+    // Two random values are a third of the window apart. To close the one gap and open the
+    // other separately moves half of the window each time.
+    expect(moved / x.length).toBeLessThan(100);
+  });
 
   it("keeps +0 when a window sums to zero from -0 values", () => {
     const x = Float64Array.from([1, 2]);
