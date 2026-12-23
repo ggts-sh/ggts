@@ -145,7 +145,7 @@ export function resolveSemanticKeys(input: ResolveSemanticKeysInput): ResolveSem
   if (datumKey === undefined) return { keys, diagnostics };
 
   // A key function needs the complete row.
-  const keyField = typeof datumKey === "function" ? undefined : (datumKey as string);
+  const keyField = typeof datumKey === "string" ? datumKey : undefined;
   const owners = new Map<PropertyKey, number>();
   // Expand each lineage id once. Smooth / aggregate eval-grid marks share one
   // membership array across C marks (#1140) — re-spreading was O(C·L).
@@ -161,7 +161,7 @@ export function resolveSemanticKeys(input: ResolveSemanticKeysInput): ResolveSem
               row,
               rowIndex,
             )
-          : row[keyField!];
+          : row[datumKey as string];
     if (typeof value !== "string" && typeof value !== "number" && typeof value !== "symbol") {
       keys.set(rowIndex, null);
       diagnostics.push({

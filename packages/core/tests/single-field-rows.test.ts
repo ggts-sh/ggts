@@ -77,6 +77,31 @@ describe("reads of one field for each source row", () => {
     });
   }
 
+  it.each<[string | number | symbol, (string | undefined)[]]>([
+    ["0", ["0", "0"]],
+    [0, [undefined, undefined]],
+    [Symbol("id"), [undefined, undefined]],
+  ])("asks the model for one field only when the key is a text (%p)", (datumKey, fields) => {
+    const asked: (string | undefined)[] = [];
+    resolveSemanticKeysForPlot({
+      model: {
+        candidates: {
+          size: 2,
+          candidate: (id) => ({ id, rowIndex: id, layerIndex: 0, lineage: id }),
+        },
+        lineage: { keys: (id) => [id] },
+        row: (rowIndex, field) => {
+          asked.push(field);
+          return { "0": `k${rowIndex}` };
+        },
+      },
+      layers: [{ geom: "point" }],
+      datumKey,
+      priorKeys: new Map(),
+    });
+    expect(asked).toEqual(fields);
+  });
+
   it("gives a key function the complete row", () => {
     const model = widePlot(false);
     const { keys } = resolveSemanticKeysForPlot({
