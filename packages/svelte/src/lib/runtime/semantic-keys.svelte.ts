@@ -3,7 +3,7 @@
  *
  * Owns priorKeys, derived key resolution, candidate key cache, and diagnostics
  * delivery. Pure helpers: semantic-keys-resolve.ts, semantic-keys-projection.ts,
- * semantic-data-identity.ts, semantic-source-identity.ts.
+ * semantic-data-identity.ts.
  */
 import type { CandidateFacts, CellValue, RenderModel } from "@ggts-sh/core";
 import type { PortableSpec } from "@ggts-sh/spec";
@@ -26,7 +26,6 @@ export type SemanticKeyServiceDeps = {
     | undefined;
   data: () => unknown;
   spec: () => unknown;
-  sourceIdentity: (value: unknown) => string;
   deliverDiagnostic: (diagnostic: InteractionDiagnostic) => void;
 };
 
@@ -44,8 +43,15 @@ export type SemanticKeyService = {
  * Diagnostics `$effect` registers at construction (#627).
  */
 export function createSemanticKeyService(deps: SemanticKeyServiceDeps): SemanticKeyService {
-  // Owned for the component lifetime; resolveSemanticKeys mutates in place.
-  const priorKeys = new Map<string, PropertyKey>();
+  const data = $derived(deps.data());
+  const spec = $derived(deps.spec());
+  // resolveSemanticKeys mutates it in place. New data or a new spec starts a new map,
+  // so the keys of replaced rows do not stay in memory.
+  const priorKeys = $derived.by(() => {
+    void data;
+    void spec;
+    return new Map<number, PropertyKey>();
+  });
 
   const semanticKeys = $derived.by(() => {
     const model = deps.model();
@@ -61,8 +67,6 @@ export function createSemanticKeyService(deps: SemanticKeyServiceDeps): Semantic
       layers: deps.assembled()?.layers ?? [],
       datumKey: deps.datumKey(),
       priorKeys,
-      dataToken: deps.sourceIdentity(deps.data()),
-      specToken: deps.sourceIdentity(deps.spec()),
     });
   });
 
