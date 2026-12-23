@@ -1,5 +1,5 @@
 import { useHostLayoutEffect } from "./host-effect.js";
-import { createContext, useContext, useRef, useState } from "react";
+import { createContext, useContext, useRef, useState, useSyncExternalStore } from "react";
 
 import type { Layer, MarkLayerDescriptor } from "@ggts-sh/compose";
 
@@ -83,6 +83,9 @@ export class LayerRegistry {
   };
 
   getSnapshot = (): number => this.#version + this.#capabilityVersion * 1_000_000;
+
+  /** Changes only with the layers, so a new inline tooltip does not draw the plot again. */
+  getLayerSnapshot = (): number => this.#version;
 
   #emit(): void {
     for (const listener of this.#listeners) listener();
@@ -197,8 +200,11 @@ export class LayerRegistry {
     }
     this.#pending.clear();
     if (changed === undefined) return;
-    for (const [id, value] of changed) this.#committed.set(id, value);
-    this.#version += 1;
+    for (const [id, value] of changed) {
+      this.#committed.set(id, value);
+      if (this.#byId.has(id)) this.#version += 1;
+      else this.#capabilityVersion += 1;
+    }
     this.#emit();
   }
 
@@ -252,6 +258,24 @@ export function useRegistryCommit(registry: LayerRegistry, pass: RenderPass): vo
   useHostLayoutEffect(() => {
     registry.commit(pass);
   });
+}
+
+export function useRegistryRevisions(registry: LayerRegistry) {
+  let serverSnapshot = false;
+  const revision = useSyncExternalStore(registry.subscribe, registry.getSnapshot, () => {
+    serverSnapshot = true;
+    return registry.getSnapshot();
+  });
+  const layerRevision = useSyncExternalStore(
+    registry.subscribe,
+    registry.getLayerSnapshot,
+    registry.getLayerSnapshot,
+  );
+  return {
+    revision,
+    layerRevision,
+    deferErrors: !serverSnapshot && typeof window !== "undefined",
+  };
 }
 
 /**

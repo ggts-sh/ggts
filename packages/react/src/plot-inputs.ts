@@ -1,4 +1,4 @@
-import { useMemo, useCallback, useSyncExternalStore, type RefObject } from "react";
+import { useMemo, useCallback, useRef, useSyncExternalStore, type RefObject } from "react";
 import type { ForwardedRef } from "react";
 import { isFacetedPlotIntent, resolveInteractionScope } from "@ggts-sh/compose";
 import { sceneLabel } from "@ggts-sh/core";
@@ -67,6 +67,12 @@ const EMPTY_KEY_RESOLUTION: ResolveSemanticKeysResult = {
   diagnostics: [],
 };
 
+function sameKeys(a: ResolveSemanticKeysResult, b: ResolveSemanticKeysResult): boolean {
+  if (a.diagnostics.length + b.diagnostics.length > 0 || a.keys.size !== b.keys.size) return false;
+  for (const [row, key] of a.keys) if (!Object.is(b.keys.get(row), key)) return false;
+  return true;
+}
+
 export function usePlotSemanticKeys(input: {
   enabled: boolean;
   deferErrors: boolean;
@@ -75,7 +81,7 @@ export function usePlotSemanticKeys(input: {
   datumKey: DatumKey;
   priorKeys: Map<number, PropertyKey>;
 }) {
-  return useMemo(
+  const result = useMemo(
     () =>
       captureRenderError(
         () =>
@@ -90,6 +96,14 @@ export function usePlotSemanticKeys(input: {
       ),
     [input.enabled, input.deferErrors, input.model, input.layers, input.datumKey, input.priorKeys],
   );
+  // An inline identity function is new in each render. With equal keys, the marks stay as they are.
+  const kept = useRef(result);
+  if (
+    kept.current !== result &&
+    !(kept.current.ok && result.ok && sameKeys(kept.current.value, result.value))
+  )
+    kept.current = result;
+  return kept.current;
 }
 
 const selection = (axis: ReadonlyIntervalDomains["x"]) =>
@@ -167,6 +181,7 @@ export type SurfaceProps = Omit<GGPlotProps, "key" | "children"> & {
 export function usePlotInputs(
   props: SurfaceProps,
   revision: number,
+  layerRevision: number,
   containerWidth: number,
   localZoom: ZoomDomains | null,
   deferErrors: boolean,
@@ -180,7 +195,7 @@ export function usePlotInputs(
   const assembledResult = useMemo(
     () =>
       captureRenderError(() => assembleFromProps(props, aes, layers, registry), null, deferErrors),
-    [props.spec, props.data, aes, layers, props.a11y, registry, revision, deferErrors],
+    [props.spec, props.data, aes, layers, props.a11y, registry, layerRevision, deferErrors],
   );
   const assembled = assembledResult.value;
   const inspectChildren = useMemo(() => registry.capabilities("inspect"), [registry, revision]);

@@ -20,7 +20,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import { collectCompositionDiagnostics } from "@ggts-sh/compose";
 import { buildInteractionMasks, collectInspectIntentDiagnostics } from "@ggts-sh/core";
@@ -58,7 +57,7 @@ import {
 } from "./plot-surface-state.js";
 import { usePlotModel } from "./plot-runtime.js";
 import { useHostLayoutEffect } from "./host-effect.js";
-import { useRegistryCommit } from "./registry.js";
+import { useRegistryCommit, useRegistryRevisions } from "./registry.js";
 import { destroyAllLives, renderStackHTML, syncStrata } from "./strata-sync.js";
 
 const EMPTY_FILTERS: readonly LegendFilterClause[] = [];
@@ -67,12 +66,7 @@ const NO_MASKS: readonly (BatchInteractionMask | null)[] = [];
 function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSurfaceState {
   const { registry } = props;
   useRegistryCommit(registry, props.pass);
-  let serverSnapshot = false;
-  const revision = useSyncExternalStore(registry.subscribe, registry.getSnapshot, () => {
-    serverSnapshot = true;
-    return registry.getSnapshot();
-  });
-  const deferErrors = !serverSnapshot && typeof window !== "undefined";
+  const { revision, layerRevision, deferErrors } = useRegistryRevisions(registry);
   useInteractionRevision(props.interaction);
   const root = useRef<HTMLDivElement | null>(null);
   const capture = useRef<HTMLDivElement | null>(null);
@@ -83,7 +77,14 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
   const [localZoom, setLocalZoom] = useState<ZoomDomains | null>(null);
   const [filters, setFilters] = useState<readonly LegendFilterClause[]>(EMPTY_FILTERS);
   const [paintedModel, setPaintedModel] = useState<RenderModel | null>(null);
-  const inputs = usePlotInputs(props, revision, containerWidth, localZoom, deferErrors);
+  const inputs = usePlotInputs(
+    props,
+    revision,
+    layerRevision,
+    containerWidth,
+    localZoom,
+    deferErrors,
+  );
   const {
     width,
     height,
@@ -96,7 +97,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     effectiveSpec,
   } = inputs;
   const runtime = usePlotModel({
-    stale: () => registry.getSnapshot() !== revision,
+    stale: () => registry.getLayerSnapshot() !== layerRevision,
     deferErrors,
     spec: effectiveSpec,
     baselineSpec: zoom === null ? null : assembled,
@@ -176,7 +177,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
   const legends = usePlotLegends({
     model,
     registry,
-    revision,
+    revision: layerRevision,
     props,
     scope,
     keyForRow,
@@ -221,8 +222,8 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
   useHostLayoutEffect(() => {
     const element = stack.current;
     if (element === null || deferred) return () => {};
-    // A child committed new props after this render read them: the rerender it scheduled paints.
-    if (registry.getSnapshot() !== revision) return () => {};
+    // A layer committed new props after this render read them: the rerender it scheduled paints.
+    if (registry.getLayerSnapshot() !== layerRevision) return () => {};
     if (model === null) {
       destroyAllLives(lives.current);
       element.replaceChildren();
@@ -257,7 +258,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     return () => {
       observer.disconnect();
     };
-  }, [model, strata, plotId, label, masks, effectiveSpec, registry, revision, deferred]);
+  }, [model, strata, plotId, label, masks, effectiveSpec, registry, layerRevision, deferred]);
   useHostLayoutEffect(
     () => () => {
       destroyAllLives(lives.current);
