@@ -1,4 +1,5 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import type { RenderModel } from "@ggts-sh/core";
 import { withGrammarAsSpec } from "../helpers/ggplot-input.js";
 
 import { render } from "../helpers/render.js";
@@ -246,4 +247,54 @@ describe("legend focus capability edges", () => {
         ?.getAttribute("aria-pressed"),
     ).toBe("false");
   });
+});
+
+it("does not paint the marks again when the pointer moves inside the focused group", async () => {
+  const size = { width: 360, height: 260 };
+  let model: RenderModel | null = null;
+  const { container } = render(GGPlot, {
+    data: [
+      { id: "a", x: 1, y: 1, group: "north" },
+      { id: "b", x: 2, y: 2, group: "north" },
+      { id: "c", x: 3, y: 3, group: "south" },
+    ],
+    aes: { x: "x", y: "y", color: "group" },
+    layers: [{ geom: "point", render: "canvas" }],
+    key: "id",
+    inspect: true,
+    legendFocus: true,
+    onrender: (next: RenderModel) => {
+      model = next;
+    },
+    ...size,
+  });
+  await until(() => container.querySelectorAll(".gg-legend-target").length === 2);
+  container.querySelector<HTMLButtonElement>(".gg-legend-target")!.click();
+  const capture = container.querySelector(".gg-capture")!;
+  const paints = vi.spyOn(CanvasRenderingContext2D.prototype, "clearRect");
+  const hover = async (id: number) => {
+    const { x, y } = model!.candidates.candidate(id)!;
+    const rect = capture.getBoundingClientRect();
+    paints.mockClear();
+    capture.dispatchEvent(
+      new PointerEvent("pointermove", {
+        clientX: rect.left + (x / size.width) * rect.width,
+        clientY: rect.top + (y / size.height) * rect.height,
+        bubbles: true,
+      }),
+    );
+    await afterFrame();
+    await afterFrame();
+    await expect
+      .poll(() => container.querySelector(".gg-tooltip")?.textContent)
+      .toContain(`${id + 1}`);
+    return paints.mock.calls.length;
+  };
+  try {
+    await hover(0);
+    expect(await hover(1)).toBe(0);
+    expect(await hover(2)).toBeGreaterThan(0);
+  } finally {
+    paints.mockRestore();
+  }
 });
