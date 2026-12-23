@@ -18,16 +18,3 @@ export function canonicalAxisToken(value: CellValue): CanonicalAxisToken | null 
   if (typeof value === "boolean") return { kind: "boolean", value };
   return null;
 }
-
-const KIND_RANK = { number: 0, string: 1, boolean: 2 } as const;
-
-/** Total order over canonical axis tokens (package-internal). */
-export function compareTokens(a: CanonicalAxisToken, b: CanonicalAxisToken): number {
-  const kind = KIND_RANK[a.kind] - KIND_RANK[b.kind];
-  if (kind !== 0) return kind;
-  if (a.kind === "number" && b.kind === "number") return a.value - b.value;
-  if (a.kind === "string" && b.kind === "string")
-    return a.value < b.value ? -1 : a.value > b.value ? 1 : 0;
-  if (a.kind === "boolean" && b.kind === "boolean") return Number(a.value) - Number(b.value);
-  return 0;
-}
