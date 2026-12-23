@@ -8,10 +8,10 @@ import { scaleDomainSnapshot } from "./layout-helpers.js";
 import { collectAxisInputs } from "./scale-axis-collect.js";
 import { trainAxis } from "./scale-axis-train.js";
 import type { Advisory, LayerFrame, ScaleDomainSnapshot } from "./types.js";
-import type { RunOptions } from "./types.js";
+import type { UnsizedRunOptions } from "./types.js";
 
 export function computeTrainedBaselineDomains(input: {
-  options: RunOptions;
+  options: UnsizedRunOptions;
   freeX: boolean;
   freeY: boolean;
   facetPanels: readonly FacetPanelDef[];

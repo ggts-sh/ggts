@@ -15,7 +15,7 @@ const plot = (values: { x: number; y: number }[]): PortableSpec => ({
   layers: [{ geom: "point", aes: { x: { field: "x" }, y: { field: "y" } } }],
 });
 
-it("runs the unzoomed plot one time for all zoom steps on the same data", () => {
+it("runs the unzoomed plot one time for all zoom steps and sizes on the same data", () => {
   let reads = 0;
   const rows = Array.from({ length: 20 }, (_, x) => ({
     x,
@@ -30,6 +30,14 @@ it("runs the unzoomed plot one time for all zoom steps on the same data", () => 
     return { deps, runtime: createPlotRuntime(deps) };
   });
   const { deps, runtime } = value;
+  const readsOfWidth = (width: number) => {
+    reads = 0;
+    deps.setWidth(width);
+    flushSync();
+    expect(runtime.model!.scene.width).toBe(width);
+    return reads;
+  };
+  expect(readsOfWidth(300)).toBe(0);
   const readsOfZoom = (domain: [number, number]) => {
     reads = 0;
     deps.setZoomDomains({ x: domain });
@@ -44,6 +52,7 @@ it("runs the unzoomed plot one time for all zoom steps on the same data", () => 
   const first = readsOfZoom([0, 10]);
   expect(first - readsOfZoom([5, 15])).toBe(20);
   expect(runtime.model!.domains.baseline).toEqual(natural);
+  expect(readsOfWidth(400)).toBe(0);
 
   destroy();
 });

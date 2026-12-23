@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { planStrata, runPipeline, trainZoomBaseline } from "@ggts-sh/core";
+import { planStrata, preparePipeline, trainZoomBaseline } from "@ggts-sh/core";
 import type { RenderModel, RuntimeRowFilterClause, ScaleState } from "@ggts-sh/core";
 import type { PortableSpec } from "@ggts-sh/spec";
 
@@ -27,25 +27,22 @@ export function usePlotModel(input: {
         : captureRenderError(
             () =>
               trainZoomBaseline(baselineSpec, {
-                width: input.width,
-                height: input.height,
                 ...(scales.current !== null && { prevScales: scales.current }),
                 ...(input.rowFilters.length > 0 && { rowFilters: input.rowFilters }),
               }),
             null,
             input.deferErrors,
           ),
-    [baselineSpec, input.width, input.height, input.rowFilters, input.deferErrors, epoch],
+    [baselineSpec, input.rowFilters, input.deferErrors, epoch],
   );
-  const computed = useMemo(() => {
+  // A new size keeps the prepared run and repeats only the layout and the geometry.
+  const prepared = useMemo(() => {
     const spec = input.spec;
-    if (spec === null) return { ok: true as const, value: null as RenderModel | null, error: null };
+    if (spec === null) return { ok: true as const, value: null, error: null };
     if (baseline?.ok === false) return { ...baseline, value: null };
-    return captureRenderError<RenderModel | null>(
+    return captureRenderError(
       () =>
-        runPipeline(spec, {
-          width: input.width,
-          height: input.height,
+        preparePipeline(spec, {
           ...(scales.current !== null && { prevScales: scales.current }),
           ...baseline?.value?.(scales.current ?? undefined),
           ...(input.rowFilters.length > 0 && { rowFilters: input.rowFilters }),
@@ -53,7 +50,16 @@ export function usePlotModel(input: {
       null,
       input.deferErrors,
     );
-  }, [input.spec, baseline, input.width, input.height, input.rowFilters, input.deferErrors, epoch]);
+  }, [input.spec, baseline, input.rowFilters, input.deferErrors, epoch]);
+  const computed = useMemo(() => {
+    const atSize = prepared.value;
+    if (atSize === null) return { ...prepared, value: null };
+    return captureRenderError<RenderModel | null>(
+      () => atSize({ width: input.width, height: input.height }),
+      null,
+      input.deferErrors,
+    );
+  }, [prepared, input.width, input.height, input.deferErrors]);
   const model = computed.value;
   const error = computed.error;
   const strata = useMemo(

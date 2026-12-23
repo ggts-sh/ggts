@@ -21,7 +21,7 @@ import type {
   LayerBinding,
   LayerFrame,
   PipelineWarning,
-  RunOptions,
+  UnsizedRunOptions,
   ScaleDiagnostic,
 } from "./types.js";
 
@@ -42,7 +42,7 @@ export interface TrainedPipelineScales {
 
 export interface TrainPipelineScalesInput {
   normalized: PortableSpec;
-  options: RunOptions;
+  options: UnsizedRunOptions;
   table: ColumnTable;
   /** Unfiltered bound table; color/fill scales train on its value catalog. */
   sourceTable: ColumnTable;

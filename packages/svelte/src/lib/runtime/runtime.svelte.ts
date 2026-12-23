@@ -1,11 +1,11 @@
 /**
- * Plot runtime: container sizing, model production (runPipeline + scale gate),
+ * Plot runtime: container sizing, model production (preparePipeline + scale gate),
  * strata plan, paint ledger, and readiness. Extracted from GGPlot for S1.
  *
  * Effects register at construction (#627)
  * so relative order vs host effects is preserved.
  */
-import { installCandidates, planStrata, runPipeline, trainZoomBaseline } from "@ggts-sh/core";
+import { installCandidates, planStrata, preparePipeline, trainZoomBaseline } from "@ggts-sh/core";
 import type { RenderModel, ScaleState, Stratum } from "@ggts-sh/core";
 import type { PortableSpec } from "@ggts-sh/spec";
 import { untrack } from "svelte";
@@ -123,25 +123,27 @@ export function createPlotRuntime(deps: PlotRuntimeDeps): PlotRuntime {
     if (!zoomed || assembled === null) return null;
     const rowFilters = deps.effectiveLegendFilters();
     return trainZoomBaseline(assembled, {
-      width: resolvedWidth,
-      height: resolvedHeight,
       ...(scaleBox.scales !== undefined && { prevScales: scaleBox.scales }),
       ...(rowFilters.length > 0 && { rowFilters }),
     });
   });
 
-  function resolveModel(): RenderModel | null {
+  // A new size keeps the prepared run and repeats only the layout and the geometry.
+  const prepared = $derived.by(() => {
     void scaleEpoch;
     const effectiveSpec = deps.effectiveSpec();
     if (effectiveSpec === null) return null;
     const rowFilters = deps.effectiveLegendFilters();
-    const m = runPipeline(effectiveSpec, {
-      width: resolvedWidth,
-      height: resolvedHeight,
+    return preparePipeline(effectiveSpec, {
       ...(scaleBox.scales !== undefined && { prevScales: scaleBox.scales }),
       ...zoomBaseline?.(scaleBox.scales),
       ...(rowFilters.length > 0 && { rowFilters }),
     });
+  });
+
+  function resolveModel(): RenderModel | null {
+    if (prepared === null) return null;
+    const m = prepared({ width: resolvedWidth, height: resolvedHeight });
     if (m.runId > scaleBox.runId) {
       scaleBox.runId = m.runId;
       scaleBox.scales = m.scales.state;

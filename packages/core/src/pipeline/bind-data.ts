@@ -7,7 +7,7 @@ import type { DataRef, PortableSpec } from "@ggts-sh/spec";
 import type { Columns, Rows } from "../table.js";
 import { ColumnTable } from "../table.js";
 
-import type { NamedData, RunOptions } from "./types.js";
+import type { NamedData, UnsizedRunOptions } from "./types.js";
 import { PipelineError } from "./types.js";
 
 function tableFromNamed(data: NamedData): ColumnTable {
@@ -28,7 +28,7 @@ function tableFromNamed(data: NamedData): ColumnTable {
 function resolveDataRef(
   ref: DataRef,
   spec: PortableSpec,
-  options: RunOptions,
+  options: UnsizedRunOptions,
   path: string,
 ): ColumnTable {
   if ("values" in ref) return ColumnTable.fromRows(ref.values);
@@ -60,7 +60,7 @@ function resolveDataRef(
  * Optional plot-level data. Returns null when the plot omits `data` so layers
  * can supply their own tables.
  */
-export function bindPlotData(spec: PortableSpec, options: RunOptions): ColumnTable | null {
+export function bindPlotData(spec: PortableSpec, options: UnsizedRunOptions): ColumnTable | null {
   if (spec.data === undefined) return null;
   return resolveDataRef(spec.data, spec, options, "/data");
 }
@@ -74,7 +74,7 @@ export function bindLayerTable(
   plotTable: ColumnTable | null,
   layerIndex: number,
   spec: PortableSpec,
-  options: RunOptions,
+  options: UnsizedRunOptions,
 ): ColumnTable {
   if (layerData !== undefined) {
     return resolveDataRef(layerData, spec, options, `/layers/${layerIndex}/data`);

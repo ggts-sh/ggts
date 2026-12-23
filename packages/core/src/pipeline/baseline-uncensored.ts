@@ -9,7 +9,7 @@ import { computeTrainedBaselineDomains } from "./compute-domains-baseline.js";
 import { preparePanels } from "./prepare-panels.js";
 import { trainPipelineScales } from "./train-pipeline-scales.js";
 import type { EditionDefaults } from "../editions.js";
-import type { Advisory, PipelineWarning, RunOptions, ScaleDomainSnapshot } from "./types.js";
+import type { Advisory, PipelineWarning, ScaleDomainSnapshot, UnsizedRunOptions } from "./types.js";
 
 /** True when either positional scale carries an explicit continuous domain pin. */
 function hasPinnedPositionDomain(scales: PortableSpec["scales"] | undefined): boolean {
@@ -45,7 +45,7 @@ function withoutPositionDomains(spec: NormalizedSpec): NormalizedSpec {
  */
 export function trainUncensoredBaselineDomains(input: {
   normalized: NormalizedSpec;
-  options: RunOptions;
+  options: UnsizedRunOptions;
   editionDefaults: EditionDefaults;
 }): ScaleDomainSnapshot {
   const unpinned = withoutPositionDomains(input.normalized);
@@ -90,7 +90,7 @@ export function trainUncensoredBaselineDomains(input: {
 
 /** Whether runPipeline should inject an uncensored baselineDomains snapshot. */
 export function needsUncensoredBaselinePass(
-  options: RunOptions,
+  options: UnsizedRunOptions,
   scales: PortableSpec["scales"],
 ): boolean {
   return (

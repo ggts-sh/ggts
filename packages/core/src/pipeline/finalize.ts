@@ -48,6 +48,38 @@ export interface FinalizedScene {
   readonly coordProjectors: readonly PanelCoordProjector[];
 }
 
+type TrainedRun = Pick<PipelineRunState, "normalized" | "trained">;
+
+function panelCoordProjectors({ normalized, trained }: TrainedRun): readonly PanelCoordProjector[] {
+  const coord =
+    normalized.coord?.type === "transform" || normalized.coord?.type === "radial"
+      ? normalized.coord
+      : undefined;
+  return trained.panelScales.map((scales) => buildPanelCoordProjector(scales, coord));
+}
+
+/**
+ * The scales and domains as drawn. Radial expand:false / limits remaps geometry via
+ * scalesForCoordExpand — use the same remapped scales for reported domains so brush
+ * baselines and domain snapshots match the drawn sectors.
+ */
+export function drawnDomains(run: TrainedRun, coordProjectors = panelCoordProjectors(run)) {
+  const { xTraining, yTraining } = run.trained;
+  const panelScales = run.trained.panelScales.map((scales, i) => {
+    const projector = coordProjectors[i];
+    if (projector === undefined || !projector.joint) return scales;
+    return scalesForCoordExpand(scales, projector.expand, {
+      ...(projector.polarTheta !== undefined && { theta: projector.polarTheta }),
+      ...(projector.thetaLimits !== undefined && { thetaLimits: projector.thetaLimits }),
+      ...(projector.rLimits !== undefined && { rLimits: projector.rLimits }),
+    });
+  });
+  return {
+    panelScales,
+    effectiveDomains: computeEffectiveDomains(xTraining.scale, yTraining.scale, panelScales),
+  };
+}
+
 /** Layout → geometry → scene, without RenderModel-only contracts. */
 export function finalizeScene(run: PipelineRunState): FinalizedScene {
   const { normalized, options, theme, flip, prepared, trained, warnings } = run;
@@ -60,13 +92,7 @@ export function finalizeScene(run: PipelineRunState): FinalizedScene {
     trained,
     warnings,
   });
-  const coord =
-    normalized.coord?.type === "transform" || normalized.coord?.type === "radial"
-      ? normalized.coord
-      : undefined;
-  const coordProjectors = trained.panelScales.map((scales) =>
-    buildPanelCoordProjector(scales, coord),
-  );
+  const coordProjectors = panelCoordProjectors(run);
   const scene = finalizeGeometryAndScene({
     normalized,
     options,
@@ -108,24 +134,8 @@ export function finalize(run: PipelineRunState): RenderModel {
 
   // --- domain snapshots ---
   const { freeX, freeY, facetPanels, panelFrames } = prepared;
-  const { xTraining, yTraining, panelScales, xInputs, yInputs } = trained;
-  // Radial expand:false / limits remaps geometry via scalesForCoordExpand —
-  // use the same remapped scales for reported domains so brush baselines and
-  // domain snapshots match the drawn sectors.
-  const panelScalesForDomains = panelScales.map((scales, i) => {
-    const projector = coordProjectors[i];
-    if (projector === undefined || !projector.joint) return scales;
-    return scalesForCoordExpand(scales, projector.expand, {
-      ...(projector.polarTheta !== undefined && { theta: projector.polarTheta }),
-      ...(projector.thetaLimits !== undefined && { thetaLimits: projector.thetaLimits }),
-      ...(projector.rLimits !== undefined && { rLimits: projector.rLimits }),
-    });
-  });
-  const effectiveDomains = computeEffectiveDomains(
-    xTraining.scale,
-    yTraining.scale,
-    panelScalesForDomains,
-  );
+  const { xTraining, yTraining, xInputs, yInputs } = trained;
+  const { panelScales, effectiveDomains } = drawnDomains(run, coordProjectors);
   const baselineDomains = computeBaselineDomains({
     options,
     freeX,
@@ -209,7 +219,7 @@ export function finalize(run: PipelineRunState): RenderModel {
         resolution.resolved,
       ]),
     ),
-    panelScales: panelScalesForDomains,
+    panelScales,
     colorState: colorResolution.state,
     fillState: fillResolution.state,
     styleStates: Object.fromEntries(
