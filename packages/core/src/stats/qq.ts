@@ -131,9 +131,8 @@ export function statQq(input: QqStatInput): QqStatResult {
 
   let row = 0;
   for (let s = 0; s < groupOrder.length; s++) {
-    const vals = buckets[s]!;
+    const vals = Float64Array.from(buckets[s]!).toSorted();
     if (vals.length === 0) continue;
-    vals.sort((a, b) => a - b);
     const pp = ppoints(vals.length);
     for (let i = 0; i < vals.length; i++) {
       outT[row] = qnorm(pp[i]!);
@@ -198,9 +197,8 @@ export function statQqLine(input: QqLineStatInput): QqLineStatResult {
   // Two endpoints per group that has enough finite values.
   const rows: { t: number; s: number; g: number; sampleRow: number }[] = [];
   for (let s = 0; s < groupOrder.length; s++) {
-    const vals = buckets[s]!;
+    const vals = Float64Array.from(buckets[s]!).toSorted();
     if (vals.length < 2) continue;
-    vals.sort((a, b) => a - b);
     const y0 = quantile7(vals, probs[0]);
     const y1 = quantile7(vals, probs[1]);
     const x0 = qnorm(probs[0]);

@@ -267,8 +267,8 @@ function resolveH(
   let hx: number;
   let hy: number;
   if (h === undefined) {
-    const sx = Float64Array.from(xs).toSorted((a, b) => a - b);
-    const sy = Float64Array.from(ys).toSorted((a, b) => a - b);
+    const sx = xs.toSorted();
+    const sy = ys.toSorted();
     hx = bandwidthNRD(sx);
     hy = bandwidthNRD(sy);
   } else if (typeof h === "number") {

@@ -85,8 +85,7 @@ function aggregateChannel(
   }
   if (finite.length === 0) return Number.NaN;
   const sorted = fun === "median";
-  if (sorted) finite.sort((a, b) => a - b);
-  return applySummaryFun(fun, finite, sorted);
+  return applySummaryFun(fun, sorted ? Float64Array.from(finite).toSorted() : finite, sorted);
 }
 
 export function statManual(input: ManualStatInput): ManualStatResult {
