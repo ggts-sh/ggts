@@ -8,7 +8,7 @@
  * - candidate-hit-resolve.ts — topmost-hit paint-order + tie-break policy
  * - candidate-store-indexes.ts — typed arrays, group buckets
  * - candidate-store-orders.ts — sorted orders, each built at its first use
- * - candidate-store-spatial-index.ts — spatial shortlist trees + shortlist APIs
+ * - candidate-store-spatial-index.ts — spatial shortlist trees, built at the first pointer query
  * - candidate-store-build.ts — assembles indexes/spatial into CandidateStore
  *
  * `buildCandidateStore` is a deferred-construction shell over assembleCandidateStore

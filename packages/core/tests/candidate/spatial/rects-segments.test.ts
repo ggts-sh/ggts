@@ -81,7 +81,7 @@ describe("candidate spatial query hot path (issue #214) — rects-segments", () 
     const store = buildCandidateStore(plotScene, {
       datum: () => ({ xValue: 1, yValue: 2, autoMode: "exact" }),
     });
-    void store.x;
+    store.hitTest(-1e6, -1e6); // Builds the index; far from every mark.
     batchIndexReads = 0;
 
     const hit = store.nearest(10, 10, { mode: "exact", maxDistance: 0 });
@@ -125,7 +125,7 @@ describe("candidate spatial query hot path (issue #214) — rects-segments", () 
       },
     });
     const store = buildCandidateStore(plotScene);
-    void store.x;
+    store.hitTest(-1e6, -1e6); // Builds the index; far from every mark.
     batchIndexReads = 0;
     expect(store.hitTest(10, 10)?.id).toBe(0);
     expect(batchIndexReads).toBeLessThan(200);
@@ -170,7 +170,7 @@ describe("candidate spatial query hot path (issue #214) — rects-segments", () 
     const store = buildCandidateStore(plotScene, {
       datum: () => ({ xValue: 1, yValue: 2, autoMode: "exact" }),
     });
-    void store.x;
+    store.hitTest(-1e6, -1e6); // Builds the index; far from every mark.
     batchIndexReads = 0;
     // Probe on the giant bar; far small rects must stay out of refine.
     expect(store.nearest(100, 60, { mode: "exact", maxDistance: 0 })?.id).toBe(0);

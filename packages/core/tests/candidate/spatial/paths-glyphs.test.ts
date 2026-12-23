@@ -76,7 +76,7 @@ describe("candidate spatial query hot path (issue #214) — paths-glyphs", () =>
     const store = buildCandidateStore(plotScene, {
       datum: () => ({ xValue: 1, yValue: 2, autoMode: "exact" }),
     });
-    void store.x;
+    store.hitTest(-1e6, -1e6); // Builds the index; far from every mark.
     batchIndexReads = 0;
 
     const hit = store.nearest(10, 10, { mode: "exact", maxDistance: 3 });

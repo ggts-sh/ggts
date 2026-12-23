@@ -1,7 +1,7 @@
 import { createHitGeometry } from "./candidate-hit-geometry.js";
 import { resolveTopmostHit } from "./candidate-hit-resolve.js";
 import { buildCandidateStoreIndexes } from "./candidate-store-indexes.js";
-import { buildSpatialIndex } from "./candidate-store-spatial-index.js";
+import { buildSpatialIndex, type SpatialIndex } from "./candidate-store-spatial-index.js";
 import { findNearest, traverseCandidate } from "./candidate-store-nearest.js";
 import type { CandidateStore, CandidateStoreOptions } from "./candidate-store-types.js";
 import type { Scene } from "./scene.js";
@@ -15,7 +15,7 @@ export const EMPTY_UINT32 = new Uint32Array(0);
  * Construction phases:
  * - candidate-store-indexes.ts — typed arrays, group buckets
  * - candidate-store-orders.ts — sorted orders, each built at its first use
- * - candidate-store-spatial-index.ts — spatial shortlist trees + shortlist APIs
+ * - candidate-store-spatial-index.ts — spatial shortlist trees, built at the first pointer query
  * - candidate-hit-geometry.ts — one ops table per mark kind; probe handles
  * - candidate-hit-resolve.ts — topmost-hit + tie-break policy
  * - candidate-path-geometry.ts — path AABB / edge helpers
@@ -41,9 +41,9 @@ export function assembleCandidateStore(
     orders,
   } = indexes;
   const hit = createHitGeometry(indexes);
-  const query = buildSpatialIndex(indexes, hit);
-  const { spatial, isPoint, pointBatchIndexes, isFilledPath, filledSpanStart, filledSpanEnd } =
-    query;
+  let spatialIndex: SpatialIndex | null = null;
+  // Key resolution reads the marks of each new model; only pointer and brush queries need the trees.
+  const spatialQuery = () => (spatialIndex ??= buildSpatialIndex(indexes, hit));
 
   return {
     epoch,
@@ -52,6 +52,7 @@ export function assembleCandidateStore(
     y: ys,
     candidate: (id) => indexes.fact(id),
     hitTest(px, py) {
+      const query = spatialQuery();
       return resolveTopmostHit(
         {
           scene,
@@ -61,10 +62,10 @@ export function assembleCandidateStore(
           panelIds,
           xs,
           ys,
-          pointBatchIndexes,
-          filledSpanStart,
-          filledSpanEnd,
-          isFilledPath,
+          pointBatchIndexes: query.pointBatchIndexes,
+          filledSpanStart: query.filledSpanStart,
+          filledSpanEnd: query.filledSpanEnd,
+          isFilledPath: query.isFilledPath,
           addExtendedIntersecting: (loX, loY, hiX, hiY, into) => {
             query.addExtendedIntersecting(loX, loY, hiX, hiY, into);
           },
@@ -76,6 +77,7 @@ export function assembleCandidateStore(
       );
     },
     nearest(px, py, search) {
+      const query = spatialQuery();
       return findNearest(
         {
           flip,
@@ -84,14 +86,14 @@ export function assembleCandidateStore(
           yTokenIds,
           xs,
           ys,
-          filledSpanStart,
-          filledSpanEnd,
+          filledSpanStart: query.filledSpanStart,
+          filledSpanEnd: query.filledSpanEnd,
           probe: hit.probePoint(px, py),
           panelIds,
           scene,
           query,
           indexesFact: (id) => indexes.fact(id),
-          isFilledPath,
+          isFilledPath: query.isFilledPath,
           batchIds,
           barLayers: options.barLayers,
           aabb: (id) => hit.aabb(id),
@@ -122,6 +124,8 @@ export function assembleCandidateStore(
       const loY = Math.min(y0, y1);
       const hiY = Math.max(y0, y1);
       if (n === 0) return EMPTY_UINT32;
+      const query = spatialQuery();
+      const { spatial, isPoint, isFilledPath, filledSpanStart, filledSpanEnd } = query;
       // Point anchors: exact rect membership via the tree. Extended geometry
       // (rects/segments/paths) can intersect far from the anchor — always refine.
       // Collect hits then order by traversal rank (preserves prior contract).
