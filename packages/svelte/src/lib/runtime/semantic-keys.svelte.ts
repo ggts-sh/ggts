@@ -5,7 +5,7 @@
  * delivery. Pure helpers: semantic-keys-resolve.ts, semantic-keys-projection.ts,
  * semantic-data-identity.ts.
  */
-import type { CandidateFacts, CellValue, RenderModel } from "@ggts-sh/core";
+import type { CandidateFacts, RenderModel } from "@ggts-sh/core";
 import type { PortableSpec } from "@ggts-sh/spec";
 
 import type { InteractionDiagnostic } from "../interaction/interaction.js";
@@ -30,7 +30,6 @@ export type SemanticKeyServiceDeps = {
 };
 
 export type SemanticKeyService = {
-  semanticKey(row: Record<string, CellValue> | null, index: number | null): PropertyKey | null;
   candidateSemanticKeys(candidate: CandidateFacts): PropertyKey[];
   /** Direct map lookup (inspection coordinator / mask paths). */
   keyAt(index: number): PropertyKey | null;
@@ -74,14 +73,6 @@ export function createSemanticKeyService(deps: SemanticKeyServiceDeps): Semantic
     for (const diagnostic of semanticKeys.diagnostics) deps.deliverDiagnostic(diagnostic);
   });
 
-  function semanticKey(
-    row: Record<string, CellValue> | null,
-    index: number | null,
-  ): PropertyKey | null {
-    if (row === null || index === null || deps.datumKey() === undefined) return null;
-    return semanticKeys.keys.get(index) ?? null;
-  }
-
   /**
    * Shared candidate→semantic-keys cache for the current model/key epoch.
    * Interval, selection anchors, and interaction masks all used to re-walk
@@ -115,7 +106,6 @@ export function createSemanticKeyService(deps: SemanticKeyServiceDeps): Semantic
   }
 
   return {
-    semanticKey,
     candidateSemanticKeys,
     keyAt(index: number): PropertyKey | null {
       return semanticKeys.keys.get(index) ?? null;

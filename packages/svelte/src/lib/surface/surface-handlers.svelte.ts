@@ -143,7 +143,9 @@ export function createSurfaceHandlers(ports: SurfaceHandlersPorts) {
     if (!ports.brushing() || draft === null) return;
     const next = brushWithEnd(draft, point);
     ports.setBrushRect(next);
-    if (ports.activeTool() === "select-area")
+    // A large selection is slow to collect, so do it only for a listener.
+    const listening = context.onselect() !== undefined || context.oninteraction() !== undefined;
+    if (listening && ports.activeTool() === "select-area")
       ports.emitSelection(selectionEvent("change", normalizedRect(next), source));
   }
 
@@ -272,8 +274,7 @@ export function createSurfaceHandlers(ports: SurfaceHandlersPorts) {
       pixels: rect,
       scene: intervalQueryScene(),
       ...(originPanelId !== undefined && { panelId: originPanelId }),
-      keyForRow: (rowIndex) =>
-        context.semanticKey(context.model()?.row(rowIndex) ?? null, rowIndex),
+      keyForRow: context.keyAt,
     });
   }
 

@@ -33,7 +33,7 @@ describe("createSurfaceState construction", () => {
     let intervalCalls = 0;
     let zoomCalls = 0;
     let emitSelectionCalls = 0;
-    let semanticKeyCalls = 0;
+    let keyAtCalls = 0;
     let candidateSemanticKeysCalls = 0;
     let togglePointKeysCalls = 0;
     let pointSelectEnabledCalls = 0;
@@ -120,8 +120,8 @@ describe("createSurfaceState construction", () => {
             candidateSemanticKeysCalls++;
             return [];
           },
-          semanticKey: () => {
-            semanticKeyCalls++;
+          keyAt: () => {
+            keyAtCalls++;
             return null;
           },
           tooltipHovered: () => {
@@ -183,7 +183,7 @@ describe("createSurfaceState construction", () => {
     expect(intervalCalls).toBe(0);
     expect(zoomCalls).toBe(0);
     expect(emitSelectionCalls).toBe(0);
-    expect(semanticKeyCalls).toBe(0);
+    expect(keyAtCalls).toBe(0);
     expect(candidateSemanticKeysCalls).toBe(0);
     expect(togglePointKeysCalls).toBe(0);
     expect(pointSelectEnabledCalls).toBe(0);
@@ -199,7 +199,7 @@ describe("createSurfaceState construction", () => {
     expect(intervalCalls).toBe(0);
     expect(zoomCalls).toBe(0);
     expect(emitSelectionCalls).toBe(0);
-    expect(semanticKeyCalls).toBe(0);
+    expect(keyAtCalls).toBe(0);
     expect(candidateSemanticKeysCalls).toBe(0);
     expect(togglePointKeysCalls).toBe(0);
     expect(pointSelectEnabledCalls).toBe(0);
@@ -264,7 +264,6 @@ describe("createSurfaceState construction", () => {
             /* no controlled callback */
           },
           candidateSemanticKeys: () => [],
-          semanticKey: () => null,
           tooltipHovered: () => false,
           announce: () => {},
         }),
