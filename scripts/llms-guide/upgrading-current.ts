@@ -21,6 +21,19 @@ The accepted lifecycle and deprecation policy remains in
 [Lifecycle and editions](/guide/lifecycle#lifecycle-tags); this page applies it
 rather than creating a second policy.
 
+## 0.57 to 0.58
+
+### Data keys resolve by row number
+
+This change affects only code that calls \`resolveSemanticKeys\` or
+\`resolveSemanticKeysForPlot\` from \`@ggts-sh/core/interaction\`. Charts need
+no change.
+
+- \`priorKeys\` is now a \`Map\` from row number to key. Before, its keys were
+  texts.
+- The inputs \`rowIdentity\`, \`dataToken\`, and \`specToken\` are gone. Pass a
+  new \`Map\` when you replace the data or the spec.
+
 ## 0.56 to 0.57
 
 ### The tooltip follows the pointer
