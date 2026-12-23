@@ -17,7 +17,7 @@
  *
  * All inputs are lazy getters over live engine references — never snapshots.
  */
-import { samePlot, sameValue, snapshotValue } from "@ggts-sh/compose";
+import { sameValue, snapshotValue } from "@ggts-sh/compose";
 import type { GrammarLayerKind, Layer } from "@ggts-sh/compose";
 import type { LayerInput, PortableSpec } from "@ggts-sh/spec";
 
@@ -151,8 +151,9 @@ export function createPlotEngineDeriveds(
         ),
       plotLayers,
       ...(a11y !== undefined && { a11y }),
+      drawn,
     });
-    if (!samePlot(drawn, next)) drawn = next;
+    if (!sameValue(drawn, next)) drawn = next;
     return drawn;
   }
 

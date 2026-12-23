@@ -246,9 +246,8 @@ describe("assemblePortableSpec", () => {
     expect(assembled!.data).toBeUndefined();
   });
 
-  it("rebuilds each layer row once for snapshot plus once for portable materialize (#1327)", () => {
-    // snapshotRows and portableRows each list the fields of a row once.
-    // A second snapshot in materializeAndNormalize would add another R lists.
+  it("copies each layer row one time (#1327)", () => {
+    // Each copy lists the fields of a row once.
     const layerRows = Array.from({ length: 20 }, (_, i) => ({ x: i, y: i }));
     let fieldLists = 0;
     const original = Object.keys;
@@ -268,8 +267,7 @@ describe("assemblePortableSpec", () => {
     } finally {
       Object.keys = original;
     }
-    // 20 snapshot + 20 portable materialize — not 40 snapshot + 20 portable.
-    expect(fieldLists).toBe(40);
+    expect(fieldLists).toBe(layerRows.length);
   });
 
   it("materializes Date cells in per-layer data to portable ISO strings", () => {

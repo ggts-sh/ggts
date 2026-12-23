@@ -117,7 +117,52 @@ function portableColumns(
   );
 }
 
-export function toDataRef(data: AuthoringDataRef, calendarFields: ReadonlySet<string>): DataRef {
+/** Equal lists. A plain loop also compares empty slots, which `every` skips. */
+function sameList<A, B>(a: readonly A[], b: readonly B[], same: (a: A, b: B) => boolean): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (!same(a[i]!, b[i]!)) return false;
+  return true;
+}
+
+/** Whether `copy` still holds the cells that a new copy of `data` would hold. */
+function isCopyOf(
+  copy: DataRef,
+  data: AuthoringDataRef,
+  calendarFields: ReadonlySet<string>,
+): boolean {
+  // A cell that is an object is not a copy. It can change in place, so it is never equal.
+  const sameCell = (cell: CellValue, value: AuthoringCellValue, key: string) =>
+    (cell === null || typeof cell !== "object") &&
+    Object.is(cell, value instanceof Date ? portableCell(value, calendarFields.has(key)) : value);
+  if ("values" in copy && "values" in data)
+    return sameList(copy.values, data.values, (row, other) => {
+      if (row === undefined || other === undefined) return row === other;
+      let fields = 0;
+      for (const key in row) {
+        const cell = row[key]!;
+        if (!sameCell(cell, other[key]!, key) || (cell === undefined && !(key in other)))
+          return false;
+        fields++;
+      }
+      return fields === Object.keys(other).length;
+    });
+  if (!("columns" in copy && "columns" in data)) return false;
+  const [left, right] = [copy.columns, data.columns];
+  return sameList(
+    Object.keys(left),
+    Object.keys(right),
+    (key, other) =>
+      key === other && sameList(left[key]!, right[key]!, (a, b) => sameCell(a, b, key)),
+  );
+}
+
+/** Portable copy of `data`, or `drawn` itself if that copy already holds equal data. */
+export function toDataRef(
+  data: AuthoringDataRef,
+  calendarFields: ReadonlySet<string>,
+  drawn?: DataRef,
+): DataRef {
+  if (drawn !== undefined && isCopyOf(drawn, data, calendarFields)) return drawn;
   if ("name" in data) return data;
   if ("values" in data) return { values: portableRows(data.values, calendarFields) };
   return { columns: portableColumns(data.columns, calendarFields) };

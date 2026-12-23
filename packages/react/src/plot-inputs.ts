@@ -1,6 +1,6 @@
 import { useMemo, useCallback, useRef, useSyncExternalStore, type RefObject } from "react";
 import type { ForwardedRef } from "react";
-import { isFacetedPlotIntent, resolveInteractionScope, samePlot } from "@ggts-sh/compose";
+import { isFacetedPlotIntent, resolveInteractionScope, sameValue } from "@ggts-sh/compose";
 import { sceneLabel } from "@ggts-sh/core";
 import type { RenderModel, PlotRect } from "@ggts-sh/core";
 import {
@@ -248,9 +248,10 @@ export function usePlotInputs(
   const layers = useEquivalent(props.layers);
   const drawn = useRef<AssembledPlot>(null);
   const assembledResult = useMemo(() => {
+    const last = drawn.current;
     const next: AssembledPlot = {
       ...captureRenderError(
-        () => assembleFromProps(props, aes, layers, registry),
+        () => assembleFromProps(props, aes, layers, registry, last?.value ?? null),
         null,
         deferErrors,
       ),
@@ -258,8 +259,9 @@ export function usePlotInputs(
     };
     if (props.spec !== undefined) return next;
     // For example `data={rows.filter(…)}`: each parent render makes equal rows in a new array.
-    if (drawn.current === null || !samePlot(drawn.current.value, next.value)) drawn.current = next;
-    return drawn.current;
+    if (last !== null && last.value !== null && sameValue(last.value, next.value)) return last;
+    drawn.current = next;
+    return next;
   }, [props.spec, props.data, aes, layers, props.a11y, registry, layerRevision, deferErrors]);
   const assembled = assembledResult.value;
   const inspectChildren = useMemo(() => registry.capabilities("inspect"), [registry, revision]);
