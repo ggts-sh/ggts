@@ -45,7 +45,7 @@ function curves() {
 }
 
 const second = Array.from({ length: ROWS }, (_, row) => ROWS + row);
-const domains = { x: { kind: "continuous", domain: [0, VERTICES] } } as const;
+const domains = { x: { kind: "linear", domain: [0, VERTICES] } } as const;
 const interval = { panelId: "panel", domains, keys: second };
 const panels = [{ id: "panel" }];
 const both = Array.from({ length: 2 * ROWS }, (_, row) => row);
