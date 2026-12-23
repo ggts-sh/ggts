@@ -47,6 +47,12 @@ describe("rows of an assembled plot", () => {
     }
   });
 
+  it("compares only the own fields of a row, as the copy does", () => {
+    const drawn = assemble([{ x: 1 }]);
+    const row = Object.assign(Object.create({ x: 1 }) as { y: number }, { y: 2 });
+    expect(assemble([row], drawn).data).toEqual({ values: [{ y: 2 }] });
+  });
+
   it("does not share the reference to a named dataset with the caller", () => {
     const data = { name: "a" };
     const drawn = assemble(data);
