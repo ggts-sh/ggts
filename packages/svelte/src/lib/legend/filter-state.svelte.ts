@@ -132,12 +132,14 @@ export function createLegendFilterState(deps: LegendFilterStateDeps): LegendFilt
     }
     return bindings;
   });
+  // Equal options in a new object must not give a new list: the pipeline reads this list.
+  const legendFilterEnabled = $derived(legendFilterOptions !== null);
   const effectiveLegendFilters = $derived(
-    legendFilterOptions === null
-      ? []
-      : localLegendFilters.filter((clause) =>
+    legendFilterEnabled
+      ? localLegendFilters.filter((clause) =>
           activeLegendFilterBindings.has(`${clause.scale}:${clause.field}`),
-        ),
+        )
+      : [],
   );
 
   let legendFilterPointerType: string | null = null;

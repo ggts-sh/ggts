@@ -1,6 +1,7 @@
 import { useHostLayoutEffect } from "./host-effect.js";
 import { createContext, useContext, useRef, useState, useSyncExternalStore } from "react";
 
+import { sameValue, snapshotValue } from "@ggts-sh/compose";
 import type { Layer, MarkLayerDescriptor } from "@ggts-sh/compose";
 
 export type HostCapabilityKind = "inspect";
@@ -15,39 +16,6 @@ type CapabilityEntry<K extends HostCapabilityKind = HostCapabilityKind> = {
   readonly kind: K;
   get value(): HostCapabilityValue[K];
 };
-
-// Copy live descriptor getters at commit so a parent rerender with equivalent
-// grammar does not retrain the plot or invoke onrender again. Data stays opaque.
-function snapshotValue(value: unknown, field?: string): unknown {
-  if (field === "data" || value === null || typeof value !== "object") return value;
-  if (Array.isArray(value)) return value.map((item) => snapshotValue(item));
-  if (Object.getPrototypeOf(value) !== Object.prototype) return value;
-  return Object.fromEntries(
-    Object.entries(value).map(([key, item]) => [key, snapshotValue(item, key)]),
-  );
-}
-function sameValue(a: unknown, b: unknown, field?: string): boolean {
-  if (Object.is(a, b)) return true;
-  if (
-    field === "data" ||
-    a === null ||
-    b === null ||
-    typeof a !== "object" ||
-    typeof b !== "object"
-  )
-    return false;
-  if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) return false;
-  if (!Array.isArray(a) && Object.getPrototypeOf(a) !== Object.prototype) return false;
-  const left = Object.entries(a);
-  const right = Object.entries(b);
-  return (
-    left.length === right.length &&
-    left.every(
-      ([key, value], index) =>
-        right[index]?.[0] === key && sameValue(value, right[index]?.[1], key),
-    )
-  );
-}
 
 /** One copy of a prop for as long as its content is equal, so an inline prop does not retrain the plot. */
 export function useEquivalent<T>(value: T): T | undefined {

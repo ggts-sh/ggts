@@ -7305,6 +7305,14 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "sameValue": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "snapshotValue": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "toLayerInput": {
           "kind": "value",
           "lifecycle": "experimental"
