@@ -134,9 +134,22 @@ function renderYAxisTick(
     );
   }
   if (tick.label !== "" && tick.showLabel !== false) {
-    parts.push(
-      `<text x="-${px((theme.ticksY && tick.showTick !== false ? theme.tickLength : 0) + 3)}" dy="0.32em" text-anchor="end" fill="${axisText}" font-size="${px(tick.labelSize ?? theme.axisTextSize)}" font-weight="${theme.fontWeight}">${escapeXML(tick.label)}</text>`,
-    );
+    const x = -((theme.ticksY && tick.showTick !== false ? theme.tickLength : 0) + 3);
+    const labelSize = tick.labelSize ?? theme.axisTextSize;
+    const font = `text-anchor="end" fill="${axisText}" font-size="${px(labelSize)}" font-weight="${theme.fontWeight}"`;
+    if (tick.lines !== undefined && tick.lines.length > 1) {
+      const lineHeight = labelSize * 1.15;
+      const firstDy = labelSize * 0.32 - ((tick.lines.length - 1) * lineHeight) / 2;
+      const tspans = tick.lines
+        .map(
+          (line, i) =>
+            `<tspan x="${px(x)}" dy="${px(i === 0 ? firstDy : lineHeight)}">${escapeXML(line)}</tspan>`,
+        )
+        .join("");
+      parts.push(`<text ${font}>${tspans}</text>`);
+    } else {
+      parts.push(`<text x="${px(x)}" dy="0.32em" ${font}>${escapeXML(tick.label)}</text>`);
+    }
   }
   parts.push("</g>");
   return parts.join("");
@@ -245,10 +258,9 @@ export function renderAxisTitles(scene: Scene): string {
       // Mirror x-axis title placement: offset left of the panel grid past the
       // y tick-label band (default 32; scene may raise titleOffset for wide labels).
       // Hardcoding SVG x=12 left the title behind when the left margin grew (#1570).
-      // Floor at half the title size: rotate(-90) + text-anchor middle extends the
-      // glyph toward negative x, so a 0 clamp clips it off-canvas when the left
-      // margin is only the axis-title reserve (labels hidden).
-      const yTitleX = Math.max(yTitleSize / 2, gridLeft - (scene.axes.y.titleOffset ?? 32));
+      // Reserve the full font size: rotated ascenders reach above the alphabetic
+      // baseline, which points toward negative x at rotate(-90).
+      const yTitleX = Math.max(yTitleSize, gridLeft - (scene.axes.y.titleOffset ?? 32));
       parts.push(
         `<text class="gg-axis-title" transform="translate(${px(yTitleX)},${px((gridTop + gridBottom) / 2)}) rotate(-90)" text-anchor="middle" fill="${ink}" font-size="${px(yTitleSize)}" font-weight="${scene.theme.axisTitleWeight}">${escapeXML(scene.axes.y.title)}</text>`,
       );

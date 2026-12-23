@@ -34,7 +34,7 @@ export interface BandAxisPlanInput {
   categoryCount: number;
   /** Ticks to lay out, in display order, already break-filtered. */
   entries: readonly BandPlanEntry[];
-  /** Both orientations are planned; vertical axes use the single-line ladder. */
+  /** Both orientations are planned; vertical axes support single-line and authored wrapping. */
   orient: "horizontal" | "vertical";
   extentPx: number;
   reverse: boolean;
@@ -63,7 +63,7 @@ export interface BandAxisPlanTick {
   labeled: boolean;
   domainIndex: number;
   /**
-   * Multi-line layout: mode `"wrapped"` (horizontal stack) or mode `"rotated"`
+   * Multi-line layout: mode `"wrapped"` (axis-aligned stack) or mode `"rotated"`
    * with wrap-then-rotate (lines rotated at `angle`, ≤2 by default).
    */
   lines?: string[];

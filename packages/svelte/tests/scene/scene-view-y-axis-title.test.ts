@@ -87,6 +87,16 @@ describe("SceneView y-axis title (#1570)", () => {
     expect(transform).toContain(`translate(${gridLeft - titleOffset},`);
   });
 
+  it("floors rotated titles at the full font size to keep ascenders on-canvas (#2190)", () => {
+    const { container } = render(SceneView, {
+      props: { scene: sceneWithYTitle(40, 80) },
+    });
+
+    expect(container.querySelector(".gg-axis-title")?.getAttribute("transform")).toContain(
+      "translate(11,",
+    );
+  });
+
   it("renders a horizontal top title above facet strips", () => {
     const scene = sceneWithYTitle(40, undefined, "top");
     scene.panels[0].y = 60;

@@ -112,6 +112,40 @@ describe("Axis", () => {
     model.dispose();
   });
 
+  it("renders wrapped vertical band labels as centered tspans (#2190)", () => {
+    const model = modelFor(
+      gg(rows, aes({ x: "x", y: "y" }))
+        .geomPoint()
+        .spec(),
+    );
+    const panel = model.scene.panels[0];
+    if (panel === undefined) throw new Error("expected panel");
+    const ticks = [
+      {
+        pos: 40,
+        value: "a",
+        label: "Corrección errores",
+        fullLabel: "Corrección errores",
+        kind: "major" as const,
+        lines: ["Corrección", "errores"],
+      },
+    ];
+    const { container } = render(Axis, {
+      ticks,
+      orient: "y" as const,
+      panel,
+      theme: model.scene.theme,
+    });
+    const label = container.querySelector("g.gg-tick text");
+    const tspans = [...container.querySelectorAll("g.gg-tick text tspan")];
+
+    expect(label?.getAttribute("text-anchor")).toBe("end");
+    expect(tspans.map((t) => t.textContent)).toEqual(["Corrección", "errores"]);
+    expect(Number(tspans[0]?.getAttribute("dy"))).toBeLessThan(0);
+    expect(Number(tspans[1]?.getAttribute("dy"))).toBeGreaterThan(0);
+    model.dispose();
+  });
+
   it("renders rotated band labels with a rotate() transform anchored at the tick end (Codex P2)", () => {
     const model = modelFor(
       gg(rows, aes({ x: "x", y: "y" }))
