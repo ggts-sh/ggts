@@ -16,6 +16,8 @@ describe("paint order of focused marks in HTML from the server", () => {
   });
 
   it("renders the HTML that the hydration test uses", () => {
-    expect(body("segments", 5).replace(/ svelte-\w+/, "")).toBe(serverBody);
+    // A development build writes a hash of the HTML into its first comment.
+    const html = body("segments", 5).replace(/ svelte-\w+/, "");
+    expect(html.replace(/<!--[a-z\d]+-->/, "<!---->")).toBe(serverBody);
   });
 });

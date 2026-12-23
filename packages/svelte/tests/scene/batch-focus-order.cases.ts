@@ -129,15 +129,15 @@ const steps: Step[] = [
 ];
 
 const serverLine = (i: number) =>
-  `<!--[-1--><line x1="${i * 4}" y1="${i * 4 + 1}" x2="${i * 4 + 2}" y2="${i * 4 + 3}" stroke="c${i}" stroke-width="1"${
+  `<line x1="${i * 4}" y1="${i * 4 + 1}" x2="${i * 4 + 2}" y2="${i * 4 + 3}" stroke="c${i}" stroke-width="1"${
     every4th.isFocused(i) ? ' data-gg-focused="true"' : ' opacity="0.25" data-gg-focused="false"'
-  }></line><!--]-->`;
+  }></line>`;
 /** HTML from the server for 5 segments with the mask every4th. The server test keeps it current. */
-export const serverBody = `<!--[--><svg width="100" height="100"><!--[3--><g class="gg-batch gg-segments" data-layer="0"><!--[-->${[
+export const serverBody = `<!--[--><svg width="100" height="100"><g class="gg-batch gg-segments" data-layer="0"><!---->${[
   1, 2, 3, 0, 4,
 ]
   .map((i) => serverLine(i))
-  .join("")}<!--]--></g><!--]--><!----></svg><!--]-->`;
+  .join("")}<!----></g><!----></svg><!--]-->`;
 
 /** The marks that a batch draws, with the focused ones last. */
 export function expectedOrder(
