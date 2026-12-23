@@ -30,6 +30,7 @@ describe("createSemanticCandidateProjection", () => {
     const { value, destroy } = withFlushedEffectRoot(() =>
       createSemanticCandidateProjection({
         model: () => denseModel,
+        marksEpoch: () => denseModel,
         candidateSemanticKeys: keysForDense,
         selectedKeys: () => allKeys,
         intervalKeys: () => [],
@@ -74,6 +75,7 @@ describe("createSemanticCandidateProjection", () => {
     const { value, destroy } = withFlushedEffectRoot(() =>
       createSemanticCandidateProjection({
         model: () => lineModel,
+        marksEpoch: () => lineModel,
         candidateSemanticKeys: keysForLine,
         selectedKeys: () => [],
         intervalKeys: () => [],

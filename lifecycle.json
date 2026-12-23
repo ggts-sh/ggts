@@ -5969,6 +5969,10 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
+        "SemanticMark": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
         "SourceKeysOf": {
           "kind": "type",
           "lifecycle": "experimental"
@@ -6033,6 +6037,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "anchorsOfMarks": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "applyEmphasisRingDensityGate": {
           "kind": "value",
           "lifecycle": "experimental"
@@ -6094,6 +6102,10 @@
           "lifecycle": "experimental"
         },
         "collectCanvasRowIndexes": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "collectSemanticMarks": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -6362,6 +6374,10 @@
           "lifecycle": "experimental"
         },
         "sameIntervalRecord": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "sameMarks": {
           "kind": "value",
           "lifecycle": "experimental"
         },

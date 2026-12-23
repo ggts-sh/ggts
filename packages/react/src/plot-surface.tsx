@@ -4,7 +4,7 @@ import {
   useContainerWidthObserver,
   usePlotInputs,
   usePlotSemanticKeys,
-  useSemanticCandidates,
+  useSemanticMarks,
   useInteractionRevision,
   plotOverlayRectangles,
   plotLabel,
@@ -115,7 +115,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
   const label = plotLabel(props, model);
   const priorKeys = useMemo(() => new Map<number, PropertyKey>(), [inputs.rows, datumKey]);
   const hasLegendIntent = inputs.error === null && hasPlotLegendIntent(registry, props);
-  const keyResolutionResult = usePlotSemanticKeys({
+  const { resolution: keyResolutionResult, marks } = usePlotSemanticKeys({
     enabled: config.interactive || props.interaction !== undefined || hasLegendIntent,
     deferErrors,
     model,
@@ -142,7 +142,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     props.oninteraction?.(event);
   };
   const sourceKeysOf = useMemo(() => createSourceKeysCache(keyForRow), [keyForRow]);
-  const semanticCandidates = useSemanticCandidates(model, sourceKeysOf);
+  const semanticMarks = useSemanticMarks(marks, sourceKeysOf);
   const focusPreviewInspect = useMemo(
     () =>
       resolveFocusPreviewInspect({
@@ -163,7 +163,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     capture,
     keyForRow,
     sourceKeysOf,
-    candidates: semanticCandidates,
+    marks: semanticMarks,
     zoom,
     onZoom,
     deferred: preLegendError !== null,
@@ -172,6 +172,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
   const inspectedKeys = inspectionKeys(config, interactions);
   const legends = usePlotLegends({
     model,
+    marks,
     prepared: runtime.prepared,
     registry,
     revision: layerRevision,
@@ -204,8 +205,8 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     () =>
       model === null || focusToken.current.length === 0
         ? NO_MASKS
-        : buildInteractionMasks(model.scene.batches, focusToken.current, semanticCandidates()),
-    [model, semanticCandidates, focusToken.current],
+        : buildInteractionMasks(model.scene.batches, focusToken.current, semanticMarks(model)),
+    [model === null, semanticMarks, focusToken.current],
   );
   // Server render and hydration only. On a client mount the layout effect paints before the browser does.
   const firstMarkup = useRef<string | null>(null);
@@ -322,7 +323,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     model,
     height,
     initialHTML,
-    semanticCandidates,
+    semanticMarks,
     rectangles,
     assembled,
     interactive,
@@ -368,7 +369,7 @@ function PlotSurfaceView({ state }: { state: PlotSurfaceState }) {
     model,
     height,
     initialHTML,
-    semanticCandidates,
+    semanticMarks,
     rectangles,
     assembled,
     interactive,
@@ -401,7 +402,7 @@ function PlotSurfaceView({ state }: { state: PlotSurfaceState }) {
             model={model}
             inspection={interactions.inspection}
             seed={interactions.seed}
-            candidates={semanticCandidates}
+            marks={semanticMarks}
             selected={interactions.selected}
             emphasized={legends.emphasis}
             rectangles={rectangles}

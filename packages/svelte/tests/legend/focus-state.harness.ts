@@ -93,6 +93,7 @@ export function mountFocusController(
     });
     const entryKeys = createLegendEntryKeyIndex({
       model,
+      marksEpoch: () => semanticKeys.marksEpoch(),
       keyAt: (i) => semanticKeys.keyAt(i),
     });
     let entriesRef: () => readonly InteractiveLegendEntry[] = () => [];

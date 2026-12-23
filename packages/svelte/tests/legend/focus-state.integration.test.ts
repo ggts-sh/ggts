@@ -82,6 +82,7 @@ describe("runtime + legend-focus real cycle", () => {
       });
       entryKeysRef = createLegendEntryKeyIndex({
         model: () => runtime.model,
+        marksEpoch: () => semanticKeys.marksEpoch(),
         keyAt: (i) => semanticKeys.keyAt(i),
       });
       entriesRef = () => focus.computeInteractiveEntries(runtime.model);

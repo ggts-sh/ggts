@@ -41,6 +41,7 @@ describe("createSemanticCandidateProjection", () => {
     const { value, destroy } = withFlushedEffectRoot(() =>
       createSemanticCandidateProjection({
         model: () => model,
+        marksEpoch: () => model,
         candidateSemanticKeys: (candidate) => {
           keyCalls++;
           return keysFor(candidate);
@@ -68,6 +69,7 @@ describe("createSemanticCandidateProjection", () => {
     const { value, destroy } = withFlushedEffectRoot(() =>
       createSemanticCandidateProjection({
         model: () => model,
+        marksEpoch: () => model,
         candidateSemanticKeys: (candidate) => {
           keyCalls++;
           return keysFor(candidate);
@@ -113,6 +115,7 @@ describe("createSemanticCandidateProjection", () => {
     const { value, destroy } = withFlushedEffectRoot(() =>
       createSemanticCandidateProjection({
         model: () => model,
+        marksEpoch: () => model,
         candidateSemanticKeys: (candidate) => {
           keyCalls++;
           return keysFor(candidate);
@@ -138,6 +141,7 @@ describe("createSemanticCandidateProjection", () => {
     const { value, destroy } = withFlushedEffectRoot(() =>
       createSemanticCandidateProjection({
         model: () => model,
+        marksEpoch: () => model,
         candidateSemanticKeys: (candidate) => {
           keyCalls++;
           return keysFor(candidate);
@@ -168,6 +172,7 @@ describe("createSemanticCandidateProjection", () => {
     const { value, destroy } = withFlushedEffectRoot(() =>
       createSemanticCandidateProjection({
         model: () => model,
+        marksEpoch: () => model,
         candidateSemanticKeys: (candidate) => {
           keyCalls++;
           return keysFor(candidate);
@@ -190,12 +195,13 @@ describe("createSemanticCandidateProjection", () => {
     destroy();
   });
 
-  it("walks the candidates again only after the last key is gone", () => {
+  it("keeps the walk of the candidates after the last key is gone", () => {
     const emphasis = reactiveBox<readonly PropertyKey[]>(["0", "1"]);
     let keyCalls = 0;
     const { value, destroy } = withFlushedEffectRoot(() =>
       createSemanticCandidateProjection({
         model: () => model,
+        marksEpoch: () => model,
         candidateSemanticKeys: (candidate) => {
           keyCalls++;
           return keysFor(candidate);
@@ -218,7 +224,7 @@ describe("createSemanticCandidateProjection", () => {
     expect(value.interactionMasks).toEqual([]);
     expect(keyCalls).toBe(walk);
     expect(ringsFor(["2"])).toBe(1);
-    expect(keyCalls).toBe(walk * 2);
+    expect(keyCalls).toBe(walk);
     destroy();
   });
 });

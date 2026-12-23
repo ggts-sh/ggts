@@ -37,7 +37,7 @@ import {
   type Inspection,
   type PlotInteractionsState,
   type Point,
-  type SemanticCandidates,
+  type SemanticMarks,
 } from "./plot-interactions-state.js";
 export type { PlotInteractionsState } from "./plot-interactions-state.js";
 export function usePlotInteractions(input: {
@@ -49,13 +49,13 @@ export function usePlotInteractions(input: {
   capture: RefObject<HTMLDivElement | null>;
   keyForRow: (index: number) => PropertyKey | null;
   sourceKeysOf: SourceKeysOf<PropertyKey>;
-  candidates: SemanticCandidates;
+  marks: SemanticMarks;
   zoom: ZoomDomains | null;
   onZoom: (domains: ZoomDomains | null, source: InteractionSource) => void;
   deferred: boolean;
   focusPreviewInspect: boolean;
 }): PlotInteractionsState {
-  const { model, config, props, scope, capture, keyForRow, sourceKeysOf, candidates } = input;
+  const { model, config, props, scope, capture, keyForRow, sourceKeysOf, marks } = input;
   const activeTool = activeInteractionTool(props.tool, config);
   const { previewInspection, updatePreviewInspection, clearPreviewInspection } =
     useFocusPreviewInspection({
@@ -93,8 +93,8 @@ export function usePlotInteractions(input: {
   const intervalKeys = useMemo(() => {
     if (model === null || intervals.length === 0) return [];
     const { panels } = model.viewport;
-    return consumeIntervalKeys({ records: intervals, panels, candidates: candidates() });
-  }, [model, intervals, candidates]);
+    return consumeIntervalKeys({ records: intervals, panels, candidates: marks(model) });
+  }, [model === null, intervals, marks]);
 
   const publishInspection = (next: Inspection | null, source: InteractionSource) => {
     inspectionRef.current = next;
@@ -442,10 +442,11 @@ export function usePlotInteractions(input: {
       return;
     }
     const hasKey = createSharedKeyTest(new Set([current.focus.key ?? current.focus.sourceKeys[0]]));
-    const candidate = candidates().find(
+    const mark = marks(model).find(
       (item) => item.layerIndex === current.focus.layerIndex && hasKey(item.keys),
     );
-    if (candidate === undefined) closeInspection("programmatic");
+    const candidate = mark === undefined ? null : model.candidates.candidate(mark.id);
+    if (candidate === null) closeInspection("programmatic");
     else inspectCandidate(candidate, "programmatic", true);
   }, [model, input.deferred]);
 

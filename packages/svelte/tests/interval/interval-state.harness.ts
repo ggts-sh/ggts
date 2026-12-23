@@ -164,6 +164,7 @@ export function mountIntervalController(
         announce: options.announce ?? (() => {}),
       }),
       {
+        marksEpoch: options.model ?? (() => defaultModel),
         consumptionCandidates:
           options.consumptionCandidates ??
           (() => {

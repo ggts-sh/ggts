@@ -9,16 +9,15 @@ import type {
   IntervalSelection,
   PlotInteractionInterval,
   ReadonlyIntervalDomains,
+  SemanticMark,
   SourceKeysOf,
 } from "@ggts-sh/core/interaction";
 import type { PlotInspectionChange, ResolvedInteractionConfig } from "./interaction.js";
 
 export type Point = { x: number; y: number };
 export type Inspection = PlotInspectionChange<Record<string, CellValue>, PropertyKey>;
-/** All marks with their row keys. The list exists after its first read. */
-export type SemanticCandidates = () => readonly (CandidateFacts & {
-  readonly keys: readonly PropertyKey[];
-})[];
+/** All marks with their row keys. The list exists after its first read. Pass the current model. */
+export type SemanticMarks = (model: RenderModel) => readonly SemanticMark[];
 export type Brush = { start: Point; end: Point; panelId: string; source: InteractionSource };
 
 export const ARROW_DIRECTIONS = {

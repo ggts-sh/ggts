@@ -15,7 +15,7 @@ import {
   candidateSemanticKeysFromCache,
   createCandidateKeysProjectionCache,
 } from "./semantic-keys-projection.js";
-import { resolveSemanticKeysForPlot, sameSourceRows } from "./semantic-keys-resolve.js";
+import { resolveSemanticKeysForPlot, sameMarks, sameSourceRows } from "./semantic-keys-resolve.js";
 
 export type SemanticKeyServiceDeps = {
   /** Null for a chart that needs no keys. */
@@ -40,6 +40,8 @@ export type SemanticKeyService = {
   keyAt(index: number): PropertyKey | null;
   /** A new object each time `keyAt` starts to return different keys. */
   keysEpoch(): object;
+  /** A new object when the marks or their keys change, not when only their places change. */
+  marksEpoch(): object;
 };
 
 /**
@@ -57,16 +59,24 @@ export function createSemanticKeyService(deps: SemanticKeyServiceDeps): Semantic
     return new Map<number, PropertyKey>();
   });
 
-  // New when the marks show other rows. Most new sizes show the same rows and keep their keys.
-  let shown: { readonly batches: Scene["batches"]; readonly rows: object } = {
-    batches: [],
-    rows: {},
-  };
-  const shownRows = $derived.by(() => {
+  // `rows` is new when the marks show other rows, and `marks` when the marks are not the same.
+  // Most new sizes show the same marks and keep both.
+  let last: {
+    readonly prepared: object | null;
+    readonly batches: Scene["batches"];
+    readonly rows: object;
+    readonly marks: object;
+  } = { prepared: null, batches: [], rows: {}, marks: {} };
+  const shown = $derived.by(() => {
+    const prepared = deps.prepared();
     const batches = [...(deps.model()?.scene.batches ?? [])];
-    shown = { batches, rows: sameSourceRows(shown.batches, batches) ? shown.rows : {} };
-    return shown.rows;
+    const rows = sameSourceRows(last.batches, batches) ? last.rows : {};
+    const same = last.prepared === prepared && sameMarks(last.batches, batches);
+    last = { prepared, batches, rows, marks: same ? last.marks : {} };
+    return last;
   });
+  const shownRows = $derived(shown.rows);
+  const shownMarks = $derived(shown.marks);
 
   const semanticKeys = $derived.by(() => {
     void shownRows;
@@ -115,6 +125,8 @@ export function createSemanticKeyService(deps: SemanticKeyServiceDeps): Semantic
     };
   });
 
+  const marksEpoch = $derived({ marks: shownMarks, keys: semanticKeys.keys });
+
   function candidateSemanticKeys(candidate: CandidateFacts): PropertyKey[] {
     const { model, rowKeys, cache } = candidateKeysEpoch;
     if (model === null) return [];
@@ -133,6 +145,9 @@ export function createSemanticKeyService(deps: SemanticKeyServiceDeps): Semantic
     },
     keysEpoch(): object {
       return semanticKeys.keys;
+    },
+    marksEpoch(): object {
+      return marksEpoch;
     },
   };
 }

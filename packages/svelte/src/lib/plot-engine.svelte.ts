@@ -293,10 +293,10 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
     deliverDiagnostic,
   });
 
-  // Legend entry → key index (lifted from semantic-keys in S16) — after
-  // semanticKeys, before inspection, so the construction DAG is unchanged.
+  // After semanticKeys and before inspection, so the construction DAG is unchanged.
   const legendEntryKeys = createLegendEntryKeyIndex({
     model: () => runtime.model,
+    marksEpoch: () => semanticKeys.marksEpoch(),
     keyAt: (i) => semanticKeys.keyAt(i),
   });
 
@@ -320,6 +320,7 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
   const states = interactionAssembly.complete({
     interval: {
       consumptionCandidates: () => semanticCandidateProjection.intervalConsumptionCandidates,
+      marksEpoch: () => semanticKeys.marksEpoch(),
     },
     surface: {
       toolProp: () => host.props.tool,
@@ -359,6 +360,7 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
   });
   semanticCandidateProjection = createSemanticCandidateProjection({
     model: () => runtime.model,
+    marksEpoch: () => semanticKeys.marksEpoch(),
     candidateSemanticKeys: (candidate) => semanticKeys.candidateSemanticKeys(candidate),
     selectedKeys: () => states.selection.effectiveSelectedKeys,
     intervalKeys: () => states.interval.effectiveIntervalKeys,

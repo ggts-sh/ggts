@@ -7,8 +7,9 @@ import {
   normalizeInteractionConfig,
   applyZoomToSpec,
   filterZoomDomainsByMode,
-  iterateCandidates,
+  collectSemanticMarks,
   resolveSemanticKeysForPlot,
+  sameMarks,
   sameSourceRows,
 } from "@ggts-sh/core/interaction";
 import type {
@@ -25,7 +26,7 @@ import { hostDatumKey } from "./plot-host-identity.js";
 import { useHostLayoutEffect } from "./host-effect.js";
 import { captureRenderError, firstCapturedError, type CaptureResult } from "./render-error.js";
 import type { PlotInteractionsState } from "./plot-interactions.js";
-import type { SemanticCandidates } from "./plot-interactions-state.js";
+import type { SemanticMarks } from "./plot-interactions-state.js";
 import type { GGPlotProps, GGPlotHandle } from "./plot-props.js";
 import type { DatumKey } from "./datum-key.js";
 import type { InspectOptions, ResolvedInteractionConfig } from "./interaction.js";
@@ -78,26 +79,28 @@ function sameKeys(a: ResolveSemanticKeysResult, b: ResolveSemanticKeysResult): b
   return true;
 }
 
-/** All marks with their row keys. The list exists after its first read. */
-export function useSemanticCandidates(
-  model: RenderModel | null,
+/** `shown` is new when the marks are not the same. One list serves all sizes with the same marks. */
+export function useSemanticMarks(
+  shown: object | null,
   sourceKeysOf: SourceKeysOf<PropertyKey>,
-): SemanticCandidates {
+): SemanticMarks {
   return useMemo(() => {
-    if (model === null) return () => [];
-    let list: ReturnType<SemanticCandidates> | undefined;
-    return () =>
-      (list ??= [...iterateCandidates(model.candidates)].map((candidate) => ({
-        ...candidate,
-        keys: sourceKeysOf(model.lineage.keys(candidate.lineage)),
-      })));
-  }, [model, sourceKeysOf]);
+    let list: ReturnType<SemanticMarks> | undefined;
+    return (model) =>
+      (list ??= collectSemanticMarks(model.candidates, ({ lineage }) =>
+        sourceKeysOf(model.lineage.keys(lineage)),
+      ));
+  }, [shown, sourceKeysOf]);
 }
 
-type ShownRows = {
+type Shown = {
   readonly model: RenderModel | null;
+  readonly prepared: unknown;
   readonly batches: RenderModel["scene"]["batches"];
+  /** New when the marks show other rows. */
   readonly rows: object;
+  /** New when the marks are not the same, so that more than their places changed. */
+  readonly marks: object;
 };
 
 export function usePlotSemanticKeys(input: {
@@ -110,13 +113,16 @@ export function usePlotSemanticKeys(input: {
   datumKey: DatumKey;
   priorKeys: Map<number, PropertyKey>;
 }) {
-  // `rows` is new when the marks show other rows. Most new sizes show the same rows.
+  // Most new sizes show the same marks.
   const model = input.enabled ? input.model : null;
-  const shown = useRef<ShownRows>({ model: null, batches: [], rows: {} });
+  const { prepared } = input;
+  const shown = useRef<Shown>({ model: null, prepared: null, batches: [], rows: {}, marks: {} });
   if (shown.current.model !== model) {
+    const last = shown.current;
     const batches = [...(model?.scene.batches ?? [])];
-    const same = sameSourceRows(shown.current.batches, batches);
-    shown.current = { model, batches, rows: same ? shown.current.rows : {} };
+    const rows = sameSourceRows(last.batches, batches) ? last.rows : {};
+    const same = last.prepared === prepared && sameMarks(last.batches, batches);
+    shown.current = { model, prepared, batches, rows, marks: same ? last.marks : {} };
   }
   const result = useMemo(
     () =>
@@ -148,7 +154,7 @@ export function usePlotSemanticKeys(input: {
     !(kept.current.ok && result.ok && sameKeys(kept.current.value, result.value))
   )
     kept.current = result;
-  return kept.current;
+  return { resolution: kept.current, marks: input.enabled ? shown.current.marks : input.model };
 }
 
 const selection = (axis: ReadonlyIntervalDomains["x"]) =>

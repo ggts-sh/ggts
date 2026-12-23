@@ -5,31 +5,27 @@ import {
   type CandidateFacts,
   type RenderModel,
 } from "@ggts-sh/core";
+import { anchorsOfMarks, collectSemanticMarks, type SemanticMark } from "@ggts-sh/core/interaction";
+import { untrack } from "svelte";
 
 import type { PlotInteractionInterval } from "../interaction/interaction.js";
 import type { IntervalConsumptionCandidate } from "../interval/consumption.js";
 import {
-  anchorsFromCandidateKeys,
   applyEmphasisRingDensityGate,
-  collectCandidates,
   mergePresentationFocusKeys,
   type PresentationAnchor,
   type PresentationInspectionFocus,
 } from "../selection/selection.js";
 
-type SemanticCandidate = IntervalConsumptionCandidate<PropertyKey> & {
-  readonly x: number;
-  readonly y: number;
-  readonly batchIndex: number;
-  readonly primitiveIndex: number;
-  readonly kind: string;
-};
-
+const NO_MARKS: readonly SemanticMark[] = [];
+const NO_ANCHORS: PresentationAnchor[] = [];
 /** Stable empty masks — avoid fresh `[]` identity churn on tooltip-only hover. */
 const EMPTY_INTERACTION_MASKS = Object.freeze([]) as readonly (BatchInteractionMask | null)[];
 
 export type SemanticCandidateProjectionDeps = {
   model: () => RenderModel | null;
+  /** A new object when the marks or their keys change, not when only their places change. */
+  marksEpoch: () => object | null;
   candidateSemanticKeys: (candidate: CandidateFacts) => readonly PropertyKey[];
   selectedKeys: () => readonly PropertyKey[];
   intervalKeys: () => readonly PropertyKey[];
@@ -98,54 +94,34 @@ export function createSemanticCandidateProjection(
       selectedKeyCount + intervalKeyCount + emphasisKeyCount + presentationFocusKeyCount > 0,
   );
 
-  const sharedCandidateProjection = $derived.by((): SemanticCandidate[] => {
-    if (!needsProjection) return [];
-    const model = deps.model();
-    if (model === null) return [];
-    return collectCandidates(model.candidates, (candidate) => {
-      const batch = model.scene.batches[candidate.batchIndex];
-      const width =
-        batch?.kind === "glyphs" ? batch.boxWidths?.[candidate.primitiveIndex] : undefined;
-      const height =
-        batch?.kind === "glyphs" ? batch.boxHeights?.[candidate.primitiveIndex] : undefined;
-      const textAnchor = batch?.kind === "glyphs" ? batch.anchor : undefined;
-      return {
-        x: candidate.x,
-        y: candidate.y,
-        kind: candidate.kind,
-        batchIndex: candidate.batchIndex,
-        primitiveIndex: candidate.primitiveIndex,
-        panelId: candidate.panelId,
-        keys: deps.candidateSemanticKeys(candidate),
-        ...(candidate.xValue !== undefined && { xValue: candidate.xValue }),
-        ...(candidate.yValue !== undefined && { yValue: candidate.yValue }),
-        ...(width !== undefined &&
-          height !== undefined && {
-            width,
-            height,
-            ...(textAnchor !== undefined && { textAnchor }),
-          }),
-      };
+  // All marks with their keys. One list serves all sizes between two epochs, and it stays
+  // when the last key goes away.
+  const allMarks = $derived.by((): readonly SemanticMark[] => {
+    void deps.marksEpoch();
+    return untrack(() => {
+      const model = deps.model();
+      return model === null
+        ? NO_MARKS
+        : collectSemanticMarks(model.candidates, deps.candidateSemanticKeys);
     });
   });
+  const marks = $derived(needsProjection ? allMarks : NO_MARKS);
 
   const intervalConsumptionCandidates = $derived.by(
     (): readonly IntervalConsumptionCandidate<PropertyKey>[] =>
-      needIntervalConsumptionWalk ? sharedCandidateProjection : [],
+      needIntervalConsumptionWalk ? marks : [],
   );
+  const anchorsOf = (keys: readonly PropertyKey[]): PresentationAnchor[] => {
+    const model = keys.length === 0 ? null : deps.model();
+    return model === null ? NO_ANCHORS : anchorsOfMarks(model.scene, marks, keys);
+  };
   // Selection: point rings stay on even for large sets (D2).
   const selectedAnchors = $derived(
-    anchorsFromCandidateKeys(sharedCandidateProjection, [
-      ...new Set([...deps.selectedKeys(), ...deps.intervalKeys()]),
-    ]),
+    anchorsOf([...new Set([...deps.selectedKeys(), ...deps.intervalKeys()])]),
   );
   // Legend/controller emphasis: density-gate rings so dense point series mute
   // without a dashed-ring field; paths/rects already use chrome "none".
-  const emphasizedAnchors = $derived(
-    applyEmphasisRingDensityGate(
-      anchorsFromCandidateKeys(sharedCandidateProjection, deps.emphasisKeys()),
-    ),
-  );
+  const emphasizedAnchors = $derived(applyEmphasisRingDensityGate(anchorsOf(deps.emphasisKeys())));
   const rectInspection = $derived.by(() => {
     if (!muteSiblingsOnInspect && emphasisKeyCount === 0) return null;
     const focus = deps.inspectionFocus();
@@ -156,7 +132,9 @@ export function createSemanticCandidateProjection(
   });
 
   const interactionMasks = $derived.by((): readonly (BatchInteractionMask | null)[] => {
-    const model = deps.model();
+    // A mask holds no places, so it stays for all sizes between two epochs.
+    void deps.marksEpoch();
+    const model = untrack(deps.model);
     if (model === null) return EMPTY_INTERACTION_MASKS;
     // Mutable emphasis can change in place between inspections.
     if (!Object.isFrozen(deps.emphasisKeys())) void deps.inspectionFocus();
@@ -165,7 +143,7 @@ export function createSemanticCandidateProjection(
       return buildInteractionMasks(
         model.scene.batches,
         presentationFocusKeys,
-        sharedCandidateProjection,
+        marks,
         rectPrimitives ?? undefined,
       );
     }
