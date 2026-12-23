@@ -1,5 +1,23 @@
 # @ggts-sh/spec
 
+## 0.59.0
+
+### Minor Changes
+
+- 5d04b85: Numeric linear and binned position scales now accept a BCP 47 `locale` option. Default ticks, explicit numeric label formats, and axis readouts use localized digits, grouping, decimal separators, percent signs, and SI labels through `Intl.NumberFormat`; the default remains `en-US`.
+
+  Migration: none — additive
+
+### Patch Changes
+
+- 808ee60: Lint of a chart with dates on x is faster when the dates are not in order. The rule `sparse-temporal-prefix` now looks for a gap after the first date before it sorts the dates. In Bun, lint of 100,000 unsorted dates takes 37 ms instead of 54 ms.
+
+  Migration: none — the same advisories.
+
+- fc15ee6: Charts whose date texts repeat, such as many series over the same days, parse each date only once or a few times. Before, only the first 256 different dates were remembered. A line chart with 50 series over 1,826 days takes 43 ms instead of 90 ms in Node, and 29 ms instead of 59 ms in Bun.
+
+  Migration: none — the same values.
+
 ## 0.58.1
 
 ### Patch Changes

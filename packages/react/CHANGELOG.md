@@ -1,5 +1,37 @@
 # @ggts-sh/react
 
+## 0.59.0
+
+### Patch Changes
+
+- 45b966f: A chart with marks on canvas keeps its SVG axes, legends, and labels when an update does not change them. Before, each new data set made all of them again. In Chromium, an update of 5,000 points under 1,000 labels that stay the same takes 5 to 7 ms instead of 18 ms.
+
+  Migration: none — the same SVG.
+
+- fcb0a9d: An update of an SVG chart keeps its text and label marks. Before, `react` and `mountSceneSvg` made all text elements again for each update, and the browser had to lay out each text again. Now text that did not change costs nothing, and text that moved or changed its style keeps its element. In Chromium, an update of 500 points next to 2,000 labels that stay the same takes 5 ms instead of 20 ms.
+
+  Migration: none — the same SVG.
+
+- 7520d11: Report equal and invalid row keys to `ondiagnostic` again when a new chart size shows rows that were hidden before, for example labels with `checkOverlap`. In 0.58.1, the chart gave no reason why a row with such a key has no interaction.
+
+  When a new size shows other rows, the chart checks all its row keys again. It then repeats earlier reports, and an error of the key function arrives at the new size, as in 0.58.0. When a new size shows the same rows, the chart checks and reports nothing again, as in 0.58.1.
+
+  `@ggts-sh/core/interaction` has a new function, `sameSourceRows`. It tells whether two sizes of one chart show the same rows. It replaces the option `keepPriorKeys` of `resolveSemanticKeysForPlot`, which is gone.
+
+  Migration: none — internal change of an experimental function.
+
+- 08aa95a: A new chart size keeps the row keys, masks, legend index, and interval rows of its marks. A chart with a selection, an emphasis, a stored interval, or a legend focus now takes about as long to resize as a chart without one. A shared controller also keeps its list of intervals until an interval changes, so a new selection or emphasis does not evaluate a stored interval again.
+- Updated dependencies [fcb0a9d]
+- Updated dependencies [7520d11]
+- Updated dependencies [808ee60]
+- Updated dependencies [5d04b85]
+- Updated dependencies [fc15ee6]
+- Updated dependencies [08aa95a]
+- Updated dependencies [ccbb3ee]
+  - @ggts-sh/core@0.59.0
+  - @ggts-sh/spec@0.59.0
+  - @ggts-sh/compose@0.59.0
+
 ## 0.58.1
 
 ### Patch Changes
