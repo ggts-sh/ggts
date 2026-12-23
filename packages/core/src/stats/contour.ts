@@ -210,8 +210,8 @@ function gridCellSegments(
 }
 
 /**
- * The point id of each segment end: segment s has the ends 2s and 2s + 1. Points are quantized
- * to nine decimals over each axis's range, so small rounding differences do not break a line.
+ * The point id of each segment end: segment s has the ends 2s and 2s + 1. Points use the finer
+ * of absolute and range-relative nine-decimal quantization to join near-equal segment ends.
  */
 function internEnds(points: readonly Pt[]): { ids: Int32Array; count: number } {
   const ids = new Int32Array(points.length);
@@ -231,8 +231,18 @@ function internEnds(points: readonly Pt[]): { ids: Int32Array; count: number } {
   let count = 0;
   for (let end = 0; end < points.length; end++) {
     const point = points[end]!;
-    const x = xRange === 0 ? 0 : Math.round(((point.x - minX) / xRange) * 1e9);
-    const y = yRange === 0 ? 0 : Math.round(((point.y - minY) / yRange) * 1e9);
+    const x =
+      xRange === 0
+        ? 0
+        : xRange < 1
+          ? Math.round(((point.x - minX) / xRange) * 1e9)
+          : Math.round(point.x * 1e9);
+    const y =
+      yRange === 0
+        ? 0
+        : yRange < 1
+          ? Math.round(((point.y - minY) / yRange) * 1e9)
+          : Math.round(point.y * 1e9);
     let byY = byX.get(x);
     if (byY === undefined) byX.set(x, (byY = new Map<number, number>()));
     let id = byY.get(y);

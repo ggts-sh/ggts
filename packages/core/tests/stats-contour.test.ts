@@ -144,6 +144,23 @@ describe("stitchSegments", () => {
       expect(lines.map((line) => line.length)).toEqual([2, 2]);
     }
   });
+  it("does not coarsen tolerance for large coordinate ranges", () => {
+    const lines = stitchSegments([
+      [
+        { x: 0, y: 0 },
+        { x: 1e-5, y: 0 },
+      ],
+      [
+        { x: 2e-5, y: 0 },
+        { x: 3e-5, y: 0 },
+      ],
+      [
+        { x: 1e6, y: 0 },
+        { x: 1e6 + 1, y: 0 },
+      ],
+    ]);
+    expect(lines.map((line) => line.length)).toEqual([2, 2, 2]);
+  });
 
   it("does not Array.unshift while stitching a long open chain (issue #977)", () => {
     // Pre-fix: seeding at the high end of an open chain walks backward with
