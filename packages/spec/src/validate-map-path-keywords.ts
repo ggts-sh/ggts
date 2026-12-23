@@ -19,7 +19,7 @@ import { additionalPropertyNames } from "./validate-map-forms.js";
 import type { MapErrorsContext } from "./validate-map-errors.js";
 
 function formatDiagnosticValue(value: unknown): string | undefined {
-  return JSON.stringify(value, (_key, nested) =>
+  return JSON.stringify(value, (_key, nested: unknown) =>
     typeof nested === "bigint" ? nested.toString() : nested,
   );
 }
