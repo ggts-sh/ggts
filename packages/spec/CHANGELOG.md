@@ -1,5 +1,17 @@
 # @ggts-sh/spec
 
+## 0.58.1
+
+### Patch Changes
+
+- 7179843: `validate()` and `lintSpec()` read inline rows one time when several layers share the same rows array. Before, only a named dataset had this advantage. With 8 layers over 10,000 shared rows, `validate()` with lint takes about 18 ms instead of 30 ms. The row and byte limits count as before.
+
+  Migration: none — internal performance improvement.
+
+- bb47b47: `validate()` and `lintSpec()` stay fast when inline rows have different fields. 4,000 rows with one own field each took 0.5 s, and 20,000 more than a minute. Now they take about 0.04 s, and data above the byte limit is reported without a table of all its cells. A field can also have a name such as `constructor` or `toString`; before, the check refused it.
+
+  Migration: none.
+
 ## 0.58.0
 
 ### Patch Changes

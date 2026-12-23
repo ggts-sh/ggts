@@ -1,5 +1,23 @@
 # @ggts-sh/compose
 
+## 0.58.1
+
+### Patch Changes
+
+- 80157de: Keep the chart when its parent passes equal rows again. In React, `data={rows.filter(…)}` makes a new array with equal rows on each render of the parent. In Svelte, `data={view.rows}` signals again each time another part of `view` changes. Both built and drew the chart again: 32,000 points with a tooltip took 34 to 39 ms, and now take 3 to 4 ms. A row that the parent changed in place still draws in both packages, as before. `onrender` no longer runs for equal rows, because nothing is drawn. An equal `layers` prop of a Svelte chart also keeps the chart.
+
+  A Svelte server render copies the rows once instead of 6 or 7 times: 32,000 rows took 52 to 84 ms, and now take 29 to 35 ms.
+
+  Migration: none — internal performance improvement.
+
+- 22bb987: Keep a Svelte chart when its parent makes equal props again. Before, a prop such as `y={view.y}` built and drew the chart again each time another part of `view` changed, for example the row under the pointer. This applies to the mapping, the settings of geoms, scales, labels, guides, and themes. Rows still draw each time that `data` changes, also when it is the same array. React already did this, and both packages now use one comparison.
+
+  Migration: none — internal performance improvement.
+
+- Updated dependencies [7179843]
+- Updated dependencies [bb47b47]
+  - @ggts-sh/spec@0.58.1
+
 ## 0.58.0
 
 ### Patch Changes

@@ -1,5 +1,77 @@
 # @ggts-sh/core
 
+## 0.58.1
+
+### Patch Changes
+
+- 1a795af: A brush over many marks is faster. Each move of the brush sorted all selected marks, and now reads them in an order that exists already. With 16,000 selected points, one rectangle query takes about 0.6 ms instead of 3 ms.
+
+  Migration: none — internal performance improvement.
+
+- 5fca2c6: The first hover on density curves, violins, smooth lines, quantile lines, and ECDFs is about twice as fast. The marks of a curve share most of their values, and the hover index now resolves these once for each layer and group instead of once for each vertex.
+
+  Migration: none.
+
+- 89a3bb9: Find the closest point of a line in a gap of the data without a scan of every mark. The default hover search has no limit along x, so on a line with 128,000 points each pointer move in a gap took 8 ms. It now takes 0.02 ms.
+
+  Migration: none — internal performance improvement.
+
+- cae57dd: Do not match a vertex without a position. `nearest()` on a filled shape with a `NaN` coordinate could return that vertex, with the distance `NaN`. Charts that the pipeline builds have no such vertices, so this concerns only scenes that you write by hand.
+
+  Migration: none — bug fix.
+
+- b9c9a11: Draw a loess smooth with its confidence band 5 to 7 times faster for groups of 150 to 300 rows. The exact statistic for the degrees of freedom computed a symmetric product twice and out of memory order. A chart with 20 groups of 300 rows took 782 ms, and now takes 124 ms. The results are equal to the last bit.
+
+  Migration: none — internal performance improvement.
+
+- a5a78d5: A chart that gets a new width or height is faster. The chart keeps its data, statistics, and scales, and repeats only the layout and the marks. In React, a histogram of 100,000 rows takes about 2 ms for each new width instead of 15 ms.
+
+  `preparePipeline(spec, options)` in `@ggts-sh/core` does the work that does not depend on the size. It returns a function that builds the chart at one size, as `runPipeline` does. `trainZoomBaseline` no longer takes a width and a height.
+
+  A chart that has too many colors now keeps the `palette-exhausted` warning in `model.warnings` after a new size.
+
+  Migration: none — internal performance improvement.
+
+- f2fcf9a: Draw correct lines with `geomQuantile` for groups of more than 150 rows when x is far from 0. With dates or timestamps, the line could have a completely wrong slope, and with years such as 2000 to 2010 it was visibly too steep. Other lines move by less than the eye can see: the fit now reaches the exact minimum, and was up to 0.4% above it.
+
+  Migration: none.
+
+- 6487b5e: `geomQuantile` fits groups of 9 to 150 rows faster. With one timestamp for each second, groups of 150 rows fit more than 10 times faster. For dates and timestamps, the fit also reaches a slightly better line in some groups.
+
+  Migration: none.
+
+- ac61776: An interactive chart that gets a new width or height is faster. A row keeps its key for all sizes of the chart, so the chart does not call the key function again. In Svelte, a chart without interaction reads no row keys. In React, a box plot of 100,000 rows with a tooltip takes about 1 ms for each new width instead of 64 ms.
+
+  A chart reports equal or changed keys one time for its data, not again for each size. In React, this is now true for all reports to `ondiagnostic`. A Svelte chart without interaction does not report them, as in React.
+
+  `resolveSemanticKeysForPlot` in `@ggts-sh/core/interaction` has a new option, `keepPriorKeys`, for another size of the same chart.
+
+  Migration: none — internal performance improvement.
+
+- 14ec109: Facets with free scales lay out equal category axes once instead of once for each panel. A chart with 25 panels and 50 categories builds about five times faster with `scales: "free"` or `scales: "free_y"`.
+
+  Migration: none.
+
+- 994009c: Legend hover, selections, and brushes are fast on curves that summarize many rows, such as density curves, fit lines, and violins. Each vertex searched the complete list of rows again. With four density curves over 16,000 rows, setting a selection takes about 4 ms in React instead of 0.7 s.
+
+  Migration: none.
+
+- af9b112: Keep default automatic inspection active between the points of sparse lines, areas, and ribbons. Exact point hits retain priority, and an explicit `inspect.maxDistance` still limits the search.
+
+  Migration: none.
+
+- 9232eb8: Keep contour and 2-D density lines intact when x or y values span less than 0.000001. Segment endpoints now use range-relative precision for ranges below 0.0001 while preserving existing precision for larger ranges.
+
+  Migration: none.
+
+- 07677a7: Change the zoom of a chart with half of the work. Each zoom step computed the complete unzoomed chart too, only to know the domains for a reset. That run now happens one time, and again when the data or a legend filter changes. For 100,000 points a later zoom step computes in about 21 ms instead of 38 ms.
+
+  Migration: none — internal performance improvement.
+
+- Updated dependencies [7179843]
+- Updated dependencies [bb47b47]
+  - @ggts-sh/spec@0.58.1
+
 ## 0.58.0
 
 ### Minor Changes
