@@ -40,6 +40,20 @@ describe("cellSegments", () => {
 });
 
 describe("stitchSegments", () => {
+  it("joins points on both sides of zero that are equal to nine decimals", () => {
+    const lines = stitchSegments([
+      [
+        { x: -1, y: 0 },
+        { x: -1e-12, y: 0 },
+      ],
+      [
+        { x: 1e-12, y: 0 },
+        { x: 1, y: 0 },
+      ],
+    ]);
+    expect(lines.map((line) => line.length)).toEqual([3]);
+  });
+
   it("chains collinear segments", () => {
     const lines = stitchSegments([
       [
