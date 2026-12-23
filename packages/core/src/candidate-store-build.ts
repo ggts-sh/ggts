@@ -13,7 +13,8 @@ export const EMPTY_UINT32 = new Uint32Array(0);
 /**
  * Assembled candidate store: compact indexes + query methods.
  * Construction phases:
- * - candidate-store-indexes.ts — typed arrays, traversal, group buckets
+ * - candidate-store-indexes.ts — typed arrays, group buckets
+ * - candidate-store-orders.ts — sorted orders, each built at its first use
  * - candidate-store-spatial-index.ts — spatial shortlist trees + shortlist APIs
  * - candidate-hit-geometry.ts — one ops table per mark kind; probe handles
  * - candidate-hit-resolve.ts — topmost-hit + tie-break policy
@@ -37,11 +38,7 @@ export function assembleCandidateStore(
     ys,
     xTokenIds,
     yTokenIds,
-    traversal,
-    traversalRank,
-    orderByX,
-    coincidentStack,
-    coincidentAt,
+    orders,
   } = indexes;
   const hit = createHitGeometry(indexes);
   const query = buildSpatialIndex(indexes, hit);
@@ -106,21 +103,11 @@ export function assembleCandidateStore(
     },
     group: indexes.group,
     traverse(startId, direction = "next", step) {
-      return traverseCandidate(
-        startId,
-        direction,
-        step,
-        n,
-        traversal,
-        traversalRank,
-        panelIds,
-        orderByX,
-        xs,
-        ys,
-      );
+      return traverseCandidate(startId, direction, step, n, orders, panelIds, xs, ys);
     },
     cycle(seedId, step = 1) {
       if (!Number.isInteger(seedId) || seedId < 0 || seedId >= n) return null;
+      const { coincidentStack, coincidentAt } = orders.coincidence();
       const stack = coincidentStack[seedId];
       // No multi-member stack → singleton; step is a no-op.
       if (stack === undefined) return seedId;
@@ -165,7 +152,8 @@ export function assembleCandidateStore(
         }
         if (probe.intersects(id)) hits.push(id);
       }
-      hits.sort((a, b) => traversalRank[a]! - traversalRank[b]!);
+      const rank = orders.traversalRank();
+      hits.sort((a, b) => rank[a]! - rank[b]!);
       return Uint32Array.from(hits);
     },
     dispose() {},
