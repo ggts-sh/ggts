@@ -364,7 +364,7 @@ export function createSurfaceHandlers(ports: SurfaceHandlersPorts) {
         break;
       case "toggle-point": {
         const point = plotPoint(event);
-        // Resolved target owns panel-scoped nearest + point-select radius (#1080 / #787).
+        // Select the same candidate that hover resolves for this pointer.
         const model = context.model();
         const target =
           model === null
@@ -373,7 +373,7 @@ export function createSurfaceHandlers(ports: SurfaceHandlersPorts) {
                 model,
                 point,
                 intent: "point-select",
-                inspect: null,
+                inspect: context.inspectConfig(),
               });
         if (target === null) break;
         ports.togglePointKeys(context.candidateSemanticKeys(target.match), "pointer");

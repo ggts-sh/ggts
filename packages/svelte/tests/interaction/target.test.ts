@@ -56,18 +56,19 @@ function singlePanelDistanceModel(): RenderModel {
 }
 
 describe("targetSearch distance policy table", () => {
-  it("maps point-select to xy + the documented 24px radius", () => {
+  it("falls back to auto + the documented 24px radius without inspect", () => {
     expect(targetSearch("point-select", null)).toEqual({
-      mode: "xy",
+      mode: "auto",
       maxDistance: POINT_SELECT_NEAREST_MAX_DISTANCE_PX,
     });
     expect(POINT_SELECT_NEAREST_MAX_DISTANCE_PX).toBe(24);
   });
 
-  it("maps hover and tap to the inspect snapshot mode and maxDistance", () => {
+  it("maps every intent to the inspect snapshot mode and maxDistance", () => {
     const inspect = { mode: "x" as const, maxDistance: 16 };
     expect(targetSearch("hover", inspect)).toEqual({ mode: "x", maxDistance: 16 });
     expect(targetSearch("tap", inspect)).toEqual({ mode: "x", maxDistance: 16 });
+    expect(targetSearch("point-select", inspect)).toEqual({ mode: "x", maxDistance: 16 });
   });
 
   it("returns null for hover/tap when inspect is absent", () => {
@@ -116,6 +117,34 @@ describe("resolveTarget panel scoping (#787)", () => {
 });
 
 describe("resolveTarget distance policy outcomes", () => {
+  it("resolves the same bar body for hover and point selection", () => {
+    const model = runPipeline(
+      gg([{ id: "tall", x: "A", y: 100 }], aes({ x: "x", y: "y" }))
+        .geomCol()
+        .spec(),
+      { width: 400, height: 300 },
+    );
+    const candidate = model.candidates.candidate(0)!;
+    const panel = model.scene.panels[0]!;
+    const point = {
+      x: candidate.x,
+      y: (candidate.y + panel.y + panel.height) / 2,
+    };
+    const inspect = { mode: "auto" as const, maxDistance: 24 };
+    const hovered = resolveTarget({ model, point, intent: "hover", inspect });
+    const selected = resolveTarget({ model, point, intent: "point-select", inspect });
+    const selectedWithoutInspect = resolveTarget({
+      model,
+      point,
+      intent: "point-select",
+      inspect: null,
+    });
+
+    expect(hovered?.candidateId).toBe(candidate.id);
+    expect(selected?.candidateId).toBe(hovered?.candidateId);
+    expect(selectedWithoutInspect?.candidateId).toBe(candidate.id);
+  });
+
   it("at the same pointer, hover@16px and point-select@24px differ when a mark sits at ~20px", () => {
     const model = singlePanelDistanceModel();
     const near = model.candidates.candidate(0)!;
@@ -136,7 +165,7 @@ describe("resolveTarget distance policy outcomes", () => {
         model,
         point,
         intent: "point-select",
-        inspect: null,
+        inspect: { mode: "xy", maxDistance: POINT_SELECT_NEAREST_MAX_DISTANCE_PX },
       })?.candidateId,
     ).toBe(near.id);
 
