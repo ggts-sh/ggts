@@ -140,7 +140,7 @@ function isCopyOf(
       let fields = 0;
       for (const key in row) {
         const cell = row[key]!;
-        if (!sameCell(cell, other[key]!, key) || !Object.hasOwn(other, key)) return false;
+        if (!Object.hasOwn(other, key) || !sameCell(cell, other[key]!, key)) return false;
         fields++;
       }
       return fields === Object.keys(other).length;
