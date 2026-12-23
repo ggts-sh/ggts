@@ -159,8 +159,8 @@ export type BatchPresentation = {
   readonly alpha: number | undefined;
   readonly pointsFocusable: boolean;
   /** Attachment of the mark group: unfocused marks paint before focused ones. */
-  raiseFocused(group: Element): (() => void) | undefined;
-  /** The list for the template. Puts raised marks back before Svelte changes the list. */
+  raiseFocused(group: Element): void;
+  /** The list for the template. Svelte reads it before it changes the page, also with async Svelte. */
   inDataOrder<T>(items: T[]): T[];
   /** Focus of one mark; undefined without a mask. */
   itemFocused(index: number): boolean | undefined;
@@ -362,37 +362,55 @@ export function createBatchPresentation(deps: BatchPresentationDeps): BatchPrese
   });
 
   // Svelte's keyed list takes quadratic time when many marks change places. So the list keeps the
-  // order of the data, and only the focused marks move: to the end after an update, and back before
-  // the next one. Svelte reads the list before it changes the page, also with async Svelte.
-  let lowerMarks: (() => void) | null = null;
-  function lower(): void {
-    lowerMarks?.();
-    lowerMarks = null;
+  // order of the data, and only marks whose focus changes move: focused marks to the end, others
+  // back to their places. Before Svelte changes the list, all marks must be in their places.
+  let group: Element | null = null;
+  /** The nodes of the group in the order of the data; null after each change of the list. */
+  let nodes: ChildNode[] | null = null;
+  let raised: ReadonlySet<ChildNode> = new Set();
+
+  function raise(focused: ReadonlySet<ChildNode>): void {
+    if (group === null || nodes === null) return;
+    let last: ChildNode | null = null;
+    for (const node of nodes) {
+      if (focused.has(node)) continue;
+      if (raised.has(node))
+        group.insertBefore(node, last === null ? group.firstChild : last.nextSibling);
+      last = node;
+    }
+    let next: ChildNode | null = null;
+    for (let i = nodes.length - 1; i >= 0; i--) {
+      const node = nodes[i]!;
+      if (!focused.has(node)) continue;
+      if (!raised.has(node)) group.insertBefore(node, next);
+      next = node;
+    }
+    raised = focused;
   }
 
   function inDataOrder<T>(items: T[]): T[] {
-    lower();
+    if (raised.size > 0) raise(new Set());
+    nodes = null;
     return items;
   }
 
-  function raiseFocused(group: Element): (() => void) | undefined {
+  function raiseFocused(element: Element): void {
     const mask = focusMask;
-    if (mask === null) return undefined;
-    const places: [mark: Element, previous: ChildNode | null][] = [];
-    let element = group.firstElementChild;
-    for (const { index, parts } of marks) {
-      const focused = mask.isFocused(index);
-      for (let part = 0; part < parts && element !== null; part++) {
-        if (focused) places.push([element, element.previousSibling]);
-        element = element.nextElementSibling;
+    const items = marks;
+    if (mask === null && raised.size === 0) return;
+    group = element;
+    nodes ??= Array.from(element.childNodes);
+    const focused = new Set<ChildNode>();
+    if (mask !== null) {
+      const elements = nodes.filter((node) => node instanceof Element);
+      let start = 0;
+      for (const { index, parts } of items) {
+        const end = start + parts;
+        if (mask.isFocused(index)) for (let i = start; i < end; i++) focused.add(elements[i]!);
+        start = end;
       }
     }
-    for (const [mark] of places) group.append(mark);
-    lowerMarks = () => {
-      for (const [mark, previous] of places)
-        group.insertBefore(mark, previous === null ? group.firstChild : previous.nextSibling);
-    };
-    return lower;
+    raise(focused);
   }
 
   function itemFocused(index: number): boolean | undefined {

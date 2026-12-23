@@ -45,4 +45,25 @@ describe("paint order of focused marks", () => {
     expect(paintOrder(container)).toEqual(range(n, (i) => i));
     expect(walks).toBeLessThan(n * 10);
   });
+
+  it("moves only the marks whose focus changed", async () => {
+    const batch = batches["points"](40);
+    const { container, rerender } = render(BatchFocusHarness, {
+      batch,
+      theme,
+      focusMask: every4th,
+    });
+    const moves = vi.spyOn(Node.prototype, "insertBefore");
+    const appends = vi.spyOn(Element.prototype, "append");
+    // As when the pointer rests on mark 5, and then on mark 22, while a legend entry has the focus.
+    await rerender({ batch, theme, focusMask: focus((i) => i % 4 === 0 || i === 5) });
+    expect(paintOrder(container).slice(-11)).toEqual([0, 4, 5, 8, 12, 16, 20, 24, 28, 32, 36]);
+    await rerender({ batch, theme, focusMask: focus((i) => i % 4 === 0 || i === 22) });
+    expect(paintOrder(container).slice(-11)).toEqual([0, 4, 8, 12, 16, 20, 22, 24, 28, 32, 36]);
+    expect(paintOrder(container).slice(0, 5)).toEqual([1, 2, 3, 5, 6]);
+    const moved = moves.mock.calls.length + appends.mock.calls.length;
+    moves.mockRestore();
+    appends.mockRestore();
+    expect(moved).toBe(3);
+  });
 });
