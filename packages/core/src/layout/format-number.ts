@@ -82,7 +82,7 @@ export function formatNumericMaxDecimals(
   return cachedNumberFormat(locale, 0, maxDecimals, useGrouping, "decimal").format(v);
 }
 
-export function formatNumericPercent(
+function formatNumericPercent(
   v: number,
   decimals: number,
   useGrouping: boolean,
