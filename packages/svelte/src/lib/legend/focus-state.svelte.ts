@@ -290,7 +290,7 @@ export function createLegendFocusState(deps: LegendFocusStateDeps): LegendFocusS
       case "commit":
         legendPreview = null;
         legendCommitted = { identity: action.identity, keys };
-        emphasisKeys.set([...keys], commit.source);
+        emphasisKeys.set(keys, commit.source);
         emitLegendFocus({
           type: "legend-focus",
           phase: "change",
