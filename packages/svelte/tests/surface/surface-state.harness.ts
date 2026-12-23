@@ -11,7 +11,7 @@
 import { fromAny } from "@total-typescript/shoehorn";
 import { afterEach } from "vitest";
 
-import type { CandidateFacts, CellValue, RenderModel } from "@ggts-sh/core";
+import type { CandidateFacts, RenderModel } from "@ggts-sh/core";
 import { aes, gg, type PortableSpec } from "@ggts-sh/spec";
 
 import type {
@@ -94,19 +94,6 @@ function identityKeyAt(model: RenderModel): (index: number) => PropertyKey | nul
     if (row === null) return null;
     const id = row["id"];
     return id === undefined || id === null ? String(index) : String(id);
-  };
-}
-
-function identitySemanticKey(): (
-  row: Record<string, CellValue> | null,
-  index: number | null,
-) => PropertyKey | null {
-  return (row, index) => {
-    if (row !== null) {
-      const id = row["id"];
-      if (id !== undefined && id !== null) return String(id);
-    }
-    return index === null ? null : String(index);
   };
 }
 
@@ -236,6 +223,8 @@ export function mountSurfaceComposite(
     toolProp?: InteractionTool | undefined;
     surfaceInteractive?: boolean;
     registerEffects?: boolean;
+    /** Whether the host has an `onselect` callback. */
+    listening?: boolean;
   } = {},
 ): SurfaceHarness {
   const model = modelFor(options.spec ?? continuousSpec());
@@ -265,7 +254,6 @@ export function mountSurfaceComposite(
   root.append(capture);
 
   const keyAt = identityKeyAt(model);
-  const semanticKey = identitySemanticKey();
 
   const { value: bundle, destroy: destroyRoot } = withFlushedEffectRoot(() => {
     // One shared context; per-factory options carry ports + host-derived
@@ -289,12 +277,12 @@ export function mountSurfaceComposite(
       oninspect: () => {
         /* no callback */
       },
+      onselect: () => ((options.listening ?? true) ? () => {} : undefined),
       onzoom: () => {
         /* no callback */
       },
       ontoolchange: () => onToolChangeBox.value,
       keyAt,
-      semanticKey,
       candidateSemanticKeys: identityCandidateKeys,
     });
 

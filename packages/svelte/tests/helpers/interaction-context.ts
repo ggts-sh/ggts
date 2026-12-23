@@ -60,7 +60,6 @@ export function testInteractionContext(
     ontoolchange: noHandler,
     keyAt: () => null,
     keysEpoch: () => EMPTY_KEYS,
-    semanticKey: () => null,
     candidateSemanticKeys: identityCandidateKeys,
     ...overrides,
   };

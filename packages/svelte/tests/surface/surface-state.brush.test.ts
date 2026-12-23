@@ -2,7 +2,7 @@
  * createSurfaceState brush lifecycle and selectionEvent origin-panel routing.
  */
 import { flushSync } from "svelte";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { BRUSH_SECOND_CORNER_ANNOUNCEMENT } from "../../src/lib/assembly/labels.js";
 import {
@@ -66,6 +66,29 @@ describe("createSurfaceState brush lifecycle", () => {
 
     h.destroy();
   });
+
+  for (const listening of [false, true])
+    it(`pointermove ${listening ? "emits the change" : "builds no selection without a listener"}`, () => {
+      const h = mountSurfaceComposite({ listening });
+      h.surface.chooseTool("select-area");
+      flushSync();
+      const start = panelCenterClient(h.model);
+      h.surface.onPointerDown(
+        pointerEvent("pointerdown", h.capture, { clientX: start.x, clientY: start.y }),
+      );
+      const query = vi.spyOn(h.model.candidates, "queryRect");
+      h.surface.onPointerMove(
+        pointerEvent("pointermove", h.capture, { clientX: start.x + 40, clientY: start.y + 30 }),
+      );
+      h.flushFrames();
+      flushSync();
+      expect(h.surface.brushRect!.x1).not.toBe(h.surface.brushRect!.x0);
+      expect(query).toHaveBeenCalledTimes(listening ? 1 : 0);
+      expect(h.selectionEvents.map((event) => event.phase)).toEqual(
+        listening ? ["start", "change"] : ["start"],
+      );
+      h.destroy();
+    });
 
   it("pointerup zoom-end routes through real zoom controller", () => {
     const h = mountSurfaceComposite();

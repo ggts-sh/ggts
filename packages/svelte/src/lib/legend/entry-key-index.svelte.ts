@@ -16,8 +16,7 @@ export type LegendEntryKeyIndexDeps = {
   /** Reactive model source (thunk so `$derived` tracks host model updates). */
   model: () => RenderModel | null;
   /**
-   * Per-row semantic key lookup. Hosts pass `semanticKeys.keyAt(i)` — not the
-   * public `semanticKey(row, index)` method (which needs the row record).
+   * Per-row semantic key lookup. Hosts pass `semanticKeys.keyAt(i)`.
    */
   keyAt: (rowIndex: number) => PropertyKey | null;
 };

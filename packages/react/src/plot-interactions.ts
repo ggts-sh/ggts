@@ -201,6 +201,8 @@ export function usePlotInteractions(input: {
   const publishBrush = (value: Brush, phase: "start" | "change") => {
     if (model === null || activeTool !== "select-area" || config.select?.type !== "interval")
       return;
+    // A large selection is slow to collect, so do it only for a listener.
+    if (props.onselect === undefined && props.oninteraction === undefined) return;
     const event = buildIntervalSelectionFromScene({
       phase,
       mode: config.select.mode,
