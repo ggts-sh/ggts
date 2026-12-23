@@ -157,9 +157,15 @@ export function assembleCandidateStore(
         }
         if (probe.intersects(id)) hits.push(id);
       }
+      // Mark each hit at its rank and read the marks in order: a brush can hold all candidates.
       const rank = orders.traversalRank();
-      hits.sort((a, b) => rank[a]! - rank[b]!);
-      return Uint32Array.from(hits);
+      const isHit = new Uint8Array(n);
+      for (const id of hits) isHit[rank[id]!] = 1;
+      const traversal = orders.traversal();
+      const ordered = new Uint32Array(hits.length);
+      let count = 0;
+      for (let at = 0; at < n; at++) if (isHit[at] === 1) ordered[count++] = traversal[at]!;
+      return ordered;
     },
     dispose() {},
   };

@@ -37,6 +37,26 @@ describe("sorted orders of the candidate store", () => {
       for (const spy of spies) spy.mockRestore();
     }
   });
+
+  it("give a brush over all marks its order without a sort for each move", () => {
+    const store = buildCandidateStore(
+      sceneWithPoints(Array.from({ length: N }, (_, i) => [(i * 31) % 101, (i * 79) % 103])),
+    );
+    const first = store.queryRect(-10, -10, 200, 200);
+    const sorts = [spyOn(Array.prototype, "sort"), spyOn(Uint32Array.prototype, "sort")];
+    let later: Uint32Array;
+    try {
+      later = store.queryRect(-20, -20, 200, 200);
+      for (const sort of sorts) expect(sort).not.toHaveBeenCalled();
+    } finally {
+      for (const sort of sorts) sort.mockRestore();
+    }
+    const byPosition = Array.from(first.keys()).toSorted(
+      (a, b) => store.y[a]! - store.y[b]! || store.x[a]! - store.x[b]! || a - b,
+    );
+    expect([...first]).toEqual(byPosition);
+    expect([...later]).toEqual(byPosition);
+  });
 });
 
 describe("spatial index of the candidate store", () => {
