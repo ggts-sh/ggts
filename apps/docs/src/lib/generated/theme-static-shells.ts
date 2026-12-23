@@ -18,7 +18,7 @@ export const THEME_STATIC_SHELLS = [
     id: "theme-light",
     filename: "theme-light.svg",
     path: "/theme-shells/theme-light.svg",
-    sha256: "cac2c029f3817a6429cc130b2a7610ebcd1cc5b92d62cd1104a8baf762283426",
+    sha256: "7a99343f58d213727c6dbdefc0d39982289e32c9f4bcea0470b37c873eafc770",
   },
   {
     id: "theme-dark",
@@ -60,13 +60,13 @@ export const THEME_STATIC_SHELLS = [
     id: "theme-few",
     filename: "theme-few.svg",
     path: "/theme-shells/theme-few.svg",
-    sha256: "705b89d835372c6425d7383db56390e4bf7bb6f3c687d803468e330aa3ebcc73",
+    sha256: "9d3f9ca0a983972f9d52625d1fd3588c59481d069e701cbc45d0c7e2602a5b0e",
   },
   {
     id: "theme-clean",
     filename: "theme-clean.svg",
     path: "/theme-shells/theme-clean.svg",
-    sha256: "d6324a1d9616b51f258f5f7db47bda1fdcb1b1d848735aedfd3ec635f5e8400f",
+    sha256: "2688f1185c365f03c95766d01ee2484cec2380ebe246dce0ba253cf6c786016a",
   },
   {
     id: "theme-fivethirtyeight",
@@ -84,7 +84,7 @@ export const THEME_STATIC_SHELLS = [
     id: "theme-tufte",
     filename: "theme-tufte.svg",
     path: "/theme-shells/theme-tufte.svg",
-    sha256: "f2c479f63503fc32d19665038cfa64c1792cf1451c9f96c6743b2aa806308e30",
+    sha256: "af9f9ab933a4b9e2daded493cba2a90702552e9d042fd7fb67e2ac20b9c51062",
   },
   {
     id: "theme-linedraw",
@@ -96,19 +96,19 @@ export const THEME_STATIC_SHELLS = [
     id: "theme-void",
     filename: "theme-void.svg",
     path: "/theme-shells/theme-void.svg",
-    sha256: "7ab51f594f78594b43332098c0809196b22a37108da82bee03d7acad4bac4195",
+    sha256: "aba351eaa22d4a40170e5df089a2152d1ff377e500c4cd893e16bfa642da14ea",
   },
   {
     id: "theme-void-dark-site",
     filename: "theme-void-dark-site.svg",
     path: "/theme-shells/theme-void-dark-site.svg",
-    sha256: "02dddaf020a1d284c257e8f740720ec417d9bc3a64ae530a4e1ac726dccd8a57",
+    sha256: "8668a222dd506331c891483b916440f6084ff6cde3c706d00a96bbfdd9605981",
   },
   {
     id: "theme-sparkline",
     filename: "theme-sparkline.svg",
     path: "/theme-shells/theme-sparkline.svg",
-    sha256: "4940fced781cfa0cfdd06630f77ab6dfab567cac778d572a628c752da0fe67a2",
+    sha256: "ae18f51c2e1771c54cbed8ce19b18e2821c178a674d91eff0b24b28e67878004",
   },
   {
     id: "theme-stata",
@@ -132,7 +132,7 @@ export const THEME_STATIC_SHELLS = [
     id: "theme-solarizeddark",
     filename: "theme-solarizeddark.svg",
     path: "/theme-shells/theme-solarizeddark.svg",
-    sha256: "0ddfe5b087f0f44f4107986632731f98e53ec7a05d3b9421aff9ff1e316c436e",
+    sha256: "f612e09bbe0a97cbec67025a0b15c2711eb68531852acde2634d0ca2d77cd2d9",
   },
   {
     id: "theme-economist_white",
@@ -162,7 +162,7 @@ export const THEME_STATIC_SHELLS = [
     id: "theme-hc",
     filename: "theme-hc.svg",
     path: "/theme-shells/theme-hc.svg",
-    sha256: "3d4533c95f61309aad978034992c2dc78ac22883981769a88f59cfdfd2f3f65d",
+    sha256: "59eeb42c1685b1cdf1b5f982bbef26555d2f99f438cd7d06018acc45b8fa2707",
   },
   {
     id: "theme-hcdark",
@@ -204,19 +204,19 @@ export const THEME_STATIC_SHELLS = [
     id: "theme-solid",
     filename: "theme-solid.svg",
     path: "/theme-shells/theme-solid.svg",
-    sha256: "5aeaa9256884f8f80f6e9eceba4018cbfb82d77ab562469ae032800a8c9f9f7d",
+    sha256: "70b39aeb8be5aa1c3f143efb7d95f3af9159b915bfde1db2cac1375b39e2dfc9",
   },
   {
     id: "theme-solid-dark-site",
     filename: "theme-solid-dark-site.svg",
     path: "/theme-shells/theme-solid-dark-site.svg",
-    sha256: "d0b532b52402eb0282a3413c637047c5cb624942b8efe30e21f165d87caa19b4",
+    sha256: "3a731d96ec4c043ea0cf0efca3f07b22bbc1bd9c7a2876b5b1a01f8dd3b10d40",
   },
   {
     id: "theme-test",
     filename: "theme-test.svg",
     path: "/theme-shells/theme-test.svg",
-    sha256: "affc4f433c0636b6fe2a7b8d43bd49cf881682a3f047119c80fb23dbde2dac1f",
+    sha256: "1a30c72469ebe529e53d67b90685deea8f5169d61678a1681a06b1505a80d53b",
   },
   {
     id: "theme-lab-default",
@@ -510,25 +510,25 @@ export const THEME_STATIC_SHELLS = [
     id: "sequential-viridis",
     filename: "sequential-viridis.svg",
     path: "/theme-shells/sequential-viridis.svg",
-    sha256: "d9b6bc1cf43a9426edabfbf72dd7ea3e31758e5711fcdd92e33045fc79cb1f04",
+    sha256: "cfe9b1adf590ffa46a8650ed1d635072dce2445e0c34e5158ba921345f3ae185",
   },
   {
     id: "sequential-viridis-reversed",
     filename: "sequential-viridis-reversed.svg",
     path: "/theme-shells/sequential-viridis-reversed.svg",
-    sha256: "12777df86a2a5640cafe59ac8ea9476ebf62c1526a43a62a3166e5df21b6f997",
+    sha256: "0dd93183b29495f46fa549fded9b83dc1d9eab41d00c45a124148378b1d1ba05",
   },
   {
     id: "sequential-custom-range",
     filename: "sequential-custom-range.svg",
     path: "/theme-shells/sequential-custom-range.svg",
-    sha256: "3d204c6b711c6bf6212ceb46a9c4d20feb2c7a68069c95712b777ecb18d9f1fc",
+    sha256: "05a3db76968cf1c821f7061fb39f7c432679372bc32290390711afcf7e0c079d",
   },
   {
     id: "sequential-pinned-domain",
     filename: "sequential-pinned-domain.svg",
     path: "/theme-shells/sequential-pinned-domain.svg",
-    sha256: "caf2b4a41a006500312be4f4058d2c536954c803798b67229264ea1595e03362",
+    sha256: "df70cadd0b882f1e064071725c715651824a5c6bfff15869273c5e0b323badde",
   },
 ] as const;
 
