@@ -182,6 +182,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
   const inspectedKeys = inspectionKeys(config, interactions);
   const legends = usePlotLegends({
     model,
+    prepared: runtime.prepared,
     registry,
     revision: layerRevision,
     props,
@@ -288,7 +289,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
       ))
         callbacks.current.ondiagnostic?.(diagnostic);
     }
-  }, [config, keyResolution, assembled, model, registry, revision, deferred, legends.diagnostics]);
+  }, [config, keyResolution, runtime.prepared, registry, revision, deferred, legends.diagnostics]);
   useImperativeHandle(props.plotRef, () => ({
     resetScales() {
       runtime.resetScales();

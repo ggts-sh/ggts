@@ -91,20 +91,15 @@ export function usePlotSemanticKeys(input: {
   priorKeys: Map<number, PropertyKey>;
 }) {
   const resolve = () =>
-    captureRenderError(
-      () =>
-        resolveSemanticKeysForPlot({
-          model: input.enabled ? input.model : null,
-          layers: input.layers,
-          datumKey: input.datumKey,
-          priorKeys: input.priorKeys,
-        }),
-      EMPTY_KEY_RESOLUTION,
-      input.deferErrors,
-    );
+    resolveSemanticKeysForPlot({
+      model: input.enabled ? input.model : null,
+      layers: input.layers,
+      datumKey: input.datumKey,
+      priorKeys: input.priorKeys,
+    });
   const runId = input.model?.runId;
   const first = useMemo(
-    () => ({ runId, result: resolve() }),
+    () => ({ runId, result: captureRenderError(resolve, EMPTY_KEY_RESOLUTION, input.deferErrors) }),
     [
       input.enabled,
       input.deferErrors,
@@ -122,9 +117,10 @@ export function usePlotSemanticKeys(input: {
   )
     kept.current = first.result;
   const result = kept.current;
-  // Another size can drop marks, so it has its own keys. They wait for their first reader.
+  // Another size can drop marks, so it has its own keys. They wait for their first reader, which also gets
+  // an error of the key function.
   const keys = useMemo(
-    () => (runId === first.runId ? () => result.value.keys : lazy(() => resolve().value.keys)),
+    () => (runId === first.runId ? () => result.value.keys : lazy(() => resolve().keys)),
     [result, runId],
   );
   return { result, keys };

@@ -73,7 +73,9 @@ it("reports equal keys one time for all sizes and again for new data", () => {
   const first = equal();
   const view = render(chart(first, 480));
   expect(reports()).toBe(1);
-  view.rerender(chart([...first, { id: "other", x: 3, y: 3 }], 480));
+  view.rerender(chart(first, 300));
+  expect(reports()).toBe(1);
+  view.rerender(chart([...first, { id: "other", x: 3, y: 3 }], 300));
   expect(reports()).toBe(2);
 });
 
@@ -103,4 +105,37 @@ it("keeps the selected marks in focus for a new size", () => {
   expect(new Set(before).size).toBe(2);
   view.rerender(chart(300));
   expect(muted()).toEqual(before);
+});
+
+it("throws the error of a row key that a new size reads", () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const scope = { keys: "rows" };
+  const interaction = createPlotInteraction();
+  let broken = false;
+  const identity = (row: Record<string, unknown>) => {
+    if (broken) throw new Error("no key");
+    return String(row["id"]);
+  };
+  const chart = (width: number) => (
+    <GGPlot
+      data={rows}
+      aes={{ x: "x", y: "y" }}
+      width={width}
+      height={320}
+      interaction={interaction}
+      interactionScope={scope}
+    >
+      <GeomPoint />
+      <Inspect identity={identity} />
+    </GGPlot>
+  );
+  const view = render(chart(480));
+  broken = true;
+  view.rerender(chart(300));
+  expect(() => {
+    act(() => {
+      interaction.setSelection(["row 3"], { scope });
+    });
+  }).toThrow("no key");
+  log.mockRestore();
 });

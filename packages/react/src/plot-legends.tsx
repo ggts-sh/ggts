@@ -72,6 +72,8 @@ export type PlotLegendsState = {
 
 export function usePlotLegends(input: {
   model: RenderModel | null;
+  /** The part of the run that all sizes share. */
+  prepared: unknown;
   registry: LayerRegistry;
   revision: number;
   props: GGPlotProps;
@@ -372,9 +374,10 @@ export function usePlotLegends(input: {
     deferred,
     input,
   ]);
+  // A new size does not report again.
   const diagnostics = useMemo(
     () => collectLegendDiagnostics(model, capability, props),
-    [model, capability, props.legendFocus, props.legendFilter],
+    [input.prepared, capability, props.legendFocus, props.legendFilter],
   );
   const previewIdentity =
     entries.find((entry) => same(preview, entry))?.identity ?? markPreviewIdentity;
