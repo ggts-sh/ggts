@@ -90,4 +90,14 @@ describe("ColumnTable columns of rows", () => {
       model.dispose();
       expect(model.row(7)).toBeNull();
     });
+
+  it("keeps a field with the name __proto__", () => {
+    const table = ColumnTable.fromRows([JSON.parse('{"__proto__":"x","a":1}')]);
+    expect(table.fields).toEqual(["__proto__", "a"]);
+    expect(Object.entries(table.row(0))).toEqual([
+      ["__proto__", "x"],
+      ["a", 1],
+    ]);
+    expect(Object.entries(table.row(0, "__proto__"))).toEqual([["__proto__", "x"]]);
+  });
 });

@@ -162,13 +162,12 @@ export class ColumnTable {
   row(index: number, field?: string): Record<string, CellValue> {
     if (this.#parent !== null) return this.#parent.row(this.#parentRows![index]!, field);
     const source = this.#rows?.[index];
+    const cell = (name: string): CellValue =>
+      (source === undefined ? this.#columns[name]![index] : source[name]) ?? null;
+    if (field === undefined)
+      return Object.fromEntries(this.fields.map((name) => [name, cell(name)]));
     // An own check, because `has` also accepts inherited names such as "toString".
-    const names =
-      field === undefined ? this.fields : Object.hasOwn(this.#columns, field) ? [field] : [];
-    const out: Record<string, CellValue> = {};
-    for (const name of names)
-      out[name] = (source === undefined ? this.#columns[name]![index] : source[name]) ?? null;
-    return out;
+    return Object.hasOwn(this.#columns, field) ? { [field]: cell(field) } : {};
   }
 
   column(name: string): readonly CellValue[] {
