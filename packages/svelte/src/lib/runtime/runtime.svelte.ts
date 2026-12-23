@@ -5,7 +5,7 @@
  * Effects register at construction (#627)
  * so relative order vs host effects is preserved.
  */
-import { installCandidates, planStrata, runPipeline } from "@ggts-sh/core";
+import { installCandidates, planStrata, runPipeline, trainZoomBaseline } from "@ggts-sh/core";
 import type { RenderModel, ScaleState, Stratum } from "@ggts-sh/core";
 import type { PortableSpec } from "@ggts-sh/spec";
 import { untrack } from "svelte";
@@ -112,33 +112,34 @@ export function createPlotRuntime(deps: PlotRuntimeDeps): PlotRuntime {
   } = { runId: -1, scales: undefined };
   let scaleEpoch = $state(0);
 
+  // Scale limits now censor before stats. Train the unzoomed spec in a separate
+  // pure run so Reset keeps the latest natural data/stat domain; effective zoom
+  // rendering still re-stats only the limited subset. A change of only the zoom
+  // keeps this run, so it reads whether a zoom is active and not its domains.
+  const zoomed = $derived(deps.effectiveZoomDomains() !== null);
+  const zoomBaseline = $derived.by(() => {
+    void scaleEpoch;
+    const assembled = deps.assembled();
+    if (!zoomed || assembled === null) return null;
+    const rowFilters = deps.effectiveLegendFilters();
+    return trainZoomBaseline(assembled, {
+      width: resolvedWidth,
+      height: resolvedHeight,
+      ...(scaleBox.scales !== undefined && { prevScales: scaleBox.scales }),
+      ...(rowFilters.length > 0 && { rowFilters }),
+    });
+  });
+
   function resolveModel(): RenderModel | null {
     void scaleEpoch;
     const effectiveSpec = deps.effectiveSpec();
     if (effectiveSpec === null) return null;
     const rowFilters = deps.effectiveLegendFilters();
-    const assembled = deps.assembled();
-    let baselineDomains: RenderModel["domains"]["effective"] | undefined;
-    let effectivePrevScales = scaleBox.scales;
-    if (deps.effectiveZoomDomains() !== null && assembled !== null) {
-      // Scale limits now censor before stats. Train the unzoomed spec in a
-      // separate pure run so Reset keeps the latest natural data/stat domain;
-      // effective zoom rendering still re-stats only the limited subset.
-      const baseline = runPipeline(assembled, {
-        width: resolvedWidth,
-        height: resolvedHeight,
-        ...(scaleBox.scales !== undefined && { prevScales: scaleBox.scales }),
-        ...(rowFilters.length > 0 && { rowFilters }),
-      });
-      baselineDomains = baseline.domains.effective;
-      effectivePrevScales = baseline.scales.state;
-      baseline.dispose();
-    }
     const m = runPipeline(effectiveSpec, {
       width: resolvedWidth,
       height: resolvedHeight,
-      ...(effectivePrevScales !== undefined && { prevScales: effectivePrevScales }),
-      ...(baselineDomains !== undefined && { baselineDomains }),
+      ...(scaleBox.scales !== undefined && { prevScales: scaleBox.scales }),
+      ...zoomBaseline?.(scaleBox.scales),
       ...(rowFilters.length > 0 && { rowFilters }),
     });
     if (m.runId > scaleBox.runId) {

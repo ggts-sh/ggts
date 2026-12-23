@@ -5505,6 +5505,10 @@
         "trainSequential": {
           "kind": "value",
           "lifecycle": "experimental"
+        },
+        "trainZoomBaseline": {
+          "kind": "value",
+          "lifecycle": "experimental"
         }
       }
     },
