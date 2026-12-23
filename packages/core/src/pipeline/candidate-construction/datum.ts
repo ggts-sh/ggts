@@ -5,7 +5,7 @@
  * Shared types: datum-types.ts · Represented-row filters: represented-rows.ts
  */
 import type { CandidateBuildFacts, CandidateDatum } from "../../candidate-store.js";
-import type { LineageStore } from "../../identity.js";
+import type { LineageRef, LineageStore } from "../../identity.js";
 import type { Scene } from "../../scene.js";
 import type { CellValue, ColumnTable } from "../../table.js";
 import type { FacetPanelDef } from "../facets.js";
@@ -16,11 +16,14 @@ import type {
   MappedField,
   ResolvedColorScale,
 } from "../types.js";
-import { candidateAutoMode } from "../frame-candidates-auto-mode.js";
 import { resolveCandidateLogicalValues } from "./datum-values.js";
-import { locateIdentityCandidate } from "./datum-locate.js";
+import { identityBatchFacts, locateIdentityCandidate } from "./datum-locate.js";
 import { resolveIdentitySeriesAndMode } from "./datum-series.js";
-import type { IdentityCandidateResolveContext, LocatedIdentityCandidate } from "./datum-types.js";
+import type {
+  IdentityBatchFacts,
+  IdentityCandidateResolveContext,
+  LocatedIdentityCandidate,
+} from "./datum-types.js";
 import type { CandidateIdentityIndex } from "./identity-index.js";
 import type { SourceRegistry } from "../source-registry.js";
 import { filterRepresentedSourceRows } from "./represented-rows.js";
@@ -46,17 +49,6 @@ function resolveAnnotationIntercepts(input: {
     annotationX: frame.xIntercepts[primitiveIndex] ?? null,
     annotationY: frame.yIntercepts[primitiveIndex - frame.xIntercepts.length] ?? null,
   };
-}
-
-interface IdentityCandidateAttrs {
-  group: number;
-  seriesRank: number;
-  autoMode: ReturnType<typeof candidateAutoMode>;
-  sourceOrder: number;
-  lineageKey: number;
-  annotationRule: boolean;
-  annotationX: CellValue;
-  annotationY: CellValue;
 }
 
 export function resolveRepresentedSourceRows(input: {
@@ -123,38 +115,26 @@ export function resolveRepresentedSourceRows(input: {
   };
 }
 
-function resolveIdentityLineageAndAnnotation(
+function resolveIdentityLineage(
   ctx: IdentityCandidateResolveContext,
   facts: CandidateBuildFacts,
   located: LocatedIdentityCandidate,
   group: number,
-): {
-  sourceOrder: number;
-  lineageKey: number;
-  annotationRule: boolean;
-  annotationX: CellValue;
-  annotationY: CellValue;
-} {
-  const {
-    sourceRow,
-    frame,
-    outlierSourceRow,
-    frameRow,
-    sourceRowsByGroup,
-    sourceRowsByGroupX,
-    sourceRowsByGroupBin,
-    sourceRowsByGroupY,
-  } = located;
-  const { annotationRule, annotationX, annotationY } = resolveAnnotationIntercepts({
-    frame,
-    primitiveIndex: facts.primitiveIndex,
-  });
+): { sourceOrder: number; lineageKey: LineageRef } {
+  const { shared, sourceRow, outlierSourceRow, frameRow } = located;
+  const { frame } = shared;
+  const { primitiveIndex, panelIndex, layerIndex } = facts;
+  const groupLineage = sourceRow === null && outlierSourceRow === null ? shared.groupLineage : null;
+  const known = groupLineage?.get(group);
+  if (known !== undefined) return { sourceOrder: primitiveIndex, lineageKey: known };
+  const { sourceRowsByGroup, sourceRowsByGroupX, sourceRowsByGroupBin, sourceRowsByGroupY } =
+    ctx.getIdentityIndex();
   const { sourceOrder, lineageKey } = resolveRepresentedSourceRows({
     outlierSourceRow,
     sourceRow,
     group,
-    panelIndex: facts.panelIndex,
-    layerIndex: facts.layerIndex,
+    panelIndex,
+    layerIndex,
     sourceRowsByGroup,
     sourceRowsByGroupX,
     sourceRowsByGroupBin,
@@ -163,114 +143,78 @@ function resolveIdentityLineageAndAnnotation(
     table: ctx.table,
     frameRow,
     lineage: ctx.lineage,
-    primitiveIndex: facts.primitiveIndex,
+    primitiveIndex,
   });
-  return { sourceOrder, lineageKey, annotationRule, annotationX, annotationY };
+  groupLineage?.set(group, lineageKey);
+  return { sourceOrder, lineageKey };
 }
 
-function resolveIdentityCandidateAttrs(
-  ctx: IdentityCandidateResolveContext,
-  facts: CandidateBuildFacts,
-  located: LocatedIdentityCandidate,
-): IdentityCandidateAttrs {
-  const { group, seriesRank, autoMode } = resolveIdentitySeriesAndMode(ctx, facts, located);
-  const lineageAnn = resolveIdentityLineageAndAnnotation(ctx, facts, located, group);
-  return {
-    group,
-    seriesRank,
-    autoMode,
-    ...lineageAnn,
-  };
+/** Value of a color or fill that a mark shows. */
+function paintValue(located: LocatedIdentityCandidate, channel: "color" | "fill"): CellValue {
+  const { shared, sourceRow, frameRow, sourceValue } = located;
+  const { frame } = shared;
+  const paint = frame?.binding[channel];
+  if (paint === undefined) return null;
+  const readsSource = sourceRow !== null && paint.field !== null;
+  if (readsSource && (frame!.binding.layer.stat ?? "identity") === "identity") {
+    return sourceValue(paint.field!);
+  }
+  const frameValue = (channel === "color" ? frame!.colorValues : frame!.fillValues)?.[frameRow];
+  if (frameValue !== undefined) return frameValue;
+  return readsSource ? sourceValue(paint.field!) : (paint.scaledConstant ?? paint.constant);
 }
 
-function assembleIdentityCandidateDatum(
-  ctx: IdentityCandidateResolveContext,
-  facts: CandidateBuildFacts,
-  located: LocatedIdentityCandidate,
-): CandidateDatum {
-  const attrs = resolveIdentityCandidateAttrs(ctx, facts, located);
-  const { xValue, yValue } = resolveCandidateLogicalValues({
-    annotationRule: attrs.annotationRule,
-    annotationX: attrs.annotationX,
-    annotationY: attrs.annotationY,
-    outlierSourceRow: located.outlierSourceRow,
-    sourceRow: located.sourceRow,
-    frame: located.frame,
-    frameRow: located.frameRow,
-    primitiveIndex: facts.primitiveIndex,
-    sourceValue: located.sourceValue,
-    xField: located.xField,
-    yField: located.yField,
-  });
-  return {
-    xValue,
-    yValue,
-    ...resolveCandidateStyleValues(located),
-    ...resolveCandidatePaintValues(located),
-    seriesId: attrs.group,
-    seriesRank: attrs.seriesRank,
-    sourceOrder: attrs.sourceOrder,
-    lineage: attrs.lineageKey,
-    ...(attrs.autoMode === undefined ? {} : { autoMode: attrs.autoMode }),
-  };
-}
-
-function resolveCandidatePaintValues(
-  located: LocatedIdentityCandidate,
-): Pick<CandidateDatum, "colorValue" | "fillValue"> {
-  const binding = located.frame?.binding;
-  const stat = binding?.layer.stat ?? "identity";
-  const valueOf = (channel: "color" | "fill"): CellValue => {
-    const paint = binding?.[channel];
-    if (paint === undefined) return null;
-    if (stat === "identity" && located.sourceRow !== null && paint.field !== null) {
-      return located.sourceValue(paint.field);
-    }
-    const frameValues =
-      channel === "color" ? located.frame?.colorValues : located.frame?.fillValues;
-    const frameValue = frameValues?.[located.frameRow];
-    if (frameValue !== undefined) return frameValue;
-    if (located.sourceRow !== null && paint.field !== null) {
-      return located.sourceValue(paint.field);
-    }
-    return paint.scaledConstant ?? paint.constant;
-  };
-  return { colorValue: valueOf("color"), fillValue: valueOf("fill") };
-}
-
-function resolveCandidateStyleValues(
-  located: LocatedIdentityCandidate,
-): Pick<
-  CandidateDatum,
-  "sizeValue" | "linewidthValue" | "alphaValue" | "shapeValue" | "linetypeValue"
-> {
-  const binding = located.frame?.binding;
-  const valueOf = (aesthetic: "size" | "linewidth" | "alpha" | "shape" | "linetype"): CellValue => {
-    const style = binding?.[aesthetic];
-    if (style === undefined) return null;
-    if (located.sourceRow !== null && style.field !== null) {
-      return located.sourceValue(style.field);
-    }
-    const values = located.frame?.[`${aesthetic}Values` as const];
-    const frameValue = values?.[located.frameRow];
-    if (frameValue !== undefined) return frameValue;
-    return style.scaledConstant ?? style.constant;
-  };
-  return {
-    sizeValue: valueOf("size"),
-    linewidthValue: valueOf("linewidth"),
-    alphaValue: valueOf("alpha"),
-    shapeValue: valueOf("shape"),
-    linetypeValue: valueOf("linetype"),
-  };
+/** Value of a size, line width, alpha, shape, or line type that a mark shows. */
+function styleValue(
+  { sourceRow, frameRow, sourceValue }: LocatedIdentityCandidate,
+  style: LayerBinding["size"] | undefined,
+  frameValues: LayerFrame["sizeValues"] | undefined,
+): CellValue {
+  if (style === undefined) return null;
+  if (sourceRow !== null && style.field !== null) return sourceValue(style.field);
+  const frameValue = frameValues?.[frameRow];
+  return frameValue === undefined ? (style.scaledConstant ?? style.constant) : frameValue;
 }
 
 function resolveIdentityCandidateDatum(
   ctx: IdentityCandidateResolveContext,
   facts: CandidateBuildFacts,
+  shared: IdentityBatchFacts,
 ): CandidateDatum {
-  const located = locateIdentityCandidate(ctx, facts);
-  return assembleIdentityCandidateDatum(ctx, facts, located);
+  const located = locateIdentityCandidate(ctx, facts, shared);
+  const { frame, xField, yField } = shared;
+  const { sourceRow, outlierSourceRow, frameRow, sourceValue } = located;
+  const { primitiveIndex } = facts;
+  const binding = frame?.binding;
+  const { group, seriesRank, autoMode } = resolveIdentitySeriesAndMode(ctx, facts, located);
+  const { sourceOrder, lineageKey } = resolveIdentityLineage(ctx, facts, located, group);
+  const { xValue, yValue } = resolveCandidateLogicalValues({
+    ...resolveAnnotationIntercepts({ frame, primitiveIndex }),
+    outlierSourceRow,
+    sourceRow,
+    frame,
+    frameRow,
+    primitiveIndex,
+    sourceValue,
+    xField,
+    yField,
+  });
+  return {
+    xValue,
+    yValue,
+    colorValue: paintValue(located, "color"),
+    fillValue: paintValue(located, "fill"),
+    sizeValue: styleValue(located, binding?.size, frame?.sizeValues),
+    linewidthValue: styleValue(located, binding?.linewidth, frame?.linewidthValues),
+    alphaValue: styleValue(located, binding?.alpha, frame?.alphaValues),
+    shapeValue: styleValue(located, binding?.shape, frame?.shapeValues),
+    linetypeValue: styleValue(located, binding?.linetype, frame?.linetypeValues),
+    seriesId: group,
+    seriesRank,
+    sourceOrder,
+    lineage: lineageKey,
+    autoMode,
+  };
 }
 
 export function createIdentityCandidateDatumResolver(input: {
@@ -287,5 +231,10 @@ export function createIdentityCandidateDatumResolver(input: {
   getIdentityIndex: () => CandidateIdentityIndex;
 }): (facts: CandidateBuildFacts) => CandidateDatum {
   const ctx: IdentityCandidateResolveContext = input;
-  return (facts) => resolveIdentityCandidateDatum(ctx, facts);
+  let shared: IdentityBatchFacts | null = null;
+  return (facts) => {
+    // The store asks batch by batch, so one entry is enough.
+    if (shared?.batchIndex !== facts.batchIndex) shared = identityBatchFacts(ctx, facts);
+    return resolveIdentityCandidateDatum(ctx, facts, shared);
+  };
 }

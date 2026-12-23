@@ -7,7 +7,12 @@ import type { CellValue } from "../../table.js";
 import type { SourceRegistry } from "../source-registry.js";
 import type { LayerFrame, MappedField } from "../types.js";
 import { resolveCandidateFrameRow } from "./frame-row.js";
-import type { IdentityCandidateResolveContext, LocatedIdentityCandidate } from "./datum-types.js";
+import type {
+  IdentityBatchFacts,
+  IdentityCandidateResolveContext,
+  LocatedIdentityCandidate,
+} from "./datum-types.js";
+import { representsWholeGroup } from "./represented-rows.js";
 
 function resolveCandidateFieldChannels(fields: readonly MappedField[]): {
   xField: string | undefined;
@@ -66,52 +71,46 @@ export function resolveOutlierContext(input: {
   return { outlierLocalRow: outlierSourceRow, outlierSourceRow };
 }
 
+export function identityBatchFacts(
+  ctx: IdentityCandidateResolveContext,
+  { batchIndex, panelIndex, layerIndex }: CandidateBuildFacts,
+): IdentityBatchFacts {
+  const frame = ctx.panelFrames[panelIndex]?.[layerIndex];
+  return {
+    batchIndex,
+    batch: ctx.scene.batches[batchIndex]!,
+    frame,
+    orderedGroups: ctx.getIdentityIndex().frameGroups.get(`${panelIndex}:${layerIndex}`) ?? [0],
+    ...resolveCandidateFieldChannels(ctx.layerFields[layerIndex] ?? []),
+    groupLineage: frame !== undefined && representsWholeGroup(frame) ? new Map() : null,
+  };
+}
+
 export function locateIdentityCandidate(
   ctx: IdentityCandidateResolveContext,
   facts: CandidateBuildFacts,
+  shared: IdentityBatchFacts,
 ): LocatedIdentityCandidate {
-  const {
-    seriesByRow,
-    sourceRowsByGroup,
-    sourceRowsByGroupX,
-    sourceRowsByGroupBin,
-    sourceRowsByGroupY,
-    frameGroups,
-  } = ctx.getIdentityIndex();
-  const fields = ctx.layerFields[facts.layerIndex] ?? [];
-  const sourceRow = facts.rowIndex;
-  const frame = ctx.panelFrames[facts.panelIndex]?.[facts.layerIndex];
-  const batch = ctx.scene.batches[facts.batchIndex]!;
+  const { frame, batch, orderedGroups } = shared;
+  const { primitiveIndex, rowIndex: sourceRow } = facts;
   const { outlierLocalRow, outlierSourceRow } = resolveOutlierContext({
     frame,
     batch,
-    primitiveIndex: facts.primitiveIndex,
+    primitiveIndex,
   });
-  const orderedGroups = frameGroups.get(`${facts.panelIndex}:${facts.layerIndex}`) ?? [0];
   const { frameRow, derivedGroup } = resolveCandidateFrameRow({
     frame,
     batch,
-    primitiveIndex: facts.primitiveIndex,
+    primitiveIndex,
     orderedGroups,
     outlierLocalRow,
   });
-  const sourceValue = makeSourceValueLookup(ctx.sources, sourceRow);
-  const { xField, yField, colorField, fillField } = resolveCandidateFieldChannels(fields);
   return {
+    shared,
     sourceRow,
-    frame,
     outlierSourceRow,
     frameRow,
     derivedGroup,
-    sourceValue,
-    xField,
-    yField,
-    colorField,
-    fillField,
-    seriesByRow,
-    sourceRowsByGroup,
-    sourceRowsByGroupX,
-    sourceRowsByGroupBin,
-    sourceRowsByGroupY,
+    sourceValue: makeSourceValueLookup(ctx.sources, sourceRow),
   };
 }

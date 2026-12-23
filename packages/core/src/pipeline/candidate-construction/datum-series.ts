@@ -53,23 +53,22 @@ export function resolveIdentitySeriesAndMode(
   facts: CandidateBuildFacts,
   located: LocatedIdentityCandidate,
 ): { group: number; seriesRank: number; autoMode: ReturnType<typeof candidateAutoMode> } {
-  const { sourceRow, frame, derivedGroup, sourceValue, colorField, fillField, seriesByRow } =
-    located;
+  const { sourceRow, derivedGroup, sourceValue, shared } = located;
 
   const { group, seriesRank } = resolveCandidateSeries({
     sourceRow,
     derivedGroup,
-    seriesByRow,
+    seriesByRow: ctx.getIdentityIndex().seriesByRow,
     panelIndex: facts.panelIndex,
     layerIndex: facts.layerIndex,
     color: ctx.color,
     fill: ctx.fill,
-    colorField,
-    fillField,
+    colorField: shared.colorField,
+    fillField: shared.fillField,
     sourceValue,
   });
   const autoMode = candidateAutoMode(
-    frame?.binding ?? ctx.bindings[facts.layerIndex]!,
+    shared.frame?.binding ?? ctx.bindings[facts.layerIndex]!,
     facts.primitiveIndex,
   );
   return { group, seriesRank, autoMode };
