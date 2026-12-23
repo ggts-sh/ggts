@@ -12,10 +12,13 @@
  * the server path anyway.
  */
 import { aes, gg, type PortableSpec } from "@ggts-sh/spec";
-import { describe, expect, it } from "vitest";
+import { runPipeline } from "@ggts-sh/core";
+import { render } from "svelte/server";
+import { describe, expect, it, vi } from "vitest";
 
 import { createPlotRuntime } from "../../src/lib/runtime/runtime.svelte.js";
 import "../../src/lib/host-init.js";
+import RunInComponent from "../fixtures/RunInComponent.svelte";
 
 const minimalSpec: PortableSpec = gg(
   [
@@ -106,28 +109,43 @@ describe("createPlotRuntime SSR pipeline memo (#1328)", () => {
     expect(runtime.model).not.toBeNull();
   });
 
-  it("does not latch an early null before children register a real spec", () => {
-    expect(typeof window).toBe("undefined");
+  it.each([false, true])(
+    "does not latch an early null before children register a real spec (zoom: %s)",
+    (zoom) => {
+      expect(typeof window).toBe("undefined");
 
-    // Mimic the empty-registry window: first reads see null assembled, later
-    // reads (after declaration children register) see the complete spec.
-    const { deps, effectiveSpecReads, setEffectiveSpec } = makeCountingDeps({
-      initialSpec: null,
-    });
-    const runtime = createPlotRuntime(deps);
+      // Mimic the empty-registry window: first reads see null assembled, later
+      // reads (after declaration children register) see the complete spec.
+      const { deps, effectiveSpecReads, setEffectiveSpec } = makeCountingDeps({
+        initialSpec: null,
+        zoom,
+      });
+      const run = vi.fn(() => {
+        const runtime = createPlotRuntime(deps);
 
-    expect(runtime.model).toBeNull();
-    expect(runtime.strata).toEqual([]);
-    expect(runtime.hasCanvas).toBe(false);
-    const earlyReads = effectiveSpecReads();
-    expect(earlyReads).toBeGreaterThan(0);
+        expect(runtime.model).toBeNull();
+        expect(runtime.strata).toEqual([]);
+        expect(runtime.hasCanvas).toBe(false);
+        const earlyReads = effectiveSpecReads();
+        expect(earlyReads).toBeGreaterThan(0);
 
-    setEffectiveSpec(minimalSpec);
-    hammerGetters(runtime);
+        setEffectiveSpec(minimalSpec);
+        hammerGetters(runtime);
 
-    // After the first non-null resolve, thrashing does not re-run the pipeline.
-    expect(runtime.model).not.toBeNull();
-    expect(runtime.model!.candidates.size).toBe(2);
-    expect(effectiveSpecReads()).toBe(earlyReads + 1);
-  });
+        // After the first non-null resolve, thrashing does not re-run the pipeline.
+        expect(runtime.model).not.toBeNull();
+        expect(runtime.model!.candidates.size).toBe(2);
+        expect(effectiveSpecReads()).toBe(earlyReads + 1);
+        // The unzoomed run saw the late spec too.
+        const { baseline, effective } = runtime.model!.domains;
+        expect(baseline).toEqual(
+          zoom
+            ? runPipeline(minimalSpec, { width: 480, height: 320 }).domains.effective
+            : effective,
+        );
+      });
+      void render(RunInComponent, { props: { run } }).body;
+      expect(run).toHaveBeenCalledOnce();
+    },
+  );
 });

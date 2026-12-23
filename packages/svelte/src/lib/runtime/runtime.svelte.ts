@@ -5,7 +5,12 @@
  * Effects register at construction (#627)
  * so relative order vs host effects is preserved.
  */
-import { installCandidates, planStrata, preparePipeline, trainZoomBaseline } from "@ggts-sh/core";
+import {
+  installCandidates,
+  planStrata,
+  preparePipeline,
+  trainZoomBaseline,
+} from "@ggts-sh/core";
 import type { RenderModel, ScaleState, Stratum } from "@ggts-sh/core";
 import type { PortableSpec } from "@ggts-sh/spec";
 import { untrack } from "svelte";
@@ -16,6 +21,7 @@ import { untrack } from "svelte";
 installCandidates();
 
 import type { LegendFilterClause } from "../legend/filter.js";
+import { ssrSafeDerived } from "../interaction/capability-resolution.svelte.js";
 import type { ReadonlyZoomDomains } from "../interaction/interaction.js";
 import { isContainerWidthProp, resolvePlotSize } from "../assembly/layout.js";
 import { createPaintLedger, isPlotReady } from "./paint.js";
@@ -35,7 +41,8 @@ export type PlotRuntimeDeps = {
    * getter invocation in `untrack` so callback identity is not a dependency
    * (matches GGPlot.svelte:677-680).
    */
-  onrender: () => ((model: RenderModel, spec: PortableSpec) => void) | undefined;
+  onrender: () =>
+    ((model: RenderModel, spec: PortableSpec) => void) | undefined;
 };
 
 export type PlotRuntime = {
@@ -67,7 +74,8 @@ export function createPlotRuntime(deps: PlotRuntimeDeps): PlotRuntime {
 
   $effect(() => {
     // No-op cleanup keeps every code path returning a teardown (consistent-return).
-    if (!isContainerWidthProp(deps.widthProp()) || deps.root() === null) return () => {};
+    if (!isContainerWidthProp(deps.widthProp()) || deps.root() === null)
+      return () => {};
     const el = deps.root()!;
     let frame = 0;
     // Synchronous first measure: do not wait a frame (or a late RO delivery)
@@ -116,11 +124,11 @@ export function createPlotRuntime(deps: PlotRuntimeDeps): PlotRuntime {
   // pure run so Reset keeps the latest natural data/stat domain; effective zoom
   // rendering still re-stats only the limited subset. A change of only the zoom
   // keeps this run, so it reads whether a zoom is active and not its domains.
-  const zoomed = $derived(deps.effectiveZoomDomains() !== null);
-  const zoomBaseline = $derived.by(() => {
+  const zoomed = ssrSafeDerived(() => deps.effectiveZoomDomains() !== null);
+  const zoomBaseline = ssrSafeDerived(() => {
     void scaleEpoch;
     const assembled = deps.assembled();
-    if (!zoomed || assembled === null) return null;
+    if (!zoomed() || assembled === null) return null;
     const rowFilters = deps.effectiveLegendFilters();
     return trainZoomBaseline(assembled, {
       ...(scaleBox.scales !== undefined && { prevScales: scaleBox.scales }),
@@ -129,21 +137,22 @@ export function createPlotRuntime(deps: PlotRuntimeDeps): PlotRuntime {
   });
 
   // A new size keeps the prepared run and repeats only the layout and the geometry.
-  const prepared = $derived.by(() => {
+  const prepared = ssrSafeDerived(() => {
     void scaleEpoch;
     const effectiveSpec = deps.effectiveSpec();
     if (effectiveSpec === null) return null;
     const rowFilters = deps.effectiveLegendFilters();
     return preparePipeline(effectiveSpec, {
       ...(scaleBox.scales !== undefined && { prevScales: scaleBox.scales }),
-      ...zoomBaseline?.(scaleBox.scales),
+      ...zoomBaseline()?.(scaleBox.scales),
       ...(rowFilters.length > 0 && { rowFilters }),
     });
   });
 
   function resolveModel(): RenderModel | null {
-    if (prepared === null) return null;
-    const m = prepared({ width: resolvedWidth, height: resolvedHeight });
+    const atSize = prepared();
+    if (atSize === null) return null;
+    const m = atSize({ width: resolvedWidth, height: resolvedHeight });
     if (m.runId > scaleBox.runId) {
       scaleBox.runId = m.runId;
       scaleBox.scales = m.scales.state;
@@ -173,7 +182,9 @@ export function createPlotRuntime(deps: PlotRuntimeDeps): PlotRuntime {
   // ---------------------------------------------------------- strata plan
   const resolveStrata = () => {
     const current = currentModel();
-    return current === null ? [] : planStrata(current.scene, current.layerBackends);
+    return current === null
+      ? []
+      : planStrata(current.scene, current.layerBackends);
   };
   const strata = $derived(resolveStrata());
   const currentStrata = (): readonly Stratum[] => {
@@ -185,7 +196,9 @@ export function createPlotRuntime(deps: PlotRuntimeDeps): PlotRuntime {
     if (ssrModel !== undefined) ssrStrata = next;
     return next;
   };
-  const canvasCount = $derived(currentStrata().filter((s) => s.backend === "canvas").length);
+  const canvasCount = $derived(
+    currentStrata().filter((s) => s.backend === "canvas").length,
+  );
   const hasCanvas = $derived(canvasCount > 0);
 
   // Canvas first-paint tracking: data-gg-ready waits for every distinct
@@ -223,7 +236,8 @@ export function createPlotRuntime(deps: PlotRuntimeDeps): PlotRuntime {
       widthMode: isContainerWidthProp(deps.widthProp()) ? "container" : "fixed",
       containerHasPositiveWidth,
       hasCanvas,
-      paintComplete: model !== null && paintLedger.isComplete(model.runId, canvasCount),
+      paintComplete:
+        model !== null && paintLedger.isComplete(model.runId, canvasCount),
     });
   });
 
@@ -237,7 +251,8 @@ export function createPlotRuntime(deps: PlotRuntimeDeps): PlotRuntime {
   $effect(() => {
     const m = model;
     const assembled = deps.assembled();
-    if (m !== null && assembled !== null) untrack(() => deps.onrender()?.(m, assembled));
+    if (m !== null && assembled !== null)
+      untrack(() => deps.onrender()?.(m, assembled));
   });
 
   // clientFlush via $effect: never runs during SSR → prerender stays
