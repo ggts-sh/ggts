@@ -131,6 +131,20 @@ describe("stitchSegments", () => {
     expect(lines.every((line) => line.length === 2)).toBe(true);
   });
 
+  it("keeps tiny-range components separate (issue #2173)", () => {
+    for (const scale of [1, 1e-4, 1e-6, 1e-7, 1e-8]) {
+      const segments = [0, 0.01].map(
+        (offset) =>
+          [
+            { x: offset * scale, y: 0 },
+            { x: (offset + 0.004) * scale, y: 0 },
+          ] as const,
+      );
+      const lines = stitchSegments(segments);
+      expect(lines.map((line) => line.length)).toEqual([2, 2]);
+    }
+  });
+
   it("does not Array.unshift while stitching a long open chain (issue #977)", () => {
     // Pre-fix: seeding at the high end of an open chain walks backward with
     // chain.unshift per edge → O(E²) copies. Reverse edge order surfaces that.
