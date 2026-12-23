@@ -100,8 +100,7 @@ describe("tier 2 — single field-evidence pass", () => {
   });
 
   it("does not throw for an empty slot in the list of layers", () => {
-    const layers = Array.from<object>({ length: 2 });
-    delete layers[0];
+    const layers: object[] = [];
     layers[1] = { geom: "point", aes: { x: { field: "x" }, y: { field: "x" } } };
     expect(validate({ data: { columns: { x: [1] } }, layers }, {}).ok).toBe(true);
   });
