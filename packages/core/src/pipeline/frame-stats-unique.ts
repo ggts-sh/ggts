@@ -81,22 +81,6 @@ function uniqueKeyFields(binding: LayerBinding): string[] {
   return fields;
 }
 
-function buildKeys(table: ColumnTable, fields: readonly string[]): readonly (readonly unknown[])[] {
-  const n = table.rowCount;
-  if (fields.length === 0) {
-    // No mapped aesthetics: every row shares one empty key → keep first only.
-    return Array.from({ length: n }, () => []);
-  }
-  const columns = fields.map((field) => table.column(field));
-  const keys: unknown[][] = Array.from({ length: n }, () => []);
-  for (let row = 0; row < n; row++) {
-    const key: unknown[] = [];
-    for (let c = 0; c < columns.length; c++) key.push(columns[c]![row]!);
-    keys[row] = key;
-  }
-  return keys;
-}
-
 /**
  * Dedupe an identity frame on mapped aesthetic columns (first occurrence wins).
  * Keeps the panel table reference; rowIndex holds panel-local keep indices for
@@ -108,8 +92,10 @@ export function buildUniqueFrame(
   groups: readonly number[],
 ): LayerFrame {
   const full = buildIdentityFrame(binding, table, groups);
-  const keys = buildKeys(table, uniqueKeyFields(binding));
-  const { keep } = statUnique({ keys });
+  const { keep } = statUnique({
+    n: table.rowCount,
+    columns: uniqueKeyFields(binding).map((field) => table.column(field)),
+  });
   if (keep.length === full.n) {
     // No duplicates — return identity frame as-is (still unique-stat semantics).
     return full;
