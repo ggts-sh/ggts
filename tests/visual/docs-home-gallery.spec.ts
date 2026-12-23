@@ -4,6 +4,7 @@ import {
   GALLERY_FILTER_JOURNEY_CATEGORY,
   GALLERY_FILTER_JOURNEY_QUERY,
 } from "../fixtures/gallery-filter-journey";
+import { waitForHydration } from "./helpers/hydration";
 
 async function expectNoOverflow(page: import("@playwright/test").Page): Promise<void> {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
@@ -28,6 +29,9 @@ for (const route of ["/", "/examples/interactions/inspection"]) {
     } finally {
       releaseBootstrap();
     }
+    // waitForHydration relies on this marker being absent from the served HTML.
+    expect(await (await page.request.get(route)).text()).not.toContain("svelte-announcer");
+    await waitForHydration(page);
     await expect(button).toBeEnabled();
     await button.click();
     await expect(page.locator('.gg-plot-root[data-gg-ready="true"]')).toHaveCount(1, {
@@ -171,6 +175,7 @@ test("code tabs share the manual-copy fallback", async ({ page }) => {
     });
   });
   await page.goto("/");
+  await waitForHydration(page);
   const codePath = page.locator(".code-path");
   const tabs = codePath.getByRole("tablist", { name: "Code representations" }).getByRole("tab");
   await expect(codePath.locator(".code-path-copy p")).toHaveText(
@@ -190,6 +195,7 @@ test("home grammar chart keeps static dimensions through live upgrade", async ({
   // plot would visibly stretch (the default 800px viewport cannot show it).
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
+  await waitForHydration(page);
   const shell = page.locator(".grammar-output");
   await expect(shell).toBeVisible();
   const column = await page.locator(".code-path-chart").boundingBox();
@@ -232,6 +238,7 @@ test("gallery filtering is URL-addressable, preserves theme, and restores histor
   page,
 }) => {
   await page.goto("/examples?theme=dark");
+  await waitForHydration(page);
   const search = page.getByRole("searchbox", { name: "Filter" });
   // Shared with scripts/gallery.test.ts — must hit haystack (id/title/tags/section).
   // Chart Labs copy and deleted meta descriptions are not indexed (#765/#773).
@@ -282,6 +289,7 @@ test("homepage switches four benchmark tabs and sends details to GitHub", async 
 }) => {
   for (const theme of ["light", "dark"]) {
     await page.goto(`/?theme=${theme}`);
+    await waitForHydration(page);
     const section = page.locator(".home-hero");
     await expect(section.locator("select")).toHaveCount(0);
     const tabs = section.getByRole("tablist", { name: "Benchmark scenarios" }).getByRole("tab");
@@ -331,6 +339,7 @@ test("homepage switches four benchmark tabs and sends details to GitHub", async 
 
 test("gallery React tab exposes the authored inspection example", async ({ page }) => {
   await page.goto("/examples/interaction/tooltip");
+  await waitForHydration(page);
   const code = page.locator(".code-section");
   const svelte = code.getByRole("tab", { name: "Svelte", exact: true });
   const react = code.getByRole("tab", { name: "React", exact: true });
