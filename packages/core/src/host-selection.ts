@@ -1,4 +1,5 @@
 import type { InteractionSource, PointSelection } from "./interaction-types.js";
+import { createSharedKeyTest } from "./shared-keys.js";
 
 /**
  * Overlay chrome for a presentation anchor.
@@ -204,18 +205,12 @@ export function anchorsFromCandidateKeys(
   selectedKeys: readonly PropertyKey[],
 ): PresentationAnchor[] {
   if (selectedKeys.length === 0) return [];
-  const keySet = new Set(selectedKeys);
+  const isSelected = createSharedKeyTest(new Set(selectedKeys));
   const anchors: PresentationAnchor[] = [];
   // x -> y -> index of the anchor. A text for each position costs 3 to 6 times more.
   const indexByPosition = new Map<number, Map<number, number>>();
   for (const candidate of candidates) {
-    let selected = false;
-    for (const key of candidate.keys) {
-      if (!keySet.has(key)) continue;
-      selected = true;
-      break;
-    }
-    if (!selected) continue;
+    if (!isSelected(candidate.keys)) continue;
     let indexByY = indexByPosition.get(candidate.x);
     if (indexByY === undefined)
       indexByPosition.set(candidate.x, (indexByY = new Map<number, number>()));

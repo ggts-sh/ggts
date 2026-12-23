@@ -113,6 +113,7 @@ export {
   iterateCandidates,
   anchorsFromCandidateKeys,
 } from "./host-selection.js";
+export { createSharedKeyTest } from "./shared-keys.js";
 export { buildInteractiveLegendEntries, legendIdentityKey } from "./legend-focus.js";
 export { createLegendMarkPreview } from "./legend-mark-preview.js";
 export {

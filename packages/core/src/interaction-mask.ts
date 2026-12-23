@@ -1,5 +1,6 @@
 import { pathSubpathIndex, renderPrimitiveCount } from "./candidate-geometry.js";
 import type { GeometryBatch } from "./scene.js";
+import { createSharedKeyTest } from "./shared-keys.js";
 
 /** Semantic source-row keys associated with one renderer candidate. */
 export interface SemanticCandidateKeys<Key extends PropertyKey = PropertyKey> {
@@ -105,8 +106,9 @@ export function buildInteractionMasks<Key extends PropertyKey>(
   }
 
   const focused = new Map<number, Uint8Array>();
+  const isEmphasized = createSharedKeyTest(emphasis);
   for (const candidate of candidates) {
-    markFocusedCandidate(focused, batches, candidate, emphasis);
+    markFocusedCandidate(focused, batches, candidate, isEmphasized);
   }
 
   // Mirror fill-batch focus onto presentation-only path batches on the same
@@ -153,7 +155,7 @@ function markFocusedCandidate<Key extends PropertyKey>(
   focused: Map<number, Uint8Array>,
   batches: readonly GeometryBatch[],
   candidate: SemanticCandidateKeys<Key>,
-  emphasis: ReadonlySet<Key>,
+  isEmphasized: (keys: readonly Key[]) => boolean,
 ): void {
   if (candidate.keys.length === 0) return;
   const batch = batches[candidate.batchIndex];
@@ -165,7 +167,7 @@ function markFocusedCandidate<Key extends PropertyKey>(
     values = new Uint8Array(renderPrimitiveCount(batch));
     focused.set(candidate.batchIndex, values);
   }
-  if (candidate.keys.some((key) => emphasis.has(key))) values[primitiveIndex] = 1;
+  if (isEmphasized(candidate.keys)) values[primitiveIndex] = 1;
 }
 
 function mirrorPeerMask(
