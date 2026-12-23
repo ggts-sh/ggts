@@ -1,5 +1,14 @@
 # @ggts-sh/compose
 
+## 0.58.0
+
+### Patch Changes
+
+- 4bdee62: Copy row data faster when a chart is built from an array of rows. Charts with new data render sooner.
+- Updated dependencies [4bdee62]
+- Updated dependencies [1c20bbb]
+  - @ggts-sh/spec@0.58.0
+
 ## 0.57.0
 
 ### Patch Changes

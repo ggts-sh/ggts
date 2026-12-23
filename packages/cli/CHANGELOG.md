@@ -1,5 +1,29 @@
 # @ggts-sh/cli
 
+## 0.58.0
+
+### Patch Changes
+
+- Updated dependencies [e685aeb]
+- Updated dependencies [04008f3]
+- Updated dependencies [87d7485]
+- Updated dependencies [a8f8574]
+- Updated dependencies [1844874]
+- Updated dependencies [6f0e7da]
+- Updated dependencies [ac2a97a]
+- Updated dependencies [d4d0130]
+- Updated dependencies [e297945]
+- Updated dependencies [0814ae0]
+- Updated dependencies [3ca6343]
+- Updated dependencies [2c9681c]
+- Updated dependencies [6771692]
+- Updated dependencies [1247f96]
+- Updated dependencies [463e34f]
+- Updated dependencies [0dde032]
+- Updated dependencies [75fb0ce]
+- Updated dependencies [7639675]
+  - @ggts-sh/core@0.58.0
+
 ## 0.57.0
 
 ### Patch Changes

@@ -1,5 +1,62 @@
 # @ggts-sh/core
 
+## 0.58.0
+
+### Minor Changes
+
+- d4d0130: Render charts from rows with many fields faster. The pipeline now builds the column of a field at its first read, so fields that the chart does not use cost almost nothing, also in facets. `ColumnTable` has a new method `row(index, field?)`.
+
+  If you call `runPipeline` with your own rows and change them in place afterwards, `model.row()` can show the changed values. Data in columns already worked like this.
+
+  Migration: none — additive.
+
+- 1247f96: Resolve the data keys of a chart with `key` (Svelte) or `identity` (React) faster, and without a text for each row. In `@ggts-sh/svelte`, the keys of replaced data no longer stay in memory for the life of the chart. If a chart gets an earlier data array again, its rows start without stored keys, as in `@ggts-sh/react`.
+
+  Migration: <https://ggts.sh/guide/upgrading#data-keys-resolve-by-row-number>
+
+- 463e34f: Resolve data keys and legend keys faster on data with many fields: only the necessary field of each row is read. `model.row(index, field)` now accepts a field name and gives a row with only that field.
+
+  Migration: none — additive.
+
+### Patch Changes
+
+- e685aeb: Make the first hover faster on charts that combine a layer such as points with a statistic layer such as a fit line.
+- 04008f3: Draw contour lines and 2-D density lines faster. A contour line that crosses zero no longer breaks into two lines because of a rounding difference.
+- 87d7485: Make density curves and violins faster. A chart with 5 groups of 1,000 rows is about 4 times faster, and a chart with one group of 50,000 rows about 2 times. The density values are equal to the earlier ones within 1e-12 of the peak.
+- a8f8574: Make hover faster on charts with many marks. The search now examines only the marks and vertices near the pointer in three more cases: stacked areas whose groups have different x values, ribbons and shapes in `x`, `y`, and `xy` mode, and paths, curves, and networks in the default mode. The result of each query is the same.
+
+  Migration: none.
+
+- 1844874: Make hover in `x` and `y` mode faster when a chart has marks without a value on that axis, such as reference lines, rectangles, and error bars. The search no longer lists these marks, because they can never match. The result of each query is the same.
+
+  Migration: none.
+
+- 6f0e7da: Make hover faster on line charts, and in `x`, `y`, and `xy` mode on all charts. The search no longer sorts the marks near the pointer before it compares them. The result of each query is the same.
+
+  Migration: none.
+
+- ac2a97a: Check large layers of unclipped labels for overlap in a time that does not depend on how the labels are arranged.
+- e297945: Make the first hover on a chart 1.2 to 1.7 times faster. The sorted orders of all marks for keyboard moves are now built at the first use, not at the first hover. The same applies to charts with `key` or `identity`, which read the marks for each new model.
+
+  Migration: none.
+
+- 0814ae0: Update charts with row keys (`identity` or `key`) faster when the pointer is not on the chart. The index for pointer queries is now built at the first pointer query, not when the keys are read.
+- 3ca6343: Build the index of data keys for the legend faster. This index is made at the first hover, focus, or filter of a legend entry, and again when the data changes while an entry is active.
+- 2c9681c: Make the first hover on a chart with one mark for each data row faster. The store that links marks to data rows now writes one map entry for each row, not three entries and a text.
+
+  Migration: none.
+
+- 6771692: Calculate jitter, tiles on numeric axes, Q-Q plots, and median summaries faster for large data. The results do not change.
+- 0dde032: Make legend focus, stored emphasis, and stored selection faster on charts with many points. In Svelte, the overlay no longer makes DOM nodes for points that show no ring, and the list of focused keys is no longer a reactive proxy.
+- 75fb0ce: Remove duplicate rows with `stat: "unique"` faster. Two different rows whose text contains a unit separator character are no longer treated as equal.
+- 7639675: Make hover faster on charts with more than 4,096 marks when the pointer is near a group of marks but not on it. The search now widens its radius in steps, so it reads only the marks near the closest one. The result of each query is the same.
+
+  Migration: none.
+
+- Updated dependencies [4bdee62]
+- Updated dependencies [1c20bbb]
+  - @ggts-sh/spec@0.58.0
+
 ## 0.57.0
 
 ### Minor Changes

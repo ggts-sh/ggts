@@ -1,5 +1,12 @@
 # @ggts-sh/spec
 
+## 0.58.0
+
+### Patch Changes
+
+- 4bdee62: Copy row data faster when a chart is built from an array of rows. Charts with new data render sooner.
+- 1c20bbb: Return an `invalid-type` validation error for BigInt cells in row data instead of throwing while formatting the diagnostic.
+
 ## 0.57.0
 
 ### Patch Changes
