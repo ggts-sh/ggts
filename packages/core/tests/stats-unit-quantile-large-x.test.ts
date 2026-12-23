@@ -68,6 +68,20 @@ describe("quantile regression with more than 150 rows", () => {
     expect(Number.isFinite(fit.intercept)).toBe(true);
   });
 
+  it("finds a slope that is smaller than the smallest number", () => {
+    const x = Float64Array.from({ length: 151 }, (_, i) => i * 1e306);
+    const values = Float64Array.from({ length: 151 }, (_, i) => i * Number.MIN_VALUE);
+    expect(fitLinearQuantileRegression(x, values, 0.5)!.slope).toBeCloseTo(0, 9);
+  });
+
+  it("stays finite when every line through two rows is too steep for a number", () => {
+    const x = Float64Array.from({ length: 9 }, (_, i) => i * 1e-53);
+    const values = Float64Array.of(-1e289, 1e289, 1e289, 0, 0, -1e289, 1e256, -1e289, 0);
+    const fit = fitLinearQuantileRegression(x, values, 0.75)!;
+    expect(Number.isFinite(fit.slope)).toBe(true);
+    expect(Number.isFinite(fit.intercept)).toBe(true);
+  });
+
   it("reads only the rows of its group", () => {
     const x = Float64Array.from({ length: 100_000 }, (_, i) => i);
     let reads = 0;

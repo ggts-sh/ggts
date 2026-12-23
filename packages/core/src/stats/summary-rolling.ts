@@ -119,6 +119,14 @@ function slidingMedian(values: readonly number[]): WindowSummary {
   let end = 0;
   let size = 0;
   return (lo, hi) => {
+    // When one row leaves as one enters, only the values between the two move.
+    for (; start < lo && end < hi && start < end; start++, end++) {
+      const out = lowerBound(sorted, size, values[start]!);
+      let at = lowerBound(sorted, size, values[end]!);
+      if (at > out) sorted.copyWithin(out, out + 1, at--);
+      else sorted.copyWithin(at + 1, at, out);
+      sorted[at] = values[end]!;
+    }
     for (; end < hi; end++) {
       const at = lowerBound(sorted, size, values[end]!);
       sorted.copyWithin(at + 1, at, size);
