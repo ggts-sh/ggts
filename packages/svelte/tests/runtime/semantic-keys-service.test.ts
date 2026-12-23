@@ -333,7 +333,7 @@ describe("createSemanticKeyService", () => {
       candidates,
       lineage,
       row: (index: number) => ({ id: `k${String(index)}` }),
-      dispose() {},
+      scene: { batches: [] },
     } as unknown as RenderModel;
     const { value: service, destroy } = withFlushedEffectRoot(() =>
       createService({

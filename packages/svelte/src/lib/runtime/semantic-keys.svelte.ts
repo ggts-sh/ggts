@@ -5,7 +5,7 @@
  * delivery. Pure helpers: semantic-keys-resolve.ts, semantic-keys-projection.ts,
  * semantic-data-identity.ts.
  */
-import type { CandidateFacts, RenderModel } from "@ggts-sh/core";
+import type { CandidateFacts, RenderModel, Scene } from "@ggts-sh/core";
 import type { PortableSpec } from "@ggts-sh/spec";
 
 import { untrack } from "svelte";
@@ -15,7 +15,7 @@ import {
   candidateSemanticKeysFromCache,
   createCandidateKeysProjectionCache,
 } from "./semantic-keys-projection.js";
-import { resolveSemanticKeysForPlot } from "./semantic-keys-resolve.js";
+import { resolveSemanticKeysForPlot, sameSourceRows } from "./semantic-keys-resolve.js";
 
 export type SemanticKeyServiceDeps = {
   /** Null for a chart that needs no keys. */
@@ -57,18 +57,21 @@ export function createSemanticKeyService(deps: SemanticKeyServiceDeps): Semantic
     return new Map<number, PropertyKey>();
   });
 
-  // All sizes of one chart share this object. Its first size resolves and checks each key.
-  const run = $derived.by(() => {
-    void deps.prepared();
-    void deps.datumKey();
-    void priorKeys;
-    return { checked: false };
+  // New when the marks show other rows. Most new sizes show the same rows and keep their keys.
+  let shown: { readonly batches: Scene["batches"]; readonly rows: object } = {
+    batches: [],
+    rows: {},
+  };
+  const shownRows = $derived.by(() => {
+    const batches = [...(deps.model()?.scene.batches ?? [])];
+    shown = { batches, rows: sameSourceRows(shown.batches, batches) ? shown.rows : {} };
+    return shown.rows;
   });
 
   const semanticKeys = $derived.by(() => {
-    const model = deps.model();
-    const keepPriorKeys = run.checked;
-    run.checked = model !== null;
+    void shownRows;
+    void deps.prepared();
+    const model = untrack(deps.model);
     return resolveSemanticKeysForPlot({
       model:
         model === null
@@ -78,19 +81,16 @@ export function createSemanticKeyService(deps: SemanticKeyServiceDeps): Semantic
               lineage: model.lineage,
               row: (rowIndex, field) => model.row(rowIndex, field),
             },
-      layers: deps.assembled()?.layers ?? [],
+      layers: untrack(deps.assembled)?.layers ?? [],
       datumKey: deps.datumKey(),
       priorKeys,
-      keepPriorKeys,
     });
   });
 
-  // A new size does not start this effect. The keys of the rows that it adds wait for their
-  // first reader.
   $effect(() => {
-    void run;
+    const { diagnostics } = semanticKeys;
     untrack(() => {
-      for (const diagnostic of semanticKeys.diagnostics) deps.deliverDiagnostic(diagnostic);
+      for (const diagnostic of diagnostics) deps.deliverDiagnostic(diagnostic);
     });
   });
 

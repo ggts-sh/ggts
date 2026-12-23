@@ -7,13 +7,16 @@ import {
   normalizeInteractionConfig,
   applyZoomToSpec,
   filterZoomDomainsByMode,
+  iterateCandidates,
   resolveSemanticKeysForPlot,
+  sameSourceRows,
 } from "@ggts-sh/core/interaction";
 import type {
   PlotInteractionInterval,
   PlotInteractionScope,
   ReadonlyIntervalDomains,
   ResolveSemanticKeysResult,
+  SourceKeysOf,
   ZoomDomains,
 } from "@ggts-sh/core/interaction";
 import type { PortableSpec } from "@ggts-sh/spec";
@@ -22,6 +25,7 @@ import { hostDatumKey } from "./plot-host-identity.js";
 import { useHostLayoutEffect } from "./host-effect.js";
 import { captureRenderError, firstCapturedError, type CaptureResult } from "./render-error.js";
 import type { PlotInteractionsState } from "./plot-interactions.js";
+import type { SemanticCandidates } from "./plot-interactions-state.js";
 import type { GGPlotProps, GGPlotHandle } from "./plot-props.js";
 import type { DatumKey } from "./datum-key.js";
 import type { InspectOptions, ResolvedInteractionConfig } from "./interaction.js";
@@ -74,11 +78,27 @@ function sameKeys(a: ResolveSemanticKeysResult, b: ResolveSemanticKeysResult): b
   return true;
 }
 
-/** Compute a value at its first read. */
-export function lazy<T>(compute: () => T): () => T {
-  let settled: { readonly value: T } | null = null;
-  return () => (settled ??= { value: compute() }).value;
+/** All marks with their row keys. The list exists after its first read. */
+export function useSemanticCandidates(
+  model: RenderModel | null,
+  sourceKeysOf: SourceKeysOf<PropertyKey>,
+): SemanticCandidates {
+  return useMemo(() => {
+    if (model === null) return () => [];
+    let list: ReturnType<SemanticCandidates> | undefined;
+    return () =>
+      (list ??= [...iterateCandidates(model.candidates)].map((candidate) => ({
+        ...candidate,
+        keys: sourceKeysOf(model.lineage.keys(candidate.lineage)),
+      })));
+  }, [model, sourceKeysOf]);
 }
+
+type ShownRows = {
+  readonly model: RenderModel | null;
+  readonly batches: RenderModel["scene"]["batches"];
+  readonly rows: object;
+};
 
 export function usePlotSemanticKeys(input: {
   enabled: boolean;
@@ -90,44 +110,45 @@ export function usePlotSemanticKeys(input: {
   datumKey: DatumKey;
   priorKeys: Map<number, PropertyKey>;
 }) {
-  const resolve = (keepPriorKeys: boolean) =>
-    resolveSemanticKeysForPlot({
-      model: input.enabled ? input.model : null,
-      layers: input.layers,
-      datumKey: input.datumKey,
-      priorKeys: input.priorKeys,
-      keepPriorKeys,
-    });
-  const runId = input.model?.runId;
-  const first = useMemo(
-    () => ({
-      runId,
-      result: captureRenderError(() => resolve(false), EMPTY_KEY_RESOLUTION, input.deferErrors),
-    }),
+  // `rows` is new when the marks show other rows. Most new sizes show the same rows.
+  const model = input.enabled ? input.model : null;
+  const shown = useRef<ShownRows>({ model: null, batches: [], rows: {} });
+  if (shown.current.model !== model) {
+    const batches = [...(model?.scene.batches ?? [])];
+    const same = sameSourceRows(shown.current.batches, batches);
+    shown.current = { model, batches, rows: same ? shown.current.rows : {} };
+  }
+  const result = useMemo(
+    () =>
+      captureRenderError(
+        () =>
+          resolveSemanticKeysForPlot({
+            model,
+            layers: input.layers,
+            datumKey: input.datumKey,
+            priorKeys: input.priorKeys,
+          }),
+        EMPTY_KEY_RESOLUTION,
+        input.deferErrors,
+      ),
     [
       input.enabled,
       input.deferErrors,
       input.prepared,
+      shown.current.rows,
       input.layers,
       input.datumKey,
       input.priorKeys,
     ],
   );
   // An inline identity function is new in each render. With equal keys, the marks stay as they are.
-  const kept = useRef(first.result);
+  const kept = useRef(result);
   if (
-    kept.current !== first.result &&
-    !(kept.current.ok && first.result.ok && sameKeys(kept.current.value, first.result.value))
+    kept.current !== result &&
+    !(kept.current.ok && result.ok && sameKeys(kept.current.value, result.value))
   )
-    kept.current = first.result;
-  const result = kept.current;
-  // A row keeps its key for all sizes. Another size can show other rows, whose keys wait for
-  // their first reader.
-  const keys = useMemo(
-    () => (runId === first.runId ? () => result.value.keys : lazy(() => resolve(true).keys)),
-    [result, runId],
-  );
-  return { result, keys };
+    kept.current = result;
+  return kept.current;
 }
 
 const selection = (axis: ReadonlyIntervalDomains["x"]) =>
