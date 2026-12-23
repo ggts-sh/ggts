@@ -19,14 +19,12 @@ const rowsA = [
   { x: 1, y: 2 },
   { x: 3, y: 4 },
 ];
-/** New row *objects* with the same field values as rowsA.
+/** New row *objects* with the same x and y as rowsA.
  *  sourceIdentity differs (epoch must bump via markLayers) but candidate
  *  axis tokens match — so keyless pin revalidation would succeed if the
- *  epoch stayed stable (the silent #609 failure under registry.layers). */
-const rowsAPrime = [
-  { x: 1, y: 2 },
-  { x: 3, y: 4 },
-];
+ *  epoch stayed stable (the silent #609 failure under registry.layers).
+ *  The new field makes a new RenderModel; equal rows keep the present one. */
+const rowsAPrime = rowsA.map((row) => ({ ...row, note: "new" }));
 
 const size = { width: 480, height: 320 };
 
@@ -76,7 +74,10 @@ describe("#609 epoch with non-mark layers registered", () => {
     expect(fixed).toEqual([rowsA]);
   });
 
-  it("markLayers data replace bumps epoch; default identity rebinds pin", async () => {
+  it.each([
+    { rows: "a new field", markData: rowsAPrime, newModel: true },
+    { rows: "equal rows", markData: rowsA.map((row) => ({ ...row })), newModel: false },
+  ])("markLayers data replace bumps epoch; default identity rebinds pin: $rows", async (next) => {
     // Production path: plot-engine fingerprints
     // inputs.registry.markLayers when the layers prop is absent. Only mark
     // descriptors expose .data — so a geom child's layer-local replacement
@@ -92,8 +93,8 @@ describe("#609 epoch with non-mark layers registered", () => {
       markData: rowsA,
       plotLayers: [{ kind: "theme" as const, value: "dark" as const }],
       inspect: { pin: true },
-      onrender: (next: RenderModel, _spec: PortableSpec) => {
-        model = next;
+      onrender: (drawn: RenderModel, _spec: PortableSpec) => {
+        model = drawn;
       },
       oninspect: (event: { phase: string; state?: string }) => {
         inspectEvents.push({ phase: event.phase, state: event.state });
@@ -117,23 +118,23 @@ describe("#609 epoch with non-mark layers registered", () => {
     expect(view.container.querySelector(".gg-tooltip")).not.toBeNull();
 
     const pinnedModel = model;
-    // Swap to a *new array of new row objects* with identical field values.
+    // Swap to a *new array of new row objects* with identical x and y.
     // That bumps the markLayers source-identity fingerprint (epoch). Default
     // row-index keys rebind the pin so the tooltip stays up.
     await view.rerender({
       aes: { x: "x", y: "y" },
-      markData: rowsAPrime,
+      markData: next.markData,
       plotLayers: [{ kind: "theme" as const, value: "dark" as const }],
       inspect: { pin: true },
-      onrender: (next: RenderModel) => {
-        model = next;
+      onrender: (drawn: RenderModel) => {
+        model = drawn;
       },
       oninspect: (event: { phase: string; state?: string }) => {
         inspectEvents.push({ phase: event.phase, state: event.state });
       },
     });
 
-    await expect.poll(() => model !== pinnedModel).toBe(true);
+    await expect.poll(() => model !== pinnedModel).toBe(next.newModel);
     expect(view.container.querySelector(".gg-tooltip")).not.toBeNull();
   });
 

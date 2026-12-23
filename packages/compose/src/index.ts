@@ -12,7 +12,7 @@ export type {
   MarkLayerDescriptorLike,
   ResolveInteractionScopeInput,
 } from "./assemble.js";
-export { sameValue, snapshotValue } from "./equal-props.js";
+export { samePlot, sameValue, snapshotValue } from "./equal-props.js";
 export { foldPlotLayer } from "./fold.js";
 export type { AssembleDraft } from "./fold.js";
 export {

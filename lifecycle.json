@@ -7305,6 +7305,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "samePlot": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "sameValue": {
           "kind": "value",
           "lifecycle": "experimental"

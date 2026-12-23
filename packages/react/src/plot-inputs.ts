@@ -1,6 +1,6 @@
 import { useMemo, useCallback, useRef, useSyncExternalStore, type RefObject } from "react";
 import type { ForwardedRef } from "react";
-import { isFacetedPlotIntent, resolveInteractionScope } from "@ggts-sh/compose";
+import { isFacetedPlotIntent, resolveInteractionScope, samePlot } from "@ggts-sh/compose";
 import { sceneLabel } from "@ggts-sh/core";
 import type { RenderModel, PlotRect } from "@ggts-sh/core";
 import {
@@ -16,10 +16,11 @@ import type {
   ResolveSemanticKeysResult,
   ZoomDomains,
 } from "@ggts-sh/core/interaction";
+import type { PortableSpec } from "@ggts-sh/spec";
 import { assembleFromProps } from "./plot-assemble.js";
 import { hostDatumKey } from "./plot-host-identity.js";
 import { useHostLayoutEffect } from "./host-effect.js";
-import { captureRenderError, firstCapturedError } from "./render-error.js";
+import { captureRenderError, firstCapturedError, type CaptureResult } from "./render-error.js";
 import type { PlotInteractionsState } from "./plot-interactions.js";
 import type { GGPlotProps, GGPlotHandle } from "./plot-props.js";
 import type { DatumKey } from "./datum-key.js";
@@ -178,6 +179,9 @@ export type SurfaceProps = Omit<GGPlotProps, "key" | "children"> & {
   pass: RenderPass;
   plotRef: ForwardedRef<GGPlotHandle>;
 };
+/** `rows` is the source of the drawn rows. Row keys start again when it changes. */
+type AssembledPlot = CaptureResult<PortableSpec | null> & { readonly rows: unknown };
+
 export function usePlotInputs(
   props: SurfaceProps,
   revision: number,
@@ -192,11 +196,21 @@ export function usePlotInputs(
   const height = props.height ?? 400;
   const aes = useEquivalent(props.aes);
   const layers = useEquivalent(props.layers);
-  const assembledResult = useMemo(
-    () =>
-      captureRenderError(() => assembleFromProps(props, aes, layers, registry), null, deferErrors),
-    [props.spec, props.data, aes, layers, props.a11y, registry, layerRevision, deferErrors],
-  );
+  const drawn = useRef<AssembledPlot>(null);
+  const assembledResult = useMemo(() => {
+    const next: AssembledPlot = {
+      ...captureRenderError(
+        () => assembleFromProps(props, aes, layers, registry),
+        null,
+        deferErrors,
+      ),
+      rows: props.data ?? props.spec?.data,
+    };
+    if (props.spec !== undefined) return next;
+    // For example `data={rows.filter(…)}`: each parent render makes equal rows in a new array.
+    if (drawn.current === null || !samePlot(drawn.current.value, next.value)) drawn.current = next;
+    return drawn.current;
+  }, [props.spec, props.data, aes, layers, props.a11y, registry, layerRevision, deferErrors]);
   const assembled = assembledResult.value;
   const inspectChildren = useMemo(() => registry.capabilities("inspect"), [registry, revision]);
   const inspect =
@@ -291,6 +305,7 @@ export function usePlotInputs(
     width,
     height,
     assembled,
+    rows: assembledResult.rows,
     inspectChildren,
     config,
     datumKey,

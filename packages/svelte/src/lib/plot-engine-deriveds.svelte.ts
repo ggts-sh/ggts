@@ -17,7 +17,7 @@
  *
  * All inputs are lazy getters over live engine references — never snapshots.
  */
-import { sameValue, snapshotValue } from "@ggts-sh/compose";
+import { samePlot, sameValue, snapshotValue } from "@ggts-sh/compose";
 import type { GrammarLayerKind, Layer } from "@ggts-sh/compose";
 import type { LayerInput, PortableSpec } from "@ggts-sh/spec";
 
@@ -116,16 +116,18 @@ export function createPlotEngineDeriveds(
     return kept!;
   });
 
+  let drawn: PortableSpec | null = null;
+
   // Explicit `spec` short-circuits before registry/children so ignored props
   // do not become reactive dependencies of the assembled plot.
   function assembleCurrentSpec(): PortableSpec | null {
     const spec = host.props.spec;
     if (spec !== undefined) return assemblePortableSpec({ spec, layers: [] });
     const { aes, a11y, marks, plotLayers } = grammar();
-    // Read rows here: the same array again (`data = data` after a `push`) must draw.
+    // Read rows here: the same array again (`data = data` after a `push`) can hold new rows.
     const data = host.props.data;
     const layers = host.props.layers;
-    return assemblePortableSpec({
+    const next = assemblePortableSpec({
       ...(data !== undefined && { data }),
       ...(aes !== undefined && { aes }),
       // Mark layers only: a `layers={[…]}` prop suppresses registry marks, not
@@ -139,6 +141,10 @@ export function createPlotEngineDeriveds(
       plotLayers,
       ...(a11y !== undefined && { a11y }),
     });
+    // The settings of a `layers` prop are not copies, so a change in place would look equal.
+    if (layers !== undefined) return next;
+    if (!samePlot(drawn, next)) drawn = next;
+    return drawn;
   }
 
   // SSR one-pass recompute rationale lives on ssrSafeDerived (#982).
