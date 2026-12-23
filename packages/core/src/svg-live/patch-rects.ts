@@ -8,23 +8,19 @@ import { resolveRectMark } from "../mark-style.js";
 import type { RectsBatch } from "../scene.js";
 import { themeVar } from "../theme.js";
 import { px } from "../render-svg-format.js";
-import { writeAttrs, type AttrMap } from "./patch-attrs.js";
+import { writeAttrs, writeOrRemove, type AttrMap } from "./patch-attrs.js";
 import type { BatchPatchContext } from "./patch-attrs.js";
 
-/** Attributes of one rect mark, mirroring renderRects exactly. */
-function rectAttrs(
+const BOX = ["x", "y", "width", "height"] as const;
+
+/** Attributes of one rect mark without its box, mirroring renderRects exactly. */
+function rectStyle(
   batch: RectsBatch,
   j: number,
   themeColors: { accent: string; paper: string; ink: string },
 ): AttrMap {
   const style = resolveRectMark(batch, j, themeColors);
-  const attrs: AttrMap = {
-    x: px(batch.rects[j * 4]!),
-    y: px(batch.rects[j * 4 + 1]!),
-    width: px(batch.rects[j * 4 + 2]!),
-    height: px(batch.rects[j * 4 + 3]!),
-    fill: style.fill,
-  };
+  const attrs: AttrMap = { fill: style.fill };
   if (style.stroke !== undefined) {
     attrs["stroke"] = style.stroke;
     attrs["stroke-width"] = px(style.strokeWidth);
@@ -51,7 +47,13 @@ export function patchRects(
   for (let j = 0; j < n; j++) {
     const el = kids[j]!;
     if (el.tagName !== "rect") return false;
-    writeAttrs(el, rectAttrs(next, j, themeColors), rectAttrs(prev, j, themeColors));
+    // Most updates move one side of a bar: format only the numbers that moved.
+    for (let c = 0; c < 4; c++) {
+      const from = prev.rects[j * 4 + c]!;
+      const to = next.rects[j * 4 + c]!;
+      if (to !== from) writeOrRemove(el, BOX[c]!, px(to), px(from));
+    }
+    writeAttrs(el, rectStyle(next, j, themeColors), rectStyle(prev, j, themeColors));
   }
   return true;
 }

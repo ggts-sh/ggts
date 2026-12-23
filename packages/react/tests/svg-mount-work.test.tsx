@@ -38,13 +38,13 @@ const circles = (container: HTMLElement) => [
 ];
 
 describe("work of an SVG chart", () => {
-  it("parses the marks once on a client mount", () => {
+  it("builds plain circles without a parse of their text on a client mount", () => {
     const html = vi.spyOn(Element.prototype, "innerHTML", "set");
     const view = render(chart(createPlotInteraction()));
     const parses = html.mock.calls.filter(([markup]) => markup.includes("<circle")).length;
     html.mockRestore();
     expect(circles(view.container)).toHaveLength(N);
-    expect(parses).toBe(1);
+    expect(parses).toBe(0);
   });
 
   it("touches the style of a mark only for a mask and its removal", () => {

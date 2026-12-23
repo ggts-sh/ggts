@@ -275,6 +275,38 @@ describe("svg-live patch parity", () => {
     container.remove();
   });
 
+  test("chrome update: ticks, grid lines and titles keep their elements", () => {
+    const scene = (max: number, y: string): Scene =>
+      runScene(
+        {
+          data: { columns: { x: [0, 1, 2], y: [0, 1, max] } },
+          aes: { x: "x", y: "y" },
+          layers: [{ geom: "point" }],
+          labs: { y },
+        },
+        { width: W, height: H },
+      );
+    const container = freshContainer();
+    const live = mountSceneSvg(container, scene(4, "one"));
+    const svg = container.querySelector("svg")!;
+    const chrome = (): Element[] =>
+      Array.from(svg.querySelectorAll(".gg-axis *, .gg-grid *, .gg-axis-title"));
+    const before = chrome();
+    // The same tick count, other labels, and markup characters in the title.
+    const sceneB = scene(8, 'a < b & "c" &lt;');
+    live.update(sceneB);
+    expect(svg.isEqualNode(freshSvg(sceneB))).toBe(true);
+    expect(chrome().every((el, i) => el === before[i])).toBe(true);
+    // Another tick count draws the axis again.
+    const sceneC = scene(7, "one");
+    expect(sceneC.panels[0]!.axisY!.length).not.toBe(sceneB.panels[0]!.axisY!.length);
+    live.update(sceneC);
+    expect(container.querySelector("svg")).toBe(svg);
+    expect(svg.isEqualNode(freshSvg(sceneC))).toBe(true);
+    live.destroy();
+    container.remove();
+  });
+
   test("opacity that rounds to 1 stays emitted when alphas appear in place", () => {
     // Devin Review #1662: alphaAttr omits only raw alpha === 1; 0.997 still
     // emits opacity="1". Patcher and fallback attrs must share that rule.

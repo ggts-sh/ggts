@@ -25,9 +25,12 @@ export function isPlainCircles(batch: GeometryBatch): batch is PointsBatch {
 export function appendCircles(group: Element, batch: PointsBatch, theme: ThemeTokens): void {
   const ink = themeVar("ink", theme);
   const models = new Map<string, Element>();
+  let fill: string | undefined;
+  let model: Element | undefined;
   for (let j = 0; j < batch.rowIndex.length; j++) {
-    const fill = pointFillAt(batch, j, ink);
-    let model = models.get(fill);
+    const nextFill = pointFillAt(batch, j, ink);
+    if (nextFill !== fill) model = models.get(nextFill);
+    fill = nextFill;
     if (model === undefined) {
       model = document.createElementNS("http://www.w3.org/2000/svg", "circle");
       model.setAttribute("class", "gg-shape-circle");

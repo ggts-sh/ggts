@@ -8,6 +8,7 @@ import {
   renderStrip,
 } from "../render-svg-panel-chrome.js";
 import { renderLegend } from "../render-svg-legend.js";
+import { patchMarkup } from "./patch-markup.js";
 
 interface ChromePatcherOptions {
   svg: () => SVGSVGElement;
@@ -19,7 +20,7 @@ interface ChromePatcherOptions {
 export function createChromePatcher({ svg, idScope, parseFragment }: ChromePatcherOptions) {
   const chromeMarkup = new WeakMap<Element, string>();
   const patchChrome = (el: Element, markup: string, prevMarkup: string): void => {
-    if (prevMarkup === markup) {
+    if (prevMarkup === markup || patchMarkup([el], prevMarkup, markup)) {
       chromeMarkup.set(el, markup);
       return;
     }
@@ -43,7 +44,7 @@ export function createChromePatcher({ svg, idScope, parseFragment }: ChromePatch
     const prevGridMarkup =
       chromeMarkup.get(oldGrids[0]!) ?? renderGrid(current.panels[index]!, current.theme);
     let mountedGrid = oldGrids[0]!;
-    if (gridMarkup !== prevGridMarkup) {
+    if (gridMarkup !== prevGridMarkup && !patchMarkup(oldGrids, prevGridMarkup, gridMarkup)) {
       const gridNodes = parseFragment(gridMarkup);
       if (oldGrids.length === gridNodes.length) {
         for (let g = 0; g < oldGrids.length; g++) oldGrids[g]!.replaceWith(gridNodes[g]!);
@@ -115,7 +116,7 @@ export function createChromePatcher({ svg, idScope, parseFragment }: ChromePatch
     const markup = renderAxisTitles(next);
     const prevMarkup = chromeMarkup.get(titles[0]!) ?? renderAxisTitles(current);
     let mountedTitle = titles[0]!;
-    if (markup !== prevMarkup) {
+    if (markup !== prevMarkup && !patchMarkup(titles, prevMarkup, markup)) {
       const fresh = parseFragment(markup);
       for (let t = 0; t < titles.length; t++) {
         const node = fresh[t];
