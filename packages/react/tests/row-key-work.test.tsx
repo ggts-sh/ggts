@@ -49,7 +49,7 @@ it("reads the row keys of a new size at the first use", () => {
   });
   expect(identity).toHaveBeenCalledTimes(N);
   expect(oninspect.mock.calls.at(-1)?.[0]).toMatchObject({
-    focus: { key: rows[target.rowIndex!]!.id },
+    focus: { key: rows[target.rowIndex!].id },
   });
 });
 

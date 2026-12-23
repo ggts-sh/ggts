@@ -61,7 +61,7 @@ it("reads the row keys of a new size at the first use", async () => {
   await expect.poll(() => oninspect.mock.calls.length).toBeGreaterThan(0);
   expect(key).toHaveBeenCalledTimes(N);
   expect(oninspect.mock.calls.at(-1)?.[0]).toMatchObject({
-    focus: { key: rows[target.rowIndex!]!.id },
+    focus: { key: rows[target.rowIndex!].id },
   });
 });
 
@@ -72,8 +72,8 @@ it("keeps the selected marks in focus for a new size", async () => {
   const view = render(GGPlot, { ...plot, key: "id", interaction, interactionScope: scope });
   flushSync();
   const focused = () =>
-    [...view.container.querySelectorAll(".gg-points circle")].flatMap((mark, at) =>
-      mark.getAttribute("data-gg-focused") === "true" ? [at] : [],
+    [...view.container.querySelectorAll<SVGElement>(".gg-points circle")].flatMap((mark, at) =>
+      mark.dataset["ggFocused"] === "true" ? [at] : [],
     );
   await expect.poll(focused).toHaveLength(1);
   const before = focused();
