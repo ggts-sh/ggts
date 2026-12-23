@@ -17,7 +17,9 @@
  *
  * All inputs are lazy getters over live engine references — never snapshots.
  */
-import type { PortableSpec } from "@ggts-sh/spec";
+import { sameValue, snapshotValue } from "@ggts-sh/compose";
+import type { GrammarLayerKind, Layer } from "@ggts-sh/compose";
+import type { LayerInput, PortableSpec } from "@ggts-sh/spec";
 
 import {
   assemblePortableSpec,
@@ -78,6 +80,12 @@ export type PlotEngineDeriveds = {
   coordFlipped: () => boolean;
 };
 
+type GrammarLayer = Extract<Layer, { readonly kind: GrammarLayerKind }>;
+
+/** Host-only kinds (legendFocus) never fold into PortableSpec. */
+const isGrammarLayer = (layer: Layer): layer is GrammarLayer =>
+  layer.kind !== "mark" && !isHostPlotLayer(layer);
+
 export function createPlotEngineDeriveds(
   host: PlotEngineDerivedsHost,
   capabilityResolution: CapabilityResolution,
@@ -85,27 +93,50 @@ export function createPlotEngineDeriveds(
   const inspectResolved = capabilityResolution.inspect;
   const legendFocusResolved = capabilityResolution.legendFocus;
 
-  // Reading descriptors through toLayerInput goes through live getters, so
-  // geom prop changes flow into this $derived without re-registration.
+  // Everything except rows. Descriptors and values are live getters, so geom prop
+  // changes flow into `assembled` without re-registration.
+  const readGrammar = () => ({
+    aes: host.props.aes,
+    a11y: host.props.a11y,
+    marks: host.registry.markLayers.map((layer) => {
+      const { data: _rows, ...mark } = toLayerInput(layer);
+      return mark;
+    }),
+    plotLayers: host.registry.layers
+      .filter(isGrammarLayer)
+      .map(({ kind, value }) => ({ kind, value }) as GrammarLayer),
+  });
+  // A parent often makes equal props again, for example `y={view.y}` after a change of
+  // `view.hovered`. The same object then stops the update before the pipeline.
+  let kept: ReturnType<typeof readGrammar> | undefined;
+  const grammar = ssrSafeDerived(() => {
+    const next = readGrammar();
+    // A copy, because the parent can change its own objects in place.
+    if (!sameValue(kept, next)) kept = snapshotValue(next) as typeof next;
+    return kept!;
+  });
+
   // Explicit `spec` short-circuits before registry/children so ignored props
   // do not become reactive dependencies of the assembled plot.
   function assembleCurrentSpec(): PortableSpec | null {
     const spec = host.props.spec;
     if (spec !== undefined) return assemblePortableSpec({ spec, layers: [] });
+    const { aes, a11y, marks, plotLayers } = grammar();
+    // Read rows here: the same array again (`data = data` after a `push`) must draw.
     const data = host.props.data;
-    const mapping = host.props.aes;
     const layers = host.props.layers;
-    const a11y = host.props.a11y;
     return assemblePortableSpec({
       ...(data !== undefined && { data }),
-      ...(mapping !== undefined && { aes: mapping }),
+      ...(aes !== undefined && { aes }),
       // Mark layers only: a `layers={[…]}` prop suppresses registry marks, not
       // non-mark plot layers (theme/scale/coord/facet/labs/guides/legend).
-      layers: layers ?? host.registry.markLayers.map(toLayerInput),
-      // Grammar only — host-only kinds (legendFocus) never fold into PortableSpec.
-      plotLayers: host.registry.layers.filter(
-        (layer) => layer.kind !== "mark" && !isHostPlotLayer(layer),
-      ),
+      layers:
+        layers ??
+        host.registry.markLayers.map(
+          ({ geom, data: rows }, i) =>
+            ({ ...marks[i], ...toLayerInput({ geom, data: rows }) }) as LayerInput,
+        ),
+      plotLayers,
       ...(a11y !== undefined && { a11y }),
     });
   }
