@@ -267,7 +267,7 @@ export function createLegendFocusState(deps: LegendFocusStateDeps): LegendFocusS
   ): LegendEntryIdentity | null {
     if (inspection === null) return null;
     if (!deps.legendFocusEnabled() || !deps.legendFocusPreviewEnabled()) return null;
-    return markPreview(inspection, deps.entries(), deps.entryKeys().legendEntryKeyIndex);
+    return markPreview(inspection, deps.entries(), () => deps.entryKeys().legendEntryKeyIndex);
   }
 
   function commitLegend(action: LegendEntryAction): void {

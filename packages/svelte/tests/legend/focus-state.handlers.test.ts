@@ -4,6 +4,7 @@
  * Factories own effects — instantiate under `$effect.root` and destroy.
  */
 import { flushSync } from "svelte";
+import { buildInteractiveLegendEntries } from "@ggts-sh/core/interaction";
 import { describe, expect, it } from "vitest";
 
 import type { LegendFocusEvent } from "../../src/lib/interaction/interaction.js";
@@ -11,9 +12,11 @@ import { createPlotInteraction } from "../../src/lib/interaction/controller.svel
 import { createLegendFocusState } from "../../src/lib/legend/focus-state.svelte.js";
 import { withEffectRoot, withFlushedEffectRoot } from "../helpers/effect-root.svelte.js";
 import { reactiveBox } from "../helpers/reactive-box.svelte.js";
+import { modelFor } from "../helpers/model.js";
 import { until } from "../helpers/until.js";
 import {
   clickEvent,
+  colorSpec,
   defaultScope,
   type FocusCb,
   keyEvent,
@@ -74,7 +77,7 @@ describe("createLegendFocusState construction", () => {
 });
 
 describe("createLegendFocusState key index", () => {
-  it("is not read before the reader uses a legend entry or a mark", () => {
+  it("is not read for an inspected mark without a stepped legend", () => {
     let reads = 0;
     const { value: state, destroy } = withFlushedEffectRoot(() => {
       const created = createLegendFocusState({
@@ -90,7 +93,7 @@ describe("createLegendFocusState key index", () => {
           },
           keysForLegend: () => [],
         }),
-        entries: () => [],
+        entries: () => buildInteractiveLegendEntries(modelFor(colorSpec()).scene.legends),
         pressed: () => null,
         onlegendfocus: noCallback,
         oninteraction: noCallback,
@@ -101,6 +104,8 @@ describe("createLegendFocusState key index", () => {
     });
     try {
       expect(state.computeMarkPreviewIdentity(null)).toBeNull();
+      const inspection = { focus: { sourceKeys: ["a"], key: "a" } } as never;
+      expect(state.computeMarkPreviewIdentity(inspection)).toBeNull();
       expect(reads).toBe(0);
     } finally {
       destroy();

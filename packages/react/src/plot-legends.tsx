@@ -142,10 +142,7 @@ export function usePlotLegends(input: {
   );
   const markPreview = useMemo(() => createLegendMarkPreview(), []);
   const markPreviewIdentity = useMemo(
-    () =>
-      inspection === null || previewEntries.length === 0
-        ? null
-        : markPreview(inspection, previewEntries, keyIndex()),
+    () => markPreview(inspection, previewEntries, keyIndex),
     [markPreview, inspection, previewEntries, indexOf],
   );
   const focusEnabled = legendFocusEnabled(capability, props.legendFocus);
