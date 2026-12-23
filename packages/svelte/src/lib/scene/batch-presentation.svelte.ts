@@ -159,7 +159,9 @@ export type BatchPresentation = {
   readonly alpha: number | undefined;
   readonly pointsFocusable: boolean;
   /** Attachment of the mark group: unfocused marks paint before focused ones. */
-  raiseFocused(group: Element): void;
+  raiseFocused(group: Element): (() => void) | undefined;
+  /** The list for the template. Puts raised marks back before Svelte changes the list. */
+  inDataOrder<T>(items: T[]): T[];
   /** Focus of one mark; undefined without a mask. */
   itemFocused(index: number): boolean | undefined;
   /** Interaction mute for one mark; undefined = SVG default (1). */
@@ -361,18 +363,21 @@ export function createBatchPresentation(deps: BatchPresentationDeps): BatchPrese
 
   // Svelte's keyed list takes quadratic time when many marks change places. So the list keeps the
   // order of the data, and only the focused marks move: to the end after an update, and back before
-  // the next one.
+  // the next one. Svelte reads the list before it changes the page, also with async Svelte.
   let lowerMarks: (() => void) | null = null;
-  $effect.pre(() => {
-    void marks;
-    void focusMask;
+  function lower(): void {
     lowerMarks?.();
     lowerMarks = null;
-  });
+  }
 
-  function raiseFocused(group: Element): void {
+  function inDataOrder<T>(items: T[]): T[] {
+    lower();
+    return items;
+  }
+
+  function raiseFocused(group: Element): (() => void) | undefined {
     const mask = focusMask;
-    if (mask === null) return;
+    if (mask === null) return undefined;
     const places: [mark: Element, previous: ChildNode | null][] = [];
     let element = group.firstElementChild;
     for (const { index, parts } of marks) {
@@ -384,12 +389,10 @@ export function createBatchPresentation(deps: BatchPresentationDeps): BatchPrese
     }
     for (const [mark] of places) group.append(mark);
     lowerMarks = () => {
-      for (const [mark, previous] of places) {
-        // With async Svelte the list updates first, so it can have removed the mark.
-        if (mark.parentNode !== group) continue;
+      for (const [mark, previous] of places)
         group.insertBefore(mark, previous === null ? group.firstChild : previous.nextSibling);
-      }
     };
+    return lower;
   }
 
   function itemFocused(index: number): boolean | undefined {
@@ -427,6 +430,7 @@ export function createBatchPresentation(deps: BatchPresentationDeps): BatchPrese
       return pointsFocusable;
     },
     raiseFocused,
+    inDataOrder,
     itemFocused,
     itemOpacity,
   };

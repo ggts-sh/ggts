@@ -47,7 +47,7 @@
   // Function members close over live signals; destructuring them here keeps
   // markup unchanged. Data members (alpha, points, ...) are getters and must
   // be read as `presentation.*` in the template.
-  const { itemFocused, itemOpacity, raiseFocused } = presentation;
+  const { inDataOrder, itemFocused, itemOpacity, raiseFocused } = presentation;
 </script>
 
 {#if batch.kind === "points"}
@@ -59,7 +59,7 @@
     fill-opacity={presentation.alpha}
     stroke-opacity={presentation.alpha}
   >
-    {#each presentation.points as p (p.index)}
+    {#each inDataOrder(presentation.points) as p (p.index)}
       {@const focusAttrs =
         presentation.pointsFocusable && p.row !== null
           ? {
@@ -128,7 +128,7 @@
     data-layer={batch.layerIndex}
     opacity={presentation.alpha}
   >
-    {#each presentation.subpaths as p (p.index)}
+    {#each inDataOrder(presentation.subpaths) as p (p.index)}
       <path
         d={p.d}
         fill={p.fill}
@@ -151,7 +151,7 @@
     data-layer={batch.layerIndex}
     opacity={presentation.alpha}
   >
-    {#each presentation.rects as r (r.index)}
+    {#each inDataOrder(presentation.rects) as r (r.index)}
       <rect
         x={r.x}
         y={r.y}
@@ -174,7 +174,7 @@
     data-layer={batch.layerIndex}
     opacity={presentation.alpha}
   >
-    {#each presentation.segments as s (s.index)}
+    {#each inDataOrder(presentation.segments) as s (s.index)}
       {#if s.d !== undefined}
         <path
           d={s.d}
@@ -212,7 +212,7 @@
     text-anchor={batch.anchor}
     opacity={presentation.alpha}
   >
-    {#each presentation.glyphs as glyph (glyph.index)}
+    {#each inDataOrder(presentation.glyphs) as glyph (glyph.index)}
       {#if glyph.leader !== undefined}
         <line
           class="gg-repel-leader"
@@ -257,8 +257,7 @@
         stroke-width={presentation.glyphHalo?.width}
         font-size={glyph.size}
         opacity={itemOpacity(glyph.alpha, glyph.index)}
-        data-gg-focused={itemFocused(glyph.index)}
-        >{glyph.text}</text
+        data-gg-focused={itemFocused(glyph.index)}>{glyph.text}</text
       >
     {/each}
   </g>
