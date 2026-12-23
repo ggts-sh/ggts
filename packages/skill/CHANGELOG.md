@@ -1,5 +1,11 @@
 # @ggts-sh/skill
 
+## 0.59.0
+
+### Patch Changes
+
+- ccbb3ee: Wrap vertical band axis labels for `guide.wrap` and `guide.mode: "wrap"`, including flipped categorical axes. Keep rotated y-axis titles inside the canvas when tick labels are hidden.
+
 ## 0.58.1
 
 No changes in this release.
