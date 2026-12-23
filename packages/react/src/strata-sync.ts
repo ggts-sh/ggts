@@ -18,25 +18,18 @@ function slots(scene: Scene, strata: ReturnType<typeof planStrata>): Slot[] {
   ];
 }
 
-/** Prefix generated resource ids so sibling plots cannot borrow clips/gradients. */
-function namespaceSvg(markup: string, prefix: string): string {
-  return markup
-    .replaceAll(/\bid="([^"]+)"/g, (_match, id: string) => `id="${prefix}-${id}"`)
-    .replaceAll(/url\(#([^)]+)\)/g, (_match, id: string) => `url(#${prefix}-${id})`);
-}
-
 function slotSvg(scene: Scene, slot: Slot, prefix: string, label?: string): string {
   const svg = sceneToSVGString(
     { ...scene, batches: slot.batches },
     {
       mode: slot.mode,
+      idPrefix: prefix,
       ...(label !== undefined && { ariaLabel: label }),
     },
   );
-  const named = namespaceSvg(svg, prefix);
   return slot.mode === "marks" || slot.mode === "chrome-top"
-    ? named.replace('role="img"', 'aria-hidden="true"')
-    : named;
+    ? svg.replace('role="img"', 'aria-hidden="true"')
+    : svg;
 }
 
 export function renderStackHTML(
@@ -52,22 +45,6 @@ export function renderStackHTML(
         : `<div class="gg-stratum gg-svg-host" style="${STRATUM_STYLE}">${slotSvg(scene, slot, `${prefix}-${index}`, label)}</div>`,
     )
     .join("");
-}
-
-function namespaceLive(svg: SVGSVGElement, prefix: string): void {
-  for (const element of svg.querySelectorAll("[id]")) {
-    if (!element.id.startsWith(`${prefix}-`)) element.id = `${prefix}-${element.id}`;
-  }
-  for (const element of svg.querySelectorAll("[clip-path], [fill], [stroke], [filter]")) {
-    for (const attribute of ["clip-path", "fill", "stroke", "filter"]) {
-      const value = element.getAttribute(attribute);
-      if (value === null || !value.includes("url(#")) continue;
-      const next = value.replaceAll(/url\(#([^)]+)\)/g, (match, id: string) =>
-        id.startsWith(`${prefix}-`) ? match : `url(#${prefix}-${id})`,
-      );
-      if (next !== value) element.setAttribute(attribute, next);
-    }
-  }
 }
 
 function maskBatch(
@@ -95,12 +72,18 @@ function maskBatch(
   }
 }
 
+/** The SVG hosts that carry the opacity of a mask. */
+const masked = new WeakSet<HTMLElement>();
+
 function maskMarks(
   host: HTMLElement,
   scene: Scene,
   batches: GeometryBatch[],
   masks: readonly (BatchInteractionMask | null)[],
 ): void {
+  // Without a mask, only a host that still has an earlier mask needs the walk over its marks.
+  if (masks.some((mask) => mask !== null)) masked.add(host);
+  else if (!masked.delete(host)) return;
   const grouped = groupBatchesByPanel(scene.panels.length, batches, true);
   for (const [panelIndex, panelBatches] of grouped.byPanel.entries()) {
     const groups = host.querySelectorAll(
@@ -143,10 +126,9 @@ function syncSvgSlot(
     let live = lives.get(index);
     if (live === undefined) {
       element.replaceChildren();
-      live = mountSceneSvg(element, scene);
+      live = mountSceneSvg(element, scene, { idPrefix: prefix });
       lives.set(index, live);
     } else if (live.scene !== scene) live.update(scene);
-    namespaceLive(live.svg, prefix);
     if (label !== undefined) live.svg.setAttribute("aria-label", label);
   } else {
     lives.get(index)?.destroy();

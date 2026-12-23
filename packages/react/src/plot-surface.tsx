@@ -209,8 +209,9 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
         : buildInteractionMasks(model.scene.batches, focusToken.current, semanticCandidates),
     [model, semanticCandidates, focusToken.current],
   );
+  // Server render and hydration only. On a client mount the layout effect paints before the browser does.
   const firstMarkup = useRef<string | null>(null);
-  if (firstMarkup.current === null && !deferred && model !== null)
+  if (firstMarkup.current === null && !deferErrors && model !== null)
     firstMarkup.current = renderStackHTML(model.scene, strata, plotId, label);
   const initialHTML = useMemo(() => ({ __html: firstMarkup.current ?? "" }), [firstMarkup.current]);
   const lastPainted = useRef<RenderModel | null>(null);
