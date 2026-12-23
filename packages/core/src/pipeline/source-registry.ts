@@ -15,7 +15,9 @@ export function tableRow(
   index: number,
   field?: string,
 ): Record<string, CellValue> {
-  if (field !== undefined) return table.has(field) ? { [field]: table.column(field)[index]! } : {};
+  if (field !== undefined)
+    // `table.has` also accepts inherited names such as "toString".
+    return Object.hasOwn(table.columns(), field) ? { [field]: table.column(field)[index]! } : {};
   const out: Record<string, CellValue> = {};
   for (const name of table.fields) out[name] = table.column(name)[index]!;
   return out;

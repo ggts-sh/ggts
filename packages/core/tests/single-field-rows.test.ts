@@ -69,6 +69,7 @@ describe("reads of one field for each source row", () => {
       const model = widePlot(ownLayerData);
       expect(model.row(4, "id")).toEqual({ id: "k4" });
       expect(model.row(4, "missing")).toEqual({});
+      expect(Object.keys(model.row(4, "toString")!)).toEqual([]);
       expect(model.row(ROWS, "id")).toBeNull();
       expect(model.row(-1, "id")).toBeNull();
       expect(Object.keys(model.row(4)!)).toHaveLength(FIELDS + 4);
