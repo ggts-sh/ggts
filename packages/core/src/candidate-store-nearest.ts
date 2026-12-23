@@ -375,14 +375,17 @@ export function findNearest(
 ): CandidateMatch | null {
   const { mode, maxDistance } = search;
   if (mode === "auto" && Number.isNaN(maxDistance)) return null;
-  // Search a narrow radius first. A candidate outside the radius is farther than
-  // the radius, so a closer match ends the search. Exact hits are in every shortlist.
-  // ponytail: many candidates in one column can fill both passes, which costs twice
-  // one full pass. An index sorted per axis removes that limit.
-  const narrow = ctx.query.firstNearestRadius(mode, maxDistance);
-  let best = narrow < maxDistance ? bestOnShortlist(ctx, px, py, search, narrow) : null;
-  if (best === null || !((mode === "auto" && best.mode === "exact") || best.distance < narrow))
-    best = bestOnShortlist(ctx, px, py, search, maxDistance);
+  // Search a narrow radius first and widen it in steps. A candidate outside the
+  // radius is farther than the radius, so a closer match ends the search. Exact
+  // hits are in every shortlist. A radius that rounds to 0 cannot grow by a factor.
+  const isClosest = (match: FilledSpanResult | null, searched: number) =>
+    match !== null && ((mode === "auto" && match.mode === "exact") || match.distance < searched);
+  let radius = ctx.query.firstNearestRadius(mode, maxDistance);
+  let best = bestOnShortlist(ctx, px, py, search, radius);
+  while (radius < maxDistance && !isClosest(best, radius)) {
+    radius = Math.min(radius * 4 || maxDistance, maxDistance);
+    best = bestOnShortlist(ctx, px, py, search, radius);
+  }
   best ??= nearestBar(ctx, px, py, search);
   if (best === null) return null;
   const found = ctx.indexesFact(best.id);
