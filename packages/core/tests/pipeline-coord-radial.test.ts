@@ -1,7 +1,7 @@
 /**
  * coord_radial pipeline — pie / coxcomb / points.
  */
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 
 import { aes, gg } from "@ggts-sh/spec";
 
@@ -228,5 +228,60 @@ describe("coord_radial pipeline", () => {
     // fromEnd y: value 0 → bottom edge, value 6 → top edge under remapped scale.
     expect(lo!.pos).toBeCloseTo(panel.height, 0);
     expect(hi!.pos).toBeCloseTo(0, 0);
+  });
+});
+
+describe("rows of radial marks", () => {
+  const data = [
+    { x: "a", y: 1, g: "m" },
+    { x: "a", y: 2, g: "n" },
+    { x: "a", y: 3, g: "n" },
+    { x: "b", y: 4, g: "m" },
+    { x: "c", y: 5, g: "n" },
+    { x: "c", y: 6, g: "n" },
+    { x: "d", y: 7, g: "m" },
+  ];
+  const charts = {
+    bars: gg(data, aes({ x: "x" })).geomBar(),
+    "stacked bars": gg(data, aes({ x: "x", fill: "g" })).geomBar(),
+    histogram: gg(data, aes({ x: "y", fill: "g" })).geomHistogram({ bins: 3 }),
+    "unique columns": gg(data, aes({ x: "x", y: "y" })).geomCol({ stat: "unique" }),
+    "box plot": gg(data, aes({ x: "x", y: "y" })).geomBoxplot(),
+  };
+
+  for (const [name, chart] of Object.entries(charts))
+    it(`reports the same rows and values as without coordRadial: ${name}`, () => {
+      const marks = (spec: ReturnType<typeof chart.spec>) => {
+        const { candidates, lineage } = runPipeline(spec, size);
+        return Array.from({ length: candidates.size }, (_, id) => {
+          const mark = candidates.candidate(id)!;
+          return {
+            rows: lineage.keys(mark.lineage),
+            x: mark.xValue,
+            y: mark.yValue,
+            fill: mark.fillValue,
+          };
+        });
+      };
+      expect(marks(chart.coordRadial().spec())).toEqual(marks(chart.spec()));
+    });
+
+  it("does not compare all groups for each bar", () => {
+    const bars = Array.from({ length: 400 }, (_, i) => ({ x: `x${i}` }));
+    const model = runPipeline(
+      gg(bars, aes({ x: "x" }))
+        .geomBar()
+        .coordRadial()
+        .spec(),
+      size,
+    );
+    const every = spyOn(Array.prototype, "every");
+    try {
+      expect(model.candidates.candidate(399)).not.toBeNull();
+      const lists = every.mock.contexts as unknown[][];
+      expect(lists.filter(({ length }) => length === bars.length).length).toBeLessThan(10);
+    } finally {
+      every.mockRestore();
+    }
   });
 });
