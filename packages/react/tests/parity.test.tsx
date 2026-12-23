@@ -87,7 +87,7 @@ describe("React host parity", () => {
       () => ({ aes: { x: "x", y: "y" }, layers: [{ geom: "point", params: { size: 4 } }] }),
     ],
   ])("keeps the model when a parent rerender passes an equal inline %s", (_name, inline) => {
-    const onrender = vi.fn();
+    const onrender = vi.fn<NonNullable<GGPlotProps["onrender"]>>();
     const chart = () => (
       <GGPlot data={rows} {...inline()} width={400} height={300} onrender={onrender}>
         <GeomPoint />
@@ -100,7 +100,7 @@ describe("React host parity", () => {
   });
 
   it("rebuilds the model when an inline aes changes", () => {
-    const onrender = vi.fn();
+    const onrender = vi.fn<NonNullable<GGPlotProps["onrender"]>>();
     const chart = (y: string) => (
       <GGPlot data={rows} aes={{ x: "x", y }} width={400} height={300} onrender={onrender}>
         <GeomPoint />
@@ -109,23 +109,23 @@ describe("React host parity", () => {
     const { rerender } = render(chart("y"));
     rerender(chart("x"));
     expect(onrender).toHaveBeenCalledTimes(2);
-    expect(onrender.mock.calls[1]![1].layers[0].aes.y).toEqual({ field: "x" });
+    expect(onrender.mock.lastCall?.[1].layers[0]?.aes?.y).toEqual({ field: "x" });
   });
 
   it("rebuilds the model when a mutated aes arrives as a new object", () => {
-    const onrender = vi.fn();
-    const aes = { x: "x", y: "y" };
-    const chart = (value: typeof aes) => (
+    const onrender = vi.fn<NonNullable<GGPlotProps["onrender"]>>();
+    const mutable = { x: "x", y: "y" };
+    const chart = (value: typeof mutable) => (
       <GGPlot data={rows} aes={value} width={400} height={300} onrender={onrender}>
         <GeomPoint />
       </GGPlot>
     );
-    const { rerender } = render(chart(aes));
-    aes.y = "x";
-    rerender(chart(aes));
-    rerender(chart({ ...aes }));
+    const { rerender } = render(chart(mutable));
+    mutable.y = "x";
+    rerender(chart(mutable));
+    rerender(chart({ ...mutable }));
     expect(onrender).toHaveBeenCalledTimes(2);
-    expect(onrender.mock.calls[1]![1].layers[0].aes.y).toEqual({ field: "x" });
+    expect(onrender.mock.lastCall?.[1].layers[0]?.aes?.y).toEqual({ field: "x" });
   });
 
   it("does not invoke onrender for an equivalent parent rerender", () => {
