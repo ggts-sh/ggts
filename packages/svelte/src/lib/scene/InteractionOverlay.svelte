@@ -85,8 +85,12 @@
   } = $props();
 
   // Dense emphasis can give thousands of anchors without chrome. Loop only over the visible ones.
-  const visibleSelected = $derived(selectedAnchors.filter((anchor) => anchor.chrome !== "none"));
-  const visibleEmphasized = $derived(emphasizedAnchors.filter((anchor) => anchor.chrome !== "none"));
+  const visibleSelected = $derived(
+    selectedAnchors.filter((anchor) => anchor.chrome !== "none"),
+  );
+  const visibleEmphasized = $derived(
+    emphasizedAnchors.filter((anchor) => anchor.chrome !== "none"),
+  );
 
   const focusHoverBox = $derived(
     inspection !== null && hoverChrome === "box"
