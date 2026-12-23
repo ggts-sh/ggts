@@ -86,7 +86,7 @@ describe("generated ids of an SVG chart", () => {
   const references = (svg: Element) =>
     [...svg.querySelectorAll("*")].flatMap((element) =>
       [...element.attributes].flatMap((attribute) =>
-        [...attribute.value.matchAll(/url\(#([^)]+)\)/g)].map((match) => match[1]!),
+        [...attribute.value.matchAll(/url\(#([^)]+)\)/g)].map((match) => match[1]),
       ),
     );
 
