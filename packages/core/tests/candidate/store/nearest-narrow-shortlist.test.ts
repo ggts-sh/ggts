@@ -105,6 +105,7 @@ function scanEveryCandidate(plotScene: Scene, storeOptions: CandidateStoreOption
   const every = Array.from({ length: indexes.n }, (_, i) => i);
   return searchWith(plotScene, storeOptions, {
     shortlistNearest: () => every,
+    closestAlongX: () => Infinity,
     firstNearestRadius: (_mode: CandidateInspectMode, maxDistance: number) => maxDistance,
     addExtendedIntersecting: () => {},
   }).search;
@@ -200,6 +201,46 @@ describe("nearest shortlist", () => {
       expect(results).toMatchSnapshot();
     });
   }
+
+  /** The marks move to the corners, so that no mark is near the center. */
+  function withGap(plotScene: Scene): Scene {
+    const spread = (value: number, size: number) =>
+      value < size / 2 ? value * 0.6 : size - (size - value) * 0.6;
+    const move = (values: Float32Array) =>
+      values.map((value, i) => spread(value, i % 2 === 0 ? 200 : 120));
+    plotScene.batches = plotScene.batches.map((batch) =>
+      batch.kind === "points" || batch.kind === "paths"
+        ? { ...batch, positions: move(batch.positions) }
+        : batch.kind === "segments"
+          ? { ...batch, segments: move(batch.segments) }
+          : batch,
+    );
+    return plotScene;
+  }
+
+  // An omitted distance: the closest mark along x wins at any distance.
+  const unlimited = { mode: "auto", maxDistance: -Infinity } as const;
+
+  it.each(Object.keys(SCENES))("equals a scan of every candidate in a gap: %s", (name) => {
+    const { scene: plotScene, options: storeOptions } = build(name);
+    withGap(plotScene);
+    const store = buildCandidateStore(plotScene, storeOptions);
+    const scan = scanEveryCandidate(plotScene, storeOptions);
+    for (const px of [61, 85, 100, 118, 139]) {
+      for (const py of [2, 37, 60, 83, 118]) {
+        for (const panel of [{}, { panelId: "panel:0" }, { panelId: "panel:1" }]) {
+          const search = { ...unlimited, ...panel };
+          expect(summary(store.nearest(px, py, search))).toBe(summary(scan(px, py, search)));
+        }
+      }
+    }
+  });
+
+  it.each([false, true])("reads few vertices of a line in a gap (flip: %p)", (flip) => {
+    const store = searchWith(withGap(plot([line(COUNT, 5)])), { ...complete, flip });
+    expect(store.search(100, 60, unlimited)?.distance).toBeGreaterThan(20);
+    expect(store.reads()).toBeLessThan(COUNT / 10);
+  });
 
   it("pins the result for NaN, negative, zero, infinite and extreme radii", () => {
     const { scene: plotScene, options: storeOptions } = build("points and line");

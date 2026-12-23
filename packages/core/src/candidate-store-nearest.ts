@@ -1,3 +1,4 @@
+import type { ClosestAlongX } from "./candidate-store-along-x.js";
 import { lowerBoundOrth } from "./candidate-geometry-nearest.js";
 import type { FilledSpanOrder } from "./candidate-store-filled-orders.js";
 import { AUTO_MODES } from "./candidate-store-indexes.js";
@@ -234,6 +235,7 @@ type NearestContext = FilledSpanContext & {
       unboundedAutoX?: boolean,
     ): number[];
     firstNearestRadius(mode: CandidateInspectMode, maxDistance: number): number;
+    readonly closestAlongX: ClosestAlongX;
     addExtendedIntersecting(
       loX: number,
       loY: number,
@@ -366,6 +368,16 @@ function closestBar(
   return best;
 }
 
+/** The panel under the pointer, or the panel with this id if it is under the pointer. */
+function panelAt(ctx: NearestContext, px: number, py: number, panelId: string | undefined) {
+  return ctx.scene.panels.find(
+    ({ id, x, y, width, height }) =>
+      (panelId === undefined || id === panelId) &&
+      gapTo(px, x, x + width) === 0 &&
+      gapTo(py, y, y + height) === 0,
+  );
+}
+
 /**
  * The bar whose hit area contains the pointer. The search box covers the panel
  * along the value axis and grows along the category axis until it meets a bar.
@@ -379,12 +391,7 @@ function nearestBar(
 ): FilledSpanResult | null {
   if (ctx.barLayers === undefined || ctx.barLayers.size === 0) return null;
   if (search.mode === "y" || search.mode === "xy") return null;
-  const panel = ctx.scene.panels.find(
-    ({ id, x, y, width, height }) =>
-      (search.panelId === undefined || id === search.panelId) &&
-      gapTo(px, x, x + width) === 0 &&
-      gapTo(py, y, y + height) === 0,
-  );
+  const panel = panelAt(ctx, px, py, search.panelId);
   if (panel === undefined) return null;
   const { x, y, width, height } = panel;
   const span = ctx.flip ? height : width;
@@ -428,19 +435,12 @@ export function findNearest(
     radius = Math.min(radius * 4 || reach, reach);
     best = bestOnShortlist(ctx, px, py, boundedSearch, radius, false);
   }
-  if (best === null && unboundedAutoX) {
-    best = nearestBar(ctx, px, py, boundedSearch);
-    best ??= ctx.scene.panels.some(
-      ({ id, x, y, width, height }) =>
-        (search.panelId === undefined || id === search.panelId) &&
-        px >= x &&
-        px <= x + width &&
-        py >= y &&
-        py <= y + height,
-    )
-      ? bestOnShortlist(ctx, px, py, { ...search, maxDistance: Infinity }, Infinity, true)
-      : null;
-  } else best ??= nearestBar(ctx, px, py, boundedSearch);
+  best ??= nearestBar(ctx, px, py, boundedSearch);
+  if (best === null && unboundedAutoX && panelAt(ctx, px, py, search.panelId) !== undefined) {
+    // The extra pixel keeps a mark that rounding could put just outside.
+    const closest = ctx.query.closestAlongX(px, py, search.panelId) + 1;
+    best = bestOnShortlist(ctx, px, py, { ...search, maxDistance: Infinity }, closest, true);
+  }
   if (best === null) return null;
   const found = ctx.indexesFact(best.id);
   return found === null ? null : { ...found, distance: best.distance, mode: best.mode };
