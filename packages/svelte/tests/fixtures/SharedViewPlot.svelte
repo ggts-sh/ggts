@@ -25,13 +25,7 @@
   }
 </script>
 
-<GGPlot
-  {data}
-  aes={{ x: "x", y: view.y }}
-  width={320}
-  height={240}
-  {onrender}
->
+<GGPlot {data} aes={{ x: "x", y: view.y }} width={320} height={240} {onrender}>
   <GeomPoint aes={view.point} size={view.size} />
   <Labs title={view.title} />
   <ScaleXContinuous domain={[view.min, 4]} />
