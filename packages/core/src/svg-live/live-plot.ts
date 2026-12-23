@@ -7,7 +7,7 @@
  * - sceneSignature mismatch → full remount (today's behavior; always safe).
  * - marks (the 10k-node hot path) → positional attribute patching via
  *   patchBatchGroup; a batch that refuses rebuilds from its renderBatch
- *   string (glyphs always take this path).
+ *   string.
  * - chrome (axes, grids, strips, legends — tens of nodes) → re-serialized
  *   through the SAME string emitters; unchanged markup keeps its DOM nodes,
  *   changed markup is swapped per subtree, so parity with renderToSVGString

@@ -12,7 +12,7 @@
  */
 import { beforeAll, describe, expect, test } from "vitest";
 
-import { runScene, sceneToSVGString, type Scene } from "@ggts-sh/core/headless";
+import { runScene } from "@ggts-sh/core/headless";
 import {
   registerBasicAreas,
   registerBasicBars,
@@ -24,6 +24,8 @@ import {
 } from "@ggts-sh/core/headless/register";
 import { mountSceneSvg } from "@ggts-sh/core/svg-live";
 import type { SpecInput } from "@ggts-sh/spec/portable";
+
+import { freshContainer, freshSvg, observedWrites } from "./helpers/svg-live.js";
 
 const W = 800;
 const H = 500;
@@ -122,31 +124,6 @@ function perturbSeries(d: SeriesData, bump: number): SeriesData {
   return { ...d, y: Float64Array.from(d.y, (v) => v + bump) };
 }
 
-function freshContainer(): HTMLElement {
-  const el = document.createElement("div");
-  document.body.append(el);
-  return el;
-}
-
-/** Parse the fresh-render string of a scene for structural comparison. */
-function freshSvg(scene: Scene): Element {
-  const holder = document.createElement("div");
-  holder.innerHTML = sceneToSVGString(scene);
-  return holder.firstElementChild!;
-}
-
-/** Count attribute mutations under root during fn(). */
-function observedWrites(root: Element, fn: () => void): number {
-  let count = 0;
-  const observer = new MutationObserver((records) => {
-    for (const r of records) if (r.type === "attributes") count++;
-  });
-  observer.observe(root, { attributes: true, subtree: true });
-  fn();
-  observer.disconnect();
-  return count;
-}
-
 beforeAll(() => {
   registerBasicPoints();
   registerBasicLines();
@@ -236,11 +213,11 @@ describe("svg-live patch parity", () => {
     expect(svg.querySelector(".gg-axis-title")).toBe(axisTitleBefore);
     expect(svg.querySelector(".gg-legend")).toBe(legendBefore);
     expect(svg.isEqualNode(freshSvg(sceneMoved))).toBe(true);
-    // Identical-data update: zero attribute writes anywhere in the subtree.
-    const sceneA2 = runScene(lineSpec(a), { width: W, height: H });
+    // Identical-data update: zero writes anywhere in the subtree.
+    const sceneMovedAgain = runScene(lineSpec(waved), { width: W, height: H });
     expect(
       observedWrites(svg, () => {
-        live.update(sceneA2);
+        live.update(sceneMovedAgain);
       }),
     ).toBe(0);
     live.destroy();
