@@ -38,3 +38,29 @@ describe("sorted orders of the candidate store", () => {
     }
   });
 });
+
+describe("spatial index of the candidate store", () => {
+  it("is built at the first pointer query, not when a mark is read", () => {
+    const store = buildCandidateStore(
+      sceneWithPoints(Array.from({ length: N }, (_, i) => [(i * 31) % 101, (i * 79) % 103])),
+    );
+    // The index copies the anchors of every mark to doubles.
+    const copies = spyOn(Float64Array, "from");
+    try {
+      expect(store.candidate(0)?.id).toBe(0);
+      expect(store.x).toHaveLength(N);
+      expect(store.traverse(null)).not.toBeNull();
+      expect(copies).not.toHaveBeenCalled();
+
+      expect(store.nearest(50, 50, { mode: "xy", maxDistance: 10 })).not.toBeNull();
+      const built = copies.mock.calls.length;
+      expect(built).toBeGreaterThan(0);
+      store.nearest(20, 20, { mode: "xy", maxDistance: 10 });
+      store.hitTest(50, 50);
+      store.queryRect(0, 0, 60, 60);
+      expect(copies.mock.calls.length).toBe(built);
+    } finally {
+      copies.mockRestore();
+    }
+  });
+});

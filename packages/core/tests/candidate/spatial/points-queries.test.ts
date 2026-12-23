@@ -15,7 +15,7 @@ describe("candidate spatial query hot path (issue #214) — points-queries", () 
         yValue: primitiveIndex,
       }),
     });
-    void store.x;
+    store.hitTest(-1e6, -1e6); // Builds the index; far from every mark.
 
     const originalHypot = Math.hypot;
     let hypotCalls = 0;
@@ -71,7 +71,7 @@ describe("candidate spatial query hot path (issue #214) — points-queries", () 
       },
     ];
     const store = buildCandidateStore(plotScene);
-    void store.x;
+    store.hitTest(-1e6, -1e6); // Builds the index; far from every mark.
     const hypot = spyOn(Math, "hypot");
     hypot.mockClear();
     expect(store.hitTest(10, 10)?.id).toBe(count);
@@ -112,7 +112,7 @@ describe("candidate spatial query hot path (issue #214) — points-queries", () 
       },
     ];
     const store = buildCandidateStore(plotScene);
-    void store.x;
+    store.hitTest(-1e6, -1e6); // Builds the index; far from every mark.
 
     // Probe on the large bubble center and near its hit edge (size + default tol 3).
     expect(store.hitTest(160, 60)?.id).toBe(largeIndex);
@@ -188,7 +188,7 @@ describe("candidate spatial query hot path (issue #214) — points-queries", () 
     plotScene.batches = batches;
     const store = buildCandidateStore(plotScene);
     // Construction may touch batches; only police the query.
-    void store.x;
+    store.hitTest(-1e6, -1e6); // Builds the index; far from every mark.
     batchIndexReads = 0;
 
     const hits = store.queryRect(5, 5, 25, 25);
