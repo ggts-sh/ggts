@@ -1,5 +1,65 @@
 # @ggts-sh/svelte
 
+## 0.58.1
+
+### Patch Changes
+
+- 80157de: Keep the chart when its parent passes equal rows again. In React, `data={rows.filter(…)}` makes a new array with equal rows on each render of the parent. In Svelte, `data={view.rows}` signals again each time another part of `view` changes. Both built and drew the chart again: 32,000 points with a tooltip took 34 to 39 ms, and now take 3 to 4 ms. A row that the parent changed in place still draws in both packages, as before. `onrender` no longer runs for equal rows, because nothing is drawn. An equal `layers` prop of a Svelte chart also keeps the chart.
+
+  A Svelte server render copies the rows once instead of 6 or 7 times: 32,000 rows took 52 to 84 ms, and now take 29 to 35 ms.
+
+  Migration: none — internal performance improvement.
+
+- a5a78d5: A chart that gets a new width or height is faster. The chart keeps its data, statistics, and scales, and repeats only the layout and the marks. In React, a histogram of 100,000 rows takes about 2 ms for each new width instead of 15 ms.
+
+  `preparePipeline(spec, options)` in `@ggts-sh/core` does the work that does not depend on the size. It returns a function that builds the chart at one size, as `runPipeline` does. `trainZoomBaseline` no longer takes a width and a height.
+
+  A chart that has too many colors now keeps the `palette-exhausted` warning in `model.warnings` after a new size.
+
+  Migration: none — internal performance improvement.
+
+- ac61776: An interactive chart that gets a new width or height is faster. A row keeps its key for all sizes of the chart, so the chart does not call the key function again. In Svelte, a chart without interaction reads no row keys. In React, a box plot of 100,000 rows with a tooltip takes about 1 ms for each new width instead of 64 ms.
+
+  A chart reports equal or changed keys one time for its data, not again for each size. In React, this is now true for all reports to `ondiagnostic`. A Svelte chart without interaction does not report them, as in React.
+
+  `resolveSemanticKeysForPlot` in `@ggts-sh/core/interaction` has a new option, `keepPriorKeys`, for another size of the same chart.
+
+  Migration: none — internal performance improvement.
+
+- af9b112: Keep default automatic inspection active between the points of sparse lines, areas, and ribbons. Exact point hits retain priority, and an explicit `inspect.maxDistance` still limits the search.
+
+  Migration: none.
+
+- 22bb987: Keep a Svelte chart when its parent makes equal props again. Before, a prop such as `y={view.y}` built and drew the chart again each time another part of `view` changed, for example the row under the pointer. This applies to the mapping, the settings of geoms, scales, labels, guides, and themes. Rows still draw each time that `data` changes, also when it is the same array. React already did this, and both packages now use one comparison.
+
+  Migration: none — internal performance improvement.
+
+- 07677a7: Change the zoom of a chart with half of the work. Each zoom step computed the complete unzoomed chart too, only to know the domains for a reset. That run now happens one time, and again when the data or a legend filter changes. For 100,000 points a later zoom step computes in about 21 ms instead of 38 ms.
+
+  Migration: none — internal performance improvement.
+
+- Updated dependencies [1a795af]
+- Updated dependencies [5fca2c6]
+- Updated dependencies [80157de]
+- Updated dependencies [89a3bb9]
+- Updated dependencies [cae57dd]
+- Updated dependencies [b9c9a11]
+- Updated dependencies [a5a78d5]
+- Updated dependencies [f2fcf9a]
+- Updated dependencies [6487b5e]
+- Updated dependencies [ac61776]
+- Updated dependencies [14ec109]
+- Updated dependencies [7179843]
+- Updated dependencies [994009c]
+- Updated dependencies [af9b112]
+- Updated dependencies [bb47b47]
+- Updated dependencies [22bb987]
+- Updated dependencies [9232eb8]
+- Updated dependencies [07677a7]
+  - @ggts-sh/core@0.58.1
+  - @ggts-sh/compose@0.58.1
+  - @ggts-sh/spec@0.58.1
+
 ## 0.58.0
 
 ### Minor Changes
