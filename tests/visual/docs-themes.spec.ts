@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { waitForHydration } from "./helpers/hydration";
+
 test("themes is a first-class route from site navigation and the homepage", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/themes?theme=light");
@@ -50,6 +52,7 @@ test("themes compares all built-in chart themes as full-width interactive portra
   // ggthemes ports do not trip the default 60s test timeout.
   test.setTimeout(240_000);
   await page.goto("/themes?theme=light");
+  await waitForHydration(page);
 
   const list = page.getByRole("list", { name: "Built-in chart themes" });
   const specimens = list.getByRole("listitem");
@@ -109,6 +112,7 @@ test("chart theme lab picks theme and palette without alias or chrome clutter", 
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/themes?theme=light");
+  await waitForHydration(page);
 
   const lab = page.getByRole("region", { name: "Chart theme and palette lab" });
   const chartTheme = lab.getByLabel("Chart theme", { exact: true });
@@ -158,6 +162,7 @@ test("categorical palettes show ordered swatches and reverse without hex code ch
   page,
 }) => {
   await page.goto("/palettes?theme=light");
+  await waitForHydration(page);
 
   const region = page.getByRole("region", { name: "Categorical palettes" });
   const rows = region.getByRole("list", { name: "Categorical palettes" }).locator(":scope > li");
@@ -360,6 +365,7 @@ test("sequential color compares direction, custom stops, and a pinned domain on 
   page,
 }) => {
   await page.goto("/palettes/ramps?theme=light");
+  await waitForHydration(page);
 
   // The consolidated catalog retains inferno without the redundant magma choice.
   const index = page.getByRole("list", { name: "Sequential color schemes" });

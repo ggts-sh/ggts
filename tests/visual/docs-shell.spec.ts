@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { OG_HOME_PATH } from "../../scripts/docs-seo-image.ts";
+import { waitForHydration } from "./helpers/hydration";
 
 const GUIDE_ROUTE = "/guide/getting-started";
 
@@ -68,6 +69,7 @@ test("errors deep links expose source-qualified recovery and copy safe recipes",
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/guide/errors#unknown-field");
+  await waitForHydration(page);
   await expect(page.locator("#unknown-field")).toBeVisible();
   await expect(page.locator("#unknown-field-pipeline")).toHaveCount(1);
   const recipe = page.locator("#unknown-field ~ .guide-code-copy").first();
@@ -100,6 +102,7 @@ test("guide code copy falls back to selecting text when clipboard access is deni
     });
   });
   await page.goto("/guide/errors#unknown-field");
+  await waitForHydration(page);
   const recipe = page.locator("#unknown-field ~ .guide-code-copy").first();
   await recipe.getByRole("button", { name: "Copy code" }).click();
   await expect(recipe.getByRole("status")).toHaveText(
@@ -131,6 +134,7 @@ test("desktop docs shell exposes chapter, breadcrumb, contents, and sequence nav
 test("mobile header and docs navigation are explicit, reachable controls", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 760 });
   await page.goto(GUIDE_ROUTE, { waitUntil: "domcontentloaded" });
+  await waitForHydration(page);
 
   const siteMenu = page.getByRole("button", { name: "Open site menu" });
   await expect(siteMenu).toBeVisible({ timeout: 15_000 });
@@ -174,6 +178,7 @@ test("code tabs implement automatic arrow, Home, and End activation with roving 
   page,
 }) => {
   await page.goto("/examples/point/scatter-color");
+  await waitForHydration(page);
   const tabs = page.getByRole("tablist", { name: "Code representations" }).getByRole("tab");
 
   await expect(tabs.first()).toHaveAttribute("tabindex", "0");
@@ -190,6 +195,7 @@ test("code tabs implement automatic arrow, Home, and End activation with roving 
 test("appearance choice applies immediately and survives navigation", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/guide/getting-started?theme=light");
+  await waitForHydration(page);
   await page.getByRole("button", { name: "Dark appearance", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
   await page.goto("/guide/interactions");
@@ -208,6 +214,7 @@ test("appearance control remains usable when browser storage is unavailable", as
   });
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/guide/getting-started?theme=light");
+  await waitForHydration(page);
   await page.getByRole("button", { name: "Dark appearance", exact: true }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });

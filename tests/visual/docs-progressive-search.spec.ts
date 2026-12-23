@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { waitForHydration } from "./helpers/hydration";
+
 async function expectNoDocumentOverflow(page: import("@playwright/test").Page): Promise<void> {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
     true,
@@ -160,6 +162,7 @@ for (const chapter of [
 
 test("global search implements the combobox/listbox keyboard contract", async ({ page }) => {
   await page.goto("/docs?theme=light");
+  await waitForHydration(page);
   const trigger = page.getByRole("button", { name: "Search documentation" }).first();
   await trigger.click();
 
@@ -208,6 +211,7 @@ test("global search implements the combobox/listbox keyboard contract", async ({
 
 test("search Enter follows the active focused result", async ({ page }) => {
   await page.goto("/docs?theme=light");
+  await waitForHydration(page);
   await page.getByRole("button", { name: "Search documentation" }).first().click();
   const input = page.getByRole("combobox", { name: "Search docs" });
   await input.fill("tooltip");
@@ -225,6 +229,7 @@ test("global search preserves forced colors, reduced motion, and a clean console
   page.on("pageerror", (error) => errors.push(error.message));
   await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
   await page.goto("/docs?theme=light");
+  await waitForHydration(page);
   await page.getByRole("button", { name: "Search documentation" }).first().click();
   const input = page.getByRole("combobox", { name: "Search docs" });
   await input.fill("GGPlot");
@@ -238,6 +243,7 @@ test("global search is reachable from compact chrome and survives 200 percent zo
 }) => {
   await page.setViewportSize({ width: 640, height: 800 });
   await page.goto("/docs?theme=light");
+  await waitForHydration(page);
   const trigger = page.getByRole("button", { name: "Search documentation" });
   await expect(trigger).toBeVisible();
   await trigger.click();
@@ -261,6 +267,7 @@ test("click-opened search uses modal motion when reduced motion is off", async (
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto("/docs?theme=light");
+  await waitForHydration(page);
   await page.getByRole("button", { name: "Search documentation" }).first().click();
   const dialog = page.locator("dialog.site-search");
   await expect(dialog).toBeVisible();
