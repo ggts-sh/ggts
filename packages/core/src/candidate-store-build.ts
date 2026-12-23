@@ -158,8 +158,19 @@ export function assembleCandidateStore(
         if (probe.intersects(id)) hits.push(id);
       }
       const rank = orders.traversalRank();
-      hits.sort((a, b) => rank[a]! - rank[b]!);
-      return Uint32Array.from(hits);
+      const ranks = new Uint32Array(hits.length);
+      for (let i = 0; i < hits.length; i++) ranks[i] = rank[hits[i]!]!;
+      if (ranks.length * 16 < n) ranks.sort();
+      else {
+        // A brush can hold all candidates: one pass over the ranks is then faster than a sort.
+        const isHit = new Uint8Array(n);
+        for (const at of ranks) isHit[at] = 1;
+        let count = 0;
+        for (let at = 0; at < n; at++) if (isHit[at] === 1) ranks[count++] = at;
+      }
+      const traversal = orders.traversal();
+      for (let i = 0; i < ranks.length; i++) ranks[i] = traversal[ranks[i]!]!;
+      return ranks;
     },
     dispose() {},
   };
