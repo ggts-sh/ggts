@@ -87,7 +87,9 @@ describe("a parent render with inline functions", () => {
     const props = (suffix = "") => ({
       interaction,
       interactionScope: scope,
-      identity: (row: Record<string, unknown>) => `${String(row["id"])}${suffix}`,
+      // NaN is a valid key too.
+      identity: (row: Record<string, unknown>) =>
+        row["id"] === "r0" ? Number.NaN : `${String(row["id"])}${suffix}`,
     });
     const view = mount(props(), nearest);
     act(() => {

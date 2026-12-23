@@ -69,7 +69,7 @@ const EMPTY_KEY_RESOLUTION: ResolveSemanticKeysResult = {
 
 function sameKeys(a: ResolveSemanticKeysResult, b: ResolveSemanticKeysResult): boolean {
   if (a.diagnostics.length + b.diagnostics.length > 0 || a.keys.size !== b.keys.size) return false;
-  for (const [row, key] of a.keys) if (b.keys.get(row) !== key) return false;
+  for (const [row, key] of a.keys) if (!Object.is(b.keys.get(row), key)) return false;
   return true;
 }
 
