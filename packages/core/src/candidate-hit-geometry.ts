@@ -61,7 +61,7 @@ type KindOps = {
     loY: number,
     hiX: number,
     hiY: number,
-    rectContainment: Map<string, boolean>,
+    rectContainment: Map<number, boolean>,
   ): boolean;
   aabb(indexes: CandidateStoreIndexes, id: number, pathAabbCache?: Map<string, Aabb>): Aabb;
 };
@@ -386,7 +386,8 @@ const pathsOps: KindOps = {
       // subpath (a batch belongs to one panel), so cache it per probe rect.
       // rectContainment is valid for ONE rect and caches a different
       // predicate than contains' point-containment map — never share the two.
-      const containmentKey = `${indexes.batchIds[id]}:${range[0]}:${range[1]}`;
+      // A number, because a brush asks for the key of each vertex.
+      const containmentKey = range[0] * indexes.scene.batches.length + indexes.batchIds[id]!;
       let contained = rectContainment.get(containmentKey);
       if (contained === undefined) {
         const centerX = (loX + hiX) / 2 - panel.x;
@@ -464,7 +465,7 @@ export function createHitGeometry(indexes: CandidateStoreIndexes): HitGeometry {
     probeRect(loX, loY, hiX, hiY) {
       // Rect-CENTER containment is a different predicate than point
       // containment; the probe scopes its cache to this one rect.
-      const rectContainment = new Map<string, boolean>();
+      const rectContainment = new Map<number, boolean>();
       return {
         intersects: (id) => opsFor(id).intersects(indexes, id, loX, loY, hiX, hiY, rectContainment),
       };
