@@ -57,6 +57,29 @@ describe("value-driven temporal inference", () => {
     expect(allocations).toBe(0);
   });
 
+  const countParses = (values: readonly string[], parser: "auto" | "ymd" = "auto"): number => {
+    const conversion = spyOn(Date.prototype, "setUTCFullYear");
+    try {
+      const { valid } = parseTemporalColumn(values, parser);
+      expect(valid.every((cell) => cell === 1)).toBe(true);
+      return conversion.mock.calls.length;
+    } finally {
+      conversion.mockRestore();
+    }
+  };
+  const days = Array.from({ length: 1000 }, (_, i) =>
+    new Date(Date.UTC(2020, 0, 1 + i)).toISOString().slice(0, 10),
+  );
+
+  it("parses the dates of many series only a few times", () => {
+    const one = countParses(days);
+    const bySeries = Array.from({ length: 20 }, () => days).flat();
+    const byDay = days.flatMap((day) => Array.from({ length: 20 }, () => day));
+    expect(countParses(bySeries)).toBeLessThan(2 * one);
+    expect(countParses(byDay)).toBeLessThan(2 * one);
+    expect(countParses(bySeries, "ymd")).toBeLessThan(2 * one);
+  });
+
   it("infers string years but keeps numeric years quantitative/non-temporal", () => {
     const years = inferTemporalColumn(["1835", "1900", null, "2026"]);
     expect(years).toMatchObject({
