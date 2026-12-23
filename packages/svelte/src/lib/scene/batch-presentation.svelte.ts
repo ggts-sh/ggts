@@ -350,7 +350,7 @@ export function createBatchPresentation(deps: BatchPresentationDeps): BatchPrese
 
   const alpha = $derived(batch.alpha === 1 ? undefined : batch.alpha);
 
-  /** The marks in the order of their elements, and the number of elements of each one. */
+  /** The marks in the order of the data, and the number of elements of each one. */
   const marks: { index: number; parts: number }[] = $derived.by(() => {
     if (batch.kind === "glyphs")
       return glyphs.map(({ index, leader, box }) => ({
@@ -361,69 +361,78 @@ export function createBatchPresentation(deps: BatchPresentationDeps): BatchPrese
     return single.map(({ index }) => ({ index, parts: 1 }));
   });
 
-  // Svelte's keyed list takes quadratic time when many marks change places. So the list keeps the
-  // order of the data, and only marks whose focus changes move: focused marks to the end, others
-  // back to their places. Before Svelte changes the list, all marks must be in their places.
+  // Svelte's keyed list takes quadratic time when many marks change places. So the order of the
+  // list never changes, and only the marks whose focus changes move: focused marks to the end,
+  // others back to their places. The list itself holds the marks of the first mask last, so HTML
+  // from the server has the paint order too.
+  const firstMask = deps.focusMask();
   let group: Element | null = null;
-  /** The nodes of the group in the order of the data; null after each change of the list. */
+  /** The nodes of the group in the order of the list; null after each read of the list. */
   let nodes: ChildNode[] | null = null;
-  let raised: ReadonlySet<ChildNode> = new Set();
+  /** The elements of each mark, in the order of the data. */
+  let elements: { index: number; parts: Element[] }[] = [];
+  /** The elements that are at the end now. */
+  let raised: ReadonlySet<Element> = new Set();
 
-  function raise(focused: ReadonlySet<ChildNode>): void {
-    if (group === null || nodes === null) return;
-    let last: ChildNode | null = null;
-    for (const node of nodes) {
-      if (focused.has(node)) continue;
-      if (raised.has(node))
-        group.insertBefore(node, last === null ? group.firstChild : last.nextSibling);
-      last = node;
-    }
-    let next: ChildNode | null = null;
-    for (let i = nodes.length - 1; i >= 0; i--) {
-      const node = nodes[i]!;
-      if (!focused.has(node)) continue;
-      if (!raised.has(node)) group.insertBefore(node, next);
-      next = node;
-    }
-    raised = focused;
+  function listOrder<T extends { index: number }>(items: T[]): T[] {
+    if (firstMask === null) return items;
+    return [
+      ...items.filter(({ index }) => !firstMask.isFocused(index)),
+      ...items.filter(({ index }) => firstMask.isFocused(index)),
+    ];
   }
 
-  // The first list itself holds the focused marks last, so HTML from the server has the paint order.
-  const firstMask = deps.focusMask();
-  let first = true;
-  const listedLast = $derived.by(() => {
-    first &&= focusMask === firstMask;
-    return first ? firstMask : null;
-  });
-
   function inListOrder<T extends { index: number }>(items: T[]): T[] {
-    if (raised.size > 0) raise(new Set());
-    nodes = null;
-    const mask = listedLast;
-    if (mask === null) return items;
-    return [
-      ...items.filter(({ index }) => !mask.isFocused(index)),
-      ...items.filter(({ index }) => mask.isFocused(index)),
-    ];
+    if (nodes !== null) {
+      // Svelte finds the nodes of a mark by their places, so each node must be in its own place.
+      let next: ChildNode | null = null;
+      for (let i = nodes.length - 1; i >= 0; i--) {
+        const node = nodes[i]!;
+        if (node.nextSibling !== next) group!.insertBefore(node, next);
+        next = node;
+      }
+      nodes = null;
+      raised = new Set();
+    }
+    return listOrder(items);
+  }
+
+  function elementsOf(mask: BatchInteractionMask | null): ReadonlySet<Element> {
+    if (mask === null) return new Set();
+    return new Set(elements.flatMap(({ index, parts }) => (mask.isFocused(index) ? parts : [])));
   }
 
   function raiseFocused(element: Element): void {
     const mask = focusMask;
     const items = marks;
-    if (listedLast !== null || (mask === null && raised.size === 0)) return;
+    if (mask === null && firstMask === null && raised.size === 0) return;
     group = element;
-    nodes ??= Array.from(element.childNodes);
-    const focused = new Set<ChildNode>();
-    if (mask !== null) {
-      const elements = nodes.filter((node) => node instanceof Element);
+    if (nodes === null) {
+      nodes = Array.from(element.childNodes);
+      const listed = Array.from(element.children);
+      const partsOf = new Map<number, Element[]>();
       let start = 0;
-      for (const { index, parts } of items) {
-        const end = start + parts;
-        if (mask.isFocused(index)) for (let i = start; i < end; i++) focused.add(elements[i]!);
-        start = end;
-      }
+      for (const { index, parts } of listOrder(items))
+        partsOf.set(index, listed.slice(start, (start += parts)));
+      elements = items.map(({ index }) => ({ index, parts: partsOf.get(index)! }));
+      raised = elementsOf(firstMask);
     }
-    raise(focused);
+    const focused = elementsOf(mask);
+    const ordered = elements.flatMap(({ parts }) => parts);
+    let last: Element | null = null;
+    for (const part of ordered) {
+      if (focused.has(part)) continue;
+      if (raised.has(part))
+        element.insertBefore(part, last === null ? element.firstChild : last.nextSibling);
+      last = part;
+    }
+    let next: Element | null = null;
+    for (const part of ordered.toReversed()) {
+      if (!focused.has(part)) continue;
+      if (!raised.has(part)) element.insertBefore(part, next);
+      next = part;
+    }
+    raised = focused;
   }
 
   function itemFocused(index: number): boolean | undefined {

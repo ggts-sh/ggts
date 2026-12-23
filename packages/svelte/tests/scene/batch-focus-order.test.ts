@@ -60,18 +60,18 @@ describe("paint order of focused marks", () => {
     for (const [mark, element] of elements()) expect(element).toBe(before.get(mark));
   });
 
-  it("does work in proportion to the marks when the focus moves", async () => {
+  it.each([
+    ["without a mask", null],
+    ["with a mask", every4th],
+  ])("does work in proportion to the marks, first drawn %s", async (_, first) => {
     const n = 400;
     const batch = batches["points"](n);
-    const { container, rerender } = render(BatchFocusHarness, {
-      batch,
-      theme,
-      focusMask: null,
-    });
-    await rerender({ batch, theme, focusMask: every4th });
+    const { container, rerender } = render(BatchFocusHarness, { batch, theme, focusMask: first });
     // Svelte adds each element that it walks over to a set when it looks for a moved one.
     const walked = vi.spyOn(Set.prototype, "add");
     await rerender({ batch, theme, focusMask: focus((i) => i % 4 === 1) });
+    await rerender({ batch, theme, focusMask: every4th });
+    await rerender({ batch: batches["points"](n), theme, focusMask: every4th });
     await rerender({ batch, theme, focusMask: null });
     const walks = walked.mock.calls.length;
     walked.mockRestore();
@@ -84,9 +84,8 @@ describe("paint order of focused marks", () => {
     const { container, rerender } = render(BatchFocusHarness, {
       batch,
       theme,
-      focusMask: null,
+      focusMask: every4th,
     });
-    await rerender({ batch, theme, focusMask: every4th });
     const moves = vi.spyOn(Node.prototype, "insertBefore");
     const appends = vi.spyOn(Element.prototype, "append");
     // As when the pointer rests on mark 5, and then on mark 22, while a legend entry has the focus.
