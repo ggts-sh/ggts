@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 
 import { compileTemporalLabelFormat, formatTemporalTickSequence } from "../../src/layout/format.ts";
 import { planTemporalAxis } from "../../src/layout/temporal-guide.ts";
@@ -12,6 +12,28 @@ describe("temporal label formatting", () => {
       timezone: "America/New_York",
     });
     expect(format(Date.UTC(2024, 2, 10, 7, 30))).toBe("Sun 10 Mar 2024 03:30 AM EDT");
+  });
+
+  it("reads only the parts of a date that its two labels show, and each part once", () => {
+    const values = Array.from({ length: 5 }, (_, day) => Date.UTC(2024, 0, 1 + day));
+    const options = { kind: "datetime", timezone: "Asia/Tokyo" } as const;
+    const parts = spyOn(Intl.DateTimeFormat.prototype, "formatToParts");
+    try {
+      const interval = { unit: "day", step: 1 } as const;
+      for (const pattern of [undefined, "%e %b"]) {
+        parts.mockClear();
+        const labels = formatTemporalTickSequence(values, {
+          ...options,
+          interval,
+          ...(pattern !== undefined && { pattern }),
+        });
+        expect(labels[1]!.fullLabel).toStartWith("2024-01-02 09:00:00");
+        // The numbers, the short month, and the time zone.
+        expect(parts.mock.calls.length).toBe(3 * values.length);
+      }
+    } finally {
+      parts.mockRestore();
+    }
   });
 
   it("normalizes accepted UTC aliases before Intl formatting", () => {

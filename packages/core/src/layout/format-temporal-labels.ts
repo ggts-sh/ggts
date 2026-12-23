@@ -155,6 +155,11 @@ function displayParts(ms: number, options: TemporalLabelFormatOptions): Temporal
     };
   }
 
+  const part = (
+    type: Intl.DateTimeFormatPartTypes,
+    format: Intl.DateTimeFormatOptions,
+    language = locale,
+  ) => partValue(cachedDateTimeFormat(language, timezone, format).formatToParts(ms), type);
   const numericParts = cachedDateTimeFormat(locale, timezone, {
     year: "numeric",
     month: "numeric",
@@ -165,38 +170,6 @@ function displayParts(ms: number, options: TemporalLabelFormatOptions): Temporal
     hourCycle: "h23",
     numberingSystem: "latn",
   }).formatToParts(ms);
-  const monthShort = partValue(
-    cachedDateTimeFormat(locale, timezone, { month: "short" }).formatToParts(ms),
-    "month",
-  );
-  const monthLong = partValue(
-    cachedDateTimeFormat(locale, timezone, { month: "long" }).formatToParts(ms),
-    "month",
-  );
-  const weekdayShort = partValue(
-    cachedDateTimeFormat(locale, timezone, { weekday: "short" }).formatToParts(ms),
-    "weekday",
-  );
-  const weekdayLong = partValue(
-    cachedDateTimeFormat(locale, timezone, { weekday: "long" }).formatToParts(ms),
-    "weekday",
-  );
-  const dayPeriodParts = cachedDateTimeFormat(locale, timezone, {
-    hour: "numeric",
-    hourCycle: "h12",
-  }).formatToParts(ms);
-  const zoneShort = partValue(
-    cachedDateTimeFormat("en-US", timezone, { timeZoneName: "short" }).formatToParts(ms),
-    "timeZoneName",
-  );
-  const longOffset = partValue(
-    cachedDateTimeFormat("en-US", timezone, { timeZoneName: "longOffset" }).formatToParts(ms),
-    "timeZoneName",
-  );
-  // Intl longOffset may include seconds for historical zones (e.g. GMT+05:21:10).
-  const offsetMatch = /^GMT([+-])(\d{2}):(\d{2})(?::\d{2})?$/.exec(longOffset);
-  const offset =
-    offsetMatch === null ? "+0000" : `${offsetMatch[1]}${offsetMatch[2]}${offsetMatch[3]}`;
   return {
     year: Number(partValue(numericParts, "year")),
     month: Number(partValue(numericParts, "month")),
@@ -205,25 +178,41 @@ function displayParts(ms: number, options: TemporalLabelFormatOptions): Temporal
     minute: Number(partValue(numericParts, "minute")),
     second: Number(partValue(numericParts, "second")),
     millisecond: d.getUTCMilliseconds(),
-    monthShort,
-    monthLong,
-    weekdayShort,
-    weekdayLong,
-    dayPeriod: partValue(dayPeriodParts, "dayPeriod"),
-    zoneShort,
-    offset,
+    // Intl is slow and most labels need few of these parts, so each is made when it is read.
+    get monthShort() {
+      return part("month", { month: "short" });
+    },
+    get monthLong() {
+      return part("month", { month: "long" });
+    },
+    get weekdayShort() {
+      return part("weekday", { weekday: "short" });
+    },
+    get weekdayLong() {
+      return part("weekday", { weekday: "long" });
+    },
+    get dayPeriod() {
+      return part("dayPeriod", { hour: "numeric", hourCycle: "h12" });
+    },
+    get zoneShort() {
+      return part("timeZoneName", { timeZoneName: "short" }, "en-US");
+    },
+    get offset() {
+      // Intl longOffset may include seconds for historical zones (e.g. GMT+05:21:10).
+      const longOffset = part("timeZoneName", { timeZoneName: "longOffset" }, "en-US");
+      const match = /^GMT([+-])(\d{2}):(\d{2})(?::\d{2})?$/.exec(longOffset);
+      return match === null ? "+0000" : `${match[1]}${match[2]}${match[3]}`;
+    },
   };
 }
 
-/** Compile the strict `dateLabels` output grammar. */
-export function compileTemporalLabelFormat(
+function compilePattern(
   pattern: string,
-  options: TemporalLabelFormatOptions,
-): (ms: number) => string {
-  const error = temporalLabelConfigurationError(pattern, options.kind);
+  kind: TemporalScaleKind,
+): (d: TemporalDisplayParts) => string {
+  const error = temporalLabelConfigurationError(pattern, kind);
   if (error !== null) throw new Error(error);
-  return (ms: number) => {
-    const d = displayParts(ms, options);
+  return (d) => {
     let out = "";
     for (let index = 0; index < pattern.length; index++) {
       const char = pattern[index]!;
@@ -236,6 +225,15 @@ export function compileTemporalLabelFormat(
     }
     return out.replaceAll(/[\u00A0\u202F]/g, " ");
   };
+}
+
+/** Compile the strict `dateLabels` output grammar. */
+export function compileTemporalLabelFormat(
+  pattern: string,
+  options: TemporalLabelFormatOptions,
+): (ms: number) => string {
+  const format = compilePattern(pattern, options.kind);
+  return (ms) => format(displayParts(ms, options));
 }
 
 export interface TemporalTickLabel {
@@ -314,7 +312,7 @@ export function formatTemporalTickSequence(
 ): TemporalTickLabel[] {
   const needsMilliseconds =
     options.interval.unit === "millisecond" || values.some((value) => Math.abs(value % 1_000) > 0);
-  const full = compileTemporalLabelFormat(
+  const full = compilePattern(
     options.kind === "date"
       ? "%Y-%m-%d"
       : // monthDay values sit in a reference year that is an implementation
@@ -329,13 +327,14 @@ export function formatTemporalTickSequence(
           : needsMilliseconds
             ? "%Y-%m-%d %H:%M:%S.%L %Z"
             : "%Y-%m-%d %H:%M:%S %Z",
-    options,
+    options.kind,
   );
-  if (options.pattern !== undefined) {
-    const visible = compileTemporalLabelFormat(options.pattern, options);
-    return values.map((value) => ({ label: visible(value), fullLabel: full(value) }));
-  }
+  const visible =
+    options.pattern === undefined ? null : compilePattern(options.pattern, options.kind);
   const parts = values.map((value) => displayParts(value, options));
+  if (visible !== null) {
+    return parts.map((part) => ({ label: visible(part), fullLabel: full(part) }));
+  }
   // Span-uniform visible labels (#962): pick one format from the whole sequence
   // so an axis never mixes full dates with bare day numbers (or month with/without year).
   // Use min/max over all parts — order may be reversed or unsorted (explicit breaks).
@@ -352,6 +351,8 @@ export function formatTemporalTickSequence(
   }
   const multiYear = parts.length > 0 && minYear !== maxYear;
   const multiDay = parts.length > 0 && minDayKey !== maxDayKey;
-  const labels = parts.map((part) => defaultTemporalLabel(part, options, multiYear, multiDay));
-  return values.map((value, index) => ({ label: labels[index]!, fullLabel: full(value) }));
+  return parts.map((part) => ({
+    label: defaultTemporalLabel(part, options, multiYear, multiDay),
+    fullLabel: full(part),
+  }));
 }

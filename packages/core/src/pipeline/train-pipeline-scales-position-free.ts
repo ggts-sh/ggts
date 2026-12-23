@@ -9,15 +9,22 @@ import { collectAxisInputs } from "./scale-axis-collect.js";
 import { trainAxis } from "./scale-axis-train.js";
 import type { Advisory, LayerFrame, PipelineWarning, ScaleDiagnostic } from "./types.js";
 
+/** What a scale depends on, apart from the configuration that all panels share. */
+function domainOf(scale: PositionScale): readonly unknown[] {
+  return scale.type === "band"
+    ? scale.rawDomain
+    : [scale.transform, ...scale.transformedDomain, ...scale.evidenceTransformedDomain];
+}
+
 /**
- * `scale`, or the scale of the panel before it when both have the same categories in the
- * same order. Panels that share a scale also share the layout of its axis.
+ * `scale`, or the scale of the panel before it when both have an equal domain. Panels that
+ * share a scale also share the layout of its axis.
  */
-function reuseEqualBand(scale: PositionScale, before: PositionScale): PositionScale {
-  if (scale.type !== "band" || before.type !== "band") return scale;
-  const { rawDomain } = before;
-  return scale.rawDomain.length === rawDomain.length &&
-    scale.rawDomain.every((value, index) => Object.is(value, rawDomain[index]))
+function reuseEqualScale(scale: PositionScale, before: PositionScale): PositionScale {
+  const [domain, other] = [domainOf(scale), domainOf(before)];
+  return scale.type === before.type &&
+    domain.length === other.length &&
+    domain.every((value, index) => Object.is(value, other[index]))
     ? before
     : scale;
 }
@@ -57,7 +64,7 @@ export function trainFreePanelScales(input: {
       } as PositionScaleSpec);
       warnings.push(...training.warnings);
       scaleDiagnostics.push(...training.scaleDiagnostics);
-      px = reuseEqualBand(training.scale, px);
+      px = reuseEqualScale(training.scale, px);
     }
     if (freeY) {
       const inputs = collectAxisInputs("y", panelFrames[p]!, scalesConfig.y?.type, scratch);
@@ -67,7 +74,7 @@ export function trainFreePanelScales(input: {
       } as PositionScaleSpec);
       warnings.push(...training.warnings);
       scaleDiagnostics.push(...training.scaleDiagnostics);
-      py = reuseEqualBand(training.scale, py);
+      py = reuseEqualScale(training.scale, py);
     }
     return { x: px, y: py };
   });

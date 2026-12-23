@@ -53,6 +53,39 @@ describe("shared facet layout", () => {
     });
   }
 
+  it("does not measure equal time and number labels again for each panel with free scales", () => {
+    const labelMeasurements = (panels: number) => {
+      const rows = Array.from({ length: panels * 6 }, (_, row) => ({
+        day: `2024-0${(row % 6) + 1}-01`,
+        value: (row % 6) * 1000,
+        panel: `p${String(Math.floor(row / 6)).padStart(2, "0")}`,
+      }));
+      const metrics = new MetricsTableMeasurer(FONT_METRICS);
+      let calls = 0;
+      runPipeline(
+        gg(rows, aes({ x: "day", y: "value" }))
+          .geomLine()
+          .facet({ wrap: "panel", ncol: NCOL, scales: "free" })
+          .spec(),
+        {
+          width: 800,
+          height: 220 * (panels / NCOL),
+          measureText: {
+            measureWidth: (text, fontSize) => {
+              if (!text.startsWith("p")) calls++;
+              return metrics.measureWidth(text, fontSize);
+            },
+            measureHeight: (fontSize) => metrics.measureHeight(fontSize),
+          },
+        },
+      );
+      return calls;
+    };
+    const one = labelMeasurements(NCOL);
+    expect(one).toBeGreaterThan(0);
+    expect(labelMeasurements(NCOL * 6)).toBeLessThan(one * 3);
+  });
+
   // Fixed scales draw the x axis below the last row only.
   for (const [scales, panels] of [
     ["fixed", [4, 5, 6, 7]],
