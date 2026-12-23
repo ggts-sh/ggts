@@ -169,6 +169,7 @@ export function createRawCandidateDatumColumnsResolver(input: {
   /** Lookup from the number of a series in its table to the number that its marks report. */
   const seriesLookup = (facts: CandidateBatchFacts): ((group: number) => number) => {
     if (!input.seriesPerPanel) return (group) => group;
+    // A layer reads one source table, so a table number names one series here.
     const { rowIndex, groups } = panelFrames[facts.panelIndex]![facts.layerIndex]!;
     const numbers: number[] = [];
     for (let i = 0; i < rowIndex.length; i++) {
