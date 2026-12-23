@@ -9,6 +9,7 @@
  */
 import { StaticQuadtree } from "./dom/quadtree.js";
 import { collectExtendedBuild } from "./candidate-store-extended-build.js";
+import { createClosestAlongX, type ClosestAlongX } from "./candidate-store-along-x.js";
 import type { HitGeometry } from "./candidate-hit-geometry.js";
 import type { CandidateInspectMode } from "./candidate-store-types.js";
 import { createFilledSpanOrder, type FilledSpanOrder } from "./candidate-store-filled-orders.js";
@@ -51,6 +52,7 @@ export type SpatialIndex = {
     unboundedAutoX?: boolean,
   ): number[];
   firstNearestRadius(mode: CandidateInspectMode, maxDistance: number): number;
+  readonly closestAlongX: ClosestAlongX;
 };
 
 function classifySpatialCandidates(
@@ -407,6 +409,8 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
       // Marks that auto mode can match away from the pointer.
       if (mode === "auto") {
         const limitedReach = unboundedAutoX ? 24 : maxDistance;
+        // Without an anchor to find in the panel, only the filled shapes remain.
+        const alongX = unboundedAutoX && maxDistance === Infinity ? null : autoX;
         addRect(
           autoBox,
           px - limitedReach,
@@ -414,8 +418,8 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
           px + limitedReach,
           py + limitedReach,
         );
-        addXStrip(flip ? autoY : autoX, snappingFilledClasses, flip ? limitedReach : maxDistance);
-        addYStrip(flip ? autoX : autoY, snappingFilledClasses, flip ? maxDistance : limitedReach);
+        addXStrip(flip ? autoY : alongX, snappingFilledClasses, flip ? limitedReach : maxDistance);
+        addYStrip(flip ? alongX : autoY, snappingFilledClasses, flip ? maxDistance : limitedReach);
       }
     }
     return consider;
@@ -433,5 +437,6 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
     addExtendedIntersecting,
     shortlistNearest,
     firstNearestRadius,
+    closestAlongX: createClosestAlongX(indexes, isFilledPath),
   };
 }
