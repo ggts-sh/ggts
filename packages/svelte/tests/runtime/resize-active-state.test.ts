@@ -118,5 +118,6 @@ it("reads the row keys of the marks one time for all sizes and for a cleared emp
   } finally {
     get.mockRestore();
   }
-  await expect.poll(() => view.container.querySelectorAll(".gg-selected-ring").length).toBe(1);
+  // The selected row and the row of the stored interval.
+  await expect.poll(() => view.container.querySelectorAll(".gg-selected-ring").length).toBe(2);
 });

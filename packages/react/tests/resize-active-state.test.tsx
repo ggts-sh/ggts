@@ -97,11 +97,11 @@ it("reads the row keys of the marks one time for all sizes", () => {
 });
 
 it("keeps a pinned tooltip at its mark for a new size", () => {
-  const spec: SpecInput = { ...charts["points"]!, data: { values: rowsOf(30) } };
+  const spec: SpecInput = { ...charts["points"], data: { values: rowsOf(30) } };
   const sized = chartOf(spec, 400, []);
   const view = render(sized());
   const capture = view.container.querySelector<HTMLElement>(".gg-capture")!;
-  const mark = view.container.querySelectorAll(".gg-marks circle")[9]!.getBoundingClientRect();
+  const mark = view.container.querySelectorAll(".gg-marks circle")[9].getBoundingClientRect();
   const touch = { clientX: mark.x + 2, clientY: mark.y + 2, pointerType: "touch" };
   fireEvent.pointerDown(capture, touch);
   fireEvent.pointerUp(capture, touch);

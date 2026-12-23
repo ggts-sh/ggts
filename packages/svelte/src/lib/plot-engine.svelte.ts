@@ -293,8 +293,7 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
     deliverDiagnostic,
   });
 
-  // Legend entry → key index (lifted from semantic-keys in S16) — after
-  // semanticKeys, before inspection, so the construction DAG is unchanged.
+  // After semanticKeys and before inspection, so the construction DAG is unchanged.
   const legendEntryKeys = createLegendEntryKeyIndex({
     model: () => runtime.model,
     marksEpoch: () => semanticKeys.marksEpoch(),
