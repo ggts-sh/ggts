@@ -104,6 +104,7 @@ export function samePropertyKeySet(
   left: readonly PropertyKey[],
   right: readonly PropertyKey[],
 ): boolean {
+  if (left === right) return true;
   const leftSet = new Set(left);
   const rightSet = new Set(right);
   if (leftSet.size !== rightSet.size) return false;
