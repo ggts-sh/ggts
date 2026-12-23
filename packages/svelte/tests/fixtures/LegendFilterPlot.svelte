@@ -9,17 +9,17 @@
     backend = "svg",
     mode = "exclude",
     multiple = true,
+    rows = [
+      { id: "a", x: 1, y: 4, group: "north" },
+      { id: "b", x: 2, y: 2, group: "south" },
+      { id: "c", x: 3, y: 3, group: "north" },
+    ],
   }: {
     backend?: "svg" | "canvas";
     mode?: "exclude" | "include";
     multiple?: boolean;
+    rows?: { id: string; x: number; y: number; group: string }[];
   } = $props();
-
-  const rows = [
-    { id: "a", x: 1, y: 4, group: "north" },
-    { id: "b", x: 2, y: 2, group: "south" },
-    { id: "c", x: 3, y: 3, group: "north" },
-  ];
   let renders = $state(0);
   let candidates = $state(0);
   let events = $state<LegendFilterEvent[]>([]);

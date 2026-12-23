@@ -92,8 +92,9 @@
   }
 
   .gg-a11y-table {
-    position: absolute;
-    inset: 0;
+    /* Static avoids Chromium 149's layout crash during canvas style reads (#2146). */
+    position: static;
+    height: 100%;
     overflow: auto;
     background: var(--gg-paper, #fff);
     color: var(--gg-ink, #1f2328);

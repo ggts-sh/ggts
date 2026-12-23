@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { userEvent } from "vitest/browser";
 import { withGrammarAsSpec } from "../helpers/ggplot-input.js";
 
 import GGPlot from "../../src/lib/GGPlot.svelte";
@@ -19,6 +20,40 @@ function state(container: HTMLElement): DOMStringMap {
 }
 
 describe("explicit legend filtering", () => {
+  it("filters canvas points with the data table open without crashing Chromium (#2146)", async () => {
+    const groups = ["north", "south", "east", "west"];
+    const rows = Array.from({ length: 200 }, (_, index) => ({
+      id: String(index),
+      x: index,
+      y: index % 17,
+      group: groups[index % groups.length],
+    }));
+    const { container } = render(LegendFilterPlot, { backend: "canvas", rows });
+    await until(() => container.querySelectorAll(".gg-legend-filters input").length === 4);
+
+    const plot = container.querySelector<HTMLElement>(".gg-plot-root")!;
+    const plotRect = plot.getBoundingClientRect();
+    container.querySelector<HTMLButtonElement>(".gg-a11y-toggle")!.click();
+    await until(() => container.querySelectorAll(".gg-a11y-table tbody tr").length === 100);
+    const tableRect = container
+      .querySelector<HTMLElement>(".gg-a11y-table")!
+      .getBoundingClientRect();
+    expect([tableRect.x, tableRect.y, tableRect.width, tableRect.height]).toEqual([
+      plotRect.x,
+      plotRect.y,
+      plotRect.width,
+      plotRect.height,
+    ]);
+
+    await userEvent.click(
+      container.querySelector<HTMLInputElement>("input[aria-label='Show north']")!,
+    );
+
+    await until(() => state(container)["candidates"] === "150");
+    expect(container.querySelectorAll(".gg-a11y-table tbody tr")).toHaveLength(100);
+    expect(plot.getBoundingClientRect().height).toBe(plotRect.height);
+  });
+
   it("uses native Show-category checkboxes and filters before one pipeline render", async () => {
     const { container } = render(LegendFilterPlot);
     await until(() => container.querySelectorAll(".gg-legend-filters input").length === 2);
