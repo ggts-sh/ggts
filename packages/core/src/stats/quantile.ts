@@ -16,6 +16,11 @@ import type { CellValue } from "../table.js";
 const PAIRWISE_CAP = 150;
 /** Below this many rows, the range search costs more than it saves. */
 const PAIRWISE_SCAN_ALL = 8;
+/**
+ * With x this many ranges away from 0, x counts from its lowest value. A timestamp has
+ * 13 digits, and rounding would hide which slopes are too steep or too flat to win.
+ */
+const FAR_FROM_ZERO = 1000;
 const DEFAULT_QUANTILES = [0.25, 0.5, 0.75] as const;
 const DEFAULT_N = 80;
 
@@ -212,30 +217,45 @@ function possibleSlopeRange(
   const margin = 1e-11 * (100 + rows.length * (maxY + steepest * maxX));
   if (!(margin < 1e100) || margin >= startLoss) return [-Infinity, Infinity];
 
-  const sorted = Float64Array.from(slopes);
-  sorted.sort();
-  let count = 0;
-  for (const slope of sorted) {
-    if (count === 0 || slope !== sorted[count - 1]) sorted[count++] = slope;
-  }
-  const loss = (index: number) => residualPinball(x, y, rows, sorted[index]!, tau, scratch).loss;
-  let lowest = 0;
-  let hi = count - 1;
-  while (lowest < hi) {
-    const mid = (lowest + hi) >>> 1;
-    if (loss(mid) <= loss(mid + 1)) hi = mid;
-    else lowest = mid + 1;
-  }
-  const limit = loss(lowest) + margin;
-  const edge = (inside: number, outside: number) => {
-    while (Math.abs(outside - inside) > 1) {
-      const mid = (inside + outside) >> 1;
-      if (loss(mid) < limit) inside = mid;
-      else outside = mid;
+  const all = Float64Array.from(slopes);
+  const loss = (slope: number) => residualPinball(x, y, rows, slope, tau, scratch).loss;
+  const [below, above] = splitSlopes(
+    all,
+    (slope) => slopeSubgradientSign(x, y, rows, slope, tau, scratch) > 0,
+  );
+  const best = above === Infinity || loss(below) <= loss(above) ? below : above;
+  const limit = loss(best) + margin;
+  return [
+    splitSlopes(all, (slope) => slope >= best || loss(slope) < limit)[1],
+    splitSlopes(all, (slope) => slope > best && loss(slope) >= limit)[0],
+  ];
+}
+
+/**
+ * The two neighbouring slopes around the point where `isAbove` changes from false to true.
+ * It tests about log(n) slopes, and no sort is needed.
+ */
+function splitSlopes(
+  slopes: Float64Array,
+  isAbove: (slope: number) => boolean,
+): readonly [below: number, above: number] {
+  let below = -Infinity;
+  let above = Infinity;
+  const rest = slopes.slice();
+  let count = rest.length;
+  while (count > 0) {
+    const pivot = rest[count >> 1]!;
+    if (isAbove(pivot)) above = pivot;
+    else below = pivot;
+    let kept = 0;
+    for (let i = 0; i < count; i++) {
+      const slope = rest[i]!;
+      rest[kept] = slope;
+      kept += Number(slope > below) & Number(slope < above);
     }
-    return sorted[inside]!;
-  };
-  return [edge(lowest, -1), edge(lowest, count)];
+    count = kept;
+  }
+  return [below, above];
 }
 
 function fitByPairwise(
@@ -338,10 +358,12 @@ export function fitLinearQuantileRegression(
     if (xv > maxX) maxX = xv;
   }
   if (minX === maxX) return null;
-  if (rows.length <= PAIRWISE_CAP) return fitByPairwise(x, y, rows, tau);
+  const isSmall = rows.length <= PAIRWISE_CAP;
+  if (isSmall && Math.max(-minX, maxX) < FAR_FROM_ZERO * (maxX - minX))
+    return fitByPairwise(x, y, rows, tau);
   // With x from its lowest value, a slope times x is never much larger than the range of y.
   const origin = maxX - minX < Infinity ? minX : 0;
-  const { intercept, slope } = fitByBisection(
+  const { intercept, slope } = (isSmall ? fitByPairwise : fitByBisection)(
     Float64Array.from(rows, (row) => x[row]! - origin),
     Float64Array.from(rows, (row) => y[row]!),
     rows.map((_, i) => i),
