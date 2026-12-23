@@ -21181,6 +21181,26 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["Five-minute path"],
   },
   {
+    id: "heading:guide-upgrading:0-57-to-0-58",
+    kind: "heading",
+    title: "0.57 to 0.58",
+    summary:
+      "0.57 to 0.58 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+    href: "/guide/upgrading#0-57-to-0-58",
+    keywords: ["Upgrade guide", "Release"],
+    exact: ["0.57 to 0.58"],
+  },
+  {
+    id: "heading:guide-upgrading:data-keys-resolve-by-row-number",
+    kind: "heading",
+    title: "Data keys resolve by row number",
+    summary:
+      "Data keys resolve by row number in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+    href: "/guide/upgrading#data-keys-resolve-by-row-number",
+    keywords: ["Upgrade guide", "Release"],
+    exact: ["Data keys resolve by row number"],
+  },
+  {
     id: "heading:guide-upgrading:0-56-to-0-57",
     kind: "heading",
     title: "0.56 to 0.57",

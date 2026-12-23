@@ -9,6 +9,20 @@ import type { CellValue, ColumnTable } from "../table.js";
 
 import { NO_ROW } from "./types-no-row.js";
 
+/** One table row as an object: every field, or only `field`. */
+export function tableRow(
+  table: ColumnTable,
+  index: number,
+  field?: string,
+): Record<string, CellValue> {
+  if (field !== undefined)
+    // `table.has` also accepts inherited names such as "toString".
+    return Object.hasOwn(table.columns(), field) ? { [field]: table.column(field)[index]! } : {};
+  const out: Record<string, CellValue> = {};
+  for (const name of table.fields) out[name] = table.column(name)[index]!;
+  return out;
+}
+
 export class SourceRegistry {
   readonly #tables: ColumnTable[] = [];
   /** Global base index for each sourceId (inclusive). */
@@ -58,13 +72,9 @@ export class SourceRegistry {
   }
 
   /** Look up a global source-row id produced by {@link toGlobal}. */
-  row(globalIndex: number): Record<string, CellValue> | null {
+  row(globalIndex: number, field?: string): Record<string, CellValue> | null {
     const located = this.locate(globalIndex);
-    if (located === null) return null;
-    const { table, localRow } = located;
-    const out: Record<string, CellValue> = {};
-    for (const field of table.fields) out[field] = table.column(field)[localRow]!;
-    return out;
+    return located === null ? null : tableRow(located.table, located.localRow, field);
   }
 
   getTable(sourceId: number): ColumnTable | undefined {

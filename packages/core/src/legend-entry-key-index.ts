@@ -83,7 +83,7 @@ export type LegendKeyIndexAdapter = {
   /** Runtime binned color/fill scale for stepped legends when available. */
   binnedScale?(scale: string): BinnedColorScale | undefined;
   lineageKeys(lineageId: number): Iterable<number>;
-  row(rowIndex: number): Record<string, CellValue> | null;
+  row(rowIndex: number, field?: string): Record<string, CellValue> | null;
   /** Semantic key for a source row; null/undefined rows are skipped. */
   semanticKey(rowIndex: number): PropertyKey | null | undefined;
 };
@@ -124,7 +124,7 @@ function resolveLegendMatchValue(
   rowIndex: number,
 ): { readonly skip: true } | { readonly skip: false; readonly value: unknown } {
   if (field === undefined) return { skip: false, value: scaledConstant };
-  const row = adapter.row(rowIndex);
+  const row = adapter.row(rowIndex, field);
   if (row === null) return { skip: true };
   return { skip: false, value: row[field] };
 }
@@ -150,7 +150,7 @@ export type LegendKeyIndexPlotModel = {
     readonly fill?: LegendScaleSlot;
   }>;
   readonly lineage: { keys(lineageId: number): Iterable<number> };
-  row(rowIndex: number): Record<string, CellValue> | null;
+  row(rowIndex: number, field?: string): Record<string, CellValue> | null;
 };
 
 /**
@@ -175,7 +175,7 @@ export function buildLegendEntryKeyIndexForPlot(input: {
       return slot?.kind === "binned" ? (slot.scale as BinnedColorScale) : undefined;
     },
     lineageKeys: (lineageId) => model.lineage.keys(lineageId),
-    row: (rowIndex) => model.row(rowIndex),
+    row: (rowIndex, name) => model.row(rowIndex, name),
     semanticKey: input.semanticKey,
   });
 }

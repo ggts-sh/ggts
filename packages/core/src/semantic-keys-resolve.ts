@@ -25,7 +25,7 @@ type SemanticKeyModelView = {
   readonly candidateCount: number;
   candidate(id: number): SemanticKeyCandidate | null;
   lineageKeys(lineageId: number): Iterable<number>;
-  row(rowIndex: number): Record<string, CellValue> | null;
+  row(rowIndex: number, field?: string): Record<string, CellValue> | null;
   readonly layers: readonly SemanticKeyLayer[];
 };
 
@@ -63,7 +63,7 @@ export type SemanticKeysPlotModel = {
     candidate(id: number): SemanticKeyCandidate | null;
   };
   readonly lineage: { keys(lineageId: number): Iterable<number> };
-  row(rowIndex: number): Record<string, CellValue> | null;
+  row(rowIndex: number, field?: string): Record<string, CellValue> | null;
 };
 
 /**
@@ -83,7 +83,7 @@ export function resolveSemanticKeysForPlot(input: {
       candidateCount: model.candidates.size,
       candidate: (id) => model.candidates.candidate(id),
       lineageKeys: (lineageId) => model.lineage.keys(lineageId),
-      row: (rowIndex) => model.row(rowIndex),
+      row: (rowIndex, field) => model.row(rowIndex, field),
       layers: input.layers,
     },
     datumKey: input.datumKey,
@@ -144,13 +144,15 @@ export function resolveSemanticKeys(input: ResolveSemanticKeysInput): ResolveSem
   const { model, datumKey, priorKeys } = input;
   if (datumKey === undefined) return { keys, diagnostics };
 
+  // A key function needs the complete row.
+  const keyField = typeof datumKey === "string" ? datumKey : undefined;
   const owners = new Map<PropertyKey, number>();
   // Expand each lineage id once. Smooth / aggregate eval-grid marks share one
   // membership array across C marks (#1140) — re-spreading was O(C·L).
   const sourceRows = sourceRowsForSemanticKeys(model, diagnostics);
 
   for (const rowIndex of sourceRows) {
-    const row = model.row(rowIndex);
+    const row = model.row(rowIndex, keyField);
     const value =
       row === null
         ? null

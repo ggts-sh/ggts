@@ -51,7 +51,7 @@ export function createLegendEntryKeyIndex(deps: LegendEntryKeyIndexDeps): Legend
               layerScaledConstants: model.layerScaledConstants,
               scales: model.scales,
               lineage: model.lineage,
-              row: (rowIndex) => model.row(rowIndex),
+              row: (rowIndex, field) => model.row(rowIndex, field),
             },
       semanticKey: (rowIndex) => deps.keyAt(rowIndex),
     });
