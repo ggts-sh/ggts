@@ -121,22 +121,26 @@ export function usePlotLegends(input: {
     [entries, capability.filter, props.legendFilter],
   );
   const filterFields = buildLegendFilterFields(model, filterEntries);
-  const index = useMemo(
-    () =>
-      buildLegendEntryKeyIndexForPlot({
+  // The index reads every mark, so it waits for the first use of a legend entry or mark.
+  const keyIndex = useMemo(() => {
+    let index: ReturnType<typeof buildLegendEntryKeyIndexForPlot> | undefined;
+    return () =>
+      (index ??= buildLegendEntryKeyIndexForPlot({
         model: entries.length === 0 ? null : model,
         semanticKey: keyForRow,
-      }),
-    [model, keyForRow, entries.length],
-  );
+      }));
+  }, [model, keyForRow, entries.length]);
   const previewEntries = useMemo(
     () => focusPreviewEntries(entries, capability, props),
     [entries, capability, props.legendFocus],
   );
   const markPreview = useMemo(() => createLegendMarkPreview(), []);
   const markPreviewIdentity = useMemo(
-    () => markPreview(inspection, previewEntries, index),
-    [markPreview, inspection, previewEntries, index],
+    () =>
+      inspection === null || previewEntries.length === 0
+        ? null
+        : markPreview(inspection, previewEntries, keyIndex()),
+    [markPreview, inspection, previewEntries, keyIndex],
   );
   const focusEnabled = legendFocusEnabled(capability, props.legendFocus);
   const selectedEntry = entries.find((entry) => same(preview, entry));
@@ -145,7 +149,7 @@ export function usePlotLegends(input: {
   const previewKeys =
     selectedEntry === undefined
       ? null
-      : (index.get(legendIdentityKey(selectedEntry.identity)) ?? NO_KEYS);
+      : (keyIndex().get(legendIdentityKey(selectedEntry.identity)) ?? NO_KEYS);
   const emphasis = focusEnabled
     ? (previewKeys ?? controllerKeys ?? localKeys)
     : (controllerKeys ?? NO_KEYS);
@@ -153,17 +157,18 @@ export function usePlotLegends(input: {
   // The shared rule picks the entry: the committed one wins when its keys still match.
   // Memoized so a pointer move does not rebuild the key set.
   const pressedIdentity = useMemo(() => {
+    if (pressedKeys.length === 0) return null;
     const entry = committed === null ? undefined : allEntries.find((e) => same(committed, e));
     return findLegendPressedIdentity({
       keys: pressedKeys,
       entries: allEntries,
-      keyIndex: index,
+      keyIndex: keyIndex(),
       committed:
         committed === null || entry === undefined
           ? null
           : { identity: entry.identity, keys: committed.keys },
     });
-  }, [pressedKeys, allEntries, index, committed]);
+  }, [pressedKeys, allEntries, keyIndex, committed]);
   const isPressed = (entry: InteractiveLegendEntry) =>
     pressedIdentity !== null &&
     legendIdentityKey(entry.identity) === legendIdentityKey(pressedIdentity);
@@ -183,7 +188,7 @@ export function usePlotLegends(input: {
       return;
     if (!commit && !legendFocusPreviewAllowed(capability.focus, props.legendFocus)) return;
     const clear = commit && isPressed(entry);
-    const keys = clear ? [] : (index.get(legendIdentityKey(entry.identity)) ?? []);
+    const keys = clear ? [] : (keyIndex().get(legendIdentityKey(entry.identity)) ?? []);
     const state = clear
       ? null
       : { scale: entry.legend.scale, value: encodeKey(entry.entry.value), keys };
@@ -269,13 +274,14 @@ export function usePlotLegends(input: {
   useEffect(() => {
     if (deferred || committed === null) return;
     const entry = entries.find((item) => same(committed, item));
-    const keys = entry === undefined ? [] : (index.get(legendIdentityKey(entry.identity)) ?? []);
+    const keys =
+      entry === undefined ? [] : (keyIndex().get(legendIdentityKey(entry.identity)) ?? []);
     if (!samePropertyKeySet(keys, committed.keys)) {
       setCommitted(null);
       if (props.interaction === undefined)
         emit({ type: "legend-focus", phase: "clear", source: "programmatic" });
     }
-  }, [model, index, deferred]);
+  }, [model, keyIndex, deferred]);
   useEffect(() => {
     if (deferred || focusEnabled) return;
     setPreview(null);

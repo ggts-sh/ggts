@@ -102,9 +102,12 @@ export function installLegendFocusReconcileEffects(ports: LegendFocusReconcilePo
   });
 
   $effect(() => {
+    const committed = ports.committed();
+    // A read of the key index builds it from every mark, so read it only for a commit.
+    if (committed === null) return;
     const usesLocalEmphasis = ports.interaction() === undefined;
     const plan = planLegendCommittedReconcile({
-      committed: ports.committed(),
+      committed,
       entries: ports.entries(),
       keyIndex: ports.entryKeys().legendEntryKeyIndex,
       usesLocalEmphasis,

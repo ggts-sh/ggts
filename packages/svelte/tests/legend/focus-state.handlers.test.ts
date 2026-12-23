@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import type { LegendFocusEvent } from "../../src/lib/interaction/interaction.js";
 import { createPlotInteraction } from "../../src/lib/interaction/controller.svelte.js";
 import { createLegendFocusState } from "../../src/lib/legend/focus-state.svelte.js";
-import { withEffectRoot } from "../helpers/effect-root.svelte.js";
+import { withEffectRoot, withFlushedEffectRoot } from "../helpers/effect-root.svelte.js";
 import { reactiveBox } from "../helpers/reactive-box.svelte.js";
 import { until } from "../helpers/until.js";
 import {
@@ -70,6 +70,41 @@ describe("createLegendFocusState construction", () => {
     expect(entriesCalls).toBe(0);
     expect(pressedCalls).toBe(0);
     destroy();
+  });
+});
+
+describe("createLegendFocusState key index", () => {
+  it("is not read before the reader uses a legend entry or a mark", () => {
+    let reads = 0;
+    const { value: state, destroy } = withFlushedEffectRoot(() => {
+      const created = createLegendFocusState({
+        interaction: noController,
+        resolvedInteractionScope: () => defaultScope,
+        legendFocusEnabled: () => true,
+        legendFocusPreviewEnabled: () => true,
+        root: () => null,
+        entryKeys: () => ({
+          get legendEntryKeyIndex() {
+            reads++;
+            return new Map();
+          },
+          keysForLegend: () => [],
+        }),
+        entries: () => [],
+        pressed: () => null,
+        onlegendfocus: noCallback,
+        oninteraction: noCallback,
+        announce: () => {},
+      });
+      created.installHostDerivedEffects();
+      return created;
+    });
+    try {
+      expect(state.computeMarkPreviewIdentity(null)).toBeNull();
+      expect(reads).toBe(0);
+    } finally {
+      destroy();
+    }
   });
 });
 
