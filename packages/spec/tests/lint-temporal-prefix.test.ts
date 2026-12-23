@@ -1,5 +1,5 @@
 /** sparse-temporal-prefix core detection, boundary, and layer-data tests (issue #1964). */
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 
 import { LINT_CATALOG } from "../src/lint-catalog.ts";
 import { lintSpec, type SpecAdvisory } from "../src/lint.ts";
@@ -83,6 +83,24 @@ describe("sparse-temporal-prefix", () => {
       new Date(Date.UTC(2020, i, 1)).toISOString().slice(0, 10),
     );
     expect(codesOf(lintSpec(lineSpec(monthly)))).not.toContain(CODE);
+  });
+
+  it("does not sort the dates of a series without a leading gap", () => {
+    const days = Array.from({ length: 500 }, (_, i) =>
+      new Date(Date.UTC(2020, 0, 1 + ((i * 7) % 500))).toISOString().slice(0, 10),
+    );
+    const spec = lineSpec(days);
+    const sorts = [spyOn(Array.prototype, "sort"), spyOn(Array.prototype, "toSorted")];
+    let sortedLengths: number[];
+    try {
+      lintSpec(spec);
+      sortedLengths = sorts.flatMap((spy) =>
+        spy.mock.contexts.map((list) => (list as unknown[]).length),
+      );
+    } finally {
+      for (const spy of sorts) spy.mockRestore();
+    }
+    expect(sortedLengths.filter((length) => length > 100)).toEqual([]);
   });
 
   it("stays silent for a genuinely sparse 5-decade series", () => {

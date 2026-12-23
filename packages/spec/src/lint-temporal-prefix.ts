@@ -353,20 +353,24 @@ function analyzeTemporalPrefix(
   const { counts, firstRaw, totalValid } = accumulateCounts(values, parsed, config);
   if (counts.size < MIN_DISTINCT_VALUES || totalValid === 0) return null;
 
-  const sorted = [...counts.keys()].toSorted((a, b) => a - b);
-  const x0 = sorted[0]!;
-  const x1 = sorted[1]!;
-  const xLast = sorted.at(-1)!;
+  // Most columns have no leading gap, so look for it before the sort.
+  let x0 = Infinity;
+  let x1 = Infinity;
+  for (const x of counts.keys()) {
+    if (x < x0) [x0, x1] = [x, x0];
+    else if (x < x1) x1 = x;
+  }
   if (!meetsFiveCalendarYears(x0, x1, config.parseOptions.timezone, parsed.decision.kind)) {
     return null;
   }
+  const rowsAtX0 = counts.get(x0)!;
+  if (rowsAtX0 * MAX_PREFIX_ROW_SHARE_DENOM > totalValid) return null;
 
+  const sorted = [...counts.keys()].toSorted((a, b) => a - b);
+  const xLast = sorted.at(-1)!;
   const leadingGapMs = x1 - x0;
   const medianGapMs = medianOfRemainingGaps(sorted);
   if (leadingGapMs < MIN_GAP_RATIO * medianGapMs) return null;
-
-  const rowsAtX0 = counts.get(x0)!;
-  if (rowsAtX0 * MAX_PREFIX_ROW_SHARE_DENOM > totalValid) return null;
 
   return {
     rowsAtX0,
