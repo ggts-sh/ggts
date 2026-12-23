@@ -166,7 +166,7 @@ function sortedValues(input: DensityStatInput, rows: number[]) {
   const values = new Float64Array(rows.length);
   for (let i = 0; i < rows.length; i++) values[i] = input.x[rows[i]!]!;
   const weights = normalizedWeights(input.weights, rows);
-  if (weights === null) return { sorted: values.sort(), sortedWeights: null };
+  if (weights === null) return { sorted: values.toSorted(), sortedWeights: null };
   const order = Array.from({ length: rows.length }, (_, i) => i).toSorted(
     (a, b) => values[a]! - values[b]!,
   );
