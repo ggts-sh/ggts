@@ -6,7 +6,8 @@
  * - candidate-path-geometry.ts — path AABB / edge helpers for hit shortlists
  * - candidate-hit-geometry.ts — one ops object per mark kind, behind probe handles
  * - candidate-hit-resolve.ts — topmost-hit paint-order + tie-break policy
- * - candidate-store-indexes.ts — typed arrays, traversal, group buckets
+ * - candidate-store-indexes.ts — typed arrays, group buckets
+ * - candidate-store-orders.ts — sorted orders, each built at its first use
  * - candidate-store-spatial-index.ts — spatial shortlist trees + shortlist APIs
  * - candidate-store-build.ts — assembles indexes/spatial into CandidateStore
  *

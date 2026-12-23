@@ -22,7 +22,7 @@ export function createFilledSpanOrder(
   filledSpanEnd: Int32Array,
   longFilledSpans: readonly number[],
 ): FilledSpanOrder {
-  const { flip, xs, ys, orderByX, traversal, autoModes } = indexes;
+  const { flip, xs, ys, orders: sorted, autoModes } = indexes;
 
   /** `ids` are sorted along `axis`. A span with a vertex that is not finite gets no order. */
   const orderSpans = (ids: Uint32Array, axis: Float32Array): Map<number, number[]> => {
@@ -55,8 +55,8 @@ export function createFilledSpanOrder(
     if (mode === "exact" || (mode === "auto" && !autoAlongX.has(repId))) return null;
     const orders =
       (mode === "y") === flip
-        ? (alongX ??= orderSpans(orderByX, xs))
-        : (alongY ??= orderSpans(traversal, ys));
+        ? (alongX ??= orderSpans(sorted.orderByX(), xs))
+        : (alongY ??= orderSpans(sorted.traversal(), ys));
     return orders.get(repId) ?? null;
   };
 }

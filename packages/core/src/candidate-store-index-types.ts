@@ -1,4 +1,5 @@
 import type { CanonicalAxisToken } from "./candidate-axis-token.js";
+import type { CandidateOrders } from "./candidate-store-orders.js";
 import type { CandidateFacts, CandidateStore } from "./candidate-store-types.js";
 import type { Scene } from "./scene.js";
 import type { CellValue } from "./table.js";
@@ -28,11 +29,8 @@ export type CandidateStoreIndexes = {
   readonly tokens: CanonicalAxisToken[];
   readonly invalidX: Map<number, CellValue>;
   readonly invalidY: Map<number, CellValue>;
-  readonly traversal: Uint32Array;
-  readonly traversalRank: Uint32Array;
-  readonly orderByX: Uint32Array;
-  readonly coincidentStack: (Uint32Array | undefined)[];
-  readonly coincidentAt: Uint32Array;
+  /** Sorted orders, each built at its first use, never at the first hover on points. */
+  readonly orders: CandidateOrders;
   /** Resolve groups through tables built on first group query, never first hover. */
   group: CandidateStore["group"];
   fact(id: number): CandidateFacts | null;

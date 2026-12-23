@@ -1,6 +1,6 @@
 import type { CanonicalAxisToken } from "./candidate-axis-token.js";
-import { buildCandidateCoincidence } from "./candidate-store-coincidence.js";
 import { createLazyCandidateAxisGroups } from "./candidate-store-axis-groups.js";
+import { createLazyCandidateOrders } from "./candidate-store-orders.js";
 import {
   populateCandidateBuffers,
   type CandidateBufferState,
@@ -30,8 +30,8 @@ export const AUTO_MODES = [
 ] as const satisfies readonly ResolvedCandidateInspectMode[];
 
 /**
- * Build candidate identity tables, traversal orders, coincident stacks, and
- * group() bucket permutations. Growable construction buffers are cleared at
+ * Build candidate identity tables. Sorted orders and group() buckets wait for
+ * their first use. Growable construction buffers are cleared at
  * the end of this function (retained-memory budget boundary).
  */
 
@@ -238,45 +238,13 @@ export function buildCandidateStoreIndexes(
     };
   };
 
-  const order = Array.from({ length: n }, (_, id) => id);
-  const traversal = Uint32Array.from(
-    order.toSorted(
-      (a, b) =>
-        panelIds[a]! - panelIds[b]! ||
-        ys[a]! - ys[b]! ||
-        xs[a]! - xs[b]! ||
-        batchIds[a]! - batchIds[b]! ||
-        primitiveIds[a]! - primitiveIds[b]!,
-    ),
-  );
-  // Dense inverse of `traversal`: candidate id → sequential rank (O(1) next/previous).
-  const traversalRank = new Uint32Array(n);
-  for (let i = 0; i < n; i++) traversalRank[traversal[i]!] = i;
-
-  // Panel-then-x order for left/right directional traverse (O(log n + k)).
-  // Up/down reuses `traversal` (already sorted panel → y → x → …).
-  // Non-finite primary coords sort after finite so lower_bound stays valid.
-  const orderByX = Uint32Array.from({ length: n }, (_, id) => id);
-  orderByX.sort((a, b) => {
-    const panelDelta = panelIds[a]! - panelIds[b]!;
-    if (panelDelta !== 0) return panelDelta;
-    const xa = xs[a]!;
-    const xb = xs[b]!;
-    const aFinite = Number.isFinite(xa);
-    const bFinite = Number.isFinite(xb);
-    if (aFinite && bFinite) {
-      const d = xa - xb;
-      if (d !== 0) return d;
-    } else if (aFinite !== bFinite) return aFinite ? -1 : 1;
-    return a - b;
-  });
-
-  const { coincidentStack, coincidentAt } = buildCandidateCoincidence({
+  const orders = createLazyCandidateOrders({
     n,
+    batchIds,
+    primitiveIds,
     panelIds,
     xs,
     ys,
-    traversal,
     anyNonFiniteAnchor,
   });
   const group = createLazyCandidateAxisGroups({
@@ -299,8 +267,7 @@ export function buildCandidateStoreIndexes(
   // Do not retain construction scratch beside the store (the 100k-candidate
   // retained-memory budget is measured after this boundary). The per-
   // candidate columns were written into their final typed arrays directly,
-  // so only the permutation scratch order and the interning maps remain.
-  order.length = 0;
+  // so only the interning maps remain.
   numberTokenIndex.clear();
   stringTokenIndex.clear();
   booleanTokenIndex.clear();
@@ -328,11 +295,7 @@ export function buildCandidateStoreIndexes(
     tokens,
     invalidX,
     invalidY,
-    traversal,
-    traversalRank,
-    orderByX,
-    coincidentStack,
-    coincidentAt,
+    orders,
     group,
     fact,
   };

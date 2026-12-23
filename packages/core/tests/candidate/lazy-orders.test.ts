@@ -1,0 +1,40 @@
+import { describe, expect, it, spyOn } from "bun:test";
+
+import { buildCandidateStore } from "../../src/candidate-store.ts";
+import { sceneWithPoints } from "./fixtures.ts";
+
+const N = 200;
+
+describe("sorted orders of the candidate store", () => {
+  it("are built at the first keyboard move, not at the first hover", () => {
+    const store = buildCandidateStore(
+      sceneWithPoints(Array.from({ length: N }, (_, i) => [(i * 31) % 101, (i * 79) % 103])),
+    );
+    const spies = [
+      spyOn(Array.prototype, "toSorted"),
+      spyOn(Uint32Array.prototype, "sort"),
+      spyOn(Uint32Array.prototype, "toSorted"),
+    ];
+    /** Sorts of a list that holds every mark. */
+    const fullSorts = () =>
+      spies
+        .flatMap((spy) => spy.mock.contexts as unknown as ArrayLike<unknown>[])
+        .filter((list) => list.length === N).length;
+    try {
+      expect(store.candidate(0)?.id).toBe(0);
+      expect(store.nearest(50, 50, { mode: "xy", maxDistance: 10 })).not.toBeNull();
+      store.hitTest(50, 50);
+      expect(fullSorts()).toBe(0);
+
+      const first = store.traverse(null);
+      expect(first).not.toBeNull();
+      const built = fullSorts();
+      expect(built).toBeGreaterThan(0);
+      store.traverse(first);
+      store.cycle(first!);
+      expect(fullSorts()).toBe(built);
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
+  });
+});
