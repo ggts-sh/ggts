@@ -42,6 +42,7 @@ export function statUnique({ n, columns }: StatUniqueInput): StatUniqueResult {
       // Cell ids are less than n, so date ids start at n.
       const id =
         cell instanceof Date ? n + internKey(dateIds, cell.getTime()) : internKey(cellIds, cell);
+      // shortcut: exact up to 67 million rows (2n² < 2^53), use nested maps for more.
       rowIds[row] = internKey(pairIds, rowIds[row]! * 2 * n + id);
     }
   }
