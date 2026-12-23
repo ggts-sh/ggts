@@ -35,11 +35,14 @@ export function statUnique({ n, columns }: StatUniqueInput): StatUniqueResult {
   const rowIds = new Float64Array(n);
   for (const column of columns) {
     const cellIds = new Map<CellValue, number>();
+    const dateIds = new Map<number, number>();
     const pairIds = new Map<number, number>();
     for (let row = 0; row < n; row++) {
       const cell = column[row]!;
-      const key = cell instanceof Date ? `\u0000date ${cell.getTime()}` : cell;
-      rowIds[row] = internKey(pairIds, rowIds[row]! * n + internKey(cellIds, key));
+      // Cell ids are less than n, so date ids start at n.
+      const id =
+        cell instanceof Date ? n + internKey(dateIds, cell.getTime()) : internKey(cellIds, cell);
+      rowIds[row] = internKey(pairIds, rowIds[row]! * 2 * n + id);
     }
   }
   const keep: number[] = [];

@@ -46,6 +46,7 @@ describe("statUnique", () => {
   it("compares dates by time, and keeps cells of different types apart", () => {
     const rows = [[new Date(5)], [new Date(5)], [new Date(6)], [5], ["5"], [5], [true], ["true"]];
     expect(keep(rows)).toEqual([0, 2, 3, 4, 6, 7]);
+    expect(keep([[new Date(5)], ["\u0000date 5"], [new Date(NaN)], [NaN]])).toEqual([0, 1, 2, 3]);
   });
 
   it("keeps different rows whose joined text would be equal", () => {
