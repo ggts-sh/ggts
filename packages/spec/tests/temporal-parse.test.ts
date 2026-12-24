@@ -5,6 +5,8 @@
  */
 import { describe, expect, it, spyOn } from "bun:test";
 
+import { Temporal as PolyfillTemporal } from "@js-temporal/polyfill";
+
 import { temporalImplementation, timezoneValidationFailure } from "../src/temporal-parse-core.ts";
 import { ensureTemporalPolyfill } from "../src/temporal-polyfill.ts";
 import { parseTemporal, parseTemporalColumn } from "../src/temporal.ts";
@@ -65,6 +67,22 @@ describe("strict temporal parsing", () => {
       expect(built.mock.calls.length).toBeLessThan(18 + 2 * 96);
     } finally {
       built.mockRestore();
+      Object.defineProperty(globalThis, "Temporal", native);
+    }
+  });
+
+  it("sees two changes within a week when a page installs the polyfill as Temporal", () => {
+    const native = Object.getOwnPropertyDescriptor(globalThis, "Temporal")!;
+    Object.defineProperty(globalThis, "Temporal", { value: PolyfillTemporal, configurable: true });
+    try {
+      const hours = Array.from({ length: 24 }, (_, hour) => {
+        const local = new Date(Date.UTC(2000, 9, 8, hour)).toISOString().slice(0, 19);
+        return parseTemporal(local, "iso", { timezone: "America/Recife" });
+      });
+      // The clocks skip the first hour of 8 October, and go back a week later.
+      expect(hours[0]!.ok).toBe(false);
+      expect(hours[23]).toMatchObject({ ok: true, epochMs: Date.UTC(2000, 9, 9, 1) });
+    } finally {
       Object.defineProperty(globalThis, "Temporal", native);
     }
   });

@@ -207,9 +207,6 @@ function parseOffset(offset: string): number | null {
   return match[1] === "+" ? total : -total;
 }
 
-const nativeTemporal = (): TemporalNamespace | undefined =>
-  (globalThis as typeof globalThis & { Temporal?: TemporalNamespace }).Temporal;
-
 /**
  * Native-first Temporal implementation for spec-owned calendar semantics.
  * Returns `globalThis.Temporal` when present, else the polyfill registered via
@@ -217,8 +214,9 @@ const nativeTemporal = (): TemporalNamespace | undefined =>
  * render never reaches this for pure numeric/UTC-ISO identity charts.
  */
 export function temporalImplementation(): TemporalNamespace {
-  const native = nativeTemporal();
-  if (native !== undefined) return native;
+  const nativeTemporal = (globalThis as typeof globalThis & { Temporal?: TemporalNamespace })
+    .Temporal;
+  if (nativeTemporal !== undefined) return nativeTemporal;
   if (registeredPolyfill !== null) return registeredPolyfill;
   throw new Error(
     "Temporal is not available. Import @ggts-sh/core (full) or @ggts-sh/core/temporal, or call ensureTemporalPolyfill() from @ggts-sh/spec.",
@@ -227,7 +225,10 @@ export function temporalImplementation(): TemporalNamespace {
 
 /** True when native Temporal or a registered polyfill can run calendar ops. */
 function hasTemporalImplementation(): boolean {
-  return nativeTemporal() !== undefined || registeredPolyfill !== null;
+  if ((globalThis as typeof globalThis & { Temporal?: TemporalNamespace }).Temporal !== undefined) {
+    return true;
+  }
+  return registeredPolyfill !== null;
 }
 
 /** Allocation-free UTC aliases — same three names as partsToEpoch. */
@@ -281,22 +282,20 @@ export function timezoneValidationFailure(
 const DAY_MS = 86_400_000;
 const BLOCK_MS = 4 * DAY_MS;
 
-/** The offset of a zone from one instant to another, or null if it changes between them. */
+/**
+ * The offset of a zone from one instant to another, or null if it changes between them.
+ *
+ * A look at each day finds every change: in all zone data, two changes that cancel are almost
+ * 4 days apart or more (Freetown, 1939). `getTimeZoneTransition` is no option, because the polyfill can miss
+ * two changes within 2 weeks, and a page can install it as the global Temporal.
+ */
 function constantOffset(timezone: string, from: number, to: number): number | null {
-  const temporal = temporalImplementation();
-  const at = (epochMs: number) =>
-    temporal.Instant.fromEpochMilliseconds(epochMs).toZonedDateTimeISO(timezone);
-  const start = at(from);
-  if (temporal === nativeTemporal()) {
-    const change = start.getTimeZoneTransition("next");
-    if (change !== null && change.epochMilliseconds <= to) return null;
-  } else {
-    // The polyfill can miss two changes within 2 weeks, so look at each day. In all zone data, two
-    // changes that cancel are at least 3 days apart (Freetown, 1939).
-    for (let day = from + DAY_MS; day <= to; day += DAY_MS)
-      if (at(day).offsetNanoseconds !== start.offsetNanoseconds) return null;
-  }
-  return start.offsetNanoseconds / 1_000_000;
+  const { Instant } = temporalImplementation();
+  const offsetAt = (epochMs: number) =>
+    Instant.fromEpochMilliseconds(epochMs).toZonedDateTimeISO(timezone).offsetNanoseconds;
+  const offset = offsetAt(from);
+  for (let day = from + DAY_MS; day <= to; day += DAY_MS) if (offsetAt(day) !== offset) return null;
+  return offset / 1_000_000;
 }
 
 /**
