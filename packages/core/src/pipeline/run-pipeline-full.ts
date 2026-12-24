@@ -38,6 +38,36 @@ export function runPipeline(spec: SpecInput | PortableSpec, options: RunOptions)
   return model;
 }
 
+type ZoomOptions = Required<Pick<RunOptions, "prevScales" | "baselineDomains">>;
+type CommittedScales = Record<string, ScaleState> | undefined;
+
+/** The scale state that a run gives to the next run. */
+function trainedState(run: PreparedRun): Record<string, ScaleState> {
+  const { colorResolution, fillResolution, styleResolutions } = run.trained;
+  return buildRenderModelScaleState(
+    colorResolution.state,
+    fillResolution.state,
+    Object.fromEntries(
+      Object.entries(styleResolutions).map(([aesthetic, { state }]) => [aesthetic, state]),
+    ),
+  );
+}
+
+/** The options for one zoomed run, from the run of the unzoomed plot. */
+function zoomOptionsOf(
+  run: PreparedRun,
+  prevScales: CommittedScales,
+): (committed: CommittedScales) => ZoomOptions {
+  const baselineDomains = drawnDomains(run).effectiveDomains;
+  const trained = trainedState(run);
+  return (committed) => ({
+    baselineDomains,
+    // A later committed state holds `trained` and the values that a zoom step added. It has
+    // no entry for a scale without visible values, and that scale must keep its colors.
+    prevScales: committed === prevScales ? trained : { ...trained, ...committed },
+  });
+}
+
 /**
  * Train the unzoomed plot one time for all zoom steps. Scale limits remove rows before the
  * stats, so only this run knows the domains that a zoom reset needs.
@@ -47,23 +77,41 @@ export function runPipeline(spec: SpecInput | PortableSpec, options: RunOptions)
 export function trainZoomBaseline(
   spec: PortableSpec,
   options: Pick<UnsizedRunOptions, "prevScales" | "rowFilters">,
+): (committed: CommittedScales) => ZoomOptions {
+  return zoomOptionsOf(prepare(spec, options), options.prevScales);
+}
+
+/** A run gives these warnings one time, because its scale state remembers them. */
+const ONE_TIME_WARNING = /(?:palette-exhausted|fingerprint-mismatch|version-mismatch)$/u;
+
+/**
+ * Prepare an unzoomed plot and all zooms into it. A zoom needs the domains of the unzoomed
+ * plot, and a zoom reset shows this plot again, so both use the same run.
+ *
+ * The result takes the zoomed spec (`null` without a zoom) and the committed scale state. It
+ * gives what `preparePipeline` gives.
+ */
+export function prepareZoomPipeline(
+  spec: PortableSpec,
+  options: Pick<UnsizedRunOptions, "prevScales" | "rowFilters">,
 ): (
-  committed: Record<string, ScaleState> | undefined,
-) => Required<Pick<RunOptions, "prevScales" | "baselineDomains">> {
+  zoomed: PortableSpec | null,
+  committed?: Record<string, ScaleState>,
+) => (size: PlotSize) => RenderModel {
   const run = prepare(spec, options);
-  const baselineDomains = drawnDomains(run).effectiveDomains;
-  const { colorResolution, fillResolution, styleResolutions } = run.trained;
-  const trained = buildRenderModelScaleState(
-    colorResolution.state,
-    fillResolution.state,
-    Object.fromEntries(
-      Object.entries(styleResolutions).map(([aesthetic, { state }]) => [aesthetic, state]),
-    ),
-  );
-  return (committed) => ({
-    baselineDomains,
-    // A later committed state holds `trained` and the values that a zoom step added. It has
-    // no entry for a scale without visible values, and that scale must keep its colors.
-    prevScales: committed === options.prevScales ? trained : { ...trained, ...committed },
-  });
+  const unzoomed = (size: PlotSize) => finalize(runAtSize(run, size));
+  let zoomOptions: ReturnType<typeof zoomOptionsOf> | undefined;
+  /** Tells whether a new run from this state would repeat `run`. */
+  const repeats = (committed: CommittedScales) =>
+    committed === options.prevScales ||
+    (JSON.stringify(committed) === JSON.stringify(trainedState(run)) &&
+      !run.warnings.some(({ code }) => ONE_TIME_WARNING.test(code)));
+  return (zoomed, committed) => {
+    if (zoomed !== null) {
+      zoomOptions ??= zoomOptionsOf(run, options.prevScales);
+      return preparePipeline(zoomed, { ...options, ...zoomOptions(committed) });
+    }
+    if (repeats(committed)) return unzoomed;
+    return preparePipeline(spec, { ...options, ...(committed && { prevScales: committed }) });
+  };
 }

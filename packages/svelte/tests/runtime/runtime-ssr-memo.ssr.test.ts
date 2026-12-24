@@ -32,29 +32,30 @@ const minimalSpec: PortableSpec = gg(
 
 function makeCountingDeps(options?: { zoom?: boolean; initialSpec?: PortableSpec | null }): {
   deps: Parameters<typeof createPlotRuntime>[0];
-  effectiveSpecReads: () => number;
-  setEffectiveSpec: (spec: PortableSpec | null) => void;
+  runs: () => number;
+  setSpec: (spec: PortableSpec | null) => void;
 } {
-  let effectiveSpecReads = 0;
-  let effectiveSpec: PortableSpec | null =
+  let runs = 0;
+  let spec: PortableSpec | null =
     options?.initialSpec === undefined ? minimalSpec : options.initialSpec;
   const zoomDomains =
     options?.zoom === true ? { x: [0.5, 1.5] as const, y: [5, 15] as const } : null;
   return {
-    effectiveSpecReads: () => effectiveSpecReads,
-    setEffectiveSpec: (spec) => {
-      effectiveSpec = spec;
+    runs: () => runs,
+    setSpec: (next) => {
+      spec = next;
     },
     deps: {
       widthProp: () => 480,
       heightProp: () => 320,
-      assembled: () => effectiveSpec,
-      effectiveSpec: () => {
-        effectiveSpecReads += 1;
-        return effectiveSpec;
-      },
+      assembled: () => spec,
+      effectiveSpec: () => spec,
       effectiveZoomDomains: () => zoomDomains,
-      effectiveLegendFilters: () => [],
+      // Each run of the unzoomed plot reads the filters one time.
+      effectiveLegendFilters: () => {
+        runs += 1;
+        return [];
+      },
       root: () => null,
       resetZoom: () => {},
       // Getter returns the optional host callback; none registered in this fixture.
@@ -79,13 +80,13 @@ describe("createPlotRuntime SSR pipeline memo (#1328)", () => {
   it("runs the model resolve once across many model/strata/hasCanvas reads", () => {
     expect(typeof window).toBe("undefined");
 
-    const { deps, effectiveSpecReads } = makeCountingDeps();
+    const { deps, runs } = makeCountingDeps();
     const runtime = createPlotRuntime(deps);
 
     hammerGetters(runtime);
 
     // One resolveModel per SSR pass — not one per getter read.
-    expect(effectiveSpecReads()).toBe(1);
+    expect(runs()).toBe(1);
     expect(runtime.model).not.toBeNull();
     expect(runtime.strata.length).toBeGreaterThan(0);
     expect(runtime.hasCanvas).toBe(false);
@@ -98,14 +99,14 @@ describe("createPlotRuntime SSR pipeline memo (#1328)", () => {
   it("still resolves once when zoom forces the baseline + effective pipeline pair", () => {
     expect(typeof window).toBe("undefined");
 
-    const { deps, effectiveSpecReads } = makeCountingDeps({ zoom: true });
+    const { deps, runs } = makeCountingDeps({ zoom: true });
     const runtime = createPlotRuntime(deps);
 
     hammerGetters(runtime);
 
     // resolveModel still enters once; the zoom baseline is a second runPipeline
     // inside that single resolve, not a second resolve from getter thrash.
-    expect(effectiveSpecReads()).toBe(1);
+    expect(runs()).toBe(1);
     expect(runtime.model).not.toBeNull();
   });
 
@@ -116,7 +117,7 @@ describe("createPlotRuntime SSR pipeline memo (#1328)", () => {
 
       // Mimic the empty-registry window: first reads see null assembled, later
       // reads (after declaration children register) see the complete spec.
-      const { deps, effectiveSpecReads, setEffectiveSpec } = makeCountingDeps({
+      const { deps, runs, setSpec } = makeCountingDeps({
         initialSpec: null,
         zoom,
       });
@@ -126,16 +127,15 @@ describe("createPlotRuntime SSR pipeline memo (#1328)", () => {
         expect(runtime.model).toBeNull();
         expect(runtime.strata).toEqual([]);
         expect(runtime.hasCanvas).toBe(false);
-        const earlyReads = effectiveSpecReads();
-        expect(earlyReads).toBeGreaterThan(0);
+        expect(runs()).toBe(0);
 
-        setEffectiveSpec(minimalSpec);
+        setSpec(minimalSpec);
         hammerGetters(runtime);
 
         // After the first non-null resolve, thrashing does not re-run the pipeline.
         expect(runtime.model).not.toBeNull();
         expect(runtime.model!.candidates.size).toBe(2);
-        expect(effectiveSpecReads()).toBe(earlyReads + 1);
+        expect(runs()).toBe(1);
         // The unzoomed run saw the late spec too.
         const { baseline, effective } = runtime.model!.domains;
         expect(baseline).toEqual(

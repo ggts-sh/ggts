@@ -105,8 +105,8 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
   const runtime = usePlotModel({
     stale: () => registry.getLayerSnapshot() !== layerRevision,
     deferErrors,
-    spec: effectiveSpec,
-    baselineSpec: zoom === null ? null : assembled,
+    spec: assembled,
+    zoomedSpec: zoom === null ? null : effectiveSpec,
     width,
     height,
     rowFilters: filters,

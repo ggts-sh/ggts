@@ -386,6 +386,37 @@ describe("reconcileLegendFilterClause", () => {
   });
 });
 
+describe("createLegendFilterState active filters", () => {
+  it("keeps the list of filters when a zoom step makes a new spec", () => {
+    const spec = reactiveBox(colorSpec());
+    const model = modelFor(spec.value);
+    const { value: state, destroy } = withFlushedEffectRoot(() => {
+      let controller!: ReturnType<typeof createLegendFilterState>;
+      controller = createLegendFilterState({
+        effectiveSpec: () => spec.value,
+        legendFilterProp: () => true,
+        onlegendfilter: noCallback,
+        oninteraction: noCallback,
+        announce: () => {},
+        model: () => model,
+        catalogEntries: () => controller.computeEntries(model),
+      });
+      return controller;
+    });
+    const zoomTo = (max: number) => {
+      spec.set({ ...colorSpec(), scales: { x: { type: "linear", domain: [0, max] } } });
+      flushSync();
+    };
+    state.toggle(state.computeEntries(model)[0], clickEvent());
+    flushSync();
+    const active = state.filters;
+    expect(active).toHaveLength(1);
+    zoomTo(4);
+    expect(state.filters).toBe(active);
+    destroy();
+  });
+});
+
 describe("createLegendFilterState catalog reconciliation", () => {
   it("prunes disappeared values, removes emptied clauses, and returns visible later", () => {
     const events: LegendFilterEvent[] = [];

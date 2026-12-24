@@ -356,7 +356,8 @@ export type {
 
 // Pipeline
 export { batchMarkCount, CANVAS_AUTO_THRESHOLD, PipelineError } from "./pipeline/public-api.js";
-export { preparePipeline, runPipeline, trainZoomBaseline } from "./pipeline/run-pipeline-full.js";
+export { preparePipeline, runPipeline } from "./pipeline/run-pipeline-full.js";
+export { prepareZoomPipeline, trainZoomBaseline } from "./pipeline/run-pipeline-full.js";
 export type {
   Advisory,
   AxisValueFormatter,
@@ -373,8 +374,7 @@ export type {
   TrainedScales,
   ScaleDomainSnapshot,
 } from "./pipeline/public-api.js";
-export { LineageStore } from "./identity.js";
-export type { LineageRef } from "./identity.js";
+export { LineageStore, type LineageRef } from "./identity.js";
 export { buildCandidateStore, canonicalAxisToken } from "./candidate-store.js";
 export type {
   CandidateBatchFacts,
