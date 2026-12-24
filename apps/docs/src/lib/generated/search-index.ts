@@ -20912,14 +20912,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/core (./interaction)"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-232",
+    id: "heading:guide-lifecycle:experimental-233",
     kind: "heading",
-    title: "experimental (232)",
+    title: "experimental (233)",
     summary:
-      "experimental (232) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-232",
+      "experimental (233) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-233",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (232)"],
+    exact: ["experimental (233)"],
   },
   {
     id: "heading:guide-lifecycle:ggts-sh-core-data",
@@ -37637,6 +37637,15 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-core-interaction",
     keywords: ["@ggts-sh/core", "./interaction", "value", "experimental"],
     exact: ["resolvedTarget"],
+  },
+  {
+    id: "api:ggts-sh-core-interaction:rowIndexDatumKey",
+    kind: "api",
+    title: "rowIndexDatumKey",
+    summary: "@ggts-sh/core ./interaction · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core-interaction",
+    keywords: ["@ggts-sh/core", "./interaction", "value", "experimental"],
+    exact: ["rowIndexDatumKey"],
   },
   {
     id: "api:ggts-sh-core-interaction:sameIntervalRecord",

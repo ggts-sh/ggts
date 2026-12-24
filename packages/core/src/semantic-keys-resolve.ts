@@ -50,6 +50,11 @@ export type ResolveSemanticKeysResult = {
   readonly diagnostics: InteractionDiagnostic[];
 };
 
+/** The key of a row in a chart without an `id` column or an explicit identity. */
+export function rowIndexDatumKey(_row: Record<string, CellValue>, index: number): PropertyKey {
+  return index;
+}
+
 /** Empty semantic-key bag when there is no render model. */
 function emptySemanticKeysResult(): ResolveSemanticKeysResult {
   return {
@@ -145,8 +150,9 @@ export function resolveSemanticKeys(input: ResolveSemanticKeysInput): ResolveSem
   const { model, datumKey, priorKeys } = input;
   if (datumKey === undefined) return { keys, diagnostics };
 
-  // A key function needs the complete row.
-  const keyField = typeof datumKey === "string" ? datumKey : undefined;
+  const byIndex = datumKey === rowIndexDatumKey;
+  // Another key function needs the complete row. The index needs only to know that the row exists.
+  const keyField = typeof datumKey === "string" ? datumKey : byIndex ? "" : undefined;
   const owners = new Map<PropertyKey, number>();
   // Expand each lineage id once. Smooth / aggregate eval-grid marks share one
   // membership array across C marks (#1140) — re-spreading was O(C·L).
@@ -154,6 +160,10 @@ export function resolveSemanticKeys(input: ResolveSemanticKeysInput): ResolveSem
 
   for (const rowIndex of sourceRows) {
     const row = model.row(rowIndex, keyField);
+    if (byIndex && row !== null) {
+      keys.set(rowIndex, rowIndex);
+      continue;
+    }
     const value =
       row === null
         ? null
