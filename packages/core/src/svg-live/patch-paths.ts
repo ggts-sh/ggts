@@ -93,13 +93,14 @@ function samePathGeometry(
   s: number,
   start: number,
   end: number,
+  sameRings: boolean,
 ): boolean {
   const prevStart = prev.pathOffsets[s]!;
   const prevEnd = prev.pathOffsets[s + 1]!;
   const length = end - start;
   if (length !== prevEnd - prevStart) return false;
   if (prev.curve !== next.curve || (prev.closed === true) !== (next.closed === true)) return false;
-  if (!sameRingStarts(prev.ringStarts, next.ringStarts)) return false;
+  if (!sameRings) return false;
   for (let i = 0; i < length * 2; i++) {
     if (prev.positions[prevStart * 2 + i] !== next.positions[start * 2 + i]) return false;
   }
@@ -191,6 +192,7 @@ function patchPath(
   s: number,
   start: number,
   end: number,
+  sameRings: boolean,
   themeColors: { ink: string; accent: string },
   ctx: BatchPatchContext,
 ): boolean {
@@ -204,7 +206,7 @@ function patchPath(
     writeAttrs(el, nextAttrs, prevAttrs);
     return true;
   }
-  if (!samePathGeometry(prev, next, s, start, end)) {
+  if (!samePathGeometry(prev, next, s, start, end, sameRings)) {
     const d = pathData(
       next.positions,
       start,
@@ -238,6 +240,7 @@ export function patchPaths(
   ctx: BatchPatchContext,
 ): boolean {
   const themeColors = { ink: themeVar("ink", ctx.theme), accent: themeVar("accent", ctx.theme) };
+  const sameRings = sameRingStarts(prev.ringStarts, next.ringStarts);
   const kids = group.children;
   const subpaths = next.pathOffsets.length - 1;
   // Signature equality guarantees the non-empty span sequence aligns 1:1.
@@ -249,7 +252,7 @@ export function patchPaths(
     const el = kids[k]!;
     k++;
     if (el === undefined || el.tagName !== "path") return false;
-    if (!patchPath(el, prev, next, s, start, end, themeColors, ctx)) return false;
+    if (!patchPath(el, prev, next, s, start, end, sameRings, themeColors, ctx)) return false;
   }
   return k === kids.length;
 }
