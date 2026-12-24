@@ -42,6 +42,7 @@ export function statSum(input: SumStatInput): SumStatResult {
   const xId = createCellIds();
   const yId = createCellIds();
   const columns = new Map<number, number>();
+  const groupIds = new Map<number, number>();
   const slots = new Map<number, number>();
   const outX: CellValue[] = [];
   const outY: CellValue[] = [];
@@ -68,7 +69,7 @@ export function statSum(input: SumStatInput): SumStatResult {
       }
     }
     const group = groups[row]!;
-    const column = internKey(columns, group * nRows + xId(xv));
+    const column = internKey(columns, internKey(groupIds, group) * nRows + xId(xv));
     const slot = internKey(slots, column * nRows + yId(yv));
     if (slot === outX.length) {
       outX.push(xv);

@@ -70,6 +70,7 @@ type PartialViolin = {
 function collectBuckets(input: YDensityStatInput) {
   const buckets: Bucket[] = [];
   const cellId = createCellIds();
+  const groupIds = new Map<number, number>();
   const slots = new Map<number, number>();
   let dropped = 0;
   for (let i = 0; i < input.y.length; i++) {
@@ -79,7 +80,7 @@ function collectBuckets(input: YDensityStatInput) {
     }
     const x = input.x[i] ?? null;
     const group = input.groups[i]!;
-    const slot = internKey(slots, group * input.y.length + cellId(x));
+    const slot = internKey(slots, internKey(groupIds, group) * input.y.length + cellId(x));
     if (slot === buckets.length) buckets.push({ x, group, rows: [] });
     buckets[slot]!.rows.push(i);
   }

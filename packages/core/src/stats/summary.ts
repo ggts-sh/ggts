@@ -137,6 +137,7 @@ export function statSummary(input: SummaryStatInput): SummaryStatResult {
 
   // Bucket rows per (group, x) in first-occurrence order.
   const cellId = createCellIds();
+  const groupIds = new Map<number, number>();
   const slots = new Map<number, number>();
   const comboRows: number[][] = [];
   const outX: CellValue[] = [];
@@ -152,7 +153,7 @@ export function statSummary(input: SummaryStatInput): SummaryStatResult {
       continue;
     }
     const group = groups[row]!;
-    const slot = internKey(slots, group * x.length + cellId(xv));
+    const slot = internKey(slots, internKey(groupIds, group) * x.length + cellId(xv));
     if (slot === comboRows.length) {
       comboRows.push([]);
       outX.push(xv);

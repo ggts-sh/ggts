@@ -47,6 +47,7 @@ export function statCount(input: CountStatInput): CountStatResult {
   const { x, groups, weights } = input;
   const carriedNames = Object.keys(input.carried ?? {});
   const cellId = createCellIds();
+  const groupIds = new Map<number, number>();
   const slots = new Map<number, number>();
   const outX: CellValue[] = [];
   const outGroups: number[] = [];
@@ -70,7 +71,7 @@ export function statCount(input: CountStatInput): CountStatResult {
       }
     }
     const group = groups[row]!;
-    const slot = internKey(slots, group * x.length + cellId(xv));
+    const slot = internKey(slots, internKey(groupIds, group) * x.length + cellId(xv));
     if (slot === outX.length) {
       outX.push(xv);
       outGroups.push(group);
