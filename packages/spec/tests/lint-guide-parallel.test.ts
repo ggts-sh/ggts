@@ -2,7 +2,7 @@
  * Unmerged parallel discrete guide lint rule: `unmerged-parallel-guides`.
  * Seam: `lintSpec()` and `validate(spec, { lint: true })`.
  */
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 
 import {
   aes,
@@ -60,6 +60,45 @@ describe("unmerged-parallel-guides", () => {
     expect(reads({ x: "x", y: "y", shape: "cohort" })).toBe(0);
     expect(reads({ x: "x", y: "y", color: "cohort", shape: "x" })).toBe(0);
     expect(reads({ x: "x", y: "y", color: "cohort", shape: "cohort" })).toBeGreaterThan(0);
+  });
+
+  it("makes the key of a repeated category once", () => {
+    const day = new Date("2026-01-01");
+    const spec = gg(
+      { x: [1], y: [2], day: ["a"] },
+      aes({ x: "x", y: "y", color: "day", shape: "day" }),
+    )
+      .geomPoint()
+      .spec();
+    const evidence = resolveLayerFieldEvidence({ ...spec }, {}, DEFAULT_VALIDATE_LIMITS);
+    if (evidence.status !== "ok") throw new Error(evidence.status);
+    Object.defineProperty(evidence.plot!.get("day")!, "values", {
+      value: Array.from({ length: 500 }, () => day),
+    });
+    const toJSON = spyOn(day, "toJSON");
+    collectUnmergedParallelGuideAdvisories({ ...spec }, evidence.layers, evidence.plot);
+    expect(toJSON).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps -0 apart from 0 in a domain", () => {
+    const warnings = (values: number[]) =>
+      expectValidAndLint(
+        {
+          data: { values: values.map((g) => ({ x: g, y: g, g })) },
+          aes: {
+            x: { field: "x" },
+            y: { field: "y" },
+            color: { field: "g" },
+            shape: { field: "g" },
+          },
+          layers: [{ geom: "point" }],
+          scales: { color: { type: "ordinal", domain: [0] }, shape: { type: "ordinal" } },
+          guides: { shape: { type: "legend", position: "bottom" } },
+        },
+        UNMERGED_CODE,
+      ).length;
+    expect(warnings([0, 0])).toBe(1);
+    expect(warnings([0, -0])).toBe(0);
   });
 
   it("names position when secondary guide sets a conflicting position", () => {
