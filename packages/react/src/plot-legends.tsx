@@ -142,8 +142,8 @@ export function usePlotLegends(input: {
   );
   const markPreview = useMemo(() => createLegendMarkPreview(), []);
   const markPreviewIdentity = useMemo(
-    () => markPreview(inspection, previewEntries, keyIndex),
-    [markPreview, inspection, previewEntries, indexOf],
+    () => markPreview(inspection, previewEntries, keyIndex, model),
+    [markPreview, inspection, previewEntries, indexOf, model],
   );
   const focusEnabled = legendFocusEnabled(capability, props.legendFocus);
   const selectedEntry = entries.find((entry) => same(preview, entry));

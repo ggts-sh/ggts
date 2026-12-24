@@ -160,8 +160,14 @@ export function buildLegendEntryKeyIndexForPlot(input: {
   readonly semanticKey: (rowIndex: number) => PropertyKey | null | undefined;
 }): ReadonlyMap<string, readonly PropertyKey[]> {
   if (input.model === null) return new Map();
-  const model = input.model;
-  return buildLegendEntryKeyIndex({
+  return buildLegendEntryKeyIndex(plotAdapter(input.model, input.semanticKey));
+}
+
+function plotAdapter(
+  model: LegendKeyIndexPlotModel,
+  semanticKey: LegendKeyIndexAdapter["semanticKey"],
+): LegendKeyIndexAdapter {
+  return {
     legends: model.scene.legends,
     candidates: function* () {
       for (const candidate of iterateCandidates(model.candidates)) yield candidate;
@@ -174,8 +180,44 @@ export function buildLegendEntryKeyIndexForPlot(input: {
     },
     lineageKeys: (lineageId) => model.lineage.keys(lineageId),
     row: (rowIndex, name) => model.row(rowIndex, name),
-    semanticKey: input.semanticKey,
-  });
+    semanticKey,
+  };
+}
+
+/** The step of a source row with a mark in a layer. Null: only the index of all rows can tell. */
+export type LegendStepOfRow = (
+  layerIndex: number,
+  row: Record<string, CellValue>,
+) => LegendEntryIdentity | undefined | null;
+
+/**
+ * The mapped fields of a row decide its step in each layer. If they give different steps,
+ * or if a layer uses a constant or a statistic, the row can have marks in several steps.
+ */
+export function legendStepOfRow(model: LegendKeyIndexPlotModel): LegendStepOfRow {
+  const adapter = plotAdapter(model, () => null);
+  const legends = adapter.legends.flatMap((legend) =>
+    legend.type === "steps" ? (legendKeyTargets(adapter, legend) ?? []) : [],
+  );
+  const slots = Array.from(model.layerFields, (_, layer) =>
+    legendLayerSlots(adapter, legends, layer),
+  );
+  const [legend] = legends;
+  const fields = new Set<string>();
+  for (const { field, stat } of slots.flat()) {
+    if (stat || field === undefined) return () => null;
+    fields.add(field);
+  }
+  return (layerIndex, row) => {
+    const own = slots[layerIndex]?.[0]?.field;
+    if (legend === undefined || legends.length > 1 || own === undefined) return null;
+    const entryIndex = legend.entryIndexFor(row[own]);
+    for (const field of fields) {
+      const other = legend.entryIndexFor(row[field]);
+      if (other !== undefined && other !== entryIndex) return null;
+    }
+    return entryIndex === undefined ? undefined : { scale: legend.scale, entryIndex };
+  };
 }
 
 /**
