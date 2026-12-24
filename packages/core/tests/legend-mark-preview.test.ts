@@ -28,8 +28,8 @@ function previewOf(steps: readonly (readonly string[])[]) {
   );
   const preview = createLegendMarkPreview();
   return (sourceKeys: readonly string[]) =>
-    preview({ focus: { sourceKeys, key: null } } as never, entries, () => index, null)
-      ?.entryIndex ?? null;
+    preview({ focus: { sourceKeys, key: null } } as never, entries, () => index)?.entryIndex ??
+    null;
 }
 
 describe("createLegendMarkPreview", () => {
@@ -61,7 +61,7 @@ describe("createLegendMarkPreview", () => {
       return new Map([["color:0", ["a"]]]);
     };
     const inspection = { focus: { sourceKeys: ["a"], key: null } } as never;
-    expect(createLegendMarkPreview()(inspection, entries, index, null)).toBeNull();
+    expect(createLegendMarkPreview()(inspection, entries, index)).toBeNull();
     expect(reads).toBe(0);
   });
 
@@ -123,7 +123,7 @@ describe("a mark on a chart with a stepped legend", () => {
       const input = { model, seed, mode: "exact", state: "transient", source: "pointer" } as const;
       const inspection = resolveInspection({ ...input, keyOf: (_, row) => keyAt(row) });
       found.push(name(direct(inspection, entries, counted, model)));
-      expected.push(name(byIndex(inspection, entries, () => index, null)));
+      expected.push(name(byIndex(inspection, entries, () => index)));
     }
     return { found, expected, reads };
   }

@@ -22,12 +22,13 @@ type PreviewCache = {
 /**
  * Build a read-only inspected-mark → colorsteps preview resolver. The index reads
  * every row, so the resolver asks for it only if the inspected row cannot tell its step.
+ * Pass the model only if each key belongs to one row, as `resolveSemanticKeysForPlot` ensures.
  */
 export function createLegendMarkPreview(): (
   inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null,
   entries: readonly InteractiveLegendEntry[],
   keyIndex: () => ReadonlyMap<string, readonly PropertyKey[]>,
-  model: LegendKeyIndexPlotModel | null,
+  model?: LegendKeyIndexPlotModel | null,
 ) => LegendEntryIdentity | null {
   let cache: PreviewCache | null = null;
   let steps: { model: LegendKeyIndexPlotModel; stepOfRow: LegendStepOfRow } | null = null;
@@ -80,7 +81,7 @@ export function createLegendMarkPreview(): (
     return match;
   }
 
-  return (inspection, entries, keyIndex, model) => {
+  return (inspection, entries, keyIndex, model = null) => {
     if (inspection === null || !entries.some((entry) => entry.legend.type === "steps")) return null;
     const { key, layerIndex, row, sourceKeys } = inspection.focus;
     const keys = sourceKeys.length > 0 ? sourceKeys : key === null ? [] : [key];
