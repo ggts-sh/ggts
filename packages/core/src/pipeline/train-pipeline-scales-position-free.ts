@@ -5,34 +5,32 @@ import type { PortableSpec, PositionScaleSpec } from "@ggts-sh/spec";
 
 import type { PositionScale } from "../scales/train.js";
 
+import { memoByParts } from "./panel-layout-facet-geometry.js";
 import { collectAxisInputs } from "./scale-axis-collect.js";
 import { trainAxis } from "./scale-axis-train.js";
 import type { Advisory, LayerFrame, PipelineWarning, ScaleDiagnostic } from "./types.js";
 
+const NEGATIVE_ZERO = {};
+
 /** What a scale depends on, apart from the configuration that all panels share. */
-function domainOf(scale: PositionScale): readonly unknown[] {
-  return scale.type === "band"
-    ? scale.rawDomain
-    : [scale.transform, ...scale.transformedDomain, ...scale.evidenceTransformedDomain];
+function partsOf(scale: PositionScale): readonly unknown[] {
+  const domain =
+    scale.type === "band"
+      ? scale.rawDomain
+      : [scale.transform, ...scale.transformedDomain, ...scale.evidenceTransformedDomain];
+  // A `Map` cannot tell -0 from 0.
+  return [scale.type, ...domain.map((value) => (Object.is(value, -0) ? NEGATIVE_ZERO : value))];
 }
 
 /**
- * `scale`, or the scale of an earlier panel with an equal domain. Panels that share a scale
- * also share the layout of its axis.
+ * Gives `scale`, or the scale of an earlier panel with an equal domain. Panels that share a
+ * scale also share the layout of its axis.
  */
-function reuseEqualScale(
-  scale: PositionScale,
-  seen: { scale: PositionScale; domain: readonly unknown[] }[],
-): PositionScale {
-  const domain = domainOf(scale);
-  const equal = seen.findLast(
-    (other) =>
-      scale.type === other.scale.type &&
-      domain.length === other.domain.length &&
-      domain.every((value, index) => Object.is(value, other.domain[index])),
-  );
-  if (equal === undefined) seen.push({ scale, domain });
-  return equal?.scale ?? scale;
+function equalScales(fixed: PositionScale): (scale: PositionScale) => PositionScale {
+  const once = memoByParts<PositionScale>();
+  const reuse = (scale: PositionScale) => once(partsOf(scale), () => scale);
+  reuse(fixed);
+  return reuse;
 }
 
 export function trainFreePanelScales(input: {
@@ -58,8 +56,8 @@ export function trainFreePanelScales(input: {
     scaleDiagnostics,
   } = input;
 
-  const seenX = [{ scale: fixedX, domain: domainOf(fixedX) }];
-  const seenY = [{ scale: fixedY, domain: domainOf(fixedY) }];
+  const reuseX = equalScales(fixedX);
+  const reuseY = equalScales(fixedY);
   return Array.from({ length: panelCount }, (_, p) => {
     const scratch: Advisory[] = [];
     let px = fixedX;
@@ -72,7 +70,7 @@ export function trainFreePanelScales(input: {
       } as PositionScaleSpec);
       warnings.push(...training.warnings);
       scaleDiagnostics.push(...training.scaleDiagnostics);
-      px = reuseEqualScale(training.scale, seenX);
+      px = reuseX(training.scale);
     }
     if (freeY) {
       const inputs = collectAxisInputs("y", panelFrames[p]!, scalesConfig.y?.type, scratch);
@@ -82,7 +80,7 @@ export function trainFreePanelScales(input: {
       } as PositionScaleSpec);
       warnings.push(...training.warnings);
       scaleDiagnostics.push(...training.scaleDiagnostics);
-      py = reuseEqualScale(training.scale, seenY);
+      py = reuseY(training.scale);
     }
     return { x: px, y: py };
   });

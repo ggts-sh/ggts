@@ -138,6 +138,22 @@ describe("shared facet layout", () => {
     });
   }
 
+  it("does not compare the domain of each free panel with those of all other panels", () => {
+    const comparisons = (panels: number) => {
+      const spec = barSpec(panels, "free");
+      const is = spyOn(Object, "is");
+      try {
+        runPipeline(spec, { width: 800, height: 220 * (panels / NCOL) });
+        return is.mock.calls.length;
+      } finally {
+        is.mockRestore();
+      }
+    };
+    const few = comparisons(NCOL * 5);
+    expect(few).toBeGreaterThan(0);
+    expect(comparisons(NCOL * 20)).toBeLessThan(few * 5);
+  });
+
   // Fixed scales draw the x axis below the last row only.
   for (const [scales, panels] of [
     ["fixed", [4, 5, 6, 7]],
