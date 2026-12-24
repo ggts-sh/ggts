@@ -1,7 +1,21 @@
 import { describe, expect, it } from "bun:test";
 
-import { createLegendMarkPreview, type InteractiveLegendEntry } from "../src/interaction-entry.js";
-import { legendIdentityKey, samePropertyKeySet } from "../src/legend-focus.js";
+import { fromAny } from "@total-typescript/shoehorn";
+
+import { runPipeline } from "../src/index.js";
+import { resolveInspection } from "../src/inspection-resolver.js";
+import {
+  buildLegendEntryKeyIndexForPlot,
+  createLegendMarkPreview,
+  type InteractiveLegendEntry,
+} from "../src/interaction-entry.js";
+import {
+  buildInteractiveLegendEntries,
+  legendIdentityKey,
+  samePropertyKeySet,
+  type LegendEntryIdentity,
+} from "../src/legend-focus.js";
+import { resolveSemanticKeysForPlot } from "../src/semantic-keys-resolve.js";
 
 /** One step per list. Each list holds the keys of the rows of that step. */
 function previewOf(steps: readonly (readonly string[])[]) {
@@ -14,8 +28,8 @@ function previewOf(steps: readonly (readonly string[])[]) {
   );
   const preview = createLegendMarkPreview();
   return (sourceKeys: readonly string[]) =>
-    preview({ focus: { sourceKeys, key: null } } as never, entries, () => index)?.entryIndex ??
-    null;
+    preview({ focus: { sourceKeys, key: null } } as never, entries, () => index, null)
+      ?.entryIndex ?? null;
 }
 
 describe("createLegendMarkPreview", () => {
@@ -47,7 +61,7 @@ describe("createLegendMarkPreview", () => {
       return new Map([["color:0", ["a"]]]);
     };
     const inspection = { focus: { sourceKeys: ["a"], key: null } } as never;
-    expect(createLegendMarkPreview()(inspection, entries, index)).toBeNull();
+    expect(createLegendMarkPreview()(inspection, entries, index, null)).toBeNull();
     expect(reads).toBe(0);
   });
 
@@ -62,6 +76,77 @@ describe("createLegendMarkPreview", () => {
     });
     expect(step(keys)).toBe(0);
     expect(reads).toBe(1);
+  });
+});
+
+describe("a mark on a chart with a stepped legend", () => {
+  const rows = Array.from({ length: 40 }, (_, i) => ({
+    id: `row ${i}`,
+    x: i,
+    y: (i * 7) % 40,
+    v: i % 9 === 4 ? null : (i * 13) % 40,
+    w: (i * 3) % 40,
+  }));
+  // Values above 30, and missing values, have no step.
+  const color = { type: "binned", breaks: [0, 10, 20, 30] };
+  const own = (field: string) => ({ aes: { color: { field } } });
+
+  /** The previews of all marks, those that the index of all rows gives, and its reads. */
+  function previews(layers: object[], id = (row: { id: string }) => row.id) {
+    const spec = {
+      data: { values: rows },
+      aes: { x: { field: "x" }, y: { field: "y" } },
+      layers: layers.map((layer) => ({ geom: "point", ...layer })),
+      scales: { color },
+    };
+    const model = runPipeline(fromAny(spec), { width: 400, height: 300 });
+    const { keys } = resolveSemanticKeysForPlot({
+      model,
+      layers: fromAny(spec.layers),
+      datumKey: fromAny(id),
+      priorKeys: new Map(),
+    });
+    const keyAt = (row: number) => keys.get(row) ?? null;
+    const index = buildLegendEntryKeyIndexForPlot({ model, semanticKey: keyAt });
+    const entries = buildInteractiveLegendEntries(model.scene.legends);
+    let reads = 0;
+    const counted = () => {
+      reads++;
+      return index;
+    };
+    const name = (identity: LegendEntryIdentity | null) => identity && legendIdentityKey(identity);
+    const [direct, byIndex] = [createLegendMarkPreview(), createLegendMarkPreview()];
+    const found: (string | null)[] = [];
+    const expected: (string | null)[] = [];
+    for (let mark = 0; mark < model.candidates.size; mark++) {
+      const seed = model.candidates.candidate(mark)!;
+      const input = { model, seed, mode: "exact", state: "transient", source: "pointer" } as const;
+      const inspection = resolveInspection({ ...input, keyOf: (_, row) => keyAt(row) });
+      found.push(name(direct(inspection, entries, counted, model)));
+      expected.push(name(byIndex(inspection, entries, () => index, null)));
+    }
+    return { found, expected, reads };
+  }
+
+  it.each<[string, Parameters<typeof previews>]>([
+    ["one layer", [[own("v")]]],
+    ["two layers with the same field", [[own("v"), { ...own("v"), geom: "line" }]]],
+    ["rows with equal keys", [[own("v")], ({ id }) => (id === "row 3" ? "row 2" : id)]],
+  ])("reads the step from its row: %s", (_, input) => {
+    const { found, expected, reads } = previews(...input);
+    expect(found).toEqual(expected);
+    expect(new Set(found).size).toBe(4);
+    expect(reads).toBe(0);
+  });
+
+  it.each<[string, object[]]>([
+    ["two fields", [own("v"), own("w")]],
+    ["a layer without the legend", [own("v"), {}]],
+    ["a constant", [own("v"), { aes: { color: { value: 12, scale: true } } }]],
+  ])("asks the index of all rows: %s", (_, layers) => {
+    const { found, expected, reads } = previews(layers);
+    expect(found).toEqual(expected);
+    expect(reads).toBeGreaterThan(0);
   });
 });
 

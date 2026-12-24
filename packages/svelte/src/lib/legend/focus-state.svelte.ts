@@ -98,6 +98,7 @@ export type LegendFocusState = {
    */
   computeMarkPreviewIdentity(
     inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null,
+    model: RenderModel | null,
   ): LegendEntryIdentity | null;
   onPreviewIndex(index: number): void;
   onPreviewClear(): void;
@@ -264,10 +265,12 @@ export function createLegendFocusState(deps: LegendFocusStateDeps): LegendFocusS
 
   function computeMarkPreviewIdentity(
     inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null,
+    model: RenderModel | null,
   ): LegendEntryIdentity | null {
     if (inspection === null) return null;
     if (!deps.legendFocusEnabled() || !deps.legendFocusPreviewEnabled()) return null;
-    return markPreview(inspection, deps.entries(), () => deps.entryKeys().legendEntryKeyIndex);
+    const keyIndex = () => deps.entryKeys().legendEntryKeyIndex;
+    return markPreview(inspection, deps.entries(), keyIndex, model);
   }
 
   function commitLegend(action: LegendEntryAction): void {

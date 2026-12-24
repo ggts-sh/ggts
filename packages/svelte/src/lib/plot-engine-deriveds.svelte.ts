@@ -322,7 +322,10 @@ export function createPlotEngineHostDeriveds(
   );
 
   const markPreviewIdentity: LegendEntryIdentity | null = $derived(
-    input.legendFocusState.computeMarkPreviewIdentity(input.inspection.inspection),
+    input.legendFocusState.computeMarkPreviewIdentity(
+      input.inspection.inspection,
+      input.runtime.model,
+    ),
   );
   // Legend pointer/keyboard preview overrides mark hover. Read-only: never
   // mutates emphasis or emits focus events.

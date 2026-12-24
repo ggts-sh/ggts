@@ -1,6 +1,11 @@
 import type { CellValue } from "./table.js";
 import type { PlotInspectionChange } from "./interaction-types.js";
 import {
+  legendStepOfRow,
+  type LegendKeyIndexPlotModel,
+  type LegendStepOfRow,
+} from "./legend-entry-key-index.js";
+import {
   findLegendPressedIdentity,
   type InteractiveLegendEntry,
   type LegendEntryIdentity,
@@ -16,14 +21,16 @@ type PreviewCache = {
 
 /**
  * Build a read-only inspected-mark → colorsteps preview resolver. The index reads
- * every row, so the resolver asks for it only if a stepped legend needs it.
+ * every row, so the resolver asks for it only if the inspected row cannot tell its step.
  */
 export function createLegendMarkPreview(): (
   inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null,
   entries: readonly InteractiveLegendEntry[],
   keyIndex: () => ReadonlyMap<string, readonly PropertyKey[]>,
+  model: LegendKeyIndexPlotModel | null,
 ) => LegendEntryIdentity | null {
   let cache: PreviewCache | null = null;
+  let steps: { model: LegendKeyIndexPlotModel; stepOfRow: LegendStepOfRow } | null = null;
 
   function context(
     entries: readonly InteractiveLegendEntry[],
@@ -53,7 +60,6 @@ export function createLegendMarkPreview(): (
     entries: readonly InteractiveLegendEntry[],
     keyIndex: ReadonlyMap<string, readonly PropertyKey[]>,
   ): LegendEntryIdentity | null {
-    if (keys.length === 0) return null;
     const current = context(entries, keyIndex);
     let match: LegendEntryIdentity | null = null;
     for (const key of keys) {
@@ -74,11 +80,22 @@ export function createLegendMarkPreview(): (
     return match;
   }
 
-  return (inspection, entries, keyIndex) => {
+  return (inspection, entries, keyIndex, model) => {
     if (inspection === null || !entries.some((entry) => entry.legend.type === "steps")) return null;
-    const sourceKeys = inspection.focus.sourceKeys;
-    if (sourceKeys.length > 0) return previewForKeys(sourceKeys, entries, keyIndex());
-    const key = inspection.focus.key;
-    return key === null ? null : previewForKeys([key], entries, keyIndex());
+    const { key, layerIndex, row, sourceKeys } = inspection.focus;
+    const keys = sourceKeys.length > 0 ? sourceKeys : key === null ? [] : [key];
+    // A key that is not null belongs to one row, so a mark of one key is a mark of one row.
+    if (model !== null && row !== null && key !== null && keys.length === 1 && keys[0] === key) {
+      if (steps?.model !== model) steps = { model, stepOfRow: legendStepOfRow(model) };
+      const step = steps.stepOfRow(layerIndex, row);
+      if (step !== null) {
+        const entry = entries.find(
+          ({ identity }) =>
+            identity.scale === step?.scale && identity.entryIndex === step.entryIndex,
+        );
+        return entry?.identity ?? null;
+      }
+    }
+    return keys.length === 0 ? null : previewForKeys(keys, entries, keyIndex());
   };
 }

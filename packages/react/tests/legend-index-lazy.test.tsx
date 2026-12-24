@@ -3,7 +3,7 @@ import type { RenderModel } from "@ggts-sh/core";
 import { buildLegendEntryKeyIndexForPlot } from "@ggts-sh/core/interaction";
 import { fireEvent, render } from "@testing-library/react";
 
-import { GGPlot, GeomPoint, Inspect } from "../src/index.js";
+import { GGPlot, GeomPoint, GuideColorsteps, Inspect, ScaleColorBinned } from "../src/index.js";
 
 vi.mock("@ggts-sh/core/interaction", { spy: true });
 
@@ -11,18 +11,21 @@ const data = Array.from({ length: 12 }, (_, i) => ({ id: `r${i}`, x: i, y: i, g:
 const chart = (props: {
   legendFilter?: boolean;
   legendFocus?: boolean;
+  steps?: boolean;
   oninspect?: () => void;
   onrender?: (model: RenderModel) => void;
 }) => (
   <GGPlot
     data={data}
-    aes={{ x: "x", y: "y", color: "g" }}
+    aes={{ x: "x", y: "y", color: props.steps === true ? "x" : "g" }}
     width={600}
     height={400}
     identity="id"
     {...props}
   >
     <GeomPoint />
+    {props.steps === true && <ScaleColorBinned breaks={[0, 6, 12]} range={["#111", "#eee"]} />}
+    {props.steps === true && <GuideColorsteps channel="color" focus />}
     <Inspect mode="xy" />
   </GGPlot>
 );
@@ -42,18 +45,19 @@ describe("legend key index", () => {
     expect(builds()).toBe(0);
   });
 
-  it("is not built when the pointer moves over a mark", () => {
+  it.each([false, true])("is not built for a hovered mark, stepped legend: %s", (steps) => {
     const oninspect = vi.fn<() => void>();
     let model: RenderModel | undefined;
     const onrender = (next: RenderModel) => {
       model = next;
     };
-    const view = render(chart({ legendFocus: true, oninspect, onrender }));
+    const view = render(chart({ legendFocus: true, oninspect, onrender, steps }));
     const mark = model!.candidates.candidate(4)!;
     const capture = view.container.querySelector(".gg-capture")!;
     const box = capture.getBoundingClientRect();
     fireEvent.pointerMove(capture, { clientX: box.left + mark.x, clientY: box.top + mark.y });
     expect(oninspect).toHaveBeenCalled();
+    expect(view.container.querySelectorAll(".gg-legend-target-active")).toHaveLength(steps ? 1 : 0);
     expect(builds()).toBe(0);
   });
 

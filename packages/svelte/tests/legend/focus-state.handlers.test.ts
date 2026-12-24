@@ -5,6 +5,7 @@
  */
 import { flushSync } from "svelte";
 import { buildInteractiveLegendEntries } from "@ggts-sh/core/interaction";
+import { aes, gg } from "@ggts-sh/spec";
 import { describe, expect, it } from "vitest";
 
 import type { LegendFocusEvent } from "../../src/lib/interaction/interaction.js";
@@ -19,6 +20,7 @@ import {
   colorSpec,
   defaultScope,
   type FocusCb,
+  focusRows,
   keyEvent,
   mountFocusController,
   noCallback,
@@ -77,7 +79,16 @@ describe("createLegendFocusState construction", () => {
 });
 
 describe("createLegendFocusState key index", () => {
-  it("is not read for an inspected mark without a stepped legend", () => {
+  const steps = gg([...focusRows], aes({ x: "x", y: "y", color: "x" }))
+    .geomPoint()
+    .scaleColorBinned({ breaks: [-1, 1.5, 9] })
+    .spec();
+
+  it.each([
+    ["without a stepped legend", colorSpec(), null],
+    ["with a stepped legend", steps, { scale: "color", entryIndex: 0 }],
+  ])("is not read for an inspected mark %s", (_, spec, expected) => {
+    const model = modelFor(spec);
     let reads = 0;
     const { value: state, destroy } = withFlushedEffectRoot(() => {
       const created = createLegendFocusState({
@@ -93,7 +104,7 @@ describe("createLegendFocusState key index", () => {
           },
           keysForLegend: () => [],
         }),
-        entries: () => buildInteractiveLegendEntries(modelFor(colorSpec()).scene.legends),
+        entries: () => buildInteractiveLegendEntries(model.scene.legends),
         pressed: () => null,
         onlegendfocus: noCallback,
         oninteraction: noCallback,
@@ -103,9 +114,10 @@ describe("createLegendFocusState key index", () => {
       return created;
     });
     try {
-      expect(state.computeMarkPreviewIdentity(null)).toBeNull();
-      const inspection = { focus: { sourceKeys: ["a"], key: "a" } } as never;
-      expect(state.computeMarkPreviewIdentity(inspection)).toBeNull();
+      expect(state.computeMarkPreviewIdentity(null, model)).toBeNull();
+      const row = { x: 1 };
+      const inspection = { focus: { sourceKeys: ["a"], key: "a", layerIndex: 0, row } } as never;
+      expect(state.computeMarkPreviewIdentity(inspection, model)).toEqual(expected);
       expect(reads).toBe(0);
     } finally {
       destroy();
