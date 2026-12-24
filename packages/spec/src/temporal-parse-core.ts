@@ -298,15 +298,27 @@ function constantOffset(timezone: string, from: number, to: number): number | nu
   return offset / 1_000_000;
 }
 
+type BlockOffsets = Map<number, number | null | undefined>;
+
 /**
- * Offsets of the last zone, one for each block of local days. `null`: the offset changes near the
+ * Offsets of the last zones, one for each block of local days. `null`: the offset changes near the
  * block, so Temporal must decide for each cell.
  */
-let zoneOffsets: {
-  temporal?: TemporalNamespace;
-  timezone?: string;
-  byBlock: Map<number, number | null | undefined>;
-} = { byBlock: new Map() };
+let zoneOffsets: { temporal?: TemporalNamespace; byZone: Map<string, BlockOffsets> } = {
+  byZone: new Map(),
+};
+
+function offsetsOf(timezone: string): BlockOffsets {
+  const temporal = temporalImplementation();
+  if (zoneOffsets.temporal !== temporal) zoneOffsets = { temporal, byZone: new Map() };
+  const { byZone } = zoneOffsets;
+  let byBlock = byZone.get(timezone);
+  if (byBlock === undefined) {
+    if (byZone.size >= 8) byZone.clear();
+    byZone.set(timezone, (byBlock = new Map()));
+  }
+  return byBlock;
+}
 
 /**
  * The UTC offset of a local time if no change of the offset is within a day of its block, else
@@ -314,10 +326,7 @@ let zoneOffsets: {
  * The search waits for the second cell of a block, so sparse dates pay nothing for it.
  */
 function onlyOffset(local: number, timezone: string): number | null {
-  const temporal = temporalImplementation();
-  if (zoneOffsets.timezone !== timezone || zoneOffsets.temporal !== temporal)
-    zoneOffsets = { temporal, timezone, byBlock: new Map() };
-  const { byBlock } = zoneOffsets;
+  const byBlock = offsetsOf(timezone);
   const block = Math.floor(local / BLOCK_MS);
   const known = byBlock.get(block);
   if (known !== undefined) return known;
