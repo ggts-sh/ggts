@@ -109,6 +109,37 @@ describe("position fill — candidate y matches axis space", () => {
     expect(yValues[1]).toBeCloseTo(8 / 10, 8);
   });
 
+  for (const coord of ["coordRadial", "coordPolar"] as const) {
+    const shares = (plot: ReturnType<ReturnType<typeof gg>["geomCol"]>) => {
+      const model = runPipeline(plot[coord]().spec(), size);
+      return Array.from({ length: model.candidates.size }, (_, id) =>
+        model.candidates.candidate(id),
+      )
+        .filter((c) => c !== null)
+        .map((c) => c.yValue as number)
+        .toSorted((a, b) => a - b);
+    };
+
+    it(`publishes fill shares for cols under ${coord} (#2227)`, () => {
+      const plot = gg(
+        { x: ["a", "a"], y: [1, 3], g: ["m", "n"] },
+        aes({ x: "x", y: "y", fill: "g" }),
+      ).geomCol({ position: "fill" });
+      expect(shares(plot)).toEqual([0.25, 0.75]);
+    });
+
+    it(`maps compacted fill cols under ${coord} back to the original frame row`, () => {
+      // The first x is outside the domain, so the primitive index is not the frame row.
+      const plot = gg(
+        { x: ["ghost", "a", "a"], y: [1000, 2, 6], g: ["ghost", "m", "n"] },
+        aes({ x: "x", y: "y", fill: "g" }),
+      )
+        .geomCol({ position: "fill" })
+        .scales({ x: { domain: ["a"] } });
+      expect(shares(plot)).toEqual([0.25, 0.75]);
+    });
+  }
+
   it("publishes stack segment heights for identity-stat cols (source-backed)", () => {
     const model = runPipeline(
       gg(

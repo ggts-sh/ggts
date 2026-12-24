@@ -137,8 +137,7 @@ export function createRawCandidateDatumColumnsResolver(input: {
   ): readonly CellValue[] | null => {
     const { panelIndex, layerIndex, batchIndex, rowIds, semanticIds } = facts;
     const frame = panelFrames[panelIndex]?.[layerIndex];
-    if (y === null || !sourceBackedRewritesInspectY(frame, scene.batches[batchIndex]?.kind))
-      return y;
+    if (y === null || !sourceBackedRewritesInspectY(frame)) return y;
     return y.map((value, i) =>
       rowIds[i] === NO_ROW
         ? null
