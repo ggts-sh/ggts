@@ -112,6 +112,8 @@ export type LegendKeyIndexAdapter = {
  *   O(E) prep + O(1) per row, not findIndex.
  * - Layer field maps built once per layer (first non-stat channel → field,
  *   otherwise first stat mapping).
+ * - A legend of two aesthetics maps both to one field in each layer (`sourcesCompatible`),
+ *   so the order of the legends does not change the order of its keys.
  * - Final keys are first-seen unique order. `keysForLegendEntry` freezes the list that it gives.
  */
 /** Row field value or scaled constant; `skip` when the row is missing. */
