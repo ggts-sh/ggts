@@ -9,7 +9,8 @@
  *  - levels: params.breaks, else evenly spaced bins from min..max (inclusive)
  *  - outputs one open polyline vertex stream per (group × level × piece)
  *  - after_stat: level (numeric contour value)
- *  - incomplete grids: incomplete cells skipped (missing/NaN corners)
+ *  - incomplete grids: incomplete cells skipped (missing/NaN corners); a sparse group visits only
+ *    the cells of its points
  *  - contour_filled deferred
  */
 import type { CellValue } from "../table.js";
@@ -352,6 +353,17 @@ function collectFiniteRows(input: ContourStatInput) {
   return { order, rowsByGroup, dropped };
 }
 
+/** True when the cell to the right of and above a grid point has a value at its other corners. */
+function hasCorners(grid: ContourGrid, i: number, j: number): boolean {
+  const above = grid[j + 1];
+  return (
+    above !== undefined &&
+    grid[j]![i + 1] !== undefined &&
+    above[i] !== undefined &&
+    above[i + 1] !== undefined
+  );
+}
+
 type ContourVertex = Pt & { level: number; piece: number };
 
 function contourGroup(
@@ -367,19 +379,30 @@ function contourGroup(
   if (xs.length < 2 || ys.length < 2) return null;
   const xi = new Map(xs.map((value, i) => [value, i]));
   const yi = new Map(ys.map((value, i) => [value, i]));
+  // Each of n scattered points has its own x and y, which makes n * n cells, so look only at the
+  // points then.
+  const sparse = xs.length * ys.length > 8 * rows.length;
   const grid: (number | null)[][] = Array.from({ length: ys.length }, () =>
-    Array.from({ length: xs.length }, () => null),
+    sparse ? [] : Array.from({ length: xs.length }, () => null),
   );
-  for (let k = 0; k < rows.length; k++) grid[yi.get(gy[k]!)!]![xi.get(gx[k]!)!] = gz[k]!;
+  const columnOf = new Uint32Array(rows.length);
+  const lineOf = new Uint32Array(rows.length);
+  for (let k = 0; k < rows.length; k++) {
+    const i = (columnOf[k] = xi.get(gx[k]!)!);
+    const j = (lineOf[k] = yi.get(gy[k]!)!);
+    grid[j]![i] = gz[k]!;
+  }
 
   let zmin = Infinity;
   let zmax = -Infinity;
-  for (const row of grid) {
-    for (const value of row) {
-      if (value === null || !Number.isFinite(value)) continue;
-      if (value < zmin) zmin = value;
-      if (value > zmax) zmax = value;
-    }
+  const cells: number[] = [];
+  for (let k = 0; k < rows.length; k++) {
+    const i = columnOf[k]!;
+    const j = lineOf[k]!;
+    const value = grid[j]![i]!;
+    if (value < zmin) zmin = value;
+    if (value > zmax) zmax = value;
+    if (sparse && hasCorners(grid, i, j)) cells.push(j * (xs.length - 1) + i);
   }
   if (!(zmax > zmin) && params.breaks === undefined) return null;
   const levels = contourLevels(
@@ -391,7 +414,13 @@ function contourGroup(
 
   const vertices: ContourVertex[] = [];
   let piece = 0;
-  for (const { level, segments } of contourSegmentsByLevel(xs, ys, grid, levels)) {
+  for (const { level, segments } of contourSegmentsByLevel(
+    xs,
+    ys,
+    grid,
+    levels,
+    sparse ? uniqueSorted(Float64Array.from(cells)) : undefined,
+  )) {
     for (const line of stitchSegments(segments)) {
       const pieceId = piece++;
       for (const point of line) vertices.push({ ...point, level, piece: pieceId });
@@ -434,12 +463,13 @@ export function* contourSegmentsByLevel(
   ys: ArrayLike<number>,
   grid: ContourGrid,
   levels: readonly number[],
+  sparseCells?: readonly number[],
 ) {
   const finite = levels.filter((level) => Number.isFinite(level));
-  const index = indexCellsByLevel(xs.length - 1, ys.length - 1, grid, finite);
+  const index = indexCellsByLevel(xs.length - 1, ys.length - 1, grid, finite, sparseCells);
   for (let i = 0; i < finite.length; i++) {
     const level = finite[i]!;
-    const cells = index?.[i];
+    const cells = index?.[i] ?? sparseCells;
     const segments =
       cells === undefined
         ? gridCellSegments(xs, ys, grid, level)

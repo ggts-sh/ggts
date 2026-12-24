@@ -323,3 +323,48 @@ describe("statContour", () => {
     expect(new Set(result.groups).size).toBe(2);
   });
 });
+
+describe("statContour on scattered points", () => {
+  const input = (points: readonly (readonly [number, number, number])[], breaks?: number[]) => ({
+    x: Float64Array.from(points, ([x]) => x),
+    y: Float64Array.from(points, ([, y]) => y),
+    z: Float64Array.from(points, ([, , z]) => z),
+    groups: points.map(() => 0),
+    params: { breaks },
+  });
+
+  it("does not visit each pair of an x and a y", () => {
+    // Each point has its own x and y, so 300 points span 299 * 299 cells, all without corners.
+    const points = Array.from(
+      { length: 300 },
+      (_, i) => [(i * 7) % 300, (i * 11) % 299, i % 13] as const,
+    );
+    const cells = spyOn(Math, "min");
+    try {
+      expect(statContour(input(points)).x).toHaveLength(0);
+      expect(cells.mock.calls.length).toBeLessThan(points.length);
+    } finally {
+      cells.mockRestore();
+    }
+  });
+
+  it("draws the same lines as each full patch of the grid", () => {
+    // 20 patches of 3 x 3 points on a diagonal: 180 points on a grid of 3,600.
+    const patches = Array.from({ length: 20 }, (_, p) =>
+      Array.from({ length: 9 }, (_unused, k) => {
+        const [i, j] = [k % 3, Math.floor(k / 3)];
+        return [p * 3 + i, p * 3 + j, Math.sin(p + i) + Math.cos(j * 2)] as const;
+      }),
+    );
+    for (const breaks of [[0.2], [-1, -0.5, 0, 0.5, 1]]) {
+      const points = (rows: Parameters<typeof input>[0]) => {
+        const { x, y, level } = statContour(input(rows, breaks));
+        return Array.from(level, (value, i) => [value, x[i]!, y[i]!].join(" "));
+      };
+      // The middle of a patch comes last, and one point comes twice: the last value counts.
+      const rows = patches.flat().toReversed();
+      const old = [[0, 0, 99] as const, ...rows];
+      expect(points(old).toSorted()).toEqual(patches.flatMap(points).toSorted());
+    }
+  });
+});
