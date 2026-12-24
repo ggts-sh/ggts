@@ -50,6 +50,28 @@ describe("createInspectionState presentationFocus (#1080)", () => {
 });
 
 describe("createInspectionState setInspection", () => {
+  it("reads the identity of the data only for a pin", () => {
+    // The identity is a walk over all rows, and only a pin compares it.
+    const model = modelFor(continuousSpec());
+    let reads = 0;
+    const { state, destroy } = mountInspectionController({
+      model: () => model,
+      dataIdentityEpoch: () => {
+        reads++;
+        return "epoch-1";
+      },
+    });
+    state.setInspection(candidateHit(model).candidate, "pointer", "transient", "xy");
+    flushSync();
+    expect(state.inspection?.state).toBe("transient");
+    expect(reads).toBe(0);
+    state.toggleInspectionPin("pointer");
+    flushSync();
+    expect(state.inspection?.state).toBe("pinned");
+    expect(reads).toBe(1);
+    destroy();
+  });
+
   it("keeps panel bounds stable across distinct inspections in the same panel", () => {
     const spec = continuousSpec();
     const model = modelFor(spec);

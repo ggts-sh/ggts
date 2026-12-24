@@ -202,7 +202,7 @@ export function createInspectionState(
       mode,
       state,
       source,
-      identityEpoch: options.dataIdentityEpoch(),
+      ...(state === "pinned" && { identityEpoch: options.dataIdentityEpoch() }),
       layoutEpoch: model.runId,
       completeness: resolveInspectionCompleteness({
         state,

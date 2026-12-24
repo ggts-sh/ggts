@@ -26,8 +26,11 @@ export interface CoordinatedInspectionInput<
   Row extends Record<string, CellValue>,
   Key extends PropertyKey,
 > extends ResolveInspectionInput<Row, Key> {
-  /** Changes only when source identity/order changes, never for layout-only renders. */
-  readonly identityEpoch: PropertyKey;
+  /**
+   * Changes only when source identity/order changes, never for layout-only renders. Only a pin
+   * needs it, to find its candidate again.
+   */
+  readonly identityEpoch?: PropertyKey;
   /** Changes whenever layout/geometry changes. */
   readonly layoutEpoch: PropertyKey;
   /** Complete is required for pins, custom content, and public callbacks. */
@@ -173,7 +176,7 @@ export function createInspectionCoordinator<
     seedPrimitiveIndex: number;
     seedLogicalIdentity: string;
     layerIndex: number;
-    identityEpoch: PropertyKey;
+    identityEpoch: PropertyKey | undefined;
     mode: ResolvedInspectMode;
   }>;
   let transient: Slot | null = null;
