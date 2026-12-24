@@ -44,7 +44,8 @@ function prefixesOf(
   ellipsis: string,
 ): Prefixes {
   const known = prefixesOfRun.get(measurer);
-  const key = `${fontSize}|${ellipsis}|${label}`;
+  // The length tells where the ellipsis ends and the label starts.
+  const key = `${fontSize}|${ellipsis.length}|${ellipsis}${label}`;
   let prefixes = known?.get(key);
   if (prefixes === undefined) {
     // oxlint-disable-next-line typescript/no-misused-spread -- code-point split is intentional
