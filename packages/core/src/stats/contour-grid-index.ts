@@ -12,35 +12,42 @@ function firstGreater(levels: readonly number[], value: number): number {
   return low;
 }
 
-/** Index row-major cells for ascending finite levels with O(grid cells + levels) scratch. */
+/**
+ * Index row-major cells for ascending finite levels with O(grid cells + levels) scratch.
+ * `cells` limits the search to the cells of a sparse grid.
+ */
 export function indexCellsByLevel(
   columns: number,
   rows: number,
   grid: ContourGrid,
   levels: readonly number[],
+  cells?: readonly number[],
 ) {
   if (levels.length < 4 || !Number.isSafeInteger(columns * rows)) return null;
   const index: number[][] = Array.from({ length: levels.length }, () => []);
   // Bound scratch even when most cells span many levels.
-  let remaining = 4 * columns * rows;
-  for (let j = 0; j < rows; j++) {
-    const bottom = grid[j]!;
-    const top = grid[j + 1]!;
-    for (let i = 0; i < columns; i++) {
-      const z00 = bottom[i] ?? NaN;
-      const z10 = bottom[i + 1] ?? NaN;
-      const z01 = top[i] ?? NaN;
-      const z11 = top[i + 1] ?? NaN;
-      const min = Math.min(z00, z10, z01, z11);
-      const max = Math.max(z00, z10, z01, z11);
-      if (!Number.isFinite(min) || !Number.isFinite(max) || !(max > min)) continue;
-      const from = firstGreater(levels, min);
-      const to = firstGreater(levels, max);
-      remaining -= to - from;
+  let remaining = 4 * (cells?.length ?? columns * rows);
+  const add = (i: number, j: number): void => {
+    const z00 = grid[j]![i] ?? NaN;
+    const z10 = grid[j]![i + 1] ?? NaN;
+    const z01 = grid[j + 1]![i] ?? NaN;
+    const z11 = grid[j + 1]![i + 1] ?? NaN;
+    const min = Math.min(z00, z10, z01, z11);
+    const max = Math.max(z00, z10, z01, z11);
+    if (!Number.isFinite(min) || !Number.isFinite(max) || !(max > min)) return;
+    const from = firstGreater(levels, min);
+    const to = firstGreater(levels, max);
+    remaining -= to - from;
+    if (remaining < 0) return;
+    for (let level = from; level < to; level++) index[level]!.push(j * columns + i);
+  };
+  if (cells === undefined) {
+    for (let j = 0; j < rows; j++) {
+      for (let i = 0; i < columns; i++) add(i, j);
       if (remaining < 0) return null;
-      const cell = j * columns + i;
-      for (let level = from; level < to; level++) index[level]!.push(cell);
     }
+  } else {
+    for (const cell of cells) add(cell % columns, Math.floor(cell / columns));
   }
-  return index;
+  return remaining < 0 ? null : index;
 }

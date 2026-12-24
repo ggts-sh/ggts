@@ -17,7 +17,8 @@
  */
 import type { CellValue } from "../table.js";
 
-import { contourLevels, contourSegmentsByLevel, stitchSegments } from "./contour.js";
+import { contourSegmentsByLevel } from "./contour-cells.js";
+import { contourLevels, stitchSegments } from "./contour.js";
 import { quantile7, sampleSD } from "./numeric.js";
 import { sortRowsByKey } from "../sort-rows.js";
 
