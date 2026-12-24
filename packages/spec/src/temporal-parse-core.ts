@@ -187,11 +187,13 @@ function integerInRange(value: number, min: number, max: number): boolean {
   return Number.isInteger(value) && value >= min && value <= max;
 }
 
+/** The calendar repeats after 400 years. */
+const YEARS_400_MS = 146_097 * 86_400_000;
+
 function utcEpoch(parts: DateParts): number {
-  const date = new Date(0);
-  date.setUTCFullYear(parts.year, parts.month - 1, parts.day);
-  date.setUTCHours(parts.hour, parts.minute, parts.second, parts.millisecond);
-  return date.getTime();
+  const { year, month, day, hour, minute, second, millisecond } = parts;
+  // `Date.UTC` reads the years 0 to 99 as 1900 to 1999.
+  return Date.UTC(year + 400, month - 1, day, hour, minute, second, millisecond) - YEARS_400_MS;
 }
 
 function parseOffset(offset: string): number | null {
