@@ -77,6 +77,27 @@ describe("bar-end-label-offset coord and facet handling", () => {
     expect(projections).toBe(rowCount);
   });
 
+  it("projects the facet panels of each table once when every layer has its own", () => {
+    const layers = Array.from({ length: 6 }, (_, table) => ({
+      geom: table % 2 === 0 ? "col" : "text",
+      ...(table % 2 === 0 ? {} : { aes: { label: "n" }, params: { anchor: "start" } }),
+      data: {
+        columns: { pathway: ["a", "b"], n: [1, 2], panel: [`own ${table}`, `own ${table}`] },
+      },
+    }));
+    const serialize = spyOn(JSON, "stringify");
+    try {
+      const spec = { aes: { x: "pathway", y: "n" }, facet: { wrap: "panel" }, layers };
+      expect(matching(lintSpec(spec))).toEqual([]);
+      const projections = serialize.mock.calls.filter(
+        ([value]) => Array.isArray(value) && value.length === 1 && String(value[0]).includes("own"),
+      );
+      expect(projections).toHaveLength(12);
+    } finally {
+      serialize.mockRestore();
+    }
+  });
+
   it("stays silent on coord: flip with clean horizontal end offsets", () => {
     const startDy = flippedSpec({ params: { anchor: "start", dy: -6, size: 11 } });
     expect(codesOf(lintSpec(startDy))).not.toContain(CODE);

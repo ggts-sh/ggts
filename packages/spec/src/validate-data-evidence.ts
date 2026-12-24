@@ -239,6 +239,7 @@ export function resolveLayerFieldEvidence(
   let totalRows = 0;
   let totalBytes = 0;
   const countedNames = new Set<string>();
+  const bytesByTable = new Map<Columns, number>();
   // A table that has a name counts toward the limits one time, and inline data for each use.
   const countTable = (data: unknown, columns: Columns) => {
     const name = isRecord(data) ? data["name"] : undefined;
@@ -248,8 +249,10 @@ export function resolveLayerFieldEvidence(
     }
     const names = Object.keys(columns);
     const rowCount = names.length === 0 ? 0 : (columns[names[0]!]?.length ?? 0);
+    const bytes = bytesByTable.get(columns) ?? estimateBytes(columns, rowCount);
+    bytesByTable.set(columns, bytes);
     totalRows += rowCount;
-    totalBytes += estimateBytes(columns, rowCount);
+    totalBytes += bytes;
   };
   if (plotColumns !== null) countTable(spec["data"], plotColumns);
 

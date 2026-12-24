@@ -186,23 +186,15 @@ type PanelLookup = (
 ) => Set<string> | null;
 
 function createPanelLookup(facetAxes: readonly FacetAxis[]): PanelLookup {
-  type Entry = { fields: FieldEvidenceMap; panels: Map<number, Set<string> | null> };
-  // Two recent evidence maps cover repeated bar and label pairs and bound retention.
-  let recent: Entry | undefined;
-  let previous: Entry | undefined;
+  type ByAxes = Map<number, Set<string> | null>;
+  const byFields = new Map<FieldEvidenceMap, ByAxes>();
   return (fields, own, shared) => {
     if (own.length === 0) return null;
-    if (recent?.fields !== fields) {
-      const entry = previous?.fields === fields ? previous : { fields, panels: new Map() };
-      previous = recent;
-      recent = entry;
-    }
+    let byAxes = byFields.get(fields);
+    if (byAxes === undefined) byFields.set(fields, (byAxes = new Map() as ByAxes));
     const key = shared.reduce((mask, axis) => mask | (1 << facetAxes.indexOf(axis)), 0);
-    const byAxes = recent.panels;
-    const cached = byAxes.get(key);
-    if (cached !== undefined) return cached;
-    const panels = layerSurvivingPanels(fields, own, shared);
-    byAxes.set(key, panels);
+    let panels = byAxes.get(key);
+    if (panels === undefined) byAxes.set(key, (panels = layerSurvivingPanels(fields, own, shared)));
     return panels;
   };
 }
