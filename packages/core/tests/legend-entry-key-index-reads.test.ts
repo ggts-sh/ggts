@@ -105,4 +105,33 @@ describe("buildLegendEntryKeyIndex row reads", () => {
     ]);
     expect(rowReads).toBe(4);
   });
+
+  it("keeps the order of the aesthetics when a legend shows two fields", () => {
+    const rows = [
+      { f: "other", s: "x" },
+      { f: "x", s: "other" },
+    ];
+    const index = buildLegendEntryKeyIndex({
+      legends: fromAny([
+        {
+          type: "discrete",
+          scale: "fill",
+          aesthetics: ["fill", "shape"],
+          entries: ["x", "other"].map((value) => ({ value, label: value })),
+        },
+      ]),
+      candidates: () => [{ layerIndex: 0, lineage: 0, rowIndex: null }],
+      layerFields: () => [
+        { channel: "fill", field: "f" },
+        { channel: "shape", field: "s" },
+      ],
+      lineageKeys: () => [0, 1],
+      row: (rowIndex) => rows[rowIndex]!,
+      semanticKey: (rowIndex) => rowIndex,
+    });
+    expect([...index]).toEqual([
+      ["fill:0", [1, 0]],
+      ["fill:1", [0, 1]],
+    ]);
+  });
 });
