@@ -26,10 +26,7 @@ export interface CoordinatedInspectionInput<
   Row extends Record<string, CellValue>,
   Key extends PropertyKey,
 > extends ResolveInspectionInput<Row, Key> {
-  /**
-   * Changes only when source identity/order changes, never for layout-only renders. Only a pin
-   * needs it, to find its candidate again.
-   */
+  /** Changes only with the identity or order of the source. Only a pin needs it. */
   readonly identityEpoch?: PropertyKey;
   /** Changes whenever layout/geometry changes. */
   readonly layoutEpoch: PropertyKey;
