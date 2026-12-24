@@ -280,6 +280,45 @@ describe("partitionByFields — single-pass composite buckets", () => {
   });
 });
 
+describe("text keys of facet values", () => {
+  /** Calls of `Map.get` and `Map.has` with the text key of a number. */
+  function numberKeyLookups(run: () => unknown): number {
+    const spies = [spyOn(Map.prototype, "get"), spyOn(Map.prototype, "has")];
+    try {
+      run();
+      return spies
+        .flatMap((spy) => spy.mock.calls)
+        .filter(([key]) => typeof key === "string" && key.startsWith("@n:")).length;
+    } finally {
+      for (const spy of spies) spy.mockRestore();
+    }
+  }
+
+  it("are made for each value, not for each row", () => {
+    const t = ColumnTable.fromRows(
+      Array.from({ length: 200 }, (_, i) => ({ r: i % 2, c: i % 5, x: i })),
+    );
+    // Reading the columns first keeps the conversion of the table out of the count.
+    expect(t.numeric("r")).toHaveLength(200);
+    expect(t.numeric("c")).toHaveLength(200);
+    expect(numberKeyLookups(() => facetValues(t, "c"))).toBeLessThanOrEqual(10);
+    expect(numberKeyLookups(() => partitionByField(t, "c"))).toBeLessThanOrEqual(10);
+    expect(numberKeyLookups(() => partitionByFields(t, "r", "c"))).toBeLessThanOrEqual(20);
+  });
+
+  it("orders panels by the first row of each value", () => {
+    const t = ColumnTable.fromRows([
+      { n: 0 },
+      { n: 5 },
+      { n: -0 },
+      { n: -2 },
+      { n: 5 },
+      { n: null },
+    ]);
+    expect(facetValues(t, "n")).toEqual([-2, 0, -0, 5, null]);
+  });
+});
+
 describe("resolveFacet — layout work and slicing integration", () => {
   it.each([
     ["wrap", { wrap: { field: "g" } }, 3],

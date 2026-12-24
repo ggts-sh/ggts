@@ -6,6 +6,7 @@ import type { FacetFieldRef } from "@ggts-sh/spec";
 
 import { encodeKey } from "../scales/state.js";
 import { bandKey } from "../scales/train.js";
+import { createCellIds } from "../stats/cell-ids.js";
 import type { CellValue } from "../table.js";
 import { ColumnTable } from "../table.js";
 
@@ -75,10 +76,12 @@ export function facetValues(
   options: FacetValuesOptions = {},
 ): CellValue[] {
   const { levels, path = `/facet`, warnings } = options;
-  const observed = new Map<string, CellValue>();
-  for (const v of table.column(field)) {
-    const key = encodeKey(v);
-    if (!observed.has(key)) observed.set(key, v);
+  const column = table.column(field);
+  const cellId = createCellIds();
+  /** The first row of each different value, in the order of the rows. */
+  const firstRows: number[] = [];
+  for (let row = 0; row < column.length; row++) {
+    if (cellId(column[row]!) === firstRows.length) firstRows.push(row);
   }
 
   if (levels !== undefined) {
@@ -91,6 +94,7 @@ export function facetValues(
       ordered.push(level);
     }
     if (warnings !== undefined) {
+      const observed = new Map(firstRows.map((row) => [encodeKey(column[row]!), column[row]!]));
       const missing = ordered
         .filter((level) => !observed.has(encodeKey(level)))
         .map((level) => bandKey(level));
@@ -117,17 +121,7 @@ export function facetValues(
     return ordered;
   }
 
-  const values = [...observed.values()];
-  const numeric = table.fieldType(field) !== "nominal";
-  const numericByKey = new Map<string, number>();
-  if (numeric) {
-    const semantic = table.numeric(field);
-    const column = table.column(field);
-    for (let index = 0; index < column.length; index++) {
-      const key = encodeKey(column[index]!);
-      if (!numericByKey.has(key)) numericByKey.set(key, semantic[index]!);
-    }
-  }
+  const numeric = table.fieldType(field) === "nominal" ? null : table.numeric(field);
   // Decorate-sort-undecorate: precompute all three comparator keys once so
   // the O(k log k) sort never re-encodes or re-bandKeys a level (#1312).
   type Decorated = {
@@ -136,22 +130,22 @@ export function facetValues(
     band: string;
     num: number;
   };
-  const decorated: Decorated[] = values.map((value) => {
-    const enc = encodeKey(value);
+  const decorated: Decorated[] = firstRows.map((row) => {
+    const value = column[row]!;
     return {
       value,
-      enc,
+      enc: encodeKey(value),
       // bandKey only on the nominal tier (matches pre-hoist short-circuit).
       // Numeric/temporal never read `band`; calling bandKey on Invalid Date
       // would throw via toISOString (Devin #1386).
-      band: numeric || value === null ? "" : bandKey(value),
-      num: numeric ? (numericByKey.get(enc) ?? NaN) : 0,
+      band: numeric !== null || value === null ? "" : bandKey(value),
+      num: numeric?.[row] ?? 0,
     };
   });
   decorated.sort((a, b) => {
     if (a.value === null) return b.value === null ? 0 : 1;
     if (b.value === null) return -1;
-    if (numeric) return a.num - b.num;
+    if (numeric !== null) return a.num - b.num;
     if (a.band === b.band) return a.enc.localeCompare(b.enc, "en");
     return a.band < b.band ? -1 : a.band > b.band ? 1 : 0;
   });
