@@ -25,7 +25,9 @@ type SemanticKeyLayer = {
 type SemanticKeyModelView = {
   readonly candidateCount: number;
   candidate(id: number): SemanticKeyCandidate | null;
-  lineageKeys(lineageId: number): Iterable<number>;
+  /** Optional: the lineage of each mark without its other facts, for a mark store of core. */
+  lineagesOf?(ids: Uint32Array): Uint32Array;
+  lineageKeys(lineageId: number): Iterable<number> & { readonly length?: number };
   row(rowIndex: number, field?: string): Record<string, CellValue> | null;
   readonly layers: readonly SemanticKeyLayer[];
 };
@@ -67,8 +69,9 @@ export type SemanticKeysPlotModel = {
   readonly candidates: {
     readonly size: number;
     candidate(id: number): SemanticKeyCandidate | null;
+    lineagesOf?(ids: Uint32Array): Uint32Array;
   };
-  readonly lineage: { keys(lineageId: number): Iterable<number> };
+  readonly lineage: { keys: SemanticKeyModelView["lineageKeys"] };
   row(rowIndex: number, field?: string): Record<string, CellValue> | null;
 };
 
@@ -84,10 +87,14 @@ export function resolveSemanticKeysForPlot(input: {
 }): ResolveSemanticKeysResult {
   if (input.model === null) return emptySemanticKeysResult();
   const model = input.model;
+  const { candidates } = model;
   return resolveSemanticKeys({
     model: {
-      candidateCount: model.candidates.size,
-      candidate: (id) => model.candidates.candidate(id),
+      candidateCount: candidates.size,
+      candidate: (id) => candidates.candidate(id),
+      ...(candidates.lineagesOf !== undefined && {
+        lineagesOf: (ids) => candidates.lineagesOf!(ids),
+      }),
       lineageKeys: (lineageId) => model.lineage.keys(lineageId),
       row: (rowIndex, field) => model.row(rowIndex, field),
       layers: input.layers,
@@ -116,7 +123,17 @@ function sourceRowsForSemanticKeys(
     });
 
   const lineageEmpty = new Map<number, boolean>();
+  const lineages = model.lineagesOf?.(new Uint32Array(model.candidateCount).map((_, id) => id));
   for (let id = 0; id < model.candidateCount; id++) {
+    if (lineages !== undefined) {
+      // The rows of a lineage include the row of each of its marks, so these marks need no facts.
+      const rows = model.lineageKeys(lineages[id]!);
+      if (rows.length === 1) {
+        for (const rowIndex of rows) sourceRows.add(rowIndex);
+        continue;
+      }
+      if (lineageEmpty.get(lineages[id]!) === false) continue;
+    }
     const candidate = model.candidate(id);
     if (candidate === null) continue;
     if (candidate.rowIndex !== null) sourceRows.add(candidate.rowIndex);
