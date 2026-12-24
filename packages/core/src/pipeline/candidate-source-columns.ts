@@ -7,7 +7,7 @@ import type {
 import { AUTO_MODE_CODE } from "../candidate-store-indexes.js";
 import type { LineageStore } from "../identity.js";
 import type { Scene } from "../scene.js";
-import type { CellValue, ColumnTable } from "../table.js";
+import type { CellValue } from "../table.js";
 import type { SourceRegistry } from "./source-registry.js";
 import type { StyleRead, createRawResolverState } from "./candidate-source-state.js";
 import { sourceBackedInspectY, sourceBackedRewritesInspectY } from "./candidate-source-values.js";
@@ -35,6 +35,8 @@ const EMPTY_DATUM_COLUMNS: CandidateDatumColumns = {
 
 type OrdinalRankScale = NonNullable<ReturnType<typeof createRawResolverState>>["colorOrdinal"];
 type RankLookup = ((value: CellValue) => number) | null;
+/** The cells of a source column for the marks of a batch. A mark without a source row reads null. */
+type Pick = <T>(column: readonly T[]) => readonly (T | null)[];
 
 /** Per-batch memo for ordinal `indexOf`: dense plots repeat values. */
 function rankMemo(scale: OrdinalRankScale): ((value: CellValue) => number) | null {
@@ -49,62 +51,24 @@ function rankMemo(scale: OrdinalRankScale): ((value: CellValue) => number) | nul
   };
 }
 
-function ordinalRank(
-  rankOf: RankLookup,
-  column: readonly CellValue[] | null,
-  localRow: number,
-): number {
-  if (rankOf === null) return -1;
-  return rankOf(localRow < 0 || column === null ? null : column[localRow]!);
-}
-
+/** Rank of each mark: its color, else its fill, else its series. */
 function seriesRanks(
-  count: number,
-  /** Series number of each mark of the batch. */
-  groups: readonly number[],
-  colorColumn: readonly CellValue[] | null,
-  fillColumn: readonly CellValue[] | null,
+  rowIds: Uint32Array,
+  series: ArrayLike<number>,
+  color: readonly CellValue[] | null,
+  fill: readonly CellValue[] | null,
   colorRankOf: RankLookup,
   fillRankOf: RankLookup,
-  localRow: (index: number) => number,
 ): ArrayLike<number> | null {
   if (colorRankOf === null && fillRankOf === null) return null;
-  const ranks = Array.from<number>({ length: count });
-  for (let i = 0; i < count; i++) {
-    const row = localRow(i);
-    const colorRank =
-      colorRankOf === null || colorColumn === null ? -1 : colorRankOf(colorColumn[row]!);
-    const fillRank = fillRankOf === null || fillColumn === null ? -1 : fillRankOf(fillColumn[row]!);
-    const group = groups[i] ?? 0;
-    ranks[i] = colorRank >= 0 ? colorRank : fillRank >= 0 ? fillRank : group;
+  const ranks = new Uint32Array(rowIds.length);
+  for (let i = 0; i < ranks.length; i++) {
+    if (rowIds[i] === NO_ROW) continue;
+    const colorRank = colorRankOf === null || color === null ? -1 : colorRankOf(color[i]!);
+    const fillRank = fillRankOf === null || fill === null ? -1 : fillRankOf(fill[i]!);
+    ranks[i] = colorRank >= 0 ? colorRank : fillRank >= 0 ? fillRank : series[i]!;
   }
   return ranks;
-}
-
-function resolvedAutoModeCode(
-  binding: LayerBinding,
-  batch: Scene["batches"][number],
-  primitiveIndex: number,
-  semanticIndex: number,
-): number {
-  const mode = candidateAutoMode(binding, semanticIndex);
-  return AUTO_MODE_CODE[mode ?? defaultAutoMode(batch, primitiveIndex)];
-}
-
-/** One style channel as a batch column: null-elided, constant, or a sliced source column. */
-function styleColumn(
-  style: StyleRead,
-  slice: <T>(column: readonly T[]) => readonly T[],
-): CandidateStyleColumn {
-  if (style.column === null) {
-    // Unmapped styles carry an undefined constant — elide to the null
-    // column so the store skips the writes (a constant can be undefined,
-    // which `fact()` also reads back as null).
-    return style.constant === undefined || style.constant === null
-      ? null
-      : { kind: "constant", value: style.constant };
-  }
-  return { kind: "column", values: slice(style.column) };
 }
 
 /** Batch autoMode codes: whole-batch answers fill once; only `rule` varies. */
@@ -130,26 +94,12 @@ function autoModeColumn(binding: LayerBinding, facts: CandidateBatchFacts): Uint
   return column;
 }
 
-/** Null-only scratch reads as the null column (elided writes in the store). */
-function styleColumnFrom(values: CellValue[]): CandidateStyleColumn {
-  return values.every((v) => v === null) ? null : { kind: "column", values };
-}
-
 /**
  * Resolves the marks of a source-backed layer a batch at a time, so a dense
- * layer never materializes per-candidate objects. Two shapes:
- *
- * - CONTIGUOUS (all rows backed, ascending, one table — the dense common
- *   case): x/y/style/series columns are the table's own arrays (whole-column
- *   reuse) or ONE native slice per column; lineage is a single typed-array
- *   fill through `internSingleton`; ordinal ranks memoize `indexOf` per
- *   unique value.
- * - SCATTERED (NO_ROW gaps, multi-table, non-monotonic): per-candidate
- *   resolution, written into columns.
- *
- * Both agree on rows without a source: NO_ROW rows take store defaults
- * everywhere (constants dropped), while locatable-miss rows keep constants and
- * singleton lineage.
+ * layer never makes objects for each mark. A column of the table serves as it is
+ * when the batch shows each row in order, one native slice serves a run of rows,
+ * and other marks gather their cells. A mark without a source row (`NO_ROW`) takes
+ * the defaults of the store, also for constants.
  */
 export function createRawCandidateDatumColumnsResolver(input: {
   scene: Scene;
@@ -180,217 +130,115 @@ export function createRawCandidateDatumColumnsResolver(input: {
     return (group) => numbers[group] ?? 0;
   };
 
-  const contiguousColumns = (
-    binding: LayerBinding,
+  /** The y value that a stacked bar reports is its own part of the stack. */
+  const inspectY = (
     facts: CandidateBatchFacts,
-    table: ColumnTable,
-    localStart: number,
-  ): CandidateDatumColumns | null => {
-    const count = facts.primitiveIds.length;
-    const state = stateFor(facts.layerIndex, table);
-    // Slice semantics give `undefined` out of bounds, as single reads do
-    // (`column[localRow]` → undefined → null / `?? 0`), so columns shorter
-    // than the run need no special-casing.
-    const slice = <T>(column: readonly T[]): readonly T[] =>
-      localStart === 0 && count === column.length
-        ? column
-        : column.slice(localStart, localStart + count);
-    const localRow = (i: number): number => localStart + i;
-
-    // Series: the groups array itself when the batch spans the table.
-    const tableSeries = slice(state.groups);
-    const seriesOf = seriesLookup(facts);
-    const seriesId = input.seriesFromFrame
-      ? tableSeries.map((group) => seriesOf(group))
-      : tableSeries;
-
-    // Ordinal ranks with the full colorRank → fillRank → group precedence.
-    const colorRankOf =
-      binding.color.field === null || state.color === null ? null : rankMemo(colorOrdinal);
-    const fillRankOf =
-      binding.fill.field === null || state.fill === null ? null : rankMemo(fillOrdinal);
-    const seriesRank = seriesRanks(
-      count,
-      seriesId,
-      state.color,
-      state.fill,
-      colorRankOf,
-      fillRankOf,
-      localRow,
+    y: readonly CellValue[] | null,
+  ): readonly CellValue[] | null => {
+    const { panelIndex, layerIndex, batchIndex, rowIds, semanticIds } = facts;
+    const frame = panelFrames[panelIndex]?.[layerIndex];
+    if (y === null || !sourceBackedRewritesInspectY(frame, scene.batches[batchIndex]?.kind))
+      return y;
+    return y.map((value, i) =>
+      rowIds[i] === NO_ROW
+        ? null
+        : sourceBackedInspectY(
+            panelFrames,
+            scene,
+            { panelIndex, layerIndex, batchIndex, primitiveIndex: semanticIds[i]! },
+            value ?? null,
+          ),
     );
-
-    const lineageCol = new Uint32Array(count);
-    for (let i = 0; i < count; i++) lineageCol[i] = lineage.internSingleton(facts.rowIds[i]!);
-
-    const sourceY = state.y === null ? null : slice(state.y);
-    const rewriteY = sourceBackedRewritesInspectY(
-      panelFrames[facts.panelIndex]?.[facts.layerIndex],
-      scene.batches[facts.batchIndex]?.kind,
-    );
-    let yValue: CandidateDatumColumns["yValue"] = sourceY;
-    if (rewriteY && sourceY !== null) {
-      const rewritten = Array.from<CellValue>({ length: count });
-      for (let i = 0; i < count; i++) {
-        rewritten[i] = sourceBackedInspectY(
-          panelFrames,
-          scene,
-          {
-            panelIndex: facts.panelIndex,
-            layerIndex: facts.layerIndex,
-            batchIndex: facts.batchIndex,
-            primitiveIndex: facts.semanticIds[i]!,
-          },
-          sourceY[i] ?? null,
-        );
-      }
-      yValue = rewritten;
-    }
-
-    const paintRead = (channel: "color" | "fill"): StyleRead => {
-      const paint = binding[channel];
-      return paint.field === null
-        ? { column: null, constant: paint.scaledConstant ?? paint.constant }
-        : { column: channel === "color" ? state.color : state.fill, constant: null };
-    };
-
-    return {
-      xValue: state.x === null ? null : slice(state.x),
-      yValue,
-      colorValue: styleColumn(paintRead("color"), slice),
-      fillValue: styleColumn(paintRead("fill"), slice),
-      sizeValue: styleColumn(state.size, slice),
-      linewidthValue: styleColumn(state.linewidth, slice),
-      alphaValue: styleColumn(state.alpha, slice),
-      shapeValue: styleColumn(state.shape, slice),
-      linetypeValue: styleColumn(state.linetype, slice),
-      seriesId,
-      seriesRank,
-      sourceOrder: facts.rowIds,
-      lineage: lineageCol,
-      autoMode: autoModeColumn(binding, facts),
-    };
-  };
-
-  const scatteredColumns = (
-    binding: LayerBinding,
-    facts: CandidateBatchFacts,
-  ): CandidateDatumColumns => {
-    const count = facts.primitiveIds.length;
-    const batch = scene.batches[facts.batchIndex]!;
-    const colorRankOf = binding.color.field === null ? null : rankMemo(colorOrdinal);
-    const fillRankOf = binding.fill.field === null ? null : rankMemo(fillOrdinal);
-    const xValues: CellValue[] = Array.from<CellValue>({ length: count }).fill(null);
-    const yValues: CellValue[] = Array.from<CellValue>({ length: count }).fill(null);
-    const colorValues: CellValue[] = Array.from<CellValue>({ length: count }).fill(null);
-    const fillValues: CellValue[] = Array.from<CellValue>({ length: count }).fill(null);
-    const styleScratch: Record<"size" | "linewidth" | "alpha" | "shape" | "linetype", CellValue[]> =
-      {
-        size: Array.from<CellValue>({ length: count }).fill(null),
-        linewidth: Array.from<CellValue>({ length: count }).fill(null),
-        alpha: Array.from<CellValue>({ length: count }).fill(null),
-        shape: Array.from<CellValue>({ length: count }).fill(null),
-        linetype: Array.from<CellValue>({ length: count }).fill(null),
-      };
-    const seriesCol = new Uint32Array(count);
-    const rankCol = new Uint32Array(count);
-    const sourceOrderCol = new Uint32Array(count);
-    const lineageCol = new Uint32Array(count);
-    const autoModeCol = new Uint8Array(count);
-    const seriesOf = seriesLookup(facts);
-    for (let i = 0; i < count; i++) {
-      const rowId = facts.rowIds[i]!;
-      const primitiveIndex = facts.primitiveIds[i]!;
-      if (rowId === NO_ROW) {
-        // No source row: store defaults everywhere.
-        sourceOrderCol[i] = primitiveIndex;
-        autoModeCol[i] = AUTO_MODE_CODE[defaultAutoMode(batch, primitiveIndex)]!;
-        continue;
-      }
-      const located = sources.locate(rowId);
-      const state =
-        located === null
-          ? constantsFor(facts.layerIndex)
-          : stateFor(facts.layerIndex, located.table);
-      const localRow = located?.localRow ?? -1;
-      const read = (column: readonly CellValue[] | null): CellValue =>
-        column === null || localRow < 0 ? null : column[localRow]!;
-      const readStyle = (style: StyleRead): CellValue =>
-        style.column === null ? style.constant : localRow < 0 ? null : style.column[localRow]!;
-      const readPaint = (channel: "color" | "fill"): CellValue => {
-        const paint = binding[channel];
-        if (paint.field === null) return paint.scaledConstant ?? paint.constant;
-        const column = channel === "color" ? state.color : state.fill;
-        return localRow < 0 || column === null ? null : column[localRow]!;
-      };
-      xValues[i] = read(state.x);
-      yValues[i] = sourceBackedInspectY(
-        panelFrames,
-        scene,
-        {
-          panelIndex: facts.panelIndex,
-          layerIndex: facts.layerIndex,
-          batchIndex: facts.batchIndex,
-          primitiveIndex: facts.semanticIds[i]!,
-        },
-        read(state.y),
-      );
-      colorValues[i] = readPaint("color") ?? null;
-      fillValues[i] = readPaint("fill") ?? null;
-      styleScratch.size[i] = readStyle(state.size) ?? null;
-      styleScratch.linewidth[i] = readStyle(state.linewidth) ?? null;
-      styleScratch.alpha[i] = readStyle(state.alpha) ?? null;
-      styleScratch.shape[i] = readStyle(state.shape) ?? null;
-      styleScratch.linetype[i] = readStyle(state.linetype) ?? null;
-      const group = localRow < 0 ? 0 : seriesOf(state.groups[localRow] ?? 0);
-      const cr = ordinalRank(colorRankOf, state.color, localRow);
-      const fr = ordinalRank(fillRankOf, state.fill, localRow);
-      seriesCol[i] = group;
-      rankCol[i] = cr >= 0 ? cr : fr >= 0 ? fr : group;
-      sourceOrderCol[i] = rowId;
-      lineageCol[i] = lineage.internSingleton(rowId);
-      autoModeCol[i] = resolvedAutoModeCode(binding, batch, primitiveIndex, facts.semanticIds[i]!);
-    }
-    return {
-      xValue: xValues,
-      yValue: yValues,
-      colorValue: styleColumnFrom(colorValues),
-      fillValue: styleColumnFrom(fillValues),
-      sizeValue: styleColumnFrom(styleScratch.size),
-      linewidthValue: styleColumnFrom(styleScratch.linewidth),
-      alphaValue: styleColumnFrom(styleScratch.alpha),
-      shapeValue: styleColumnFrom(styleScratch.shape),
-      linetypeValue: styleColumnFrom(styleScratch.linetype),
-      seriesId: seriesCol,
-      seriesRank: rankCol,
-      sourceOrder: sourceOrderCol,
-      lineage: lineageCol,
-      autoMode: autoModeCol,
-    };
   };
 
   return (facts) => {
-    const binding = bindings[facts.layerIndex];
-    const count = facts.primitiveIds.length;
+    const { layerIndex, rowIds } = facts;
+    const binding = bindings[layerIndex];
+    const count = rowIds.length;
     if (binding === undefined || count === 0) return EMPTY_DATUM_COLUMNS;
-    // Contiguity probe: every row backed and ascending by one, both ends in
-    // the same table with matching local-row stride.
-    const rowIds = facts.rowIds;
-    let contiguous = rowIds[0] !== NO_ROW;
-    for (let i = 1; contiguous && i < count; i++) {
-      if (rowIds[i] !== rowIds[i - 1]! + 1) contiguous = false;
-    }
-    if (contiguous) {
-      const first = sources.locate(rowIds[0]!);
-      const last = sources.locate(rowIds[count - 1]!);
-      if (
-        first !== null &&
-        last !== null &&
-        first.table === last.table &&
-        last.localRow - first.localRow === count - 1
-      ) {
-        return contiguousColumns(binding, facts, first.table, first.localRow);
-      }
-    }
-    return scatteredColumns(binding, facts);
+    const batch = scene.batches[facts.batchIndex]!;
+    // A layer reads one source table, so its first source row names the table of the batch.
+    const firstRow = rowIds.find((id) => id !== NO_ROW);
+    const located = firstRow === undefined ? null : sources.locate(firstRow);
+    const state = located === null ? constantsFor(layerIndex) : stateFor(layerIndex, located.table);
+    const tableStart = located === null ? 0 : firstRow! - located.localRow;
+    const complete = !rowIds.includes(NO_ROW);
+    let inOrder = complete;
+    for (let i = 1; inOrder && i < count; i++) inOrder = rowIds[i] === rowIds[i - 1]! + 1;
+    const start = rowIds[0]! - tableStart;
+
+    const pick: Pick = (column) => {
+      if (inOrder)
+        return start === 0 && count === column.length ? column : column.slice(start, start + count);
+      const cells = [];
+      for (const id of rowIds) cells.push(id === NO_ROW ? null : (column[id - tableStart] ?? null));
+      return cells;
+    };
+    const pickCells = (column: readonly CellValue[] | null) =>
+      column === null ? null : pick(column);
+    const constant = (value: CellValue | undefined): CandidateStyleColumn => {
+      if (value === undefined || value === null) return null;
+      if (complete) return { kind: "constant", value };
+      return {
+        kind: "column",
+        values: Array.from(rowIds, (id) => (id === NO_ROW ? null : value)),
+      };
+    };
+    const styleColumn = (style: StyleRead): CandidateStyleColumn =>
+      style.column === null
+        ? constant(style.constant)
+        : { kind: "column", values: pick(style.column) };
+
+    const color = pickCells(state.color);
+    const fill = pickCells(state.fill);
+    const paintColumn = (
+      paint: LayerBinding["color"],
+      cells: readonly CellValue[] | null,
+    ): CandidateStyleColumn => {
+      if (paint.field === null) return constant(paint.scaledConstant ?? paint.constant);
+      return cells === null ? null : { kind: "column", values: cells };
+    };
+
+    const groups = pick(state.groups);
+    const seriesOf = seriesLookup(facts);
+    const series =
+      inOrder && !input.seriesFromFrame
+        ? (groups as readonly number[])
+        : Uint32Array.from(groups, (group) => (group === null ? 0 : seriesOf(group)));
+
+    const lineages = new Uint32Array(count);
+    for (let i = 0; i < count; i++)
+      if (rowIds[i] !== NO_ROW) lineages[i] = lineage.internSingleton(rowIds[i]!);
+
+    const autoMode = autoModeColumn(binding, facts);
+    if (autoMode !== null && !complete)
+      for (let i = 0; i < count; i++)
+        if (rowIds[i] === NO_ROW)
+          autoMode[i] = AUTO_MODE_CODE[defaultAutoMode(batch, facts.primitiveIds[i]!)];
+
+    return {
+      xValue: pickCells(state.x),
+      yValue: inspectY(facts, pickCells(state.y)),
+      colorValue: paintColumn(binding.color, color),
+      fillValue: paintColumn(binding.fill, fill),
+      sizeValue: styleColumn(state.size),
+      linewidthValue: styleColumn(state.linewidth),
+      alphaValue: styleColumn(state.alpha),
+      shapeValue: styleColumn(state.shape),
+      linetypeValue: styleColumn(state.linetype),
+      seriesId: series,
+      seriesRank: seriesRanks(
+        rowIds,
+        series,
+        color,
+        fill,
+        color === null ? null : rankMemo(colorOrdinal),
+        fill === null ? null : rankMemo(fillOrdinal),
+      ),
+      // The store takes the source row, or the mark itself where there is none.
+      sourceOrder: null,
+      lineage: lineages,
+      autoMode,
+    };
   };
 }
