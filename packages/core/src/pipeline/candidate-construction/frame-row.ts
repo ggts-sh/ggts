@@ -42,70 +42,6 @@ export function getPathGroupSortedRows(
   return cached;
 }
 
-/** Closed-band layout: cumulative vertex starts per ordered group (2× rows each). */
-interface ClosedBandLayout {
-  readonly starts: readonly number[];
-  readonly groups: readonly number[];
-  readonly rowsByGroup: ReadonlyMap<number, readonly number[]>;
-  readonly total: number;
-}
-
-const closedBandLayoutCache = new WeakMap<object, ClosedBandLayout>();
-
-function getClosedBandLayout(
-  frame: Pick<LayerFrame, "groups" | "xNumeric">,
-  orderedGroups: readonly number[],
-): ClosedBandLayout {
-  let cached = closedBandLayoutCache.get(frame);
-  if (
-    cached !== undefined &&
-    cached.groups.length === orderedGroups.length &&
-    cached.groups.every((group, index) => group === orderedGroups[index])
-  ) {
-    return cached;
-  }
-  const rowsByGroup = getPathGroupSortedRows(frame);
-  const starts: number[] = [];
-  let cursor = 0;
-  for (const group of orderedGroups) {
-    starts.push(cursor);
-    cursor += (rowsByGroup.get(group)?.length ?? 0) * 2;
-  }
-  cached = {
-    starts,
-    groups: orderedGroups,
-    rowsByGroup,
-    total: cursor,
-  };
-  closedBandLayoutCache.set(frame, cached);
-  return cached;
-}
-
-function resolveClosedBandFrameRow(
-  layout: ClosedBandLayout,
-  primitiveIndex: number,
-): { frameRow: number; derivedGroup: number } | null {
-  if (primitiveIndex < 0 || primitiveIndex >= layout.total || layout.starts.length === 0)
-    return null;
-  // Binary search last start ≤ primitiveIndex (O(log G)).
-  let lo = 0;
-  let hi = layout.starts.length - 1;
-  while (lo < hi) {
-    const mid = (lo + hi + 1) >> 1;
-    if (layout.starts[mid]! <= primitiveIndex) lo = mid;
-    else hi = mid - 1;
-  }
-  const group = layout.groups[lo]!;
-  const rowsInGroup = layout.rowsByGroup.get(group) ?? [];
-  const local = primitiveIndex - layout.starts[lo]!;
-  const reflected =
-    local < rowsInGroup.length ? local : Math.max(0, rowsInGroup.length * 2 - 1 - local);
-  return {
-    frameRow: rowsInGroup[Math.min(reflected, rowsInGroup.length - 1)] ?? 0,
-    derivedGroup: group,
-  };
-}
-
 type PathBatch = Extract<GeometryBatch, { kind: "paths" }>;
 type SegmentBatch = Extract<GeometryBatch, { kind: "segments" }>;
 
@@ -142,24 +78,6 @@ function resolveUnprojectedPathRow(
   };
 }
 
-function resolveProjectedClosedPathRow(
-  frame: LayerFrame,
-  primitiveIndex: number,
-  orderedGroups: readonly number[],
-  fallback: FrameRowResolution,
-): FrameRowResolution {
-  const resolved = resolveClosedBandFrameRow(
-    getClosedBandLayout(frame, orderedGroups),
-    primitiveIndex,
-  );
-  if (resolved !== null) return resolved;
-  const frameRow = Math.min(Math.max(0, primitiveIndex), Math.max(0, frame.n - 1));
-  return {
-    frameRow,
-    derivedGroup: frame.groups[frameRow] ?? fallback.derivedGroup,
-  };
-}
-
 function resolvePathFrameRow(
   frame: LayerFrame,
   batch: PathBatch,
@@ -185,14 +103,8 @@ function resolvePathFrameRow(
   if (batch.semanticIndex === undefined) {
     return resolveUnprojectedPathRow(frame, batch, primitiveIndex, orderedGroups, fallback);
   }
-  if (batch.closed === true) {
-    return resolveProjectedClosedPathRow(frame, primitiveIndex, orderedGroups, fallback);
-  }
-  const frameRow = Math.min(Math.max(0, primitiveIndex), Math.max(0, frame.n - 1));
-  return {
-    frameRow,
-    derivedGroup: frame.groups[frameRow] ?? fallback.derivedGroup,
-  };
+  // A projected bar is one path for each frame row.
+  return fallback;
 }
 
 function resolveSegmentFrameRow(
