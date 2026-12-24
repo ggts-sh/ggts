@@ -18,7 +18,7 @@
  *    ggplot2 orders by factor level instead — see decision 0008).
  */
 import type { CellValue } from "../table.js";
-import { encodeKey } from "../scales/state.js";
+import { createCellIds, internKey } from "./cell-ids.js";
 
 export interface CountStatInput {
   /** The x column (post-binding, pre-stat). */
@@ -46,7 +46,8 @@ export interface CountStatResult {
 export function statCount(input: CountStatInput): CountStatResult {
   const { x, groups, weights } = input;
   const carriedNames = Object.keys(input.carried ?? {});
-  const comboIndex = new Map<string, number>();
+  const cellId = createCellIds();
+  const slots = new Map<number, number>();
   const outX: CellValue[] = [];
   const outGroups: number[] = [];
   const counts: number[] = [];
@@ -69,11 +70,8 @@ export function statCount(input: CountStatInput): CountStatResult {
       }
     }
     const group = groups[row]!;
-    const key = `${group}|${encodeKey(xv)}`;
-    let slot = comboIndex.get(key);
-    if (slot === undefined) {
-      slot = outX.length;
-      comboIndex.set(key, slot);
+    const slot = internKey(slots, group * x.length + cellId(xv));
+    if (slot === outX.length) {
       outX.push(xv);
       outGroups.push(group);
       counts.push(0);

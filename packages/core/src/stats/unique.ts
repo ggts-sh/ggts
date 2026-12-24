@@ -6,6 +6,7 @@
  * Dates compare by time.
  */
 import type { CellValue } from "../table.js";
+import { internKey } from "./cell-ids.js";
 
 export interface StatUniqueInput {
   /** Number of rows. */
@@ -17,16 +18,6 @@ export interface StatUniqueInput {
 export interface StatUniqueResult {
   /** Ascending panel-local indices of kept rows (first occurrence wins). */
   readonly keep: readonly number[];
-}
-
-/** The id of `key`: ids count up from 0 in the order of the first occurrence. */
-function internKey<K>(ids: Map<K, number>, key: K): number {
-  let id = ids.get(key);
-  if (id === undefined) {
-    id = ids.size;
-    ids.set(key, id);
-  }
-  return id;
 }
 
 /** Return indices of first-seen unique keys in input order. */

@@ -16,7 +16,7 @@
  *  - output order: first occurrence of (group, x, y) in row order.
  */
 import type { CellValue } from "../table.js";
-import { encodeKey } from "../scales/state.js";
+import { createCellIds, internKey } from "./cell-ids.js";
 
 export interface SumStatInput {
   x: readonly CellValue[];
@@ -39,7 +39,10 @@ export interface SumStatResult {
 export function statSum(input: SumStatInput): SumStatResult {
   const { x, y, groups, weights } = input;
   const carriedNames = Object.keys(input.carried ?? {});
-  const comboIndex = new Map<string, number>();
+  const xId = createCellIds();
+  const yId = createCellIds();
+  const columns = new Map<number, number>();
+  const slots = new Map<number, number>();
   const outX: CellValue[] = [];
   const outY: CellValue[] = [];
   const outGroups: number[] = [];
@@ -65,11 +68,9 @@ export function statSum(input: SumStatInput): SumStatResult {
       }
     }
     const group = groups[row]!;
-    const key = `${group}|${encodeKey(xv)}|${encodeKey(yv)}`;
-    let slot = comboIndex.get(key);
-    if (slot === undefined) {
-      slot = outX.length;
-      comboIndex.set(key, slot);
+    const column = internKey(columns, group * nRows + xId(xv));
+    const slot = internKey(slots, column * nRows + yId(yv));
+    if (slot === outX.length) {
       outX.push(xv);
       outY.push(yv);
       outGroups.push(group);

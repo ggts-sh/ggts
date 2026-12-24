@@ -12,7 +12,7 @@
  *
  * Reuses {@link statDensity} KDE per (x, group) bucket.
  */
-import { encodeKey } from "../scales/state.js";
+import { createCellIds, internKey } from "./cell-ids.js";
 import type { CellValue } from "../table.js";
 
 import { statDensity } from "./density.js";
@@ -68,8 +68,9 @@ type PartialViolin = {
 };
 
 function collectBuckets(input: YDensityStatInput) {
-  const buckets = new Map<string, Bucket>();
-  const order: string[] = [];
+  const buckets: Bucket[] = [];
+  const cellId = createCellIds();
+  const slots = new Map<number, number>();
   let dropped = 0;
   for (let i = 0; i < input.y.length; i++) {
     if (!Number.isFinite(input.y[i]!)) {
@@ -78,16 +79,11 @@ function collectBuckets(input: YDensityStatInput) {
     }
     const x = input.x[i] ?? null;
     const group = input.groups[i]!;
-    const key = `${encodeKey(x)}\0${group}`;
-    let bucket = buckets.get(key);
-    if (bucket === undefined) {
-      bucket = { x, group, rows: [] };
-      buckets.set(key, bucket);
-      order.push(key);
-    }
-    bucket.rows.push(i);
+    const slot = internKey(slots, group * input.y.length + cellId(x));
+    if (slot === buckets.length) buckets.push({ x, group, rows: [] });
+    buckets[slot]!.rows.push(i);
   }
-  return { buckets, order, dropped };
+  return { buckets, dropped };
 }
 
 export function statYDensity(input: YDensityStatInput): YDensityStatResult {
@@ -99,13 +95,12 @@ export function statYDensity(input: YDensityStatInput): YDensityStatResult {
   const gridN = params.n ?? 512;
   const carriedNames = Object.keys(input.carried ?? {});
 
-  const { buckets, order, dropped } = collectBuckets(input);
+  const { buckets, dropped } = collectBuckets(input);
   const violins: PartialViolin[] = [];
   let droppedGroups = 0;
   let maxN = 1;
 
-  for (const key of order) {
-    const b = buckets.get(key)!;
+  for (const b of buckets) {
     if (b.rows.length < 2) {
       droppedGroups++;
       continue;

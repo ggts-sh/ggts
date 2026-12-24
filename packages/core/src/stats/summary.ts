@@ -18,7 +18,7 @@
  *    (pipeline warns `removed-missing`).
  */
 import type { CellValue } from "../table.js";
-import { encodeKey } from "../scales/state.js";
+import { createCellIds, internKey } from "./cell-ids.js";
 import { mean, sampleSD } from "./numeric.js";
 
 export type SummaryFunName = "mean" | "median" | "sum" | "min" | "max";
@@ -136,7 +136,8 @@ export function statSummary(input: SummaryStatInput): SummaryStatResult {
   const carriedNames = Object.keys(input.carried ?? {});
 
   // Bucket rows per (group, x) in first-occurrence order.
-  const comboIndex = new Map<string, number>();
+  const cellId = createCellIds();
+  const slots = new Map<number, number>();
   const comboRows: number[][] = [];
   const outX: CellValue[] = [];
   const outGroups: number[] = [];
@@ -151,11 +152,8 @@ export function statSummary(input: SummaryStatInput): SummaryStatResult {
       continue;
     }
     const group = groups[row]!;
-    const key = `${group}|${encodeKey(xv)}`;
-    let slot = comboIndex.get(key);
-    if (slot === undefined) {
-      slot = comboRows.length;
-      comboIndex.set(key, slot);
+    const slot = internKey(slots, group * x.length + cellId(xv));
+    if (slot === comboRows.length) {
       comboRows.push([]);
       outX.push(xv);
       outGroups.push(group);

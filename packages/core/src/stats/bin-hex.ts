@@ -135,20 +135,28 @@ function finitePairRanges(
   return { x: [xmin, xmax], y: [ymin, ymax] };
 }
 
-/** Map key for (group slot, axial q, axial r) bins. */
-function hexBinKey(gs: number, q: number, r: number): string {
-  return `${gs}:${q}:${r}`;
-}
-
 /** Occupied (or lattice-filled) hex cell with coords stored at insert time. */
 type HexCell = { gs: number; q: number; r: number; count: number };
+
+/** The cells of each group slot, by axial q and then by axial r. */
+type HexCells = readonly Map<number, Map<number, HexCell>>[];
+
+/** Find a cell, or add it with a count of zero. */
+function hexCell(cells: HexCells, gs: number, q: number, r: number): HexCell {
+  const columns = cells[gs]!;
+  let column = columns.get(q);
+  if (column === undefined) columns.set(q, (column = new Map()));
+  let cell = column.get(r);
+  if (cell === undefined) column.set(r, (cell = { gs, q, r, count: 0 }));
+  return cell;
+}
 
 /**
  * Materialize zero-count axial cells whose centres sit in a one-hex pad of the
  * unit square, for every group slot. Extracted so `statBinHex` stays under the
  * max nesting depth for type-aware lint.
  */
-function fillEmptyLatticeCells(counts: Map<string, HexCell>, groupCount: number, s: number): void {
+function fillEmptyLatticeCells(cells: HexCells, groupCount: number, s: number): void {
   const pad = Math.max(Math.sqrt(3) * s, 2 * s);
   const sampleCorners: Array<readonly [number, number]> = [
     [0, 0],
@@ -182,8 +190,7 @@ function fillEmptyLatticeCells(counts: Map<string, HexCell>, groupCount: number,
       for (let q = minQ; q <= maxQ; q++) {
         const { x: ux, y: uy } = axialToPixel(q, r, s);
         if (ux < -pad || ux > 1 + pad || uy < -pad || uy > 1 + pad) continue;
-        const key = hexBinKey(gs, q, r);
-        if (!counts.has(key)) counts.set(key, { gs, q, r, count: 0 });
+        hexCell(cells, gs, q, r);
       }
     }
   }
@@ -210,7 +217,7 @@ function collectCells(
   size: number,
   groupSlots: Map<number, number>,
 ) {
-  const counts = new Map<string, HexCell>();
+  const cells: HexCells = Array.from({ length: groupSlots.size }, () => new Map());
   const spanX = ranges.x[1] - ranges.x[0];
   const spanY = ranges.y[1] - ranges.y[0];
   let dropped = 0;
@@ -223,21 +230,17 @@ function collectCells(
     }
     const axial = pixelToAxial((x - ranges.x[0]) / spanX, (y - ranges.y[0]) / spanY, size);
     const group = groupSlots.get(input.groups[i]!)!;
-    const key = hexBinKey(group, axial.q, axial.r);
     const rawWeight = input.weights?.[i];
     const weight = rawWeight === undefined ? 1 : Number.isFinite(rawWeight) ? rawWeight : 0;
-    const existing = counts.get(key);
-    if (existing === undefined) counts.set(key, { gs: group, ...axial, count: weight });
-    else existing.count += weight;
+    hexCell(cells, group, axial.q, axial.r).count += weight;
   }
-  return { counts, dropped };
+  return { cells, dropped };
 }
 
-function selectedCells(counts: Map<string, HexCell>, drop: boolean): HexCell[] {
-  const cells: HexCell[] = [];
-  for (const cell of counts.values()) {
-    if (!drop || cell.count !== 0) cells.push(cell);
-  }
+function selectedCells(all: HexCells, drop: boolean): HexCell[] {
+  const cells = all
+    .flatMap((columns) => [...columns.values()].flatMap((column) => [...column.values()]))
+    .filter(({ count }) => !drop || count !== 0);
   cells.sort((a, b) => a.gs - b.gs || a.r - b.r || a.q - b.q);
   return cells;
 }
@@ -363,19 +366,16 @@ export function statBinHex(input: BinHexStatInput): BinHexStatResult {
   // Group first-seen order.
   const { order: groupOrder, slots: groupSlot, sampleRows: sampleRow } = indexGroups(input, nIn);
 
-  // Key: groupSlot | q | r  → cell (coords stored at insert so collect never
-  // re-parses the composite string key).
-  const { counts, dropped } = collectCells(input, nIn, ranges, s, groupSlot);
+  const { cells: occupied, dropped } = collectCells(input, nIn, ranges, s, groupSlot);
 
   // drop:false — materialize the full axial lattice over the unit square so
-  // empty cells appear (counts Map only ever saw occupied keys). Bound by
+  // empty cells appear. Bound by
   // centres inside a one-hex pad of [0,1]² so bins cannot explode unbounded.
   if (!drop && groupOrder.length > 0) {
-    fillEmptyLatticeCells(counts, groupOrder.length, s);
+    fillEmptyLatticeCells(occupied, groupOrder.length, s);
   }
 
-  // Collect cells (coords already known — no key.split / Number re-parse).
-  const cells = selectedCells(counts, drop);
+  const cells = selectedCells(occupied, drop);
   if (cells.length === 0) return empty(dropped);
   const output = emitCells(input, cells, groupOrder, sampleRow, carriedNames, {
     xmin,
