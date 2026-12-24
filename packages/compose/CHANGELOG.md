@@ -1,5 +1,22 @@
 # @ggts-sh/compose
 
+## 0.59.1
+
+### Patch Changes
+
+- 05b4afa: A parent update of a chart with `GeomMap` copies and compares the map rows faster. For a world map with 99,000 rows this work takes about 22 ms instead of 64 ms in Node, and 12 ms instead of 105 ms in Bun.
+- 5c876eb: `GGPlot` copies the rows of a chart one time instead of two times. Layers that use the same rows share one copy, and rows that are equal to the drawn rows are compared but not copied. In Node, the copy for five layers that share 100,000 rows takes 8 ms instead of 139 ms.
+
+  The experimental function `samePlot` is gone from `@ggts-sh/compose`. Give the drawn plot to `assemblePortableSpec` as `drawn`, and compare the result with `sameValue`.
+
+- Updated dependencies [aef4336]
+- Updated dependencies [ee36e68]
+- Updated dependencies [04089c8]
+- Updated dependencies [5c876eb]
+- Updated dependencies [f54af9f]
+- Updated dependencies [47c5c09]
+  - @ggts-sh/spec@0.59.1
+
 ## 0.59.0
 
 ### Patch Changes

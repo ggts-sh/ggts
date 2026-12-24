@@ -1,5 +1,61 @@
 # @ggts-sh/core
 
+## 0.59.1
+
+### Patch Changes
+
+- adeb08b: A brush over a filled area or ribbon finds its marks 4 to 5 times faster.
+- 43eb669: With an `onselect` or `oninteraction` listener, a move of an interval brush takes about half the time. The selection reads only the source rows of the marks, and no other facts of them.
+
+  Migration: none — internal performance work.
+
+- aaf6731: Facets with free scales lay out equal number and time axes one time, as they already do for category axes. Time labels in a local time zone or language read only the date parts that they show.
+- 2a1192e: Charts draw and update with less work, and the picture does not change. For an SVG line chart with 30,000 points, the script time falls from about 14 ms to 9 ms for the first drawing and from about 9 ms to 5 ms for an update. The core entries are 3 to 7% smaller after compression.
+
+  A live SVG chart now keeps its axis, grid, and title elements when an update changes only their positions or text.
+
+  Migration: none — internal performance work.
+
+- d518898: Layers that map the same columns read the color values and derive the groups one time. A chart with 3 line layers over 100,000 rows takes 8 to 20% less time.
+- 2a3b774: The first hover on a mark no longer lists the rows of every legend entry, unless the chart has a stepped legend. With 100,000 points and legend focus, the search for the mark takes about 95 ms instead of 170 ms.
+
+  The experimental function `createLegendMarkPreview` now takes this list as a function, and calls it only if it needs the list.
+
+- 5064b49: The first hover over a legend is faster. A layer now resolves the key of each source row one time for all of its legends, and reads a field one time for a legend that shows it with two aesthetics. The lists in the map that `buildLegendEntryKeyIndex` returns are no longer frozen; `keysForLegendEntry` and the legend events still give frozen lists.
+- 283a583: Loess lines with a confidence band compute faster: a group of 300 rows takes about 20% less time at the default span and about 30% less at a span of 0.3. `reconcileKeys` no longer sorts the valid keys.
+- 47d0d1c: A canvas chart draws opaque lines with more than 2,000 points in less time. For three lines with 10,000 points each, an update falls from about 26 ms to 18 ms. A few pixels at the edge of such a line can get a slightly different shade.
+
+  Migration: none — internal performance work.
+
+- 13b361b: The first hover with an x or y tooltip group no longer sorts all marks. A query collects only the marks that share the hovered value. `CandidateGroup.range.permutation` now holds only the marks of that group.
+- 92fc6e4: Quantile lines and rolling medians compute faster. Quantile lines for 1,000 groups of 100 rows take about 0.4 s instead of 1.3 s, and a median over a window of 10,000 rows takes about half the time. If two or more quantile lines fit a group equally well, which happens with rounded data, the chart can now show another one of them.
+
+  A quantile line whose slope is smaller than the smallest number no longer stops the page.
+
+- 020c4aa: A radial bar chart, histogram, `unique` column, or box plot now reports the source rows and values of the bar under the pointer. Before, each bar after the first could report the rows of another bar, so the tooltip, the selection, and the legend focus were wrong. The first hover on such a chart is also faster: about 0.08 s instead of 1 s for 20,000 bars.
+- 626502e: A legend hover no longer compares the keys of an entry with themselves. For an entry with 100,000 rows, each of these comparisons took about 16 ms.
+- fdeed2c: Layers of 2-D density bands and lines over the same rows compute the density one time. A chart with both layers over 10,000 points takes about 22 ms instead of 36 ms in Bun, and 29 ms instead of 48 ms in Node.
+- f1db1c6: The first hover on a faceted chart reads a layer that all panels repeat only one time. For a smooth line of 10,000 rows behind 25 panels, the first hover takes about 6 ms instead of 56 ms.
+- 6ce54c4: Layers that need the same statistic compute it one time in each render, for example a white line under a colored `GeomSmooth`, or error bars with mean points. Two loess layers with 10 groups of 300 rows take 119 ms instead of 267 ms.
+- 2d0c3c4: On a chart with a stepped color legend, the first hover finds the step of a mark from its own row. It no longer reads all rows. With 30,000 points, the first hover takes about half the time.
+
+  `createLegendMarkPreview` in `@ggts-sh/core/interaction` takes the render model as an optional fourth argument.
+
+- 3fa972a: A hover query examines only marks near the pointer in two more cases: in `x` or `y` mode when many marks share a position, for example all points of one category, and in `auto` or `xy` mode when `maxDistance` is larger than the chart.
+- a6de5bf: A chart no longer paints a canvas again when a move between legend entries changes nothing on that canvas, for example a cloud of plain points behind lines that the legend names.
+- 8eef409: A selection or a legend focus on lines, areas, and bars no longer computes a ring for each mark, because these marks never show one. For 100,000 line points with half of them selected, this step takes 6 ms instead of 26 ms in Node, and 14 ms instead of 62 ms in Bun.
+- 2aa7d3a: The first zoom step takes about half the time, and a zoom reset shows the chart without a new run. Before, the first step computed the statistics and scales of the unzoomed chart again, and the reset did the same. In `svelte`, a chart with an active legend filter repeated this work for each zoom step.
+
+  `prepareZoomPipeline(spec, options)` in `@ggts-sh/core` prepares an unzoomed plot and all zooms into it.
+
+- Updated dependencies [aef4336]
+- Updated dependencies [ee36e68]
+- Updated dependencies [04089c8]
+- Updated dependencies [5c876eb]
+- Updated dependencies [f54af9f]
+- Updated dependencies [47c5c09]
+  - @ggts-sh/spec@0.59.1
+
 ## 0.59.0
 
 ### Patch Changes
