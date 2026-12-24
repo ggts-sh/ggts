@@ -12,7 +12,13 @@ export function createSharedKeyTest<Key>(
   return (keys) => {
     if (keys !== last) {
       last = keys;
-      isMatch = keys.some((key) => wanted.has(key));
+      isMatch = false;
+      // Not `keys.some`: engines have a slow path for it on a frozen list.
+      for (const key of keys) {
+        if (!wanted.has(key)) continue;
+        isMatch = true;
+        break;
+      }
     }
     return isMatch;
   };

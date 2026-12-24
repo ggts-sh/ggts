@@ -58,7 +58,7 @@ export type InteractionContext = {
   /** Durable row identity service (semantic keys). */
   readonly keyAt: (index: number) => PropertyKey | null;
   readonly keysEpoch: () => object;
-  readonly candidateSemanticKeys: (candidate: CandidateFacts) => PropertyKey[];
+  readonly candidateSemanticKeys: (candidate: CandidateFacts) => readonly PropertyKey[];
 };
 
 /**
