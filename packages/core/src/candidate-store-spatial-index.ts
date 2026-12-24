@@ -26,9 +26,13 @@ type PointBatchIndex = {
   readonly maxRadius: number;
 };
 
+/** A tree that only some searches read is built at its first use. */
+function lazy<T>(make: () => T): () => T {
+  let made: { readonly value: T } | undefined;
+  return () => (made ??= { value: make() }).value;
+}
+
 export type SpatialIndex = {
-  readonly spatial: StaticQuadtree | null;
-  readonly isPoint: Uint8Array;
   /** 1 when the candidate is a filled-path vertex (area / ribbon / band). */
   readonly isFilledPath: Uint8Array;
   /**
@@ -40,6 +44,8 @@ export type SpatialIndex = {
   readonly filledOrder: FilledSpanOrder;
   readonly maxPointReach: number;
   readonly pointBatchIndexes: readonly PointBatchIndex[];
+  /** Add the points whose anchor lies in the box. */
+  addPointsIn(loX: number, loY: number, hiX: number, hiY: number, into: number[]): void;
   addExtendedIntersecting(
     loX: number,
     loY: number,
@@ -154,7 +160,7 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
     filledSpanEnd,
     longFilledSpans,
   );
-  const spatial = n > 0 ? new StaticQuadtree(spatialXs, spatialYs) : null;
+  const spatial = lazy(() => new StaticQuadtree(spatialXs, spatialYs));
 
   // Pointer hit testing preserves reverse paint order and per-batch point
   // radius without expanding every query by the largest point in the scene.
@@ -165,9 +171,9 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
     // identical to the main anchor tree (ids[j] === j, no filled-path NaN
     // stripping possible) — reuse it instead of building a second O(n) tree
     // over the same points.
-    const reuseMain = ids.length === n && spatial !== null;
-    let batchSpatial = spatial;
-    if (!reuseMain) {
+    let batchSpatial: StaticQuadtree;
+    if (ids.length === n) batchSpatial = spatial();
+    else {
       const pointXs = new Float64Array(ids.length);
       const pointYs = new Float64Array(ids.length);
       for (let i = 0; i < ids.length; i++) {
@@ -188,7 +194,7 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
     return {
       batchIndex,
       ids,
-      spatial: batchSpatial!,
+      spatial: batchSpatial,
       maxRadius,
     };
   });
@@ -247,10 +253,10 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
     }
     return classes;
   };
-  const extendedClasses = buildSizeClasses(() => true);
+  const extendedClasses = lazy(() => buildSizeClasses(() => true));
   // Filled-path reps only — strip shortlists for axis modes must not pull every
   // bar/segment whose tall AABB crosses an infinite strip (Devin #1342 review).
-  const filledClasses = buildSizeClasses((ei) => isFilledPath[extendedIds[ei]!] === 1);
+  const filledClasses = lazy(() => buildSizeClasses((ei) => isFilledPath[extendedIds[ei]!] === 1));
   // Filled subpaths that auto mode can match away from the pointer. The others
   // (map shapes, violins) match only when they contain it.
   const snappingFilledClasses = buildSizeClasses((ei) => {
@@ -268,7 +274,7 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
       : autoModes[id] === AUTO_MODE_CODE.exact;
   const autoHitClasses = extendedIds.every((id) => canHitInAuto(id))
     ? extendedClasses
-    : buildSizeClasses((ei) => canHitInAuto(extendedIds[ei]!));
+    : lazy(() => buildSizeClasses((ei) => canHitInAuto(extendedIds[ei]!)));
   const filledOrder = createFilledSpanOrder(
     indexes,
     filledSpanStart,
@@ -311,7 +317,12 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
     hiY: number,
     into: Set<number> | number[],
   ): void => {
-    addFromClasses(extendedClasses, loX, loY, hiX, hiY, into);
+    addFromClasses(extendedClasses(), loX, loY, hiX, hiY, into);
+  };
+
+  const addPointsIn: SpatialIndex["addPointsIn"] = (loX, loY, hiX, hiY, into) => {
+    for (const { ids, spatial: points } of pointBatchIndexes)
+      for (const localId of points.queryRect(loX, loY, hiX, hiY)) into.push(ids[localId]!);
   };
 
   // Far-plane strip bounds: StaticQuadtree prunes on the finite axis only.
@@ -332,7 +343,7 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
       return Number.NaN;
     });
     if (!matched) return null;
-    return masked ? new StaticQuadtree(snapXs, spatialYs) : spatial;
+    return masked ? new StaticQuadtree(snapXs, spatialYs) : spatial();
   };
   // In auto mode a candidate matches away from the pointer only in its own mode.
   const autoX = anchorTree((id) => autoModes[id] === AUTO_MODE_CODE.x);
@@ -372,8 +383,8 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
   const filledAcross: SpatialIndex["filledAcross"] = (px, py, mode, reach) => {
     const ids: number[] = [];
     if ((mode === "x") === flip)
-      addFromClasses(filledClasses, -STRIP, py - reach, STRIP, py + reach, ids);
-    else addFromClasses(filledClasses, px - reach, -STRIP, px + reach, STRIP, ids);
+      addFromClasses(filledClasses(), -STRIP, py - reach, STRIP, py + reach, ids);
+    else addFromClasses(filledClasses(), px - reach, -STRIP, px + reach, STRIP, ids);
     return ids;
   };
 
@@ -423,15 +434,15 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
     if (mode === "xy") {
       // Distance is to the anchor, so a bar or line whose box crosses the radius
       // cannot match unless `spatial` finds it. Filled anchors are not in there.
-      addRect(spatial, x0, y0, x1, y1);
-      addFromClasses(filledClasses, x0, y0, x1, y1, consider);
+      addRect(spatial(), x0, y0, x1, y1);
+      addFromClasses(filledClasses(), x0, y0, x1, y1, consider);
     } else {
       // exact / auto: point anchors within hit reach + extended geometry whose
       // AABB holds the probe (rects/segments/paths can sit far from anchors).
       // Filled path verts are NaN-skipped in spatial; reps arrive via extended.
       const r = maxPointReach;
-      addRect(spatial, px - r, py - r, px + r, py + r);
-      const hitClasses = mode === "auto" ? autoHitClasses : extendedClasses;
+      addPointsIn(px - r, py - r, px + r, py + r, consider);
+      const hitClasses = mode === "auto" ? autoHitClasses() : extendedClasses();
       addFromClasses(hitClasses, px, py, px, py, consider);
       // Marks that auto mode can match away from the pointer.
       if (mode === "auto") {
@@ -453,14 +464,13 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
   };
 
   return {
-    spatial,
-    isPoint,
     isFilledPath,
     filledSpanStart,
     filledSpanEnd,
     filledOrder,
     maxPointReach,
     pointBatchIndexes,
+    addPointsIn,
     addExtendedIntersecting,
     shortlistNearest,
     firstNearestRadius,

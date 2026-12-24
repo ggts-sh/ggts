@@ -2,7 +2,7 @@
  * `nearest` runs on each pointer move. Its shortlist holds only candidates that
  * can win, and its result stays equal to a scan of every candidate.
  */
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 
 import { createHitGeometry } from "../../../src/candidate-hit-geometry.ts";
 import { buildCandidateStore } from "../../../src/candidate-store.ts";
@@ -316,6 +316,19 @@ describe("nearest shortlist", () => {
       }
     }
     expect(query.shortlistNearest(px, py, "auto", 24).length).toBe(inReach);
+  });
+
+  it("auto mode builds no tree of the boxes of a line, which only other searches read", () => {
+    const store = buildCandidateStore(plot([points(COUNT, 7), line(COUNT, 11, 1)]), complete);
+    const boxSize = spyOn(Math, "log2"); // one call for each box in a tree
+    try {
+      expect(store.nearest(100, 60, { mode: "auto", maxDistance: 24 })).not.toBeNull();
+      expect(boxSize).not.toHaveBeenCalled();
+      store.hitTest(100, 60);
+      expect(boxSize).toHaveBeenCalledTimes(COUNT);
+    } finally {
+      boxSize.mockRestore();
+    }
   });
 
   it("auto mode searches only the x strip on a line chart, and the y strip when flipped", () => {

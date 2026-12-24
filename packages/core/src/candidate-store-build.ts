@@ -131,18 +131,16 @@ export function assembleCandidateStore(
       const hiY = Math.max(y0, y1);
       if (n === 0) return EMPTY_UINT32;
       const query = spatialQuery();
-      const { spatial, isPoint, isFilledPath, filledSpanStart, filledSpanEnd } = query;
+      const { isFilledPath, filledSpanStart, filledSpanEnd } = query;
       // Point anchors: exact rect membership via the tree. Extended geometry
       // (rects/segments/paths) can intersect far from the anchor — always refine.
       // Collect hits then order by traversal rank (preserves prior contract).
-      const hits: number[] = [];
-      if (spatial !== null) {
-        for (const id of spatial.queryRect(loX, loY, hiX, hiY)) {
-          if (isPoint[id] !== 1) continue;
-          if (panelId !== undefined && scene.panels[panelIds[id]!]!.id !== panelId) continue;
-          hits.push(id);
-        }
-      }
+      const points: number[] = [];
+      query.addPointsIn(loX, loY, hiX, hiY, points);
+      const hits =
+        panelId === undefined
+          ? points
+          : points.filter((id) => scene.panels[panelIds[id]!]!.id === panelId);
       const extendedHits: number[] = [];
       query.addExtendedIntersecting(loX, loY, hiX, hiY, extendedHits);
       const probe = hit.probeRect(loX, loY, hiX, hiY);
