@@ -286,9 +286,9 @@ describe("rows of radial marks", () => {
     expect(paths.rowIndex).toEqual(
       Uint32Array.from({ length: 128 }, (_, i) => rects.rowIndex[i < 64 ? 0 : 1]!),
     );
-    expect(paths.strokes).toEqual(rects.strokes!);
-    expect(paths.alphas).toEqual(rects.alphas!);
-    expect(paths.linewidths).toEqual(rects.strokeWidths!);
+    expect(paths.strokes).toEqual(rects.strokes);
+    expect(paths.alphas).toEqual(rects.alphas);
+    expect(paths.linewidths).toEqual(rects.strokeWidths);
     expect(paths.linetypeIndexes).toEqual(rects.linetypeIndexes);
     expect(new Set(paths.alphas).size).toBe(2);
   });
