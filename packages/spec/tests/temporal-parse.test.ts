@@ -3,7 +3,7 @@
  * Exact format: temporal-parse-format.test.ts.
  * Column inference: temporal-column.test.ts. Authoring helpers: temporal-helpers.test.ts.
  */
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 
 import { timezoneValidationFailure } from "../src/temporal-parse-core.ts";
 import { parseTemporal, parseTemporalColumn } from "../src/temporal.ts";
@@ -25,6 +25,26 @@ describe("strict temporal parsing", () => {
     expect(parseTemporal("1900-02-29", "iso")).toMatchObject({ ok: false });
     expect(parseTemporal("2024-02-30", "iso")).toMatchObject({ ok: false });
     expect(parseTemporal("2024-13-01", "iso")).toMatchObject({ ok: false });
+  });
+
+  it.each(["0000-02-29", "0000-03-01", "0099-12-31", "0100-01-01", "1970-01-01", "9999-12-31"])(
+    "reads the year of %s as it stands",
+    (date) => {
+      const expected = new Date(0);
+      const [year, month, day] = date.split("-").map(Number) as [number, number, number];
+      expected.setUTCFullYear(year, month - 1, day);
+      expect(parseTemporal(date, "iso")).toMatchObject({ ok: true, epochMs: expected.getTime() });
+    },
+  );
+
+  it("sets no Date object for each value", () => {
+    const setters = spyOn(Date.prototype, "setUTCFullYear");
+    try {
+      expect(parseTemporal("2024-03-10T01:02:03", "iso")).toMatchObject({ ok: true });
+      expect(setters).not.toHaveBeenCalled();
+    } finally {
+      setters.mockRestore();
+    }
   });
 
   it("parses timezone-less timestamps as UTC and validates offsets", () => {

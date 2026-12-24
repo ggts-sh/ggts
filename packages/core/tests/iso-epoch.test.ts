@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 
 import { isIsoLikeString, isoEpochMs, isoHasClock } from "../src/iso-epoch.ts";
 
@@ -28,6 +28,24 @@ describe("isoEpochMs", () => {
     expect(isoEpochMs("2024-03-05T06:07:08+25:00")).toBeUndefined();
     expect(isoEpochMs("not a date")).toBeUndefined();
     expect(isoEpochMs("2024/03/05")).toBeUndefined();
+  });
+
+  it("knows the leap days of the calendar", () => {
+    expect(isoEpochMs("0000-02-29")).toBe(new Date(0).setUTCFullYear(0, 1, 29));
+    expect(isoEpochMs("2000-02-29")).toBe(Date.UTC(2000, 1, 29));
+    expect(isoEpochMs("1900-02-29")).toBeUndefined();
+    expect(isoEpochMs("2023-02-29")).toBeUndefined();
+    expect(isoEpochMs("2024-04-31")).toBeUndefined();
+  });
+
+  it("sets no Date object for each value", () => {
+    const setters = spyOn(Date.prototype, "setUTCFullYear");
+    try {
+      expect(isoEpochMs("2024-03-10T01:02:03")).toBe(Date.UTC(2024, 2, 10, 1, 2, 3));
+      expect(setters).not.toHaveBeenCalled();
+    } finally {
+      setters.mockRestore();
+    }
   });
 
   it("rejects short / non-digit-leading strings without a full parse", () => {
