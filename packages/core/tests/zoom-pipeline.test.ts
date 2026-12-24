@@ -93,6 +93,31 @@ describe("prepareZoomPipeline", () => {
     expect(reads.slice(2)).toEqual([0, 20]);
   });
 
+  it("keeps a color that only a zoom step shows", () => {
+    const spec = (domain?: [number, number]): PortableSpec => ({
+      edition: 2026,
+      data: { values: Array.from({ length: 20 }, (_, x) => ({ x })) },
+      layers: [
+        {
+          geom: "bar",
+          stat: "bin",
+          params: { bins: 4 },
+          aes: { x: { field: "x" }, y: { stat: "count" }, fill: { stat: "count" } },
+        },
+      ],
+      scales: {
+        fill: { type: "ordinal" },
+        ...(domain !== undefined && { x: { type: "linear", domain } }),
+      },
+    });
+    const colors = (model: RenderModel) => model.scales.state["fill"]!.assignments.length;
+    const run = prepareZoomPipeline(spec(), {});
+    const first = run(null, undefined)(SIZE);
+    const zoomed = run(spec([0, 4]), first.scales.state)(SIZE);
+    expect(colors(zoomed)).toBeGreaterThan(colors(first));
+    expect(run(null, zoomed.scales.state)(SIZE).scales.state).toEqual(zoomed.scales.state);
+  });
+
   it("gives a warning about the palette one time", () => {
     const many = chart(24, 12);
     const other = chart(24, 12, "set2");
