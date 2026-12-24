@@ -11,6 +11,49 @@
  */
 import type { TextMeasurer } from "./measure.js";
 
+/** The characters of a label, and the width of each prefix with the ellipsis once it is known. */
+type Prefixes = { readonly chars: readonly string[]; readonly widths: number[] };
+
+// Free panels lay out similar labels several times, with a different room each time.
+const prefixesOfRun = new WeakMap<TextMeasurer, Map<string, Prefixes>>();
+
+/**
+ * A measurer for one layout run, which measures each text once. A custom measurer can
+ * give other widths in the next run, so that run needs a new one.
+ */
+export function measurerForOneRun(measurer: TextMeasurer): TextMeasurer {
+  const widthsOfSize = new Map<number, Map<string, number>>();
+  const forOneRun: TextMeasurer = {
+    measureWidth: (text, fontSizePx) => {
+      let widths = widthsOfSize.get(fontSizePx);
+      if (widths === undefined) widthsOfSize.set(fontSizePx, (widths = new Map<string, number>()));
+      let width = widths.get(text);
+      if (width === undefined) widths.set(text, (width = measurer.measureWidth(text, fontSizePx)));
+      return width;
+    },
+    measureHeight: (fontSizePx) => measurer.measureHeight(fontSizePx),
+  };
+  prefixesOfRun.set(forOneRun, new Map());
+  return forOneRun;
+}
+
+function prefixesOf(
+  label: string,
+  measurer: TextMeasurer,
+  fontSize: number,
+  ellipsis: string,
+): Prefixes {
+  const known = prefixesOfRun.get(measurer);
+  const key = `${fontSize}|${ellipsis}|${label}`;
+  let prefixes = known?.get(key);
+  if (prefixes === undefined) {
+    // oxlint-disable-next-line typescript/no-misused-spread -- code-point split is intentional
+    prefixes = { chars: [...label], widths: [] };
+    known?.set(key, prefixes);
+  }
+  return prefixes;
+}
+
 /**
  * Shorten `label` so measureWidth(result) ≤ maxWidth, appending `ellipsis` when
  * shortened. Returns `ellipsis` alone when even one code point + ellipsis is too
@@ -24,9 +67,9 @@ export function truncateToFit(
   ellipsis: string,
 ): string {
   if (measurer.measureWidth(label, fontSize) <= maxWidth) return label;
-  // oxlint-disable-next-line typescript/no-misused-spread -- code-point split is intentional
-  const chars = [...label];
+  const { chars, widths } = prefixesOf(label, measurer, fontSize, ellipsis);
   if (chars.length <= 1) return ellipsis;
+  const shortened = (keep: number) => chars.slice(0, keep).join("") + ellipsis;
 
   // Largest keep in [1, chars.length - 1] such that prefix+ellipsis fits.
   let lo = 1;
@@ -34,13 +77,13 @@ export function truncateToFit(
   let best = 0;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
-    const candidate = chars.slice(0, mid).join("") + ellipsis;
-    if (measurer.measureWidth(candidate, fontSize) <= maxWidth) {
+    widths[mid] ??= measurer.measureWidth(shortened(mid), fontSize);
+    if (widths[mid] <= maxWidth) {
       best = mid;
       lo = mid + 1;
     } else {
       hi = mid - 1;
     }
   }
-  return best === 0 ? ellipsis : chars.slice(0, best).join("") + ellipsis;
+  return best === 0 ? ellipsis : shortened(best);
 }

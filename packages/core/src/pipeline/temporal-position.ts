@@ -97,9 +97,24 @@ export function positionColumn(
       ? table.numeric(field, conversion.sourceParser, conversion.options)
       : table.transformed(field, conversion.sourceParser, conversion.options, transform)
           .transformed;
-  if (conversion.requestedKind === "monthDay") return mapToMonthDayMs(base);
+  if (conversion.requestedKind === "monthDay")
+    return projectOnce(monthDays, base, () => mapToMonthDayMs(base));
   if (conversion.requestedKind !== "time") return base;
-  return mapToTimeOfDayMs(table.column(field), base);
+  return projectOnce(timesOfDay, base, () => mapToTimeOfDayMs(table.column(field), base));
+}
+
+// A table keeps one base array for each field, so all layers and passes share its projection.
+const monthDays = new WeakMap<Float64Array, Float64Array>();
+const timesOfDay = new WeakMap<Float64Array, Float64Array>();
+
+function projectOnce(
+  known: WeakMap<Float64Array, Float64Array>,
+  base: Float64Array,
+  project: () => Float64Array,
+): Float64Array {
+  let projected = known.get(base);
+  if (projected === undefined) known.set(base, (projected = project()));
+  return projected;
 }
 
 export function positionFieldType(

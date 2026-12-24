@@ -10,7 +10,7 @@
  * Marks (positionColumn) and detached values (positionValuesToNumeric) must
  * share one scale space, or points drift off their own axis.
  */
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 import { MONTH_DAY_REFERENCE_YEAR, aes, gg, scaleXMonthDay, scaleYMonthDay } from "@ggts-sh/spec";
 
 import { ColumnTable } from "../../src/table.ts";
@@ -186,6 +186,41 @@ describe("month-day labels through the pipeline", () => {
     for (const tick of guide?.ticks ?? []) {
       expect(tick.label).not.toContain(String(REF));
       expect(tick.fullLabel).not.toContain(String(REF));
+    }
+  });
+});
+
+describe("projection work", () => {
+  const days = Array.from({ length: 400 }, (_, i) =>
+    new Date(Date.UTC(2020, 0, 1 + i)).toISOString().slice(0, 10),
+  );
+
+  it("projects a month-day column once for all layers", () => {
+    const spec = gg({ day: days, y: days.map((_, i) => i % 9) }, aes({ x: "day", y: "y" }))
+      .geomPoint()
+      .geomLine()
+      .geomArea()
+      .scaleXMonthDay()
+      .spec();
+    const projections = spyOn(Date.prototype, "getUTCMonth");
+    try {
+      runPipeline(spec, size);
+      expect(projections.mock.calls.length).toBeLessThan(days.length * 2);
+    } finally {
+      projections.mockRestore();
+    }
+  });
+
+  it("keeps the month-days and the times of day of one column apart", () => {
+    const table = ColumnTable.fromColumns({ at: ["2024-03-05T06:07:00Z"] });
+    // One parser for both, so both read the same parsed column.
+    const read = (temporalKind: "monthDay" | "time") => {
+      const context = positionConversionContext({ type: "time", temporalKind, parse: "iso" });
+      return [...positionColumn(table, "at", context)];
+    };
+    for (let round = 0; round < 2; round++) {
+      expect(read("monthDay")).toEqual([Date.UTC(REF, 2, 5)]);
+      expect(read("time")).toEqual([(6 * 60 + 7) * 60_000]);
     }
   });
 });
