@@ -1,6 +1,7 @@
 /** Temporal parse helpers shared by the color and style value views. */
 import type { TemporalParserSpec } from "@ggts-sh/spec";
 
+import { encodeKey } from "../scales/state.js";
 import type { CellValue } from "../table.js";
 import { cellToNumber } from "../table.js";
 import { getTemporalRuntime } from "../temporal-runtime.js";
@@ -37,7 +38,7 @@ export function runtimeParseColumn(
   };
 }
 
-export function runtimeParseOne(
+function runtimeParseOne(
   value: CellValue,
   parser: TemporalParserSpec,
   options: { timezone?: string; disambiguation?: "compatible" | "earlier" | "later" | "reject" },
@@ -60,5 +61,41 @@ export function temporalParseOptions(
   return {
     ...(config?.timezone !== undefined && { timezone: config.timezone }),
     ...(config?.disambiguation !== undefined && { disambiguation: config.disambiguation }),
+  };
+}
+
+/**
+ * Source value → time. Marks ask in the order of `values`, so a walk forward
+ * answers them; the text map is built only when a value is not ahead.
+ */
+export function temporalLookup(
+  values: readonly CellValue[],
+  parsed: { readonly semantic: Float64Array; readonly valid: Uint8Array },
+  parser: TemporalParserSpec | null,
+  options: ReturnType<typeof temporalParseOptions>,
+): (value: unknown) => number | undefined {
+  let next = 0;
+  let byKey: Map<string, number> | null = null;
+  return (value): number | undefined => {
+    if (value === null || value === undefined) return undefined;
+    if (byKey === null) {
+      while (next < values.length) {
+        const at = next++;
+        if (values[at] === value && parsed.valid[at] === 1) return parsed.semantic[at];
+      }
+      byKey = new Map();
+      for (let index = 0; index < values.length; index++) {
+        if (parsed.valid[index] === 1) byKey.set(encodeKey(values[index]), parsed.semantic[index]!);
+      }
+    }
+    try {
+      const cached = byKey.get(encodeKey(value));
+      if (cached !== undefined) return cached;
+    } catch {
+      return undefined;
+    }
+    if (parser === null) return undefined;
+    const result = runtimeParseOne(value as CellValue, parser, options);
+    return result.ok ? result.epochMs : undefined;
   };
 }

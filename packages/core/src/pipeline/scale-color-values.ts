@@ -1,13 +1,12 @@
 /** Semantic numeric view for sequential/binned color and fill scales. */
 import type { ColorScaleSpec, TemporalKind, TemporalParserSpec } from "@ggts-sh/spec";
 
-import { encodeKey } from "../scales/state.js";
 import type { CellValue } from "../table.js";
 import { cellToNumber } from "../table.js";
 
 import type { PipelineErrorCode } from "../diagnostics-error-catalog.js";
 
-import { runtimeParseColumn, runtimeParseOne, temporalParseOptions } from "./scale-values-parse.js";
+import { runtimeParseColumn, temporalLookup, temporalParseOptions } from "./scale-values-parse.js";
 import { PipelineError, type PipelineWarning } from "./types.js";
 
 export interface ColorValueView {
@@ -116,27 +115,11 @@ function temporalColorView(input: {
   const parser =
     config?.parse ??
     (parsed.decision.parser === null ? null : (parsed.decision.parser as TemporalParserSpec));
-  const byKey = new Map<string, number>();
-  for (let index = 0; index < values.length; index++) {
-    if (parsed.valid[index] !== 1) continue;
-    byKey.set(encodeKey(values[index]), parsed.semantic[index]!);
-  }
   return {
     semantic: parsed.semantic,
     temporalKind: parsed.decision.kind ?? config?.temporalKind ?? null,
     parser,
-    semanticOf(value: unknown): number | undefined {
-      if (value === null || value === undefined) return undefined;
-      try {
-        const cached = byKey.get(encodeKey(value));
-        if (cached !== undefined) return cached;
-      } catch {
-        return undefined;
-      }
-      if (parser === null) return undefined;
-      const result = runtimeParseOne(value as CellValue, parser, options);
-      return result.ok ? result.epochMs : undefined;
-    },
+    semanticOf: temporalLookup(values, parsed, parser, options),
   };
 }
 

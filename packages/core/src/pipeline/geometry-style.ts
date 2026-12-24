@@ -184,7 +184,7 @@ function indexUniqueThenFanOut(
   valueAt: (row: number) => unknown,
   mapOne: (value: unknown) => string,
 ): IndexedPaint | null {
-  const palette: string[] = [];
+  const uniques: unknown[] = [];
   const indexOf = new Map<unknown, number>();
   const indexes = new Uint8Array(rows.length);
   // No value equals the Map, so the first row is always new.
@@ -198,15 +198,15 @@ function indexUniqueThenFanOut(
       previous = value;
       id = indexOf.get(value);
       if (id === undefined) {
-        if (palette.length >= MAX_INDEXED_PALETTE) return null;
-        id = palette.length;
+        if (uniques.length >= MAX_INDEXED_PALETTE) return null;
+        id = uniques.length;
         indexOf.set(value, id);
-        palette.push(mapOne(value));
+        uniques.push(value);
       }
     }
     indexes[i] = id!;
   }
-  return { palette, indexes };
+  return { palette: uniques.map((value) => mapOne(value)), indexes };
 }
 
 /**

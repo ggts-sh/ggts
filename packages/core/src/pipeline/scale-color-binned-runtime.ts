@@ -11,7 +11,7 @@ import { resolveColorValueView } from "./scale-color-values.js";
 function runtimeBinnedDomain(
   config: ColorScaleSpec,
   semanticOf: (value: unknown) => number | undefined,
-  semantic: ArrayLike<number>,
+  semantic: Float64Array,
   transform: ScaleTransform,
 ): [number, number] | null {
   const bound = (value: unknown): number | undefined => {
@@ -28,9 +28,7 @@ function runtimeBinnedDomain(
     const upper = bound(config.domain[1]);
     return lower !== undefined && upper !== undefined ? [lower, upper] : null;
   }
-  const valid = Float64Array.from(semantic, (value) =>
-    transform.valid(value) ? value : Number.NaN,
-  );
+  const valid = semantic.map((value) => (transform.valid(value) ? value : Number.NaN));
   return finiteExtent([valid]);
 }
 

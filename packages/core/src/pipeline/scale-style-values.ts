@@ -1,11 +1,10 @@
 /** Semantic numeric view for size/linewidth/alpha sequential and binned scales. */
 import type { GuideSpec, StyleAesthetic, TemporalKind, TemporalParserSpec } from "@ggts-sh/spec";
 
-import { encodeKey } from "../scales/state.js";
 import type { CellValue } from "../table.js";
 import { cellToNumber } from "../table.js";
 
-import { runtimeParseColumn, runtimeParseOne, temporalParseOptions } from "./scale-values-parse.js";
+import { runtimeParseColumn, temporalLookup, temporalParseOptions } from "./scale-values-parse.js";
 import { PipelineError, type PipelineWarning } from "./types.js";
 
 export interface NumericStyleConfig {
@@ -111,25 +110,10 @@ function temporalNumericView(input: {
   const parser =
     config?.parse ??
     (parsed.decision.parser === null ? null : (parsed.decision.parser as TemporalParserSpec));
-  const byKey = new Map<string, number>();
-  for (let index = 0; index < column.length; index++) {
-    if (parsed.valid[index] === 1) byKey.set(encodeKey(column[index]), parsed.semantic[index]!);
-  }
   return {
     semantic: parsed.semantic,
     temporalKind: parsed.decision.kind ?? config?.temporalKind ?? null,
-    semanticOf(value: unknown): number | undefined {
-      if (value === null || value === undefined) return undefined;
-      try {
-        const cached = byKey.get(encodeKey(value));
-        if (cached !== undefined) return cached;
-      } catch {
-        return undefined;
-      }
-      if (parser === null) return undefined;
-      const result = runtimeParseOne(value as CellValue, parser, options);
-      return result.ok ? result.epochMs : undefined;
-    },
+    semanticOf: temporalLookup(column, parsed, parser, options),
   };
 }
 
