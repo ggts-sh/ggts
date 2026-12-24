@@ -169,6 +169,13 @@ export function createSourceKeysCache<Key extends PropertyKey>(
   };
 }
 
+const runIds = new WeakMap<object, number>();
+
+/** Whether a datum was read from this model, and not from an earlier drawing. */
+export function isDatumOf(value: object, model: { readonly runId: number }): boolean {
+  return runIds.get(value) === model.runId;
+}
+
 function datum<Row extends Record<string, CellValue>, Key extends PropertyKey>(
   model: RenderModel,
   candidate: CandidateFacts,
@@ -282,7 +289,7 @@ function datum<Row extends Record<string, CellValue>, Key extends PropertyKey>(
     if (fromCandidate !== undefined) return withFieldValue(field, fromCandidate);
     return withFieldValue(field, lineageFieldValue(field.channel, field.field));
   });
-  return Object.freeze({
+  const result = Object.freeze({
     key,
     row,
     sourceKeys: sourceKeysOf(model.lineage.keys(candidate.lineage)),
@@ -292,6 +299,8 @@ function datum<Row extends Record<string, CellValue>, Key extends PropertyKey>(
     fields: Object.freeze(fields),
     anchor: Object.freeze({ x: candidate.x, y: candidate.y }),
   });
+  runIds.set(result, model.runId);
+  return result;
 }
 
 function axisLabel(model: RenderModel, mode: "x" | "y", value: CellValue): string {

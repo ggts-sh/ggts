@@ -1,4 +1,5 @@
 import type { CellValue } from "./table.js";
+import { isDatumOf } from "./inspection-resolver.js";
 import type { PlotInspectionChange } from "./interaction-types.js";
 import {
   legendStepOfRow,
@@ -28,7 +29,7 @@ export function createLegendMarkPreview(): (
   inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null,
   entries: readonly InteractiveLegendEntry[],
   keyIndex: () => ReadonlyMap<string, readonly PropertyKey[]>,
-  model?: LegendKeyIndexPlotModel | null,
+  model?: (LegendKeyIndexPlotModel & { readonly runId: number }) | null,
 ) => LegendEntryIdentity | null {
   let cache: PreviewCache | null = null;
   let steps: { model: LegendKeyIndexPlotModel; stepOfRow: LegendStepOfRow } | null = null;
@@ -86,7 +87,8 @@ export function createLegendMarkPreview(): (
     const { key, layerIndex, row, sourceKeys } = inspection.focus;
     const keys = sourceKeys.length > 0 ? sourceKeys : key === null ? [] : [key];
     // A key that is not null belongs to one row, so a mark of one key is a mark of one row.
-    if (model !== null && row !== null && key !== null && keys.length === 1 && keys[0] === key) {
+    const single = row !== null && key !== null && keys.length === 1 && Object.is(keys[0], key);
+    if (single && model !== null && isDatumOf(inspection.focus, model)) {
       if (steps?.model !== model) steps = { model, stepOfRow: legendStepOfRow(model) };
       const step = steps.stepOfRow(layerIndex, row);
       if (step !== null) {

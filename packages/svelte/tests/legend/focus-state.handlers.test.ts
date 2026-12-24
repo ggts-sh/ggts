@@ -9,6 +9,7 @@ import { aes, gg } from "@ggts-sh/spec";
 import { describe, expect, it } from "vitest";
 
 import type { LegendFocusEvent } from "../../src/lib/interaction/interaction.js";
+import { createInspectionCoordinator } from "../../src/lib/inspection/coordinator.js";
 import { createPlotInteraction } from "../../src/lib/interaction/controller.svelte.js";
 import { createLegendFocusState } from "../../src/lib/legend/focus-state.svelte.js";
 import { withEffectRoot, withFlushedEffectRoot } from "../helpers/effect-root.svelte.js";
@@ -115,8 +116,15 @@ describe("createLegendFocusState key index", () => {
     });
     try {
       expect(state.computeMarkPreviewIdentity(null, model)).toBeNull();
-      const row = { x: 1 };
-      const inspection = { focus: { sourceKeys: ["a"], key: "a", layerIndex: 0, row } } as never;
+      const inspection = createInspectionCoordinator((row) => `row ${row}`).resolve({
+        model,
+        seed: model.candidates.candidate(0)!,
+        mode: "exact",
+        state: "transient",
+        source: "pointer",
+        identityEpoch: 1,
+        layoutEpoch: model.runId,
+      })!.snapshot;
       expect(state.computeMarkPreviewIdentity(inspection, model)).toEqual(expected);
       expect(reads).toBe(0);
     } finally {

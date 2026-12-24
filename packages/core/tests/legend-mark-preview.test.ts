@@ -139,6 +139,31 @@ describe("a mark on a chart with a stepped legend", () => {
     expect(reads).toBe(0);
   });
 
+  it("asks the index of all rows for an inspection of an earlier drawing", () => {
+    const draw = (v: number) => {
+      const values = [{ id: "a", x: 1, y: 1, v }];
+      const spec = { data: { values }, layers: [{ geom: "point" }], scales: { color } };
+      const aes = { x: { field: "x" }, y: { field: "y" }, color: { field: "v" } };
+      const model = runPipeline(fromAny({ ...spec, aes }), { width: 400, height: 300 });
+      const index = buildLegendEntryKeyIndexForPlot({ model, semanticKey: () => "a" });
+      return { model, index, entries: buildInteractiveLegendEntries(model.scene.legends) };
+    };
+    const [before, after] = [draw(2), draw(25)];
+    const inspection = resolveInspection({
+      model: before.model,
+      seed: before.model.candidates.candidate(0)!,
+      mode: "exact",
+      state: "pinned",
+      source: "pointer",
+      keyOf: () => "a",
+    });
+    const step = ({ entries, index, model }: typeof before) =>
+      createLegendMarkPreview()(inspection, entries, () => index, model)?.entryIndex;
+    const byIndex = createLegendMarkPreview()(inspection, after.entries, () => after.index);
+    expect(step(before)).not.toBe(byIndex?.entryIndex);
+    expect(step(after)).toBe(byIndex!.entryIndex);
+  });
+
   it.each<[string, object[]]>([
     ["two fields", [own("v"), own("w")]],
     ["a layer without the legend", [own("v"), {}]],
