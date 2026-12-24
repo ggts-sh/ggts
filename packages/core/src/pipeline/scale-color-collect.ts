@@ -123,10 +123,7 @@ function addCatalogValue(
   catalogKeys: Set<string>,
   value: CellValue,
 ): void {
-  // Monomorphic strings (series labels): Set membership on the string
-  // itself — encodeKey for plain strings is identity, but the call +
-  // startsWith("@") check still costs at 30k cells.
-  const key = typeof value === "string" && !value.startsWith("@") ? value : encodeKey(value);
+  const key = encodeKey(value);
   if (catalogKeys.has(key)) return;
   catalogKeys.add(key);
   catalogValues.push(value);
@@ -137,50 +134,18 @@ function addCatalogValues(
   catalogValues: CellValue[],
   catalogKeys: Set<string>,
 ): void {
-  // Keep the selected non-run loop self-contained so the JIT can optimize it
-  // independently from the run-aware loop below.
+  // Equal strings have equal keys, so only the first one needs its key.
+  // Numbers do not: 0 equals -0, but the keys are different.
+  const seen = new Set<string>();
+  let previous: CellValue | undefined;
   for (const value of values) {
-    const key = typeof value === "string" && !value.startsWith("@") ? value : encodeKey(value);
-    if (catalogKeys.has(key)) continue;
-    catalogKeys.add(key);
-    catalogValues.push(value);
-  }
-}
-
-function hasDenseStringRuns(values: readonly CellValue[]): boolean {
-  const sampleCount = 16;
-  const minimumRunMatches = Math.ceil(sampleCount * 0.75);
-  if (values.length <= sampleCount) return false;
-  let runMatches = 0;
-  for (let sample = 0; sample < sampleCount; sample++) {
-    const index = Math.floor((sample * (values.length - 2)) / sampleCount);
-    const value = values[index];
-    if (typeof value === "string" && value === values[index + 1] && value === values[index + 2]) {
-      runMatches++;
-    }
-  }
-  return runMatches >= minimumRunMatches;
-}
-
-function addStringRunCatalogValues(
-  values: readonly CellValue[],
-  catalogValues: CellValue[],
-  catalogKeys: Set<string>,
-): void {
-  let previousString: string | undefined;
-  for (const value of values) {
-    let key: string;
     if (typeof value === "string") {
-      if (value === previousString) continue;
-      previousString = value;
-      key = value.startsWith("@") ? encodeKey(value) : value;
-    } else {
-      previousString = undefined;
-      key = encodeKey(value);
+      // Long-form series repeat one value for many rows.
+      if (value === previous || seen.has(value)) continue;
+      previous = value;
+      seen.add(value);
     }
-    if (catalogKeys.has(key)) continue;
-    catalogKeys.add(key);
-    catalogValues.push(value);
+    addCatalogValue(catalogValues, catalogKeys, value);
   }
 }
 
@@ -207,15 +172,7 @@ export function collectColorCatalogValues(
       anyField = true;
       if (table.discreteness(channel.field) === "discrete") anyDiscreteField = true;
       if (walkCatalog) {
-        const values = table.column(channel.field);
-        // Select the run-aware loop only when evenly spaced samples show that
-        // three-value string runs dominate; interleaved categories retain the
-        // standard catalog loop.
-        if (hasDenseStringRuns(values)) {
-          addStringRunCatalogValues(values, catalogValues, catalogKeys);
-        } else {
-          addCatalogValues(values, catalogValues, catalogKeys);
-        }
+        addCatalogValues(table.column(channel.field), catalogValues, catalogKeys);
       }
     }
     if (channel.scaledConstant !== null) {

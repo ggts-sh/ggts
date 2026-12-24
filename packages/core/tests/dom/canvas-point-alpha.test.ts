@@ -93,7 +93,7 @@ describe("canvas point constant-alpha and embedded-alpha compositing (#2072)", (
     expect(targetFills).toHaveLength(n);
     expect(targetFills[0]?.alpha).toBeCloseTo(0.8 * 0.7);
     expect(target.calls.filter(({ name }) => name === "arc")).toHaveLength(n);
-    expect(resolved.slice(1)).toEqual(colors);
+    expect(resolved).toEqual(colors);
     expect(target.ctx.globalAlpha).toBe(0.8);
   });
 

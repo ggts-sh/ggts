@@ -6,19 +6,20 @@ import { getTemporalRuntime } from "../temporal-runtime.js";
 
 import { buildPolarProjector } from "../coord-polar.js";
 import { scalesForCoordExpand } from "../coord-projector.js";
-import { perfMark, perfMeasure } from "../perf.js";
+import { perfNow, perfStage } from "../perf.js";
 import type { ThemeTokens } from "../theme.js";
 
 import { TemporalGuideIntervalError } from "../layout/temporal-guide.js";
 import { facetSpaceFlags } from "./facets-form.js";
 import { prepareLegendInputs, resolveAxisGuide, type AxisGuideAppearance } from "./guide-config.js";
 import { collectPanelLayoutWarnings } from "./panel-diagnostics.js";
+import { getGeomHooks } from "./geometry-registry.js";
 import { collectResolvedStyleScales } from "./geometry-style.js";
 import { getRepelRuntime } from "./position-repel-registry.js";
 import { layoutPanels } from "./panel-layout.js";
 import type { PanelLayoutResult } from "./panel-layout.js";
 import type { PreparedPanels } from "./prepare-panels.js";
-import { collectStackBandWarnings } from "./stack-band-diagnostics.js";
+import type { StackBandDiagnosticsInput } from "./stack-band-diagnostics.js";
 import type { TrainedPipelineScales } from "./train-pipeline-scales.js";
 import { PipelineError, type PipelineWarning, type RunOptions } from "./types.js";
 
@@ -199,6 +200,14 @@ function suppressesPanelShapeDiagnostics(theme: PortableSpec["theme"]): boolean 
   );
 }
 
+/** A check covers all layers, so geoms that share one run it once. */
+function geomLayoutWarnings(input: StackBandDiagnosticsInput): PipelineWarning[] {
+  const checks = new Set(
+    input.prepared.bindings.map(({ layer }) => getGeomHooks(layer.geom)?.checkLayout),
+  );
+  return [...checks].flatMap((check) => check?.(input) ?? []);
+}
+
 export function finalizePanelLayoutPass(input: {
   normalized: PortableSpec;
   options: RunOptions;
@@ -252,7 +261,7 @@ export function finalizePanelLayoutPass(input: {
           ),
         );
 
-  perfMark("ggts:layout:start");
+  const layoutStart = perfNow();
   const panelLayout = runLayoutPanels({
     flip,
     faceted,
@@ -287,8 +296,7 @@ export function finalizePanelLayoutPass(input: {
     warnings,
     rightLabelMargin,
   });
-  perfMark("ggts:layout:end");
-  perfMeasure("ggts:layout", "ggts:layout:start", "ggts:layout:end");
+  perfStage("ggts:layout", layoutStart);
 
   const panelShapeSuppressed = suppressesPanelShapeDiagnostics(normalized.theme);
   warnings.push(
@@ -299,13 +307,7 @@ export function finalizePanelLayoutPass(input: {
       suppressed: panelShapeSuppressed,
       theme,
     }),
-    ...collectStackBandWarnings({
-      prepared,
-      trained,
-      panelLayout,
-      flip,
-      coord: normalized.coord,
-    }),
+    ...geomLayoutWarnings({ prepared, trained, panelLayout, flip, coord: normalized.coord }),
   );
   return panelLayout;
 }

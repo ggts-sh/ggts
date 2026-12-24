@@ -74,28 +74,18 @@ function discreteFillLegendLabels(panelLayout: PanelLayoutResult): Map<string, s
 }
 
 /**
- * Per-group legend label and band key, built once per frame so the row loop
- * allocates nothing. Fill values are mapped through the rendered legend entry
- * labels; null/NA fill falls back to `group N`.
+ * Legend label of the group at `row`. The fill value maps through the rendered
+ * legend entry labels; null/NA fill falls back to `group N`.
  */
-function groupBandInfo(
+function groupBandLabel(
   frame: FinalizedLayerFrame,
-  layerIndex: number,
+  row: number,
   legendLabels: Map<string, string>,
-): Map<number, { label: string; key: string }> {
-  const info = new Map<number, { label: string; key: string }>();
-  for (let row = 0; row < frame.n; row++) {
-    const group = frame.groups[row] ?? 0;
-    if (info.has(group)) continue;
-    const value: CellValue | undefined = frame.fillValues?.[row] ?? undefined;
-    let label =
-      value === null || value === undefined
-        ? ""
-        : (legendLabels.get(String(value)) ?? String(value));
-    if (label === "") label = `group ${group + 1}`;
-    info.set(group, { label, key: `${layerIndex}\u0000${label}` });
-  }
-  return info;
+): string {
+  const value: CellValue | undefined = frame.fillValues?.[row] ?? undefined;
+  const label =
+    value === null || value === undefined ? "" : (legendLabels.get(String(value)) ?? String(value));
+  return label === "" ? `group ${(frame.groups[row] ?? 0) + 1}` : label;
 }
 
 /**
@@ -116,20 +106,12 @@ function hasStackedXSlot(frame: FinalizedLayerFrame): boolean {
   return false;
 }
 
-/** Merge one measured band into the per-(layer, label) maxima. */
-function recordBand(
-  bands: Map<string, MeasuredBand>,
-  key: string,
-  layer: number,
-  label: string,
-  thickness: number,
-): void {
-  const existing = bands.get(key);
-  if (existing === undefined) {
-    bands.set(key, { layer, label, maxPx: thickness });
-  } else {
-    existing.maxPx = Math.max(existing.maxPx, thickness);
-  }
+/** Groups and panels with the same label share one band per layer. */
+function sharedBand(bands: Map<string, MeasuredBand>, layer: number, label: string): MeasuredBand {
+  const key = `${layer}\u0000${label}`;
+  const band = bands.get(key) ?? { layer, label, maxPx: 0 };
+  bands.set(key, band);
+  return band;
 }
 
 /**
@@ -156,7 +138,7 @@ function measurePanelBands(
   if (!(Number.isFinite(extent) && extent >= MIN_STACK_BAND_PX)) return;
   if (!hasStackedXSlot(frame)) return;
 
-  const infoByGroup = groupBandInfo(frame, layerIndex, legendLabels);
+  const bandByGroup = new Map<number, MeasuredBand>();
   for (let row = 0; row < frame.n; row++) {
     const ymin = frame.ymin[row];
     const ymax = frame.ymax[row];
@@ -164,9 +146,13 @@ function measurePanelBands(
     const t0 = scale.normalizeTransformed(ymin);
     const t1 = scale.normalizeTransformed(ymax);
     if (!Number.isFinite(t0) || !Number.isFinite(t1)) continue;
-    const info = infoByGroup.get(frame.groups[row] ?? 0);
-    if (info === undefined) continue;
-    recordBand(bands, info.key, layerIndex, info.label, Math.abs(t1 - t0) * extent);
+    const group = frame.groups[row] ?? 0;
+    let band = bandByGroup.get(group);
+    if (band === undefined) {
+      band = sharedBand(bands, layerIndex, groupBandLabel(frame, row, legendLabels));
+      bandByGroup.set(group, band);
+    }
+    band.maxPx = Math.max(band.maxPx, Math.abs(t1 - t0) * extent);
   }
 }
 

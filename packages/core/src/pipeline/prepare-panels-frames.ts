@@ -11,7 +11,7 @@ import { configureStyleBindings } from "./bind-layer-style-config.js";
 import type { FacetPanelDef } from "./facets.js";
 import { styleBinExtent } from "./frame-group-columns.js";
 import { buildFrame } from "./frame.js";
-import { xDiscreteRiskOf } from "./frame-stats-align.js";
+import { xDiscreteRiskOf } from "./x-discrete-risk.js";
 import { finalizeFrameSourceRows } from "./source-row-lineage.js";
 import {
   createLayerPanelSlicer,

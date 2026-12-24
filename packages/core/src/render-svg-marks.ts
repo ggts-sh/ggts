@@ -29,7 +29,7 @@ import { POINT_SHAPE_NAMES } from "@ggts-sh/spec";
 
 import { stepCorners } from "./path-step.js";
 import { ringCuts } from "./ring-cuts.js";
-import { escapeXML, px } from "./render-svg-format.js";
+import { escapeXML, pathText, px, startPath, writePoint } from "./render-svg-format.js";
 
 /** When true, use solid paint fallbacks and skip glow filters. */
 export type PaintRenderMode = "full" | "fallback";
@@ -140,6 +140,10 @@ function renderPoints(batch: PointsBatch, theme: ThemeTokens): string {
   return out;
 }
 
+/** ASCII codes of the path commands M and L. */
+const MOVE = 77;
+const LINE = 76;
+
 /** Path data for one closed/open ring span (step-hv / step-vh / step-mid bends). */
 function pathRingData(
   positions: Float32Array,
@@ -149,30 +153,19 @@ function pathRingData(
   closed: boolean,
 ): string {
   if (end <= start) return "";
-  // Linear open/closed: monomorphic string growth (no per-vertex array slots).
-  // Dense multi-series lines (line-3x10k) spend most SVG time here.
-  if (curve === "linear") {
-    let d = `M${px(positions[start * 2]!)} ${px(positions[start * 2 + 1]!)}`;
-    for (let j = start + 1; j < end; j++) {
-      d += `L${px(positions[j * 2]!)} ${px(positions[j * 2 + 1]!)}`;
-    }
-    return closed ? `${d}Z` : d;
-  }
-  const parts: string[] = [`M${px(positions[start * 2]!)} ${px(positions[start * 2 + 1]!)}`];
+  startPath();
+  writePoint(MOVE, positions[start * 2]!, positions[start * 2 + 1]!);
   for (let j = start + 1; j < end; j++) {
     const x = positions[j * 2]!;
     const y = positions[j * 2 + 1]!;
     if (curve === "step" || curve === "step-hv" || curve === "step-vh") {
       const prevX = positions[(j - 1) * 2]!;
       const prevY = positions[(j - 1) * 2 + 1]!;
-      for (const c of stepCorners(prevX, prevY, x, y, curve)) {
-        parts.push(`L${px(c.x)} ${px(c.y)}`);
-      }
+      for (const c of stepCorners(prevX, prevY, x, y, curve)) writePoint(LINE, c.x, c.y);
     }
-    parts.push(`L${px(x)} ${px(y)}`);
+    writePoint(LINE, x, y);
   }
-  if (closed) parts.push("Z");
-  return parts.join("");
+  return closed ? `${pathText()}Z` : pathText();
 }
 
 /**

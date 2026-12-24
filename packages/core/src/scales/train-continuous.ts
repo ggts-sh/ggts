@@ -166,7 +166,7 @@ export function trainContinuous(
       evidenceTransformedDomain,
       normalize: (value: number) =>
         transform.valid(value) ? affine(transform.forward(value)) : Number.NaN,
-      normalizeTransformed: (value: number) => affine(value),
+      normalizeTransformed: affine,
       invert: (t: number) => {
         const a = reverse ? 1 - t : t;
         return transform.inverse(e0 + a * span);

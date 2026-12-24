@@ -131,10 +131,9 @@ function buildAnnotationRuleLabels(
 
 /** Attach labels to completed rule geometry without changing unlabeled batch arrays. */
 export function withAnnotationRuleLabels(
-  frame: LayerFrame,
   batches: GeometryBatch[],
-  panelWidth: number,
-  panelHeight: number,
+  frame: LayerFrame,
+  panel: { width: number; height: number },
 ): GeometryBatch[] {
   const label = frame.binding.layer.geom === "rule" ? frame.binding.layer.params?.label : undefined;
   if (
@@ -149,7 +148,7 @@ export function withAnnotationRuleLabels(
   for (const batch of batches) {
     labeled.push(batch);
     if (batch.kind === "segments") {
-      labeled.push(...buildAnnotationRuleLabels(frame, batch, panelWidth, panelHeight));
+      labeled.push(...buildAnnotationRuleLabels(frame, batch, panel.width, panel.height));
     }
   }
   return labeled;

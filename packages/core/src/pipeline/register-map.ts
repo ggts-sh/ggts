@@ -6,6 +6,7 @@
  * @lifecycle experimental
  */
 import type { GeometryBatch } from "../scene.js";
+import { buildMapFrame } from "./frame-stats-map.js";
 import { polygonBatch } from "./geometry-paths-polygon.js";
 import { registerGeomBatch } from "./geometry-registry.js";
 
@@ -19,7 +20,13 @@ let registered = false;
 export function registerMap(): void {
   if (registered) return;
   registered = true;
-  registerGeomBatch("map", (frame, fx, color, fill, styles, warnings) =>
-    single(polygonBatch(frame, fx, color, fill, styles, warnings)),
+  registerGeomBatch(
+    "map",
+    (frame, fx, color, fill, styles, warnings) =>
+      single(polygonBatch(frame, fx, color, fill, styles, warnings)),
+    {
+      frame: (binding, table, groups, warnings, _advisories, { datasets }) =>
+        buildMapFrame(binding, table, groups, warnings, datasets),
+    },
   );
 }

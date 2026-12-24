@@ -4,7 +4,7 @@
 import type { NormalizedGeomName } from "@ggts-sh/spec";
 
 import { scalesForCoordExpand, type PanelCoordProjector } from "../coord-projector.js";
-import type { GeometryBatch, GlyphsBatch } from "../scene.js";
+import type { GeometryBatch } from "../scene.js";
 import type { PositionScale } from "../scales/train.js";
 
 import { geometryPanelFrame } from "./assemble-geometry-panel-frame.js";
@@ -12,17 +12,10 @@ import { createCoordTessellationBudget, projectGeometryBatch } from "./coord-geo
 import { projectPolarGeometryBatches } from "./coord-polar-geometry.js";
 import type { FacetPanelDef } from "./facets.js";
 import { buildBatch, flipBatchInPlace } from "./geometry.js";
-import { withAnnotationRuleLabels } from "./geometry-rule-labels.js";
+import { getGeomHooks } from "./geometry-registry.js";
 import type { PanelPlacement } from "./panel-layout.js";
 import type { ResolvedStyleScales } from "./geometry-style.js";
-import {
-  PipelineError,
-  type LayerFrame,
-  type PipelineWarning,
-  type ResolvedColorScale,
-} from "./types.js";
-import { checkTextLabelOverlap } from "./text-label-overlap.js";
-import { getRepelRuntime } from "./position-repel-registry.js";
+import type { LayerFrame, PipelineWarning, ResolvedColorScale } from "./types.js";
 
 /**
  * Which geoms defer projection so path topology survives to
@@ -89,6 +82,41 @@ function pathLikeGeom(frame: LayerFrame): boolean {
   return PATH_LIKE_GEOMS[geom];
 }
 
+type PanelScale = { x: PositionScale; y: PositionScale };
+
+/** Polar panels, and panels without expansion, use remapped scales. */
+function scalesForProjector(
+  panelScale: PanelScale,
+  projector: PanelCoordProjector | undefined,
+): PanelScale {
+  if (
+    projector === undefined ||
+    (!projector.joint &&
+      projector.expand &&
+      projector.thetaLimits === undefined &&
+      projector.rLimits === undefined)
+  ) {
+    return panelScale;
+  }
+  return scalesForCoordExpand(panelScale, projector.expand, {
+    ...(projector.polarTheta !== undefined && { theta: projector.polarTheta }),
+    ...(projector.thetaLimits !== undefined && { thetaLimits: projector.thetaLimits }),
+    ...(projector.rLimits !== undefined && { rLimits: projector.rLimits }),
+  });
+}
+
+/** Run the last step of the geom, if it has one. */
+function finishPanelBatches(
+  batches: GeometryBatch[],
+  frame: LayerFrame,
+  { width, height }: PanelPlacement,
+  clip: boolean,
+  warnings: PipelineWarning[],
+): GeometryBatch[] {
+  const finish = getGeomHooks(frame.binding.layer.geom)?.finish;
+  return finish === undefined ? batches : finish(batches, frame, { width, height, clip }, warnings);
+}
+
 function buildPanelGeometryBatches(input: {
   frame: LayerFrame;
   placement: PanelPlacement;
@@ -104,20 +132,7 @@ function buildPanelGeometryBatches(input: {
   const { frame, placement, panelScale, color, fill, styles, flip, projector, warnings } = input;
   const joint = projector?.joint === true;
   const pathLike = joint || pathLikeGeom(frame);
-  const needsPolarScaleRemap =
-    projector !== undefined &&
-    (projector.joint ||
-      !projector.expand ||
-      projector.thetaLimits !== undefined ||
-      projector.rLimits !== undefined);
-  const panelScalesForGeom =
-    projector !== undefined && needsPolarScaleRemap
-      ? scalesForCoordExpand(panelScale, projector.expand, {
-          ...(projector.polarTheta !== undefined && { theta: projector.polarTheta }),
-          ...(projector.thetaLimits !== undefined && { thetaLimits: projector.thetaLimits }),
-          ...(projector.rLimits !== undefined && { rLimits: projector.rLimits }),
-        })
-      : panelScale;
+  const panelScalesForGeom = scalesForProjector(panelScale, projector);
   const built = buildBatch(
     frame,
     {
@@ -157,31 +172,7 @@ function buildPanelGeometryBatches(input: {
       tessellationBudget,
     );
   }
-  return withAnnotationRuleLabels(frame, panelBatches, placement.width, placement.height);
-}
-
-function applyRepelPosition(
-  batch: GlyphsBatch,
-  frame: LayerFrame,
-  placement: PanelPlacement,
-): void {
-  const runtime = getRepelRuntime();
-  if (runtime === null) {
-    throw new PipelineError(
-      "unsupported-param",
-      `/layers/${frame.binding.index}/position`,
-      'Position "repel" is not registered in this build. Call registerRepel() or registerAll().',
-    );
-  }
-  const layer = frame.binding.layer;
-  if (layer.geom !== "text" && layer.geom !== "label") return;
-  runtime.repelGlyphs(
-    batch,
-    layer.positionParams ?? {},
-    placement.width,
-    placement.height,
-    layer.geom === "label",
-  );
+  return finishPanelBatches(panelBatches, frame, placement, projector?.clip ?? true, warnings);
 }
 
 export function buildGeometryBatches(input: {
@@ -230,23 +221,6 @@ export function buildGeometryBatches(input: {
         panelIndex: p,
       });
       batches.push(...panelBatches);
-      const layer = frame.binding.layer;
-      if (layer.geom !== "text" && layer.geom !== "label") continue;
-      for (const batch of panelBatches) {
-        if (batch.kind !== "glyphs") continue;
-        if (layer.position === "repel") applyRepelPosition(batch, frame, placement);
-        checkTextLabelOverlap(
-          batch,
-          {
-            withBox: layer.geom === "label",
-            checkOverlap: layer.params?.checkOverlap === true,
-            width: placement.width,
-            height: placement.height,
-            clip: projector?.clip ?? true,
-          },
-          warnings,
-        );
-      }
     }
   }
   return batches;

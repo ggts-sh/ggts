@@ -41,6 +41,20 @@ describe("formatEnUS", () => {
     }
   });
 
+  it("rounds a tie up when the number has 15 to 17 digits", () => {
+    let state = 7;
+    const rnd = () => (state = (state * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    const ties = [27364251523436.805, 999999999999.995, 0.0000015, 8.5];
+    for (let i = 0; i < 4000; i++) {
+      const whole = Math.floor(rnd() * 10 ** (6 + (i % 9)));
+      const fraction = String(Math.floor(rnd() * 10 ** (i % 6))).padStart(i % 6, "0");
+      ties.push(Number(`${whole}.${fraction}5`));
+    }
+    for (const v of ties) {
+      for (let d = 0; d <= 6; d++) expect(formatEnUS(v, d, true)).toBe(icu(v, d, true));
+    }
+  });
+
   it("matches toLocaleString across a random sweep in the exact range", () => {
     let state = 31;
     const rnd = () => (state = (state * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;

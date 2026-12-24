@@ -12,11 +12,15 @@ function leavesPanel(
 ): boolean {
   const scale = fx.yScale;
   if (scale.type === "band") return false;
-  const out = (y: number) => {
-    const t = scale.normalizeTransformed(y);
-    return t < 0 || t > 1;
-  };
-  return groupRows.some((rows) => rows.some((row) => edges.some((edge) => out(edge[row]!))));
+  for (const edge of edges) {
+    for (const rows of groupRows) {
+      for (const row of rows) {
+        const t = scale.normalizeTransformed(edge[row]!);
+        if (t < 0 || t > 1) return true;
+      }
+    }
+  }
+  return false;
 }
 
 export function writeClosedPathGroups(input: {

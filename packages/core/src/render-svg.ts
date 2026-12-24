@@ -15,10 +15,11 @@
  * - A11y basics: role="img", aria-label, <title>.
  *
  * The Svelte adapter mirrors this structure with real markup (same Scene,
- * same class names) — keep the two in sync.
+ * same class names) — keep the two in sync. svg-live/clone-circles.ts writes the
+ * same circle attributes for the live SVG.
  *
  * Implementation split:
- * - render-svg-format.ts — px / escapeXML
+ * - render-svg-format.ts — px / path text / escapeXML
  * - render-svg-marks.ts — countMarks, pathData, batch emitters
  * - render-svg-panel-chrome.ts — axes, grid, strips, axis titles
  * - render-svg-legend.ts — discrete / steps / ramp legend SVG

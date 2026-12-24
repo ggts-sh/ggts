@@ -73,22 +73,13 @@ function parseLiteColumn(
       precision: undefined,
     };
   }
-  // Single pass: classify the column and count non-nulls. Pure number columns
-  // (the competitive x/y path) and pure non-ISO string columns (color/group
-  // series labels) take monomorphic fast paths that skip ISO coercion.
-  const classification = classifyLiteColumn(raw);
-  const {
-    nonNullCount,
-    isoCount,
-    stringCount,
-    sawClock,
-    sawNumber,
-    blockingNonString,
-    allNumberOrNull,
-  } = classification;
-
-  if (allNumberOrNull) {
-    const { semantic, valid } = pureNumberSemantic(raw);
+  // One pass for pure number columns (the competitive x/y path). Pure non-ISO
+  // string columns (color/group series labels) also skip ISO coercion below.
+  // They must not enter the number loop: one string column makes it generic.
+  const first = raw.find((value) => value !== null);
+  const numbers = first === undefined || typeof first === "number" ? pureNumberSemantic(raw) : null;
+  if (numbers !== null) {
+    const { semantic, valid, nonNullCount } = numbers;
     return {
       decision: {
         status: "nominal",
@@ -111,6 +102,9 @@ function parseLiteColumn(
     };
   }
 
+  const classification = classifyLiteColumn(raw);
+  const { nonNullCount, sawIso, sawLabel, sawClock, sawNumber, blockingNonString } = classification;
+
   // Detect ISO-like string columns without the Temporal polyfill.
   // Every non-null cell must be an ISO-like string (or a finite Date); a
   // mixed column such as ["2024-01-01", 5] must not become temporal — numbers
@@ -118,7 +112,7 @@ function parseLiteColumn(
   // and the full temporal runtime, which fails non-ISO cells).
   // `sawNumber` is the original blockingNonString path for numbers, kept
   // separate so pure-number columns can take the monomorphic fast path above.
-  const temporal = !blockingNonString && !sawNumber && stringCount > 0 && isoCount === stringCount;
+  const temporal = !blockingNonString && !sawNumber && sawIso && !sawLabel;
   if (!temporal) {
     // Pure non-ISO *label* strings (series names): semantic is all-NaN — skip
     // cellsToNumeric. Numeric text ("10") is NOT a label path.
@@ -185,21 +179,10 @@ function nonTemporalLiteColumn(
   raw: readonly CellValue[],
   classification: LiteColumnClassification,
 ): { semantic: Float64Array; valid: Uint8Array; parserKey: "lite:labels" | "lite:auto" } {
-  const {
-    blockingNonString,
-    sawNumber,
-    sawNumericLookingString,
-    stringCount,
-    isoCount,
-    nonNullCount,
-  } = classification;
+  const { blockingNonString, sawNumber, sawDate, sawNumericLookingString, sawIso, sawLabel } =
+    classification;
   const pureNonIsoLabelStrings =
-    !blockingNonString &&
-    !sawNumber &&
-    !sawNumericLookingString &&
-    stringCount > 0 &&
-    isoCount === 0 &&
-    stringCount === nonNullCount;
+    sawLabel && !sawIso && !sawNumericLookingString && !sawNumber && !sawDate && !blockingNonString;
   const { semantic, valid } = pureNonIsoLabelStrings
     ? allInvalidSemantic(raw.length)
     : fallbackNumericColumn(raw, true);
@@ -208,24 +191,26 @@ function nonTemporalLiteColumn(
 
 type LiteColumnClassification = {
   nonNullCount: number;
-  isoCount: number;
-  stringCount: number;
+  sawIso: boolean;
+  /** A string that is not an ISO date. */
+  sawLabel: boolean;
   sawClock: boolean;
   sawNumber: boolean;
+  sawDate: boolean;
   sawNumericLookingString: boolean;
   blockingNonString: boolean;
-  allNumberOrNull: boolean;
 };
 
 function classifyLiteColumn(raw: readonly CellValue[]): LiteColumnClassification {
   let nonNullCount = 0;
-  let isoCount = 0;
-  let stringCount = 0;
+  let sawIso = false;
+  let sawLabel = false;
   let sawClock = false;
   let sawNumber = false;
+  let sawDate = false;
   let sawNumericLookingString = false;
   let blockingNonString = false;
-  let allNumberOrNull = true;
+  let previous: string | undefined;
   for (const value of raw) {
     if (value === null) continue;
     nonNullCount++;
@@ -233,49 +218,55 @@ function classifyLiteColumn(raw: readonly CellValue[]): LiteColumnClassification
       sawNumber = true;
       continue;
     }
-    allNumberOrNull = false;
     if (typeof value === "string") {
-      stringCount++;
+      if (value === previous) continue;
+      previous = value;
       if (isIsoLikeString(value)) {
-        isoCount++;
+        sawIso = true;
         if (isoHasClock(value)) sawClock = true;
-      } else if (stringLooksNumeric(value)) {
-        sawNumericLookingString = true;
+      } else {
+        sawLabel = true;
+        if (stringLooksNumeric(value)) sawNumericLookingString = true;
       }
       continue;
     }
-    if (value instanceof Date && Number.isFinite(value.getTime())) continue;
-    blockingNonString = true;
+    if (value instanceof Date && Number.isFinite(value.getTime())) sawDate = true;
+    else blockingNonString = true;
   }
   return {
     nonNullCount,
-    isoCount,
-    stringCount,
+    sawIso,
+    sawLabel,
     sawClock,
     sawNumber,
+    sawDate,
     sawNumericLookingString,
     blockingNonString,
-    allNumberOrNull,
   };
 }
 
-/** Number-or-null columns: direct Float64 copy, no ISO/string branches. */
+/** Number-or-null columns: direct Float64 copy. Null at the first other cell. */
 function pureNumberSemantic(raw: readonly CellValue[]): {
   semantic: Float64Array;
   valid: Uint8Array;
-} {
+  nonNullCount: number;
+} | null {
   const semantic = new Float64Array(raw.length);
   const valid = new Uint8Array(raw.length);
+  let nonNullCount = 0;
   for (let index = 0; index < raw.length; index++) {
     const value = raw[index]!;
     if (typeof value === "number") {
+      nonNullCount++;
       semantic[index] = value;
       if (Number.isFinite(value)) valid[index] = 1;
-    } else {
+    } else if (value === null) {
       semantic[index] = Number.NaN;
+    } else {
+      return null;
     }
   }
-  return { semantic, valid };
+  return { semantic, valid, nonNullCount };
 }
 
 /** Nominal string labels: all-invalid semantic (no per-cell coercion). */

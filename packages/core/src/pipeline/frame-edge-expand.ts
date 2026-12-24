@@ -51,20 +51,7 @@ function spacingOf(unique: readonly number[]): { size: number; irregular: boolea
   return { size: Number.isFinite(min) && min > 0 ? min : 1, irregular };
 }
 
-/** Expand continuous tile/raster frames with edge arrays before scale training. */
-export function expandEdgeFrame(frame: LayerFrame, warnings: PipelineWarning[]): void {
-  const geom = frame.binding.layer.geom;
-  if (geom !== "tile" && geom !== "raster") return;
-  if (frame.xNumeric === null || frame.yNumeric === null) return;
-
-  if (geom === "tile") {
-    expandTileFrame(frame);
-    return;
-  }
-  expandRasterFrame(frame, warnings);
-}
-
-function expandTileFrame(frame: LayerFrame): void {
+export function expandTileFrame(frame: LayerFrame): void {
   const xNumeric = frame.xNumeric;
   const yNumeric = frame.yNumeric;
   if (xNumeric === null || yNumeric === null) return;
@@ -125,7 +112,7 @@ function expandTileAxis(
   return [low, high];
 }
 
-function expandRasterFrame(frame: LayerFrame, warnings: PipelineWarning[]): void {
+export function expandRasterFrame(frame: LayerFrame, warnings: PipelineWarning[]): void {
   const xNumeric = frame.xNumeric;
   const yNumeric = frame.yNumeric;
   if (xNumeric === null || yNumeric === null) return;

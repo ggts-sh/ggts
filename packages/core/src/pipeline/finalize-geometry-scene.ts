@@ -4,7 +4,7 @@
 import type { PortableSpec } from "@ggts-sh/spec";
 
 import type { PanelCoordProjector } from "../coord-projector.js";
-import { perfMark, perfMeasure } from "../perf.js";
+import { perfNow, perfStage } from "../perf.js";
 import type { Scene } from "../scene.js";
 import type { ThemeTokens } from "../theme.js";
 
@@ -59,7 +59,7 @@ export function finalizeGeometryAndScene(input: {
   // LAYER-major order: layer order is paint order across the whole plot, and
   // it keeps each layer's batches contiguous so strata planning (contiguous
   // same-backend batches share a stratum) never fragments on facet panels.
-  perfMark("ggts:geometry:start");
+  const geometryStart = perfNow();
   const batches = buildGeometryBatches({
     layerCount: normalized.layers.length,
     facetPanels,
@@ -73,8 +73,7 @@ export function finalizeGeometryAndScene(input: {
     coordProjectors,
     warnings,
   });
-  perfMark("ggts:geometry:end");
-  perfMeasure("ggts:geometry", "ggts:geometry:start", "ggts:geometry:end");
+  perfStage("ggts:geometry", geometryStart);
 
   // Guides were resolved once in finalizePanelLayoutPass / layoutPanels and
   // carried on panelLayout — do not call resolveAxisGuide again (#1076).

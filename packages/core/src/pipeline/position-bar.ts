@@ -43,12 +43,12 @@ export function applyBarLikePosition(frame: LayerFrame): boolean {
   const { binding } = frame;
   const geom = binding.layer.geom;
   if (!isBarLike(geom) || frame.yNumeric === null) return false;
-  const slots = barSlotKeys(frame);
-  if (slots === null) return true;
+  if (frame.xValues === null && frame.xNumeric === null) return true;
   const position = binding.layer.position ?? "identity";
   const y = frame.yNumeric;
 
   if (position === "stack" || position === "fill") {
+    const slots = barSlotKeys(frame)!;
     const { ymin, ymax } = positionStack({ slots, groups: frame.groups, y, mode: position });
     frame.ymin = ymin;
     frame.ymax = ymax;
@@ -81,7 +81,7 @@ export function applyBarLikePosition(frame: LayerFrame): boolean {
   frame.ymin = ymin;
   frame.ymax = ymax;
   if (position === "dodge") {
-    const dodge = positionDodge({ slots, groups: frame.groups });
+    const dodge = positionDodge({ slots: barSlotKeys(frame)!, groups: frame.groups });
     frame.dodge = { slot: dodge.slot, slotCounts: dodge.slotCount };
   }
   return true;

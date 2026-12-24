@@ -5,8 +5,9 @@
  */
 
 interface PerfLike {
+  now(): number;
   mark(name: string): unknown;
-  measure(name: string, startMark: string, endMark: string): unknown;
+  measure(name: string, start: string | { start: number }, endMark?: string): unknown;
 }
 
 function perfOrNull(): PerfLike | null {
@@ -34,5 +35,22 @@ export function perfMeasure(name: string, startMark: string, endMark: string): v
     perf?.measure(name, startMark, endMark);
   } catch {
     // a mark was cleared or never set — instrumentation must never break a render
+  }
+}
+
+/** Start time for {@link perfStage}. */
+export function perfNow(): number {
+  return perf?.now() ?? 0;
+}
+
+/**
+ * Measure `ggts:<stage>` from `start` until now; never throws. The browser
+ * keeps each entry, so a stage writes one measure and no marks.
+ */
+export function perfStage(name: string, start: number): void {
+  try {
+    perf?.measure(name, { start });
+  } catch {
+    // An old browser accepts only mark names here.
   }
 }

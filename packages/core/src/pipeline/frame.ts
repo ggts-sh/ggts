@@ -7,12 +7,10 @@ import type { ColumnTable } from "../table.js";
 
 import type { Advisory, LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
 import { buildAnnotationFrame } from "./frame-annotation.js";
-import { expandEdgeFrame } from "./frame-edge-expand.js";
 import { deriveLayerGroups } from "./frame-helpers.js";
 import { buildIdentityFrame } from "./frame-identity.js";
-import { maybeStackAlignFrame } from "./frame-stats-align.js";
-import { buildMapFrame } from "./frame-stats-map.js";
 import { buildNonIdentityFrame } from "./frame-stats.js";
+import { getGeomHooks } from "./geometry-registry.js";
 
 export { deriveLayerGroups } from "./frame-helpers.js";
 
@@ -65,17 +63,18 @@ export function buildFrame(
   }
 
   if (layerDefersGroups(binding)) {
-    const frame = buildIdentityFrame(binding, table, []);
-    expandEdgeFrame(frame, warnings);
-    return attachDeferredGroups(frame, binding, table);
+    return attachDeferredGroups(buildIdentityFrame(binding, table, []), binding, table);
   }
 
   // Derive once per frame; identity index + bin lineage consume frame.inputGroups.
   const inputGroups = deriveLayerGroups(binding, table);
 
-  if (binding.layer.geom === "map") {
-    return { ...buildMapFrame(binding, table, inputGroups, warnings, datasets), inputGroups };
-  }
+  const hooks = getGeomHooks(binding.layer.geom);
+  const custom = hooks?.frame?.(binding, table, inputGroups, warnings, advisories, {
+    datasets,
+    xDiscreteRisk,
+  });
+  if (custom) return { ...custom, inputGroups };
 
   // geom_sf default stat is "sf" (geometry expand via buildNonIdentityFrame).
   const nonIdentity = buildNonIdentityFrame(
@@ -90,19 +89,7 @@ export function buildFrame(
   );
   if (nonIdentity !== null) return { ...nonIdentity, inputGroups };
 
-  // Sparse stacked area rescue (#1268): align groups with interior x holes
-  // that the identity path would chord across as floating polygons.
-  const aligned = maybeStackAlignFrame(
-    binding,
-    table,
-    inputGroups,
-    warnings,
-    advisories,
-    xDiscreteRisk,
-  );
-  if (aligned !== null) return { ...aligned, inputGroups };
-
   const frame = { ...buildIdentityFrame(binding, table, inputGroups), inputGroups };
-  expandEdgeFrame(frame, warnings);
+  hooks?.expand?.(frame, warnings);
   return frame;
 }

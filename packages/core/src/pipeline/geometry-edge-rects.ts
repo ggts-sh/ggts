@@ -353,7 +353,7 @@ export function tileRectsBatch(
   return styleEdgeBatch(frame, styles, fill, color, emitted, params, true);
 }
 
-/** geom raster: equal cells from edges prepared in expandEdgeFrame; no stroke. */
+/** geom raster: equal cells from edges prepared in expandRasterFrame; no stroke. */
 export function rasterRectsBatch(
   frame: LayerFrame,
   fx: Frame,
