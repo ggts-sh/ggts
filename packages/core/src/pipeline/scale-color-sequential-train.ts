@@ -87,9 +87,7 @@ function prepareSequentialColor(input: SequentialColorInput): PreparedSequential
   const view = resolveColorValueView({ name, values, config, warnings });
   const transformName = config?.transform ?? "identity";
   const transform = scaleTransform(transformName);
-  const validSemantic = Float64Array.from(view.semantic, (value) =>
-    transform.valid(value) ? value : Number.NaN,
-  );
+  const validSemantic = view.semantic.map((value) => (transform.valid(value) ? value : Number.NaN));
   const extent = finiteExtent([validSemantic]);
   const invalidCount = view.semantic.reduce(
     (count, value) => count + (Number.isFinite(value) && !transform.valid(value) ? 1 : 0),

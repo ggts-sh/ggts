@@ -1,8 +1,11 @@
 /**
  * Unit tests for resolveColorValueView (temporal request + transform conflict).
  */
-import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
 
+import { aes, gg } from "@ggts-sh/spec";
+
+import { runPipeline } from "../../src/index.ts";
 import { installTemporal } from "../../src/install-temporal.ts";
 import { resolveColorValueView } from "../../src/pipeline/scale-color-values.ts";
 import { PipelineError } from "../../src/pipeline/types.ts";
@@ -37,6 +40,50 @@ describe("resolveColorValueView (temporal with runtime)", () => {
     expect(view.parser).toBe("ymd");
     expect(view.semanticOf("2024-01-01")).toBe(view.semantic[0]);
     expect(warnings).toEqual([]);
+  });
+
+  it("finds the time of a value in each order, repeated, absent, and wrong", () => {
+    const values = ["2024-01-01", null, "bad", "2024-02-01", "2024-01-01", "2024-03-01"];
+    const time = (text: string) => Date.parse(text);
+    const view = resolveColorValueView({
+      name: "color",
+      values,
+      config: { type: "sequential", temporalKind: "date", parse: "iso", parseFailure: "censor" },
+      warnings: [],
+    });
+    const asked = [...values, "2024-01-01", "2024-02-01", "2024-05-05", new Date(5), "bad", {}];
+    expect(asked.map((value) => view.semanticOf(value))).toEqual([
+      time("2024-01-01"),
+      undefined,
+      undefined,
+      time("2024-02-01"),
+      time("2024-01-01"),
+      time("2024-03-01"),
+      time("2024-01-01"),
+      time("2024-02-01"),
+      time("2024-05-05"),
+      5,
+      undefined,
+      undefined,
+    ]);
+  });
+
+  it("colors marks in the order of the rows without a map of all dates", () => {
+    const n = 1000;
+    const t = Array.from({ length: n }, (_, i) => new Date(1.6e12 + i * 7e6).toISOString());
+    const x = t.map((_, i) => (i * 31) % n);
+    const spec = gg({ x, t }, aes({ x: "x", y: "x", color: "t" }))
+      .geomPoint()
+      .scales({ color: { type: "sequential" } })
+      .spec();
+    const set = spyOn(Map.prototype, "set");
+    try {
+      runPipeline(spec, { width: 300, height: 200 }).dispose();
+      const times = new Set(t.map((text) => Date.parse(text)));
+      expect(set.mock.calls.filter(([, value]) => times.has(value as number))).toHaveLength(0);
+    } finally {
+      set.mockRestore();
+    }
   });
 
   it("rejects temporal color with a non-identity transform", () => {

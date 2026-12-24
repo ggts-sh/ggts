@@ -208,9 +208,7 @@ function prepareBinnedDomain(
 } {
   const transformName = config.transform ?? "identity";
   const transform = scaleTransform(transformName);
-  const valid = Float64Array.from(view.semantic, (value) =>
-    transform.valid(value) ? value : Number.NaN,
-  );
+  const valid = view.semantic.map((value) => (transform.valid(value) ? value : Number.NaN));
   const extent = finiteExtent([valid]);
   let domain = configuredBinnedDomain(name, config, view, extent);
   let breaks = parsedBinnedBreaks(name, config, view, domain);
