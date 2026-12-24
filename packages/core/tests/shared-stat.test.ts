@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { aes, gg } from "@ggts-sh/spec";
+import { fromAny } from "@total-typescript/shoehorn";
 
+import * as grouping from "../src/grouping.js";
+import { getGeomBatchBuilder, registerGeomBatch } from "../src/pipeline/geometry-registry.js";
 import { clearSharedStats, sharedStat } from "../src/pipeline/shared-stat.js";
+import { ColumnTable } from "../src/table.js";
 import { runPipeline } from "../src/index.js";
 
 interface Input {
@@ -28,8 +32,8 @@ describe("sharedStat", () => {
 
   it("gives equal inputs one result, also with another line width", () => {
     const first = sharedStat(stat, input());
-    expect(sharedStat(stat, input())).toBe(first);
-    expect(sharedStat(stat, input({ params: { n: 5, linewidth: 4 } }))).toBe(first);
+    expect(sharedStat(stat, input())).toEqual(first);
+    expect(sharedStat(stat, input({ params: { n: 5, linewidth: 4 } }))).toEqual(first);
     expect(runs).toBe(1);
   });
 
@@ -47,9 +51,55 @@ describe("sharedStat", () => {
     expect(runs).toBe(2);
   });
 
+  it("does not take two dates, or two tables, for equal", () => {
+    const own = (value: { of: object }) => value.of;
+    for (const make of [() => new Date(0), () => ColumnTable.fromColumns({ x: [1] })]) {
+      const [first, second] = [make(), make()];
+      expect(sharedStat(own, { of: first })).toBe(first);
+      expect(sharedStat(own, { of: second })).toBe(second);
+    }
+  });
+
   it("keeps the results of two statistics apart", () => {
     sharedStat(stat, input());
     expect(sharedStat(() => "other", input())).toBe("other");
+  });
+});
+
+describe("layers that need the same groups", () => {
+  const columns = {
+    x: [1, 2, 3, 4],
+    g: ["a", "b", "a", "b"],
+    h: ["u", "u", "v", "v"],
+    v: [1, 2, 3, 4],
+  };
+  const size = { width: 400, height: 300 };
+  const layer = (own: Record<string, unknown>) => ({ geom: "line" as const, ...own });
+  const runs = (layers: ReturnType<typeof layer>[], rest: Record<string, unknown> = {}) => {
+    const derive = spyOn(grouping, "deriveRowGroups");
+    try {
+      const plot = { data: { columns }, aes: { x: "x", y: "x", color: "g" }, layers, ...rest };
+      const model = runPipeline(fromAny(plot), size);
+      return { count: derive.mock.calls.length, model };
+    } finally {
+      derive.mockRestore();
+    }
+  };
+
+  it("derive them one time for each kind of group", () => {
+    const thin = layer({ params: { alpha: 0.5 } });
+    expect(runs([layer({}), thin, thin]).count).toBe(1);
+    expect(runs([layer({}), thin, layer({ aes: { linetype: "h" } })]).count).toBe(2);
+    expect(runs([layer({}), layer({ aes: { group: "h" } })]).count).toBe(2);
+    expect(runs([layer({}), layer({ data: { columns } })]).count).toBe(2);
+    // Each layer has its own table for a panel, so that no geom can change another layer.
+    expect(runs([layer({}), thin], { facet: { wrap: "h" } }).count).toBe(4);
+  });
+
+  it("derive them one time for the bins of a style", () => {
+    const wide = layer({ aes: { color: null, linewidth: "v" } });
+    const { count } = runs([wide, wide], { scales: { linewidth: { type: "binned" } } });
+    expect(count).toBe(1);
   });
 });
 
@@ -75,5 +125,25 @@ describe("layers that need the same statistic", () => {
     expect(one).toBe(3);
     expect(sorts(4)).toBe(one);
     expect(sorts(4)).toBe(one);
+  });
+
+  it("keep their own columns, so that a custom geom cannot change another layer", () => {
+    const original = getGeomBatchBuilder("density")!;
+    const second = (write: boolean) => {
+      registerGeomBatch("density", (frame, ...rest) => {
+        if (write && frame.binding.index === 0) {
+          for (const column of [frame.xNumeric, frame.yNumeric, frame.ymax]) column!.fill(7);
+          (frame.groups as number[]).fill(7);
+        }
+        return original(frame, ...rest);
+      });
+      const { batches } = runPipeline(chart(2), { width: 400, height: 300 }).scene;
+      return batches.filter((batch) => batch.layerIndex === 1);
+    };
+    try {
+      expect(second(true)).toEqual(second(false));
+    } finally {
+      registerGeomBatch("density", original);
+    }
   });
 });

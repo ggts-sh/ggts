@@ -99,15 +99,30 @@ function centersOf(edges: readonly number[]): number[] {
   return centers;
 }
 
+type AssignedColumn = { centers?: Float64Array; ids?: Int32Array };
+
+const assigned = new WeakMap<BinnedBoundaries, WeakMap<Float64Array, AssignedColumn>>();
+
+/** Layers over the same rows share a column and its scale, so they share its bins too. */
+function assignedColumn(values: Float64Array, boundaries: BinnedBoundaries): AssignedColumn {
+  let columns = assigned.get(boundaries);
+  if (columns === undefined) assigned.set(boundaries, (columns = new WeakMap()));
+  let column = columns.get(values);
+  if (column === undefined) columns.set(values, (column = {}));
+  return column;
+}
+
 /** Snap every value in a transformed-space column to its bin center. */
 export function snapColumnToBins(
   values: Float64Array,
   boundaries: BinnedBoundaries | undefined,
 ): Float64Array {
   if (boundaries === undefined) return values;
+  const column = assignedColumn(values, boundaries);
+  if (column.centers !== undefined) return column.centers;
   const out = new Float64Array(values.length);
   for (let i = 0; i < values.length; i++) out[i] = assignBinCenter(values[i]!, boundaries);
-  return out;
+  return (column.centers = out);
 }
 
 /**
@@ -160,9 +175,11 @@ export function minBinWidth(boundaries: BinnedBoundaries): number {
 
 /** Stable integer bin id per row (−1 = out of range / non-finite). */
 export function binIdColumn(values: Float64Array, boundaries: BinnedBoundaries): Int32Array {
+  const column = assignedColumn(values, boundaries);
+  if (column.ids !== undefined) return column.ids;
   const out = new Int32Array(values.length);
   for (let i = 0; i < values.length; i++) out[i] = assignBinId(values[i]!, boundaries);
-  return out;
+  return (column.ids = out);
 }
 
 /** Resolve explicit `breaks` (semantic) into transformed edges, once. */

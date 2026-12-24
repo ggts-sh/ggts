@@ -1,5 +1,6 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 
+import * as rowFilters from "../src/pipeline/prepare-panels-row-filters.ts";
 import { runPipeline } from "../src/pipeline.ts";
 
 const size = { width: 480, height: 320 };
@@ -170,10 +171,35 @@ describe("runPipeline runtime row filters", () => {
     );
 
     expect(reads).toBe(1);
-    // Five independent predicate passes read about 1.35M source values; one
-    // pass plus the required independent subsets and remaining work reads 0.95M.
-    expect(sourceReads).toBeLessThan(1_100_000);
+    // The layers share one filtered table. One table for each layer reads 0.95M values.
+    expect(sourceReads).toBeLessThan(700_000);
     expect(model.candidates.size).toBe(200_000);
+  });
+
+  test("applies each filter once when the layers alternate between two", () => {
+    const apply = spyOn(rowFilters, "applyRuntimeRowFilters");
+    const layers = Array.from({ length: 6 }, (_, index) => ({
+      geom: "point" as const,
+      aes: index % 2 === 0 ? { color: "group" } : { fill: "id" },
+    }));
+    try {
+      const model = runPipeline(
+        { data: { values: rows }, aes: { x: "x", y: "y" }, layers },
+        {
+          ...size,
+          rowFilters: [
+            { scale: "color", field: "group", mode: "exclude", values: ["west"] },
+            { scale: "fill", field: "id", mode: "exclude", values: ["a"] },
+          ],
+        },
+      );
+      expect(model.candidates.size).toBe(3 * 1 + 3 * 2);
+      // The third filter is the one of the plot table.
+      const clauses = apply.mock.calls.map(([, applied]) => applied!.map(({ scale }) => scale));
+      expect(clauses).toEqual([["color"], ["fill"], ["color", "fill"]]);
+    } finally {
+      apply.mockRestore();
+    }
   });
 
   test("invalidates kept rows when a later dataset binding mutates the source", () => {

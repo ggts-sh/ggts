@@ -162,6 +162,7 @@ export function collectColorCatalogValues(
 ): CollectedColorCatalog {
   const catalogValues: CellValue[] = [];
   const catalogKeys = new Set<string>();
+  const walked = new Set<readonly CellValue[]>();
   let anyDiscreteField = false;
   let anyField = false;
   for (const binding of bindings) {
@@ -171,9 +172,9 @@ export function collectColorCatalogValues(
     if (channel.field !== null && table.has(channel.field)) {
       anyField = true;
       if (table.discreteness(channel.field) === "discrete") anyDiscreteField = true;
-      if (walkCatalog) {
-        addCatalogValues(table.column(channel.field), catalogValues, catalogKeys);
-      }
+      const column = walkCatalog ? table.column(channel.field) : [];
+      if (!walked.has(column)) addCatalogValues(column, catalogValues, catalogKeys);
+      walked.add(column);
     }
     if (channel.scaledConstant !== null) {
       anyDiscreteField = true;

@@ -18,7 +18,12 @@ import { describe, expect, it } from "bun:test";
 import { aes, gg, scaleXBinned } from "@ggts-sh/spec";
 
 import { runPipeline } from "../src/pipeline.ts";
-import { assignBinId, binIdColumn, resolveBinnedBoundaries } from "../src/pipeline/binned-scale.ts";
+import {
+  assignBinId,
+  binIdColumn,
+  resolveBinnedBoundaries,
+  snapColumnToBins,
+} from "../src/pipeline/binned-scale.ts";
 
 const size = { width: 640, height: 400 };
 
@@ -45,6 +50,17 @@ describe("bin-id assignment — right-closed, inclusive lowest, −1 out of rang
   it("binIdColumn maps a whole column, −1 for misses", () => {
     const ids = binIdColumn(Float64Array.of(0, 9, 11, 25, 99, Number.NaN), boundaries);
     expect(Array.from(ids)).toEqual([0, 0, 1, 2, -1, -1]);
+  });
+
+  it("assigns a column that several layers share one time for each scale", () => {
+    const values = Float64Array.of(4, 14, 24);
+    const wide = resolveBinnedBoundaries(null, [0, 20, 40])!;
+    for (const assign of [binIdColumn, snapColumnToBins]) {
+      const first = assign(values, boundaries);
+      expect(assign(values, wide)).not.toEqual(first);
+      expect(assign(values, boundaries)).toBe(first);
+      expect(assign(Float64Array.from(values), boundaries)).not.toBe(first);
+    }
   });
 });
 
