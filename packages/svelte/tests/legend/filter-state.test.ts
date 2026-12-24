@@ -407,7 +407,7 @@ describe("createLegendFilterState active filters", () => {
       spec.set({ ...colorSpec(), scales: { x: { type: "linear", domain: [0, max] } } });
       flushSync();
     };
-    state.toggle(state.computeEntries(model)[0]!, clickEvent());
+    state.toggle(state.computeEntries(model)[0], clickEvent());
     flushSync();
     const active = state.filters;
     expect(active).toHaveLength(1);

@@ -112,7 +112,7 @@ describe("prepareZoomPipeline", () => {
     });
     const colors = (model: RenderModel) => model.scales.state["fill"]!.assignments.length;
     const run = prepareZoomPipeline(spec(), {});
-    const first = run(null, undefined)(SIZE);
+    const first = run(null)(SIZE);
     const zoomed = run(spec([0, 4]), first.scales.state)(SIZE);
     expect(colors(zoomed)).toBeGreaterThan(colors(first));
     expect(run(null, zoomed.scales.state)(SIZE).scales.state).toEqual(zoomed.scales.state);

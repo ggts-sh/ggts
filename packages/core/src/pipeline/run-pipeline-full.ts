@@ -96,7 +96,7 @@ export function prepareZoomPipeline(
   options: Pick<UnsizedRunOptions, "prevScales" | "rowFilters">,
 ): (
   zoomed: PortableSpec | null,
-  committed: CommittedScales,
+  committed?: Record<string, ScaleState>,
 ) => (size: PlotSize) => RenderModel {
   const run = prepare(spec, options);
   const unzoomed = (size: PlotSize) => finalize(runAtSize(run, size));

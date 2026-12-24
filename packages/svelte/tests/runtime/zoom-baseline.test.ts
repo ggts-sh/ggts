@@ -93,6 +93,6 @@ it("trains the unzoomed domain again when a row changes in place during a zoom",
   (data as { values: { x: number; y: number }[] }).values[2].y = 200;
   flushSync();
   expect(runtime.model!.domains.effective.y).toEqual([expect.any(Number), expect.any(Number)]);
-  expect(runtime.model!.domains.effective.y![1]).toBeGreaterThan(200);
+  expect(runtime.model!.domains.effective.y[1]).toBeGreaterThan(200);
   destroy();
 });
