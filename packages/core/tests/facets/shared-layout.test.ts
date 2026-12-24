@@ -1,5 +1,5 @@
 /** Panels with the same scales and size share one axis layout. */
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 
 import { aes, gg } from "@ggts-sh/spec";
 
@@ -107,6 +107,36 @@ describe("shared facet layout", () => {
     // The scene measures the six y labels of each panel once more to place them.
     expect(labelMeasurements(NCOL * 6)).toBeLessThanOrEqual(one + NCOL * 5 * 6);
   });
+
+  for (const [name, radial] of [
+    ["free scales that repeat after other panels", false],
+    ["fixed scales under radial coordinates that do not expand", true],
+  ] as const) {
+    it(`does not format the ticks of equal date axes again for ${name}`, () => {
+      const formatted = (panels: number) => {
+        const rows = Array.from({ length: panels * 6 }, (_, row) => ({
+          day: `${radial ? 2024 : 2024 - (Math.floor(row / 6) % NCOL)}-0${(row % 6) + 1}-01T00:00:00`,
+          value: row % 6,
+          panel: `p${String(Math.floor(row / 6)).padStart(2, "0")}`,
+        }));
+        const plot = gg(rows, aes({ x: "day", y: "value" }))
+          .geomLine()
+          .scales({ x: { type: "time", timezone: "America/New_York" } })
+          .facet({ wrap: "panel", ncol: NCOL, scales: radial ? "fixed" : "free_x" });
+        const spec = (radial ? plot.coordRadial({ expand: false }) : plot).spec();
+        const formats = spyOn(Intl.DateTimeFormat.prototype, "formatToParts");
+        try {
+          runPipeline(spec, { width: 800, height: 220 * (panels / NCOL) });
+          return formats.mock.calls.length;
+        } finally {
+          formats.mockRestore();
+        }
+      };
+      const few = formatted(NCOL);
+      expect(few).toBeGreaterThan(0);
+      expect(formatted(NCOL * 6)).toBe(few);
+    });
+  }
 
   // Fixed scales draw the x axis below the last row only.
   for (const [scales, panels] of [
