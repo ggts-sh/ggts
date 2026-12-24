@@ -30,11 +30,12 @@ describe("value-driven temporal inference", () => {
   it("reads sampled years in chronological head and tail order", () => {
     const years = Array.from({ length: 97 }, (_, index) => 1900 + index);
     const values = years.map((year) => `${String(year)}-01-01`);
-    const conversion = spyOn(Date.prototype, "setUTCFullYear");
+    const conversion = spyOn(Date, "UTC");
     let sampledYears: number[];
     try {
       inferTemporalColumn(values);
-      sampledYears = conversion.mock.calls.slice(0, 64).map(([year]) => year);
+      // The conversion adds 400 years for `Date.UTC`.
+      sampledYears = conversion.mock.calls.slice(0, 64).map(([year]) => year - 400);
     } finally {
       conversion.mockRestore();
     }
@@ -58,7 +59,7 @@ describe("value-driven temporal inference", () => {
   });
 
   const countParses = (values: readonly string[], parser: "auto" | "ymd" = "auto"): number => {
-    const conversion = spyOn(Date.prototype, "setUTCFullYear");
+    const conversion = spyOn(Date, "UTC");
     try {
       const { valid } = parseTemporalColumn(values, parser);
       expect(valid.every((cell) => cell === 1)).toBe(true);
@@ -131,7 +132,7 @@ describe("value-driven temporal inference", () => {
     const values = Array.from({ length: 120 }, (_, index) =>
       index % 3 === 0 ? "not-a-date" : index % 2 === 0 ? "2024-01-01" : "2024-01-02",
     );
-    const conversion = spyOn(Date.prototype, "setUTCFullYear");
+    const conversion = spyOn(Date, "UTC");
     let parsed: ParsedTemporalColumn;
     let conversions: number;
     try {
@@ -160,7 +161,7 @@ describe("value-driven temporal inference", () => {
     const values = Array.from({ length: 40_300 }, (_, i) =>
       day(i < 300 ? i : 300 + ((i - 300) % 400)),
     );
-    const conversion = spyOn(Date.prototype, "setUTCFullYear");
+    const conversion = spyOn(Date, "UTC");
     let conversions: number;
     let parsed: ParsedTemporalColumn;
     try {
@@ -172,6 +173,19 @@ describe("value-driven temporal inference", () => {
     expect(conversions).toBeLessThan(4000);
     expect(parsed.semantic[40_299]).toBe(Date.UTC(2000, 0, 1 + 699));
     expect(parsed.valid.every((flag) => flag === 1)).toBe(true);
+  });
+
+  it.each(["oldest first", "newest first"])("looks up no text of unique dates, %s", (order) => {
+    const values = order === "newest first" ? days.toReversed() : days;
+    const lookup = spyOn(Map.prototype, "get");
+    let parsed: ParsedTemporalColumn;
+    try {
+      parsed = parseTemporalColumn(values, "iso");
+      expect(lookup.mock.calls.length).toBeLessThan(10);
+    } finally {
+      lookup.mockRestore();
+    }
+    expect(Array.from(parsed.semantic)).toEqual(values.map((day) => new Date(day).getTime()));
   });
 
   it("preserves the complete result for unique strings", () => {
@@ -236,7 +250,7 @@ describe("value-driven temporal inference", () => {
     const values = Array.from({ length: 120 }, (_, index) =>
       index % 2 === 0 ? "2024-01-01" : "2024-01-02",
     );
-    const conversion = spyOn(Date.prototype, "setUTCFullYear");
+    const conversion = spyOn(Date, "UTC");
     let parsed: ParsedTemporalColumn;
     let conversions: number;
     try {
