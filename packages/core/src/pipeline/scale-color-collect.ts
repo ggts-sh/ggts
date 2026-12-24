@@ -1,7 +1,7 @@
 /**
  * Collect color/fill channel values across panel frames for scale training.
  */
-import { encodeKey } from "../scales/state.js";
+import { createCellIds } from "../stats/cell-ids.js";
 import type { CellValue } from "../table.js";
 import type { ColumnTable } from "../table.js";
 
@@ -118,37 +118,6 @@ export interface CollectedColorCatalog {
   anyField: boolean;
 }
 
-function addCatalogValue(
-  catalogValues: CellValue[],
-  catalogKeys: Set<string>,
-  value: CellValue,
-): void {
-  const key = encodeKey(value);
-  if (catalogKeys.has(key)) return;
-  catalogKeys.add(key);
-  catalogValues.push(value);
-}
-
-function addCatalogValues(
-  values: readonly CellValue[],
-  catalogValues: CellValue[],
-  catalogKeys: Set<string>,
-): void {
-  // Equal strings have equal keys, so only the first one needs its key.
-  // Numbers do not: 0 equals -0, but the keys are different.
-  const seen = new Set<string>();
-  let previous: CellValue | undefined;
-  for (const value of values) {
-    if (typeof value === "string") {
-      // Long-form series repeat one value for many rows.
-      if (value === previous || seen.has(value)) continue;
-      previous = value;
-      seen.add(value);
-    }
-    addCatalogValue(catalogValues, catalogKeys, value);
-  }
-}
-
 /**
  * Collect the full source-table value catalog for a color/fill channel so
  * runtime row filters keep categorical assignments stable: the scale trains
@@ -161,7 +130,10 @@ export function collectColorCatalogValues(
   walkCatalog = true,
 ): CollectedColorCatalog {
   const catalogValues: CellValue[] = [];
-  const catalogKeys = new Set<string>();
+  const cellId = createCellIds();
+  const add = (value: CellValue) => {
+    if (cellId(value) === catalogValues.length) catalogValues.push(value);
+  };
   const walked = new Set<readonly CellValue[]>();
   let anyDiscreteField = false;
   let anyField = false;
@@ -173,13 +145,13 @@ export function collectColorCatalogValues(
       anyField = true;
       if (table.discreteness(channel.field) === "discrete") anyDiscreteField = true;
       const column = walkCatalog ? table.column(channel.field) : [];
-      if (!walked.has(column)) addCatalogValues(column, catalogValues, catalogKeys);
+      if (!walked.has(column)) for (const value of column) add(value);
       walked.add(column);
     }
     if (channel.scaledConstant !== null) {
       anyDiscreteField = true;
       anyField = true;
-      if (walkCatalog) addCatalogValue(catalogValues, catalogKeys, channel.scaledConstant);
+      if (walkCatalog) add(channel.scaledConstant);
     }
   }
   return { catalogValues, anyDiscreteField, anyField };
