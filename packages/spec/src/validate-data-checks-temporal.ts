@@ -11,7 +11,7 @@ import {
   type TemporalParserSpec,
   type TemporalScaleKind,
 } from "./temporal-parse.js";
-import type { FieldEvidenceEntry } from "./validate-data-evidence.js";
+import { isInferredParse, type FieldEvidenceEntry } from "./validate-data-evidence.js";
 
 /** Channel field use collected during the layer walk (position or color). */
 export interface ChannelFieldUse {
@@ -58,8 +58,8 @@ export type TemporalDecisionCache = Map<
  *
  * Memoized per dataChecks() call so multi-layer / multi-channel consumers of
  * the same field evidence under the same parser+options pay O(n) once, not O(U·n).
- * When parser is auto and options match the evidence pass (no timezone /
- * disambiguation), reuse FieldEvidenceEntry.temporal instead of re-scanning.
+ * When the evidence already holds this parse, reuse FieldEvidenceEntry.temporal
+ * instead of re-scanning.
  *
  * Cache key omits parseFailure and temporalKind — those only affect how the
  * decision is interpreted, not the decision itself. Dataset identity is the
@@ -86,13 +86,7 @@ export function temporalDecisionForField(
   if (info?.values === null || info?.values === undefined) {
     // Profile-backed fields: no inline values. temporal is always null today.
     decision = info?.temporal ?? null;
-  } else if (
-    parser === "auto" &&
-    options.timezone === undefined &&
-    options.disambiguation === undefined &&
-    info.temporal !== null
-  ) {
-    // Evidence was built with inferTemporalColumn(column) — same auto defaults.
+  } else if (isInferredParse(info, parser, options)) {
     decision = info.temporal;
   } else {
     decision = parseTemporalColumn(info.values, parser, options).decision;
