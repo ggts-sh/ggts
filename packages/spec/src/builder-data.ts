@@ -8,6 +8,7 @@
  */
 
 import type { AesInput } from "./normalize.js";
+import { rememberRepeats } from "./remember-repeats.js";
 import type { CellValue, DataRef, Scales } from "./schema.js";
 
 /** A builder/Svelte data cell. Dates canonicalize to ISO before validation. */
@@ -88,22 +89,31 @@ export function toAuthoringDataRef(data: DataInput): AuthoringDataRef {
   return { columns: snapshotColumns(data as AuthoringColumns) };
 }
 
-function portableCell(value: AuthoringCellValue, calendarDate: boolean): CellValue {
-  if (!(value instanceof Date)) return value;
-  const iso = value.toISOString();
-  return calendarDate ? iso.slice(0, 10) : iso;
-}
+const MINUTE_MS = 60_000;
+const DAY_MS = 86_400_000;
 
-function portableRows(
-  rows: AuthoringRows,
-  calendarFields: ReadonlySet<string>,
-): Record<string, CellValue>[] {
-  return copyRows(rows, (value, key) => portableCell(value, calendarFields.has(key)));
+/** The text of a Date cell in the column `key`. */
+type DateText = (value: Date, key: string) => string;
+
+function createDateText(calendarFields: ReadonlySet<string>): DateText {
+  const dayText = rememberRepeats(
+    (day: number) => new Date(day * DAY_MS).toISOString().split("T")[0]!,
+  );
+  const timeText = rememberRepeats((ms: number) => new Date(ms).toISOString().slice(10));
+  const isoText = (value: Date) => {
+    const time = value.getTime();
+    // Whole minutes have few times of day, so both parts of the text repeat.
+    if (time % MINUTE_MS !== 0) return value.toISOString();
+    const day = Math.floor(time / DAY_MS);
+    return dayText(day) + timeText(time - day * DAY_MS);
+  };
+  return (value, key) => (calendarFields.has(key) ? isoText(value).slice(0, 10) : isoText(value));
 }
 
 function portableColumns(
   columns: AuthoringColumns,
   calendarFields: ReadonlySet<string>,
+  dateText: DateText,
 ): Record<string, CellValue[]> {
   return Object.fromEntries(
     Object.entries(columns).map(([key, values]) => {
@@ -112,7 +122,7 @@ function portableColumns(
       if (!calendarFields.has(key) && !columnHasDate(values)) {
         return [key, values as CellValue[]];
       }
-      return [key, values.map((value) => portableCell(value, calendarFields.has(key)))];
+      return [key, values.map((value) => (value instanceof Date ? dateText(value, key) : value))];
     }),
   );
 }
@@ -125,15 +135,11 @@ function sameList<A, B>(a: readonly A[], b: readonly B[], same: (a: A, b: B) => 
 }
 
 /** Whether `copy` still holds the cells that a new copy of `data` would hold. */
-function isCopyOf(
-  copy: DataRef,
-  data: AuthoringDataRef,
-  calendarFields: ReadonlySet<string>,
-): boolean {
+function isCopyOf(copy: DataRef, data: AuthoringDataRef, dateText: DateText): boolean {
   // A cell that is an object is not a copy. It can change in place, so it is never equal.
   const sameCell = (cell: CellValue, value: AuthoringCellValue, key: string) =>
     (cell === null || typeof cell !== "object") &&
-    Object.is(cell, value instanceof Date ? portableCell(value, calendarFields.has(key)) : value);
+    Object.is(cell, value instanceof Date ? dateText(value, key) : value);
   if ("values" in copy && "values" in data)
     return sameList(copy.values, data.values, (row, other) => {
       if (row === undefined || other === undefined) return row === other;
@@ -161,10 +167,11 @@ export function toDataRef(
   calendarFields: ReadonlySet<string>,
   drawn?: DataRef,
 ): DataRef {
-  if (drawn !== undefined && isCopyOf(drawn, data, calendarFields)) return drawn;
+  const dateText = createDateText(calendarFields);
+  if (drawn !== undefined && isCopyOf(drawn, data, dateText)) return drawn;
   if ("name" in data) return { ...data };
-  if ("values" in data) return { values: portableRows(data.values, calendarFields) };
-  return { columns: portableColumns(data.columns, calendarFields) };
+  if ("values" in data) return { values: copyRows(data.values, dateText) };
+  return { columns: portableColumns(data.columns, calendarFields, dateText) };
 }
 
 function mappedField(value: AesInput[keyof AesInput]): string | null {

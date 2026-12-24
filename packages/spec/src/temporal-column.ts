@@ -5,6 +5,7 @@
  * and builds semantic/valid arrays. Value-level engines live in temporal-parse.ts.
  */
 
+import { rememberRepeats } from "./remember-repeats.js";
 import {
   DATE_ORDERS,
   TEMPORAL_PARSER_NAMES,
@@ -214,22 +215,9 @@ function createTemporalParser(
   parser: TemporalParserSpec,
   options: TemporalParseOptions,
 ): (value: unknown) => TemporalParseResult {
-  const cache = new Map<string, TemporalParseResult>();
-  // Hits let the cache grow fast, misses slowly: for texts that never repeat, it costs more
-  // than the parse.
-  let limit = 256;
-  return (value) => {
-    if (typeof value !== "string") return parseTemporal(value, parser, options);
-    const cached = cache.get(value);
-    if (cached !== undefined) {
-      limit += 4;
-      return cached;
-    }
-    const parsed = parseTemporal(value, parser, options);
-    limit += 1 / 64;
-    if (cache.size < limit) cache.set(value, parsed);
-    return parsed;
-  };
+  const parseText = rememberRepeats((text: string) => parseTemporal(text, parser, options));
+  return (value) =>
+    typeof value === "string" ? parseText(value) : parseTemporal(value, parser, options);
 }
 
 function scanTemporalValues(

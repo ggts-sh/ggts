@@ -63,4 +63,33 @@ describe("row data copies", () => {
       entries.mockRestore();
     }
   });
+
+  it("formats each day and each time of day one time, in rows and in columns", () => {
+    const days = Array.from({ length: 300 }, (_, i) => new Date(Date.UTC(2024, 0, 1 + (i % 3))));
+    const columns = { at: days, day: days };
+    const rows = days.map((day) => ({ at: day, day }));
+    const text = spyOn(Date.prototype, "toISOString");
+    try {
+      for (const data of [columns, rows]) {
+        text.mockClear();
+        const copy = portable(data, ["day"]);
+        // Three days and midnight.
+        expect(text).toHaveBeenCalledTimes(4);
+        const cells =
+          "columns" in copy
+            ? [copy.columns["at"]![4], copy.columns["day"]![4]]
+            : "values" in copy
+              ? [copy.values[4]!["at"], copy.values[4]!["day"]]
+              : [];
+        expect(cells).toEqual(["2024-01-02T00:00:00.000Z", "2024-01-02"]);
+      }
+    } finally {
+      text.mockRestore();
+    }
+  });
+
+  it("rejects a date that is not valid", () => {
+    const at = new Date(Number.NaN);
+    expect(() => portable([{ at }, { at }])).toThrow(RangeError);
+  });
 });

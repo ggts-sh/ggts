@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { DataInput, LayerInput, PortableSpec, Scales } from "@ggts-sh/spec";
 
 import { assemblePortableSpec } from "../../src/lib/assembly/assemble.js";
@@ -44,6 +44,28 @@ describe("rows of an assembled plot", () => {
       expect(next.data).not.toBe(drawn.data);
       expect(next).toEqual(assemble(data));
       expect(next).not.toEqual(drawn);
+    }
+  });
+
+  it("copies columns, so that a change in place cannot reach the drawn plot", () => {
+    const data = columns();
+    const drawn = assemble(data);
+    data.y[0] = 9;
+    expect(drawn.data).toEqual(assemble(columns()).data);
+    const next = assemble(data, drawn);
+    data.y.push(3);
+    expect(next.data).toMatchObject({ columns: { y: [9, 2] } });
+  });
+
+  it("reads each date of equal columns one time", () => {
+    const drawn = assemble(columns());
+    const data = columns();
+    const time = vi.spyOn(Date.prototype, "getTime");
+    try {
+      expect(assemble(data, drawn).data).toBe(drawn.data);
+      expect(time).toHaveBeenCalledTimes(2);
+    } finally {
+      time.mockRestore();
     }
   });
 
