@@ -244,8 +244,8 @@ export function usePlotInputs(
   const width =
     typeof props.width === "number" ? props.width : containerWidth > 0 ? containerWidth : 832;
   const height = props.height ?? 400;
-  const aes = useEquivalent(props.aes);
-  const layers = useEquivalent(props.layers);
+  const aes = useEquivalent(props, "aes");
+  const layers = useEquivalent(props, "layers");
   const drawn = useRef<AssembledPlot>(null);
   const assembledResult = useMemo(() => {
     const last = drawn.current;
