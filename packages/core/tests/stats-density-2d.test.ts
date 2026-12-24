@@ -403,6 +403,7 @@ describe("layers that share a density surface", () => {
     "other grid": { ...base, params: { n: 21 } },
     "other bandwidth": { ...base, params: { n: 20, h: 2 } },
     "other pair of bandwidths": { ...base, params: { n: 20, h: [2, 3] } },
+    "an empty list of bandwidths": { ...base, params: { n: 20, h: [] } },
     "other adjustment": { ...base, params: { n: 20, adjust: 2 } },
     "other levels": { ...base, params: { n: 20, bins: 4 } },
     "filled bands": { ...base, params: { n: 20, filled: true } },

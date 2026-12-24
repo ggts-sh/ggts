@@ -382,7 +382,7 @@ function sameList(a: ArrayLike<number>, b: ArrayLike<number>): boolean {
 
 function surfacesOf({ x, y, groups, params }: Density2dStatInput): GroupSurfaces["byGroup"] {
   const last = lastSurfaces?.deref();
-  const key = [params?.h, params?.adjust, params?.n].join(";");
+  const key = [typeof params?.h, params?.h, params?.adjust, params?.n].join(";");
   // By value: a layer can convert its columns to new arrays.
   if (last?.params === key && [x, y, groups].every((list, i) => sameList(list, last.lists[i]!)))
     return last.byGroup;
