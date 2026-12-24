@@ -4,7 +4,11 @@ import { buildCandidateStoreIndexes } from "./candidate-store-indexes.js";
 import { buildSpatialIndex, type SpatialIndex } from "./candidate-store-spatial-index.js";
 import { traverseCandidate } from "./candidate-geometry-nearest.js";
 import { findNearest } from "./candidate-store-nearest.js";
-import type { CandidateStore, CandidateStoreOptions } from "./candidate-store-types.js";
+import type {
+  CandidateStore,
+  CandidateStoreOptions,
+  LineageColumn,
+} from "./candidate-store-types.js";
 import type { Scene } from "./scene.js";
 
 /** Shared empty anchors returned by disposed / uninitialized stores. */
@@ -24,7 +28,7 @@ export const EMPTY_UINT32 = new Uint32Array(0);
 export function assembleCandidateStore(
   scene: Scene,
   options: CandidateStoreOptions = {},
-): CandidateStore {
+): CandidateStore & LineageColumn {
   const indexes = buildCandidateStoreIndexes(scene, options);
   const {
     epoch,
@@ -52,6 +56,7 @@ export function assembleCandidateStore(
     x: xs,
     y: ys,
     candidate: (id) => indexes.fact(id),
+    lineagesOf: (ids) => ids.map((id) => indexes.lineages[id]!),
     hitTest(px, py) {
       const query = spatialQuery();
       return resolveTopmostHit(

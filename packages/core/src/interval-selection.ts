@@ -108,20 +108,37 @@ export type LineageCandidate = {
 /**
  * Collect source row indexes covered by interval candidates via lineage.
  * Order is insertion order (first candidate, then lineage key order).
- * Each lineage id is expanded once (#1140) — shared smooth/aggregate
- * memberships must not re-walk L rows per coincident mark.
+ * A lineage of several rows is expanded once (#1140) — shared smooth/aggregate
+ * memberships must not re-walk L rows per coincident mark. For one row, a second
+ * expansion costs no more than the check, and adds no row.
  */
 export function lineageRowIndexesFromCandidates(
   candidates: Iterable<LineageCandidate>,
   lineageKeys: (lineageId: number) => Iterable<number>,
 ): Set<number> {
+  return lineageRowIndexes(
+    Array.from(candidates, ({ lineage }) => lineage),
+    lineageKeys,
+  );
+}
+
+function hasOneRow(rows: Iterable<number>): boolean {
+  return Array.isArray(rows) && rows.length === 1;
+}
+
+/** `lineageRowIndexesFromCandidates` for lineage IDs without their candidates. */
+export function lineageRowIndexes(
+  lineageIds: Iterable<number>,
+  lineageKeys: (lineageId: number) => Iterable<number>,
+): Set<number> {
   const sourceRows = new Set<number>();
   const seenLineages = new Set<number>();
-  for (const candidate of candidates) {
-    const lineageId = candidate.lineage;
+  for (const lineageId of lineageIds) {
     if (seenLineages.has(lineageId)) continue;
-    seenLineages.add(lineageId);
-    for (const rowIndex of lineageKeys(lineageId)) sourceRows.add(rowIndex);
+    const rows = lineageKeys(lineageId);
+    // Most marks have a row of their own, and `sourceRows` already knows a repeated row.
+    if (!hasOneRow(rows)) seenLineages.add(lineageId);
+    for (const rowIndex of rows) sourceRows.add(rowIndex);
   }
   return sourceRows;
 }

@@ -174,6 +174,12 @@ export interface CandidateGroup {
   readonly memberIds: Uint32Array;
   readonly range: CandidateRange;
 }
+/**
+ * Internal. A brush can hold every mark, and all facts of a mark cost much more than its lineage.
+ */
+export interface LineageColumn {
+  lineagesOf(ids: Uint32Array): Uint32Array;
+}
 export interface CandidateStore {
   readonly epoch: number;
   readonly size: number;

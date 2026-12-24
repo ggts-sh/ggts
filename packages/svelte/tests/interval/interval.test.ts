@@ -136,7 +136,12 @@ describe("lineageRowIndexesFromCandidates", () => {
     expect([...lineageRowIndexesFromCandidates([], () => [1])]).toEqual([]);
   });
 
-  it("calls lineageKeys once per unique lineage id (#1140)", () => {
+  it("adds the row of a repeated lineage one time", () => {
+    const candidates = [{ lineage: 7 }, { lineage: 3 }, { lineage: 7 }];
+    expect([...lineageRowIndexesFromCandidates(candidates, (id) => [id])]).toEqual([7, 3]);
+  });
+
+  it("calls lineageKeys once per lineage of several rows (#1140)", () => {
     const lineage = new Map<number, number[]>([
       [1, Array.from({ length: 40 }, (_, i) => i)],
       [2, [100, 101]],

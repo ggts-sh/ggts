@@ -1,10 +1,10 @@
-import type { RenderModel, SemanticViewport } from "./index.js";
+import type { RenderModel, SemanticViewport, SemanticViewportPanel } from "./index.js";
 
 import type { InteractionSource, IntervalSelection } from "./interaction-types.js";
-import type { PlotRect } from "./semantic-viewport.js";
+import type { LineageQuery, PlotRect } from "./semantic-viewport.js";
 import {
   intervalSelectionFromRows,
-  lineageRowIndexesFromCandidates,
+  lineageRowIndexes,
   type IntervalDomain,
   type SelectAreaMode,
 } from "./interval-selection.js";
@@ -70,9 +70,11 @@ export function resolveIntervalQueryParts(input: ResolveIntervalQueryPartsInput)
     input.panelId === undefined || input.panelId === null
       ? null
       : scene.viewport.panel(input.panelId);
-  const panel = requestedPanel ?? firstPanel;
-  const candidates = panel.query(input.pixels, input.mode);
-  const rowIndexes = lineageRowIndexesFromCandidates(candidates, (id) => scene.lineageKeys(id));
+  const panel: SemanticViewportPanel & Partial<LineageQuery> = requestedPanel ?? firstPanel;
+  const lineages =
+    panel.queryLineages?.(input.pixels, input.mode) ??
+    panel.query(input.pixels, input.mode).map(({ lineage }) => lineage);
+  const rowIndexes = lineageRowIndexes(lineages, (id) => scene.lineageKeys(id));
   const invertedDomain =
     scene.viewport.panels.length === 1 || requestedPanel !== null ? panel.invert(input.pixels) : {};
   return {
