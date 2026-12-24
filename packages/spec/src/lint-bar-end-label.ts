@@ -160,21 +160,29 @@ function layerSurvivingPanels(
   const rowCount = ownColumns.reduce((min, column) => Math.min(min, column.length), Infinity);
   const sharedColumns = sharedAxes.map((axis) => fields.get(axis.field)!.values!);
   const panels = new Set<string>();
+  // Few panels, many rows: write the key of each value once.
+  const keys = new Map<unknown, string>();
+  const keyOf = (value: unknown): string => {
+    // A map does not tell 0 from -0.
+    if (value === 0) return facetKey(value);
+    let key = keys.get(value);
+    if (key === undefined) keys.set(value, (key = facetKey(value)));
+    return key;
+  };
   for (let row = 0; row < rowCount; row++) {
     let included = true;
     for (let a = 0; a < ownAxes.length; a++) {
       const levels = ownAxes[a]!.levels;
-      if (levels !== undefined && !levels.has(facetKey(ownColumns[a]![row]))) {
+      if (levels !== undefined && !levels.has(keyOf(ownColumns[a]![row]))) {
         included = false;
         break;
       }
     }
     if (!included) continue;
-    panels.add(
-      sharedAxes.length === 0
-        ? "[]"
-        : JSON.stringify(sharedColumns.map((column) => facetKey(column[row]))),
-    );
+    let panel = "";
+    // A key is JSON, so it contains no line break.
+    for (const column of sharedColumns) panel += `${keyOf(column[row])}\n`;
+    panels.add(panel);
   }
   return panels;
 }

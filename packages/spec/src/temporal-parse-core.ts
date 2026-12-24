@@ -279,6 +279,58 @@ export function timezoneValidationFailure(
   return result;
 }
 
+const DAY_MS = 86_400_000;
+const BLOCK_MS = 4 * DAY_MS;
+
+/**
+ * The offset of a zone from one instant to another, or null if it changes between them.
+ *
+ * A look at each day finds every change: in all zone data, two changes that cancel are almost
+ * 4 days apart or more (Freetown, 1939). `getTimeZoneTransition` is no option, because the polyfill can miss
+ * two changes within 2 weeks, and a page can install it as the global Temporal.
+ */
+function constantOffset(timezone: string, from: number, to: number): number | null {
+  const { Instant } = temporalImplementation();
+  const offsetAt = (epochMs: number) =>
+    Instant.fromEpochMilliseconds(epochMs).toZonedDateTimeISO(timezone).offsetNanoseconds;
+  const offset = offsetAt(from);
+  for (let day = from + DAY_MS; day <= to; day += DAY_MS) if (offsetAt(day) !== offset) return null;
+  return offset / 1_000_000;
+}
+
+/**
+ * Offsets of the last zone, one for each block of local days. `null`: the offset changes near the
+ * block, so Temporal must decide for each cell.
+ */
+let zoneOffsets: {
+  temporal?: TemporalNamespace;
+  timezone?: string;
+  byBlock: Map<number, number | null | undefined>;
+} = { byBlock: new Map() };
+
+/**
+ * The UTC offset of a local time if no change of the offset is within a day of its block, else
+ * null. No offset reaches a day, so then the local time has exactly one instant.
+ * The search waits for the second cell of a block, so sparse dates pay nothing for it.
+ */
+function onlyOffset(local: number, timezone: string): number | null {
+  const temporal = temporalImplementation();
+  if (zoneOffsets.timezone !== timezone || zoneOffsets.temporal !== temporal)
+    zoneOffsets = { temporal, timezone, byBlock: new Map() };
+  const { byBlock } = zoneOffsets;
+  const block = Math.floor(local / BLOCK_MS);
+  const known = byBlock.get(block);
+  if (known !== undefined) return known;
+  if (!byBlock.has(block)) {
+    byBlock.set(block, undefined);
+    return null;
+  }
+  const start = block * BLOCK_MS;
+  const offset = constantOffset(timezone, start - DAY_MS, start + BLOCK_MS + DAY_MS);
+  byBlock.set(block, offset);
+  return offset;
+}
+
 export function partsToEpoch(
   parts: DateParts,
   options: TemporalParseOptions,
@@ -308,6 +360,11 @@ export function partsToEpoch(
   }
 
   try {
+    const local = utcEpoch(parts);
+    const zoneOffset = onlyOffset(local, timezone);
+    if (zoneOffset !== null) {
+      return { ok: true, epochMs: local - zoneOffset, kind: "datetime", precision: "millisecond" };
+    }
     const Temporal = temporalImplementation();
     const plain = Temporal.PlainDateTime.from(parts);
     const zoned = plain.toZonedDateTime(timezone, {

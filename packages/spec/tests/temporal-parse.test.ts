@@ -5,7 +5,10 @@
  */
 import { describe, expect, it, spyOn } from "bun:test";
 
-import { timezoneValidationFailure } from "../src/temporal-parse-core.ts";
+import { Temporal as PolyfillTemporal } from "@js-temporal/polyfill";
+
+import { temporalImplementation, timezoneValidationFailure } from "../src/temporal-parse-core.ts";
+import { ensureTemporalPolyfill } from "../src/temporal-polyfill.ts";
 import { parseTemporal, parseTemporalColumn } from "../src/temporal.ts";
 
 describe("strict temporal parsing", () => {
@@ -44,6 +47,71 @@ describe("strict temporal parsing", () => {
       expect(setters).not.toHaveBeenCalled();
     } finally {
       setters.mockRestore();
+    }
+  });
+
+  it.each(["native", "polyfill"])("builds no %s Temporal object for each local time", (kind) => {
+    const native = Object.getOwnPropertyDescriptor(globalThis, "Temporal")!;
+    if (kind === "polyfill") {
+      ensureTemporalPolyfill();
+      Reflect.deleteProperty(globalThis, "Temporal");
+    }
+    const built = spyOn(temporalImplementation().PlainDateTime, "from");
+    try {
+      // The clocks change on 12 March, less than a day after the block of the last hours.
+      const local = Array.from({ length: 70 * 24 }, (_, hour) => Date.UTC(2023, 0, 1, hour));
+      const values = local.map((ms) => new Date(ms).toISOString().slice(0, 19));
+      const { semantic } = parseTemporalColumn(values, "iso", { timezone: "America/New_York" });
+      expect(Array.from(semantic)).toEqual(local.map((ms) => ms + 5 * 3_600_000));
+      // One for each block of 4 days, and all cells of a block near the change.
+      expect(built.mock.calls.length).toBeLessThan(18 + 2 * 96);
+    } finally {
+      built.mockRestore();
+      Object.defineProperty(globalThis, "Temporal", native);
+    }
+  });
+
+  it("sees two changes within a week when a page installs the polyfill as Temporal", () => {
+    const native = Object.getOwnPropertyDescriptor(globalThis, "Temporal")!;
+    Object.defineProperty(globalThis, "Temporal", { value: PolyfillTemporal, configurable: true });
+    try {
+      const hours = Array.from({ length: 24 }, (_, hour) => {
+        const local = new Date(Date.UTC(2000, 9, 8, hour)).toISOString().slice(0, 19);
+        return parseTemporal(local, "iso", { timezone: "America/Recife" });
+      });
+      // The clocks skip the first hour of 8 October, and go back a week later.
+      expect(hours[0]!.ok).toBe(false);
+      expect(hours[23]).toMatchObject({ ok: true, epochMs: Date.UTC(2000, 9, 9, 1) });
+    } finally {
+      Object.defineProperty(globalThis, "Temporal", native);
+    }
+  });
+
+  it.each([
+    ["America/New_York", "2024-03-01"],
+    ["America/New_York", "2024-10-25"],
+    // Two changes that cancel after 7 days.
+    ["America/Recife", "2000-10-01"],
+    // The zone skips 30 December 2011.
+    ["Pacific/Apia", "2011-12-20"],
+    ["Australia/Lord_Howe", "2024-03-30"],
+    // An offset with seconds.
+    ["Europe/Amsterdam", "1937-06-20"],
+  ])("agrees with Temporal for each half hour in %s from %s", (timezone, start) => {
+    const { PlainDateTime } = temporalImplementation();
+    for (const disambiguation of ["reject", "compatible", "earlier", "later"] as const) {
+      for (let step = 0; step < 20 * 48; step++) {
+        const local = new Date(Date.parse(start) + step * 1_800_000).toISOString().slice(0, 19);
+        let expected: object = { ok: false };
+        try {
+          const zoned = PlainDateTime.from(local).toZonedDateTime(timezone, {
+            disambiguation,
+          });
+          expected = { ok: true, epochMs: zoned.epochMilliseconds };
+        } catch {}
+        const actual = parseTemporal(local, "iso", { timezone, disambiguation });
+        if (!Bun.deepMatch(expected, actual)) expect([local, actual]).toEqual([local, expected]);
+      }
     }
   });
 
