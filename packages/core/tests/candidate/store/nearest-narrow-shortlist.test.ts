@@ -45,6 +45,15 @@ const exactHits: CandidateStoreOptions = {
   datum: () => ({ xValue: 1, yValue: 1, autoMode: "exact" }),
 };
 
+/** Many marks share one position on an axis, for example the points of a category. */
+function inColumns(batch: ReturnType<typeof points>, axis: 0 | 1 = 0) {
+  if (batch.kind !== "points") throw new Error("expected points");
+  batch.positions = batch.positions.map((value, i) =>
+    i % 2 === axis ? 20 + 30 * Math.floor(value / 70) : value,
+  );
+  return batch;
+}
+
 const SCENES: Record<string, { scene: () => Scene; options?: CandidateStoreOptions }> = {
   scatter: { scene: () => plot([points(COUNT, 3)]) },
   line: { scene: () => plot([line(COUNT, 5)]) },
@@ -69,6 +78,11 @@ const SCENES: Record<string, { scene: () => Scene; options?: CandidateStoreOptio
     options: exactHits,
   },
   "two panels": { scene: () => plot([points(COUNT, 23, 0), points(COUNT, 29, 1, 1)], 2) },
+  "points in three columns": { scene: () => plot([inColumns(points(COUNT, 31))]) },
+  "points in three rows, flipped": {
+    scene: () => plot([inColumns(points(COUNT, 31), 1)]),
+    options: { ...options, flip: true },
+  },
   "points on a coarse grid": {
     scene: () => {
       const batch = points(COUNT, 31);
@@ -105,8 +119,10 @@ function scanEveryCandidate(plotScene: Scene, storeOptions: CandidateStoreOption
   const every = Array.from({ length: indexes.n }, (_, i) => i);
   return searchWith(plotScene, storeOptions, {
     shortlistNearest: () => every,
-    closestAlongX: () => Infinity,
-    firstNearestRadius: (_mode: CandidateInspectMode, maxDistance: number) => maxDistance,
+    anchorsAround: () => [],
+    filledAcross: () => every,
+    closestAlong: { x: () => Infinity, y: () => Infinity, auto: () => Infinity },
+    firstNearestRadius: (_mode, maxDistance) => maxDistance,
     addExtendedIntersecting: () => {},
   }).search;
 }
@@ -220,6 +236,12 @@ describe("nearest shortlist", () => {
 
   // An omitted distance: the closest mark along x wins at any distance.
   const unlimited = { mode: "auto", maxDistance: -Infinity } as const;
+  const farther = [
+    { mode: "auto", maxDistance: Infinity },
+    { mode: "auto", maxDistance: 1e6 },
+    { mode: "xy", maxDistance: Infinity },
+    { mode: "xy", maxDistance: 1e6 },
+  ] as const;
 
   it.each(Object.keys(SCENES))("equals a scan of every candidate in a gap: %s", (name) => {
     const { scene: plotScene, options: storeOptions } = build(name);
@@ -229,8 +251,10 @@ describe("nearest shortlist", () => {
     for (const px of [61, 85, 100, 118, 139]) {
       for (const py of [2, 37, 60, 83, 118]) {
         for (const panel of [{}, { panelId: "panel:0" }, { panelId: "panel:1" }]) {
-          const search = { ...unlimited, ...panel };
-          expect(summary(store.nearest(px, py, search))).toBe(summary(scan(px, py, search)));
+          for (const distance of [unlimited, ...farther]) {
+            const search = { ...distance, ...panel };
+            expect(summary(store.nearest(px, py, search))).toBe(summary(scan(px, py, search)));
+          }
         }
       }
     }
@@ -240,6 +264,20 @@ describe("nearest shortlist", () => {
     const store = searchWith(withGap(plot([line(COUNT, 5)])), { ...complete, flip });
     expect(store.search(100, 60, unlimited)?.distance).toBeGreaterThan(20);
     expect(store.reads()).toBeLessThan(COUNT / 10);
+  });
+
+  it.each(farther)("reads few marks when the distance is larger than the chart: %j", (distance) => {
+    const store = searchWith(plot([line(COUNT, 5)]), complete);
+    expect(store.search(100, 60, distance)).not.toBeNull();
+    expect(store.reads()).toBeLessThan(COUNT / 10);
+  });
+
+  it.each(["x", "y"] as const)("%s mode reads few of the marks at one position", (mode) => {
+    const count = 20_000;
+    const columns = plot([inColumns(points(count, 31), mode === "x" ? 0 : 1)]);
+    const store = searchWith(columns, complete);
+    expect(store.search(52, 47, { mode, maxDistance: 24 })).not.toBeNull();
+    expect(store.reads()).toBeLessThan(count / 10);
   });
 
   it("pins the result for NaN, negative, zero, infinite and extreme radii", () => {
@@ -300,23 +338,23 @@ describe("nearest shortlist", () => {
 
   it("the narrow pass holds about the same number of candidates at any chart size", () => {
     const sizes = [5000, 20_000, 80_000].map((count) => {
-      const { query } = shortlist(plot([points(count, 41)]));
-      const radius = query.firstNearestRadius("x", 24);
-      return query.shortlistNearest(100, 60, "x", radius).length;
+      const { query } = shortlist(plot([line(count, 41)]));
+      const radius = query.firstNearestRadius("auto", 24);
+      return query.shortlistNearest(100, 60, "auto", radius).length;
     });
     expect(Math.max(...sizes) / Math.min(...sizes)).toBeLessThan(1.5);
   });
 
   it("searches the full radius in one pass when more passes cannot help", () => {
     const large = shortlist(plot([points(COUNT, 3)])).query;
-    expect(large.firstNearestRadius("x", 24)).toBeLessThan(24);
+    expect(large.firstNearestRadius("xy", 24)).toBeLessThan(24);
     expect(large.firstNearestRadius("exact", 24)).toBe(24);
     // Exact-only anchors match at any radius, so auto mode needs one pass.
     expect(large.firstNearestRadius("auto", 24)).toBe(24);
     expect(shortlist(plot([line(COUNT, 5)])).query.firstNearestRadius("auto", 24)).toBeLessThan(24);
-    expect(shortlist(plot([points(4096, 3)])).query.firstNearestRadius("x", 24)).toBe(24);
+    expect(shortlist(plot([points(4096, 3)])).query.firstNearestRadius("xy", 24)).toBe(24);
     // Filled vertices are not anchors, so a chart of areas alone has nothing to narrow.
-    expect(shortlist(plot([filledBand(COUNT)])).query.firstNearestRadius("x", 24)).toBe(24);
+    expect(shortlist(plot([filledBand(COUNT)])).query.firstNearestRadius("xy", 24)).toBe(24);
   });
 
   it.each(["x", "y", "xy"] as const)(
@@ -343,7 +381,7 @@ describe("nearest shortlist", () => {
   it("searches a narrow radius first when a filled band sits behind many anchors", () => {
     const band = shortlist(plot([filledBand(COUNT), points(COUNT, 19, 0, 1)])).query;
     const alone = shortlist(plot([points(COUNT, 19)])).query;
-    expect(band.firstNearestRadius("x", 24)).toBe(alone.firstNearestRadius("x", 24));
+    expect(band.firstNearestRadius("xy", 24)).toBe(alone.firstNearestRadius("xy", 24));
   });
 
   const bands = { "all values": complete, "some values": options, "exact hits": exactHits };
@@ -381,7 +419,7 @@ describe("nearest shortlist", () => {
     const { indexes, query } = shortlist(plot([line(COUNT, 5)]), { ...options, flip });
     for (const mode of ["x", "y"] as const) {
       const tokens = mode === "y" ? indexes.yTokenIds : indexes.xTokenIds;
-      const ids = query.shortlistNearest(100, 60, mode, 24);
+      const ids = query.anchorsAround(100, 60, mode, 24, 200);
       expect(ids.length).toBeGreaterThan(0);
       expect(ids.filter((id) => tokens[id] === -1)).toEqual([]);
     }
@@ -393,7 +431,7 @@ describe("nearest shortlist", () => {
     };
     const { query } = shortlist(plot([edges(600, 53)]), alongX);
     const auto = query.shortlistNearest(100, 60, "auto", 24);
-    expect(auto).toEqual(query.shortlistNearest(100, 60, "x", 24));
+    expect(auto).toEqual(query.anchorsAround(100, 60, "x", 24, 1e30));
   });
 
   it("auto mode shortlists marks with exact hits only under the pointer", () => {
