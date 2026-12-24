@@ -9,9 +9,12 @@ import type { BatchInteractionMask } from "../interaction-mask.js";
 /**
  * Renderer-neutral focus membership for one geometry batch. Values address
  * point/rect/segment/glyph primitives, or path subpaths (not path vertices).
- * Zero means muted and a non-zero value means focused.
+ * Zero means muted and a non-zero value means focused. `isFocused` returns null for
+ * a mark that needs no paint.
  */
-export type PrimitiveFocusMask = ArrayLike<number> | BatchInteractionMask;
+export type PrimitiveFocusMask =
+  | ArrayLike<number>
+  | (Omit<BatchInteractionMask, "isFocused"> & { isFocused(index: number): boolean | null });
 
 /** Optional focus presentation aligned to the `batches` passed to drawStratum. */
 export interface CanvasFocusPresentation {
@@ -20,7 +23,7 @@ export interface CanvasFocusPresentation {
   readonly mutedAlpha?: number;
 }
 
-export function maskIncludes(mask: PrimitiveFocusMask, index: number): boolean {
+export function maskIncludes(mask: PrimitiveFocusMask, index: number): boolean | null {
   if ("isFocused" in mask) return mask.isFocused(index);
   const value = mask[index];
   return value !== undefined && value !== 0;
@@ -37,7 +40,7 @@ export function maskIsAllFocused(mask: PrimitiveFocusMask, count: number): boole
   if ("isFocused" in mask && mask.primitiveCount === count)
     return mask.focusedCount === mask.primitiveCount;
   for (let index = 0; index < count; index++) {
-    if (!maskIncludes(mask, index)) return false;
+    if (maskIncludes(mask, index) !== true) return false;
   }
   return true;
 }

@@ -104,6 +104,16 @@ describe("paintStratum", () => {
     expect(difference(canvas, fresh)).toBeLessThanOrEqual(32);
   });
 
+  it("skips the muted points outside the region", () => {
+    const model = modelFor(spec({ geom: "point" }));
+    const canvas = document.createElement("canvas");
+    paint(canvas, model, [1]);
+    const circles = vi.spyOn(CanvasRenderingContext2D.prototype, "arc");
+    paint(canvas, model, [1, 40]);
+    expect(circles.mock.calls.length).toBeGreaterThan(0);
+    expect(circles.mock.calls.length).toBeLessThan(rows.length);
+  });
+
   it("draws nothing for equal masks", () => {
     const model = modelFor(spec({ geom: "point" }));
     const canvas = document.createElement("canvas");

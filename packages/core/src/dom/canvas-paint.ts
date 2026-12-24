@@ -4,9 +4,9 @@
  * is not drawn again, and a new focus of a few marks draws only the region around those marks.
  */
 import type { BatchInteractionMask } from "../interaction-mask.js";
-import type { GeometryBatch, Scene } from "../scene.js";
+import type { GeometryBatch, PointsBatch, Scene } from "../scene.js";
 import { cssColorResolver, sizeCanvasForDpr } from "./canvas-dom.js";
-import { batchPrimitiveCount } from "./canvas-marks.js";
+import { batchPrimitiveCount, type PrimitiveFocusMask } from "./canvas-marks.js";
 import { drawStratum } from "./canvas.js";
 
 type Masks = readonly (BatchInteractionMask | null)[];
@@ -25,10 +25,14 @@ const MARGIN = 16;
 /** WebKit draws a smaller canvas in another way, with other pixels at the edge of each mark. */
 const MIN_SIDE = 256;
 
+/** No shape reaches farther than 1.25 times its size, or half the thinnest outline. */
+function pointReach(batch: PointsBatch, index: number): number {
+  return (batch.sizes?.[index] ?? batch.size) * 1.25 + 0.5;
+}
+
 function markBox(batch: GeometryBatch, index: number): Box | null {
   if (batch.kind === "points") {
-    // No shape reaches farther than 1.25 times its size, or half the thinnest outline.
-    const reach = (batch.sizes?.[index] ?? batch.size) * 1.25 + 0.5;
+    const reach = pointReach(batch, index);
     const x = batch.positions[index * 2]!;
     const y = batch.positions[index * 2 + 1]!;
     return [x - reach, y - reach, x + reach, y + reach];
@@ -80,6 +84,27 @@ function changedBox(last: Paint, next: Paint): Box | null {
   return lines && right > left ? null : [left, top, right, bottom];
 }
 
+/**
+ * `mask` without the muted points outside a region. Muted marks are translucent, so each one is
+ * drawn alone and the others look the same without it. Other kinds are as fast to draw as to test.
+ */
+function maskInside(
+  batch: GeometryBatch,
+  mask: BatchInteractionMask,
+  { panels, theme }: Scene,
+  [left, top, right, bottom]: Box,
+): PrimitiveFocusMask {
+  const panel = panels[batch.panelIndex];
+  if (batch.kind !== "points" || panel === undefined || theme.interactionMuted >= 1) return mask;
+  const outside = (j: number) => {
+    const reach = pointReach(batch, j);
+    const x = batch.positions[j * 2]! + panel.x;
+    const y = batch.positions[j * 2 + 1]! + panel.y;
+    return x + reach < left || x - reach > right || y + reach < top || y - reach > bottom;
+  };
+  return { ...mask, isFocused: (j) => mask.isFocused(j) || (outside(j) ? null : false) };
+}
+
 /** Draws one region again. Returns false when it is large, or without a second canvas. */
 function paintRegion(
   canvas: HTMLCanvasElement,
@@ -102,7 +127,11 @@ function paintRegion(
   const layerCtx = layer.getContext("2d");
   if (layerCtx === null) return false;
   layerCtx.setTransform(ratio, 0, 0, ratio, margin - left, margin - top);
-  drawStratum(layerCtx, scene, batches, cssColorResolver(canvas), { focusMasks: masks });
+  const [x, y] = [(left - margin) / ratio, (top - margin) / ratio];
+  const inside: Box = [x, y, x + layer.width / ratio, y + layer.height / ratio];
+  drawStratum(layerCtx, scene, batches, cssColorResolver(canvas), {
+    focusMasks: masks.map((mask, b) => mask && maskInside(batches[b]!, mask, scene, inside)),
+  });
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(left, top, width, height);
