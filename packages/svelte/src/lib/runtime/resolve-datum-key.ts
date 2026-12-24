@@ -13,6 +13,7 @@
  * belongs on Inspect / Select / createPlotInteraction — not plot grammar.
  */
 import type { CellValue } from "@ggts-sh/core";
+import { rowIndexDatumKey } from "@ggts-sh/core/interaction";
 
 export type DatumKey =
   | PropertyKey
@@ -61,11 +62,6 @@ export function identityFromSelectInput(
 ): DatumKey | undefined {
   if (input === undefined || input === false || typeof input === "string") return undefined;
   return input.identity;
-}
-
-/** Row-index identity — default when no `id` column and no explicit key. */
-function rowIndexDatumKey(_row: Record<string, CellValue>, index: number): PropertyKey {
-  return index;
 }
 
 /** True when `value` is a legal PropertyKey for semantic row identity. */

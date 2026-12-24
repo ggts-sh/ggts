@@ -2,9 +2,10 @@
  * Unit tests for the pure resolveSemanticKeys diagnostics helper.
  */
 import { fromAny } from "@total-typescript/shoehorn";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import type { CellValue } from "@ggts-sh/core";
+import { rowIndexDatumKey } from "@ggts-sh/core/interaction";
 
 import { INTERACTION_DIAGNOSTIC_CATALOG } from "../../src/lib/interaction/interaction.js";
 import { resolveSemanticKeys } from "../../src/lib/runtime/semantic-keys-resolve.js";
@@ -149,6 +150,35 @@ describe("resolveSemanticKeys", () => {
         ...INTERACTION_DIAGNOSTIC_CATALOG.INTERACTION_INVALID_KEY,
         actual: { bad: true },
       },
+    ]);
+  });
+
+  it("reads no field of a row for its index, with the result of a key function", () => {
+    const model = modelView({
+      candidates: [
+        { id: 0, rowIndex: 2, layerIndex: 0, lineage: 0 },
+        { id: 1, rowIndex: 1, layerIndex: 0, lineage: 1 },
+      ],
+      rows: [{ x: 1 }, null, { x: 3 }],
+      lineage: new Map([
+        [0, [2, 0]],
+        [1, [1]],
+      ]),
+    });
+    const row = vi.spyOn(model, "row");
+    const resolve = (datumKey: typeof rowIndexDatumKey) =>
+      resolveSemanticKeys({ model, datumKey, priorKeys: new Map() });
+    const result = resolve(rowIndexDatumKey);
+    expect(row.mock.calls).toEqual([
+      [2, ""],
+      [0, ""],
+      [1, ""],
+    ]);
+    expect(result).toEqual(resolve((_row, index) => index));
+    expect([...result.keys]).toEqual([
+      [2, 2],
+      [0, 0],
+      [1, null],
     ]);
   });
 

@@ -280,6 +280,7 @@ export {
 export {
   resolveSemanticKeys,
   resolveSemanticKeysForPlot,
+  rowIndexDatumKey,
   sameMarks,
   sameSourceRows,
 } from "./semantic-keys-resolve.js";

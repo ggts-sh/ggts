@@ -53,6 +53,30 @@ it("keeps the row keys for a new size", () => {
   expect(ondiagnostic).not.toHaveBeenCalled();
 });
 
+it("keeps the row index keys for a parent render with inline options", () => {
+  const indexed = rows.map(({ x, y }) => ({ x, y }));
+  let model: RenderModel | undefined;
+  const chart = () => (
+    <GGPlot
+      data={indexed}
+      aes={{ x: "x", y: "y" }}
+      width={480}
+      height={320}
+      inspect={{ mode: "exact" }}
+      select={{ type: "point" }}
+      onrender={(next) => {
+        model = next;
+      }}
+    >
+      <GeomPoint />
+    </GGPlot>
+  );
+  const view = render(chart());
+  const row = vi.spyOn(model!, "row");
+  view.rerender(chart());
+  expect(row).not.toHaveBeenCalled();
+});
+
 it("reports the equal keys of labels that only a wide chart shows", () => {
   const ondiagnostic = vi.fn<NonNullable<GGPlotProps["ondiagnostic"]>>();
   // Labels that overlap are not drawn. The narrow chart hides rows 13 to 25.

@@ -6377,6 +6377,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "rowIndexDatumKey": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "sameIntervalRecord": {
           "kind": "value",
           "lifecycle": "experimental"

@@ -1,4 +1,5 @@
 import type { CellValue } from "@ggts-sh/core";
+import { rowIndexDatumKey } from "@ggts-sh/core/interaction";
 
 export type DatumKey =
   | PropertyKey
@@ -67,5 +68,5 @@ export function resolveDatumKey(input: {
 }): DatumKey {
   if (input.explicit !== undefined) return input.explicit;
   if (dataHasIdIdentityColumn(input.data)) return "id";
-  return (_row, index) => index;
+  return rowIndexDatumKey;
 }
