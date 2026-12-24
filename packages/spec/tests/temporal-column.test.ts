@@ -154,6 +154,26 @@ describe("value-driven temporal inference", () => {
     expect(Number.isNaN(parsed.semantic[0])).toBe(true);
   });
 
+  it("reuses repeated strings after many strings that occur one time", () => {
+    // One station reports for 300 days, and later many stations report on 400 days.
+    const day = (i: number) => new Date(Date.UTC(2000, 0, 1 + i)).toISOString().slice(0, 10);
+    const values = Array.from({ length: 40_300 }, (_, i) =>
+      day(i < 300 ? i : 300 + ((i - 300) % 400)),
+    );
+    const conversion = spyOn(Date.prototype, "setUTCFullYear");
+    let conversions: number;
+    let parsed: ParsedTemporalColumn;
+    try {
+      parsed = parseTemporalColumn(values, "iso");
+      conversions = conversion.mock.calls.length;
+    } finally {
+      conversion.mockRestore();
+    }
+    expect(conversions).toBeLessThan(4000);
+    expect(parsed.semantic[40_299]).toBe(Date.UTC(2000, 0, 1 + 699));
+    expect(parsed.valid.every((flag) => flag === 1)).toBe(true);
+  });
+
   it("preserves the complete result for unique strings", () => {
     const values = ["2024-01-01", "2024-01-02", "2024-01-03"];
     expect(parseTemporalColumn(values, "iso")).toEqual({

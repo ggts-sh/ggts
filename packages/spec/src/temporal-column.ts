@@ -215,17 +215,19 @@ function createTemporalParser(
   options: TemporalParseOptions,
 ): (value: unknown) => TemporalParseResult {
   const cache = new Map<string, TemporalParseResult>();
-  let hits = 0;
+  // Hits let the cache grow fast, misses slowly: for texts that never repeat, it costs more
+  // than the parse.
+  let limit = 256;
   return (value) => {
     if (typeof value !== "string") return parseTemporal(value, parser, options);
     const cached = cache.get(value);
     if (cached !== undefined) {
-      hits++;
+      limit += 4;
       return cached;
     }
     const parsed = parseTemporal(value, parser, options);
-    // Only hits let the cache grow: for texts that never repeat, it costs more than the parse.
-    if (cache.size < 256 + 4 * hits) cache.set(value, parsed);
+    limit += 1 / 64;
+    if (cache.size < limit) cache.set(value, parsed);
     return parsed;
   };
 }
