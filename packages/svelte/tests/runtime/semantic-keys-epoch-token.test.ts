@@ -157,6 +157,25 @@ describe("dataIdentityEpochToken", () => {
   });
 
   // #609 — geom-child layer data must participate in the identity epoch.
+  it("reads rows that several layers share one time", () => {
+    const tracker = createSourceIdentityTracker();
+    const sourceIdentity = vi.fn((value: unknown) => tracker.sourceIdentity(value));
+    const rows = [{ a: 1 }, { a: 2 }, { a: 3 }];
+    const token = dataIdentityEpochToken({
+      ready: true,
+      dataToken: "d",
+      specToken: "s",
+      data: null,
+      datasets: null,
+      layers: [{ data: rows }, { data: rows }, { data: [...rows] }],
+      sourceIdentity,
+    });
+    const order = dataContentOrderToken(rows, sourceIdentity);
+    expect(token.split(order)).toHaveLength(4);
+    // 3 for the shared rows, 3 for the copy, and 3 for `order` above.
+    expect(sourceIdentity).toHaveBeenCalledTimes(9);
+  });
+
   it("includes layer-local data in the epoch when plot data/spec are absent", () => {
     const tracker = createSourceIdentityTracker();
     const id = (value: unknown) => tracker.sourceIdentity(value);
