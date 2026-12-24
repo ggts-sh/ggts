@@ -105,8 +105,13 @@ function layersDataOrderToken(
 ): string {
   if (layers === undefined) return "null";
   let token = `L:${layers.length}`;
+  // Layers can share one row array: read its rows one time.
+  const tokens = new Map<unknown, string>();
   for (let index = 0; index < layers.length; index++) {
-    token += `|${index}=${dataContentOrderToken(layers[index]?.data, sourceIdentity)}`;
+    const data = layers[index]?.data;
+    const order = tokens.get(data) ?? dataContentOrderToken(data, sourceIdentity);
+    tokens.set(data, order);
+    token += `|${index}=${order}`;
   }
   return token;
 }
