@@ -5,7 +5,7 @@
  */
 import { describe, expect, it, spyOn } from "bun:test";
 
-import { timezoneValidationFailure } from "../src/temporal-parse-core.ts";
+import { temporalImplementation, timezoneValidationFailure } from "../src/temporal-parse-core.ts";
 import { parseTemporal, parseTemporalColumn } from "../src/temporal.ts";
 
 describe("strict temporal parsing", () => {
@@ -48,7 +48,7 @@ describe("strict temporal parsing", () => {
   });
 
   it("builds no Temporal object for each local time of a zone", () => {
-    const built = spyOn(Temporal.PlainDateTime, "from");
+    const built = spyOn(temporalImplementation().PlainDateTime, "from");
     try {
       const values = Array.from({ length: 600 }, (_, hour) =>
         new Date(Date.UTC(2023, 0, 1, hour)).toISOString().slice(0, 19),
@@ -73,12 +73,13 @@ describe("strict temporal parsing", () => {
     // An offset with seconds.
     ["Europe/Amsterdam", "1937-06-20"],
   ])("agrees with Temporal for each half hour in %s from %s", (timezone, start) => {
+    const { PlainDateTime } = temporalImplementation();
     for (const disambiguation of ["reject", "compatible", "earlier", "later"] as const) {
       for (let step = 0; step < 20 * 48; step++) {
         const local = new Date(Date.parse(start) + step * 1_800_000).toISOString().slice(0, 19);
         let expected: object = { ok: false };
         try {
-          const zoned = Temporal.PlainDateTime.from(local).toZonedDateTime(timezone, {
+          const zoned = PlainDateTime.from(local).toZonedDateTime(timezone, {
             disambiguation,
           });
           expected = { ok: true, epochMs: zoned.epochMilliseconds };
