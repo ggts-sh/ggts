@@ -20912,14 +20912,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/core (./interaction)"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-233",
+    id: "heading:guide-lifecycle:experimental-231",
     kind: "heading",
-    title: "experimental (233)",
+    title: "experimental (231)",
     summary:
-      "experimental (233) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-233",
+      "experimental (231) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-231",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (233)"],
+    exact: ["experimental (231)"],
   },
   {
     id: "heading:guide-lifecycle:ggts-sh-core-data",
@@ -36784,15 +36784,6 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["TooltipFieldLabs"],
   },
   {
-    id: "api:ggts-sh-core-interaction:TooltipPinHintInput",
-    kind: "api",
-    title: "TooltipPinHintInput",
-    summary: "@ggts-sh/core ./interaction · type · experimental.",
-    href: "/guide/lifecycle#ggts-sh-core-interaction",
-    keywords: ["@ggts-sh/core", "./interaction", "type", "experimental"],
-    exact: ["TooltipPinHintInput"],
-  },
-  {
     id: "api:ggts-sh-core-interaction:TooltipTotal",
     kind: "api",
     title: "TooltipTotal",
@@ -37736,15 +37727,6 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-core-interaction",
     keywords: ["@ggts-sh/core", "./interaction", "value", "experimental"],
     exact: ["semanticAxisFromBounds"],
-  },
-  {
-    id: "api:ggts-sh-core-interaction:shouldShowTooltipPinHint",
-    kind: "api",
-    title: "shouldShowTooltipPinHint",
-    summary: "@ggts-sh/core ./interaction · value · experimental.",
-    href: "/guide/lifecycle#ggts-sh-core-interaction",
-    keywords: ["@ggts-sh/core", "./interaction", "value", "experimental"],
-    exact: ["shouldShowTooltipPinHint"],
   },
   {
     id: "api:ggts-sh-core-interaction:stableZoomDomains",

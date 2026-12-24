@@ -107,8 +107,8 @@ describe("hover + tooltip (overlays, never a pipeline re-run)", () => {
       defaultPlot.container.querySelectorAll(".gg-tooltip-members > dl:not(.gg-tooltip-total)"),
     ).toHaveLength(8);
     expect(defaultPlot.container.querySelector(".gg-tooltip-total")).toBeNull();
-    expect(defaultPlot.container.querySelector(".gg-tooltip-more")?.textContent).toMatch(
-      /\+4 more/,
+    expect(defaultPlot.container.querySelector(".gg-tooltip-more")?.textContent?.trim()).toBe(
+      "+4 more",
     );
 
     let callbackModel: RenderModel | null = null;

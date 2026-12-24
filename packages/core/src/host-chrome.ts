@@ -38,18 +38,6 @@ export function inspectGuideAxes(
   }
 }
 
-export type TooltipPinHintInput = {
-  readonly pin: boolean;
-  readonly tooltipBorder: string;
-};
-
-/** True when boxed tooltip chrome should advertise pinning. */
-export function shouldShowTooltipPinHint(input: TooltipPinHintInput): boolean {
-  if (!input.pin) return false;
-  const border = input.tooltipBorder.trim().toLowerCase();
-  return border !== "transparent" && border !== "none";
-}
-
 export const CLEAR_CONTROL_GAP_PX = 4;
 export const CLEAR_CONTROL_HEIGHT_PX = 24;
 const CLEAR_CONTROL_WIDTH_PX = 44;

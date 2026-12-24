@@ -54,7 +54,7 @@ function overlaps(left: DOMRect, right: DOMRect, tolerance = 1.5): boolean {
 }
 
 describe("React inspect tooltip chrome", () => {
-  it("matches Svelte default tooltip: compact theme card, pin hint, no Close", async () => {
+  it("matches Svelte default tooltip: compact theme card, no pin hint, no Close", async () => {
     const view = render(
       <div style={{ width: 480 }}>
         <GGPlot data={rows} aes={{ x: "x", y: "y" }} width={480} height={320}>
@@ -77,8 +77,8 @@ describe("React inspect tooltip chrome", () => {
     expect(Number(style.fontSize.slice(0, -2))).toBeGreaterThan(10);
     expect(Number(style.fontSize.slice(0, -2))).toBeLessThan(14);
     expect(style.borderRadius).toBe("3px");
-    expect(tip.querySelector(".gg-tooltip-hint")?.textContent).toMatch(/Click to pin/);
-    expect(getComputedStyle(tip.querySelector(".gg-tooltip-hint")!).fontSize).toBe("10px");
+    expect(tip.querySelector(".gg-tooltip-hint")).toBeNull();
+    expect(tip.textContent).not.toContain("Click to pin");
     expect(getComputedStyle(tip.querySelector("dl")!).fontWeight).toBe("600");
     expect(view.queryByRole("button", { name: "Close" })).toBeNull();
     const capture = view.container.querySelector(".gg-capture")!;
@@ -94,6 +94,30 @@ describe("React inspect tooltip chrome", () => {
     });
     expect(view.container.querySelector(".gg-tooltip-pinned")).not.toBeNull();
     expect(view.queryByRole("button", { name: "Close" })).toBeNull();
+  });
+  it("shows plain +N overflow without advertising pinning", async () => {
+    const many = Array.from({ length: 12 }, (_, i) => ({
+      x: 1,
+      y: i + 1,
+      id: `r${i}`,
+      series: `s${i}`,
+    }));
+    const view = render(
+      <GGPlot data={many} aes={{ x: "x", y: "y", color: "series" }} width={480} height={320}>
+        <GeomPoint />
+        <Inspect mode="x" maxDistance={48} />
+      </GGPlot>,
+    );
+    await waitFor(() => {
+      expect(view.container.querySelector(".gg-capture")).not.toBeNull();
+    });
+    hoverFirstMark(view.container);
+    const more = await waitFor(() => {
+      const node = view.container.querySelector(".gg-tooltip-more");
+      if (node === null) throw new Error("missing overflow line");
+      return node;
+    });
+    expect(more.textContent).toMatch(/^\+\d+ more$/);
   });
 });
 

@@ -236,7 +236,7 @@ export function themed(
   // Flat tooltip chrome only when the theme also draws no frame (#1069).
   // Tufte/void: grid none, no panel border, no axis lines → transparent keyline.
   // few/classic: grid none but framed (panel border or axis lines) → keep
-  // panelBorder so boxed themes do not lose their tooltip outline + pin hint.
+  // panelBorder so boxed themes do not lose their tooltip outline.
   const flatTooltipChrome =
     foundation.grid === "none" &&
     !foundation.showPanelBorder &&

@@ -1,5 +1,3 @@
-export { shouldShowTooltipPinHint } from "@ggts-sh/core/interaction";
-
 const CHROME_STYLE_ID = "gg-react-plot-chrome";
 
 const REACT_PLOT_CHROME_CSS = `
@@ -67,8 +65,7 @@ const REACT_PLOT_CHROME_CSS = `
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
-.gg-tooltip-more,
-.gg-tooltip-hint {
+.gg-tooltip-more {
   margin: 7px 0 0;
   color: color-mix(in srgb, currentColor 72%, var(--gg-tooltipPaper, var(--gg-tooltip-background, var(--gg-theme-tooltipPaper, var(--gg-paper, #fff)))));
   font-size: 10px;

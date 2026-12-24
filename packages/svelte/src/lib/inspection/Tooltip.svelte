@@ -17,7 +17,6 @@
     type TooltipFieldLabs,
   } from "./display-members.js";
   import { TRANSIENT_MEMBER_LIMIT } from "./resolver.js";
-  import { shouldShowTooltipPinHint } from "./tooltip-chrome.js";
   import { tooltipTotalPlacement } from "./tooltip-total.js";
 
   const {
@@ -36,13 +35,6 @@
     motion = "none",
     labs = null,
     fontSizePx = 12.5,
-    /** Whether inspect pinning is enabled (drives instructional footers). */
-    pin = true,
-    /**
-     * Resolved theme tooltip keyline. Flat (gridless) themes pass
-     * `"transparent"` so default content stays silent (#1069).
-     */
-    tooltipBorder = "#b8b8b8",
     /**
      * Scale-aware x/y formatters from the render model. Position field rows
      * use these so stat-layer temporal values match the axis header (#1113).
@@ -77,15 +69,9 @@
      * than a hard-coded 16px scale (#753 residual).
      */
     fontSizePx?: number;
-    pin?: boolean;
-    tooltipBorder?: string;
     axisFormatters?: TooltipAxisFormatters | null;
     tooltipTotal?: TooltipTotal;
   } = $props();
-
-  const showPinHint = $derived(
-    shouldShowTooltipPinHint({ pin, tooltipBorder }),
-  );
 
   // The keyboard and touch have no moving pointer, so the card stays at the mark.
   const at = $derived(
@@ -236,17 +222,8 @@
     </div>
 
     {#if overflowCount > 0}
-      <!-- Overflow is a data-completeness signal; keep it even when the pin
-           affordance is silent for flat chrome (#1069 / Devin). -->
-      <p class="gg-tooltip-more">
-        {#if showPinHint}
-          +{overflowCount} more · pin to inspect all
-        {:else}
-          +{overflowCount} more
-        {/if}
-      </p>
-    {:else if showPinHint && inspection.state === "transient"}
-      <p class="gg-tooltip-hint">Click to pin</p>
+      <!-- Overflow is a data-completeness signal; pinning stays unadvertised. -->
+      <p class="gg-tooltip-more">+{overflowCount} more</p>
     {/if}
   {/if}
   {#if liveInteractive}
@@ -382,11 +359,10 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .gg-tooltip-more,
-  .gg-tooltip-hint {
+  .gg-tooltip-more {
     margin: 7px 0 0;
     /* Solid mix (not alpha) so secondary lines clear WCAG AA 4.5:1 on the
-       tooltip paper — transparent 65% failed axe on linked-views with pin.
+       tooltip paper — transparent 65% failed axe on linked-views.
        Mix against the tooltip card, not page --gg-paper (dark themes). */
     color: color-mix(
       in srgb,
