@@ -139,6 +139,16 @@ describe("a mark on a chart with a stepped legend", () => {
     expect(reads).toBe(0);
   });
 
+  it("asks the index of all rows only for a row with two steps", () => {
+    const { found, expected, reads } = previews([own("v"), own("w")]);
+    const step = (value: number | null) =>
+      value === null || value > 30 ? undefined : Math.min(2, Math.floor(value / 10));
+    const agree = rows.filter(({ v, w }) => step(w) === undefined || step(w) === step(v));
+    expect(found).toEqual(expected);
+    expect(agree.length).toBeGreaterThan(10);
+    expect(reads).toBeLessThanOrEqual(2 * rows.length - agree.length);
+  });
+
   it("asks the index of all rows for an inspection of an earlier drawing", () => {
     const draw = (v: number) => {
       const values = [{ id: "a", x: 1, y: 1, v }];
@@ -165,7 +175,6 @@ describe("a mark on a chart with a stepped legend", () => {
   });
 
   it.each<[string, object[]]>([
-    ["two fields", [own("v"), own("w")]],
     ["a layer without the legend", [own("v"), {}]],
     ["a constant", [own("v"), { aes: { color: { value: 12, scale: true } } }]],
   ])("asks the index of all rows: %s", (_, layers) => {

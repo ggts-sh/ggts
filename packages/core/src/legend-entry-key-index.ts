@@ -191,9 +191,8 @@ export type LegendStepOfRow = (
 ) => LegendEntryIdentity | undefined | null;
 
 /**
- * If all layers take the only stepped legend from the same source field, the value of a row
- * decides its step in each layer. With another field, a constant, or a statistic in one of
- * the layers, a row can have marks in several steps.
+ * The mapped fields of a row decide its step in each layer. If they give different steps,
+ * or if a layer uses a constant or a statistic, the row can have marks in several steps.
  */
 export function legendStepOfRow(model: LegendKeyIndexPlotModel): LegendStepOfRow {
   const adapter = plotAdapter(model, () => null);
@@ -204,17 +203,19 @@ export function legendStepOfRow(model: LegendKeyIndexPlotModel): LegendStepOfRow
     legendLayerSlots(adapter, legends, layer),
   );
   const [legend] = legends;
-  const field = slots.flat()[0]?.field;
-  if (
-    legend === undefined ||
-    legends.length > 1 ||
-    field === undefined ||
-    slots.flat().some((slot) => slot.stat || slot.field !== field)
-  )
-    return () => null;
+  const fields = new Set<string>();
+  for (const { field, stat } of slots.flat()) {
+    if (stat || field === undefined) return () => null;
+    fields.add(field);
+  }
   return (layerIndex, row) => {
-    if ((slots[layerIndex] ?? []).length === 0) return null;
-    const entryIndex = legend.entryIndexFor(row[field]);
+    const own = slots[layerIndex]?.[0]?.field;
+    if (legend === undefined || legends.length > 1 || own === undefined) return null;
+    const entryIndex = legend.entryIndexFor(row[own]);
+    for (const field of fields) {
+      const other = legend.entryIndexFor(row[field]);
+      if (other !== undefined && other !== entryIndex) return null;
+    }
     return entryIndex === undefined ? undefined : { scale: legend.scale, entryIndex };
   };
 }
