@@ -381,11 +381,11 @@ describe("tier 2 — single field-evidence pass", () => {
   });
 
   /** A column of dates as texts that counts the reads of its cells. */
-  function countedColumn(count: number) {
+  function countedColumn(count: number, time: string) {
     const texts = Array.from(
       { length: count },
       (_, i) =>
-        `2024-${String((i % 12) + 1).padStart(2, "0")}-${String((i % 28) + 1).padStart(2, "0")}`,
+        `2024-${String((i % 12) + 1).padStart(2, "0")}-${String((i % 28) + 1).padStart(2, "0")}${time}`,
     );
     const work = { reads: 0 };
     const column = new Proxy(texts, {
@@ -396,15 +396,15 @@ describe("tier 2 — single field-evidence pass", () => {
     });
     return { column, work };
   }
-  const readsOf = (mapped: boolean, xScale: object) => {
-    const { column, work } = countedColumn(500);
+  const readsOf = (mapped: boolean, xScale: object, { time = "", lint = true } = {}) => {
+    const { column, work } = countedColumn(500, time);
     const numbers = Array.from({ length: 500 }, (_, i) => i);
     const spec = {
       data: { columns: { n: numbers, m: numbers, when: column } },
       scales: { x: xScale },
       layers: [{ geom: "point", aes: { x: { field: mapped ? "when" : "m" }, y: { field: "n" } } }],
     };
-    expect(validate(spec, { lint: true })).toMatchObject({ ok: true });
+    expect(validate(spec, { data: true, lint })).toMatchObject({ ok: true });
     return work.reads;
   };
 
@@ -417,6 +417,22 @@ describe("tier 2 — single field-evidence pass", () => {
     const inferred = readsOf(true, { type: "time" });
     expect(readsOf(true, { type: "time", parse: "iso" })).toBe(inferred);
     expect(readsOf(true, { type: "time", parse: "ymd" })).toBeGreaterThan(inferred);
+  });
+
+  it("does not parse dates again for a timezone, because it does not change them", () => {
+    const inferred = readsOf(true, { type: "time" });
+    for (const timezone of ["UTC", "America/New_York"])
+      expect(readsOf(true, { type: "time", timezone })).toBe(inferred);
+  });
+
+  it("parses local times once for a timezone, for the data checks and lint together", () => {
+    const zone = { type: "time", timezone: "America/New_York" };
+    const [checks, both] = [false, true].map((lint) => {
+      const options = { time: "T10:00", lint };
+      return readsOf(true, zone, options) - readsOf(true, { type: "time" }, options);
+    });
+    expect(checks).toBeGreaterThanOrEqual(500);
+    expect(both).toBe(checks);
   });
 
   it("parses again when the scale sets another parser or a timezone", () => {

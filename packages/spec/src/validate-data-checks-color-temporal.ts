@@ -12,7 +12,6 @@ import {
   temporalDecisionForField,
   temporalParserUsable,
   type ChannelFieldUse,
-  type TemporalDecisionCache,
 } from "./validate-data-checks-temporal.js";
 
 type ParsedBound = { epochMs: number; kind: string | undefined };
@@ -25,8 +24,8 @@ type TrainingFieldResult = {
 type TemporalRecoverySetup = {
   temporalInputsUsable: boolean;
   requestsTemporal: boolean;
-  parser: Parameters<typeof temporalDecisionForField>[3];
-  temporalOptions: Parameters<typeof temporalDecisionForField>[4];
+  parser: Parameters<typeof temporalDecisionForField>[1];
+  temporalOptions: Parameters<typeof temporalDecisionForField>[2];
   parseBound: ParseBound;
 };
 
@@ -43,7 +42,6 @@ export function colorTemporalCensorRecovery(input: {
   config: ColorScaleSpec | undefined;
   colorFields: readonly ChannelFieldUse[];
   colorScaledConstants: readonly unknown[];
-  temporalDecisionCache: TemporalDecisionCache;
   evidenceOf: (use: ChannelFieldUse) => FieldEvidenceEntry | undefined;
   typeOf: (use: ChannelFieldUse) => string | null;
 }): {
@@ -61,8 +59,7 @@ export function colorTemporalCensorRecovery(input: {
   kindConflicts: boolean;
   conflictingKind: string | null;
 } {
-  const { config, colorFields, colorScaledConstants, temporalDecisionCache, typeOf, evidenceOf } =
-    input;
+  const { config, colorFields, colorScaledConstants, typeOf, evidenceOf } = input;
   const setup = temporalRecoverySetup(config);
   const { hasExplicitDomain, domainBlocksRecovery } = temporalDomainRecovery(
     config,
@@ -75,7 +72,6 @@ export function colorTemporalCensorRecovery(input: {
   const fieldResult = temporalTrainingFields({
     config,
     colorFields,
-    temporalDecisionCache,
     typeOf,
     evidenceOf,
     parser: setup.parser,
@@ -106,7 +102,7 @@ function temporalRecoverySetup(config: ColorScaleSpec | undefined): TemporalReco
     ...(typeof config?.timezone === "string" && { timezone: config.timezone }),
     ...(typeof config?.disambiguation === "string" && { disambiguation: config.disambiguation }),
   };
-  const parser: Parameters<typeof temporalDecisionForField>[3] = config?.parse ?? "auto";
+  const parser: Parameters<typeof temporalDecisionForField>[1] = config?.parse ?? "auto";
   const requestsTemporal = [
     config?.temporalKind,
     config?.parse,
@@ -177,11 +173,10 @@ function temporalBinnedBreaksTrain(
 function temporalTrainingFields(input: {
   config: ColorScaleSpec | undefined;
   colorFields: readonly ChannelFieldUse[];
-  temporalDecisionCache: TemporalDecisionCache;
   typeOf: (use: ChannelFieldUse) => string | null;
   evidenceOf: (use: ChannelFieldUse) => FieldEvidenceEntry | undefined;
-  parser: Parameters<typeof temporalDecisionForField>[3];
-  temporalOptions: Parameters<typeof temporalDecisionForField>[4];
+  parser: Parameters<typeof temporalDecisionForField>[1];
+  temporalOptions: Parameters<typeof temporalDecisionForField>[2];
   enabled: boolean;
 }): TrainingFieldResult {
   const trainingFields = new Set<string>();
@@ -190,8 +185,6 @@ function temporalTrainingFields(input: {
   for (const use of input.colorFields) {
     if (!fieldCanTrainTemporal(input.typeOf(use))) continue;
     const decision = temporalDecisionForField(
-      input.temporalDecisionCache,
-      use.field,
       input.evidenceOf(use),
       input.parser,
       input.temporalOptions,

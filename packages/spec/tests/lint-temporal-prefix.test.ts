@@ -75,6 +75,12 @@ describe("sparse-temporal-prefix", () => {
     expect(codesOf(validated.advisories ?? [])).toContain(CODE);
   });
 
+  it("stays silent when the scale cannot read the dates, because its timezone is unknown", () => {
+    const zoned = (timezone: string) => lineSpec(REPRO_DATES, { scales: { x: { timezone } } });
+    expect(codesOf(lintSpec(zoned("America/New_York")))).toContain(CODE);
+    expect(codesOf(lintSpec(zoned("Nowhere/City")))).not.toContain(CODE);
+  });
+
   it("stays silent for dense annual and dense monthly series", () => {
     const annual = Array.from({ length: 15 }, (_, i) => `${2010 + i}-01-01`);
     expect(codesOf(lintSpec(lineSpec(annual)))).not.toContain(CODE);
@@ -83,6 +89,20 @@ describe("sparse-temporal-prefix", () => {
       new Date(Date.UTC(2020, i, 1)).toISOString().slice(0, 10),
     );
     expect(codesOf(lintSpec(lineSpec(monthly)))).not.toContain(CODE);
+  });
+
+  it("counts no dates of a series without a leading gap", () => {
+    const days = Array.from({ length: 500 }, (_, i) =>
+      new Date(Date.UTC(2020, 0, 1 + i)).toISOString().slice(0, 10),
+    );
+    const spec = lineSpec(days);
+    const entries = spyOn(Map.prototype, "set");
+    try {
+      lintSpec(spec);
+      expect(entries.mock.calls.filter(([key]) => typeof key === "number")).toEqual([]);
+    } finally {
+      entries.mockRestore();
+    }
   });
 
   it("does not sort the dates of a series without a leading gap", () => {

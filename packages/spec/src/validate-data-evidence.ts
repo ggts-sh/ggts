@@ -11,10 +11,16 @@ import type { SpecError } from "./errors.js";
 import type { Aes, CellValue, ChannelName } from "./schema.js";
 import {
   inferTemporalEvidence,
+  parseTemporalColumn,
   type ParsedTemporalColumn,
   type TemporalDecision,
 } from "./temporal-column.js";
-import type { TemporalParseOptions, TemporalParserSpec } from "./temporal-parse.js";
+import { timezoneValidationFailure } from "./temporal-parse-core.js";
+import {
+  canonicalTemporalParserKey,
+  type TemporalParseOptions,
+  type TemporalParserSpec,
+} from "./temporal-parse.js";
 import type { ProfileFieldType, ValidateLimits, ValidateOptions } from "./validate-data.js";
 
 // ---------------------------------------------------------------------------
@@ -44,12 +50,40 @@ export function isInferredParse(
   parser: TemporalParserSpec | "auto",
   options: TemporalParseOptions,
 ): boolean {
+  if (temporal === null) return false;
+  const isTemporal = temporal.status === "temporal";
+  // A date without a time is the same in each time zone, but an unknown zone is an error.
+  const isDate =
+    isTemporal && temporal.kind === "date" && timezoneValidationFailure(options.timezone) === null;
   return (
-    options.timezone === undefined &&
-    options.disambiguation === undefined &&
-    temporal !== null &&
-    (parser === "auto" || (temporal.status === "temporal" && temporal.parser === parser))
+    (isDate || (options.timezone === undefined && options.disambiguation === undefined)) &&
+    (parser === "auto" || (isTemporal && temporal.parser === parser))
   );
+}
+
+const parsedColumns = new WeakMap<FieldEvidenceEntry, Map<string, ParsedTemporalColumn>>();
+
+/**
+ * The field's values parsed with this parser and these options, one time for all data checks and
+ * lint rules. The key is the evidence object: fields of two tables can have the same name (#1339).
+ */
+export function parsedColumn(
+  info: FieldEvidenceEntry,
+  values: readonly CellValue[],
+  parser: TemporalParserSpec | "auto",
+  options: TemporalParseOptions,
+): ParsedTemporalColumn {
+  if (info.parsed !== undefined && isInferredParse(info, parser, options)) return info.parsed;
+  const parserKey = parser === "auto" ? "auto" : canonicalTemporalParserKey(parser);
+  const key = `${parserKey}\0${options.timezone ?? ""}\0${options.disambiguation ?? ""}`;
+  const known = parsedColumns.get(info) ?? new Map<string, ParsedTemporalColumn>();
+  parsedColumns.set(info, known);
+  let parsed = known.get(key);
+  if (parsed === undefined) {
+    parsed = parseTemporalColumn(values, parser, options);
+    known.set(key, parsed);
+  }
+  return parsed;
 }
 
 export type FieldEvidenceMap = Map<string, FieldEvidenceEntry>;

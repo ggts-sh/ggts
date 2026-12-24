@@ -10,7 +10,6 @@ import {
   temporalDecisionForField,
   temporalParserUsable,
   type ChannelFieldUse,
-  type TemporalDecisionCache,
 } from "./validate-data-checks-temporal.js";
 
 type NumericStyleConfig = {
@@ -264,10 +263,8 @@ export function checkNumericStyleScaleDataCompatibility(input: {
   evidenceForUse?: (use: ChannelFieldUse) => FieldEvidenceEntry | undefined;
   numericStyleFields: Record<"size" | "linewidth" | "alpha", ChannelFieldUse[]>;
   numericStyleScaledConstants: Record<"size" | "linewidth" | "alpha", unknown[]>;
-  temporalDecisionCache: TemporalDecisionCache;
 }): SpecError[] {
-  const { scales, fields, numericStyleFields, numericStyleScaledConstants, temporalDecisionCache } =
-    input;
+  const { scales, fields, numericStyleFields, numericStyleScaledConstants } = input;
   const errors: SpecError[] = [];
   const evidenceOf = (use: ChannelFieldUse) => input.evidenceForUse?.(use) ?? fields.get(use.field);
   const typeOf = (use: ChannelFieldUse) => evidenceOf(use)?.type ?? null;
@@ -288,7 +285,6 @@ export function checkNumericStyleScaleDataCompatibility(input: {
       constants: numericStyleScaledConstants[aesthetic],
       evidenceOf,
       typeOf,
-      cache: temporalDecisionCache,
       facts,
     });
 
@@ -302,11 +298,9 @@ export function checkNumericStyleScaleDataCompatibility(input: {
         // Defer to the schema diagnostic when the parser/options are schema-invalid.
         if (!facts.temporalInputsUsable) continue;
         const decision = temporalDecisionForField(
-          temporalDecisionCache,
-          use.field,
           evidenceOf(use),
-          facts.parser as Parameters<typeof temporalDecisionForField>[3],
-          facts.temporalOptions as Parameters<typeof temporalDecisionForField>[4],
+          facts.parser as Parameters<typeof temporalDecisionForField>[1],
+          facts.temporalOptions as Parameters<typeof temporalDecisionForField>[2],
         );
         const error = quantitativeTemporalFieldError({
           decision,
@@ -408,12 +402,10 @@ function numericStyleChannelTrains(input: {
   constants: unknown[];
   evidenceOf: (use: ChannelFieldUse) => FieldEvidenceEntry | undefined;
   typeOf: (use: ChannelFieldUse) => FieldEvidenceEntry["type"] | null;
-  cache: TemporalDecisionCache;
   facts: NumericStyleFacts;
 }): boolean {
-  const { uses, constants, evidenceOf, typeOf, cache, facts } = input;
-  if (uses.some((use) => fieldTrainsNumericStyle(use, evidenceOf, typeOf, cache, facts)))
-    return true;
+  const { uses, constants, evidenceOf, typeOf, facts } = input;
+  if (uses.some((use) => fieldTrainsNumericStyle(use, evidenceOf, typeOf, facts))) return true;
   if (!facts.requestsTemporal || !facts.temporalInputsUsable) return false;
   return constants.some((value) => constantTrainsNumericStyle(value, facts));
 }
@@ -422,7 +414,6 @@ function fieldTrainsNumericStyle(
   use: ChannelFieldUse,
   evidenceOf: (use: ChannelFieldUse) => FieldEvidenceEntry | undefined,
   typeOf: (use: ChannelFieldUse) => FieldEvidenceEntry["type"] | null,
-  cache: TemporalDecisionCache,
   facts: NumericStyleFacts,
 ): boolean {
   const type = typeOf(use);
@@ -430,11 +421,9 @@ function fieldTrainsNumericStyle(
   if (type !== "quantitative" || !facts.requestsTemporal || !facts.temporalInputsUsable)
     return false;
   const decision = temporalDecisionForField(
-    cache,
-    use.field,
     evidenceOf(use),
-    facts.parser as Parameters<typeof temporalDecisionForField>[3],
-    facts.temporalOptions as Parameters<typeof temporalDecisionForField>[4],
+    facts.parser as Parameters<typeof temporalDecisionForField>[1],
+    facts.temporalOptions as Parameters<typeof temporalDecisionForField>[2],
   );
   return (
     decision !== null &&

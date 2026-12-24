@@ -1,17 +1,20 @@
 /**
- * Shared temporal decision memoization for data-aware scale checks.
+ * Shared temporal decisions for data-aware scale checks.
  * Used by position (x/y), color/fill, and numeric style scale compatibility.
  * Orchestrator: validate-data-checks.ts.
  */
 import type { SpecError } from "./errors.js";
-import { parseTemporalColumn, type TemporalDecision } from "./temporal-column.js";
-import {
-  canonicalTemporalParserKey,
-  type TemporalParseOptions,
-  type TemporalParserSpec,
-  type TemporalScaleKind,
+import type { TemporalDecision } from "./temporal-column.js";
+import type {
+  TemporalParseOptions,
+  TemporalParserSpec,
+  TemporalScaleKind,
 } from "./temporal-parse.js";
-import { isInferredParse, type FieldEvidenceEntry } from "./validate-data-evidence.js";
+import {
+  isInferredParse,
+  parsedColumn,
+  type FieldEvidenceEntry,
+} from "./validate-data-evidence.js";
 
 /** Channel field use collected during the layer walk (position or color). */
 export interface ChannelFieldUse {
@@ -39,60 +42,15 @@ export function temporalParserUsable(parse: unknown): boolean {
   );
 }
 
-/**
- * One cache per dataChecks() call — shared by position, color, and style checkers.
- *
- * Outer key: field + parser + timezone + disambiguation.
- * Inner key: the FieldEvidenceEntry object (null when info is missing). Layers
- * that share a named dataset reuse the same entry object, so multi-consumer
- * memoization still hits. Layers with different datasets get different entries
- * and must not share a decision under the same field name (#1339).
- */
-export type TemporalDecisionCache = Map<
-  string,
-  Map<FieldEvidenceEntry | null, TemporalDecision | null | undefined>
->;
-
-/**
- * Resolve one field's temporal decision for scale compatibility checks.
- *
- * Memoized per dataChecks() call so multi-layer / multi-channel consumers of
- * the same field evidence under the same parser+options pay O(n) once, not O(U·n).
- * When the evidence already holds this parse, reuse FieldEvidenceEntry.temporal
- * instead of re-scanning.
- *
- * Cache key omits parseFailure and temporalKind — those only affect how the
- * decision is interpreted, not the decision itself. Dataset identity is the
- * FieldEvidenceEntry object identity (inner map key).
- */
+/** A field's temporal decision for the scale checks. A profile has no values to decide on. */
 export function temporalDecisionForField(
-  cache: TemporalDecisionCache,
-  field: string,
   info: FieldEvidenceEntry | undefined,
   parser: TemporalParserSpec | "auto",
   options: TemporalParseOptions,
-): TemporalDecision | null | undefined {
-  const parserKey = parser === "auto" ? "auto" : canonicalTemporalParserKey(parser);
-  const key = `${field}\0${parserKey}\0${options.timezone ?? ""}\0${options.disambiguation ?? ""}`;
-  let byInfo = cache.get(key);
-  if (byInfo === undefined) {
-    byInfo = new Map();
-    cache.set(key, byInfo);
-  }
-  const infoKey = info ?? null;
-  if (byInfo.has(infoKey)) return byInfo.get(infoKey);
-
-  let decision: TemporalDecision | null | undefined;
-  if (info?.values === null || info?.values === undefined) {
-    // Profile-backed fields: no inline values. temporal is always null today.
-    decision = info?.temporal ?? null;
-  } else if (isInferredParse(info, parser, options)) {
-    decision = info.temporal;
-  } else {
-    decision = parseTemporalColumn(info.values, parser, options).decision;
-  }
-  byInfo.set(infoKey, decision);
-  return decision;
+): TemporalDecision | null {
+  if (info === undefined || info.values === null || isInferredParse(info, parser, options))
+    return info?.temporal ?? null;
+  return parsedColumn(info, info.values, parser, options).decision;
 }
 
 export function appendTemporalKindMismatch(
