@@ -138,7 +138,8 @@ function canStrokeInParts(ctx: CanvasRenderingContext2D): boolean {
     ctx.lineJoin === "round" &&
     ctx.lineCap === "round" &&
     ctx.globalAlpha === 1 &&
-    String(ctx.strokeStyle).startsWith("#")
+    typeof ctx.strokeStyle === "string" &&
+    ctx.strokeStyle.startsWith("#")
   );
 }
 

@@ -44,7 +44,7 @@ describe("long canvas lines", () => {
       expect(parts.length).toBeGreaterThan(1);
       const joined = parts.flatMap((part, i) => {
         expect(part.length).toBeGreaterThan(1);
-        if (i > 0) expect(part[0]).toBe(parts[i - 1]!.at(-1)!);
+        if (i > 0) expect(part[0]).toBe(parts[i - 1]!.at(-1));
         return i === 0 ? part : part.slice(1);
       });
       expect(joined).toEqual(Array.from({ length: count }, (_, i) => i));
