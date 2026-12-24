@@ -386,5 +386,5 @@ export function withMetadata(
   kind: TemporalKind,
   precision: TemporalPrecision,
 ): TemporalParseResult {
-  return result.ok ? { ...result, kind, precision } : result;
+  return result.ok ? { ok: true, epochMs: result.epochMs, kind, precision } : result;
 }
