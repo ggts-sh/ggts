@@ -16,12 +16,14 @@ interface PanelRows {
   endpoints?: Endpoints;
 }
 
+/** Layers over the same columns share one object, so each comparison runs one time. */
 interface Coordinates {
-  index: number;
+  source: FieldEvidenceMap;
   x: readonly CellValue[];
   y: readonly CellValue[];
-  xend?: readonly CellValue[];
-  yend?: readonly CellValue[];
+  /** Null for points. */
+  xend: readonly CellValue[] | null;
+  yend: readonly CellValue[] | null;
   fields: string[];
   panels: PanelRows[];
 }
@@ -204,10 +206,10 @@ function continuousAxis(
 
 function layerCoordinates(
   layer: Record<string, unknown>,
-  index: number,
-  fields: FieldEvidenceMap,
+  source: FieldEvidenceMap,
   plotAes: Aes | undefined,
   facets: FacetField[],
+  known: Coordinates[],
 ): Coordinates | null {
   if (
     (layer["stat"] !== undefined && layer["stat"] !== "identity") ||
@@ -217,20 +219,31 @@ function layerCoordinates(
   const aes = isRecord(layer["aes"]) ? (layer["aes"] as Aes) : undefined;
   const column = (channel: ChannelName) => {
     const mapped = effectiveChannel(plotAes, aes, channel);
-    const info = mapped !== undefined && "field" in mapped ? fields.get(mapped.field) : undefined;
+    const info = mapped !== undefined && "field" in mapped ? source.get(mapped.field) : undefined;
     return info?.type === "quantitative" ? info.values : null;
   };
   const x = column("x");
   const y = column("y");
   if (x === null || y === null) return null;
-  if (layer["geom"] === "point") return { index, x, y, ...partition(fields, facets, x.length) };
-  const xend = column("xend");
-  const yend = column("yend");
-  if (xend === null || yend === null) return null;
-  return { index, x, y, xend, yend, ...partition(fields, facets, x.length) };
+  const segment = layer["geom"] === "segment";
+  const xend = segment ? column("xend") : null;
+  const yend = segment ? column("yend") : null;
+  if (segment && (xend === null || yend === null)) return null;
+  const equal = known.find(
+    (other) =>
+      other.source === source &&
+      other.x === x &&
+      other.y === y &&
+      other.xend === xend &&
+      other.yend === yend,
+  );
+  if (equal !== undefined) return equal;
+  const coordinates = { source, x, y, xend, yend, ...partition(source, facets, x.length) };
+  known.push(coordinates);
+  return coordinates;
 }
 
-function indexNodes(points: Coordinates[]): Map<PanelRows, Set<string>> {
+function indexNodes(points: Iterable<Coordinates>): Map<PanelRows, Set<string>> {
   const nodePanels = new Map<PanelRows, Set<string>>();
   for (const point of points) {
     for (const panel of point.panels) {
@@ -266,24 +279,31 @@ export function collectNodeLinkAdvisories(
     return [];
   const facets = facetFields(spec, [plotEvidence, ...evidence]);
   if (facets === null) return [];
-  const points: Coordinates[] = [];
-  const segments: Coordinates[] = [];
+  const known: Coordinates[] = [];
+  const points = new Set<Coordinates>();
+  const segments = new Map<number, Coordinates>();
   for (let index = 0; index < layers.length; index++) {
     const layer = layers[index];
     if (!isRecord(layer) || (layer["geom"] !== "point" && layer["geom"] !== "segment")) continue;
     const fields = evidence[index];
     if (fields === null || fields === undefined) continue;
-    const coordinates = layerCoordinates(layer, index, fields, plotAes, facets);
+    const coordinates = layerCoordinates(layer, fields, plotAes, facets, known);
     if (coordinates === null) continue;
-    (layer["geom"] === "point" ? points : segments).push(coordinates);
+    if (layer["geom"] === "point") points.add(coordinates);
+    else segments.set(index, coordinates);
   }
   const nodePanels = indexNodes(points);
+  const networks = new Set(
+    [...new Set(segments.values())].filter((segment) =>
+      [...points].some((point) => matchesPanels(segment, point, nodePanels)),
+    ),
+  );
   const advisories: SpecAdvisory[] = [];
-  for (const segment of segments) {
-    if (points.some((point) => matchesPanels(segment, point, nodePanels))) {
+  for (const [index, segment] of segments) {
+    if (networks.has(segment)) {
       advisories.push({
         code: "node-link-layout",
-        path: `/layers/${segment.index}`,
+        path: `/layers/${index}`,
         message: LINT_CATALOG["node-link-layout"].rationale,
       });
     }

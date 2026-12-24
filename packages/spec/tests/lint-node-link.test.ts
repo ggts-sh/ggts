@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 
 import { collectNodeLinkAdvisories } from "../src/lint-node-link.ts";
 import { lintSpec } from "../src/lint.ts";
@@ -294,5 +294,47 @@ describe("node-link-layout", () => {
     expect(one).toBeGreaterThanOrEqual(SEGMENTS);
     expect(reads(12)).toBe(one);
     expect(reads(1, 3)).toBe(one);
+  });
+
+  describe("layers over the same columns", () => {
+    const segment = { geom: "segment", aes: { xend: { field: "xend" }, yend: { field: "yend" } } };
+    const point = { geom: "point" };
+    const collect = (
+      values: { x: number; y: number; xend: number; yend: number }[],
+      layers: object[],
+    ) => {
+      const spec = { data: { values }, aes: { x: { field: "x" }, y: { field: "y" } }, layers };
+      const evidence = resolveLayerFieldEvidence(spec, {}, DEFAULT_VALIDATE_LIMITS);
+      if (evidence.status !== "ok") throw new Error(evidence.status);
+      const has = spyOn(Set.prototype, "has");
+      try {
+        const advisories = collectNodeLinkAdvisories(spec, evidence.layers, evidence.plot);
+        return { paths: advisories.map((a) => a.path), lookups: has.mock.calls.length };
+      } finally {
+        has.mockRestore();
+      }
+    };
+
+    it("compares each endpoint once", () => {
+      // A chain: each endpoint is a node, but no node has three links.
+      const chain = Array.from({ length: 50 }, (_, i) => ({
+        x: i,
+        y: i,
+        xend: i + 1,
+        yend: i + 1,
+      }));
+      const one = collect(chain, [segment, point]);
+      expect(one.lookups).toBeGreaterThanOrEqual(100);
+      expect(one.paths).toEqual([]);
+      const { lookups } = collect(chain, [segment, segment, segment, point, point, point, point]);
+      expect(lookups).toBeLessThan(one.lookups + 10);
+    });
+
+    it("reports each segment layer of a network", () => {
+      const star = Array.from({ length: 4 }, (_, i) => ({ x: i, y: i * i, xend: 0, yend: 0 }));
+      const flat = { geom: "segment", aes: { xend: { field: "xend" }, yend: { field: "y" } } };
+      const { paths } = collect(star, [segment, point, flat, { ...segment, params: {} }, point]);
+      expect(paths).toEqual(["/layers/0", "/layers/3"]);
+    });
   });
 });
