@@ -8,6 +8,7 @@ import {
   isLegendBinVisible,
   isLegendValueKeyVisible,
   legendFilterValueKeys,
+  keysForLegendEntry,
   legendIdentityKey,
   nextLegendFilterBins,
   nextLegendFilterValues,
@@ -191,7 +192,7 @@ export function usePlotLegends(input: {
       return;
     if (!commit && !legendFocusPreviewAllowed(capability.focus, props.legendFocus)) return;
     const clear = commit && isPressed(entry);
-    const keys = clear ? [] : (keyIndex().get(legendIdentityKey(entry.identity)) ?? []);
+    const keys = clear ? [] : keysForLegendEntry(keyIndex(), entry.identity);
     const state = clear
       ? null
       : { scale: entry.legend.scale, value: encodeKey(entry.entry.value), keys };
