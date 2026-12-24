@@ -136,8 +136,9 @@ function createRowCopier(calendarFields: ReadonlySet<string>) {
     const rows = "values" in ref ? ref.values : "columns" in ref ? ref.columns : ref;
     let copy = copies.get(rows);
     if (copy === undefined) {
+      copy = toDataRef(ref, calendarFields, drawn);
       // toDataRef copies rows, but it shares columns without dates.
-      copy = toDataRef("values" in ref ? ref : toAuthoringDataRef(ref), calendarFields, drawn);
+      if (copy !== drawn && "columns" in copy) copy = toAuthoringDataRef(copy) as DataRef;
       copies.set(rows, copy);
     }
     return copy;
