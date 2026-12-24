@@ -72,7 +72,8 @@ export class StaticQuadtree {
   /** Move the points of a full node into its quadrants, and split these in turn. */
   #split(node: QuadNode, depth: number, moved: Uint32Array, quadrants: Uint8Array): void {
     const { x0, y0, x1, y1, start, end } = node;
-    if (end - start <= BUCKET || depth >= MAX_DEPTH || x1 - x0 <= 1e-9) return;
+    // The width is NaN for points at infinity, which no split can separate.
+    if (end - start <= BUCKET || depth >= MAX_DEPTH || !(x1 - x0 > 1e-9)) return;
     const mx = (x0 + x1) / 2;
     const my = (y0 + y1) / 2;
     const ids = this.#ids;

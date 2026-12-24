@@ -83,4 +83,16 @@ describe("StaticQuadtree", () => {
       push.mockRestore();
     }
   });
+
+  it("keeps points at infinity in one list", () => {
+    const xs = new Float64Array(100).fill(Infinity);
+    const moves = spyOn(Uint32Array.prototype, "set");
+    try {
+      const tree = new StaticQuadtree(xs, xs);
+      expect(moves).not.toHaveBeenCalled();
+      expect(tree.queryRect(0, 0, Infinity, Infinity)).toHaveLength(100);
+    } finally {
+      moves.mockRestore();
+    }
+  });
 });
