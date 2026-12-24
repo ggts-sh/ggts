@@ -363,38 +363,31 @@ function densitySurface(
 
 type DensitySurface = ReturnType<typeof densitySurface>;
 interface GroupSurfaces {
-  input: Density2dStatInput;
+  lists: readonly ArrayLike<number>[];
+  params: string;
   byGroup: Map<number, DensitySurface>;
 }
 
 /**
  * The surfaces of the last layer: bands and lines over the same rows share them.
- * The weak reference holds them only until the end of the synchronous pipeline run.
+ * The weak reference lets them go after the synchronous pipeline run.
  */
 let lastSurfaces: WeakRef<GroupSurfaces> | undefined;
 
-const sameList = (a: readonly number[], b: readonly number[]): boolean =>
-  a === b || (a.length === b.length && a.every((value, i) => value === b[i]));
-
-function sameSurfaces(a: Density2dStatInput, b: Density2dStatInput): boolean {
-  const { h, adjust, n } = a.params ?? {};
-  const other = b.params ?? {};
-  return (
-    a.x === b.x &&
-    a.y === b.y &&
-    adjust === other.adjust &&
-    n === other.n &&
-    (h === other.h ||
-      (typeof h === "object" && typeof other.h === "object" && sameList(h, other.h))) &&
-    sameList(a.groups, b.groups)
-  );
+function sameList(a: ArrayLike<number>, b: ArrayLike<number>): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (!Object.is(a[i], b[i])) return false;
+  return true;
 }
 
-function surfacesOf(input: Density2dStatInput): GroupSurfaces["byGroup"] {
+function surfacesOf({ x, y, groups, params }: Density2dStatInput): GroupSurfaces["byGroup"] {
   const last = lastSurfaces?.deref();
-  if (last !== undefined && sameSurfaces(last.input, input)) return last.byGroup;
+  const key = [params?.h, params?.adjust, params?.n].join(";");
+  // By value: a layer can convert its columns to new arrays.
+  if (last?.params === key && [x, y, groups].every((list, i) => sameList(list, last.lists[i]!)))
+    return last.byGroup;
   const byGroup: GroupSurfaces["byGroup"] = new Map();
-  lastSurfaces = new WeakRef({ input, byGroup });
+  lastSurfaces = new WeakRef({ lists: [x.slice(), y.slice(), [...groups]], params: key, byGroup });
   return byGroup;
 }
 
