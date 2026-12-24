@@ -161,10 +161,10 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
   // isolation contract and the SSR one-pass recompute rationale.
   const capabilityResolution = createCapabilityResolution(host);
 
-  // Early host derivations (assembled spec, datum key, interaction config,
-  // capability enablement) — pure accessors, construction order preserved.
+  // Early host derivations: pure accessors, construction order preserved.
   const {
     assembled,
+    split,
     interactionConfig,
     resolvedDatumKey,
     resolvedInteractionScope,
@@ -271,7 +271,7 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
     widthProp: () => host.props.width,
     heightProp: () => host.props.height,
     assembled,
-    effectiveSpec: () => interactionAssembly.zoom.effectiveSpec,
+    split,
     effectiveZoomDomains: () => interactionAssembly.zoom.effectiveZoomDomains,
     effectiveLegendFilters: () => legendFilterState.filters,
     root: host.root,

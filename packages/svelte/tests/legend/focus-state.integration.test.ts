@@ -43,7 +43,6 @@ describe("runtime + legend-focus real cycle", () => {
     const { value, destroy } = withFlushedEffectRoot(() => {
       const runtimeDeps = createReactiveRuntimeDeps({
         assembled: initialSpec,
-        effectiveSpec: initialSpec,
       });
       // Host wiring: focus controller after enablement cluster; entries and
       // pressed via getters over the later-declared runtime (never at
@@ -108,7 +107,6 @@ describe("runtime + legend-focus real cycle", () => {
 
     const nextSpec = colorSpec(onlySouth);
     runtimeDeps.setAssembled(nextSpec);
-    runtimeDeps.setEffectiveSpec(nextSpec);
     flushSync();
 
     expect(runtime.model).not.toBeNull();

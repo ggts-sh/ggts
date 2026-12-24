@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { planStrata, prepareZoomPipeline } from "@ggts-sh/core";
+import type { SplitPlot } from "@ggts-sh/compose";
 import type { RenderModel, RuntimeRowFilterClause, ScaleState } from "@ggts-sh/core";
 import type { PortableSpec } from "@ggts-sh/spec";
 
@@ -11,10 +12,11 @@ export function usePlotModel(input: {
   /** True when a child commit replaced this render's layers; its scales are never kept. */
   stale: () => boolean;
   deferErrors: boolean;
-  /** The plot without a zoom. */
-  spec: PortableSpec | null;
+  /** The plot without a zoom and without its look. */
+  plot: PortableSpec | null;
   /** The plot with the active zoom, or null. */
-  zoomedSpec: PortableSpec | null;
+  zoomedPlot: PortableSpec | null;
+  look: SplitPlot["look"] | undefined;
   width: number;
   height: number;
   rowFilters: readonly RuntimeRowFilterClause[];
@@ -23,37 +25,37 @@ export function usePlotModel(input: {
   const [epoch, setEpoch] = useState(0);
   // Each zoom step and the zoom reset need the run of the unzoomed plot, so it stays.
   const unzoomed = useMemo(() => {
-    const spec = input.spec;
-    if (spec === null) return { ok: true as const, value: null, error: null };
+    const { plot } = input;
+    if (plot === null) return { ok: true as const, value: null, error: null };
     return captureRenderError(
       () =>
-        prepareZoomPipeline(spec, {
+        prepareZoomPipeline(plot, {
           ...(scales.current !== null && { prevScales: scales.current }),
           ...(input.rowFilters.length > 0 && { rowFilters: input.rowFilters }),
         }),
       null,
       input.deferErrors,
     );
-  }, [input.spec, input.rowFilters, input.deferErrors, epoch]);
-  // A new size keeps the prepared run and repeats only the layout and the geometry.
+  }, [input.plot, input.rowFilters, input.deferErrors, epoch]);
+  // A new size or look keeps the prepared run and repeats only the layout and the geometry.
   const prepared = useMemo(() => {
     const run = unzoomed.value;
     if (run === null) return { ...unzoomed, value: null };
     return captureRenderError(
-      () => run(input.zoomedSpec, scales.current ?? undefined),
+      () => run(input.zoomedPlot, scales.current ?? undefined),
       null,
       input.deferErrors,
     );
-  }, [unzoomed, input.zoomedSpec, input.deferErrors]);
+  }, [unzoomed, input.zoomedPlot, input.deferErrors]);
   const computed = useMemo(() => {
     const atSize = prepared.value;
     if (atSize === null) return { ...prepared, value: null };
     return captureRenderError<RenderModel | null>(
-      () => atSize({ width: input.width, height: input.height }),
+      () => atSize({ width: input.width, height: input.height }, input.look),
       null,
       input.deferErrors,
     );
-  }, [prepared, input.width, input.height, input.deferErrors]);
+  }, [prepared, input.width, input.height, input.look, input.deferErrors]);
   const model = computed.value;
   const error = computed.error;
   const strata = useMemo(
@@ -77,7 +79,7 @@ export function usePlotModel(input: {
   }, [model]);
   return {
     model,
-    /** The same object for all sizes of one chart. */
+    /** The same object for all sizes and looks of one chart. */
     prepared: prepared.value as object | null,
     strata,
     error,

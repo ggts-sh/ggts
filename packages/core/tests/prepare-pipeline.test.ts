@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import type { PortableSpec } from "@ggts-sh/spec";
+import { fromAny } from "@total-typescript/shoehorn";
 
 import { preparePipeline, runPipeline } from "../src/index.js";
 
@@ -68,5 +69,28 @@ describe("preparePipeline", () => {
       want.candidates.nearest(300, 200, { mode: "auto" })?.id,
     );
     expect(model.row(4)).toEqual(want.row(4));
+  });
+
+  it("builds each theme and title without a read of the rows", () => {
+    const { spec, work } = countedPlot(true);
+    const labs = { color: "Legend title" };
+    const atSize = preparePipeline({ ...spec, labs }, {});
+    const looks = [
+      { labs: { ...labs, title: "Title", subtitle: "Two", caption: "Three", x: "X", y: "Y" } },
+      { labs, theme: "dark" as const },
+      { labs, theme: { name: "sparkline" as const, titleSize: 30 } },
+      { labs },
+    ];
+    for (const look of looks) {
+      const want = runPipeline({ ...spec, ...look }, SIZES[0]!);
+      work.reads = 0;
+      const model = atSize(SIZES[0]!, look);
+      expect(work.reads).toBe(0);
+      expect(model.scene).toEqual(want.scene);
+      expect(model.warnings).toEqual(want.warnings);
+      expect(model.advisories).toEqual(want.advisories);
+      expect(model.guidePlans).toEqual(want.guidePlans);
+    }
+    expect(() => atSize(SIZES[0]!, fromAny({ theme: "no such theme" }))).toThrow("no such theme");
   });
 });

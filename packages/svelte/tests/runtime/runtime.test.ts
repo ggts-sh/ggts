@@ -5,6 +5,7 @@
 import { flushSync } from "svelte";
 import { describe, expect, it, vi } from "vitest";
 
+import { splitPlotLook } from "@ggts-sh/compose";
 import { aes, gg, type PortableSpec } from "@ggts-sh/spec";
 
 import GGPlot from "../../src/lib/GGPlot.svelte";
@@ -46,7 +47,7 @@ describe("createPlotRuntime construction", () => {
         widthProp: count(480),
         heightProp: count(320),
         assembled: count(minimalSpec),
-        effectiveSpec: count(minimalSpec),
+        split: count(splitPlotLook(minimalSpec, null)),
         effectiveZoomDomains: count(null),
         effectiveLegendFilters: count([]),
         root: count(null),
@@ -68,7 +69,6 @@ describe("createPlotRuntime construction", () => {
     const { value, destroy } = withFlushedEffectRoot(() => {
       const deps = createReactiveRuntimeDeps({
         assembled: minimalSpec,
-        effectiveSpec: minimalSpec,
       });
       const rt = createPlotRuntime(deps);
       return { runtime: rt, deps };
@@ -104,7 +104,6 @@ describe("createPlotRuntime model production", () => {
     const { value: runtime, destroy } = withFlushedEffectRoot(() => {
       const deps = createReactiveRuntimeDeps({
         assembled: minimalSpec,
-        effectiveSpec: minimalSpec,
       });
       const rt = createPlotRuntime(deps);
       return rt;
@@ -131,7 +130,6 @@ describe("createPlotRuntime model production", () => {
     const { value: runtime, destroy } = withFlushedEffectRoot(() => {
       deps = createReactiveRuntimeDeps({
         assembled: minimalSpec,
-        effectiveSpec: minimalSpec,
       });
       deps.setResetZoom(() => {
         resetZoom();
@@ -167,7 +165,6 @@ describe("createPlotRuntime model production", () => {
       .geomPoint()
       .spec();
     deps.setAssembled(grownSpec);
-    deps.setEffectiveSpec(grownSpec);
     // Force evaluation so an intermediate model exists (codex P2-4).
     const mid = runtime.model!;
     expect(mid.runId).toBeGreaterThan(firstRunId);
@@ -183,7 +180,6 @@ describe("createPlotRuntime model production", () => {
       .geomPoint()
       .spec();
     deps.setAssembled(onlyCSpec);
-    deps.setEffectiveSpec(onlyCSpec);
     const shrunk = runtime.model!;
     expect(ordinal(shrunk).colorOf("c")).toBe(colorOfC);
     flushSync();
@@ -216,7 +212,6 @@ describe("createPlotRuntime model production", () => {
     const { value: runtime, destroy } = withFlushedEffectRoot(() => {
       const deps = createReactiveRuntimeDeps({
         assembled: canvasSpec,
-        effectiveSpec: canvasSpec,
       });
       const rt = createPlotRuntime(deps);
       return rt;
@@ -248,7 +243,6 @@ describe("createPlotRuntime model production", () => {
     const { value: runtime, destroy } = withFlushedEffectRoot(() => {
       deps = createReactiveRuntimeDeps({
         assembled: minimalSpec,
-        effectiveSpec: minimalSpec,
       });
       const rt = createPlotRuntime(deps);
       return rt;
@@ -267,7 +261,6 @@ describe("createPlotRuntime model production", () => {
       .geomPoint()
       .spec();
     deps.setAssembled(midSpec);
-    deps.setEffectiveSpec(midSpec);
     const mid = runtime.model!;
     expect(mid.runId).not.toBe(first.runId);
     const midDispose = mid.dispose.bind(mid);
@@ -290,7 +283,6 @@ describe("createPlotRuntime model production", () => {
       .geomPoint()
       .spec();
     deps.setAssembled(lastSpec);
-    deps.setEffectiveSpec(lastSpec);
     void runtime.model;
     flushSync();
     expect(disposed).toContain(mid.runId);
@@ -315,7 +307,6 @@ describe("createPlotRuntime model production", () => {
       const { value: runtime, destroy } = withFlushedEffectRoot(() => {
         const deps = createReactiveRuntimeDeps({
           assembled: minimalSpec,
-          effectiveSpec: minimalSpec,
         });
         const el = document.createElement("div");
         deps.setRoot(el);

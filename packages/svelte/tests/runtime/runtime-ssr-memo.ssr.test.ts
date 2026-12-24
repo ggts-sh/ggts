@@ -4,19 +4,21 @@
  * Seam: createPlotRuntime getters (model / strata / hasCanvas) on the server
  * path (`typeof window === "undefined"`). Client $derived caching is unchanged.
  *
- * Evidence of a pipeline run is a deps.effectiveSpec() read inside resolveModel
- * (that function always reads effectiveSpec before calling runPipeline).
+ * Evidence of a pipeline run is a deps.split() read inside resolveModel
+ * (that function always reads split before calling the pipeline).
  *
  * Call createPlotRuntime directly: $effect.root does not run its setup body
  * during Svelte SSR, and the factory's $effect registrations are no-ops on
  * the server path anyway.
  */
+import { splitPlotLook } from "@ggts-sh/compose";
 import { aes, gg, type PortableSpec } from "@ggts-sh/spec";
 import { runPipeline } from "@ggts-sh/core";
 import { render } from "svelte/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { createPlotRuntime } from "../../src/lib/runtime/runtime.svelte.js";
+import type { ContinuousZoomDomains } from "../../src/lib/scene/geometry.js";
 import "../../src/lib/host-init.js";
 import RunInComponent from "../fixtures/RunInComponent.svelte";
 
@@ -39,7 +41,7 @@ function makeCountingDeps(options?: { zoom?: boolean; initialSpec?: PortableSpec
   let spec: PortableSpec | null =
     options?.initialSpec === undefined ? minimalSpec : options.initialSpec;
   const zoomDomains =
-    options?.zoom === true ? { x: [0.5, 1.5] as const, y: [5, 15] as const } : null;
+    options?.zoom === true ? ({ x: [0.5, 1.5], y: [5, 15] } satisfies ContinuousZoomDomains) : null;
   return {
     runs: () => runs,
     setSpec: (next) => {
@@ -49,7 +51,7 @@ function makeCountingDeps(options?: { zoom?: boolean; initialSpec?: PortableSpec
       widthProp: () => 480,
       heightProp: () => 320,
       assembled: () => spec,
-      effectiveSpec: () => spec,
+      split: () => (spec === null ? null : splitPlotLook(spec, null)),
       effectiveZoomDomains: () => zoomDomains,
       // Each run of the unzoomed plot reads the filters one time.
       effectiveLegendFilters: () => {
@@ -134,7 +136,8 @@ describe("createPlotRuntime SSR pipeline memo (#1328)", () => {
 
         // After the first non-null resolve, thrashing does not re-run the pipeline.
         expect(runtime.model).not.toBeNull();
-        expect(runtime.model!.candidates.size).toBe(2);
+        // The zoom keeps one of the two rows.
+        expect(runtime.model!.candidates.size).toBe(zoom ? 1 : 2);
         expect(runs()).toBe(1);
         // The unzoomed run saw the late spec too.
         const { baseline, effective } = runtime.model!.domains;

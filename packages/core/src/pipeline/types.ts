@@ -11,6 +11,7 @@ export type {
   PipelineWarning,
   RenderModel,
   ResolvedColorScale,
+  PlotLook,
   PlotSize,
   RunOptions,
   UnsizedRunOptions,

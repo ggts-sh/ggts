@@ -12,23 +12,26 @@ import type { ScaleState } from "../scales/state.js";
 import { buildRenderModelScaleState } from "./assemble-render-model-scales.js";
 import { drawnDomains, finalize } from "./finalize.js";
 import { preparePipelineRun, runAtSize, type PreparedRun } from "./prepare-run.js";
-import type { PlotSize, RenderModel, RunOptions, UnsizedRunOptions } from "./types.js";
+import type { PlotLook, PlotSize, RenderModel, RunOptions, UnsizedRunOptions } from "./types.js";
 
 function prepare(spec: SpecInput | PortableSpec, options: UnsizedRunOptions): PreparedRun {
   return preparePipelineRun(spec, { ...options, editions: options.editions ?? EDITION_DEFAULTS });
 }
 
+type PlotAtSize = (size: PlotSize, look?: PlotLook) => RenderModel;
+
 /**
- * Bind the data, compute the stats, and train the scales one time for all plot sizes.
+ * Bind the data, compute the stats, and train the scales one time for all plot sizes and looks.
  *
- * The result builds the chart at one size, as `runPipeline` does.
+ * The result builds the chart at one size, as `runPipeline` does. A `look` replaces the
+ * theme and the labels of `spec`.
  */
 export function preparePipeline(
   spec: SpecInput | PortableSpec,
   options: UnsizedRunOptions,
-): (size: PlotSize) => RenderModel {
+): PlotAtSize {
   const run = prepare(spec, options);
-  return (size) => finalize(runAtSize(run, size));
+  return (size, look) => finalize(runAtSize(run, size, look));
 }
 
 export function runPipeline(spec: SpecInput | PortableSpec, options: RunOptions): RenderModel {
@@ -94,12 +97,9 @@ const ONE_TIME_WARNING = /(?:palette-exhausted|fingerprint-mismatch|version-mism
 export function prepareZoomPipeline(
   spec: PortableSpec,
   options: Pick<UnsizedRunOptions, "prevScales" | "rowFilters">,
-): (
-  zoomed: PortableSpec | null,
-  committed?: Record<string, ScaleState>,
-) => (size: PlotSize) => RenderModel {
+): (zoomed: PortableSpec | null, committed?: Record<string, ScaleState>) => PlotAtSize {
   const run = prepare(spec, options);
-  const unzoomed = (size: PlotSize) => finalize(runAtSize(run, size));
+  const unzoomed: PlotAtSize = (size, look) => finalize(runAtSize(run, size, look));
   let zoomOptions: ReturnType<typeof zoomOptionsOf> | undefined;
   /** Tells whether a new run from this state would repeat `run`. */
   const repeats = (committed: CommittedScales) =>

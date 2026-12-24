@@ -21072,14 +21072,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/compose"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-52",
+    id: "heading:guide-lifecycle:experimental-54",
     kind: "heading",
-    title: "experimental (52)",
+    title: "experimental (54)",
     summary:
-      "experimental (52) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-52",
+      "experimental (54) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-54",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (52)"],
+    exact: ["experimental (54)"],
   },
   {
     id: "heading:guide-lifecycle:ggts-sh-svelte",
@@ -39502,6 +39502,15 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["ResolveInteractionScopeInput"],
   },
   {
+    id: "api:ggts-sh-compose:SplitPlot",
+    kind: "api",
+    title: "SplitPlot",
+    summary: "@ggts-sh/compose · type · experimental.",
+    href: "/guide/lifecycle#ggts-sh-compose",
+    keywords: ["@ggts-sh/compose", ".", "type", "experimental"],
+    exact: ["SplitPlot"],
+  },
+  {
     id: "api:ggts-sh-compose:ZoomInput",
     kind: "api",
     title: "ZoomInput",
@@ -39698,6 +39707,15 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-compose",
     keywords: ["@ggts-sh/compose", ".", "value", "experimental"],
     exact: ["snapshotValue"],
+  },
+  {
+    id: "api:ggts-sh-compose:splitPlotLook",
+    kind: "api",
+    title: "splitPlotLook",
+    summary: "@ggts-sh/compose · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-compose",
+    keywords: ["@ggts-sh/compose", ".", "value", "experimental"],
+    exact: ["splitPlotLook"],
   },
   {
     id: "api:ggts-sh-compose:toLayerInput",
