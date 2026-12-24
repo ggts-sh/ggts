@@ -4,7 +4,12 @@ import type { GuideSpec, StyleAesthetic, TemporalKind, TemporalParserSpec } from
 import type { CellValue } from "../table.js";
 import { cellToNumber } from "../table.js";
 
-import { runtimeParseColumn, temporalLookup, temporalParseOptions } from "./scale-values-parse.js";
+import {
+  runtimeParseColumn,
+  temporalConfigurationCause,
+  temporalLookup,
+  temporalParseOptions,
+} from "./scale-values-parse.js";
 import { PipelineError, type PipelineWarning } from "./types.js";
 
 export interface NumericStyleConfig {
@@ -69,9 +74,10 @@ function validateTemporalDecision(
 ): void {
   if (parsed.decision.status !== "temporal") {
     const cause =
-      parsed.decision.status === "ambiguous"
+      temporalConfigurationCause(config) ??
+      (parsed.decision.status === "ambiguous"
         ? `Values are ambiguous between ${parsed.decision.candidates.join(", ")}.`
-        : `${String(parsed.decision.failedCount)} value(s) failed temporal parsing.`;
+        : `${String(parsed.decision.failedCount)} value(s) failed temporal parsing.`);
     if (config?.parseFailure !== "censor") {
       throw new PipelineError(
         "style-temporal-parse",

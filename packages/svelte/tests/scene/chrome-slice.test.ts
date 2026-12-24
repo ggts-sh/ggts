@@ -60,13 +60,14 @@ describe("ChromeSlice", () => {
     ["keeps server HTML that is equal", "8", true],
     ["replaces server HTML that differs", "7", false],
   ])("%s to the HTML of the client", async (_, label, kept) => {
-    const markup = `<g class="a"><text x="1">8</text><text>&lt;9&gt;</text></g>`;
+    const markup = `<g class="a"><text x="1">8</text><text>&lt;9&gt; &quot;a&quot;\u00A0b</text></g>`;
     const target = document.createElement("div");
     target.innerHTML = `<svg><!--[--><g><!--1a2b3c-->${markup.replace("8", label)}<!----></g><!--]--></svg>`;
     const fromServer = target.querySelector("text");
     const stop = hydrateSsrFixture(ChromeSlice, target.firstElementChild!, { markup });
     await tick();
-    expect(target.querySelector("svg > g")!.innerHTML).toBe(markup);
+    const text = [...target.querySelectorAll("svg > g text")].map((el) => el.textContent);
+    expect(text).toEqual(["8", '<9> "a"\u00A0b']);
     expect(target.querySelector("text") === fromServer).toBe(kept);
     await stop();
   });

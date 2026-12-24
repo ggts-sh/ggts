@@ -20,13 +20,17 @@
   let shown = `${first}`;
   let group: SVGGElement;
 
+  /** A browser writes some characters of a text without the escape of core. */
+  const plain = (html: string) =>
+    html.replaceAll("&quot;", '"').replaceAll("&nbsp;", "\u00A0");
+
   onMount(() => {
     if (group.firstChild?.nodeType !== Node.COMMENT_NODE) return;
     group.firstChild.remove();
     group.lastChild?.remove();
     // Svelte keeps HTML from the server that differs. A browser writes `<a/>` as `<a></a>`.
     const written = markup.replaceAll(/<(\w+)([^>]*)\/>/g, "<$1$2></$1>");
-    if (group.innerHTML !== written) {
+    if (plain(group.innerHTML) !== plain(written)) {
       group.replaceChildren();
       updateMarkup(group, "", markup);
     }

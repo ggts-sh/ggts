@@ -29,12 +29,14 @@ A scale component of \`@ggts-sh/react\` that has no dates, such as
 \`<ScaleColorBrewer>\`, no longer adds the Temporal polyfill. A chart needs a
 change only if all of these are true:
 
-- The \`scales\` prop sets a time zone other than UTC.
-- The chart has no date scale component, such as \`<ScaleXDate>\`.
+- The chart sets a time zone other than UTC. It does this in the \`timezone\`
+  prop of a scale component without dates, such as \`<ScaleColorContinuous>\`,
+  or in the \`spec\` prop.
+- The application uses no date scale component, such as \`<ScaleXDate>\`.
 - The chart must run in a browser that has no native \`Temporal\`.
 
 Call \`installTemporal()\` once before you mount the chart. Without this call,
-the chart shows an error that says that the time zone needs \`Temporal\`.
+the chart throws an error that says that the time zone needs \`Temporal\`.
 
 \`\`\`ts fragment
 import { installTemporal } from "@ggts-sh/react";

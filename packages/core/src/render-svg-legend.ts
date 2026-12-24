@@ -8,6 +8,7 @@ import type { ThemeTokens } from "./theme.js";
 import { linetypeDash } from "./mark-style.js";
 import { escapeXML, px, themeAttr } from "./render-svg-format.js";
 import { pointShape } from "./render-svg-marks.js";
+import type { PointShape } from "./scales/style.js";
 
 function renderLegendStroke(input: {
   entry: SceneLegendEntry;
@@ -43,9 +44,9 @@ function renderDiscreteLegendKey(
   const keyColor =
     (hasPoint || hasStroke) && entry.color === "#999999" && entry.hasPaint !== true
       ? ink
-      : entry.color;
+      : escapeXML(entry.color);
+  const shape = escapeXML(entry.shape ?? "circle") as PointShape;
   if (hasPoint && hasStroke) {
-    const shape = entry.shape ?? "circle";
     const radius = Math.min(size / 2, entry.size ?? size * 0.3);
     const line = renderLegendStroke({
       entry,
@@ -59,7 +60,6 @@ function renderDiscreteLegendKey(
     return `<g class="gg-legend-key"${opacity}>${line}${pointShape(shape, centerX, centerY, radius, keyColor)}</g>`;
   }
   if (hasPoint) {
-    const shape = entry.shape ?? "circle";
     const radius = Math.min(size / 2, entry.size ?? size / 2);
     return `<g class="gg-legend-key"${opacity}>${pointShape(shape, centerX, centerY, radius, keyColor)}</g>`;
   }
@@ -74,7 +74,7 @@ function renderDiscreteLegendKey(
       opacity,
     });
   }
-  return `<rect class="gg-legend-swatch" x="${px(x)}" y="${px(y)}" width="${px(size)}" height="${px(size)}" fill="${entry.color}"${opacity}/>`;
+  return `<rect class="gg-legend-swatch" x="${px(x)}" y="${px(y)}" width="${px(size)}" height="${px(size)}" fill="${keyColor}"${opacity}/>`;
 }
 
 function renderDiscreteLegendLabel(
@@ -105,7 +105,7 @@ export function renderLegend(legend: SceneLegend, theme: ThemeTokens, gradientId
   const titleSize = legend.titleSize ?? 11;
   const labelSize = legend.labelSize ?? 11;
   const parts: string[] = [
-    `<g class="gg-legend gg-legend-${legend.scale} gg-legend-${escapeXML(legend.position ?? "right")} gg-legend-${escapeXML(legend.direction ?? "vertical")}" transform="translate(${px(legend.x)},${px(legend.y)})">`,
+    `<g class="gg-legend gg-legend-${escapeXML(legend.scale)} gg-legend-${escapeXML(legend.position ?? "right")} gg-legend-${escapeXML(legend.direction ?? "vertical")}" transform="translate(${px(legend.x)},${px(legend.y)})">`,
   ];
   const contentTop = legend.title === "" ? 0 : (legend.titleHeight ?? 18);
   const titleX = legend.type === "discrete" ? (legend.titleX ?? 4) : 4;
@@ -128,7 +128,14 @@ export function renderLegend(legend: SceneLegend, theme: ThemeTokens, gradientId
     parts.push(...renderStepLegendEntries(legend, contentTop, horizontal, labelSize, ink));
   } else {
     parts.push(
-      ...renderContinuousLegend(legend, contentTop, horizontal, labelSize, ink, gradientId),
+      ...renderContinuousLegend(
+        legend,
+        contentTop,
+        horizontal,
+        labelSize,
+        ink,
+        escapeXML(gradientId),
+      ),
     );
   }
   parts.push("</g>");
@@ -171,7 +178,7 @@ function renderStepLegendEntries(
     const entryX = 4 + (entry.x ?? 0);
     const entryY = contentTop + entry.y;
     parts.push(
-      `<rect class="gg-legend-step" x="${px(entryX)}" y="${px(entryY)}" width="${px(legend.stepWidth)}" height="${px(legend.stepHeight)}" fill="${entry.color}"/>`,
+      `<rect class="gg-legend-step" x="${px(entryX)}" y="${px(entryY)}" width="${px(legend.stepWidth)}" height="${px(legend.stepHeight)}" fill="${escapeXML(entry.color)}"/>`,
       entry.label === ""
         ? ""
         : `<text class="gg-legend-label" x="${px(horizontal ? entryX + legend.stepWidth / 2 : entryX + legend.stepWidth + 6)}" y="${px(horizontal ? entryY + legend.stepHeight + 12 : entryY + legend.stepHeight / 2)}" text-anchor="${horizontal ? "middle" : "start"}" dy="0.32em" font-size="${px(labelSize)}" fill="${ink}">${escapeXML(entry.label)}${entry.fullLabel !== undefined && entry.fullLabel !== entry.label ? `<title>${escapeXML(entry.fullLabel)}</title>` : ""}</text>`,
@@ -190,7 +197,9 @@ function renderContinuousLegend(
 ): string[] {
   const rampX = horizontal ? (legend.rampX ?? 4) : 4;
   const stops = legend.stops
-    .map(([offset, color]) => `<stop offset="${px(offset * 100)}%" stop-color="${color}"/>`)
+    .map(
+      ([offset, color]) => `<stop offset="${px(offset * 100)}%" stop-color="${escapeXML(color)}"/>`,
+    )
     .join("");
   const parts = [
     `<defs><linearGradient id="${gradientId}" x1="0" y1="0" x2="${horizontal ? "1" : "0"}" y2="${horizontal ? "0" : "1"}">${stops}</linearGradient></defs>`,

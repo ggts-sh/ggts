@@ -14,7 +14,7 @@ function rotatedBandLabelSvg(
   labelSize: number,
   font: string,
 ): string {
-  const transform = `transform="translate(0,${px(yOff)}) rotate(${tick.angle})"`;
+  const transform = `transform="translate(0,${px(yOff)}) rotate(${escapeXML(tick.angle)})"`;
   const attrs = `${transform} text-anchor="end" dominant-baseline="central" ${font}`;
   if (tick.lines !== undefined && tick.lines.length > 1) {
     const lineH = labelSize * 1.15;

@@ -15,6 +15,7 @@ import {
   resolveSegmentMark,
 } from "./mark-style.js";
 import type {
+  GeometryBatch,
   GlyphsBatch,
   PathsBatch,
   PointsBatch,
@@ -409,14 +410,57 @@ function renderGlyphBox(
   return `<rect x="${px(origin.x)}" y="${px(origin.y)}" width="${px(bw)}" height="${px(bh)}" rx="${px(rx)}" ry="${px(rx)}" fill="${boxFill}" stroke="${boxStroke}" stroke-width="${px(sw)}"${alpha === undefined ? "" : alphaAttr(alpha)}/>`;
 }
 
+const COLOR_KEYS = [
+  "fill",
+  "fills",
+  "stroke",
+  "strokes",
+  "color",
+  "colors",
+  "colorPalette",
+  "boxFill",
+  "boxFills",
+  "boxStroke",
+  "boxStrokes",
+  "leaderColor",
+] as const;
+
+const escapeColor = (color: string | null) => (color === null ? null : escapeXML(color));
+
+/**
+ * A constant color of a spec can be any text. One search in the different colors of the batch
+ * costs much less than one search for each mark.
+ */
+function escapeColors(batch: GeometryBatch): GeometryBatch {
+  type Colors = Partial<Record<(typeof COLOR_KEYS)[number], string | null | (string | null)[]>>;
+  const colors: Colors = batch;
+  const unsafe = COLOR_KEYS.some((key) => {
+    const value = colors[key];
+    const unique = typeof value === "string" ? [value] : [...new Set(value)];
+    return /[&<>"]/.test(unique.join(""));
+  });
+  if (!unsafe) return batch;
+  const safe: Colors = {};
+  for (const key of COLOR_KEYS) {
+    const value = colors[key];
+    if (value !== undefined) {
+      safe[key] = Array.isArray(value)
+        ? value.map((color) => escapeColor(color))
+        : escapeColor(value);
+    }
+  }
+  return Object.assign({ ...batch }, safe);
+}
+
 /** Dispatch one geometry batch to its emitter (internal to the pure renderer). */
 export function renderBatch(
-  batch: Scene["batches"][number],
+  input: GeometryBatch,
   theme: ThemeTokens,
   mode: PaintRenderMode = "full",
   scope = "",
   clipPath?: string,
 ): string {
+  const batch = escapeColors(input);
   let markup: string;
   switch (batch.kind) {
     case "points":

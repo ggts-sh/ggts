@@ -249,7 +249,7 @@ export function timezoneValidationFailure(
   // register later in the same process (tests / late install).
   if (!hasTemporalImplementation()) {
     return temporalParseFailure(
-      `timezone ${JSON.stringify(timezone)} requires Temporal (import @ggts-sh/core or @ggts-sh/core/temporal)`,
+      `timezone ${JSON.stringify(timezone)} requires Temporal: call installTemporal() before the chart renders`,
     );
   }
   const cached = TIMEZONE_VALIDITY_CACHE.get(timezone);

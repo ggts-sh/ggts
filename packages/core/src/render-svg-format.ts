@@ -103,7 +103,10 @@ export function svgIdScope(prefix: string | undefined): string {
  * with an enum or number type can still be any text.
  */
 export function escapeXML(s: string | number): string {
-  return String(s)
+  const text = String(s);
+  // Most values need no change, and each mark has some.
+  if (!/[&<>"]/.test(text)) return text;
+  return text
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
