@@ -282,7 +282,7 @@ describe("partitionByFields — single-pass composite buckets", () => {
 
 describe("text keys of facet values", () => {
   /** Calls of `Map.get` and `Map.has` with the text key of a number. */
-  function numberKeyLookups(run: () => void): number {
+  function numberKeyLookups(run: () => unknown): number {
     const spies = [spyOn(Map.prototype, "get"), spyOn(Map.prototype, "has")];
     try {
       run();
