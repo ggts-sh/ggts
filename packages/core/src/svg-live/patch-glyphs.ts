@@ -13,6 +13,7 @@ import type { GlyphsBatch } from "../scene.js";
 import { themeVar } from "../theme.js";
 import { writeAttrs, type AttrMap } from "./patch-attrs.js";
 import type { BatchPatchContext } from "./patch-attrs.js";
+import { patchMarkup } from "./patch-markup.js";
 
 function groupAttrs(batch: GlyphsBatch): AttrMap {
   return { "font-size": px(batch.size), "text-anchor": batch.anchor };
@@ -52,7 +53,9 @@ export function patchGlyphs(
   ctx: BatchPatchContext,
 ): boolean {
   if ([prev, next].some((b) => paintsGlyphBoxes(b) || b.repelAnchors !== undefined)) {
-    return renderBatch(prev, ctx.theme) === renderBatch(next, ctx.theme);
+    const before = renderBatch(prev, ctx.theme);
+    const after = renderBatch(next, ctx.theme);
+    return before === after || patchMarkup([group], before, after);
   }
   const kids = group.children;
   if (kids.length !== next.texts.length) return false;

@@ -3,12 +3,9 @@
 
 import { unescapeXML } from "../render-svg-format.js";
 
-const ATTR = /([^\s="]+)="([^"]*)"/g;
-
-/** Tag and attribute names of one `tag a="…">text` token, without the values. */
-function tokenShape(token: string): string {
-  return token.replaceAll(ATTR, "$1").replace(/>.*/s, ">");
-}
+/** The part of a token after its last attribute value, up to the end of the tag. */
+const tagEnd = (part: string): string => part.slice(0, part.indexOf(">") + 1);
+const textOf = (part: string): string => part.slice(part.indexOf(">") + 1);
 
 /**
  * Write only the attributes and the text that differ between `prev` and `next`.
@@ -21,33 +18,37 @@ export function patchMarkup(roots: readonly Element[], prev: string, next: strin
   if (from.length !== to.length) return false;
   // The HTML parser changes these two characters, and a DOM write does not.
   if (next.includes("\r") || next.includes("\0")) return false;
-  const changed: { index: number; token: number }[] = [];
+  const changed: { index: number; old: string[]; parts: string[] }[] = [];
   let elementCount = 0;
   for (let i = 1; i < to.length; i++) {
-    const a = from[i]!;
-    const b = to[i]!;
-    const opens = !b.startsWith("/");
-    if (a !== b) {
+    const opens = !to[i]!.startsWith("/");
+    if (from[i] !== to[i]) {
+      if (!opens) return false;
+      // `tag a="1" b="2">text`: the values are at the odd places, and the text is in the last part.
+      const old = from[i]!.split('"');
+      const parts = to[i]!.split('"');
+      const last = parts.length - 1;
+      if (old.length !== parts.length || tagEnd(old[last]!) !== tagEnd(parts[last]!)) return false;
+      for (let k = 0; k < last; k += 2) if (old[k] !== parts[k]) return false;
       // Text that is not the only child of its element is not a text write.
-      const textChanged = a.slice(a.indexOf(">")) !== b.slice(b.indexOf(">"));
-      if (!opens || tokenShape(a) !== tokenShape(b)) return false;
+      const textChanged = textOf(old[last]!) !== textOf(parts[last]!);
       if (textChanged && to[i + 1]?.startsWith("/") !== true) return false;
-      changed.push({ index: elementCount, token: i });
+      changed.push({ index: elementCount, old, parts });
     }
     if (opens) elementCount++;
   }
   const elements = roots.flatMap((root) => [root, ...root.querySelectorAll("*")]);
   if (elements.length !== elementCount) return false;
-  for (const { index, token } of changed) {
+  for (const { index, old, parts } of changed) {
     const el = elements[index]!;
-    const a = from[token]!;
-    const b = to[token]!;
-    const old = [...a.matchAll(ATTR)];
-    [...b.matchAll(ATTR)].forEach(([, name, value], i) => {
-      if (value !== old[i]![2]) el.setAttribute(name!, unescapeXML(value!));
-    });
-    const text = b.slice(b.indexOf(">") + 1);
-    if (text !== a.slice(a.indexOf(">") + 1)) el.textContent = unescapeXML(text);
+    const last = parts.length - 1;
+    for (let k = 1; k < last; k += 2) {
+      if (old[k] === parts[k]) continue;
+      const before = parts[k - 1]!;
+      el.setAttribute(before.slice(before.lastIndexOf(" ") + 1, -1), unescapeXML(parts[k]!));
+    }
+    const text = textOf(parts[last]!);
+    if (text !== textOf(old[last]!)) el.textContent = unescapeXML(text);
   }
   return true;
 }
