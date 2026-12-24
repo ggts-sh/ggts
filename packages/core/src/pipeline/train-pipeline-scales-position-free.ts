@@ -17,16 +17,22 @@ function domainOf(scale: PositionScale): readonly unknown[] {
 }
 
 /**
- * `scale`, or the scale of the panel before it when both have an equal domain. Panels that
- * share a scale also share the layout of its axis.
+ * `scale`, or the scale of an earlier panel with an equal domain. Panels that share a scale
+ * also share the layout of its axis.
  */
-function reuseEqualScale(scale: PositionScale, before: PositionScale): PositionScale {
-  const [domain, other] = [domainOf(scale), domainOf(before)];
-  return scale.type === before.type &&
-    domain.length === other.length &&
-    domain.every((value, index) => Object.is(value, other[index]))
-    ? before
-    : scale;
+function reuseEqualScale(
+  scale: PositionScale,
+  seen: { scale: PositionScale; domain: readonly unknown[] }[],
+): PositionScale {
+  const domain = domainOf(scale);
+  const equal = seen.findLast(
+    (other) =>
+      scale.type === other.scale.type &&
+      domain.length === other.domain.length &&
+      domain.every((value, index) => Object.is(value, other.domain[index])),
+  );
+  if (equal === undefined) seen.push({ scale, domain });
+  return equal?.scale ?? scale;
 }
 
 export function trainFreePanelScales(input: {
@@ -52,10 +58,12 @@ export function trainFreePanelScales(input: {
     scaleDiagnostics,
   } = input;
 
-  let px = fixedX;
-  let py = fixedY;
+  const seenX = [{ scale: fixedX, domain: domainOf(fixedX) }];
+  const seenY = [{ scale: fixedY, domain: domainOf(fixedY) }];
   return Array.from({ length: panelCount }, (_, p) => {
     const scratch: Advisory[] = [];
+    let px = fixedX;
+    let py = fixedY;
     if (freeX) {
       const inputs = collectAxisInputs("x", panelFrames[p]!, scalesConfig.x?.type, scratch);
       const training = trainAxis("x", inputs, {
@@ -64,7 +72,7 @@ export function trainFreePanelScales(input: {
       } as PositionScaleSpec);
       warnings.push(...training.warnings);
       scaleDiagnostics.push(...training.scaleDiagnostics);
-      px = reuseEqualScale(training.scale, px);
+      px = reuseEqualScale(training.scale, seenX);
     }
     if (freeY) {
       const inputs = collectAxisInputs("y", panelFrames[p]!, scalesConfig.y?.type, scratch);
@@ -74,7 +82,7 @@ export function trainFreePanelScales(input: {
       } as PositionScaleSpec);
       warnings.push(...training.warnings);
       scaleDiagnostics.push(...training.scaleDiagnostics);
-      py = reuseEqualScale(training.scale, py);
+      py = reuseEqualScale(training.scale, seenY);
     }
     return { x: px, y: py };
   });

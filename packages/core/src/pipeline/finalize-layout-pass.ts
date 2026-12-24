@@ -16,6 +16,7 @@ import { collectPanelLayoutWarnings } from "./panel-diagnostics.js";
 import { getGeomHooks } from "./geometry-registry.js";
 import { collectResolvedStyleScales } from "./geometry-style.js";
 import { getRepelRuntime } from "./position-repel-registry.js";
+import { memoByParts } from "./panel-layout-facet-geometry.js";
 import { layoutPanels } from "./panel-layout.js";
 import type { PanelLayoutResult } from "./panel-layout.js";
 import type { PreparedPanels } from "./prepare-panels.js";
@@ -112,18 +113,22 @@ function scalesForLayout(
 ): TrainedPipelineScales["panelScales"] {
   const radialCoord = normalized.coord?.type === "radial" ? normalized.coord : undefined;
   if (radialCoord === undefined) return panelScales;
+  // Panels with the same scales get the same result, so that they share one layout.
+  const once = memoByParts<TrainedPipelineScales["panelScales"][number]>();
   return panelScales.map((scales) =>
-    scalesForCoordExpand(scales, radialCoord.expand !== false, {
-      theta: radialCoord.theta === "y" ? "y" : "x",
-      ...(radialCoord.thetaLimits !== undefined &&
-        radialCoord.thetaLimits.length === 2 && {
-          thetaLimits: [radialCoord.thetaLimits[0]!, radialCoord.thetaLimits[1]!] as const,
-        }),
-      ...(radialCoord.rLimits !== undefined &&
-        radialCoord.rLimits.length === 2 && {
-          rLimits: [radialCoord.rLimits[0]!, radialCoord.rLimits[1]!] as const,
-        }),
-    }),
+    once([scales.x, scales.y], () =>
+      scalesForCoordExpand(scales, radialCoord.expand !== false, {
+        theta: radialCoord.theta === "y" ? "y" : "x",
+        ...(radialCoord.thetaLimits !== undefined &&
+          radialCoord.thetaLimits.length === 2 && {
+            thetaLimits: [radialCoord.thetaLimits[0]!, radialCoord.thetaLimits[1]!] as const,
+          }),
+        ...(radialCoord.rLimits !== undefined &&
+          radialCoord.rLimits.length === 2 && {
+            rLimits: [radialCoord.rLimits[0]!, radialCoord.rLimits[1]!] as const,
+          }),
+      }),
+    ),
   );
 }
 
