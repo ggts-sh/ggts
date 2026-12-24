@@ -219,19 +219,9 @@ describe("Axis", () => {
       ticksY: true,
       tickLength: 8,
     });
-    const x = renderAxis({
-      scene: model.scene,
-      ticks,
-      orient: "x",
-      theme: tickTheme,
-    });
+    const x = renderAxis({ scene: model.scene, ticks, orient: "x", theme: tickTheme });
     expect(x.container.querySelector("g.gg-tick text")?.getAttribute("y")).toBe("3");
-    const y = renderAxis({
-      scene: model.scene,
-      ticks,
-      orient: "y",
-      theme: tickTheme,
-    });
+    const y = renderAxis({ scene: model.scene, ticks, orient: "y", theme: tickTheme });
     expect(y.container.querySelector("g.gg-tick text")?.getAttribute("x")).toBe("-3");
     model.dispose();
   });
@@ -247,13 +237,7 @@ describe("Axis", () => {
     if (panel === undefined) throw new Error("expected panel");
     const ticks = [
       { pos: 10, value: 1, label: "", fullLabel: "", kind: "minor" as const },
-      {
-        pos: 40,
-        value: 2,
-        label: "mid",
-        fullLabel: "middle value",
-        kind: "major" as const,
-      },
+      { pos: 40, value: 2, label: "mid", fullLabel: "middle value", kind: "major" as const },
     ];
     const { container } = renderAxis({
       scene: model.scene,

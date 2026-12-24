@@ -79,7 +79,7 @@ function geomFiles(): [string, string][] {
 const isTemporal = (spec: (typeof SCALE_MANIFEST)[number]) =>
   spec.optionsType.startsWith("Temporal");
 
-/** Only the date scales get the Temporal polyfill, which is 48 KB after gzip. */
+/** Only the date scales get the Temporal polyfill, which is large. */
 function scaleFile(temporal: boolean): string {
   const manifest = SCALE_MANIFEST.filter((spec) => isTemporal(spec) === temporal);
   const helpers = manifest.map((s) => s.helper);

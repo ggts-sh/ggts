@@ -21181,6 +21181,36 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["Five-minute path"],
   },
   {
+    id: "heading:guide-upgrading:0-59-to-0-60",
+    kind: "heading",
+    title: "0.59 to 0.60",
+    summary:
+      "0.59 to 0.60 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+    href: "/guide/upgrading#0-59-to-0-60",
+    keywords: ["Upgrade guide", "Release"],
+    exact: ["0.59 to 0.60"],
+  },
+  {
+    id: "heading:guide-upgrading:time-zones-without-a-date-scale-component-in-react",
+    kind: "heading",
+    title: "Time zones without a date scale component in React",
+    summary:
+      "Time zones without a date scale component in React in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+    href: "/guide/upgrading#time-zones-without-a-date-scale-component-in-react",
+    keywords: ["Upgrade guide", "Release"],
+    exact: ["Time zones without a date scale component in React"],
+  },
+  {
+    id: "heading:guide-upgrading:selectors-for-axes-and-legends-in-svelte",
+    kind: "heading",
+    title: "Selectors for axes and legends in Svelte",
+    summary:
+      "Selectors for axes and legends in Svelte in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+    href: "/guide/upgrading#selectors-for-axes-and-legends-in-svelte",
+    keywords: ["Upgrade guide", "Release"],
+    exact: ["Selectors for axes and legends in Svelte"],
+  },
+  {
     id: "heading:guide-upgrading:0-57-to-0-58",
     kind: "heading",
     title: "0.57 to 0.58",

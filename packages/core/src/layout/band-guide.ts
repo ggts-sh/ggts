@@ -18,9 +18,9 @@
  *
  * Types live in `band-guide-types.ts`; wrap/cap helpers in `band-label-layout.ts`;
  * the rotated/thinned planning leg lives in `band-guide-rotated.ts`.
- * Wrap overlap assumes the same top-aligned tspan stack as Axis.svelte /
- * render-svg-scene (plane 0 = first line). Multi-line rotated uses the same
- * end-anchored `rotate()` + per-line `tspan` dy stack in both renderers.
+ * Wrap overlap assumes the same top-aligned tspan stack as
+ * render-svg-panel-chrome (plane 0 = first line). Multi-line rotated uses the same
+ * end-anchored `rotate()` + per-line `tspan` dy stack.
  */
 
 import { neighbourOverlap, neighbourOverlapByPlane } from "./axis-overlap.js";

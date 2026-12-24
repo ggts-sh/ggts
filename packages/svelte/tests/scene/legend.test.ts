@@ -240,30 +240,9 @@ describe("Legend scene rendering", () => {
       height: 110,
       swatchSize: 18,
       entries: [
-        {
-          value: 20,
-          label: "20",
-          color: "#999999",
-          size: 3.5,
-          y: 18,
-          height: 24,
-        },
-        {
-          value: 60,
-          label: "60",
-          color: "#999999",
-          size: 6.5,
-          y: 42,
-          height: 24,
-        },
-        {
-          value: 100,
-          label: "100",
-          color: "#999999",
-          size: 9,
-          y: 66,
-          height: 24,
-        },
+        { value: 20, label: "20", color: "#999999", size: 3.5, y: 18, height: 24 },
+        { value: 60, label: "60", color: "#999999", size: 6.5, y: 42, height: 24 },
+        { value: 100, label: "100", color: "#999999", size: 9, y: 66, height: 24 },
       ],
     };
     const { container } = render(LegendHarness, { legend, theme });

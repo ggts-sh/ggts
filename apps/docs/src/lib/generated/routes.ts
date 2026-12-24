@@ -12783,6 +12783,21 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
+        id: "0-59-to-0-60",
+        title: "0.59 to 0.60",
+        level: 2,
+      },
+      {
+        id: "time-zones-without-a-date-scale-component-in-react",
+        title: "Time zones without a date scale component in React",
+        level: 3,
+      },
+      {
+        id: "selectors-for-axes-and-legends-in-svelte",
+        title: "Selectors for axes and legends in Svelte",
+        level: 3,
+      },
+      {
         id: "0-57-to-0-58",
         title: "0.57 to 0.58",
         level: 2,

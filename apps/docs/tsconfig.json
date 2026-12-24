@@ -6,8 +6,7 @@
     "moduleResolution": "bundler",
     // bits-ui ships CSS.Properties expansions that currently explode under TS 6.
     "skipLibCheck": true,
-    // Use the shipped Temporal polyfill declarations until the proposal lands;
-    // TypeScript 6's esnext draft and the polyfill can have incompatible nominal types.
+    // Use the shipped Temporal polyfill declarations until the proposal lands.
     "lib": ["ES2024", "DOM", "DOM.Iterable"],
     // No ambient @types (the hoisted @types/bun's import.meta declarations
     // clash with vite/client's): the app code uses no bun/node globals.

@@ -245,7 +245,7 @@ function renderPaths(
       } else {
         const stroke = paintStroke(style.stroke, batch.strokePaint, mode, scope);
         parts.push(
-          `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${px(style.width)}"${dashAttrFromDash(style.dash)}${fillRuleAttr}${alpha === undefined ? "" : alphaAttr(alpha)} stroke-linejoin="${style.linejoin}" stroke-linecap="${escapeXML(style.linecap)}"/>`,
+          `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${px(style.width)}"${dashAttrFromDash(style.dash)}${fillRuleAttr}${alpha === undefined ? "" : alphaAttr(alpha)} stroke-linejoin="${escapeXML(style.linejoin)}" stroke-linecap="${escapeXML(style.linecap)}"/>`,
         );
       }
     } else {
@@ -256,7 +256,7 @@ function renderPaths(
         scope,
       );
       parts.push(
-        `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${px(style.width)}"${dashAttrFromDash(style.dash)}${alpha === undefined ? "" : alphaAttr(alpha)} stroke-linejoin="${style.linejoin}" stroke-linecap="${escapeXML(style.linecap)}"/>`,
+        `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${px(style.width)}"${dashAttrFromDash(style.dash)}${alpha === undefined ? "" : alphaAttr(alpha)} stroke-linejoin="${escapeXML(style.linejoin)}" stroke-linecap="${escapeXML(style.linecap)}"/>`,
       );
     }
   }

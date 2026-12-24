@@ -1,6 +1,6 @@
 /**
  * Panel chrome SVG for pure export: axes, grid, facet strips, axis titles.
- * Used only by sceneToSVGString (render-svg-scene.ts).
+ * Used by render-svg-scene.ts, for a full scene and for the live chart of an adapter.
  */
 import type { Scene, ScenePanel } from "./scene.js";
 import { STRIP_BAND } from "./scene.js";

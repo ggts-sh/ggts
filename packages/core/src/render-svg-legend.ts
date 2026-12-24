@@ -1,6 +1,6 @@
 /**
  * Legend SVG for pure export: discrete keys/labels, steps, continuous ramp.
- * Used only by sceneToSVGString (render-svg-scene.ts).
+ * Used by render-svg-scene.ts, for a full scene and for the live chart of an adapter.
  */
 import type { SceneLegend, SceneLegendEntry } from "./scene.js";
 import { LEGEND_ROW_HEIGHT } from "./legend.js";
