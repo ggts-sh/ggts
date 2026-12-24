@@ -1,5 +1,27 @@
 # @ggts-sh/core
 
+## 0.60.0
+
+### Minor Changes
+
+- 905c24f: A React scale component without dates, such as `<ScaleColorBrewer>`, no longer adds the Temporal polyfill. A chart with such a scale is about 46 KB smaller after gzip, and its date labels stay the same. `@ggts-sh/core` exports the new function `installTemporalWithoutPolyfill()`. A chart that sets a time zone other than UTC, for example with `<ScaleColorContinuous timezone="Europe/Berlin">`, can need one call to `installTemporal()`. An error about a time zone on a color, size, or alpha scale now names the time zone and the cause.
+
+  Migration: <https://ggts.sh/guide/upgrading#time-zones-without-a-date-scale-component-in-react>
+
+- 905c24f: The Svelte chart draws its axes, grid, strips, and legends with the SVG text renderer of `@ggts-sh/core`, and shares the interaction configuration and the diagnostics with the other packages. A Svelte chart is about 6 KB smaller after gzip, and an update of its data is about 5% faster. `@ggts-sh/core/svg-live` has a new function, `updateMarkup()`, that changes the elements of an SVG text in place. Positions of this chart furniture now have two decimals, as in `renderToSVGString()`. Each part of the furniture is in a `<g>` element without attributes, and in a circle legend key, the class `gg-legend-key` is now on the group around the circle.
+
+  New exports: `sceneChromeSVG()` from `@ggts-sh/core` and `COMPOSITION_DIAGNOSTIC_CATALOG` from `@ggts-sh/compose`.
+
+  Migration: <https://ggts.sh/guide/upgrading#selectors-for-axes-and-legends-in-svelte>
+
+### Patch Changes
+
+- 905c24f: The SVG text of `renderToSVGString()` and of the React chart escapes each value of a spec. Before, a spec from an untrusted source could add markup to the page through values such as `theme.ink`, a constant color, a shape in `scales.shape.range`, or a color of a gradient. Migration: none.
+- 905c24f: Store the Crameri, ColorBrewer, and viridis-family color tables as packed text. Each chart that includes them is about 0.7 KB smaller after gzip. The colors do not change. Migration: none.
+- Updated dependencies [905c24f]
+- Updated dependencies [905c24f]
+  - @ggts-sh/spec@0.60.0
+
 ## 0.59.2
 
 ### Patch Changes
