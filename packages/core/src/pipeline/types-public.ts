@@ -21,4 +21,10 @@ export type {
   TrainedScales,
 } from "./types-model.js";
 
-export type { NamedData, PlotSize, RunOptions, UnsizedRunOptions } from "./types-options.js";
+export type {
+  NamedData,
+  PlotLook,
+  PlotSize,
+  RunOptions,
+  UnsizedRunOptions,
+} from "./types-options.js";

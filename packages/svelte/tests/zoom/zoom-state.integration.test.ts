@@ -53,17 +53,15 @@ describe("runtime + zoom real cycle", () => {
       );
       // Host aliases (construction-order DAG).
       const effectiveZoomDomains = () => zoom.effectiveZoomDomains;
-      const effectiveSpec = () => zoom.effectiveSpec;
       const runtimeDeps = createReactiveRuntimeDeps({
         assembled: initialSpec,
-        effectiveSpec: initialSpec,
       });
       // Override getters to read controller aliases (production shape).
       const runtime = createPlotRuntime({
         widthProp: runtimeDeps.widthProp,
         heightProp: runtimeDeps.heightProp,
         assembled: () => assembledBox.value,
-        effectiveSpec,
+        split: runtimeDeps.split,
         effectiveZoomDomains,
         effectiveLegendFilters: () => [],
         root: runtimeDeps.root,

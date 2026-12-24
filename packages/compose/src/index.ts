@@ -14,6 +14,8 @@ export type {
 } from "./assemble.js";
 export { sameValue, snapshotValue } from "./equal-props.js";
 export { foldPlotLayer } from "./fold.js";
+export { splitPlotLook } from "./plot-look.js";
+export type { SplitPlot } from "./plot-look.js";
 export type { AssembleDraft } from "./fold.js";
 export {
   GGPLOT_PROP_ORDER,

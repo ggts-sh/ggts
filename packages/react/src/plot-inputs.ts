@@ -1,6 +1,11 @@
 import { useMemo, useCallback, useRef, useSyncExternalStore, type RefObject } from "react";
 import type { ForwardedRef } from "react";
-import { isFacetedPlotIntent, resolveInteractionScope, sameValue } from "@ggts-sh/compose";
+import {
+  isFacetedPlotIntent,
+  resolveInteractionScope,
+  sameValue,
+  splitPlotLook,
+} from "@ggts-sh/compose";
 import { sceneLabel } from "@ggts-sh/core";
 import type { RenderModel, PlotRect } from "@ggts-sh/core";
 import {
@@ -264,6 +269,14 @@ export function usePlotInputs(
     return next;
   }, [props.spec, props.data, aes, layers, props.a11y, registry, layerRevision, deferErrors]);
   const assembled = assembledResult.value;
+  const keptPlot = useRef<PortableSpec>(null);
+  const split = useMemo(() => {
+    if (assembled === null) return null;
+    // Rows of the `spec` prop are not copies, so a change of them in place needs a new run.
+    const next = splitPlotLook(assembled, props.spec === undefined ? keptPlot.current : null);
+    keptPlot.current = next.plot;
+    return next;
+  }, [assembled]);
   const inspectChildren = useMemo(() => registry.capabilities("inspect"), [registry, revision]);
   const inspect =
     inspectChildren.length > 0 ? (inspectChildren.at(-1) as InspectOptions) : props.inspect;
@@ -353,10 +366,18 @@ export function usePlotInputs(
     () => (error !== null || assembled === null ? null : applyZoomToSpec(assembled, zoom)),
     [error, assembled, zoom],
   );
+  const plot = split?.plot ?? null;
+  const zoomedPlot = useMemo(
+    () => (error !== null || plot === null || zoom === null ? null : applyZoomToSpec(plot, zoom)),
+    [error, plot, zoom],
+  );
   return {
     width,
     height,
     assembled,
+    plot,
+    zoomedPlot,
+    look: split?.look,
     rows: assembledResult.rows,
     inspectChildren,
     config,

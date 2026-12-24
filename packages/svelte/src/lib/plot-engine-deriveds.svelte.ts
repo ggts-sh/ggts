@@ -17,8 +17,8 @@
  *
  * All inputs are lazy getters over live engine references — never snapshots.
  */
-import { sameValue, snapshotValue } from "@ggts-sh/compose";
-import type { GrammarLayerKind, Layer } from "@ggts-sh/compose";
+import { sameValue, snapshotValue, splitPlotLook } from "@ggts-sh/compose";
+import type { GrammarLayerKind, Layer, SplitPlot } from "@ggts-sh/compose";
 import type { LayerInput, PortableSpec } from "@ggts-sh/spec";
 
 import {
@@ -70,6 +70,8 @@ export type PlotEngineDerivedsHost = {
 /** Early host derivations, returned as live accessors (never snapshots). */
 export type PlotEngineDeriveds = {
   assembled: () => PortableSpec | null;
+  /** The assembled plot without its look, and the look. An equal plot stays the same object. */
+  split: () => SplitPlot | null;
   resolvedDatumKey: () => DatumKey;
   resolvedInteractionScope: () => PlotInteractionScope;
   interactionConfig: () => ResolvedInteractionConfig;
@@ -159,6 +161,17 @@ export function createPlotEngineDeriveds(
 
   // SSR one-pass recompute rationale lives on ssrSafeDerived (#982).
   const assembled: () => PortableSpec | null = ssrSafeDerived(assembleCurrentSpec);
+
+  // Rows of the `spec` prop are not copies, so a change of them in place needs a new run.
+  const copiesRows = ssrSafeDerived(() => host.props.spec === undefined);
+  let keptPlot: PortableSpec | null = null;
+  const split = ssrSafeDerived((): SplitPlot | null => {
+    const spec = assembled();
+    if (spec === null) return null;
+    const next = splitPlotLook(spec, copiesRows() ? keptPlot : null);
+    keptPlot = next.plot;
+    return next;
+  });
 
   // Facet intent: registry facet plot layer (<FacetWrap/> / <FacetGrid/> / <Facet/>),
   // OR assembled.facet (portable-spec embeds). Grammar props removed in 0.13.0 (#704).
@@ -266,6 +279,7 @@ export function createPlotEngineDeriveds(
 
   return {
     assembled,
+    split,
     resolvedDatumKey,
     resolvedInteractionScope: () => resolvedInteractionScope,
     interactionConfig,

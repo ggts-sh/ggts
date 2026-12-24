@@ -7261,6 +7261,10 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
+        "SplitPlot": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
         "ZoomInput": {
           "kind": "type",
           "lifecycle": "experimental"
@@ -7346,6 +7350,10 @@
           "lifecycle": "experimental"
         },
         "snapshotValue": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "splitPlotLook": {
           "kind": "value",
           "lifecycle": "experimental"
         },

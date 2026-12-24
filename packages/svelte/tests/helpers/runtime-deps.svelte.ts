@@ -3,19 +3,19 @@
  * to `$derived` inside createPlotRuntime; host state must be `$state` so
  * setter writes invalidate the model derived.
  */
+import { splitPlotLook } from "@ggts-sh/compose";
 import type { RenderModel } from "@ggts-sh/core";
 import type { PortableSpec } from "@ggts-sh/spec";
 
-import type { ReadonlyZoomDomains } from "../../src/lib/interaction/interaction.js";
 import type { LegendFilterClause } from "../../src/lib/legend/filter.js";
 import type { PlotRuntimeDeps } from "../../src/lib/runtime/runtime.svelte.js";
+import type { ContinuousZoomDomains } from "../../src/lib/scene/geometry.js";
 
 export type ReactiveRuntimeDeps = PlotRuntimeDeps & {
   setWidth(v: number | "container" | undefined): void;
   setHeight(v: number | undefined): void;
   setAssembled(v: PortableSpec | null): void;
-  setEffectiveSpec(v: PortableSpec | null): void;
-  setZoomDomains(v: ReadonlyZoomDomains | null): void;
+  setZoomDomains(v: ContinuousZoomDomains | null): void;
   setFilters(v: readonly LegendFilterClause[]): void;
   setRoot(v: HTMLDivElement | null): void;
   setOnrender(v: ((model: RenderModel, spec: PortableSpec) => void) | undefined): void;
@@ -26,13 +26,11 @@ export function createReactiveRuntimeDeps(initial: {
   width?: number | "container" | undefined;
   height?: number | undefined;
   assembled: PortableSpec | null;
-  effectiveSpec: PortableSpec | null;
 }): ReactiveRuntimeDeps {
   let width = $state<number | "container" | undefined>(initial.width ?? 480);
   let height = $state<number | undefined>(initial.height ?? 320);
   let assembled = $state<PortableSpec | null>(initial.assembled);
-  let effectiveSpec = $state<PortableSpec | null>(initial.effectiveSpec);
-  let zoomDomains = $state<ReadonlyZoomDomains | null>(null);
+  let zoomDomains = $state<ContinuousZoomDomains | null>(null);
   let filters = $state.raw<readonly LegendFilterClause[]>([]);
   let root = $state<HTMLDivElement | null>(null);
   let onrender = $state<((model: RenderModel, spec: PortableSpec) => void) | undefined>();
@@ -42,7 +40,7 @@ export function createReactiveRuntimeDeps(initial: {
     widthProp: () => width,
     heightProp: () => height,
     assembled: () => assembled,
-    effectiveSpec: () => effectiveSpec,
+    split: () => (assembled === null ? null : splitPlotLook(assembled, null)),
     effectiveZoomDomains: () => zoomDomains,
     effectiveLegendFilters: () => filters,
     root: () => root,
@@ -58,9 +56,6 @@ export function createReactiveRuntimeDeps(initial: {
     },
     setAssembled: (v) => {
       assembled = v;
-    },
-    setEffectiveSpec: (v) => {
-      effectiveSpec = v;
     },
     setZoomDomains: (v) => {
       zoomDomains = v;

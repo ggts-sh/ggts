@@ -3,7 +3,6 @@ import { expect, it } from "vitest";
 import type { PortableSpec } from "@ggts-sh/spec";
 
 import "../../src/lib/host-init.js";
-import { applyZoomToSpec } from "@ggts-sh/core/interaction";
 
 import { createPlotRuntime } from "../../src/lib/runtime/runtime.svelte.js";
 import { withFlushedEffectRoot } from "../helpers/effect-root.svelte.js";
@@ -26,7 +25,7 @@ it("runs the unzoomed plot one time for all zoom steps and sizes on the same dat
   }));
   const unzoomed = plot(rows);
   const { value, destroy } = withFlushedEffectRoot(() => {
-    const deps = createReactiveRuntimeDeps({ assembled: unzoomed, effectiveSpec: unzoomed });
+    const deps = createReactiveRuntimeDeps({ assembled: unzoomed });
     return { deps, runtime: createPlotRuntime(deps) };
   });
   const { deps, runtime } = value;
@@ -41,7 +40,6 @@ it("runs the unzoomed plot one time for all zoom steps and sizes on the same dat
   const readsOfZoom = (domain: [number, number]) => {
     reads = 0;
     deps.setZoomDomains({ x: domain });
-    deps.setEffectiveSpec(applyZoomToSpec(deps.assembled()!, { x: domain }));
     flushSync();
     expect(runtime.model!.scales.x).toMatchObject({ domain });
     return reads;
@@ -56,7 +54,6 @@ it("runs the unzoomed plot one time for all zoom steps and sizes on the same dat
   expect(readsOfWidth(400)).toBe(0);
   reads = 0;
   deps.setZoomDomains(null);
-  deps.setEffectiveSpec(deps.assembled());
   flushSync();
   expect(runtime.model!.domains.effective).toEqual(natural);
   expect(reads).toBe(0);
@@ -67,13 +64,12 @@ it("runs the unzoomed plot one time for all zoom steps and sizes on the same dat
 it("trains the unzoomed domain again when a row changes in place during a zoom", () => {
   const { value, destroy } = withFlushedEffectRoot(() => {
     const spec = plot([1, 2, 3].map((x) => ({ x, y: x })));
-    const deps = createReactiveRuntimeDeps({ assembled: spec, effectiveSpec: spec });
+    const deps = createReactiveRuntimeDeps({ assembled: spec });
     return { deps, runtime: createPlotRuntime(deps) };
   });
   const { deps, runtime } = value;
   const zoomTo = (domain: [number, number]) => {
     deps.setZoomDomains({ x: domain });
-    deps.setEffectiveSpec(applyZoomToSpec(deps.assembled()!, { x: domain }));
     flushSync();
   };
   zoomTo([0, 2]);
@@ -87,7 +83,6 @@ it("trains the unzoomed domain again when a row changes in place during a zoom",
 
   // The zoom reset shows the kept run, which must still follow its rows.
   deps.setZoomDomains(null);
-  deps.setEffectiveSpec(deps.assembled());
   flushSync();
   expect(runtime.model!.domains.effective.y).not.toEqual(before.y);
   (data as { values: { x: number; y: number }[] }).values[2].y = 200;

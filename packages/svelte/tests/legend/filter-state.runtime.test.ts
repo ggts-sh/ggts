@@ -21,7 +21,6 @@ describe("runtime + legend-filter real cycle", () => {
     const { value, destroy } = withFlushedEffectRoot(() => {
       const runtimeDeps = createReactiveRuntimeDeps({
         assembled: spec,
-        effectiveSpec: spec,
       });
       // Host wiring: the controller is constructed BEFORE the runtime and
       // reads the model through a getter closure over the later-declared

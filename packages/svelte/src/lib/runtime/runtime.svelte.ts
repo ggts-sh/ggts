@@ -7,6 +7,7 @@
  */
 import { installCandidates, planStrata, prepareZoomPipeline } from "@ggts-sh/core";
 import type { RenderModel, ScaleState, Stratum } from "@ggts-sh/core";
+import type { SplitPlot } from "@ggts-sh/compose";
 import type { PortableSpec } from "@ggts-sh/spec";
 import { untrack } from "svelte";
 
@@ -17,7 +18,8 @@ installCandidates();
 
 import type { LegendFilterClause } from "../legend/filter.js";
 import { ssrSafeDerived } from "../interaction/capability-resolution.svelte.js";
-import type { ReadonlyZoomDomains } from "../interaction/interaction.js";
+import type { ContinuousZoomDomains } from "../scene/geometry.js";
+import { applyZoomToSpec } from "../zoom/zoom.js";
 import { isContainerWidthProp, resolvePlotSize } from "../assembly/layout.js";
 import { createPaintLedger, isPlotReady } from "./paint.js";
 
@@ -25,8 +27,9 @@ export type PlotRuntimeDeps = {
   widthProp: () => number | "container" | undefined;
   heightProp: () => number | undefined;
   assembled: () => PortableSpec | null;
-  effectiveSpec: () => PortableSpec | null;
-  effectiveZoomDomains: () => ReadonlyZoomDomains | null;
+  /** The assembled plot without its look, and the look. */
+  split: () => SplitPlot | null;
+  effectiveZoomDomains: () => ContinuousZoomDomains | null;
   effectiveLegendFilters: () => readonly LegendFilterClause[];
   root: () => HTMLDivElement | null;
   /** Silent zoom clear owned by the S4 zoom controller (`resetForScales`). */
@@ -41,7 +44,7 @@ export type PlotRuntimeDeps = {
 
 export type PlotRuntime = {
   readonly model: RenderModel | null;
-  /** The same object for all sizes of one chart. Null in a server render, which has one size. */
+  /** The same object for all sizes and looks of one chart. Null in a server render, which has one size. */
   readonly prepared: object | null;
   readonly resolvedWidth: number;
   readonly resolvedHeight: number;
@@ -116,29 +119,32 @@ export function createPlotRuntime(deps: PlotRuntimeDeps): PlotRuntime {
   let scaleEpoch = $state(0);
 
   // Scale limits censor before stats, so each zoom step needs the domains of the unzoomed
-  // run, and a zoom reset shows this run again. It reads whether a zoom is active and not
-  // its domains.
-  const zoomed = ssrSafeDerived(() => deps.effectiveZoomDomains() !== null);
+  // run, and a zoom reset shows this run again.
+  const plot = ssrSafeDerived(() => deps.split()?.plot ?? null);
   const unzoomed = ssrSafeDerived(() => {
     void scaleEpoch;
-    const assembled = deps.assembled();
-    if (assembled === null) return null;
+    const spec = plot();
+    if (spec === null) return null;
     const rowFilters = deps.effectiveLegendFilters();
-    return prepareZoomPipeline(assembled, {
+    return prepareZoomPipeline(spec, {
       ...(scaleBox.scales !== undefined && { prevScales: scaleBox.scales }),
       ...(rowFilters.length > 0 && { rowFilters }),
     });
   });
 
-  // A new size keeps the prepared run and repeats only the layout and the geometry.
-  const prepared = ssrSafeDerived(
-    () => unzoomed()?.(zoomed() ? deps.effectiveSpec() : null, scaleBox.scales) ?? null,
-  );
+  // A new size or look keeps the prepared run and repeats only the layout and the geometry.
+  const prepared = ssrSafeDerived(() => {
+    const spec = plot();
+    const run = unzoomed();
+    if (spec === null || run === null) return null;
+    const domains = deps.effectiveZoomDomains();
+    return run(domains === null ? null : applyZoomToSpec(spec, domains), scaleBox.scales);
+  });
 
   function resolveModel(): RenderModel | null {
     const atSize = prepared();
     if (atSize === null) return null;
-    const m = atSize({ width: resolvedWidth, height: resolvedHeight });
+    const m = atSize({ width: resolvedWidth, height: resolvedHeight }, deps.split()?.look);
     if (m.runId > scaleBox.runId) {
       scaleBox.runId = m.runId;
       scaleBox.scales = m.scales.state;
