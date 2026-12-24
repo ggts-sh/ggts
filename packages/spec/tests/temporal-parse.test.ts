@@ -40,6 +40,58 @@ describe("strict temporal parsing", () => {
     },
   );
 
+  it("accepts exactly the documented ISO forms", () => {
+    const time = Date.UTC(2024, 1, 29, 12, 34);
+    const forms: [string, number, string][] = [
+      ["2024-02-29", Date.UTC(2024, 1, 29), "date"],
+      ["0001-01-01", new Date("0001-01-01").getTime(), "date"],
+      ["2024-02-29T12:34", time, "minute"],
+      ["2024-02-29 12:34Z", time, "minute"],
+      ["2024-02-29T12:34:56", time + 56_000, "second"],
+      ["2024-02-29T12:34:56+0230", time + 56_000 - 9_000_000, "second"],
+      ["2024-02-29T12:34-02:30", time + 9_000_000, "minute"],
+      ["2024-02-29T12:34:56.7", time + 56_700, "millisecond"],
+      ["2024-02-29T12:34:56.78Z", time + 56_780, "millisecond"],
+      ["2024-02-29 12:34:56.789123456+00:00", time + 56_789, "millisecond"],
+    ];
+    for (const [text, epochMs, precision] of forms)
+      expect({ text, ...parseTemporal(text, "iso") }).toEqual({
+        text,
+        ok: true,
+        epochMs,
+        kind: precision === "date" ? "date" : "datetime",
+        precision: precision as "date",
+      });
+    const strict = "expected strict ISO YYYY-MM-DD with an optional time and offset";
+    const rejected = `|2024|2024-2-29|2024/02/29|24-02-29|2024-02-29T|2024-02-29Z
+      |2024-02-29T12|2024-02-29T12:3|2024-02-29t12:34|2024-02-29T12.34|2024-02-29T12:34:|2024-02-29T12:34:5
+      |2024-02-29T12:34:56.|2024-02-29T12:34:56,7|2024-02-29T12:34:56.1234567890|2024-02-29T12:34.5
+      |2024-02-29T12:34:56z|2024-02-29T12:34:56 Z|2024-02-29T12:34:56ZZ|2024-02-29T12:34:56+2
+      |2024-02-29T12:34:56+02|2024-02-29T12:34:56+02:3|2024-02-29T12:34:56+02:300|202a-02-29|2024-0 -29
+      |+024-02-29|2024-02-29T-1:34|2024-02-29T12:34:5e|-2024-02-29`.split(/\n? *\|/);
+    for (const text of rejected)
+      expect({ text, ...parseTemporal(text, "iso") }).toEqual({ text, ok: false, reason: strict });
+    expect(parseTemporal("2024-02-29T12:34+25:00", "iso")).toEqual({
+      ok: false,
+      reason: "invalid UTC offset",
+    });
+  });
+
+  it("reads usual timestamps without a regular expression for each value", () => {
+    const texts = Array.from({ length: 50 }, (_, i) => new Date(i * 90_061_001).toISOString());
+    const exec = spyOn(RegExp.prototype, "exec");
+    try {
+      for (const text of texts) {
+        expect(parseTemporal(text, "iso")).toMatchObject({ epochMs: Date.parse(text) });
+        expect(parseTemporal(text.slice(0, 19), "iso")).toMatchObject({ ok: true });
+        expect(parseTemporal(text.slice(0, 10), "iso")).toMatchObject({ ok: true });
+      }
+      expect(exec.mock.calls.length).toBeLessThan(50);
+    } finally {
+      exec.mockRestore();
+    }
+  });
+
   it("sets no Date object for each value", () => {
     const setters = spyOn(Date.prototype, "setUTCFullYear");
     try {

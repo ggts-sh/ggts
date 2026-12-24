@@ -41,8 +41,7 @@ export {
 } from "./temporal-parse-core.js";
 export { TemporalParserSpecSchema } from "./temporal-parse-schema.js";
 
-const ISO_RE =
-  /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?(Z|[+-]\d{2}:?\d{2})?)?$/;
+const OFFSET_RE = /^[+-]\d{2}:?\d{2}$/;
 const YEAR_RE = /^\d{4}$/;
 const YM_RE = /^(\d{4})[-/.](\d{1,2})$/;
 const MY_RE = /^(\d{1,2})[-/.](\d{4})$/;
@@ -52,32 +51,65 @@ const MD_RE = /^(?:--)?(?:(\d{4})[-/.])?(\d{1,2})[-/.](\d{1,2})$/;
 const ORDERED_DATE_RE =
   /^(\d{1,4})([-/.])(\d{1,4})\2(\d{1,4})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?$/;
 
-function parseISO(value: string, options: TemporalParseOptions): TemporalParseResult {
-  const match = ISO_RE.exec(value);
-  if (match === null)
-    return temporalParseFailure("expected strict ISO YYYY-MM-DD with an optional time and offset");
-  const hasTime = match[4] !== undefined;
-  const fraction = match[7];
-  const parts: DateParts = {
-    year: Number(match[1]),
-    month: Number(match[2]),
-    day: Number(match[3]),
-    hour: Number(match[4] ?? 0),
-    minute: Number(match[5] ?? 0),
-    second: Number(match[6] ?? 0),
-    millisecond: fraction === undefined ? 0 : Number(fraction.padEnd(3, "0").slice(0, 3)),
-  };
-  let precision: TemporalPrecision = "date";
-  if (hasTime) {
-    precision = "minute";
-    if (match[6] !== undefined) precision = "second";
-    if (fraction !== undefined) precision = "millisecond";
+/** The number in `text` from `start` to `end`, or NaN if one of these characters is no digit. */
+function digits(text: string, start: number, end: number): number {
+  let number = 0;
+  for (let i = start; i < end; i++) {
+    const digit = text.codePointAt(i)! - 48;
+    if (!(digit >= 0 && digit <= 9)) return NaN;
+    number = number * 10 + digit;
   }
-  return withMetadata(
-    partsToEpoch(parts, options, match[8], hasTime ? "datetime" : "date"),
-    hasTime ? "datetime" : "date",
-    precision,
-  );
+  return number;
+}
+
+/**
+ * YYYY-MM-DD, then an optional time: `T` or a space, HH:MM, `:SS`, a fraction of 1 to 9 digits,
+ * and an offset. It reads the text by position: a time axis can have a new text in each row, and
+ * a regular expression takes three times as long.
+ */
+function parseISO(value: string, options: TemporalParseOptions): TemporalParseResult {
+  const parts: DateParts = {
+    year: digits(value, 0, 4),
+    month: digits(value, 5, 7),
+    day: digits(value, 8, 10),
+    hour: 0,
+    minute: 0,
+    second: 0,
+    millisecond: 0,
+  };
+  let separators = value[4] === "-" && value[7] === "-";
+  let precision: TemporalPrecision = "date";
+  let end = 10;
+  if (value.length > 10) {
+    separators &&= (value[10] === "T" || value[10] === " ") && value[13] === ":";
+    parts.hour = digits(value, 11, 13);
+    parts.minute = digits(value, 14, 16);
+    precision = "minute";
+    end = 16;
+    if (value[16] === ":") {
+      parts.second = digits(value, 17, 19);
+      precision = "second";
+      end = 19;
+      if (value[19] === ".") {
+        end = 20;
+        while (end < 29 && digits(value, end, end + 1) >= 0) end++;
+        // One digit counts tenths, two count hundredths, and more than three are cut.
+        const used = Math.min(end, 23);
+        parts.millisecond = end === 20 ? NaN : digits(value, 20, used) * 10 ** (23 - used);
+        precision = "millisecond";
+      }
+    }
+  }
+  const offset = end < value.length ? value.slice(end) : undefined;
+  const { year, month, day, hour, minute, second, millisecond } = parts;
+  if (
+    !separators ||
+    Number.isNaN(year + month + day + hour + minute + second + millisecond) ||
+    (offset !== undefined && offset !== "Z" && !OFFSET_RE.test(offset))
+  )
+    return temporalParseFailure("expected strict ISO YYYY-MM-DD with an optional time and offset");
+  const kind = value.length > 10 ? "datetime" : "date";
+  return withMetadata(partsToEpoch(parts, options, offset, kind), kind, precision);
 }
 
 function parsePeriod(
