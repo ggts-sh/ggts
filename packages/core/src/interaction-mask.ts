@@ -36,15 +36,31 @@ function rendererPrimitive(batch: GeometryBatch, candidateIndex: number): number
     : null;
 }
 
+/**
+ * One mask of a batch for every focus outside of it. A host compares masks by identity,
+ * so it can keep the paint of a canvas on which nothing changes.
+ */
+const unfocusedMasks = new WeakMap<GeometryBatch, BatchInteractionMask>();
+
+function unfocusedMask(batch: GeometryBatch, primitiveCount: number): BatchInteractionMask {
+  let mask = unfocusedMasks.get(batch);
+  if (mask?.primitiveCount !== primitiveCount) {
+    mask = Object.freeze({ primitiveCount, focusedCount: 0, isFocused: () => false });
+    unfocusedMasks.set(batch, mask);
+  }
+  return mask;
+}
+
 function freezeMasks(
   batches: readonly GeometryBatch[],
   focused: Map<number, Uint8Array>,
 ): ReadonlyArray<BatchInteractionMask | null> {
-  const masks = batches.map<BatchInteractionMask | null>((_, batchIndex) => {
+  const masks = batches.map<BatchInteractionMask | null>((batch, batchIndex) => {
     const values = focused.get(batchIndex);
     if (values === undefined) return null;
     let focusedCount = 0;
     for (const value of values) focusedCount += value;
+    if (focusedCount === 0) return unfocusedMask(batch, values.length);
     return Object.freeze({
       primitiveCount: values.length,
       focusedCount,

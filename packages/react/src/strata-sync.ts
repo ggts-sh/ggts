@@ -1,7 +1,9 @@
+import type { RefObject } from "react";
 import { groupBatchesByPanel, planStrata, sceneToSVGString } from "@ggts-sh/core";
 import type { BatchInteractionMask, GeometryBatch, Scene } from "@ggts-sh/core";
 import { cssColorResolver, drawStratum, sizeCanvasForDpr } from "@ggts-sh/core/dom";
 import { mountSceneSvg, type LiveSvgHandle } from "@ggts-sh/core/svg-live";
+import { useHostLayoutEffect } from "./host-effect.js";
 
 const STRATUM_STYLE = "position:absolute;inset:0;pointer-events:none";
 type SvgMode = "full" | "chrome-bottom" | "marks" | "chrome-top";
@@ -156,6 +158,24 @@ function syncSvgSlot(
   }
 }
 
+type Paint = {
+  scene: Scene;
+  ratio: number;
+  masks: readonly (BatchInteractionMask | null)[];
+};
+
+/** The last paint of each canvas. */
+const paints = new WeakMap<HTMLCanvasElement, Paint>();
+
+function samePaint(last: Paint | undefined, next: Paint): boolean {
+  return (
+    last?.scene === next.scene &&
+    last.ratio === next.ratio &&
+    next.masks.every((mask, batch) => mask === last.masks[batch])
+  );
+}
+
+/** `repaint` draws a canvas also when its scene and masks did not change. */
 export function syncStrata(
   stack: HTMLDivElement,
   scene: Scene,
@@ -164,6 +184,7 @@ export function syncStrata(
   prefix: string,
   label?: string,
   interactionMasks: readonly (BatchInteractionMask | null)[] = [],
+  repaint = false,
 ): boolean {
   const planned = slots(scene, strata);
   const sceneIndexes = new Map(scene.batches.map((batch, index) => [batch, index]));
@@ -196,7 +217,9 @@ export function syncStrata(
         painted = false;
         continue;
       }
-      sizeCanvasForDpr(element, context, scene.width, scene.height, window.devicePixelRatio || 1);
+      const next: Paint = { scene, ratio: window.devicePixelRatio || 1, masks };
+      if (!repaint && samePaint(paints.get(element), next)) continue;
+      sizeCanvasForDpr(element, context, scene.width, scene.height, next.ratio);
       drawStratum(
         context,
         scene,
@@ -204,6 +227,7 @@ export function syncStrata(
         cssColorResolver(element),
         masks.some((mask) => mask !== null) ? { focusMasks: masks } : undefined,
       );
+      paints.set(element, next);
       continue;
     }
     syncSvgSlot(element, scene, slot, lives, index, `${prefix}-${index}`, label);
@@ -212,16 +236,29 @@ export function syncStrata(
   return painted;
 }
 
-/** Canvas marks take their colors from CSS variables, so a theme change needs a new paint. */
-export function observeTheme(stack: HTMLDivElement, paint: () => void): () => void {
-  const observer = new MutationObserver(paint);
-  observer.observe(document.documentElement, {
-    attributes: true,
-    attributeFilter: ["class", "data-theme", "style"],
-  });
-  // A local theme provider can override canvas CSS without replacing chart props.
-  observer.observe(stack, { attributes: true, attributeFilter: ["class", "style"] });
-  return () => {
-    observer.disconnect();
-  };
+/**
+ * Canvas marks take their colors from CSS variables, so a theme change needs a new paint.
+ * One observer serves all paints: a restart loses a theme change that comes with a new focus.
+ */
+export function useThemeRepaint(
+  stack: RefObject<HTMLDivElement | null>,
+  enabled: boolean,
+  repaint: RefObject<() => void>,
+): void {
+  useHostLayoutEffect(() => {
+    const element = stack.current;
+    if (!enabled || element === null) return () => {};
+    const observer = new MutationObserver(() => {
+      repaint.current();
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class", "data-theme", "style"],
+    });
+    // A local theme provider can override canvas CSS without replacing chart props.
+    observer.observe(element, { attributes: true, attributeFilter: ["class", "style"] });
+    return () => {
+      observer.disconnect();
+    };
+  }, [enabled]);
 }
