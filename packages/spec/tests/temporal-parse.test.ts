@@ -47,6 +47,48 @@ describe("strict temporal parsing", () => {
     }
   });
 
+  it("builds no Temporal object for each local time of a zone", () => {
+    const built = spyOn(Temporal.PlainDateTime, "from");
+    try {
+      const values = Array.from({ length: 600 }, (_, hour) =>
+        new Date(Date.UTC(2023, 0, 1, hour)).toISOString().slice(0, 19),
+      );
+      const { valid } = parseTemporalColumn(values, "iso", { timezone: "America/New_York" });
+      expect(valid.every((cell) => cell === 1)).toBe(true);
+      // One for the first cell of each block of 4 days.
+      expect(built.mock.calls.length).toBeLessThanOrEqual(8);
+    } finally {
+      built.mockRestore();
+    }
+  });
+
+  it.each([
+    ["America/New_York", "2024-03-01"],
+    ["America/New_York", "2024-10-25"],
+    // Two changes that cancel after 7 days.
+    ["America/Recife", "2000-10-01"],
+    // The zone skips 30 December 2011.
+    ["Pacific/Apia", "2011-12-20"],
+    ["Australia/Lord_Howe", "2024-03-30"],
+    // An offset with seconds.
+    ["Europe/Amsterdam", "1937-06-20"],
+  ])("agrees with Temporal for each half hour in %s from %s", (timezone, start) => {
+    for (const disambiguation of ["reject", "compatible", "earlier", "later"] as const) {
+      for (let step = 0; step < 20 * 48; step++) {
+        const local = new Date(Date.parse(start) + step * 1_800_000).toISOString().slice(0, 19);
+        let expected: object = { ok: false };
+        try {
+          const zoned = Temporal.PlainDateTime.from(local).toZonedDateTime(timezone, {
+            disambiguation,
+          });
+          expected = { ok: true, epochMs: zoned.epochMilliseconds };
+        } catch {}
+        const actual = parseTemporal(local, "iso", { timezone, disambiguation });
+        if (!Bun.deepMatch(expected, actual)) expect([local, actual]).toEqual([local, expected]);
+      }
+    }
+  });
+
   it("parses timezone-less timestamps as UTC and validates offsets", () => {
     const utc = parseTemporal("2024-03-10T01:02:03.456", "iso");
     expect(utc).toMatchObject({ ok: true, kind: "datetime", precision: "millisecond" });

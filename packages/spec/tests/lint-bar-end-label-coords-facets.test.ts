@@ -37,6 +37,53 @@ function flippedSpec(textLayerOverrides: Record<string, unknown>) {
 }
 
 describe("bar-end-label-offset coord and facet handling", () => {
+  it("writes the key of each facet value once", () => {
+    const rows = 400;
+    const column = (value: (row: number) => string | number) =>
+      Array.from({ length: rows }, (_, row) => value(row));
+    const spec = {
+      data: {
+        columns: {
+          x: column((row) => `bar ${row}`),
+          y: column((row) => row),
+          row: column((row) => `row ${row % 2}`),
+          col: column((row) => `col ${row % 5}`),
+        },
+      },
+      aes: { x: "x", y: "y" },
+      facet: { rows: { field: "row", levels: ["row 0"] }, cols: "col" },
+      layers: [{ geom: "col" }, { geom: "text", aes: { label: "y" }, params: { anchor: "start" } }],
+    };
+    const texts = spyOn(JSON, "stringify");
+    try {
+      expect(matching(lintSpec(spec))).toHaveLength(1);
+      const facetTexts = texts.mock.calls.filter(([value]) => /^(row|col) \d$/.test(String(value)));
+      expect(facetTexts.length).toBeLessThan(20);
+    } finally {
+      texts.mockRestore();
+    }
+  });
+
+  it.each([
+    [0, -0],
+    [1, "1"],
+    [true, "true"],
+    [null, "null"],
+  ])("puts %p and %p in different panels", (bar, label) => {
+    const layer = (geom: string, panel: unknown) => ({
+      geom,
+      data: { columns: { x: ["a"], y: [1], panel: [panel] } },
+      ...(geom === "text" && { aes: { label: "y" }, params: { anchor: "start" } }),
+    });
+    const spec = (panel: unknown) => ({
+      aes: { x: "x", y: "y" },
+      facet: { wrap: "panel" },
+      layers: [layer("col", bar), layer("text", panel)],
+    });
+    expect(matching(lintSpec(spec(bar)))).toHaveLength(1);
+    expect(matching(lintSpec(spec(label)))).toHaveLength(0);
+  });
+
   it("projects shared facet evidence once across inherited label layers", () => {
     const rowCount = 16;
     const labels = Array.from({ length: 6 }, () => ({
@@ -63,10 +110,9 @@ describe("bar-end-label-offset coord and facet handling", () => {
     let projections: number;
     try {
       advisories = matching(lintSpec(spec));
-      projections = serialize.mock.calls.filter(([value]) => {
-        if (!Array.isArray(value) || value.length !== 1) return false;
-        return value[0] === '"selected left"' || value[0] === '"selected right"';
-      }).length;
+      projections = serialize.mock.calls.filter(
+        ([value]) => typeof value === "string" && value.startsWith("selected"),
+      ).length;
     } finally {
       serialize.mockRestore();
     }
@@ -74,7 +120,8 @@ describe("bar-end-label-offset coord and facet handling", () => {
     expect(advisories.map((advisory) => advisory.path)).toEqual(
       labels.map((_, index) => `/layers/${index + 1}/params/anchor`),
     );
-    expect(projections).toBe(rowCount);
+    // One pass over the table writes each of its two panels once.
+    expect(projections).toBe(2);
   });
 
   it("projects the facet panels of each table once when every layer has its own", () => {
@@ -90,9 +137,9 @@ describe("bar-end-label-offset coord and facet handling", () => {
       const spec = { aes: { x: "pathway", y: "n" }, facet: { wrap: "panel" }, layers };
       expect(matching(lintSpec(spec))).toEqual([]);
       const projections = serialize.mock.calls.filter(
-        ([value]) => Array.isArray(value) && value.length === 1 && String(value[0]).includes("own"),
+        ([value]) => typeof value === "string" && value.startsWith("own"),
       );
-      expect(projections).toHaveLength(12);
+      expect(projections).toHaveLength(6);
     } finally {
       serialize.mockRestore();
     }

@@ -279,6 +279,38 @@ export function timezoneValidationFailure(
   return result;
 }
 
+const DAY_MS = 86_400_000;
+const BLOCK_MS = 4 * DAY_MS;
+
+/** Offsets of the last zone, one for each block of local days. `null`: ask Temporal for each cell. */
+let zoneOffsets = { timezone: "", byBlock: new Map<number, number | null | undefined>() };
+
+/**
+ * The UTC offset of a local time if its block has only one, else null.
+ *
+ * Equal offsets one day before and one day after the block prove that. No offset reaches a day, and
+ * of all zones, the closest two changes that cancel are 7 days apart (Brazil, October 2000).
+ * The check waits for the second cell of a block, so sparse dates pay nothing for it.
+ */
+function onlyOffset(local: number, timezone: string): number | null {
+  if (zoneOffsets.timezone !== timezone) zoneOffsets = { timezone, byBlock: new Map() };
+  const { byBlock } = zoneOffsets;
+  const block = Math.floor(local / BLOCK_MS);
+  const known = byBlock.get(block);
+  if (known !== undefined) return known;
+  if (!byBlock.has(block)) {
+    byBlock.set(block, undefined);
+    return null;
+  }
+  const { Instant } = temporalImplementation();
+  const offsetAt = (epochMs: number) =>
+    Instant.fromEpochMilliseconds(epochMs).toZonedDateTimeISO(timezone).offsetNanoseconds / 1e6;
+  const before = offsetAt(block * BLOCK_MS - DAY_MS);
+  const offset = before === offsetAt((block + 1) * BLOCK_MS + DAY_MS) ? before : null;
+  byBlock.set(block, offset);
+  return offset;
+}
+
 export function partsToEpoch(
   parts: DateParts,
   options: TemporalParseOptions,
@@ -308,6 +340,11 @@ export function partsToEpoch(
   }
 
   try {
+    const local = utcEpoch(parts);
+    const zoneOffset = onlyOffset(local, timezone);
+    if (zoneOffset !== null) {
+      return { ok: true, epochMs: local - zoneOffset, kind: "datetime", precision: "millisecond" };
+    }
     const Temporal = temporalImplementation();
     const plain = Temporal.PlainDateTime.from(parts);
     const zoned = plain.toZonedDateTime(timezone, {
