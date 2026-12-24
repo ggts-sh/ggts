@@ -58,13 +58,14 @@ export interface GeomHooks {
 const builders = new Map<string, GeometryBatchBuilder>();
 const hooksByGeom = new Map<string, GeomHooks>();
 
+/** A new builder without hooks keeps the hooks that the geom already has. */
 export function registerGeomBatch(
   geom: string,
   build: GeometryBatchBuilder,
-  hooks: GeomHooks = {},
+  hooks?: GeomHooks,
 ): void {
   builders.set(geom, build);
-  hooksByGeom.set(geom, hooks);
+  if (hooks !== undefined) hooksByGeom.set(geom, hooks);
 }
 
 export function getGeomBatchBuilder(geom: string): GeometryBatchBuilder | undefined {

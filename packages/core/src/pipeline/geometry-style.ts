@@ -187,6 +187,7 @@ function indexUniqueThenFanOut(
   const palette: string[] = [];
   const indexOf = new Map<unknown, number>();
   const indexes = new Uint8Array(rows.length);
+  // No value equals the Map, so the first row is always new.
   let previous: unknown = indexOf;
   let id: number | undefined;
   for (let i = 0; i < rows.length; i++) {

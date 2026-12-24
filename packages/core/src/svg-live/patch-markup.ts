@@ -1,16 +1,9 @@
 /// <reference lib="dom" />
 /** In-place update of mounted SVG from its old markup to its new markup. */
 
-const ATTR = /([^\s="]+)="([^"]*)"/g;
+import { unescapeXML } from "../render-svg-format.js";
 
-/** Reverses `escapeXML`. */
-function unescapeXML(s: string): string {
-  return s
-    .replaceAll("&quot;", '"')
-    .replaceAll("&gt;", ">")
-    .replaceAll("&lt;", "<")
-    .replaceAll("&amp;", "&");
-}
+const ATTR = /([^\s="]+)="([^"]*)"/g;
 
 /** Tag and attribute names of one `tag a="…">text` token, without the values. */
 function tokenShape(token: string): string {
@@ -26,23 +19,25 @@ export function patchMarkup(roots: readonly Element[], prev: string, next: strin
   const from = prev.split("<");
   const to = next.split("<");
   if (from.length !== to.length) return false;
+  // The HTML parser changes these two characters, and a DOM write does not.
+  if (next.includes("\r") || next.includes("\0")) return false;
   const changed: { index: number; token: number }[] = [];
-  let count = 0;
+  let elementCount = 0;
   for (let i = 1; i < to.length; i++) {
     const a = from[i]!;
     const b = to[i]!;
     const opens = !b.startsWith("/");
     if (a !== b) {
       // Text that is not the only child of its element is not a text write.
-      const textMoved = a.slice(a.indexOf(">")) !== b.slice(b.indexOf(">"));
+      const textChanged = a.slice(a.indexOf(">")) !== b.slice(b.indexOf(">"));
       if (!opens || tokenShape(a) !== tokenShape(b)) return false;
-      if (textMoved && to[i + 1]?.startsWith("/") !== true) return false;
-      changed.push({ index: count, token: i });
+      if (textChanged && to[i + 1]?.startsWith("/") !== true) return false;
+      changed.push({ index: elementCount, token: i });
     }
-    if (opens) count++;
+    if (opens) elementCount++;
   }
   const elements = roots.flatMap((root) => [root, ...root.querySelectorAll("*")]);
-  if (elements.length !== count) return false;
+  if (elements.length !== elementCount) return false;
   for (const { index, token } of changed) {
     const el = elements[index]!;
     const a = from[token]!;

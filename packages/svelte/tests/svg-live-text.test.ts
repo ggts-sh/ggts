@@ -2,12 +2,17 @@
 import { beforeAll, expect, test } from "vitest";
 
 import { runScene, type Scene } from "@ggts-sh/core/headless";
-import { registerBasicGlyphs, registerBasicPoints } from "@ggts-sh/core/headless/register";
+import {
+  registerBandGuide,
+  registerBasicGlyphs,
+  registerBasicPoints,
+} from "@ggts-sh/core/headless/register";
 import { mountSceneSvg } from "@ggts-sh/core/svg-live";
 
 import { freshContainer, freshSvg, observedWrites } from "./helpers/svg-live.js";
 
 beforeAll(() => {
+  registerBandGuide();
   registerBasicPoints();
   registerBasicGlyphs();
 });
@@ -106,6 +111,21 @@ test("other changes draw the text marks again", () => {
     live.update(next);
     expect(live.svg.isEqualNode(freshSvg(next))).toBe(true);
   }
+  live.destroy();
+  container.remove();
+});
+
+test("an axis label with a carriage return equals the first draw", () => {
+  const scene = (x: string[]): Scene =>
+    runScene(
+      { data: { columns: { x, y: [1, 2] } }, aes: { x: "x", y: "y" }, layers: [{ geom: "point" }] },
+      { width: 400, height: 300 },
+    );
+  const container = freshContainer();
+  const live = mountSceneSvg(container, scene(["A\r", "B\r"]));
+  const next = scene(["C\r", "D\r"]);
+  live.update(next);
+  expect(live.svg.isEqualNode(freshSvg(next))).toBe(true);
   live.destroy();
   container.remove();
 });

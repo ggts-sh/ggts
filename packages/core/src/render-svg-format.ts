@@ -1,5 +1,5 @@
 /**
- * Deterministic SVG number formatting and XML escaping for the pure renderer.
+ * Deterministic SVG number, path text, and XML escaping for the pure renderer.
  * Internal helpers — not part of the package public API.
  */
 
@@ -58,6 +58,12 @@ function flushPath(): void {
   pathLength = 0;
 }
 
+/** Start a path. An error can leave the points of the path before it. */
+export function startPath(): void {
+  pathLength = 0;
+  flushedText = "";
+}
+
 /**
  * Append one path command (its ASCII code) and its point to the path text.
  * Bytes in a shared buffer cost much less than a string for each number.
@@ -70,12 +76,10 @@ export function writePoint(command: number, x: number, y: number): void {
   writePx(y);
 }
 
-/** Return the path text that {@link writePoint} collected, and start again. */
+/** The text of the path since {@link startPath}. */
 export function pathText(): string {
   flushPath();
-  const text = flushedText;
-  flushedText = "";
-  return text;
+  return flushedText;
 }
 
 /**
@@ -98,4 +102,13 @@ export function escapeXML(s: string): string {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+/** Reverses {@link escapeXML}. */
+export function unescapeXML(s: string): string {
+  return s
+    .replaceAll("&quot;", '"')
+    .replaceAll("&gt;", ">")
+    .replaceAll("&lt;", "<")
+    .replaceAll("&amp;", "&");
 }

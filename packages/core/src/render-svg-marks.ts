@@ -29,7 +29,7 @@ import { POINT_SHAPE_NAMES } from "@ggts-sh/spec";
 
 import { stepCorners } from "./path-step.js";
 import { ringCuts } from "./ring-cuts.js";
-import { escapeXML, pathText, px, writePoint } from "./render-svg-format.js";
+import { escapeXML, pathText, px, startPath, writePoint } from "./render-svg-format.js";
 
 /** When true, use solid paint fallbacks and skip glow filters. */
 export type PaintRenderMode = "full" | "fallback";
@@ -153,6 +153,7 @@ function pathRingData(
   closed: boolean,
 ): string {
   if (end <= start) return "";
+  startPath();
   writePoint(MOVE, positions[start * 2]!, positions[start * 2 + 1]!);
   for (let j = start + 1; j < end; j++) {
     const x = positions[j * 2]!;

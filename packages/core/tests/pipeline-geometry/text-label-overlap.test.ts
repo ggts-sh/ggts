@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import type { PortableSpec } from "@ggts-sh/spec";
 import { runPipeline } from "../../src/pipeline.ts";
+import { getGeomBatchBuilder, registerGeomBatch } from "../../src/pipeline/geometry-registry.ts";
 import { checkTextLabelOverlap } from "../../src/pipeline/text-label-overlap.ts";
 import type { GlyphsBatch } from "../../src/scene.ts";
 import type { PipelineWarning } from "../../src/pipeline/types.ts";
@@ -48,6 +49,13 @@ describe("text-label-overlap", () => {
       expect(model.warnings.filter((w) => w.code === "text-label-overlap")).toEqual([]);
     });
   }
+  it("still checks overlap after a new builder replaces the text geom", () => {
+    registerGeomBatch("text", getGeomBatchBuilder("text")!);
+    const input = spec("text");
+    input.layers[0]!.params = { checkOverlap: true };
+    const batch = runPipeline(input, size).scene.batches.find((b) => b.kind === "glyphs")!;
+    expect(batch.texts).toEqual(["first", "apart"]);
+  });
   it("does not compare labels across layers or facet panels", () => {
     const input = spec("text");
     input.data = {

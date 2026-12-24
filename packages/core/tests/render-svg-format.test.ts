@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 
-import { pathText, px, writePoint } from "../src/render-svg-format.js";
+import { pathText, px, startPath, writePoint } from "../src/render-svg-format.js";
+import { pathData } from "../src/render-svg-marks.js";
 
 /** The definition of the format: two decimals, no trailing zeros, no -0. */
 function reference(n: number): string {
@@ -53,6 +54,7 @@ describe("path text", () => {
   test("agrees with px for all values, across buffer flushes", () => {
     const all = values();
     let expected = "";
+    startPath();
     for (let i = 0; i < all.length; i++) {
       const command = i === 0 ? "M" : "L";
       expected += `${command}${reference(all[i]!)} ${reference(-all[i]!)}`;
@@ -61,9 +63,9 @@ describe("path text", () => {
     expect(pathText() === expected).toBe(true);
   });
 
-  test("starts empty after each read", () => {
-    writePoint(77, 1, 2);
-    expect(pathText()).toBe("M1 2");
-    expect(pathText()).toBe("");
+  test("holds no points of a path that failed", () => {
+    const invalid = [1, 2, 3, 4, 5n, 6] as unknown as Float32Array;
+    expect(() => pathData(invalid, 0, 3, "linear")).toThrow();
+    expect(pathData(Float32Array.of(7, 8, 9, 10), 0, 2, "linear")).toBe("M7 8L9 10");
   });
 });

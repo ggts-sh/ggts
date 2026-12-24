@@ -50,6 +50,7 @@ function appendEdge(
   const { positions, rowIndex, closedFrameRows } = buffers;
   const clip = fx.clip === true;
   let cursor = start;
+  // The usual edge, without a call for each point: this loop runs for every row.
   if (!clip && fx.xScale.type !== "band" && fx.yScale.type !== "band" && frame.xNumeric !== null) {
     const { xScale, yScale, innerWidth, innerHeight } = fx;
     const xNumeric = frame.xNumeric;

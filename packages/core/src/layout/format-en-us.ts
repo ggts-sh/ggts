@@ -8,8 +8,8 @@
  * Rounding must match ICU, which rounds the SHORTEST decimal
  * representation of the double half-up (1.005 → "1.01" even though the
  * stored binary value is 1.00499999…). `toFixed` rounds the binary value,
- * and the two differ only when the shortest form is a tie. A tie therefore
- * goes to `toFixed` with a last digit of 6. Values whose shortest repr is
+ * and the two differ only when the shortest form is a tie. The digits of a
+ * tie therefore go up by one as an integer. Values whose shortest repr is
  * exponential (|v| < 1e-6 or ≥ 1e21) delegate to ICU.
  *
  * Package-internal; not exported from the package barrel.
@@ -25,8 +25,9 @@ function roundShortestDecimal(abs: number, decimals: number): string | null {
     return (dot === -1 ? `${repr}.` : repr) + "0".repeat(decimals - fractionDigits);
   }
   // Only a tie (one more digit, and it is 5) can round differently in binary.
-  const tie = fractionDigits === decimals + 1 && repr.endsWith("5");
-  return (tie ? Number(`${repr.slice(0, -1)}6`) : abs).toFixed(decimals);
+  if (fractionDigits !== decimals + 1 || !repr.endsWith("5")) return abs.toFixed(decimals);
+  const up = String(BigInt(repr.slice(0, -1).replace(".", "")) + 1n).padStart(decimals + 1, "0");
+  return decimals === 0 ? up : `${up.slice(0, -decimals)}.${up.slice(-decimals)}`;
 }
 
 export function formatEnUS(v: number, decimals: number, useGrouping: boolean): string {

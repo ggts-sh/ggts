@@ -91,6 +91,7 @@ function buildLineBuffers(
     : writeContinuousLineOnePass({ frame, fx, color, warnings, sortByX });
   if (onePass !== null) {
     const { rowIndex, styleRows } = onePass;
+    // As many groups as points: each group has one point and draws no line.
     if (styleRows.length === rowIndex.length) {
       const groupRows = Array.from(styleRows, (row) => [row]);
       warnSingleObservationGroups(groupRows, frame, warnings);

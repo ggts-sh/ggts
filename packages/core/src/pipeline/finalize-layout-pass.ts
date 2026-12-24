@@ -13,12 +13,13 @@ import { TemporalGuideIntervalError } from "../layout/temporal-guide.js";
 import { facetSpaceFlags } from "./facets-form.js";
 import { prepareLegendInputs, resolveAxisGuide, type AxisGuideAppearance } from "./guide-config.js";
 import { collectPanelLayoutWarnings } from "./panel-diagnostics.js";
-import { type GeomHooks, getGeomHooks } from "./geometry-registry.js";
+import { getGeomHooks } from "./geometry-registry.js";
 import { collectResolvedStyleScales } from "./geometry-style.js";
 import { getRepelRuntime } from "./position-repel-registry.js";
 import { layoutPanels } from "./panel-layout.js";
 import type { PanelLayoutResult } from "./panel-layout.js";
 import type { PreparedPanels } from "./prepare-panels.js";
+import type { StackBandDiagnosticsInput } from "./stack-band-diagnostics.js";
 import type { TrainedPipelineScales } from "./train-pipeline-scales.js";
 import { PipelineError, type PipelineWarning, type RunOptions } from "./types.js";
 
@@ -199,15 +200,12 @@ function suppressesPanelShapeDiagnostics(theme: PortableSpec["theme"]): boolean 
   );
 }
 
-/** One check covers all layers, so only the first geom that has it runs it. */
-function geomLayoutWarnings(
-  input: Parameters<NonNullable<GeomHooks["checkLayout"]>>[0],
-): PipelineWarning[] {
-  for (const { layer } of input.prepared.bindings) {
-    const check = getGeomHooks(layer.geom)?.checkLayout;
-    if (check !== undefined) return check(input);
-  }
-  return [];
+/** A check covers all layers, so geoms that share one run it once. */
+function geomLayoutWarnings(input: StackBandDiagnosticsInput): PipelineWarning[] {
+  const checks = new Set(
+    input.prepared.bindings.map(({ layer }) => getGeomHooks(layer.geom)?.checkLayout),
+  );
+  return [...checks].flatMap((check) => check?.(input) ?? []);
 }
 
 export function finalizePanelLayoutPass(input: {
