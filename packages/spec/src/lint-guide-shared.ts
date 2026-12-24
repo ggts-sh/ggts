@@ -177,7 +177,11 @@ function appendUniqueKeys(
   keys: string[],
   filter: (value: unknown) => boolean,
 ): void {
+  const seenValues = new Set<unknown>();
   for (const value of values) {
+    // A set does not separate -0 from 0, but their keys differ.
+    if (seenValues.has(value) && value !== 0) continue;
+    seenValues.add(value);
     if (!filter(value)) continue;
     const encoded = encodeDomainKey(value);
     if (!seen.has(encoded)) {
