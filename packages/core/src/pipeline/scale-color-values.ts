@@ -6,7 +6,12 @@ import { cellToNumber } from "../table.js";
 
 import type { PipelineErrorCode } from "../diagnostics-error-catalog.js";
 
-import { runtimeParseColumn, temporalLookup, temporalParseOptions } from "./scale-values-parse.js";
+import {
+  runtimeParseColumn,
+  temporalConfigurationCause,
+  temporalLookup,
+  temporalParseOptions,
+} from "./scale-values-parse.js";
 import { PipelineError, type PipelineWarning } from "./types.js";
 
 export interface ColorValueView {
@@ -64,9 +69,10 @@ function validateColorTemporal(input: {
   }
   if (requestsTemporal && !temporal) {
     const cause =
-      parsed.decision.status === "ambiguous"
+      temporalConfigurationCause(config) ??
+      (parsed.decision.status === "ambiguous"
         ? `Temporal ${name} values are ambiguous between ${parsed.decision.candidates.join(", ")}.`
-        : `Temporal ${name} parsing rejected ${String(parsed.decision.failedCount)} value(s).`;
+        : `Temporal ${name} parsing rejected ${String(parsed.decision.failedCount)} value(s).`);
     if (config?.parseFailure !== "censor") {
       throw colorScaleError(
         name,

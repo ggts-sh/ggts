@@ -6,7 +6,7 @@ import {
 } from "@ggts-sh/core";
 import { describe, expect, it } from "vitest";
 
-import Legend from "../../src/lib/scene/Legend.svelte";
+import LegendHarness from "../fixtures/LegendHarness.svelte";
 import { render } from "../helpers/render.js";
 
 const theme = resolveTheme({ name: "light" });
@@ -38,7 +38,7 @@ describe("Legend scene rendering", () => {
         },
       ],
     };
-    const { container } = render(Legend, { legend, theme });
+    const { container } = render(LegendHarness, { legend, theme });
     const tspans = container.querySelectorAll(".gg-legend-label tspan");
     expect(tspans).toHaveLength(2);
     expect(Array.from(tspans, (node) => node.textContent)).toEqual(["A long", "category label"]);
@@ -67,8 +67,8 @@ describe("Legend scene rendering", () => {
         },
       ],
     };
-    const { container } = render(Legend, { legend, theme });
-    expect(container.querySelector(".gg-legend-key")?.getAttribute("fill")).toBe("#999999");
+    const { container } = render(LegendHarness, { legend, theme });
+    expect(container.querySelector(".gg-legend-key circle")?.getAttribute("fill")).toBe("#999999");
   });
 
   it("uses the measured title band for large guide titles", () => {
@@ -87,7 +87,7 @@ describe("Legend scene rendering", () => {
       swatchSize: 10,
       entries: [{ value: "a", label: "A", color: "#123456", y: 39 }],
     };
-    const { container } = render(Legend, { legend, theme });
+    const { container } = render(LegendHarness, { legend, theme });
     expect(container.querySelector(".gg-legend-title")?.getAttribute("y")).toBe("32");
     expect(container.querySelector(".gg-legend-swatch")?.getAttribute("y")).toBe("46");
   });
@@ -109,7 +109,7 @@ describe("Legend scene rendering", () => {
       swatchSize: 10,
       entries: [{ value: "a", label: "A", color: "#123456", x: 40, y: 4, height: 24 }],
     };
-    const { container } = render(Legend, { legend, theme });
+    const { container } = render(LegendHarness, { legend, theme });
     const title = container.querySelector(".gg-legend-title");
     expect(title?.getAttribute("x")).toBe("4");
     expect(title?.getAttribute("y")).toBe("16");
@@ -136,7 +136,7 @@ describe("Legend scene rendering", () => {
       swatchSize: 10,
       entries: [{ value: "a", label: "A", color: "#123456", y: 4, height: 24 }],
     };
-    const { container } = render(Legend, { legend, theme });
+    const { container } = render(LegendHarness, { legend, theme });
     expect(container.querySelector(".gg-legend-title")?.getAttribute("x")).toBe("132");
     expect(container.querySelector(".gg-legend-title")?.getAttribute("y")).toBe("16");
   });
@@ -159,7 +159,7 @@ describe("Legend scene rendering", () => {
       swatchSize: 10,
       entries: [{ value: "a", label: "A", color: "#123456", x: 40, y: 4, height: 24 }],
     };
-    const { container } = render(Legend, { legend, theme });
+    const { container } = render(LegendHarness, { legend, theme });
     const title = container.querySelector(".gg-legend-title");
     expect(title?.firstChild?.textContent).toBe("Monthly revenue…");
     expect(title?.querySelector("title")?.textContent).toBe(
@@ -191,7 +191,7 @@ describe("Legend scene rendering", () => {
       stepWidth: 80,
       stepHeight: 12,
     };
-    const { container } = render(Legend, { legend, theme });
+    const { container } = render(LegendHarness, { legend, theme });
     expect(container.querySelector(".gg-legend-label title")?.textContent).toBe(
       "complete interval label",
     );
@@ -220,7 +220,7 @@ describe("Legend scene rendering", () => {
       rampWidth: 120,
       rampHeight: 12,
     };
-    const { container } = render(Legend, { legend, theme });
+    const { container } = render(LegendHarness, { legend, theme });
     expect(container.querySelector(".gg-legend-ramp")?.getAttribute("x")).toBe("24");
     expect(container.querySelector(".gg-legend-tick")?.getAttribute("x1")).toBe("24");
     expect(container.querySelector(".gg-legend-label")?.getAttribute("x")).toBe("24");
@@ -245,8 +245,8 @@ describe("Legend scene rendering", () => {
         { value: 100, label: "100", color: "#999999", size: 9, y: 66, height: 24 },
       ],
     };
-    const { container } = render(Legend, { legend, theme });
-    const circles = Array.from(container.querySelectorAll("circle.gg-legend-key"));
+    const { container } = render(LegendHarness, { legend, theme });
+    const circles = Array.from(container.querySelectorAll(".gg-legend-key circle"));
     expect(circles).toHaveLength(3);
     expect(circles.map((circle) => Number(circle.getAttribute("r")))).toEqual([3.5, 6.5, 9]);
     expect(container.querySelector("linearGradient")).toBeNull();
@@ -278,7 +278,7 @@ describe("Legend scene rendering", () => {
         },
       ],
     };
-    const { container } = render(Legend, { legend, theme });
+    const { container } = render(LegendHarness, { legend, theme });
     const keyGroup = container.querySelector("g.gg-legend-key");
     expect(keyGroup).not.toBeNull();
     const line = keyGroup?.querySelector("line");

@@ -14,9 +14,9 @@
  *   never a blank string (failure policy).
  * - A11y basics: role="img", aria-label, <title>.
  *
- * The Svelte adapter mirrors this structure with real markup (same Scene,
- * same class names) — keep the two in sync. svg-live/clone-circles.ts writes the
- * same circle attributes for the live SVG.
+ * The Svelte adapter draws the chrome with the same text (sceneChromeSVG) and
+ * its own mark elements. svg-live/clone-circles.ts writes the same circle
+ * attributes for the live SVG.
  *
  * Implementation split:
  * - render-svg-format.ts — px / path text / escapeXML
@@ -37,7 +37,7 @@ import { countMarks } from "./render-svg-marks.js";
 import { sceneToSVGString } from "./render-svg-scene.js";
 
 export { countMarks, pathData } from "./render-svg-marks.js";
-export { sceneLabel, sceneToSVGString } from "./render-svg-scene.js";
+export { sceneChromeSVG, sceneLabel, sceneToSVGString } from "./render-svg-scene.js";
 
 export interface RenderSVGOptions extends Omit<RunOptions, "height"> {
   /** Plot height in px (default 400). */

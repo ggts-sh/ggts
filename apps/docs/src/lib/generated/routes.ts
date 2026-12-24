@@ -12621,8 +12621,8 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "experimental-412",
-        title: "experimental (412)",
+        id: "experimental-414",
+        title: "experimental (414)",
         level: 3,
       },
       {
@@ -12706,8 +12706,8 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "experimental-4",
-        title: "experimental (4)",
+        id: "experimental-5",
+        title: "experimental (5)",
         level: 3,
       },
       {
@@ -12716,8 +12716,8 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "experimental-54",
-        title: "experimental (54)",
+        id: "experimental-55",
+        title: "experimental (55)",
         level: 3,
       },
       {
@@ -12781,6 +12781,21 @@ export const DOCS_ROUTES = [
         id: "five-minute-path",
         title: "Five-minute path",
         level: 2,
+      },
+      {
+        id: "0-59-to-0-60",
+        title: "0.59 to 0.60",
+        level: 2,
+      },
+      {
+        id: "time-zones-without-a-date-scale-component-in-react",
+        title: "Time zones without a date scale component in React",
+        level: 3,
+      },
+      {
+        id: "selectors-for-axes-and-legends-in-svelte",
+        title: "Selectors for axes and legends in Svelte",
+        level: 3,
       },
       {
         id: "0-57-to-0-58",

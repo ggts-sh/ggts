@@ -9,6 +9,8 @@
  */
 import type { GradientPaint, GlowSpec, PaintSpace } from "@ggts-sh/spec";
 
+import { escapeXML } from "./render-svg-format.js";
+
 /** Resolved gradient ready for SVG/canvas paint. */
 export interface ResolvedGradientPaint {
   kind: "linear" | "radial";
@@ -146,18 +148,18 @@ export function paintDefsSvg(
   for (const paint of paints) {
     const stops = paint.stops
       .map((stop) => {
-        const opacity = stop.opacity === 1 ? "" : ` stop-opacity="${String(stop.opacity)}"`;
-        return `<stop offset="${String(stop.offset)}" stop-color="${stop.color}"${opacity}/>`;
+        const opacity = stop.opacity === 1 ? "" : ` stop-opacity="${escapeXML(stop.opacity)}"`;
+        return `<stop offset="${escapeXML(stop.offset)}" stop-color="${escapeXML(stop.color)}"${opacity}/>`;
       })
       .join("");
     const units = paint.space === "mark" ? "objectBoundingBox" : "userSpaceOnUse";
     if (paint.kind === "linear") {
       parts.push(
-        `<linearGradient id="${scope}${paint.id}" gradientUnits="${units}" x1="${String(paint.x1)}" y1="${String(paint.y1)}" x2="${String(paint.x2)}" y2="${String(paint.y2)}">${stops}</linearGradient>`,
+        `<linearGradient id="${scope}${paint.id}" gradientUnits="${units}" x1="${escapeXML(paint.x1)}" y1="${escapeXML(paint.y1)}" x2="${escapeXML(paint.x2)}" y2="${escapeXML(paint.y2)}">${stops}</linearGradient>`,
       );
     } else {
       parts.push(
-        `<radialGradient id="${scope}${paint.id}" gradientUnits="${units}" cx="${String(paint.cx)}" cy="${String(paint.cy)}" r="${String(paint.r)}">${stops}</radialGradient>`,
+        `<radialGradient id="${scope}${paint.id}" gradientUnits="${units}" cx="${escapeXML(paint.cx)}" cy="${escapeXML(paint.cy)}" r="${escapeXML(paint.r)}">${stops}</radialGradient>`,
       );
     }
   }
@@ -168,7 +170,7 @@ export function paintDefsSvg(
     parts.push(
       `<filter id="${scope}${glow.id}" x="-${String(pad)}" y="-${String(pad)}" width="${String(1 + pad * 2)}" height="${String(1 + pad * 2)}" filterUnits="objectBoundingBox" color-interpolation-filters="sRGB">` +
         `<feGaussianBlur in="SourceAlpha" stdDeviation="${String(glow.radius / 2)}" result="blur"/>` +
-        `<feFlood flood-color="${glow.color}" flood-opacity="${String(glow.opacity)}" result="color"/>` +
+        `<feFlood flood-color="${escapeXML(glow.color)}" flood-opacity="${escapeXML(glow.opacity)}" result="color"/>` +
         `<feComposite in="color" in2="blur" operator="in" result="glow"/>` +
         `<feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>` +
         `</filter>`,

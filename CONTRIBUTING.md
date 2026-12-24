@@ -279,7 +279,7 @@ The Svelte package is organized by feature under `packages/svelte/src/lib/`:
 | `geoms/`                | Declaration-only geom children (`GeomPoint`, …) and the geom factory/registry                                                                            |
 | `assembly/`             | Labels, layout helpers, chrome-adjacent pure assembly                                                                                                    |
 | `runtime/`              | Runtime paint, announcer, semantic-key services                                                                                                          |
-| `scene/`                | SVG scene tree (`SceneView`, `Batch`, axes, legends paint, strata)                                                                                       |
+| `scene/`                | SVG scene tree (`SceneView`, `Batch`, `ChromeSlice`, strata)                                                                                             |
 | `a11y/`                 | Canvas-stratum accessibility surface + row materialization                                                                                               |
 | `interaction/`          | Tools, reducer, capability, controller, shared InteractionContext + the interaction-states assembly                                                      |
 | `surface/`              | Capture surface controller (pointer/keyboard/brush)                                                                                                      |

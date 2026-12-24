@@ -1,16 +1,22 @@
 /**
  * Vite tree-shaken client graphs for the competitive lean ggsvelte entries
- * (SVG + canvas) must not include @js-temporal/polyfill or jsbi.
+ * (SVG + canvas) must not include temporal-polyfill. The same applies
+ * to one import of a small helper or of a React scale that has no dates.
  */
 import { describe, expect, it } from "bun:test";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { build } from "vite";
 
 const root = import.meta.dir;
 
 async function buildEntry(entryName: string): Promise<{ moduleIds: string[]; rawBytes: number }> {
-  const outDir = path.join(root, "results", "bundles", `_lean-polyfill-test-${entryName}`);
+  const outDir = path.join(
+    root,
+    "results",
+    "bundles",
+    `_lean-polyfill-test-${path.basename(entryName)}`,
+  );
   mkdirSync(outDir, { recursive: true });
 
   const result = await build({
@@ -18,7 +24,7 @@ async function buildEntry(entryName: string): Promise<{ moduleIds: string[]; raw
     logLevel: "error",
     build: {
       lib: {
-        entry: path.join(root, "entries", entryName),
+        entry: path.resolve(root, "entries", entryName),
         formats: ["es"],
         fileName: () => "bundle.js",
       },
@@ -26,7 +32,7 @@ async function buildEntry(entryName: string): Promise<{ moduleIds: string[]; raw
       emptyOutDir: true,
       minify: "esbuild",
       target: "es2022",
-      rollupOptions: { external: [] },
+      rollupOptions: { external: [/^react/] },
       write: true,
     },
     resolve: {
@@ -47,10 +53,7 @@ function expectPolyfillFree(
   { moduleIds, rawBytes }: { moduleIds: string[]; rawBytes: number },
   maxRawBytes: number,
 ): void {
-  expect(moduleIds.filter((id) => id.includes("@js-temporal/polyfill"))).toEqual([]);
-  expect(
-    moduleIds.filter((id) => id.includes(`${path.sep}jsbi${path.sep}`) || id.includes("jsbi-umd")),
-  ).toEqual([]);
+  expect(moduleIds.filter((id) => id.includes("node_modules/temporal-polyfill/"))).toEqual([]);
 
   // Pre-fix lean graphs carried the polyfill (~210KB raw extra); stay under the floor.
   expect(rawBytes).toBeGreaterThan(50_000);
@@ -58,16 +61,47 @@ function expectPolyfillFree(
 }
 
 describe("lean competitive SVG graph", () => {
-  it("excludes Temporal polyfill and jsbi after minify", async () => {
+  it("excludes the Temporal polyfill after minify", async () => {
     // Pre-fix lean SVG was ~827KB raw with polyfill; keep the 700KB floor.
     expectPolyfillFree(await buildEntry("ggsvelte-svg__scatter-color.ts"), 700_000);
   }, 120_000);
 });
 
 describe("lean competitive canvas graph", () => {
-  it("excludes Temporal polyfill and jsbi after minify", async () => {
+  it("excludes the Temporal polyfill after minify", async () => {
     // Canvas marks need planStrata; it must come from the lean render graph,
     // not the full @ggts-sh/core barrel (which installs Temporal on import).
     expectPolyfillFree(await buildEntry("ggsvelte-canvas__scatter-color.ts"), 700_000);
+  }, 120_000);
+});
+
+describe("one import of a public package", () => {
+  const heavy = /node_modules\/temporal-polyfill|plot-spec-validator/;
+  const cases: [name: string, from: string][] = [
+    ["aes", "@ggts-sh/spec"],
+    ["aes", "@ggts-sh/react"],
+    ["ymd", "@ggts-sh/spec"],
+    ["parseTemporalFormat", "@ggts-sh/spec"],
+    ["fromEpochSeconds", "@ggts-sh/spec"],
+    ["ScaleColorBrewer", "@ggts-sh/react"],
+    ["ScaleXLog10", "@ggts-sh/react/lean"],
+  ];
+  const entries = path.join(root, "results", "one-import");
+
+  async function heavyModules(name: string, from: string): Promise<string[]> {
+    mkdirSync(entries, { recursive: true });
+    const entry = path.join(entries, `${name}-${path.basename(from)}.ts`);
+    writeFileSync(entry, `export { ${name} } from "${from}";\n`);
+    return (await buildEntry(entry)).moduleIds.filter((id) => heavy.test(id));
+  }
+
+  for (const [name, from] of cases) {
+    it(`${name} from ${from} has no polyfill and no validator`, async () => {
+      expect(await heavyModules(name, from)).toEqual([]);
+    }, 120_000);
+  }
+
+  it("a React date scale keeps the polyfill for time zones", async () => {
+    expect((await heavyModules("ScaleXDate", "@ggts-sh/react")).length).toBeGreaterThan(0);
   }, 120_000);
 });

@@ -294,8 +294,8 @@ describe("SceneView panel chrome branches", () => {
     expect(legend).not.toBeNull();
     expect(legend?.querySelector("linearGradient")).toBeNull();
     expect(legend?.querySelector(".gg-legend-ramp")).toBeNull();
-    const radii = Array.from(legend?.querySelectorAll("circle.gg-legend-key") ?? []).map((circle) =>
-      Number(circle.getAttribute("r")),
+    const radii = Array.from(legend?.querySelectorAll(".gg-legend-key circle") ?? []).map(
+      (circle) => Number(circle.getAttribute("r")),
     );
     expect(radii.length).toBeGreaterThanOrEqual(3);
     expect(new Set(radii).size).toBe(radii.length);

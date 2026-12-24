@@ -20882,14 +20882,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/core"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-412",
+    id: "heading:guide-lifecycle:experimental-414",
     kind: "heading",
-    title: "experimental (412)",
+    title: "experimental (414)",
     summary:
-      "experimental (412) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-412",
+      "experimental (414) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-414",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (412)"],
+    exact: ["experimental (414)"],
   },
   {
     id: "heading:guide-lifecycle:stable-intent-2",
@@ -21052,14 +21052,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/core (./svg-live)"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-4",
+    id: "heading:guide-lifecycle:experimental-5",
     kind: "heading",
-    title: "experimental (4)",
+    title: "experimental (5)",
     summary:
-      "experimental (4) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-4",
+      "experimental (5) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-5",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (4)"],
+    exact: ["experimental (5)"],
   },
   {
     id: "heading:guide-lifecycle:ggts-sh-compose",
@@ -21072,14 +21072,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/compose"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-54",
+    id: "heading:guide-lifecycle:experimental-55",
     kind: "heading",
-    title: "experimental (54)",
+    title: "experimental (55)",
     summary:
-      "experimental (54) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-54",
+      "experimental (55) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-55",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (54)"],
+    exact: ["experimental (55)"],
   },
   {
     id: "heading:guide-lifecycle:ggts-sh-svelte",
@@ -21179,6 +21179,36 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/upgrading#five-minute-path",
     keywords: ["Upgrade guide", "Release"],
     exact: ["Five-minute path"],
+  },
+  {
+    id: "heading:guide-upgrading:0-59-to-0-60",
+    kind: "heading",
+    title: "0.59 to 0.60",
+    summary:
+      "0.59 to 0.60 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+    href: "/guide/upgrading#0-59-to-0-60",
+    keywords: ["Upgrade guide", "Release"],
+    exact: ["0.59 to 0.60"],
+  },
+  {
+    id: "heading:guide-upgrading:time-zones-without-a-date-scale-component-in-react",
+    kind: "heading",
+    title: "Time zones without a date scale component in React",
+    summary:
+      "Time zones without a date scale component in React in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+    href: "/guide/upgrading#time-zones-without-a-date-scale-component-in-react",
+    keywords: ["Upgrade guide", "Release"],
+    exact: ["Time zones without a date scale component in React"],
+  },
+  {
+    id: "heading:guide-upgrading:selectors-for-axes-and-legends-in-svelte",
+    kind: "heading",
+    title: "Selectors for axes and legends in Svelte",
+    summary:
+      "Selectors for axes and legends in Svelte in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+    href: "/guide/upgrading#selectors-for-axes-and-legends-in-svelte",
+    keywords: ["Upgrade guide", "Release"],
+    exact: ["Selectors for axes and legends in Svelte"],
   },
   {
     id: "heading:guide-upgrading:0-57-to-0-58",
@@ -34516,6 +34546,15 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["installTemporal"],
   },
   {
+    id: "api:ggts-sh-core:installTemporalWithoutPolyfill",
+    kind: "api",
+    title: "installTemporalWithoutPolyfill",
+    summary: "@ggts-sh/core · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core",
+    keywords: ["@ggts-sh/core", ".", "value", "experimental"],
+    exact: ["installTemporalWithoutPolyfill"],
+  },
+  {
     id: "api:ggts-sh-core:isISODateString",
     kind: "api",
     title: "isISODateString",
@@ -35540,6 +35579,15 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-core",
     keywords: ["@ggts-sh/core", ".", "value", "experimental"],
     exact: ["scalesForCoordExpand"],
+  },
+  {
+    id: "api:ggts-sh-core:sceneChromeSVG",
+    kind: "api",
+    title: "sceneChromeSVG",
+    summary: "@ggts-sh/core · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core",
+    keywords: ["@ggts-sh/core", ".", "value", "experimental"],
+    exact: ["sceneChromeSVG"],
   },
   {
     id: "api:ggts-sh-core:sceneHeadingGeometry",
@@ -39241,6 +39289,15 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["sceneSignature"],
   },
   {
+    id: "api:ggts-sh-core-svg-live:updateMarkup",
+    kind: "api",
+    title: "updateMarkup",
+    summary: "@ggts-sh/core ./svg-live · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core-svg-live",
+    keywords: ["@ggts-sh/core", "./svg-live", "value", "experimental"],
+    exact: ["updateMarkup"],
+  },
+  {
     id: "api:ggts-sh-compose:AssembleDraft",
     kind: "api",
     title: "AssembleDraft",
@@ -39257,6 +39314,15 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-compose",
     keywords: ["@ggts-sh/compose", ".", "type", "experimental"],
     exact: ["AssemblePortableSpecInput"],
+  },
+  {
+    id: "api:ggts-sh-compose:COMPOSITION_DIAGNOSTIC_CATALOG",
+    kind: "api",
+    title: "COMPOSITION_DIAGNOSTIC_CATALOG",
+    summary: "@ggts-sh/compose · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-compose",
+    keywords: ["@ggts-sh/compose", ".", "value", "experimental"],
+    exact: ["COMPOSITION_DIAGNOSTIC_CATALOG"],
   },
   {
     id: "api:ggts-sh-compose:CompositionDiagnostic",

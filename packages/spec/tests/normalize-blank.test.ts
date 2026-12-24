@@ -5,7 +5,8 @@ import { describe, expect, it } from "bun:test";
 
 import { normalize } from "../src/normalize.ts";
 import type { SpecInput } from "../src/normalize.ts";
-import { aes, gg } from "../src/builder.ts";
+import { aes } from "../src/aes.ts";
+import { gg } from "../src/builder.ts";
 
 describe("normalize — geom blank (#791)", () => {
   it("fills blank defaults identity/identity and keeps the geom name", () => {

@@ -5,21 +5,21 @@
  * Engines: temporal-parse-format.ts (exact format), temporal-parse.ts (named parsers + dispatcher).
  * Facade: temporal.ts.
  *
- * **No static import of `@js-temporal/polyfill` here.** Lean render graphs import this
+ * **No static import of `temporal-polyfill` here.** Lean render graphs import this
  * module for ISO/UTC calendar math and config errors without paying the polyfill.
  * Full temporal installs register the polyfill via {@link registerTemporalPolyfill}
  * (`temporal-polyfill.ts` → `ensureTemporalPolyfill`).
  */
 
 /**
- * Runtime Temporal namespace shape (native or `@js-temporal/polyfill`).
+ * Runtime Temporal namespace shape (native or `temporal-polyfill`).
  * Type-only import path — no runtime edge to the polyfill package.
  */
-export type TemporalNamespace = (typeof import("@js-temporal/polyfill"))["Temporal"];
+export type TemporalNamespace = (typeof import("temporal-polyfill"))["Temporal"];
 
 let registeredPolyfill: TemporalNamespace | null = null;
 
-/** Wire `@js-temporal/polyfill` (or a test double). Called from temporal-polyfill.ts. */
+/** Wire `temporal-polyfill` (or a test double). Called from temporal-polyfill.ts. */
 export function registerTemporalPolyfill(impl: TemporalNamespace): void {
   registeredPolyfill = impl;
 }
@@ -249,7 +249,7 @@ export function timezoneValidationFailure(
   // register later in the same process (tests / late install).
   if (!hasTemporalImplementation()) {
     return temporalParseFailure(
-      `timezone ${JSON.stringify(timezone)} requires Temporal (import @ggts-sh/core or @ggts-sh/core/temporal)`,
+      `timezone ${JSON.stringify(timezone)} requires Temporal: call installTemporal() before the chart renders`,
     );
   }
   const cached = TIMEZONE_VALIDITY_CACHE.get(timezone);

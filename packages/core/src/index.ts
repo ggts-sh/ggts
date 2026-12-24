@@ -24,7 +24,7 @@ export { groupBatchesByPanel } from "./group-batches-by-panel.js";
 export { registerAll, registerBasic } from "./register.js";
 export { registerAllStatFrames } from "./pipeline/frame-stats-register-all.js";
 export { registerAllGeomBatches } from "./pipeline/geometry-register-all.js";
-export { installTemporal } from "./install-temporal.js";
+export { installTemporal, installTemporalWithoutPolyfill } from "./install-temporal.js";
 export { installCandidates } from "./install-candidates.js";
 
 // Per-family registration: granular opt-in for spec-driven apps, and the
@@ -434,11 +434,11 @@ export type {
 } from "./scene.js";
 
 // Strata planning (pure — the DOM adapter builds the stratum elements)
-export { planStrata } from "./strata.js";
-export type { Stratum } from "./strata.js";
+export { planStrata, type Stratum } from "./strata.js";
 
 // SVG renderer (pure)
-export { countMarks, pathData, sceneLabel, sceneToSVGString } from "./render-svg.js";
+export { countMarks, pathData, sceneChromeSVG, sceneLabel } from "./render-svg.js";
+export { sceneToSVGString } from "./render-svg.js";
 export {
   renderToSVGString, // @lifecycle stable-intent
 } from "./render-svg-full.js";

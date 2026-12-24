@@ -119,7 +119,7 @@ for (const job of uniqueJobs) {
         write: true,
       },
       resolve: {
-        conditions: ["svelte", "browser", "import", "module", "default"],
+        conditions: ["svelte", "browser", "import", "module", "production", "default"],
       },
       // Library mode leaves process.env.NODE_ENV for the consumer, so React
       // would ship its development build too.

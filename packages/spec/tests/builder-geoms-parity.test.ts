@@ -6,7 +6,8 @@
  */
 import { describe, expect, it } from "bun:test";
 
-import { aes, gg, GGBuilder } from "../src/builder.ts";
+import { aes } from "../src/aes.ts";
+import { gg, GGBuilder } from "../src/builder.ts";
 import { KNOWN_GEOMS } from "../src/schema-catalog.ts";
 
 /** snake_case geom → geomPascal method name (mirrors gen-geom-children). */

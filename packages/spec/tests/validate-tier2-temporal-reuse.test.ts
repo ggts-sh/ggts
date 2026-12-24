@@ -6,7 +6,8 @@
  */
 import { describe, expect, it } from "bun:test";
 
-import { aes, gg } from "../src/builder.ts";
+import { aes } from "../src/aes.ts";
+import { gg } from "../src/builder.ts";
 import type { DataProfile } from "../src/validate-data.ts";
 import { validate } from "../src/validate.ts";
 

@@ -23,6 +23,5 @@ apps/docs/src/lib/theme-specimens/data.ts 821 # pure data corpus, no logic — p
 examples/point/stat-unique/data.ts 796 # pure data corpus, no logic — permanently exempt
 examples/line/ecdf/data.ts 793 # pure data corpus, no logic — permanently exempt
 examples/path/trajectory/data.ts 697 # pure data corpus, no logic — permanently exempt
-packages/core/src/scales/crameri-ramps.ts 672 # pure data corpus, no logic — permanently exempt
 examples/density/kde-2d/data.ts 611 # pure data corpus, no logic — permanently exempt
 examples/point/gradient-continuous/data.ts 530 # pure data corpus, no logic — permanently exempt

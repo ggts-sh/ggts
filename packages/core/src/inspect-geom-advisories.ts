@@ -41,16 +41,37 @@ export interface InspectGeomAdvisory {
   readonly docUrl: string;
 }
 
+type DiagnosticText = { severity: "error" | "warning" | "advisory" };
+
+/** Add the code and the documentation URL of each entry. The key of the entry gives both fields. */
+export function diagnosticCatalog<Code extends string, Entry extends DiagnosticText>(
+  entries: Record<Code, Entry>,
+) {
+  const catalog = {} as Record<
+    Code,
+    Omit<Entry, "severity"> & DiagnosticText & { code: Code; docUrl: string }
+  >;
+  for (const code of Object.keys(entries) as Code[]) {
+    const { severity, ...text } = entries[code];
+    catalog[code] = {
+      severity,
+      code,
+      ...text,
+      docUrl: `https://ggts.sh/guide/interaction-reference#${code.toLowerCase().replaceAll("_", "-")}`,
+    };
+  }
+  return Object.freeze(catalog);
+}
+
 /**
  * Catalog slice for inspect×geom advisories. Host INTERACTION_DIAGNOSTIC_CATALOG
  * re-exports these entries so messages stay single-sourced.
  */
 export const INSPECT_GEOM_DIAGNOSTIC_CATALOG: Readonly<
   Record<InspectGeomAdvisoryCode, Omit<InspectGeomAdvisory, "actual">>
-> = Object.freeze({
+> = /* @__PURE__ */ diagnosticCatalog({
   INTERACTION_INSPECT_X_ON_COL: {
     severity: "advisory",
-    code: "INTERACTION_INSPECT_X_ON_COL",
     message:
       "inspect.mode x/xy draws a crosshair on the x (band) axis through column marks; columns already encode x as a filled band, so the guide cuts the bar body and rarely adds information. Under coord_flip the guide is horizontal but still tracks the band.",
     prop: "inspect.mode",
@@ -58,11 +79,9 @@ export const INSPECT_GEOM_DIAGNOSTIC_CATALOG: Readonly<
       'Use inspect={{ mode: "exact" }} (or leave mode as "auto") for GeomCol',
       "Prefer muteSiblings for sibling de-emphasis instead of an axis guide",
     ],
-    docUrl: "https://ggts.sh/guide/interaction-reference#interaction-inspect-x-on-col",
   },
   INTERACTION_INSPECT_X_ON_BAR: {
     severity: "advisory",
-    code: "INTERACTION_INSPECT_X_ON_BAR",
     message:
       "inspect.mode x/xy draws a crosshair through bar marks; bars are filled regions on the band axis, so the guide cuts the bar body and rarely adds information. Under coord_flip the guide orientation swaps with the axes but still fights the marks.",
     prop: "inspect.mode",
@@ -70,11 +89,9 @@ export const INSPECT_GEOM_DIAGNOSTIC_CATALOG: Readonly<
       'Use inspect={{ mode: "exact" }} (or leave mode as "auto") for GeomBar',
       "Prefer muteSiblings for sibling de-emphasis instead of an axis guide",
     ],
-    docUrl: "https://ggts.sh/guide/interaction-reference#interaction-inspect-x-on-bar",
   },
   INTERACTION_INSPECT_X_BISECTS_COL_LABELS: {
     severity: "warning",
-    code: "INTERACTION_INSPECT_X_BISECTS_COL_LABELS",
     message:
       "inspect.mode x/xy draws a crosshair through GeomCol marks that also carry GeomText/GeomLabel values; the guide bisects the on-bar totals and makes them hard to read (including under coord_flip, when the guide is horizontal).",
     prop: "inspect.mode",
@@ -82,11 +99,9 @@ export const INSPECT_GEOM_DIAGNOSTIC_CATALOG: Readonly<
       'Use inspect={{ mode: "exact" }} (or leave mode as "auto") when columns have value labels',
       "Keep value labels; drop the x/xy guide rather than dropping the labels",
     ],
-    docUrl: "https://ggts.sh/guide/interaction-reference#interaction-inspect-x-bisects-col-labels",
   },
   INTERACTION_INSPECT_X_BISECTS_BAR_LABELS: {
     severity: "warning",
-    code: "INTERACTION_INSPECT_X_BISECTS_BAR_LABELS",
     message:
       "inspect.mode x/xy draws a crosshair through GeomBar marks that also carry GeomText/GeomLabel values; the guide bisects the on-bar totals and makes them hard to read (including under coord_flip).",
     prop: "inspect.mode",
@@ -94,11 +109,9 @@ export const INSPECT_GEOM_DIAGNOSTIC_CATALOG: Readonly<
       'Use inspect={{ mode: "exact" }} (or leave mode as "auto") when bars have value labels',
       "Keep value labels; drop the x/xy guide rather than dropping the labels",
     ],
-    docUrl: "https://ggts.sh/guide/interaction-reference#interaction-inspect-x-bisects-bar-labels",
   },
   INTERACTION_INSPECT_AXIS_ON_VIOLIN: {
     severity: "advisory",
-    code: "INTERACTION_INSPECT_AXIS_ON_VIOLIN",
     message:
       "inspect.mode draws an axis guide through violin marks; violins sit on a discrete band, so freescrolling x/y/xy guides cut the density body and often leave the band tooltip row blank.",
     prop: "inspect.mode",
@@ -106,11 +119,9 @@ export const INSPECT_GEOM_DIAGNOSTIC_CATALOG: Readonly<
       'Use inspect={{ mode: "exact" }} (or leave mode as "auto") for GeomViolin',
       "Prefer muteSiblings for sibling de-emphasis instead of an axis guide",
     ],
-    docUrl: "https://ggts.sh/guide/interaction-reference#interaction-inspect-axis-on-violin",
   },
   INTERACTION_INSPECT_AXIS_ON_BOXPLOT: {
     severity: "advisory",
-    code: "INTERACTION_INSPECT_AXIS_ON_BOXPLOT",
     message:
       "inspect.mode draws an axis guide through boxplot marks; boxes sit on a discrete band, so freescrolling x/y/xy guides cut the box body and rarely add information.",
     prop: "inspect.mode",
@@ -118,11 +129,9 @@ export const INSPECT_GEOM_DIAGNOSTIC_CATALOG: Readonly<
       'Use inspect={{ mode: "exact" }} (or leave mode as "auto") for GeomBoxplot',
       "Prefer muteSiblings for sibling de-emphasis instead of an axis guide",
     ],
-    docUrl: "https://ggts.sh/guide/interaction-reference#interaction-inspect-axis-on-boxplot",
   },
   INTERACTION_INSPECT_AXIS_ON_ERRORBAR: {
     severity: "advisory",
-    code: "INTERACTION_INSPECT_AXIS_ON_ERRORBAR",
     message:
       "inspect.mode draws an axis guide through errorbar marks; interval geoms on a discrete band are better inspected on the mark itself than via a freescrolling guide.",
     prop: "inspect.mode",
@@ -130,11 +139,9 @@ export const INSPECT_GEOM_DIAGNOSTIC_CATALOG: Readonly<
       'Use inspect={{ mode: "exact" }} (or leave mode as "auto") for GeomErrorbar',
       "Prefer muteSiblings for sibling de-emphasis instead of an axis guide",
     ],
-    docUrl: "https://ggts.sh/guide/interaction-reference#interaction-inspect-axis-on-errorbar",
   },
   INTERACTION_INSPECT_AXIS_ON_LINERANGE: {
     severity: "advisory",
-    code: "INTERACTION_INSPECT_AXIS_ON_LINERANGE",
     message:
       "inspect.mode draws an axis guide through linerange marks; interval geoms on a discrete band are better inspected on the mark itself than via a freescrolling guide.",
     prop: "inspect.mode",
@@ -142,11 +149,9 @@ export const INSPECT_GEOM_DIAGNOSTIC_CATALOG: Readonly<
       'Use inspect={{ mode: "exact" }} (or leave mode as "auto") for GeomLinerange',
       "Prefer muteSiblings for sibling de-emphasis instead of an axis guide",
     ],
-    docUrl: "https://ggts.sh/guide/interaction-reference#interaction-inspect-axis-on-linerange",
   },
   INTERACTION_INSPECT_AXIS_ON_POINTRANGE: {
     severity: "advisory",
-    code: "INTERACTION_INSPECT_AXIS_ON_POINTRANGE",
     message:
       "inspect.mode draws an axis guide through pointrange marks; interval geoms on a discrete band are better inspected on the mark itself than via a freescrolling guide.",
     prop: "inspect.mode",
@@ -154,11 +159,9 @@ export const INSPECT_GEOM_DIAGNOSTIC_CATALOG: Readonly<
       'Use inspect={{ mode: "exact" }} (or leave mode as "auto") for GeomPointrange',
       "Prefer muteSiblings for sibling de-emphasis instead of an axis guide",
     ],
-    docUrl: "https://ggts.sh/guide/interaction-reference#interaction-inspect-axis-on-pointrange",
   },
   INTERACTION_INSPECT_AXIS_ON_CROSSBAR: {
     severity: "advisory",
-    code: "INTERACTION_INSPECT_AXIS_ON_CROSSBAR",
     message:
       "inspect.mode draws an axis guide through crossbar marks; even when hits pin to a category, freescrolling x/y/xy guides rarely add information beyond exact mark focus.",
     prop: "inspect.mode",
@@ -166,11 +169,9 @@ export const INSPECT_GEOM_DIAGNOSTIC_CATALOG: Readonly<
       'Use inspect={{ mode: "exact" }} (or leave mode as "auto") for GeomCrossbar',
       "Prefer muteSiblings for sibling de-emphasis instead of an axis guide",
     ],
-    docUrl: "https://ggts.sh/guide/interaction-reference#interaction-inspect-axis-on-crossbar",
   },
   INTERACTION_INSPECT_HIGH_CARDINALITY_DISCRETE: {
     severity: "advisory",
-    code: "INTERACTION_INSPECT_HIGH_CARDINALITY_DISCRETE",
     message:
       "Inspect is enabled with a high-cardinality discrete color/fill domain; the default tooltip shows the focused series, the largest contributors at that x (or y), a stack total, and an overflow line — not every series.",
     prop: "inspect",
@@ -179,8 +180,6 @@ export const INSPECT_GEOM_DIAGNOSTIC_CATALOG: Readonly<
       "Pass a custom content snippet on <Inspect content={…} /> for a full multi-series listing",
       "Pin the tooltip to scroll the full group when every series must be readable",
     ],
-    docUrl:
-      "https://ggts.sh/guide/interaction-reference#interaction-inspect-high-cardinality-discrete",
   },
 });
 

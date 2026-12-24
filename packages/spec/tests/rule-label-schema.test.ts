@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { aes, gg } from "../src/builder.ts";
+import { aes } from "../src/aes.ts";
+import { gg } from "../src/builder.ts";
 import { validate } from "../src/validate.ts";
 
 const label = {

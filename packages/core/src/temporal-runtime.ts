@@ -2,7 +2,7 @@
  * Optional temporal runtime hooks.
  *
  * The lean `@ggts-sh/core/render` entry leaves these unset so chart bundles
- * that only need numeric axes never load `@js-temporal/polyfill` or the full
+ * that only need numeric axes never load `temporal-polyfill` or the full
  * temporal guide planner. The full package entry (and `@ggts-sh/core/temporal`)
  * call {@link installTemporalRuntime}.
  */

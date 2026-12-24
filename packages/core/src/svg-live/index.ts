@@ -12,3 +12,4 @@
  */
 export { mountSceneSvg, sceneSignature } from "./live-plot.js";
 export type { LiveSvgHandle, LiveSvgOptions } from "./live-plot.js";
+export { updateMarkup } from "./patch-markup.js";

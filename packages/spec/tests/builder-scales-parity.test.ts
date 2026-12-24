@@ -5,7 +5,8 @@
  */
 import { describe, expect, it } from "bun:test";
 
-import { aes, gg, GGBuilder } from "../src/builder.ts";
+import { aes } from "../src/aes.ts";
+import { gg, GGBuilder } from "../src/builder.ts";
 import { SCALE_CAPABILITIES } from "../src/capabilities.ts";
 import * as scaleHelpers from "../src/scale-helpers.ts";
 import type { Scales } from "../src/schema.ts";

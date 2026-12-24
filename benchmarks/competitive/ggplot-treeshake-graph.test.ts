@@ -102,7 +102,7 @@ const SPECIALTY_MODULE_PATTERNS = [
   "stats/contour",
 ];
 
-const TEMPORAL_RUNTIME_PATTERNS = ["@js-temporal/polyfill", "/jsbi/", "install-temporal"];
+const TEMPORAL_RUNTIME_PATTERNS = ["node_modules/temporal-polyfill/", "install-temporal"];
 
 function included(moduleIds: string[], pattern: string): string[] {
   return moduleIds.filter((id) => id.includes(pattern));
@@ -117,11 +117,10 @@ describe("GGPlot point/line bundle (#1420)", () => {
     for (const pattern of TEMPORAL_RUNTIME_PATTERNS) {
       expect(included(moduleIds, pattern)).toEqual([]);
     }
-    // The CI build is 1,173,321 bytes with heading wrapping, endpoint scale planning,
-    // annotation, repel label rendering, and tooltip placement (about 2.4 KB); a local
-    // build is about 3 KB smaller. Repel's layout/algorithm stays behind registerRepel and is excluded from this
-    // point/line graph. Keep modest headroom over that CI variance; the module
-    // checks above independently exclude specialty geoms and Temporal.
+    // A local build is 1,127,938 bytes; the CI build is about 3 KB larger. Repel's
+    // layout/algorithm stays behind registerRepel and is excluded from this point/line
+    // graph. Keep modest headroom over that CI variance; the module checks above
+    // independently exclude specialty geoms and Temporal.
     expect(rawBytes).toBeLessThan(GGPLOT_SCATTER_MAX_RAW_BYTES);
   }, 120_000);
 });
@@ -169,9 +168,9 @@ describe("GGPlot smooth bundle (positive control)", () => {
 describe("GGPlot temporal scale bundle (positive control)", () => {
   it("installs full Temporal support via <ScaleXDate>", async () => {
     const { moduleIds } = await buildFixture("ggplot-date");
-    expect(included(moduleIds, "@js-temporal/polyfill").length).toBeGreaterThan(0);
+    expect(included(moduleIds, "node_modules/temporal-polyfill/").length).toBeGreaterThan(0);
     expect(included(moduleIds, "install-temporal").length).toBeGreaterThan(0);
   }, 120_000);
 });
 
-const GGPLOT_SCATTER_MAX_RAW_BYTES = 1_175_000;
+const GGPLOT_SCATTER_MAX_RAW_BYTES = 1_135_000;

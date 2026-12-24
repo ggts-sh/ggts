@@ -1,5 +1,5 @@
 /** Temporal parse helpers shared by the color and style value views. */
-import type { TemporalParserSpec } from "@ggts-sh/spec";
+import { temporalParserConfigurationError, type TemporalParserSpec } from "@ggts-sh/spec";
 
 import { encodeKey } from "../scales/state.js";
 import type { CellValue } from "../table.js";
@@ -62,6 +62,17 @@ export function temporalParseOptions(
     ...(config?.timezone !== undefined && { timezone: config.timezone }),
     ...(config?.disambiguation !== undefined && { disambiguation: config.disambiguation }),
   };
+}
+
+/** Why no value of the column can parse, such as an unknown time zone; null when the config is good. */
+export function temporalConfigurationCause(
+  config: ({ parse?: TemporalParserSpec } & Parameters<typeof temporalParseOptions>[0]) | undefined,
+): string | null {
+  const error = temporalParserConfigurationError(
+    config?.parse ?? "auto",
+    temporalParseOptions(config),
+  );
+  return error === null ? null : `The ${error}.`;
 }
 
 /**

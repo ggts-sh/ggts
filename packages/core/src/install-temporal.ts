@@ -15,14 +15,19 @@ import { planTemporalAxis } from "./layout/temporal-guide.js";
 import { getTemporalRuntime, installTemporalRuntime } from "./temporal-runtime.js";
 import type { CellValue } from "./table-types.js";
 
-let installed = false;
-
+/** Install the date parser and the date axis, with the polyfill that time zones need. */
 export function installTemporal(): void {
-  // Re-install after test-only runtime clears; skip when already wired.
-  if (installed && getTemporalRuntime() !== null) return;
-  installed = true;
-  // Pull `@js-temporal/polyfill` into this full-core graph only (not lean render).
+  // Pull `temporal-polyfill` into this full-core graph only (not lean render).
   ensureTemporalPolyfill();
+  installTemporalWithoutPolyfill();
+}
+
+/**
+ * Install the date parser and the date axis only. Dates in UTC need no more. Other time zones
+ * need a browser with `Temporal`, or {@link installTemporal}.
+ */
+export function installTemporalWithoutPolyfill(): void {
+  if (getTemporalRuntime() !== null) return;
   installTemporalRuntime({
     parseColumn: (raw: readonly CellValue[], parser: TemporalParserSpec | "auto", options) => {
       const parsed = parseTemporalColumn(raw, parser, {

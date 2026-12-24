@@ -21,6 +21,43 @@ The accepted lifecycle and deprecation policy remains in
 [Lifecycle and editions](/guide/lifecycle#lifecycle-tags); this page applies it
 rather than creating a second policy.
 
+## 0.59 to 0.60
+
+### Time zones without a date scale component in React
+
+A scale component of \`@ggts-sh/react\` that has no dates, such as
+\`<ScaleColorBrewer>\`, no longer adds the Temporal polyfill. A chart needs a
+change only if all of these are true:
+
+- The chart sets a time zone other than UTC. It does this in the \`timezone\`
+  prop of a scale component without dates, such as \`<ScaleColorContinuous>\`,
+  or in the \`spec\` prop.
+- The application uses no date scale component, such as \`<ScaleXDate>\`.
+- The chart must run in a browser that has no native \`Temporal\`.
+
+Call \`installTemporal()\` once before you mount the chart. Without this call,
+the chart throws an error that says that the time zone needs \`Temporal\`.
+
+\`\`\`ts fragment
+import { installTemporal } from "@ggts-sh/react";
+
+installTemporal();
+\`\`\`
+
+### Selectors for axes and legends in Svelte
+
+The chart of \`@ggts-sh/svelte\` now draws its axes, grid, strips, and legends
+with the SVG text renderer of \`@ggts-sh/core\`. Only CSS and tests that select
+these elements can need a change:
+
+- In a legend with circle keys, the class \`gg-legend-key\` is now on the group
+  around the circle. Replace \`circle.gg-legend-key\` with
+  \`.gg-legend-key circle\`.
+- The elements are now inside a \`<g>\` element without attributes. Replace a
+  child selector, such as \`svg > .gg-legend\`, with a descendant selector, such
+  as \`svg .gg-legend\`.
+- Positions have two decimals, as in \`renderToSVGString()\`.
+
 ## 0.57 to 0.58
 
 ### Data keys resolve by row number

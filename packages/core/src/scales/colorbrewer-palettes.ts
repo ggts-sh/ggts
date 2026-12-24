@@ -3,6 +3,7 @@
  * Max-n hex tables for clean-room ggplot2 scale_*_brewer / distiller / fermenter (#825).
  * Qualitative sets train ordinal schemes; sequential/diverging tables act as ramps.
  */
+import { hexStops } from "./hex-stops.js";
 
 /** Qualitative (max-n) */
 const CB_DARK2 = [
@@ -15,173 +16,6 @@ const CB_DARK2 = [
   "#a6761d",
   "#666666",
 ] as const;
-/** Sequential 9-class */
-const CB_BLUES = [
-  "#f7fbff",
-  "#deebf7",
-  "#c6dbef",
-  "#9ecae1",
-  "#6baed6",
-  "#4292c6",
-  "#2171b5",
-  "#08519c",
-  "#08306b",
-] as const;
-const CB_GREENS = [
-  "#f7fcf5",
-  "#e5f5e0",
-  "#c7e9c0",
-  "#a1d99b",
-  "#74c476",
-  "#41ab5d",
-  "#238b45",
-  "#006d2c",
-  "#00441b",
-] as const;
-const CB_REDS = [
-  "#fff5f0",
-  "#fee0d2",
-  "#fcbba1",
-  "#fc9272",
-  "#fb6a4a",
-  "#ef3b2c",
-  "#cb181d",
-  "#a50f15",
-  "#67000d",
-] as const;
-const CB_ORANGES = [
-  "#fff5eb",
-  "#fee6ce",
-  "#fdd0a2",
-  "#fdae6b",
-  "#fd8d3c",
-  "#f16913",
-  "#d94801",
-  "#a63603",
-  "#7f2704",
-] as const;
-const CB_PURPLES = [
-  "#fcfbfd",
-  "#efedf5",
-  "#dadaeb",
-  "#bcbddc",
-  "#9e9ac8",
-  "#807dba",
-  "#6a51a3",
-  "#54278f",
-  "#3f007d",
-] as const;
-const CB_GREYS = [
-  "#ffffff",
-  "#f0f0f0",
-  "#d9d9d9",
-  "#bdbdbd",
-  "#969696",
-  "#737373",
-  "#525252",
-  "#252525",
-  "#000000",
-] as const;
-const CB_YLORRD = [
-  "#ffffcc",
-  "#ffeda0",
-  "#fed976",
-  "#feb24c",
-  "#fd8d3c",
-  "#fc4e2a",
-  "#e31a1c",
-  "#bd0026",
-  "#800026",
-] as const;
-const CB_YLGNB = [
-  "#ffffd9",
-  "#edf8b1",
-  "#c7e9b4",
-  "#7fcdbb",
-  "#41b6c4",
-  "#1d91c0",
-  "#225ea8",
-  "#253494",
-  "#081d58",
-] as const;
-const CB_BUPU = [
-  "#f7fcfd",
-  "#e0ecf4",
-  "#bfd3e6",
-  "#9ebcda",
-  "#8c96c6",
-  "#8c6bb1",
-  "#88419d",
-  "#810f7c",
-  "#4d004b",
-] as const;
-
-/** Diverging 11-class */
-const CB_RDYLBU = [
-  "#a50026",
-  "#d73027",
-  "#f46d43",
-  "#fdae61",
-  "#fee090",
-  "#ffffbf",
-  "#e0f3f8",
-  "#abd9e9",
-  "#74add1",
-  "#4575b4",
-  "#313695",
-] as const;
-const CB_RDBU = [
-  "#67001f",
-  "#b2182b",
-  "#d6604d",
-  "#f4a582",
-  "#fddbc7",
-  "#f7f7f7",
-  "#d1e5f0",
-  "#92c5de",
-  "#4393c3",
-  "#2166ac",
-  "#053061",
-] as const;
-const CB_BRBG = [
-  "#543005",
-  "#8c510a",
-  "#bf812d",
-  "#dfc27d",
-  "#f6e8c3",
-  "#f5f5f5",
-  "#c7eae5",
-  "#80cdc1",
-  "#35978f",
-  "#01665e",
-  "#003c30",
-] as const;
-const CB_SPECTRAL = [
-  "#9e0142",
-  "#d53e4f",
-  "#f46d43",
-  "#fdae61",
-  "#fee08b",
-  "#ffffbf",
-  "#e6f598",
-  "#abdda4",
-  "#66c2a5",
-  "#3288bd",
-  "#5e4fa2",
-] as const;
-const CB_PUOR = [
-  "#7f3b08",
-  "#b35806",
-  "#e08214",
-  "#fdb863",
-  "#fee0b6",
-  "#f7f7f7",
-  "#d8daeb",
-  "#b2abd2",
-  "#8073ac",
-  "#542788",
-  "#2d004b",
-] as const;
 
 /** Qualitative schemes for ordinal/brewer. */
 export const COLORBREWER_QUALITATIVE = {
@@ -190,28 +24,28 @@ export const COLORBREWER_QUALITATIVE = {
 
 /** Sequential + diverging ramps for distiller/fermenter (and ordinal if chosen). */
 const COLORBREWER_CONTINUOUS = {
-  Blues: CB_BLUES,
-  Greens: CB_GREENS,
-  Reds: CB_REDS,
-  Oranges: CB_ORANGES,
-  Purples: CB_PURPLES,
-  Greys: CB_GREYS,
-  YlOrRd: CB_YLORRD,
-  YlGnBu: CB_YLGNB,
-  BuPu: CB_BUPU,
-  RdYlBu: CB_RDYLBU,
-  RdBu: CB_RDBU,
-  BrBG: CB_BRBG,
-  Spectral: CB_SPECTRAL,
-  PuOr: CB_PUOR,
-} as const satisfies Readonly<Record<string, readonly string[]>>;
+  Blues: "f7fbffdeebf7c6dbef9ecae16baed64292c62171b508519c08306b",
+  Greens: "f7fcf5e5f5e0c7e9c0a1d99b74c47641ab5d238b45006d2c00441b",
+  Reds: "fff5f0fee0d2fcbba1fc9272fb6a4aef3b2ccb181da50f1567000d",
+  Oranges: "fff5ebfee6cefdd0a2fdae6bfd8d3cf16913d94801a636037f2704",
+  Purples: "fcfbfdefedf5dadaebbcbddc9e9ac8807dba6a51a354278f3f007d",
+  Greys: "fffffff0f0f0d9d9d9bdbdbd969696737373525252252525000000",
+  YlOrRd: "ffffccffeda0fed976feb24cfd8d3cfc4e2ae31a1cbd0026800026",
+  YlGnBu: "ffffd9edf8b1c7e9b47fcdbb41b6c41d91c0225ea8253494081d58",
+  BuPu: "f7fcfde0ecf4bfd3e69ebcda8c96c68c6bb188419d810f7c4d004b",
+  RdYlBu: "a50026d73027f46d43fdae61fee090ffffbfe0f3f8abd9e974add14575b4313695",
+  RdBu: "67001fb2182bd6604df4a582fddbc7f7f7f7d1e5f092c5de4393c32166ac053061",
+  BrBG: "5430058c510abf812ddfc27df6e8c3f5f5f5c7eae580cdc135978f01665e003c30",
+  Spectral: "9e0142d53e4ff46d43fdae61fee08bffffbfe6f598abdda466c2a53288bd5e4fa2",
+  PuOr: "7f3b08b35806e08214fdb863fee0b6f7f7f7d8daebb2abd28073ac5427882d004b",
+} as const;
 
 export function colorBrewerStops(name: string): readonly string[] | undefined {
   if (Object.hasOwn(COLORBREWER_QUALITATIVE, name)) {
     return COLORBREWER_QUALITATIVE[name as keyof typeof COLORBREWER_QUALITATIVE];
   }
   if (Object.hasOwn(COLORBREWER_CONTINUOUS, name)) {
-    return COLORBREWER_CONTINUOUS[name as keyof typeof COLORBREWER_CONTINUOUS];
+    return hexStops(COLORBREWER_CONTINUOUS[name as keyof typeof COLORBREWER_CONTINUOUS]);
   }
   return undefined;
 }
