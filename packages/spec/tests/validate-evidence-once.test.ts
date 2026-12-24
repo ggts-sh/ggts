@@ -88,9 +88,13 @@ describe("tier 2 — single field-evidence pass", () => {
       },
       layers: ["point", "line", "area"].map((geom) => ({ geom, data })),
     };
+    const serialize = spyOn(JSON, "stringify");
+    spies.push(serialize);
     const result = evidence.resolveLayerFieldEvidence(spec, {}, DEFAULT_VALIDATE_LIMITS);
     if (result.status !== "ok") throw new Error(result.status);
     expect(reads).toBe(10);
+    // The byte estimate serializes the two columns.
+    expect(serialize).toHaveBeenCalledTimes(2);
     expect(accesses).toBe(kind === "named" ? 1 : 0);
     expect(result.layers.map((fields) => fields?.get("y")?.type)).toEqual([
       "quantitative",
@@ -98,13 +102,13 @@ describe("tier 2 — single field-evidence pass", () => {
       "quantitative",
     ]);
 
-    // Each inline table still counts toward the row limit. A named table counts one time.
-    const limited = evidence.resolveLayerFieldEvidence(
-      spec,
-      {},
-      { ...DEFAULT_VALIDATE_LIMITS, maxRows: 20 },
-    );
-    expect(limited.status).toBe(kind === "inline" ? "errors" : "ok");
+    // Each inline table still counts toward the limits. A named table counts one time.
+    // Its two columns have 42 characters together.
+    for (const limit of [{ maxRows: 20 }, { maxBytes: 100 }]) {
+      const limits = { ...DEFAULT_VALIDATE_LIMITS, ...limit };
+      const limited = evidence.resolveLayerFieldEvidence(spec, {}, limits);
+      expect(limited.status).toBe(kind === "inline" ? "errors" : "ok");
+    }
   });
 
   it("does not throw for an empty slot in the list of layers", () => {
