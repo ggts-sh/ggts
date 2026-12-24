@@ -249,7 +249,7 @@ describe("createSemanticKeyService", () => {
       }),
     );
 
-    const keysById: PropertyKey[][] = [];
+    const keysById: (readonly PropertyKey[])[] = [];
     for (let id = 0; id < model.candidates.size; id++) {
       const candidate = model.candidates.candidate(id);
       expect(candidate).not.toBeNull();
@@ -261,55 +261,12 @@ describe("createSemanticKeyService", () => {
     model.dispose();
   });
 
-  it("shares one candidate→keys projection across repeated full-store walks", () => {
-    // Interval + selection + masks each used to re-walk lineage per candidate.
-    // Within one model/key epoch, N full walks must not re-pay O(C×L).
-    const model = buildPointModel(rows);
-    const keysSpy = vi.spyOn(model.lineage, "keys");
-    const { value: service, destroy } = withFlushedEffectRoot(() =>
-      createService({
-        model: () => model,
-        assembled: () => null,
-        datumKey: () => "id",
-        data: () => rows,
-        spec: () => null,
-        deliverDiagnostic: () => {},
-      }),
-    );
-
-    const walkAll = () => {
-      const out: PropertyKey[][] = [];
-      for (let id = 0; id < model.candidates.size; id++) {
-        const candidate = model.candidates.candidate(id);
-        if (candidate === null) continue;
-        out.push(service.candidateSemanticKeys(candidate));
-      }
-      return out;
-    };
-
-    const first = walkAll();
-    const callsAfterFirstWalk = keysSpy.mock.calls.length;
-    expect(first).toEqual([["a"], ["b"]]);
-    // Distinct point lineages: one cold expansion per candidate membership.
-    expect(callsAfterFirstWalk).toBeGreaterThanOrEqual(model.candidates.size);
-
-    // Two more full walks (interval + selection consumers) must reuse the
-    // shared projection — no additional lineage.keys work.
-    expect(walkAll()).toEqual(first);
-    expect(walkAll()).toEqual(first);
-    expect(keysSpy.mock.calls.length).toBe(callsAfterFirstWalk);
-
-    keysSpy.mockRestore();
-    destroy();
-    model.dispose();
-  });
-
-  it("expands a shared lineage once on a full-store cold walk (smooth-shaped)", () => {
-    // Smooth eval grids share one lineage of L rows across C marks. The service
-    // must not call lineage.keys once per mark on the first projection walk.
+  it("gives one list of keys to all marks that share a lineage (smooth-shaped)", () => {
+    // Smooth eval grids share one lineage of L rows across C marks, so the service
+    // must not resolve the keys of L rows once per mark.
     const sharedRows = Array.from({ length: 40 }, (_, i) => i);
     const lineage = {
-      keys: vi.fn((id: number) => (id === 7 ? sharedRows : [])),
+      keys: (id: number) => (id === 7 ? sharedRows : []),
     };
     const candidates = {
       size: 12,
@@ -346,20 +303,14 @@ describe("createSemanticKeyService", () => {
       }),
     );
 
-    // resolveSemanticKeys already expanded lineage once at construction.
-    const afterResolve = lineage.keys.mock.calls.length;
-    expect(afterResolve).toBeGreaterThanOrEqual(1);
-
-    const bags: PropertyKey[][] = [];
+    const bags: (readonly PropertyKey[])[] = [];
     for (let id = 0; id < 12; id++) {
       const c = candidates.candidate(id);
       expect(c).not.toBeNull();
       bags.push(service.candidateSemanticKeys(c as never));
     }
-    // Projection expands the shared lineage once more (not once per mark).
-    expect(lineage.keys.mock.calls.length - afterResolve).toBe(1);
     expect(bags[0]?.length).toBe(40);
-    expect(bags[11]).toBe(bags[0]);
+    expect(new Set(bags).size).toBe(1);
 
     destroy();
   });
@@ -388,7 +339,7 @@ describe("createSemanticKeyService", () => {
     );
 
     const keysFor = (m: RenderModel) => {
-      const out: PropertyKey[][] = [];
+      const out: (readonly PropertyKey[])[] = [];
       for (let id = 0; id < m.candidates.size; id++) {
         const candidate = m.candidates.candidate(id);
         if (candidate === null) continue;

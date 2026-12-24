@@ -2,19 +2,15 @@
  * Reactive semantic-key service for GGPlot.
  *
  * Owns priorKeys, derived key resolution, candidate key cache, and diagnostics
- * delivery. Pure helpers: semantic-keys-resolve.ts, semantic-keys-projection.ts,
- * semantic-data-identity.ts.
+ * delivery. Pure helpers: semantic-keys-resolve.ts, semantic-data-identity.ts.
  */
 import type { CandidateFacts, RenderModel, Scene } from "@ggts-sh/core";
+import { createSourceKeysCache } from "@ggts-sh/core/interaction";
 import type { PortableSpec } from "@ggts-sh/spec";
 
 import { untrack } from "svelte";
 
 import type { InteractionDiagnostic } from "../interaction/interaction.js";
-import {
-  candidateSemanticKeysFromCache,
-  createCandidateKeysProjectionCache,
-} from "./semantic-keys-projection.js";
 import { resolveSemanticKeysForPlot, sameMarks, sameSourceRows } from "./semantic-keys-resolve.js";
 
 export type SemanticKeyServiceDeps = {
@@ -35,7 +31,7 @@ export type SemanticKeyServiceDeps = {
 };
 
 export type SemanticKeyService = {
-  candidateSemanticKeys(candidate: CandidateFacts): PropertyKey[];
+  candidateSemanticKeys(candidate: CandidateFacts): readonly PropertyKey[];
   /** Direct map lookup (inspection coordinator / mask paths). */
   keyAt(index: number): PropertyKey | null;
   /** A new object each time `keyAt` starts to return different keys. */
@@ -104,38 +100,16 @@ export function createSemanticKeyService(deps: SemanticKeyServiceDeps): Semantic
     });
   });
 
-  /**
-   * Shared candidate→semantic-keys cache for the current model/key epoch.
-   * Interval, selection anchors, and interaction masks all used to re-walk
-   * lineage independently (~3× O(C×L) per reactive turn). Entries fill lazily
-   * on first lookup so single-candidate paths (point toggle) stay O(L); full
-   * store consumers share one projection after the first walk. Smooth
-   * eval-grid marks that share a lineage expand membership once, not once
-   * per mark. Cache bags are mutated after the derived produces them —
-   * intentional memoization, not reactive state. Fresh bag when model/keys change.
-   */
-  const candidateKeysEpoch = $derived.by(() => {
-    const model = deps.model();
-    // Depend on the row-key bag so key invalidation clears the cache.
-    const rowKeys = semanticKeys.keys;
-    return {
-      model,
-      rowKeys,
-      cache: createCandidateKeysProjectionCache(),
-    };
+  const sourceKeysOf = $derived.by(() => {
+    const { keys } = semanticKeys;
+    return createSourceKeysCache((index) => keys.get(index) ?? null);
   });
 
   const marksEpoch = $derived({ marks: shownMarks, keys: semanticKeys.keys });
 
-  function candidateSemanticKeys(candidate: CandidateFacts): PropertyKey[] {
-    const { model, rowKeys, cache } = candidateKeysEpoch;
-    if (model === null) return [];
-    return candidateSemanticKeysFromCache(
-      candidate,
-      cache,
-      (lineageId) => model.lineage.keys(lineageId),
-      (rowIndex) => rowKeys.get(rowIndex) ?? null,
-    );
+  function candidateSemanticKeys({ lineage }: CandidateFacts): readonly PropertyKey[] {
+    const model = deps.model();
+    return model === null ? [] : sourceKeysOf(model.lineage.keys(lineage));
   }
 
   return {

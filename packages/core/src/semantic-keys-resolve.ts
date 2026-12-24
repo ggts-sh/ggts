@@ -1,7 +1,7 @@
 /**
  * Pure resolveSemanticKeys: durable row keys + interaction diagnostics.
  * Source identity / epoch tokens: semantic-source-identity.ts,
- * semantic-data-identity.ts. Projection cache: semantic-keys-projection.ts.
+ * semantic-data-identity.ts.
  */
 import type { CellValue } from "./table.js";
 
