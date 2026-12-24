@@ -5,6 +5,7 @@
  * change in place never give an old result.
  */
 const last = new Map<unknown, { input: object; result: unknown }>();
+let sharing = false;
 
 /** Paint values that `params` also holds. No statistic reads them. */
 const PAINT_PARAMS: ReadonlySet<string> = new Set([
@@ -67,14 +68,17 @@ export function sharedStat<Input extends object, Result>(
   stat: (input: Input) => Result,
   input: Input,
 ): Result {
+  if (!sharing) return stat(input);
   const known = last.get(stat);
   if (known !== undefined && sameRecord(known.input, input, NO_KEYS))
     return copyOf(known.result) as Result;
   const result = stat(input);
-  last.set(stat, { input, result });
+  last.set(stat, { input, result: copyOf(result) });
   return result;
 }
 
-export function clearSharedStats(): void {
+/** Forget all results. A run with one layer keeps none, because no other layer can use them. */
+export function resetSharedStats(layers = 0): void {
   last.clear();
+  sharing = layers > 1;
 }

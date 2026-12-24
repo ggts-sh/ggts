@@ -23,6 +23,7 @@ import type {
 import type { Frame } from "./geometry-shared.js";
 import type { ResolvedStyleScales } from "./geometry-style.js";
 
+/** Panels that repeat a layer pass the same frame, so a builder must not write to it. */
 export type GeometryBatchBuilder = (
   frame: LayerFrame,
   fx: Frame,

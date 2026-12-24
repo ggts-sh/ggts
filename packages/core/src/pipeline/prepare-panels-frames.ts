@@ -26,7 +26,7 @@ import { computeFunctionPeerDomains } from "./prepare-panels-function-ranges.js"
 import { resolveBinnedAxis } from "./resolve-binned-axis.js";
 import { warnEmptyLayers } from "./prepare-panels-empty-layers.js";
 import { assertRibbonBounds } from "./ribbon-bounds.js";
-import { clearSharedStats } from "./shared-stat.js";
+import { resetSharedStats } from "./shared-stat.js";
 import { xConversionOf, yConversionOf } from "./temporal-position.js";
 import type { PositionConversionContext } from "./temporal-position.js";
 import { preflightTemporalBindings } from "./temporal-preflight.js";
@@ -409,7 +409,7 @@ function buildPanelFrameGrid(input: {
   // Panels that show the same rows of a layer share its frame. Nothing writes to a
   // finalized frame, and the render model keeps only the first of equal diagnostics.
   const frameBySlice = new Map<LayerPanelSlice, FinalizedLayerFrame>();
-  clearSharedStats();
+  resetSharedStats(bindings.length);
   for (let p = 0; p < facetPanels.length; p++) {
     for (let index = 0; index < bindings.length; index++) {
       const slice = layerSlicers[index]!(facetPanels[p]!);
@@ -434,7 +434,7 @@ function buildPanelFrameGrid(input: {
       panelFrames[p]!.push(finalized);
     }
   }
-  clearSharedStats();
+  resetSharedStats();
 }
 
 function finalizePanelFrame(

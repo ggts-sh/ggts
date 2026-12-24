@@ -3,8 +3,13 @@ import { aes, gg } from "@ggts-sh/spec";
 import { fromAny } from "@total-typescript/shoehorn";
 
 import * as grouping from "../src/grouping.js";
-import { getGeomBatchBuilder, registerGeomBatch } from "../src/pipeline/geometry-registry.js";
-import { clearSharedStats, sharedStat } from "../src/pipeline/shared-stat.js";
+import {
+  getGeomBatchBuilder,
+  getGeomHooks,
+  registerGeomBatch,
+} from "../src/pipeline/geometry-registry.js";
+import { resetSharedStats, sharedStat } from "../src/pipeline/shared-stat.js";
+import type { LayerFrame } from "../src/pipeline/types.js";
 import { ColumnTable } from "../src/table.js";
 import { runPipeline } from "../src/index.js";
 
@@ -27,8 +32,11 @@ describe("sharedStat", () => {
   });
   beforeEach(() => {
     runs = 0;
+    resetSharedStats(2);
   });
-  afterEach(clearSharedStats);
+  afterEach(() => {
+    resetSharedStats();
+  });
 
   it("gives equal inputs one result, also with another line width", () => {
     const first = sharedStat(stat, input());
@@ -58,6 +66,15 @@ describe("sharedStat", () => {
       expect(sharedStat(own, { of: first })).toBe(first);
       expect(sharedStat(own, { of: second })).toBe(second);
     }
+  });
+
+  it("keeps nothing for one layer", () => {
+    resetSharedStats(1);
+    const result = new Float64Array(3);
+    expect(sharedStat(() => result, input())).toBe(result);
+    sharedStat(stat, input());
+    sharedStat(stat, input());
+    expect(runs).toBe(2);
   });
 
   it("keeps the results of two statistics apart", () => {
@@ -126,24 +143,57 @@ describe("layers that need the same statistic", () => {
     expect(sorts(4)).toBe(one);
     expect(sorts(4)).toBe(one);
   });
+});
 
-  it("keep their own columns, so that a custom geom cannot change another layer", () => {
-    const original = getGeomBatchBuilder("density")!;
-    const second = (write: boolean) => {
-      registerGeomBatch("density", (frame, ...rest) => {
-        if (write && frame.binding.index === 0) {
-          for (const column of [frame.xNumeric, frame.yNumeric, frame.ymax]) column!.fill(7);
-          (frame.groups as number[]).fill(7);
-        }
-        return original(frame, ...rest);
-      });
-      const { batches } = runPipeline(chart(2), { width: 400, height: 300 }).scene;
+describe("a custom geom that writes to its frame", () => {
+  const data = {
+    columns: {
+      x: Array.from({ length: 40 }, (_, i) => (i * 7) % 23),
+      y: Array.from({ length: 40 }, (_, i) => (i * 5) % 19),
+      g: Array.from({ length: 40 }, (_, i) => "abc"[i % 3]!),
+    },
+  };
+  const own = { data, aes: { x: "x", y: "y", color: "g" } };
+  const binned = { type: "binned" };
+  const rowFilters = [{ scale: "color", field: "g", mode: "exclude", values: ["a"] }];
+
+  it.each<[string, string, object, object]>([
+    ["a statistic", "density", { data, aes: { x: "x", color: "g" } }, {}],
+    ["binned axes", "line", { ...own, scales: { x: binned, y: binned } }, {}],
+    ["a filter", "line", own, { rowFilters }],
+    ["facets", "line", { ...own, facet: { wrap: "g" } }, {}],
+  ])("does not change another layer with %s", (_, geom, plot, options) => {
+    const original = getGeomBatchBuilder(geom)!;
+    const hooks = getGeomHooks(geom) ?? {};
+    const write = (frame: LayerFrame) => {
+      if (frame.binding.index !== 0) return;
+      for (const column of [frame.xNumeric, frame.yNumeric, frame.ymax]) column?.fill(7);
+      for (const column of [frame.groups, frame.inputGroups]) (column as number[]).fill(7);
+    };
+    const second = () => {
+      const spec = fromAny({ ...plot, layers: [{ geom }, { geom }] });
+      const { batches } = runPipeline(spec, { width: 400, height: 300, ...options }).scene;
       return batches.filter((batch) => batch.layerIndex === 1);
     };
+    const expected = second();
     try {
-      expect(second(true)).toEqual(second(false));
+      registerGeomBatch(geom, (frame, ...rest) => {
+        write(frame);
+        return original(frame, ...rest);
+      });
+      expect(second()).toEqual(expected);
+      registerGeomBatch(geom, original, {
+        ...hooks,
+        // These two run before the next layer gets its frame.
+        frame: (binding, _table, groups) => {
+          if (binding.index === 0) (groups as number[]).fill(7);
+          return null;
+        },
+        expand: write,
+      });
+      expect(second()).toEqual(expected);
     } finally {
-      registerGeomBatch("density", original);
+      registerGeomBatch(geom, original, hooks);
     }
   });
 });
