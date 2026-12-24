@@ -1,5 +1,76 @@
 # @ggts-sh/react
 
+## 0.59.1
+
+### Patch Changes
+
+- 43eb669: With an `onselect` or `oninteraction` listener, a move of an interval brush takes about half the time. The selection reads only the source rows of the marks, and no other facts of them.
+
+  Migration: none — internal performance work.
+
+- 2a1192e: Charts draw and update with less work, and the picture does not change. For an SVG line chart with 30,000 points, the script time falls from about 14 ms to 9 ms for the first drawing and from about 9 ms to 5 ms for an update. The core entries are 3 to 7% smaller after compression.
+
+  A live SVG chart now keeps its axis, grid, and title elements when an update changes only their positions or text.
+
+  Migration: none — internal performance work.
+
+- 2a3b774: The first hover on a mark no longer lists the rows of every legend entry, unless the chart has a stepped legend. With 100,000 points and legend focus, the search for the mark takes about 95 ms instead of 170 ms.
+
+  The experimental function `createLegendMarkPreview` now takes this list as a function, and calls it only if it needs the list.
+
+- 5064b49: The first hover over a legend is faster. A layer now resolves the key of each source row one time for all of its legends, and reads a field one time for a legend that shows it with two aesthetics. The lists in the map that `buildLegendEntryKeyIndex` returns are no longer frozen; `keysForLegendEntry` and the legend events still give frozen lists.
+- 47d0d1c: A canvas chart draws opaque lines with more than 2,000 points in less time. For three lines with 10,000 points each, an update falls from about 26 ms to 18 ms. A few pixels at the edge of such a line can get a slightly different shade.
+
+  Migration: none — internal performance work.
+
+- 05b4afa: A parent update of a chart with `GeomMap` copies and compares the map rows faster. For a world map with 99,000 rows this work takes about 22 ms instead of 64 ms in Node, and 12 ms instead of 105 ms in Bun.
+- 4c29388: A pointer move no longer compares the rows of a map in the `layers` prop. With 100,000 coordinates, a move takes 1.8 ms instead of 11.7 ms.
+- 5c876eb: `GGPlot` copies the rows of a chart one time instead of two times. Layers that use the same rows share one copy, and rows that are equal to the drawn rows are compared but not copied. In Node, the copy for five layers that share 100,000 rows takes 8 ms instead of 139 ms.
+
+  The experimental function `samePlot` is gone from `@ggts-sh/compose`. Give the drawn plot to `assemblePortableSpec` as `drawn`, and compare the result with `sameValue`.
+
+- 2d0c3c4: On a chart with a stepped color legend, the first hover finds the step of a mark from its own row. It no longer reads all rows. With 30,000 points, the first hover takes about half the time.
+
+  `createLegendMarkPreview` in `@ggts-sh/core/interaction` takes the render model as an optional fourth argument.
+
+- a6de5bf: A chart no longer paints a canvas again when a move between legend entries changes nothing on that canvas, for example a cloud of plain points behind lines that the legend names.
+- 8eef409: A selection or a legend focus on lines, areas, and bars no longer computes a ring for each mark, because these marks never show one. For 100,000 line points with half of them selected, this step takes 6 ms instead of 26 ms in Node, and 14 ms instead of 62 ms in Bun.
+- 2aa7d3a: The first zoom step takes about half the time, and a zoom reset shows the chart without a new run. Before, the first step computed the statistics and scales of the unzoomed chart again, and the reset did the same. In `svelte`, a chart with an active legend filter repeated this work for each zoom step.
+
+  `prepareZoomPipeline(spec, options)` in `@ggts-sh/core` prepares an unzoomed plot and all zooms into it.
+
+- Updated dependencies [adeb08b]
+- Updated dependencies [43eb669]
+- Updated dependencies [aaf6731]
+- Updated dependencies [2a1192e]
+- Updated dependencies [aef4336]
+- Updated dependencies [d518898]
+- Updated dependencies [2a3b774]
+- Updated dependencies [5064b49]
+- Updated dependencies [ee36e68]
+- Updated dependencies [283a583]
+- Updated dependencies [47d0d1c]
+- Updated dependencies [05b4afa]
+- Updated dependencies [04089c8]
+- Updated dependencies [13b361b]
+- Updated dependencies [5c876eb]
+- Updated dependencies [f54af9f]
+- Updated dependencies [92fc6e4]
+- Updated dependencies [020c4aa]
+- Updated dependencies [626502e]
+- Updated dependencies [47c5c09]
+- Updated dependencies [fdeed2c]
+- Updated dependencies [f1db1c6]
+- Updated dependencies [6ce54c4]
+- Updated dependencies [2d0c3c4]
+- Updated dependencies [3fa972a]
+- Updated dependencies [a6de5bf]
+- Updated dependencies [8eef409]
+- Updated dependencies [2aa7d3a]
+  - @ggts-sh/core@0.59.1
+  - @ggts-sh/spec@0.59.1
+  - @ggts-sh/compose@0.59.1
+
 ## 0.59.0
 
 ### Patch Changes

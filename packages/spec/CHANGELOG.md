@@ -1,5 +1,19 @@
 # @ggts-sh/spec
 
+## 0.59.1
+
+### Patch Changes
+
+- aef4336: Date columns whose texts start to repeat after the first 256 values also parse each text about one time. A chart of 100,000 rows with 300 early days and then 50 stations for each day takes about 9 ms instead of 65 ms in Node.
+- ee36e68: Validation and lint are faster for charts with many layers. The byte limit measures a table that several layers share one time, and the check for labels at bar ends reads the facet panels of each table one time.
+- 04089c8: The network lint rule compares layers over the same columns one time. With 3 point layers and 2 segment layers over 20,000 rows, lint takes 21 ms instead of 83 ms.
+- 5c876eb: `GGPlot` copies the rows of a chart one time instead of two times. Layers that use the same rows share one copy, and rows that are equal to the drawn rows are compared but not copied. In Node, the copy for five layers that share 100,000 rows takes 8 ms instead of 139 ms.
+
+  The experimental function `samePlot` is gone from `@ggts-sh/compose`. Give the drawn plot to `assemblePortableSpec` as `drawn`, and compare the result with `sameValue`.
+
+- f54af9f: The lint rules for period totals read a table one time for all line, step, and area layers that use the same columns.
+- 47c5c09: The `node-link-layout` lint rule reads the ends of each segment one time, not one time for each point layer.
+
 ## 0.59.0
 
 ### Minor Changes
