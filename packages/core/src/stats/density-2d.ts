@@ -19,6 +19,7 @@ import type { CellValue } from "../table.js";
 
 import { contourLevels, contourSegmentsByLevel, stitchSegments } from "./contour.js";
 import { quantile7, sampleSD } from "./numeric.js";
+import { sortRowsByKey } from "../sort-rows.js";
 
 interface Density2dParamsInput {
   /** Bandwidth: one number for both axes, or [hx, hy]. */
@@ -101,9 +102,8 @@ export type ProductKdeGridResult = number[][] & {
 };
 
 function sortedPairs(xs: Float64Array, ys: Float64Array) {
-  const order = Array.from({ length: xs.length }, (_, i) => i).toSorted(
-    (a, b) => xs[a]! - xs[b]! || a - b,
-  );
+  const order = Array.from({ length: xs.length }, (_, i) => i);
+  sortRowsByKey(order, xs);
   const x = new Float64Array(xs.length);
   const y = new Float64Array(xs.length);
   for (let i = 0; i < xs.length; i++) {

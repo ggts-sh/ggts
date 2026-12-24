@@ -31,6 +31,7 @@
  */
 import type { CellValue } from "../table.js";
 import { quantile7, sampleSD } from "./numeric.js";
+import { sortRowsByKey } from "../sort-rows.js";
 
 interface DensityParamsInput {
   bw?: number | undefined;
@@ -168,9 +169,8 @@ function sortedValues(input: DensityStatInput, rows: number[]) {
   for (let i = 0; i < rows.length; i++) values[i] = input.x[rows[i]!]!;
   const weights = normalizedWeights(input.weights, rows);
   if (weights === null) return { sorted: values.toSorted(), sortedWeights: null };
-  const order = Array.from({ length: rows.length }, (_, i) => i).toSorted(
-    (a, b) => values[a]! - values[b]!,
-  );
+  const order = Array.from({ length: rows.length }, (_, i) => i);
+  sortRowsByKey(order, values);
   return {
     sorted: Float64Array.from(order, (i) => values[i]!),
     sortedWeights: Float64Array.from(order, (i) => weights[i]!),

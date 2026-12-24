@@ -240,8 +240,6 @@ export function buildCandidateStoreIndexes(
 
   const orders = createLazyCandidateOrders({
     n,
-    batchIds,
-    primitiveIds,
     panelIds,
     xs,
     ys,

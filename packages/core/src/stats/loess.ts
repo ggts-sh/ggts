@@ -14,6 +14,7 @@
 import { solveFirstColumn, solveSystem } from "./loess-linear-system.js";
 import { buildVertices1D, cellIndex, DEFAULT_CELL, hermite } from "./loess-interpolate.js";
 import { DELTA2_EXACT_LIMIT, exactDelta2 } from "./loess-statistics.js";
+import { sortRowsByKey } from "../sort-rows.js";
 
 /**
  * Size at which the default surface switches from direct/exact to
@@ -223,7 +224,8 @@ export function loessFit(
   if (n < degree + 2) return null;
 
   // Sort by x (stable order for ties).
-  const order = Array.from({ length: n }, (_, i) => i).toSorted((a, b) => x[a]! - x[b]! || a - b);
+  const order = Array.from({ length: n }, (_, i) => i);
+  sortRowsByKey(order, x);
   const xs = new Float64Array(n);
   const ys = new Float64Array(n);
   for (let i = 0; i < n; i++) {

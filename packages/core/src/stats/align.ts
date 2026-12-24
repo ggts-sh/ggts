@@ -11,6 +11,7 @@
  */
 
 import type { CellValue } from "../table.js";
+import { ascending, sortRowsByKey } from "../sort-rows.js";
 
 export interface StatAlignInput {
   readonly x: Float64Array;
@@ -62,27 +63,21 @@ export function seriesFromRows(
   y: Float64Array,
   rows: readonly number[],
 ): { xs: Float64Array; ys: Float64Array; rows: number[] } | null {
-  const pts: { x: number; y: number; row: number }[] = [];
-  for (const row of rows) {
-    const xv = x[row]!;
-    const yv = y[row]!;
-    if (!Number.isFinite(xv) || !Number.isFinite(yv)) continue;
-    pts.push({ x: xv, y: yv, row });
-  }
-  if (pts.length === 0) return null;
-  pts.sort((a, b) => a.x - b.x || 0);
+  const finite = rows.filter((row) => Number.isFinite(x[row]!) && Number.isFinite(y[row]!));
+  if (finite.length === 0) return null;
+  sortRowsByKey(finite, x);
   // Last-wins for duplicate x
   const uniqX: number[] = [];
   const uniqY: number[] = [];
   const uniqRow: number[] = [];
-  for (const p of pts) {
-    if (uniqX.length > 0 && uniqX.at(-1) === p.x) {
-      uniqY[uniqY.length - 1] = p.y;
-      uniqRow[uniqRow.length - 1] = p.row;
+  for (const row of finite) {
+    if (uniqX.length > 0 && uniqX.at(-1) === x[row]) {
+      uniqY[uniqY.length - 1] = y[row]!;
+      uniqRow[uniqRow.length - 1] = row;
     } else {
-      uniqX.push(p.x);
-      uniqY.push(p.y);
-      uniqRow.push(p.row);
+      uniqX.push(x[row]!);
+      uniqY.push(y[row]!);
+      uniqRow.push(row);
     }
   }
   return { xs: Float64Array.from(uniqX), ys: Float64Array.from(uniqY), rows: uniqRow };
@@ -111,7 +106,7 @@ export function statAlign(input: StatAlignInput): StatAlignResult {
     list.push(row);
   }
 
-  const grid = Float64Array.from([...allX].toSorted((a, b) => a - b));
+  const grid = ascending(allX);
   const outX: number[] = [];
   const outY: number[] = [];
   const outG: number[] = [];
