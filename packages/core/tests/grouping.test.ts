@@ -6,7 +6,7 @@
  * canonical (first-occurrence-renumbered) group id per input row plus derived
  * expectations (line split counts, stack segments per x, dodge slots per x).
  */
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { deriveGroups, inferDiscreteness, type AesMapping } from "../src/grouping.ts";
@@ -186,6 +186,49 @@ describe("deriveGroups: edge cases", () => {
     const r = deriveGroups(t, { x: { field: "v" }, color: { field: "c" } });
     expect([...r.groups]).toEqual([0, 1, 0, 1]);
     expect(r.groupCount).toBe(2);
+  });
+
+  const day = (time: number): Date => new Date(time);
+  test.each<[string, CellValue[], number[]]>([
+    ["types", [1, "1", null, "null", true, "true", 1], [0, 1, 2, 3, 4, 5, 0]],
+    ["zeros and NaN", [0, -0, NaN, NaN, null], [0, 0, 1, 1, 2]],
+    ["dates", [day(5), day(6), day(5), null, 5, "d5"], [0, 1, 0, 2, 3, 4]],
+    ["invalid dates", [day(NaN), day(1), day(NaN), NaN], [0, 1, 0, 2]],
+  ])("tells values apart by type and value: %s", (_name, cells, groups) => {
+    const constant = { value: "one level" };
+    const columns: Columns = { c: cells, d: cells.map(() => null), e: cells.toReversed() };
+    const discrete = { c: "discrete", d: "discrete", e: "discrete" } as const;
+    const c = { field: "c" };
+    for (const aes of [
+      { group: c },
+      { color: c },
+      { color: c, fill: constant },
+      { color: c, fill: { field: "d" } },
+      { color: c, fill: { field: "d" }, shape: constant },
+    ])
+      expect([...deriveGroups(columns, aes, discrete).groups]).toEqual(groups);
+    const pairs = cells.map((_, row) => `${groups[row]} ${groups[cells.length - 1 - row]}`);
+    const both = deriveGroups(columns, { color: c, fill: { field: "e" } }, discrete);
+    expect([...both.groups]).toEqual(pairs.map((pair) => [...new Set(pairs)].indexOf(pair)));
+  });
+
+  test("a missing value costs no text for each row", () => {
+    const columns: Columns = { a: [1, 2, null, 1, 2, null], b: [null, 1, 2, null, 1, 2] };
+    const get = spyOn(Map.prototype, "get");
+    try {
+      const { groups } = deriveGroups(
+        columns,
+        { color: { field: "a" }, fill: { field: "b" } },
+        {
+          a: "discrete",
+          b: "discrete",
+        },
+      );
+      expect([...groups]).toEqual([0, 1, 2, 0, 1, 2]);
+      expect(get.mock.calls.filter(([key]) => typeof key === "string")).toEqual([]);
+    } finally {
+      get.mockRestore();
+    }
   });
 
   test("canonical ids follow first occurrence, not sort order", () => {
