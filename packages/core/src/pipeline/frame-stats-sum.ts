@@ -12,6 +12,7 @@ import {
   positionDiscreteness,
   positionValuesToNumeric,
 } from "./temporal-position.js";
+import { sharedStat } from "./shared-stat.js";
 import type { LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
 
 function positionCells(
@@ -50,7 +51,7 @@ export function buildSumFrame(
   const { index } = binding;
   const carried = carriedColumns(binding, table);
   const columnOf = makeColumnOf(binding);
-  const result = statSum({
+  const result = sharedStat(statSum, {
     x: positionCells(binding, table, "x"),
     y: positionCells(binding, table, "y"),
     groups,

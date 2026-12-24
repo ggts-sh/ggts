@@ -11,6 +11,7 @@ import { makeColumnOf, shouldAggregateOnSemanticTemporalX } from "./frame-stats-
 import { statLayerFrame } from "./layer-frame.js";
 import { forwardMeasureOnce } from "./stat-measure-transform.js";
 import { positionColumn, positionValuesToNumeric } from "./temporal-position.js";
+import { sharedStat } from "./shared-stat.js";
 import type { LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
 
 /**
@@ -64,7 +65,7 @@ export function buildCountFrame(
           ? table.column(xField)
           : Array.from(transformedContinuousX, (value) => (Number.isFinite(value) ? value : null))
       : binned.countX;
-  const result = statCount({
+  const result = sharedStat(statCount, {
     x: countX,
     groups,
     weights: binding.weightField === null ? null : table.numeric(binding.weightField),

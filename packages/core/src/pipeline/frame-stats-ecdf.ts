@@ -8,6 +8,7 @@ import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
 import { makeColumnOf } from "./frame-stats-shared.js";
 import { statLayerFrame } from "./layer-frame.js";
 import { positionColumn } from "./temporal-position.js";
+import { sharedStat } from "./shared-stat.js";
 import type { LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
 
 export function buildEcdfFrame(
@@ -20,7 +21,7 @@ export function buildEcdfFrame(
   const carried = carriedColumns(binding, table);
   const columnOf = makeColumnOf(binding);
   const params = (layer.params ?? {}) as { pad?: boolean; n?: number };
-  const result = statEcdf({
+  const result = sharedStat(statEcdf, {
     x: positionColumn(table, binding.xField!, binding.xConversion, binding.xTransform),
     groups,
     carried,

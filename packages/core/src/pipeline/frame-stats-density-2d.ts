@@ -12,6 +12,7 @@ import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
 import { makeColumnOf } from "./frame-stats-shared.js";
 import { statLayerFrame } from "./layer-frame.js";
 import { positionColumn } from "./temporal-position.js";
+import { sharedStat } from "./shared-stat.js";
 import type { LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
 
 export function buildDensity2dFrame(
@@ -28,7 +29,7 @@ export function buildDensity2dFrame(
   const carried = carriedColumns(binding, table);
   const columnOf = makeColumnOf(binding);
   const baseParams = (layer.params ?? {}) as Density2dParams;
-  const result = statDensity2d({
+  const result = sharedStat(statDensity2d, {
     x: positionColumn(table, binding.xField!, binding.xConversion, binding.xTransform),
     y: positionColumn(table, binding.yField!, binding.yConversion, binding.yTransform),
     groups,

@@ -9,6 +9,7 @@ import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
 import { makeColumnOf } from "./frame-stats-shared.js";
 import { statLayerFrame } from "./layer-frame.js";
 import { positionColumn } from "./temporal-position.js";
+import { sharedStat } from "./shared-stat.js";
 import type { Advisory, LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
 
 export function buildBinHexFrame(
@@ -22,7 +23,7 @@ export function buildBinHexFrame(
   const carried = carriedColumns(binding, table);
   const columnOf = makeColumnOf(binding);
   const params = (layer.params ?? {}) as { bins?: number; drop?: boolean };
-  const result = statBinHex({
+  const result = sharedStat(statBinHex, {
     x: positionColumn(table, binding.xField!, binding.xConversion, binding.xTransform),
     y: positionColumn(table, binding.yField!, binding.yConversion, binding.yTransform),
     groups,

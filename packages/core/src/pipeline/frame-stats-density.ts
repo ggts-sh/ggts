@@ -10,6 +10,7 @@ import { statLayerFrame } from "./layer-frame.js";
 import { TRANSFORMED_ZERO_BASELINE } from "./position-baseline.js";
 import { forwardMeasureOnce } from "./stat-measure-transform.js";
 import { positionColumn } from "./temporal-position.js";
+import { sharedStat } from "./shared-stat.js";
 import type { LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
 
 export function buildDensityFrame(
@@ -21,7 +22,7 @@ export function buildDensityFrame(
   const { layer, index } = binding;
   const carried = carriedColumns(binding, table);
   const columnOf = makeColumnOf(binding);
-  const result = statDensity({
+  const result = sharedStat(statDensity, {
     x: positionColumn(table, binding.xField!, binding.xConversion, binding.xTransform),
     groups,
     weights: binding.weightField === null ? null : table.numeric(binding.weightField),
