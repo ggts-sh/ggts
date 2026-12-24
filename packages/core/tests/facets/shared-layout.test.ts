@@ -53,6 +53,27 @@ describe("shared facet layout", () => {
     });
   }
 
+  it("measures each shortened label once for all panels and layout passes", () => {
+    const spec = barSpec(NCOL * 6, "free");
+    for (const row of (spec.data as { values: { category: string }[] }).values)
+      row.category += " with a long name that no panel can show in full";
+    const metrics = new MetricsTableMeasurer(FONT_METRICS);
+    const shortened: string[] = [];
+    runPipeline(spec, {
+      width: 800,
+      height: 1320,
+      measureText: {
+        measureWidth: (text, fontSize) => {
+          if (text.endsWith("…")) shortened.push(text);
+          return metrics.measureWidth(text, fontSize);
+        },
+        measureHeight: (fontSize) => metrics.measureHeight(fontSize),
+      },
+    });
+    expect(shortened.length).toBeGreaterThan(0);
+    expect(shortened).toHaveLength(new Set(shortened).size);
+  });
+
   it("does not measure equal time and number labels again for each panel with free scales", () => {
     const labelMeasurements = (panels: number) => {
       const rows = Array.from({ length: panels * 6 }, (_, row) => ({
@@ -83,7 +104,8 @@ describe("shared facet layout", () => {
     };
     const one = labelMeasurements(NCOL);
     expect(one).toBeGreaterThan(0);
-    expect(labelMeasurements(NCOL * 6)).toBeLessThan(one * 3);
+    // The scene measures the six y labels of each panel once more to place them.
+    expect(labelMeasurements(NCOL * 6)).toBeLessThanOrEqual(one + NCOL * 5 * 6);
   });
 
   // Fixed scales draw the x axis below the last row only.

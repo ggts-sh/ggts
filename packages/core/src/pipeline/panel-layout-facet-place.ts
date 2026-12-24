@@ -12,6 +12,7 @@ import type {
 import { layoutPass } from "../layout/layout.js";
 import type { TextMeasurer } from "../layout/measure.js";
 import type { AxisGuidePlan } from "../layout/temporal-guide.js";
+import { measurerForOneRun } from "../layout/truncate.js";
 
 import type { FacetPanelDef } from "./facets.js";
 import type { FacetStripConfig } from "./facets-types.js";
@@ -161,7 +162,8 @@ function mapFacetPanelPlacements(input: {
   });
 }
 
-function placeFacetPanels(input: FacetGridLayoutInput): PanelPlacement[] {
+function placeFacetPanels(chromeInput: FacetGridLayoutInput): PanelPlacement[] {
+  const input = { ...chromeInput, measurer: measurerForOneRun(chromeInput.measurer) };
   const shareAxis: ShareAxis = memoByParts();
   const geometry = computeFacetGridGeometry(input, shareAxis);
   return mapFacetPanelPlacements({

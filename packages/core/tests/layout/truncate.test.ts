@@ -5,7 +5,7 @@ import { describe, expect, it } from "bun:test";
 
 import { FONT_METRICS } from "../../src/layout/font-metrics.ts";
 import { MetricsTableMeasurer } from "../../src/layout/measure.ts";
-import { truncateToFit } from "../../src/layout/truncate.ts";
+import { measurerForOneRun, truncateToFit } from "../../src/layout/truncate.ts";
 
 const measurer = new MetricsTableMeasurer(FONT_METRICS);
 const fontSize = 11;
@@ -55,5 +55,16 @@ describe("truncateToFit", () => {
     // Linear scan would measure ~200 times; binary search is ~1 + log2(200) ≈ 9.
     expect(measures).toBeLessThanOrEqual(20);
     expect(measures).toBeGreaterThan(1);
+  });
+
+  it("gives the same labels with the measurer of one run, for each size and ellipsis", () => {
+    const forOneRun = measurerForOneRun(measurer);
+    for (const label of ["Xbcdef", "|Xbcdef", "Ünïcode 🙂 label"])
+      for (const mark of ["…|", "…", "..."])
+        for (const size of [11, 1])
+          for (const budget of [2, 22, 30, 22])
+            expect(truncateToFit(label, budget, forOneRun, size, mark)).toBe(
+              truncateToFit(label, budget, measurer, size, mark),
+            );
   });
 });
