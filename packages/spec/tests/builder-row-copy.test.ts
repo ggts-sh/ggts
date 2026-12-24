@@ -88,6 +88,18 @@ describe("row data copies", () => {
     }
   });
 
+  it("writes the time of a date, also if the date has its own methods", () => {
+    const at = [0, 60_000, 1].map((time) =>
+      Object.assign(new Date(time), { toISOString: () => "own text", getTime: () => 0 }),
+    );
+    const text = [
+      "1970-01-01T00:00:00.000Z",
+      "1970-01-01T00:01:00.000Z",
+      "1970-01-01T00:00:00.001Z",
+    ];
+    expect(toDataRef({ columns: { at } }, new Set())).toEqual({ columns: { at: text } });
+  });
+
   it("rejects a date that is not valid", () => {
     const at = new Date(Number.NaN);
     expect(() => portable([{ at }, { at }])).toThrow(RangeError);

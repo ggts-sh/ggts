@@ -101,9 +101,9 @@ function createDateText(calendarFields: ReadonlySet<string>): DateText {
   );
   const timeText = rememberRepeats((ms: number) => new Date(ms).toISOString().slice(10));
   const isoText = (value: Date) => {
-    const time = value.getTime();
+    const time = Date.prototype.getTime.call(value);
     // Whole minutes have few times of day, so both parts of the text repeat.
-    if (time % MINUTE_MS !== 0) return value.toISOString();
+    if (time % MINUTE_MS !== 0) return Date.prototype.toISOString.call(value);
     const day = Math.floor(time / DAY_MS);
     return dayText(day) + timeText(time - day * DAY_MS);
   };
