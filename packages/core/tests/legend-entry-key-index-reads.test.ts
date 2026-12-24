@@ -75,4 +75,34 @@ describe("buildLegendEntryKeyIndex row reads", () => {
     ]);
     expect(keyReads).toBe(rows.length);
   });
+
+  it("reads the field of a row once when a legend shows it with two aesthetics", () => {
+    let rowReads = 0;
+    const index = buildLegendEntryKeyIndex({
+      legends: fromAny([
+        {
+          type: "discrete",
+          scale: "color",
+          aesthetics: ["color", "shape"],
+          entries: ["a", "b"].map((value) => ({ value, label: value })),
+        },
+      ]),
+      candidates: () => [0, 1, 2, 3].map((id) => ({ layerIndex: 0, lineage: id, rowIndex: id })),
+      layerFields: () => [
+        { channel: "color", field: "g" },
+        { channel: "shape", field: "g" },
+      ],
+      lineageKeys: (lineage) => [lineage],
+      row: (rowIndex) => {
+        rowReads++;
+        return { g: "ab"[rowIndex % 2] };
+      },
+      semanticKey: (rowIndex) => rowIndex,
+    });
+    expect([...index]).toEqual([
+      ["color:0", [0, 2]],
+      ["color:1", [1, 3]],
+    ]);
+    expect(rowReads).toBe(4);
+  });
 });

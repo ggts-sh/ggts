@@ -403,17 +403,23 @@ function legendLayerSlots(
   layerIndex: number,
 ): LegendLayerSlot[] {
   const byChannel = indexLayerFieldsByChannel(adapter.layerFields(layerIndex));
-  return legends.flatMap((legend) =>
-    legend.aesthetics.flatMap((aesthetic) => {
+  return legends.flatMap((legend) => {
+    const fields = new Set<string>();
+    return legend.aesthetics.flatMap((aesthetic) => {
       const mapping = byChannel.get(aesthetic);
       const scaledConstant =
         mapping === undefined ? adapter.layerScaledConstant?.(layerIndex, aesthetic) : undefined;
       if (mapping === undefined && scaledConstant === undefined) return [];
       const stat = mapping?.source === "stat";
       const field = mapping?.field;
+      if (field !== undefined && !stat) {
+        // A second aesthetic of the same field gives each row the same entry.
+        if (fields.has(field)) return [];
+        fields.add(field);
+      }
       return [{ legend, aesthetic, field, scaledConstant, stat }];
-    }),
-  );
+    });
+  });
 }
 
 export function buildLegendEntryKeyIndex(
