@@ -25,8 +25,8 @@ export function sourceBackedInspectY(
   const batch = scene.batches[facts.batchIndex];
   const frame = panelFrames[facts.panelIndex]?.[facts.layerIndex];
   if (frame === undefined || !sourceBackedRewritesInspectY(frame)) return fallback;
-  // Bars dropped by the emitter carry their frame rows, also as the paths of a polar
-  // projection; otherwise the primitive is the row.
+  // If the emitter dropped bars, the batch carries the frame rows of the bars that it kept,
+  // also as the paths of a polar projection. Otherwise the primitive is the row.
   const { primitiveIndex } = facts;
   const kept =
     batch?.kind === "rects" || batch?.kind === "paths"
