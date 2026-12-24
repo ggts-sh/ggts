@@ -266,6 +266,33 @@ describe("rows of radial marks", () => {
       expect(marks(chart.coordRadial().spec())).toEqual(marks(chart.spec()));
     });
 
+  it("keeps the styles of each bar on its sector", () => {
+    const chart = gg(
+      [
+        { x: "a", y: 3, g: "m", v: 1 },
+        { x: "b", y: 4, g: "n", v: 2 },
+      ],
+      aes({ x: "x", y: "y", color: "g", alpha: "v", linewidth: "v", linetype: "g" }),
+    ).geomTile();
+    const rects = runPipeline(chart.spec(), size).scene.batches.find(
+      ({ kind }) => kind === "rects",
+    );
+    const paths = runPipeline(chart.coordRadial().spec(), size).scene.batches.find(
+      ({ kind }) => kind === "paths",
+    );
+    if (rects?.kind !== "rects" || paths?.kind !== "paths") throw new Error("no bars");
+    // Each side of a bar has 16 points.
+    expect(paths.pathOffsets).toEqual(Uint32Array.of(0, 64, 128));
+    expect(paths.rowIndex).toEqual(
+      Uint32Array.from({ length: 128 }, (_, i) => rects.rowIndex[i < 64 ? 0 : 1]!),
+    );
+    expect(paths.strokes).toEqual(rects.strokes);
+    expect(paths.alphas).toEqual(rects.alphas);
+    expect(paths.linewidths).toEqual(rects.strokeWidths);
+    expect(paths.linetypeIndexes).toEqual(rects.linetypeIndexes);
+    expect(new Set(paths.alphas).size).toBe(2);
+  });
+
   it("does not compare all groups for each bar", () => {
     const bars = Array.from({ length: 400 }, (_, i) => ({ x: `x${i}` }));
     const model = runPipeline(
