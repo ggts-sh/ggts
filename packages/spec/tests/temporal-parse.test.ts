@@ -6,6 +6,7 @@
 import { describe, expect, it, spyOn } from "bun:test";
 
 import { temporalImplementation, timezoneValidationFailure } from "../src/temporal-parse-core.ts";
+import { ensureTemporalPolyfill } from "../src/temporal-polyfill.ts";
 import { parseTemporal, parseTemporalColumn } from "../src/temporal.ts";
 
 describe("strict temporal parsing", () => {
@@ -47,18 +48,24 @@ describe("strict temporal parsing", () => {
     }
   });
 
-  it("builds no Temporal object for each local time of a zone", () => {
+  it.each(["native", "polyfill"])("builds no %s Temporal object for each local time", (kind) => {
+    const native = Object.getOwnPropertyDescriptor(globalThis, "Temporal")!;
+    if (kind === "polyfill") {
+      ensureTemporalPolyfill();
+      Reflect.deleteProperty(globalThis, "Temporal");
+    }
     const built = spyOn(temporalImplementation().PlainDateTime, "from");
     try {
-      const values = Array.from({ length: 600 }, (_, hour) =>
-        new Date(Date.UTC(2023, 0, 1, hour)).toISOString().slice(0, 19),
-      );
-      const { valid } = parseTemporalColumn(values, "iso", { timezone: "America/New_York" });
-      expect(valid.every((cell) => cell === 1)).toBe(true);
-      // One for the first cell of each block of 4 days.
-      expect(built.mock.calls.length).toBeLessThanOrEqual(8);
+      // The clocks change on 12 March, less than a day after the block of the last hours.
+      const local = Array.from({ length: 70 * 24 }, (_, hour) => Date.UTC(2023, 0, 1, hour));
+      const values = local.map((ms) => new Date(ms).toISOString().slice(0, 19));
+      const { semantic } = parseTemporalColumn(values, "iso", { timezone: "America/New_York" });
+      expect(Array.from(semantic)).toEqual(local.map((ms) => ms + 5 * 3_600_000));
+      // One for each block of 4 days, and all cells of a block near the change.
+      expect(built.mock.calls.length).toBeLessThan(18 + 2 * 96);
     } finally {
       built.mockRestore();
+      Object.defineProperty(globalThis, "Temporal", native);
     }
   });
 

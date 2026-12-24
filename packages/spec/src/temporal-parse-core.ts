@@ -207,6 +207,9 @@ function parseOffset(offset: string): number | null {
   return match[1] === "+" ? total : -total;
 }
 
+const nativeTemporal = (): TemporalNamespace | undefined =>
+  (globalThis as typeof globalThis & { Temporal?: TemporalNamespace }).Temporal;
+
 /**
  * Native-first Temporal implementation for spec-owned calendar semantics.
  * Returns `globalThis.Temporal` when present, else the polyfill registered via
@@ -214,9 +217,8 @@ function parseOffset(offset: string): number | null {
  * render never reaches this for pure numeric/UTC-ISO identity charts.
  */
 export function temporalImplementation(): TemporalNamespace {
-  const nativeTemporal = (globalThis as typeof globalThis & { Temporal?: TemporalNamespace })
-    .Temporal;
-  if (nativeTemporal !== undefined) return nativeTemporal;
+  const native = nativeTemporal();
+  if (native !== undefined) return native;
   if (registeredPolyfill !== null) return registeredPolyfill;
   throw new Error(
     "Temporal is not available. Import @ggts-sh/core (full) or @ggts-sh/core/temporal, or call ensureTemporalPolyfill() from @ggts-sh/spec.",
@@ -225,10 +227,7 @@ export function temporalImplementation(): TemporalNamespace {
 
 /** True when native Temporal or a registered polyfill can run calendar ops. */
 function hasTemporalImplementation(): boolean {
-  if ((globalThis as typeof globalThis & { Temporal?: TemporalNamespace }).Temporal !== undefined) {
-    return true;
-  }
-  return registeredPolyfill !== null;
+  return nativeTemporal() !== undefined || registeredPolyfill !== null;
 }
 
 /** Allocation-free UTC aliases — same three names as partsToEpoch. */
@@ -282,18 +281,43 @@ export function timezoneValidationFailure(
 const DAY_MS = 86_400_000;
 const BLOCK_MS = 4 * DAY_MS;
 
-/** Offsets of the last zone, one for each block of local days. `null`: ask Temporal for each cell. */
-let zoneOffsets = { timezone: "", byBlock: new Map<number, number | null | undefined>() };
+/** The offset of a zone from one instant to another, or null if it changes between them. */
+function constantOffset(timezone: string, from: number, to: number): number | null {
+  const temporal = temporalImplementation();
+  const at = (epochMs: number) =>
+    temporal.Instant.fromEpochMilliseconds(epochMs).toZonedDateTimeISO(timezone);
+  const start = at(from);
+  if (temporal === nativeTemporal()) {
+    const change = start.getTimeZoneTransition("next");
+    if (change !== null && change.epochMilliseconds <= to) return null;
+  } else {
+    // The polyfill can miss two changes within 2 weeks, so look at each day. In all zone data, two
+    // changes that cancel are at least 3 days apart (Freetown, 1939).
+    for (let day = from + DAY_MS; day <= to; day += DAY_MS)
+      if (at(day).offsetNanoseconds !== start.offsetNanoseconds) return null;
+  }
+  return start.offsetNanoseconds / 1_000_000;
+}
 
 /**
- * The UTC offset of a local time if its block has only one, else null.
- *
- * Equal offsets one day before and one day after the block prove that. No offset reaches a day, and
- * of all zones, the closest two changes that cancel are 7 days apart (Brazil, October 2000).
- * The check waits for the second cell of a block, so sparse dates pay nothing for it.
+ * Offsets of the last zone, one for each block of local days. `null`: the offset changes near the
+ * block, so Temporal must decide for each cell.
+ */
+let zoneOffsets: {
+  temporal?: TemporalNamespace;
+  timezone?: string;
+  byBlock: Map<number, number | null | undefined>;
+} = { byBlock: new Map() };
+
+/**
+ * The UTC offset of a local time if no change of the offset is within a day of its block, else
+ * null. No offset reaches a day, so then the local time has exactly one instant.
+ * The search waits for the second cell of a block, so sparse dates pay nothing for it.
  */
 function onlyOffset(local: number, timezone: string): number | null {
-  if (zoneOffsets.timezone !== timezone) zoneOffsets = { timezone, byBlock: new Map() };
+  const temporal = temporalImplementation();
+  if (zoneOffsets.timezone !== timezone || zoneOffsets.temporal !== temporal)
+    zoneOffsets = { temporal, timezone, byBlock: new Map() };
   const { byBlock } = zoneOffsets;
   const block = Math.floor(local / BLOCK_MS);
   const known = byBlock.get(block);
@@ -302,11 +326,8 @@ function onlyOffset(local: number, timezone: string): number | null {
     byBlock.set(block, undefined);
     return null;
   }
-  const { Instant } = temporalImplementation();
-  const offsetAt = (epochMs: number) =>
-    Instant.fromEpochMilliseconds(epochMs).toZonedDateTimeISO(timezone).offsetNanoseconds / 1e6;
-  const before = offsetAt(block * BLOCK_MS - DAY_MS);
-  const offset = before === offsetAt((block + 1) * BLOCK_MS + DAY_MS) ? before : null;
+  const start = block * BLOCK_MS;
+  const offset = constantOffset(timezone, start - DAY_MS, start + BLOCK_MS + DAY_MS);
   byBlock.set(block, offset);
   return offset;
 }
