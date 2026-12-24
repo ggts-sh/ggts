@@ -11,6 +11,7 @@ import {
 import type { ColumnTable } from "../table.js";
 import { getTemporalRuntime } from "../temporal-runtime.js";
 
+import { sharedStat } from "./shared-stat.js";
 import { styleBinIndex } from "./style-bin-index.js";
 import { positionDiscreteness } from "./temporal-position.js";
 import type { LayerBinding, StyleBinding } from "./types.js";
@@ -132,18 +133,35 @@ function numericExtent(values: Iterable<number>): readonly [number, number] | un
   return Number.isFinite(low) ? [low, high] : undefined;
 }
 
-export function deriveLayerGroups(binding: LayerBinding, table: ColumnTable): number[] {
+interface RowGrouping {
+  table: ColumnTable;
+  aes: NonNullable<LayerBinding["layer"]["aes"]>;
+  declared: Record<string, Discreteness>;
+  overrides: Record<string, ChannelGroupingOverrides[string]>;
+}
+
+function rowGrouping(binding: LayerBinding, table: ColumnTable): RowGrouping {
   const aes = binding.layer.aes ?? {};
   // Explicit aes.group wins outright in deriveGroups — skip per-channel
   // discreteness / binned style probes (table.discreteness parses columns).
-  const groupChannel = aes["group"];
-  if (groupChannel !== undefined && groupChannel !== null && !("stat" in groupChannel)) {
-    return deriveRowGroups(table.rowCount, table.columns(), { group: groupChannel })
-      .groups as number[];
-  }
-  const { declared, overrides } = groupingInputs(binding, table, aes);
+  const group = aes["group"];
+  if (group !== undefined && group !== null && !("stat" in group))
+    return { table, aes: { group }, declared: {}, overrides: {} };
+  return { table, aes, ...groupingInputs(binding, table, aes) };
+}
+
+function groupRows({ table, aes, declared, overrides }: RowGrouping): number[] {
   return deriveRowGroups(table.rowCount, table.columns(), aes, declared, overrides)
     .groups as number[];
+}
+
+export function deriveLayerGroups(binding: LayerBinding, table: ColumnTable): number[] {
+  return groupRows(rowGrouping(binding, table));
+}
+
+/** `deriveLayerGroups` during a pipeline run: layers with equal mappings share the result. */
+export function sharedLayerGroups(binding: LayerBinding, table: ColumnTable): number[] {
+  return sharedStat(groupRows, rowGrouping(binding, table));
 }
 
 function groupingInputs(

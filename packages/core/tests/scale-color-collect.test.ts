@@ -82,6 +82,31 @@ describe("collectColorCatalogValues metadata", () => {
 });
 
 describe("collectColorCatalogValues string monomorph path", () => {
+  it("reads a column that several layers share one time", async () => {
+    const { collectColorCatalogValues } = await import("../src/pipeline/scale-color-collect.ts");
+    let reads = 0;
+    const count = (values: number[]) =>
+      new Proxy(values, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d+$/.test(key)) reads++;
+          return Reflect.get(target, key, receiver) as unknown;
+        },
+      });
+    const columns: Record<string, number[]> = { rank: count([3, 1, 3]), other: count([1, 2]) };
+    const table = fromAny({
+      has: () => true,
+      discreteness: () => "discrete",
+      column: (field: string) => columns[field],
+    });
+    const layer = (field: string) => ({
+      color: { field, scaledConstant: null },
+      sourceTable: table,
+    });
+    const bindings = fromAny([layer("rank"), layer("other"), layer("rank"), layer("other")]);
+    expect(collectColorCatalogValues("color", bindings, table).catalogValues).toEqual([3, 1, 2]);
+    expect(reads).toBe(5);
+  });
+
   it("keeps first-seen order for series labels", async () => {
     const { collectColorCatalogValues } = await import("../src/pipeline/scale-color-collect.ts");
     const table = ColumnTable.fromColumns({

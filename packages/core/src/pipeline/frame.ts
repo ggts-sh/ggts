@@ -7,6 +7,7 @@ import type { ColumnTable } from "../table.js";
 
 import type { Advisory, LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
 import { buildAnnotationFrame } from "./frame-annotation.js";
+import { sharedLayerGroups } from "./frame-group-columns.js";
 import { deriveLayerGroups } from "./frame-helpers.js";
 import { buildIdentityFrame } from "./frame-identity.js";
 import { buildNonIdentityFrame } from "./frame-stats.js";
@@ -67,7 +68,7 @@ export function buildFrame(
   }
 
   // Derive once per frame; identity index + bin lineage consume frame.inputGroups.
-  const inputGroups = deriveLayerGroups(binding, table);
+  const inputGroups = sharedLayerGroups(binding, table);
 
   const hooks = getGeomHooks(binding.layer.geom);
   const custom = hooks?.frame?.(binding, table, inputGroups, warnings, advisories, {
