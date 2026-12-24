@@ -1,4 +1,4 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, mock } from "bun:test";
 
 import type { CoordTransformAxisSpec } from "@ggts-sh/spec";
 
@@ -7,6 +7,7 @@ import {
   createCoordTessellationBudget,
   projectGeometryBatch,
 } from "../src/pipeline/coord-geometry.ts";
+import { MAX_COORD_VERTICES_PER_SUBPATH } from "../src/pipeline/coord-tessellation.ts";
 import type { PathsBatch, SegmentsBatch } from "../src/scene.ts";
 import { trainBand, trainContinuous } from "../src/scales/train.ts";
 import { scaleTransform } from "../src/scales/transform.ts";
@@ -134,6 +135,61 @@ describe("post-stat coordinate axis projector", () => {
     expect(batch.positions.length / 2).toBeLessThanOrEqual(65_536);
     expect([...(batch.semanticAnchors ?? [])].filter((anchor) => anchor === 1)).toHaveLength(count);
     expect(warnings.some((warning) => warning.code === "coord-tessellation-cap")).toBe(true);
+  });
+
+  describe("paths near the limit of points", () => {
+    /** A level line; with `bent`, its first segment is long and crosses the panel. */
+    const project = (count: number, bent = false) => {
+      const vertices = Array.from({ length: count }, (_, i) => [300 + (i * 100) / count, 20]);
+      if (bent) vertices[0] = [0, 80];
+      const batch: PathsBatch = {
+        kind: "paths",
+        layerIndex: 0,
+        panelIndex: 0,
+        positions: Float32Array.from(vertices.flat()),
+        rowIndex: Uint32Array.from({ length: count }, (_, index) => index),
+        pathOffsets: Uint32Array.of(0, count),
+        strokes: [null],
+        linewidth: 1,
+        alpha: 1,
+      };
+      const projector = buildPanelCoordProjector(
+        { x: linear([1, 100]), y: linear([0, 100]) },
+        { type: "transform", x: { transform: "log10", expand: false } },
+      );
+      const projectFraction = mock((fraction: number) => projector.x.projectFraction(fraction));
+      const warnings: { code: string; message: string }[] = [];
+      projectGeometryBatch(
+        batch,
+        { ...projector, x: { ...projector.x, projectFraction } },
+        400,
+        100,
+        warnings,
+      );
+      return {
+        points: batch.positions.length / 2,
+        projections: projectFraction.mock.calls.length,
+        warnings: warnings.map(({ code }) => code),
+      };
+    };
+
+    it("projects each vertex and the middle of each segment one time", () => {
+      expect(project(1000)).toEqual({ points: 1000, projections: 1999, warnings: [] });
+    });
+
+    it("does not look for bent segments when there is no room for more points", () => {
+      const { points, projections } = project(MAX_COORD_VERTICES_PER_SUBPATH + 1);
+      expect(projections).toBe(points);
+    });
+
+    it("warns at exactly the limit only if a segment is bent", () => {
+      const limit = MAX_COORD_VERTICES_PER_SUBPATH;
+      expect(project(limit)).toMatchObject({ points: limit, warnings: [] });
+      expect(project(limit, true)).toMatchObject({
+        points: limit,
+        warnings: ["coord-tessellation-cap"],
+      });
+    });
   });
 
   it("reserves tessellation budget so segment endpoints still emit under a tight cap", () => {

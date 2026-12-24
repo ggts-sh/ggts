@@ -8,6 +8,7 @@ import {
   tessellateSegment,
   unprojectPoint,
   type CoordTessellationBudget,
+  type ProjectedVertices,
 } from "./coord-tessellation.js";
 import type { PipelineWarning } from "./types.js";
 
@@ -34,7 +35,8 @@ export function projectGeometryBatch(
   if (batch.kind === "points" || batch.kind === "glyphs" || batch.kind === "rects") return;
   if (batch.kind === "segments") {
     const joint = projector.joint;
-    const renderPositions: number[] = [];
+    const render: ProjectedVertices = { positions: [], rows: [], anchors: [], indices: [] };
+    const renderPositions = render.positions;
     const renderPathOffsets: number[] = [0];
     const anchorPositions: number[] = [];
     let capped = false;
@@ -75,14 +77,15 @@ export function projectGeometryBatch(
         height,
         sourceX1,
         sourceY1,
+        x1,
+        y1,
         sourceX2,
         sourceY2,
+        x2,
+        y2,
         batch.rowIndex[i / 4] ?? 0xffffffff,
         i / 4,
-        renderPositions,
-        [],
-        [],
-        [],
+        render,
         budget,
       );
       const extraUsed = Math.max(0, renderPositions.length / 2 - before - 1);
