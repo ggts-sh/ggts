@@ -79,6 +79,52 @@ describe("createSemanticCandidateProjection", () => {
     }
   });
 
+  it("reuses the masks when the pointer moves along a mark with the same keys", () => {
+    const model = modelFor(
+      gg(
+        [
+          { x: 1, y: 1 },
+          { x: 2, y: 2 },
+        ],
+        aes({ x: "x", y: "y" }),
+      )
+        .geomPoint()
+        .spec(),
+    );
+    const names = ["a", "b"];
+    const emphasis = reactiveBox<readonly PropertyKey[]>(Object.freeze(["a"]));
+    const focus = reactiveBox<PresentationInspectionFocus | null>(null);
+    const { value, destroy } = withFlushedEffectRoot(() =>
+      createSemanticCandidateProjection({
+        model: () => model,
+        marksEpoch: () => model,
+        candidateSemanticKeys: (candidate) => [names[candidate.rowIndex ?? -1]],
+        selectedKeys: () => [],
+        intervalKeys: () => [],
+        intervals: () => [],
+        emphasisKeys: () => emphasis.value,
+        inspectionFocus: () => focus.value,
+      }),
+    );
+    try {
+      const sourceKeys = ["b"];
+      focus.set({ kind: "paths", key: null, sourceKeys });
+      const masks = value.interactionMasks;
+      expect(masks[0]?.focusedCount).toBe(2);
+      focus.set({ kind: "paths", key: null, sourceKeys });
+      expect(value.interactionMasks).toBe(masks);
+
+      const mutable = ["a"];
+      emphasis.set(mutable);
+      expect(value.interactionMasks[0]?.focusedCount).toBe(2);
+      mutable[0] = "z";
+      focus.set({ kind: "paths", key: null, sourceKeys });
+      expect(value.interactionMasks[0]?.focusedCount).toBe(1);
+    } finally {
+      destroy();
+    }
+  });
+
   it("does not depend on the inspection when nothing can mute a mark", () => {
     const model = modelFor(
       gg([{ x: 1, y: 1 }], aes({ x: "x", y: "y" }))
