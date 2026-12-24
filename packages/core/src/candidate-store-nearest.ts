@@ -1,7 +1,8 @@
-import type { ClosestAlongX } from "./candidate-store-along-x.js";
+import type { ClosestAlongAxis } from "./candidate-store-along-axis.js";
 import { lowerBoundOrth } from "./candidate-geometry-nearest.js";
 import type { FilledSpanOrder } from "./candidate-store-filled-orders.js";
 import { AUTO_MODES } from "./candidate-store-indexes.js";
+import type { RadiusMode } from "./candidate-store-spatial-index.js";
 import type {
   CandidateFacts,
   CandidateInspectMode,
@@ -230,12 +231,20 @@ type NearestContext = FilledSpanContext & {
     shortlistNearest(
       px: number,
       py: number,
-      mode: CandidateInspectMode,
+      mode: RadiusMode,
       maxDistance: number,
       unboundedAutoX?: boolean,
     ): number[];
-    firstNearestRadius(mode: CandidateInspectMode, maxDistance: number): number;
-    readonly closestAlongX: ClosestAlongX;
+    firstNearestRadius(mode: RadiusMode, maxDistance: number): number;
+    anchorsAround(
+      px: number,
+      py: number,
+      mode: "x" | "y",
+      reach: number,
+      orthReach: number,
+    ): number[];
+    filledAcross(px: number, py: number, mode: "x" | "y", reach: number): number[];
+    readonly closestAlong: Readonly<Record<"x" | "y" | "auto", ClosestAlongAxis>>;
     addExtendedIntersecting(
       loX: number,
       loY: number,
@@ -302,14 +311,15 @@ function bestOnShortlist(
   px: number,
   py: number,
   search: NearestSearch,
-  radius: number,
-  unboundedAutoX: boolean,
+  ids: readonly number[],
+  unboundedAutoX = false,
+  known: FilledSpanResult | null = null,
 ): FilledSpanResult | null {
   const isAuto = search.mode === "auto";
   const mode: ResolvedCandidateInspectMode = search.mode === "auto" ? "exact" : search.mode;
-  let best: FilledSpanResult | null = null;
+  let best = known;
   let bestGeometric = false;
-  for (const id of ctx.query.shortlistNearest(px, py, search.mode, radius, unboundedAutoX)) {
+  for (const id of ids) {
     if (search.panelId !== undefined && ctx.scene.panels[ctx.panelIds[id]!]!.id !== search.panelId)
       continue;
     // A mark that snaps farther than the best one cannot win.
@@ -330,6 +340,55 @@ function bestOnShortlist(
     }
   }
   return best;
+}
+
+/**
+ * The closest mark along one axis. Many marks can share the closest position, for example
+ * the points of one category. A box that grows on the other axis finds the winner of them.
+ */
+function closestOnAxis(
+  ctx: NearestContext,
+  px: number,
+  py: number,
+  search: NearestSearch,
+  mode: "x" | "y",
+): FilledSpanResult | null {
+  const closest = ctx.query.closestAlong[mode](px, py, search.panelId);
+  const limited = { ...search, maxDistance: Math.min(search.maxDistance, closest) };
+  let best: FilledSpanResult | null = null;
+  // The extra pixels keep a mark that rounding could put just outside.
+  for (let orth = 1; closest <= search.maxDistance && orth < 1e30; orth *= 4) {
+    const ids = ctx.query.anchorsAround(px, py, mode, closest + 1, orth + 1);
+    best = bestOnShortlist(ctx, px, py, limited, ids);
+    if (best !== null && best.orth <= orth) break;
+  }
+  const filled = ctx.query.filledAcross(px, py, mode, limited.maxDistance);
+  return bestOnShortlist(ctx, px, py, limited, filled, false, best);
+}
+
+/**
+ * Search a narrow radius first and widen it in steps. A candidate outside the radius is
+ * farther than the radius, so a closer match ends the search. Exact hits are in every
+ * shortlist. A radius that rounds to 0 cannot grow by a factor.
+ */
+function closestInRadius(
+  ctx: NearestContext,
+  px: number,
+  py: number,
+  search: NearestSearch,
+  mode: RadiusMode,
+): FilledSpanResult | null {
+  const reach = search.maxDistance;
+  const extent = ctx.scene.width + ctx.scene.height;
+  let radius = ctx.query.firstNearestRadius(mode, reach);
+  for (;;) {
+    const ids = ctx.query.shortlistNearest(px, py, mode, radius);
+    const best = bestOnShortlist(ctx, px, py, search, ids);
+    const closest =
+      best !== null && ((mode === "auto" && best.mode === "exact") || best.distance < radius);
+    if (closest || !(radius < reach)) return best;
+    radius = radius < extent ? Math.min(radius * 4 || reach, reach) : reach;
+  }
 }
 
 /** Distance from a coordinate to an interval; 0 inside it. */
@@ -423,23 +482,16 @@ export function findNearest(
   if (mode === "auto" && Number.isNaN(maxDistance)) return null;
   const unboundedAutoX = mode === "auto" && maxDistance === -Infinity;
   const boundedSearch = unboundedAutoX ? { ...search, maxDistance: 24 } : search;
-  const reach = boundedSearch.maxDistance;
-  // Search a narrow radius first and widen it in steps. A candidate outside the
-  // radius is farther than the radius, so a closer match ends the search. Exact
-  // hits are in every shortlist. A radius that rounds to 0 cannot grow by a factor.
-  const isClosest = (match: FilledSpanResult | null, searched: number) =>
-    match !== null && ((mode === "auto" && match.mode === "exact") || match.distance < searched);
-  let radius = ctx.query.firstNearestRadius(mode, reach);
-  let best = bestOnShortlist(ctx, px, py, boundedSearch, radius, false);
-  while (radius < reach && !isClosest(best, radius)) {
-    radius = Math.min(radius * 4 || reach, reach);
-    best = bestOnShortlist(ctx, px, py, boundedSearch, radius, false);
-  }
+  let best =
+    mode === "x" || mode === "y"
+      ? closestOnAxis(ctx, px, py, search, mode)
+      : closestInRadius(ctx, px, py, boundedSearch, mode);
   best ??= nearestBar(ctx, px, py, boundedSearch);
   if (best === null && unboundedAutoX && panelAt(ctx, px, py, search.panelId) !== undefined) {
     // The extra pixel keeps a mark that rounding could put just outside.
-    const closest = ctx.query.closestAlongX(px, py, search.panelId) + 1;
-    best = bestOnShortlist(ctx, px, py, { ...search, maxDistance: Infinity }, closest, true);
+    const closest = ctx.query.closestAlong.auto(px, py, search.panelId) + 1;
+    const ids = ctx.query.shortlistNearest(px, py, mode, closest, true);
+    best = bestOnShortlist(ctx, px, py, { ...search, maxDistance: Infinity }, ids, true);
   }
   if (best === null) return null;
   const found = ctx.indexesFact(best.id);

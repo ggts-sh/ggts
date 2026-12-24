@@ -9,11 +9,14 @@
  */
 import { StaticQuadtree } from "./dom/quadtree.js";
 import { collectExtendedBuild } from "./candidate-store-extended-build.js";
-import { createClosestAlongX, type ClosestAlongX } from "./candidate-store-along-x.js";
+import { createClosestAlongAxis, type ClosestAlongAxis } from "./candidate-store-along-axis.js";
 import type { HitGeometry } from "./candidate-hit-geometry.js";
 import type { CandidateInspectMode } from "./candidate-store-types.js";
 import { createFilledSpanOrder, type FilledSpanOrder } from "./candidate-store-filled-orders.js";
 import { AUTO_MODE_CODE, type CandidateStoreIndexes } from "./candidate-store-indexes.js";
+
+/** `anchorsAround` and `filledAcross` serve the other two modes. */
+export type RadiusMode = Exclude<CandidateInspectMode, "x" | "y">;
 
 type PointBatchIndex = {
   readonly batchIndex: number;
@@ -47,12 +50,23 @@ export type SpatialIndex = {
   shortlistNearest(
     px: number,
     py: number,
-    mode: CandidateInspectMode,
+    mode: RadiusMode,
     maxDistance: number,
     unboundedAutoX?: boolean,
   ): number[];
-  firstNearestRadius(mode: CandidateInspectMode, maxDistance: number): number;
-  readonly closestAlongX: ClosestAlongX;
+  firstNearestRadius(mode: RadiusMode, maxDistance: number): number;
+  /** Anchors with a value on the axis, near the pointer on both axes. */
+  anchorsAround(
+    px: number,
+    py: number,
+    mode: "x" | "y",
+    reach: number,
+    orthReach: number,
+  ): number[];
+  /** Filled shapes that reach the strip around the pointer. */
+  filledAcross(px: number, py: number, mode: "x" | "y", reach: number): number[];
+  /** `auto` counts the marks that auto mode matches along x. */
+  readonly closestAlong: Readonly<Record<"x" | "y" | "auto", ClosestAlongAxis>>;
 };
 
 function classifySpatialCandidates(
@@ -94,6 +108,7 @@ function classifySpatialCandidates(
 /** Build shortlist indexes and shortlist helpers for an eager store. */
 export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeometry): SpatialIndex {
   const { scene, n, hitTolerance, flip, batchIds, primitiveIds, xs, ys, autoModes } = indexes;
+  const { xTokenIds, yTokenIds } = indexes;
 
   // Spatial index over plot-px anchors (reuse StaticQuadtree). Point-like
   // candidates shortlist via the tree; rects/segments/paths/glyphs use
@@ -326,12 +341,13 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
   // An axis mode matches only anchors with a value on that axis. Built on first use.
   const axisTrees = new Map<"x" | "y", StaticQuadtree | null>();
   const axisTree = (mode: "x" | "y"): StaticQuadtree | null => {
-    const tokens = mode === "x" ? indexes.xTokenIds : indexes.yTokenIds;
+    const tokens = mode === "x" ? xTokenIds : yTokenIds;
     let tree = axisTrees.get(mode);
     if (tree === undefined) axisTrees.set(mode, (tree = anchorTree((id) => tokens[id] !== -1)));
     return tree;
   };
 
+  const isAnchor = (id: number) => isFilledPath[id] === 0;
   const anchorCount = isFilledPath.reduce((count, filled) => count - filled, n);
 
   /**
@@ -340,18 +356,35 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
    * where a narrow pass cannot help: exact-only anchors match at any radius, and
    * a chart of filled areas alone has no anchors to skip.
    */
-  const firstNearestRadius = (mode: CandidateInspectMode, maxDistance: number): number => {
+  const firstNearestRadius = (mode: RadiusMode, maxDistance: number): number => {
     if (mode === "exact" || (mode === "auto" && !(autoX ?? autoY ?? autoBox))) return maxDistance;
-    let radius = maxDistance;
+    if (anchorCount <= 4096) return maxDistance;
+    // From the default distance, because a distance as large as the chart holds every mark.
+    let radius = Math.min(maxDistance, 24);
     for (let count = anchorCount; count > 4096; count /= 4) radius /= 4;
     return radius;
   };
 
-  /** Shortlist candidate ids for a nearest query, in no order. An id can occur twice. */
+  const anchorsAround: SpatialIndex["anchorsAround"] = (px, py, mode, reach, orthReach) => {
+    const [dx, dy] = (mode === "x") === flip ? [orthReach, reach] : [reach, orthReach];
+    return axisTree(mode)?.queryRect(px - dx, py - dy, px + dx, py + dy) ?? [];
+  };
+  const filledAcross: SpatialIndex["filledAcross"] = (px, py, mode, reach) => {
+    const ids: number[] = [];
+    if ((mode === "x") === flip)
+      addFromClasses(filledClasses, -STRIP, py - reach, STRIP, py + reach, ids);
+    else addFromClasses(filledClasses, px - reach, -STRIP, px + reach, STRIP, ids);
+    return ids;
+  };
+
+  /**
+   * Shortlist candidate ids for a nearest query that is not along one axis, in no order.
+   * An id can occur twice.
+   */
   const shortlistNearest = (
     px: number,
     py: number,
-    mode: CandidateInspectMode,
+    mode: RadiusMode,
     maxDistance: number,
     unboundedAutoX = false,
   ): number[] => {
@@ -392,12 +425,6 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
       // cannot match unless `spatial` finds it. Filled anchors are not in there.
       addRect(spatial, x0, y0, x1, y1);
       addFromClasses(filledClasses, x0, y0, x1, y1, consider);
-    } else if (mode === "x") {
-      if (flip) addYStrip(axisTree("x"), filledClasses);
-      else addXStrip(axisTree("x"), filledClasses);
-    } else if (mode === "y") {
-      if (flip) addXStrip(axisTree("y"), filledClasses);
-      else addYStrip(axisTree("y"), filledClasses);
     } else {
       // exact / auto: point anchors within hit reach + extended geometry whose
       // AABB holds the probe (rects/segments/paths can sit far from anchors).
@@ -437,6 +464,16 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
     addExtendedIntersecting,
     shortlistNearest,
     firstNearestRadius,
-    closestAlongX: createClosestAlongX(indexes, isFilledPath),
+    anchorsAround,
+    filledAcross,
+    closestAlong: {
+      x: createClosestAlongAxis(indexes, "x", (id) => isAnchor(id) && xTokenIds[id] !== -1),
+      y: createClosestAlongAxis(indexes, "y", (id) => isAnchor(id) && yTokenIds[id] !== -1),
+      auto: createClosestAlongAxis(
+        indexes,
+        "x",
+        (id) => isAnchor(id) && autoModes[id] === AUTO_MODE_CODE.x && xTokenIds[id] !== -1,
+      ),
+    },
   };
 }
