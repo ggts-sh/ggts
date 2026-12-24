@@ -3,7 +3,8 @@
  */
 import { describe, expect, it, spyOn } from "bun:test";
 
-import { cellSegments, contourLevels, stitchSegments, statContour } from "../src/stats/contour.ts";
+import { cellSegments } from "../src/stats/contour-cells.ts";
+import { contourLevels, stitchSegments, statContour } from "../src/stats/contour.ts";
 
 describe("contourLevels", () => {
   it("uses explicit breaks", () => {
@@ -364,7 +365,7 @@ describe("statContour on scattered points", () => {
       // The middle of a patch comes last, and one point comes twice: the last value counts.
       const rows = patches.flat().toReversed();
       const old = [[0, 0, 99] as const, ...rows];
-      expect(points(old).toSorted()).toEqual(patches.flatMap(points).toSorted());
+      expect(points(old).toSorted()).toEqual(patches.flatMap((patch) => points(patch)).toSorted());
     }
   });
 });

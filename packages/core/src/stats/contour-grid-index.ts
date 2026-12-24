@@ -42,7 +42,10 @@ export function indexCellsByLevel(
     for (let level = from; level < to; level++) index[level]!.push(j * columns + i);
   };
   if (cells === undefined) {
-    for (let j = 0; j < rows && remaining >= 0; j++) for (let i = 0; i < columns; i++) add(i, j);
+    for (let j = 0; j < rows; j++) {
+      for (let i = 0; i < columns; i++) add(i, j);
+      if (remaining < 0) return null;
+    }
   } else {
     for (const cell of cells) add(cell % columns, Math.floor(cell / columns));
   }
