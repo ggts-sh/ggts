@@ -12,10 +12,10 @@
     Stratum,
   } from "@ggts-sh/core";
   import { sceneLabel } from "@ggts-sh/core";
+  import { paintStratum } from "@ggts-sh/core/dom";
 
   import {
     indexFocusBatches,
-    paintCanvasStratum,
     resolveBatchFocusMasks,
   } from "./stratum-paint.js";
   import CanvasA11y from "../a11y/CanvasA11y.svelte";
@@ -38,7 +38,7 @@
     interactionMasks: readonly (BatchInteractionMask | null)[];
     a11yTableOpen: boolean;
     onA11yToggle: () => void;
-    /** Only called after a successful paintCanvasStratum (context available). */
+    /** Only called after a successful paintStratum (context available). */
     onPainted: (runId: number, stratumKey: string) => void;
   } = $props();
 
@@ -79,16 +79,8 @@
     );
   }
 
-  /** The last paint of each canvas. */
-  const paints = new WeakMap<
-    HTMLCanvasElement,
-    {
-      scene: RenderModel["scene"];
-      epoch: number;
-      ratio: number;
-      masks: readonly (BatchInteractionMask | null)[];
-    }
-  >();
+  /** The theme of the last paint of each canvas. */
+  const epochs = new WeakMap<HTMLCanvasElement, number>();
 
   /** Svelte attachment: paint stratum and signal first paint only on success. */
   function canvasAttachment(
@@ -96,31 +88,14 @@
     batches: GeometryBatch[],
     stratumKey: string,
   ) {
-    const paint = {
-      scene: m.scene,
-      epoch: themeEpoch,
-      masks: masksFor(batches, focusBatchIndex),
-    };
+    const epoch = themeEpoch;
+    const masks = masksFor(batches, focusBatchIndex);
     return (canvas: HTMLCanvasElement) => {
-      const ratio = window.devicePixelRatio;
-      const last = paints.get(canvas);
-      const unchanged =
-        last?.scene === paint.scene &&
-        last.epoch === paint.epoch &&
-        last.ratio === ratio &&
-        last.masks.length === paint.masks.length &&
-        last.masks.every((mask, batch) => mask === paint.masks[batch]);
-      const painted =
-        unchanged ||
-        paintCanvasStratum({
-          canvas,
-          scene: m.scene,
-          batches,
-          focusMasks: paint.masks,
-        });
-      if (painted) paints.set(canvas, { ...paint, ratio });
+      const changedTheme = epochs.get(canvas) !== epoch;
+      if (!paintStratum(canvas, m.scene, batches, masks, changedTheme)) return;
+      epochs.set(canvas, epoch);
       // untrack: write paint state without SUBSCRIBING (would re-attach loop).
-      if (painted) untrack(() => onPainted(m.runId, stratumKey));
+      untrack(() => onPainted(m.runId, stratumKey));
     };
   }
 </script>

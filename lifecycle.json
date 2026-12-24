@@ -7111,6 +7111,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "paintStratum": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "sizeCanvasForDpr": {
           "kind": "value",
           "lifecycle": "experimental"

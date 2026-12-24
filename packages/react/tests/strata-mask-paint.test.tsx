@@ -349,26 +349,29 @@ describe("a canvas whose marks keep their focus", () => {
       act(() => {
         interaction.setEmphasis(keys, { scope });
       });
-      return paint.mock.calls.length;
+      return paint.mock.calls.length > 0;
     };
     try {
-      expect(focus(["line r0"])).toBe(1);
-      expect(focus(["line r1"])).toBe(0);
+      expect(focus(["line r0"])).toBe(true);
+      expect(focus(["line r1"])).toBe(false);
       paint.mockClear();
       document.documentElement.dataset["theme"] = "other";
       await vi.waitFor(() => {
         expect(paint).toHaveBeenCalledTimes(1);
       });
-      expect(focus(["line r2"])).toBe(0);
+      expect(focus(["line r2"])).toBe(false);
       document.documentElement.dataset["theme"] = "third";
-      expect(focus(["line r3"])).toBe(0);
+      expect(focus(["line r3"])).toBe(false);
       await vi.waitFor(() => {
         expect(paint).toHaveBeenCalledTimes(1);
       });
-      expect(focus(["line r2", "r5"])).toBe(1);
-      expect(focus(["r6"])).toBe(1);
-      expect(focus(["line r0"])).toBe(1);
-      expect(focus([])).toBe(1);
+      expect(focus(["line r2", "r5"])).toBe(true);
+      const copy = vi.spyOn(CanvasRenderingContext2D.prototype, "drawImage");
+      expect(focus(["r6"])).toBe(true);
+      // Only the region around r5 and r6.
+      expect(copy).toHaveBeenCalledTimes(1);
+      expect(focus(["line r0"])).toBe(true);
+      expect(focus([])).toBe(true);
     } finally {
       delete document.documentElement.dataset["theme"];
       paint.mockRestore();

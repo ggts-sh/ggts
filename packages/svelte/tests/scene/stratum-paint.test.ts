@@ -1,9 +1,9 @@
-import { fromAny, fromPartial } from "@total-typescript/shoehorn";
+import { fromAny } from "@total-typescript/shoehorn";
 import { describe, expect, it, vi } from "vitest";
 
 import type { GeometryBatch } from "@ggts-sh/core";
 
-import { paintCanvasStratum, resolveBatchFocusMasks } from "../../src/lib/scene/stratum-paint.js";
+import { resolveBatchFocusMasks } from "../../src/lib/scene/stratum-paint.js";
 
 describe("resolveBatchFocusMasks", () => {
   const a = fromAny<GeometryBatch>({ id: "a" });
@@ -74,51 +74,5 @@ describe("resolveBatchFocusMasks", () => {
     const subset = subsetIndices.map((i) => scene[i]);
     const projected = resolveBatchFocusMasks(scene, subset, interactionMasks);
     expect(projected).toEqual(subsetIndices.map((i) => interactionMasks[i]));
-  });
-});
-
-describe("paintCanvasStratum", () => {
-  it("returns false and does not size/draw when 2d context is unavailable", () => {
-    const canvas = document.createElement("canvas");
-    const getContext = vi.spyOn(canvas, "getContext").mockReturnValue(null);
-    const ok = paintCanvasStratum({
-      canvas,
-      scene: fromPartial({
-        width: 100,
-        height: 50,
-        theme: { interactionMuted: 0.35 },
-        batches: [],
-      }),
-      batches: [],
-      focusMasks: [],
-    });
-    expect(ok).toBe(false);
-    expect(getContext).toHaveBeenCalledWith("2d");
-  });
-
-  it("returns true when a 2d context is available", () => {
-    const canvas = document.createElement("canvas");
-    // Real browser 2d context — sizing/drawing exercise the core path.
-    const ok = paintCanvasStratum({
-      canvas,
-      scene: fromPartial({
-        width: 40,
-        height: 20,
-        theme: { interactionMuted: 0.4 },
-        panels: [],
-        batches: [],
-        axes: [],
-        legends: [],
-        grids: [],
-        strips: [],
-        title: null,
-        subtitle: null,
-        caption: null,
-      }),
-      batches: [],
-      focusMasks: [],
-    });
-    expect(ok).toBe(true);
-    expect(canvas.width).toBeGreaterThan(0);
   });
 });
