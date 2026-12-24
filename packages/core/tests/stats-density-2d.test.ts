@@ -3,7 +3,12 @@
  */
 import { describe, expect, it, spyOn } from "bun:test";
 
-import { bandwidthNRD, productKdeGrid, statDensity2d } from "../src/stats/density-2d.ts";
+import {
+  bandwidthNRD,
+  type Density2dStatInput,
+  productKdeGrid,
+  statDensity2d,
+} from "../src/stats/density-2d.ts";
 
 describe("bandwidthNRD", () => {
   it("returns positive bandwidth for a spread sample", () => {
@@ -348,4 +353,48 @@ describe("statDensity2d", () => {
     });
     expect(result.x.length).toBeGreaterThan(0);
   });
+});
+
+describe("layers that share a density surface", () => {
+  const cloud = (count: number, seed: number) =>
+    Float64Array.from({ length: count }, (_, i) => Math.sin(i * seed) * 3 + Math.cos(i * i * seed));
+  const x = cloud(60, 1.3);
+  const y = cloud(60, 2.1);
+  const groups = Array.from({ length: 60 }, (_, i) => i % 2);
+  const base = { x, y, groups, params: { n: 20 } };
+  const copy = (input: Density2dStatInput) => ({ ...input, x: input.x.slice() });
+  const exponentials = (input: Density2dStatInput) => {
+    const exp = spyOn(Math, "exp");
+    try {
+      statDensity2d(input);
+      return exp.mock.calls.length;
+    } finally {
+      exp.mockRestore();
+    }
+  };
+
+  it("computes the surface one time for bands and lines", () => {
+    statDensity2d({ ...base, params: { n: 20, filled: true } });
+    expect(exponentials({ ...base, groups: [...groups] })).toBe(0);
+    expect(exponentials(copy(base))).toBeGreaterThan(0);
+  });
+
+  const others: Record<string, Density2dStatInput> = {
+    "other x": { ...base, x: y },
+    "other y": { ...base, y: x },
+    "other groups": { ...base, groups: groups.map(() => 0) },
+    "other grid": { ...base, params: { n: 21 } },
+    "other bandwidth": { ...base, params: { n: 20, h: 2 } },
+    "other pair of bandwidths": { ...base, params: { n: 20, h: [2, 3] } },
+    "other adjustment": { ...base, params: { n: 20, adjust: 2 } },
+    "other levels": { ...base, params: { n: 20, bins: 4 } },
+    "filled bands": { ...base, params: { n: 20, filled: true } },
+  };
+  for (const [name, input] of Object.entries(others))
+    it(`gives the same result after another layer: ${name}`, () => {
+      const alone = statDensity2d(copy(input));
+      statDensity2d(base);
+      expect(statDensity2d(input)).toEqual(alone);
+      expect(alone).not.toEqual(statDensity2d(copy(base)));
+    });
 });
