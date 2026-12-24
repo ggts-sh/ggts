@@ -6,6 +6,7 @@ import {
   anchorsFromCandidateKeys,
   collectCandidates,
   type CandidateLookup,
+  presentationChromeForKind,
   type PresentationAnchor,
 } from "./host-selection.js";
 import type { Scene } from "./scene.js";
@@ -34,7 +35,11 @@ export function collectSemanticMarks(
   }));
 }
 
-/** The anchors of the marks with a selected key, at their places in `scene`. */
+/**
+ * The anchors of the marks with a selected key, at their places in `scene`.
+ * Lines and bars never show an anchor, so one of them stands for all: it tells the
+ * overlay that something is selected.
+ */
 export function anchorsOfMarks(
   scene: Pick<Scene, "batches" | "panels">,
   marks: readonly SemanticMark[],
@@ -42,8 +47,14 @@ export function anchorsOfMarks(
 ): PresentationAnchor[] {
   if (selectedKeys.length === 0) return [];
   const isSelected = createSharedKeyTest(new Set(selectedKeys));
+  let hidden = false;
   const placed = marks
-    .filter((mark) => isSelected(mark.keys))
+    .filter(({ kind, keys }) => {
+      if (presentationChromeForKind(kind) !== "none") return isSelected(keys);
+      if (hidden || !isSelected(keys)) return false;
+      hidden = true;
+      return true;
+    })
     .map(({ batchIndex, primitiveIndex, kind, keys }) => {
       const batch = scene.batches[batchIndex]!;
       const panel = scene.panels[batch.panelIndex]!;
