@@ -59,7 +59,7 @@ export function resolveIdentitySeriesAndMode(
     sourceRow,
     derivedGroup,
     seriesByRow: ctx.getIdentityIndex().seriesByRow,
-    panelIndex: facts.panelIndex,
+    panelIndex: shared.indexedPanel,
     layerIndex: facts.layerIndex,
     color: ctx.color,
     fill: ctx.fill,

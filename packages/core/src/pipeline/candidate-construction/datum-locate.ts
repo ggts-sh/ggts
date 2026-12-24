@@ -76,11 +76,14 @@ export function identityBatchFacts(
   { batchIndex, panelIndex, layerIndex }: CandidateBuildFacts,
 ): IdentityBatchFacts {
   const frame = ctx.panelFrames[panelIndex]?.[layerIndex];
+  const { frameGroups, panelOfFrame } = ctx.getIdentityIndex();
+  const indexedPanel = (frame && panelOfFrame.get(frame)) ?? panelIndex;
   return {
     batchIndex,
     batch: ctx.scene.batches[batchIndex]!,
     frame,
-    orderedGroups: ctx.getIdentityIndex().frameGroups.get(`${panelIndex}:${layerIndex}`) ?? [0],
+    indexedPanel,
+    orderedGroups: frameGroups.get(`${indexedPanel}:${layerIndex}`) ?? [0],
     ...resolveCandidateFieldChannels(ctx.layerFields[layerIndex] ?? []),
     groupLineage: frame !== undefined && representsWholeGroup(frame) ? new Map() : null,
   };

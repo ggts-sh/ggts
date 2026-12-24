@@ -35,6 +35,8 @@ export interface IdentityBatchFacts {
   batchIndex: number;
   batch: GeometryBatch;
   frame: FinalizedLayerFrame | undefined;
+  /** The panel number in the keys of the identity index for this frame. */
+  indexedPanel: number;
   orderedGroups: readonly number[];
   xField: string | undefined;
   yField: string | undefined;
