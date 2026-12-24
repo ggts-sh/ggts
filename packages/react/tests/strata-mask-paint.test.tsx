@@ -7,6 +7,7 @@ import {
   createPlotInteraction,
   GGPlot,
   GeomCol,
+  GeomLine,
   GeomPoint,
   GeomText,
   Inspect,
@@ -321,5 +322,56 @@ describe("work on a mask-only paint", () => {
     vi.mocked(sceneToSVGString).mockClear();
     view.rerender(chart({ interaction, data: rowsOf(CANVAS_ROWS, 2) }));
     expect(rebuilds()).toBeGreaterThan(0);
+  });
+});
+
+describe("a canvas whose marks keep their focus", () => {
+  it("paints again only for another focus, a clear, and a new theme", async () => {
+    const interaction = createPlotInteraction();
+    const line = rowsOf(4).map((row) => ({ ...row, id: `line ${row.id}` }));
+    render(
+      <GGPlot
+        data={canvasRows}
+        aes={{ x: "x", y: "y" }}
+        width={640}
+        height={400}
+        identity="id"
+        interaction={interaction}
+        interactionScope={scope}
+      >
+        <GeomPoint />
+        <GeomLine data={line} />
+      </GGPlot>,
+    );
+    const paint = vi.spyOn(CanvasRenderingContext2D.prototype, "clearRect");
+    const focus = (keys: string[]) => {
+      paint.mockClear();
+      act(() => {
+        interaction.setEmphasis(keys, { scope });
+      });
+      return paint.mock.calls.length;
+    };
+    try {
+      expect(focus(["line r0"])).toBe(1);
+      expect(focus(["line r1"])).toBe(0);
+      paint.mockClear();
+      document.documentElement.dataset["theme"] = "other";
+      await vi.waitFor(() => {
+        expect(paint).toHaveBeenCalledTimes(1);
+      });
+      expect(focus(["line r2"])).toBe(0);
+      document.documentElement.dataset["theme"] = "third";
+      expect(focus(["line r3"])).toBe(0);
+      await vi.waitFor(() => {
+        expect(paint).toHaveBeenCalledTimes(1);
+      });
+      expect(focus(["line r2", "r5"])).toBe(1);
+      expect(focus(["r6"])).toBe(1);
+      expect(focus(["line r0"])).toBe(1);
+      expect(focus([])).toBe(1);
+    } finally {
+      delete document.documentElement.dataset["theme"];
+      paint.mockRestore();
+    }
   });
 });

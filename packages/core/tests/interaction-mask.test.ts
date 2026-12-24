@@ -131,6 +131,24 @@ describe("buildInteractionMasks", () => {
     expect(buildInteractionMasks(batches, ["missing"], candidates)[1]).toBeNull();
   });
 
+  it("keeps one mask of a batch for all keys that focus nothing in it", () => {
+    const batches = [pointBatch(2), pointBatch(1)];
+    const candidates = [
+      { batchIndex: 0, primitiveIndex: 0, keys: ["a"] },
+      { batchIndex: 0, primitiveIndex: 1, keys: ["b"] },
+      { batchIndex: 1, primitiveIndex: 0, keys: ["c"] },
+    ];
+    const first = buildInteractionMasks(batches, ["c"], candidates);
+    const second = buildInteractionMasks(batches, ["missing"], candidates);
+    expect(second[0]).toBe(first[0]);
+    expect(second[0]).toMatchObject({ primitiveCount: 2, focusedCount: 0 });
+    expect(second[0]!.isFocused(1)).toBe(false);
+    expect(second[1]).not.toBe(first[1]);
+    expect(second[1]).not.toBe(second[0]);
+    expect(buildInteractionMasks(batches, ["a"], candidates)[0]).toMatchObject({ focusedCount: 1 });
+    expect(buildInteractionMasks([pointBatch(2)], ["c"], candidates)[0]).not.toBe(first[0]);
+  });
+
   it("ignores malformed candidate locations rather than corrupting another mask", () => {
     const candidates: SemanticCandidateKeys<string>[] = [
       { batchIndex: -1, primitiveIndex: 0, keys: ["focus"] },

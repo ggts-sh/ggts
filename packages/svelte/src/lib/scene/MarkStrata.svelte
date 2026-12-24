@@ -79,21 +79,46 @@
     );
   }
 
+  /** The last paint of each canvas. */
+  const paints = new WeakMap<
+    HTMLCanvasElement,
+    {
+      scene: RenderModel["scene"];
+      epoch: number;
+      ratio: number;
+      masks: readonly (BatchInteractionMask | null)[];
+    }
+  >();
+
   /** Svelte attachment: paint stratum and signal first paint only on success. */
   function canvasAttachment(
     m: RenderModel,
     batches: GeometryBatch[],
     stratumKey: string,
   ) {
-    void themeEpoch;
-    const focusMasks = masksFor(batches, focusBatchIndex);
+    const paint = {
+      scene: m.scene,
+      epoch: themeEpoch,
+      masks: masksFor(batches, focusBatchIndex),
+    };
     return (canvas: HTMLCanvasElement) => {
-      const painted = paintCanvasStratum({
-        canvas,
-        scene: m.scene,
-        batches,
-        focusMasks,
-      });
+      const ratio = window.devicePixelRatio;
+      const last = paints.get(canvas);
+      const unchanged =
+        last?.scene === paint.scene &&
+        last.epoch === paint.epoch &&
+        last.ratio === ratio &&
+        last.masks.length === paint.masks.length &&
+        last.masks.every((mask, batch) => mask === paint.masks[batch]);
+      const painted =
+        unchanged ||
+        paintCanvasStratum({
+          canvas,
+          scene: m.scene,
+          batches,
+          focusMasks: paint.masks,
+        });
+      if (painted) paints.set(canvas, { ...paint, ratio });
       // untrack: write paint state without SUBSCRIBING (would re-attach loop).
       if (painted) untrack(() => onPainted(m.runId, stratumKey));
     };

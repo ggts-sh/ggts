@@ -61,9 +61,9 @@ import { useRegistryCommit, useRegistryRevisions } from "./registry.js";
 import {
   destroyAllLives,
   labelStrata,
-  observeTheme,
   renderStackHTML,
   syncStrata,
+  useThemeRepaint,
 } from "./strata-sync.js";
 
 const EMPTY_FILTERS: readonly LegendFilterClause[] = [];
@@ -214,6 +214,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     firstMarkup.current = renderStackHTML(model.scene, strata, plotId, label);
   const initialHTML = useMemo(() => ({ __html: firstMarkup.current ?? "" }), [firstMarkup.current]);
   const lastPainted = useRef<RenderModel | null>(null);
+  const repaint = useRef(() => {});
   const callbacks = useRef(props);
   callbacks.current = props;
   useContainerWidthObserver(root, props.width, !deferred || hasCommittedView, setContainerWidth);
@@ -228,7 +229,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
       setPaintedModel(null);
       return () => {};
     }
-    const paint = () => {
+    const paint = (changedTheme = false) => {
       const complete = syncStrata(
         element,
         model.scene,
@@ -237,6 +238,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
         plotId,
         label,
         masks,
+        changedTheme,
       );
       setPaintedModel(complete ? model : null);
       if (complete && lastPainted.current !== model) {
@@ -245,9 +247,13 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
       }
     };
     paint();
-    if (!strata.some((stratum) => stratum.backend === "canvas")) return () => {};
-    return observeTheme(element, paint);
+    repaint.current = () => {
+      paint(true);
+    };
+    return () => {};
   }, [model, strata, plotId, masks, effectiveSpec, registry, layerRevision, deferred]);
+  const hasCanvas = strata.some((stratum) => stratum.backend === "canvas");
+  useThemeRepaint(stack, !deferred && hasCanvas, repaint);
   useHostLayoutEffect(() => {
     if (stack.current !== null && !deferred) labelStrata(stack.current, lives.current, label);
   }, [label, deferred]);
