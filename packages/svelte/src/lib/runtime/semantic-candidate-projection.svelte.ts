@@ -59,23 +59,29 @@ export function createSemanticCandidateProjection(
     // Frozen keys keep the membership index valid for the current emphasis.
     return Object.isFrozen(keys) ? new Set(keys) : null;
   });
+  // Each part by itself: a move along a mark with the same keys gives a new focus with equal parts.
+  const focusSourceKeys = $derived(deps.inspectionFocus()?.sourceKeys);
+  const focusKey = $derived(deps.inspectionFocus()?.key ?? null);
+  const focusKind = $derived(deps.inspectionFocus()?.kind ?? null);
   const presentationFocusKeys = $derived.by(() => {
     const emphasis = deps.emphasisKeys();
     // Without this read, a hover does not mark every SVG mark as maybe changed.
     if (!muteSiblingsOnInspect && emphasis.length === 0 && Object.isFrozen(emphasis)) {
       return emphasis;
     }
-    const focus = deps.inspectionFocus();
-    if (focus !== null && emphasis.length > 0) {
-      const keys = emphasisKeySet;
-      if (
-        keys !== null &&
-        (focus.key === null || keys.has(focus.key)) &&
-        focus.sourceKeys.every((key) => keys.has(key))
-      ) {
-        return emphasis;
-      }
+    // Mutable emphasis can change in place between inspections.
+    if (!Object.isFrozen(emphasis)) void deps.inspectionFocus();
+    if (focusSourceKeys === undefined) return emphasis;
+    const keys = emphasisKeySet;
+    if (
+      keys !== null &&
+      emphasis.length > 0 &&
+      (focusKey === null || keys.has(focusKey)) &&
+      focusSourceKeys.every((key) => keys.has(key))
+    ) {
+      return emphasis;
     }
+    const focus = { sourceKeys: focusSourceKeys, key: focusKey, kind: focusKind };
     return mergePresentationFocusKeys(emphasis, focus, { muteSiblings: muteSiblingsOnInspect });
   });
   const selectedKeyCount = $derived(deps.selectedKeys().length);
