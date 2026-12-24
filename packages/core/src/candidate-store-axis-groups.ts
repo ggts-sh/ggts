@@ -20,12 +20,12 @@ const axisKey = (value: CellValue): AxisKey =>
 /** For each axis value a list of its marks, by ascending id: `first.get(key)`, then `next[id]`. */
 type MarksByValue = Readonly<{ first: ReadonlyMap<AxisKey, number>; next: Int32Array }>;
 
-function linkMarksByValue(hasValue: Uint8Array, valueOf: (id: number) => CellValue): MarksByValue {
+function linkMarksByValue(hasValue: Uint8Array, values: readonly CellValue[]): MarksByValue {
   const first = new Map<AxisKey, number>();
   const next = new Int32Array(hasValue.length);
   for (let id = hasValue.length - 1; id >= 0; id--) {
     if (hasValue[id] === 0) continue;
-    const key = axisKey(valueOf(id));
+    const key = axisKey(values[id]!);
     next[id] = first.get(key) ?? -1;
     first.set(key, id);
   }
@@ -45,6 +45,8 @@ type LazyCandidateAxisGroupsInput = {
   readonly hasY: Uint8Array;
   readonly xs: Float32Array;
   readonly ys: Float32Array;
+  readonly xValues: readonly CellValue[];
+  readonly yValues: readonly CellValue[];
   readonly logicalValue: (id: number, axis: "x" | "y") => CellValue;
 };
 
@@ -68,6 +70,8 @@ export function createLazyCandidateAxisGroups(
     hasY,
     xs,
     ys,
+    xValues,
+    yValues,
     logicalValue,
   } = input;
   const orthCoordinates = (axis: "x" | "y"): Float32Array =>
@@ -78,9 +82,8 @@ export function createLazyCandidateAxisGroups(
   const groups: Record<"x" | "y", Map<AxisKey, AxisGroupMembers>[]> = { x: [], y: [] };
   const collectGroup = (axis: "x" | "y", panel: number, key: AxisKey): AxisGroupMembers => {
     const orth = orthCoordinates(axis);
-    const { first, next } = (links[axis] ??= linkMarksByValue(axis === "x" ? hasX : hasY, (id) =>
-      logicalValue(id, axis),
-    ));
+    const { first, next } = (links[axis] ??=
+      axis === "x" ? linkMarksByValue(hasX, xValues) : linkMarksByValue(hasY, yValues));
     const members: number[] = [];
     for (let id = first.get(key)!; id !== -1; id = next[id]!)
       if (panelIds[id] === panel) members.push(id);

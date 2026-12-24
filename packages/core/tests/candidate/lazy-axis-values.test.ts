@@ -58,4 +58,32 @@ describe("axis values of the candidate store", () => {
     (store.candidate(0)!.xValue as Date).setTime(9);
     expect(store.candidate(0)!.xValue).toEqual(new Date(5));
   });
+
+  it("do not follow an invalid date that a reader changes", () => {
+    const store = storeOf([new Date(Number.NaN)]);
+    (store.candidate(0)!.xValue as Date).setTime(5);
+    expect(store.candidate(0)!.xToken).toBeNull();
+  });
+
+  it("are read without a copy of each date", () => {
+    const store = storeOf(Array.from({ length: 200 }, (_, i) => new Date(i % 100)));
+    store.candidate(0); // the build copies each date one time
+    const NativeDate = globalThis.Date;
+    let made = 0;
+    globalThis.Date = class extends NativeDate {
+      static override [Symbol.hasInstance](value: unknown): boolean {
+        return value instanceof NativeDate;
+      }
+      constructor(value: number) {
+        super(value);
+        made++;
+      }
+    } as DateConstructor;
+    try {
+      expect(store.group(7, "x")?.memberIds).toEqual(new Uint32Array([7, 107]));
+    } finally {
+      globalThis.Date = NativeDate;
+    }
+    expect(made).toBeLessThan(5);
+  });
 });

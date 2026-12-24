@@ -132,7 +132,7 @@ export function buildCandidateStoreIndexes(
 
   const logicalValue = (id: number, axis: "x" | "y"): CellValue => {
     const value = (axis === "x" ? xValues : yValues)[id]!;
-    if (value instanceof Date && Number.isFinite(value.getTime())) return new Date(value.getTime());
+    if (value instanceof Date) return new Date(value.getTime());
     return Object.is(value, -0) ? 0 : value;
   };
 
@@ -196,6 +196,8 @@ export function buildCandidateStoreIndexes(
     hasY,
     xs,
     ys,
+    xValues,
+    yValues,
     logicalValue,
   });
 
