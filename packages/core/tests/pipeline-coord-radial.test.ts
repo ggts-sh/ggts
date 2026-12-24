@@ -289,7 +289,7 @@ describe("rows of radial marks", () => {
     expect(paths.strokes).toEqual(rects.strokes!);
     expect(paths.alphas).toEqual(rects.alphas!);
     expect(paths.linewidths).toEqual(rects.strokeWidths!);
-    expect(paths.linetypeIndexes).toEqual(rects.linetypeIndexes!);
+    expect(paths.linetypeIndexes).toEqual(rects.linetypeIndexes);
     expect(new Set(paths.alphas).size).toBe(2);
   });
 
