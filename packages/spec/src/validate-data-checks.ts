@@ -36,7 +36,6 @@ import {
   checkFiniteStyleScaleDataCompatibility,
   checkNumericStyleScaleDataCompatibility,
 } from "./validate-data-checks-style.js";
-import type { TemporalDecisionCache } from "./validate-data-checks-temporal.js";
 
 export { STAT_COLUMNS };
 
@@ -78,9 +77,6 @@ export function dataChecks(
   preResolvedLayer?: ResolveLayerFieldEvidenceResult,
 ): SpecError[] {
   const errors: SpecError[] = [];
-  // One cache per dataChecks call — shared by position, color, and style checkers.
-  // Nested by FieldEvidenceEntry so same-named fields on different datasets stay independent (#1339).
-  const temporalDecisionCache: TemporalDecisionCache = new Map();
   const scales = isRecord(spec["scales"]) ? spec["scales"] : undefined;
 
   // Pre-evidence: position axis configuration (errors even without data/profile).
@@ -152,7 +148,6 @@ export function dataChecks(
       evidenceForUse,
       numericStyleFields: walk.numericStyleFields,
       numericStyleScaledConstants: walk.numericStyleScaledConstants,
-      temporalDecisionCache,
     }),
     ...checkPositionScaleDataCompatibility({
       scales,
@@ -160,7 +155,6 @@ export function dataChecks(
       evidenceForUse,
       axisFields: walk.axisFields,
       invalidPositionAxes,
-      temporalDecisionCache,
     }),
     ...checkColorScaleDataCompatibility({
       scales,
@@ -168,7 +162,6 @@ export function dataChecks(
       evidenceForUse,
       colorFields: walk.colorFields,
       colorScaledConstants: walk.colorScaledConstants,
-      temporalDecisionCache,
     }),
   );
 

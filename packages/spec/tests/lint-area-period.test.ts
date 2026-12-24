@@ -1,5 +1,5 @@
 /** area-over-period-totals lint behavior (issue #1882). */
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 
 import { lintSpec, type SpecAdvisory } from "../src/lint.ts";
 import { validate } from "../src/validate.ts";
@@ -76,6 +76,19 @@ const singleSeries = (values: unknown[], extra: Record<string, unknown> = {}) =>
 });
 
 describe("area-over-period-totals", () => {
+  it("examines each date once, not once for each row", () => {
+    const rows = reproRows();
+    const spec = { data: { values: rows }, layers: [areaLayer()] };
+    const month = spyOn(Date.prototype, "getUTCMonth");
+    try {
+      expect(codesOf(lintSpec(spec))).toContain(CODE);
+      // 23 years for 184 rows, and one for the rule about the first gap.
+      expect(month.mock.calls.length).toBeLessThanOrEqual(24);
+    } finally {
+      month.mockRestore();
+    }
+  });
+
   it("fires on the issue repro with layer-local data", () => {
     const advisories = lintSpec(layerLocalRepro());
     expect(codesOf(advisories)).toContain(CODE);

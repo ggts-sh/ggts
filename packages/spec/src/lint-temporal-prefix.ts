@@ -17,7 +17,7 @@ import {
 } from "./temporal-parse.js";
 import { scaleRequestsTime } from "./validate-data-checks-position.js";
 import { temporalParserUsable } from "./validate-data-checks-temporal.js";
-import { isInferredParse } from "./validate-data-evidence.js";
+import { parsedColumn } from "./validate-data-evidence.js";
 import {
   effectiveChannel,
   type FieldEvidenceEntry,
@@ -256,26 +256,19 @@ function resolveTemporalXScaleConfig(
   return { requestsTime, parser, parseOptions, allowCensor, pinnedDomain, oob };
 }
 
-function applyDomainPolicy(
-  epoch: number,
-  pinned: PinnedDomain | null,
-  oob: "censor" | "squish",
-): { epoch: number; clamped: boolean; clampedRaw: unknown; dropped: boolean } {
-  if (pinned === null) return { epoch, clamped: false, clampedRaw: undefined, dropped: false };
-  const [lo, hi] = pinned.bounds;
-  if (oob === "squish") {
-    if (epoch < lo) {
-      return { epoch: lo, clamped: true, clampedRaw: pinned.rawBounds[0], dropped: false };
-    }
-    if (epoch > hi) {
-      return { epoch: hi, clamped: true, clampedRaw: pinned.rawBounds[1], dropped: false };
-    }
-    return { epoch, clamped: false, clampedRaw: undefined, dropped: false };
-  }
-  if (epoch < lo || epoch > hi) {
-    return { epoch, clamped: false, clampedRaw: undefined, dropped: true };
-  }
-  return { epoch, clamped: false, clampedRaw: undefined, dropped: false };
+/** The time that the scale shows for this row, or NaN if it shows none. */
+function shownEpoch(
+  parsed: ParsedTemporalColumn,
+  index: number,
+  { pinnedDomain, oob }: TemporalXScaleConfig,
+): number {
+  if (parsed.valid[index] !== 1) return Number.NaN;
+  const epoch = parsed.semantic[index]!;
+  if (pinnedDomain === null) return epoch;
+  const [lo, hi] = pinnedDomain.bounds;
+  if (epoch >= lo && epoch <= hi) return epoch;
+  if (oob === "censor") return Number.NaN;
+  return epoch < lo ? lo : hi;
 }
 
 function isUsableRawBound(value: unknown): value is string | number | Date {
@@ -297,21 +290,21 @@ function accumulateCounts(
   let totalValid = 0;
 
   for (let index = 0; index < values.length; index++) {
-    if (parsed.valid[index] !== 1) continue;
-    const rawEpoch = parsed.semantic[index]!;
-    if (!Number.isFinite(rawEpoch)) continue;
-    const adjusted = applyDomainPolicy(rawEpoch, config.pinnedDomain, config.oob);
-    if (adjusted.dropped) continue;
-    const key = adjusted.epoch === 0 ? 0 : adjusted.epoch;
+    const key = shownEpoch(parsed, index, config);
+    if (Number.isNaN(key)) continue;
     counts.set(key, (counts.get(key) ?? 0) + 1);
-    if (!adjusted.clamped) {
+    const epoch = parsed.semantic[index]!;
+    if (epoch === key) {
       if (!firstRaw.has(key) || clampedKeys.has(key)) {
         firstRaw.set(key, values[index]!);
         clampedKeys.delete(key);
       }
-    } else if (!firstRaw.has(key) && isUsableRawBound(adjusted.clampedRaw)) {
-      firstRaw.set(key, adjusted.clampedRaw);
-      clampedKeys.add(key);
+    } else {
+      const bound = config.pinnedDomain!.rawBounds[epoch < key ? 0 : 1];
+      if (!firstRaw.has(key) && isUsableRawBound(bound)) {
+        firstRaw.set(key, bound);
+        clampedKeys.add(key);
+      }
     }
     totalValid++;
   }
@@ -334,12 +327,9 @@ function analyzeTemporalPrefix(
   xInfo: FieldEvidenceEntry,
   config: TemporalXScaleConfig,
 ): PrefixHit | null {
-  if (xInfo.temporal?.status !== "temporal" && !config.requestsTime) return null;
+  if (!config.requestsTime && xInfo.temporal?.status !== "temporal") return null;
   const { parser, parseOptions } = config;
-  const parsed =
-    isInferredParse(xInfo, parser, parseOptions) && xInfo.parsed !== undefined
-      ? xInfo.parsed
-      : parseTemporalColumn(values, parser, parseOptions);
+  const parsed = parsedColumn(xInfo, values, parser, parseOptions);
   const accepted =
     parsed.decision.status === "temporal" ||
     (config.allowCensor &&
@@ -347,19 +337,19 @@ function analyzeTemporalPrefix(
       parsed.decision.validatedCount > 0);
   if (!accepted) return null;
 
-  const { counts, firstRaw, totalValid } = accumulateCounts(values, parsed, config);
-  if (counts.size < MIN_DISTINCT_VALUES || totalValid === 0) return null;
-
-  // Most columns have no leading gap, so look for it before the sort.
+  // Most columns have no leading gap, so look for it before the counts and the sort.
   let x0 = Infinity;
   let x1 = Infinity;
-  for (const x of counts.keys()) {
+  for (let index = 0; index < values.length; index++) {
+    const x = shownEpoch(parsed, index, config);
     if (x < x0) [x0, x1] = [x, x0];
-    else if (x < x1) x1 = x;
+    else if (x > x0 && x < x1) x1 = x;
   }
   if (!meetsFiveCalendarYears(x0, x1, config.parseOptions.timezone, parsed.decision.kind)) {
     return null;
   }
+  const { counts, firstRaw, totalValid } = accumulateCounts(values, parsed, config);
+  if (counts.size < MIN_DISTINCT_VALUES) return null;
   const rowsAtX0 = counts.get(x0)!;
   if (rowsAtX0 * MAX_PREFIX_ROW_SHARE_DENOM > totalValid) return null;
 

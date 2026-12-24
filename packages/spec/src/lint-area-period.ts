@@ -42,7 +42,7 @@ interface PeriodGrid {
   /** What every x value is ("every value is 1 January"). */
   detail: string;
   /** Epoch-ms (temporal) or the numeric year itself, per input index. */
-  order: number[];
+  order: ArrayLike<number>;
 }
 
 /**
@@ -53,15 +53,15 @@ interface PeriodGrid {
 function temporalGrid(values: readonly CellValue[], entry: FieldEvidenceEntry): PeriodGrid | null {
   const { parsed } = entry;
   if (parsed === undefined) return null;
-  const order: number[] = [];
+  const order = parsed.semantic;
   const distinct = new Set<number>();
   let year = true;
   let quarter = true;
   for (let index = 0; index < values.length; index++) {
-    const epoch = parsed.semantic[index]!;
-    order.push(epoch);
+    const epoch = order[index]!;
     if (values[index] === null || values[index] === undefined) continue;
     if (parsed.valid[index] !== 1 || !Number.isFinite(epoch)) return null;
+    if (distinct.has(epoch)) continue;
     const date = new Date(epoch);
     const month = date.getUTCMonth();
     if (date.getUTCDate() !== 1) return null;
@@ -132,14 +132,6 @@ function groupValues(
   return null;
 }
 
-/** One row of a layer's period totals, keyed for the shape test. */
-interface PeriodRow {
-  /** Parsed order value: epoch-ms on the temporal path, the year on the numeric. */
-  order: number;
-  group: string;
-  y: number;
-}
-
 /**
  * B2 gate: the layer must read as per-period counts — every y a non-negative
  * integer and at least one series falling somewhere. A monotone series is
@@ -147,8 +139,8 @@ interface PeriodRow {
  * issue #1882 endorses cumulative and rate series, and negative y belongs to
  * stacked-area-negative. Gap (B1) firings skip this gate.
  */
-function countsShaped({ rows, byGroup, keys }: PeriodSeries): boolean {
-  if (!rows.every((row) => Number.isInteger(row.y) && row.y >= 0)) return false;
+function countsShaped({ wholeTotals, byGroup, keys }: PeriodSeries): boolean {
+  if (!wholeTotals) return false;
   for (const series of byGroup.values()) {
     const size = series.size;
     if (size <= 1) continue;
@@ -219,7 +211,8 @@ function resolveGrid(
 
 /** Union-x and per-group sums for one layer, or null on a non-numeric y. */
 interface PeriodSeries {
-  rows: PeriodRow[];
+  /** Each y is an integer from 0 up. */
+  wholeTotals: boolean;
   keys: number[];
   indexByKey: Map<number, number>;
   byGroup: Map<string, Map<number, number>>;
@@ -235,7 +228,9 @@ interface PeriodCache {
 
 function periodSeries(columns: LayerColumns, grid: PeriodGrid): PeriodSeries | null {
   const { xValues, yValues, groups } = columns;
-  const rows: PeriodRow[] = [];
+  let wholeTotals = true;
+  // Rows with the same group and x are parts of one total.
+  const byGroup = new Map<string, Map<number, number>>();
   const union = new Set<number>();
   for (let row = 0; row < xValues.length; row++) {
     const x = xValues[row];
@@ -248,29 +243,21 @@ function periodSeries(columns: LayerColumns, grid: PeriodGrid): PeriodSeries | n
     const y = yValues[row];
     if (y === null || y === undefined) continue;
     if (typeof y !== "number" || !Number.isFinite(y)) return null;
-    rows.push({
-      order,
-      group: groups === null ? "" : String(groups[row] ?? ""),
-      y,
-    });
+    wholeTotals &&= Number.isInteger(y) && y >= 0;
+    const group = groups === null ? "" : String(groups[row] ?? "");
+    let series = byGroup.get(group);
+    if (series === undefined) {
+      series = new Map();
+      byGroup.set(group, series);
+    }
+    series.set(order, (series.get(order) ?? 0) + y);
   }
 
   // Union of period keys across series, in x order. Keying on the parsed order
   // value (epoch or year) unifies different spellings of the same date.
   const keys = [...union].toSorted((a, b) => a - b);
   const indexByKey = new Map(keys.map((key, keyIndex) => [key, keyIndex]));
-
-  // Duplicate group+x rows are sub-period contributions to the same total.
-  const byGroup = new Map<string, Map<number, number>>();
-  for (const row of rows) {
-    let series = byGroup.get(row.group);
-    if (series === undefined) {
-      series = new Map();
-      byGroup.set(row.group, series);
-    }
-    series.set(row.order, (series.get(row.order) ?? 0) + row.y);
-  }
-  return { rows, keys, indexByKey, byGroup };
+  return { wholeTotals, keys, indexByKey, byGroup };
 }
 
 /**
@@ -279,16 +266,16 @@ function periodSeries(columns: LayerColumns, grid: PeriodGrid): PeriodSeries | n
  */
 function hasInteriorGap(series: PeriodSeries): boolean {
   for (const groupSeries of series.byGroup.values()) {
-    let first = -1;
-    let last = -1;
+    let first = Infinity;
+    let last = -Infinity;
     for (const [key, y] of groupSeries) {
       if (y === 0) continue;
-      const keyIndex = series.indexByKey.get(key)!;
-      if (first === -1 || keyIndex < first) first = keyIndex;
-      if (keyIndex > last) last = keyIndex;
+      if (key < first) first = key;
+      if (key > last) last = key;
     }
-    if (first === -1) continue;
-    for (let keyIndex = first; keyIndex <= last; keyIndex++) {
+    if (first === Infinity) continue;
+    const end = series.indexByKey.get(last)!;
+    for (let keyIndex = series.indexByKey.get(first)!; keyIndex <= end; keyIndex++) {
       const y = groupSeries.get(series.keys[keyIndex]!);
       if (y === undefined || y === 0) return true;
     }

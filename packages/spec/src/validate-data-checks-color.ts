@@ -16,7 +16,6 @@ import {
   temporalDecisionForField,
   temporalParserUsable,
   type ChannelFieldUse,
-  type TemporalDecisionCache,
 } from "./validate-data-checks-temporal.js";
 import {
   censoredTemporalColorRecovers,
@@ -138,7 +137,6 @@ type ColorFieldInput = {
   use: ChannelFieldUse;
   evidenceOf: (use: ChannelFieldUse) => FieldEvidenceEntry | undefined;
   typeOf: (use: ChannelFieldUse) => string | null;
-  temporalDecisionCache: TemporalDecisionCache;
 };
 
 function colorFieldErrors(input: ColorFieldInput): SpecError[] {
@@ -172,18 +170,12 @@ function temporalColorTransformError(
 }
 
 function colorTemporalDecision(input: ColorFieldInput) {
-  return temporalDecisionForField(
-    input.temporalDecisionCache,
-    input.use.field,
-    input.evidenceOf(input.use),
-    input.config?.parse ?? "auto",
-    {
-      ...(input.config?.timezone !== undefined && { timezone: input.config.timezone }),
-      ...(input.config?.disambiguation !== undefined && {
-        disambiguation: input.config.disambiguation,
-      }),
-    },
-  );
+  return temporalDecisionForField(input.evidenceOf(input.use), input.config?.parse ?? "auto", {
+    ...(input.config?.timezone !== undefined && { timezone: input.config.timezone }),
+    ...(input.config?.disambiguation !== undefined && {
+      disambiguation: input.config.disambiguation,
+    }),
+  });
 }
 
 function quantitativeTemporalColorErrors(input: ColorFieldInput): SpecError[] {
@@ -307,9 +299,8 @@ export function checkColorScaleDataCompatibility(input: {
   colorFields: Record<"color" | "fill", ChannelFieldUse[]>;
   /** Scaled constants (`{ value, scale: true }`) included in runtime domain training. */
   colorScaledConstants?: Record<"color" | "fill", readonly unknown[]>;
-  temporalDecisionCache: TemporalDecisionCache;
 }): SpecError[] {
-  const { scales, fields, colorFields, temporalDecisionCache } = input;
+  const { scales, fields, colorFields } = input;
   const colorScaledConstants = input.colorScaledConstants ?? { color: [], fill: [] };
   const errors: SpecError[] = [];
   const evidenceOf = (use: ChannelFieldUse) => input.evidenceForUse?.(use) ?? fields.get(use.field);
@@ -347,7 +338,6 @@ export function checkColorScaleDataCompatibility(input: {
       config,
       colorFields: colorFields[channel],
       colorScaledConstants: colorScaledConstants[channel],
-      temporalDecisionCache,
       evidenceOf,
       typeOf,
     });
@@ -368,7 +358,6 @@ export function checkColorScaleDataCompatibility(input: {
           use,
           evidenceOf,
           typeOf,
-          temporalDecisionCache,
         }),
       );
     }

@@ -22,7 +22,6 @@ import {
   appendTemporalKindMismatch,
   temporalDecisionForField,
   type ChannelFieldUse,
-  type TemporalDecisionCache,
 } from "./validate-data-checks-temporal.js";
 
 const AXIS_CHANNELS = ["x", "y"] as const;
@@ -176,9 +175,8 @@ export function checkPositionScaleDataCompatibility(input: {
   evidenceForUse?: (use: ChannelFieldUse) => FieldEvidenceEntry | undefined;
   axisFields: Record<"x" | "y", ChannelFieldUse[]>;
   invalidPositionAxes: ReadonlySet<"x" | "y">;
-  temporalDecisionCache: TemporalDecisionCache;
 }): SpecError[] {
-  const { scales, fields, axisFields, invalidPositionAxes, temporalDecisionCache } = input;
+  const { scales, fields, axisFields, invalidPositionAxes } = input;
   const errors: SpecError[] = [];
   const evidenceOf = (use: ChannelFieldUse) => input.evidenceForUse?.(use) ?? fields.get(use.field);
 
@@ -192,7 +190,7 @@ export function checkPositionScaleDataCompatibility(input: {
       if (info === undefined || info.type === null) continue;
       const type = info.type;
       if (declared === "time") {
-        errors.push(...timePositionErrors(axis, use, info, config, temporalDecisionCache));
+        errors.push(...timePositionErrors(axis, use, info, config));
       } else if (
         (declared === "log" || declared === "linear") &&
         (type === "nominal" || type === "ordinal")
@@ -209,11 +207,10 @@ function timePositionErrors(
   use: ChannelFieldUse,
   info: FieldEvidenceEntry,
   config: PositionScaleSpec | undefined,
-  cache: TemporalDecisionCache,
 ): SpecError[] {
   const effectiveParser = config?.parse ?? (config?.temporalKind === "monthDay" ? "md" : "auto");
   const options = temporalPositionOptions(config);
-  const decision = temporalDecisionForField(cache, use.field, info, effectiveParser, options);
+  const decision = temporalDecisionForField(info, effectiveParser, options);
   const profileTemporal = info.values === null && info.type === "temporal";
   if (timePositionResolves(config, decision, profileTemporal)) {
     const errors: SpecError[] = [];
