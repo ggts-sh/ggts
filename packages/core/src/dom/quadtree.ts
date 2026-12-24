@@ -6,8 +6,8 @@
  * d3-quadtree's incremental add/remove/cover machinery is dead weight here,
  * and zero runtime dependencies is a project constraint (`typebox` is
  * the only one). The structure is the classic recursive bucket quadtree: leaf
- * buckets of 16, max depth 12, bbox pruning on every visit. Build is O(n log n);
- * queries are O(log n + k). Pure (no DOM) — safe from the core pure entry.
+ * buckets of 16, max depth 12, bbox pruning on every visit. Build is O(n log n):
+ * each level moves the points of a node into its quadrants. Queries are O(log n + k). Pure (no DOM) — safe from the core pure entry.
  */
 
 interface QuadNode {
@@ -15,9 +15,11 @@ interface QuadNode {
   y0: number;
   x1: number;
   y1: number;
-  /** Point indices (leaf) — undefined once split. */
-  bucket: number[] | undefined;
-  children: (QuadNode | undefined)[] | undefined;
+  /** Range of the points in the list of ids. A leaf holds them in ascending order. */
+  start: number;
+  end: number;
+  /** Undefined in a leaf. */
+  children: QuadNode[] | undefined;
 }
 
 const BUCKET = 16;
@@ -26,6 +28,8 @@ const MAX_DEPTH = 12;
 export class StaticQuadtree {
   readonly #xs: Float64Array;
   readonly #ys: Float64Array;
+  /** Point indices, sorted by leaf. */
+  readonly #ids: Uint32Array;
   readonly #root: QuadNode | null;
 
   /** Build from parallel plot-px coordinate arrays (NaN entries skipped). */
@@ -36,10 +40,13 @@ export class StaticQuadtree {
     let y0 = Infinity;
     let x1 = -Infinity;
     let y1 = -Infinity;
+    let count = 0;
+    this.#ids = new Uint32Array(xs.length);
     for (let i = 0; i < xs.length; i++) {
       const x = xs[i]!;
       const y = ys[i]!;
       if (Number.isNaN(x) || Number.isNaN(y)) continue;
+      this.#ids[count++] = i;
       if (x < x0) x0 = x;
       if (y < y0) y0 = y;
       if (x > x1) x1 = x;
@@ -50,55 +57,50 @@ export class StaticQuadtree {
       return;
     }
     // Square-ish, slightly padded bounds keep splits sane for skewed data.
-    const root: QuadNode = {
+    this.#root = {
       x0,
       y0,
       x1: x1 + 1e-6,
       y1: y1 + 1e-6,
-      bucket: [],
+      start: 0,
+      end: count,
       children: undefined,
     };
-    this.#root = root;
-    for (let i = 0; i < xs.length; i++) {
-      if (Number.isNaN(xs[i]!) || Number.isNaN(ys[i]!)) continue;
-      this.#insert(root, i, 0);
-    }
+    this.#split(this.#root, 0, new Uint32Array(count), new Uint8Array(count));
   }
 
-  #insert(node: QuadNode, index: number, depth: number): void {
-    while (node.bucket === undefined) {
-      node = this.#childFor(node, this.#xs[index]!, this.#ys[index]!);
-      depth++;
+  /** Move the points of a full node into its quadrants, and split these in turn. */
+  #split(node: QuadNode, depth: number, moved: Uint32Array, quadrants: Uint8Array): void {
+    const { x0, y0, x1, y1, start, end } = node;
+    if (end - start <= BUCKET || depth >= MAX_DEPTH || x1 - x0 <= 1e-9) return;
+    const mx = (x0 + x1) / 2;
+    const my = (y0 + y1) / 2;
+    const ids = this.#ids;
+    const counts = [0, 0, 0, 0];
+    for (let at = start; at < end; at++) {
+      const id = ids[at]!;
+      const quadrant = (this.#xs[id]! >= mx ? 1 : 0) + (this.#ys[id]! >= my ? 2 : 0);
+      quadrants[at] = quadrant;
+      counts[quadrant]!++;
     }
-    node.bucket.push(index);
-    if (node.bucket.length > BUCKET && depth < MAX_DEPTH && node.x1 - node.x0 > 1e-9) {
-      const bucket = node.bucket;
-      node.bucket = undefined;
-      node.children = [undefined, undefined, undefined, undefined];
-      for (const i of bucket) {
-        this.#insert(this.#childFor(node, this.#xs[i]!, this.#ys[i]!), i, depth + 1);
-      }
-    }
-  }
-
-  #childFor(node: QuadNode, x: number, y: number): QuadNode {
-    const mx = (node.x0 + node.x1) / 2;
-    const my = (node.y0 + node.y1) / 2;
-    const qi = (x >= mx ? 1 : 0) + (y >= my ? 2 : 0);
-    node.children ??= [undefined, undefined, undefined, undefined];
-    let child = node.children[qi];
-    if (child === undefined) {
-      child = {
-        x0: qi & 1 ? mx : node.x0,
-        y0: qi & 2 ? my : node.y0,
-        x1: qi & 1 ? node.x1 : mx,
-        y1: qi & 2 ? node.y1 : my,
-        bucket: [],
+    const next = [start, 0, 0, 0];
+    for (let q = 1; q < 4; q++) next[q] = next[q - 1]! + counts[q - 1]!;
+    node.children = [];
+    for (let q = 0; q < 4; q++) {
+      if (counts[q] === 0) continue;
+      node.children.push({
+        x0: q & 1 ? mx : x0,
+        y0: q & 2 ? my : y0,
+        x1: q & 1 ? x1 : mx,
+        y1: q & 2 ? y1 : my,
+        start: next[q]!,
+        end: next[q]! + counts[q]!,
         children: undefined,
-      };
-      node.children[qi] = child;
+      });
     }
-    return child;
+    for (let at = start; at < end; at++) moved[next[quadrants[at]!]!++] = ids[at]!;
+    ids.set(moved.subarray(start, end), start);
+    for (const child of node.children) this.#split(child, depth + 1, moved, quadrants);
   }
 
   /** Nearest point within `radius` of (x, y), or -1. */
@@ -134,11 +136,9 @@ export class StaticQuadtree {
     while (stack.length > 0) {
       const node = stack.pop()!;
       if (node.x1 < x0 || node.x0 > x1 || node.y1 < y0 || node.y0 > y1) continue;
-      if (node.bucket !== undefined) {
-        for (const i of node.bucket) fn(i);
-      } else if (node.children !== undefined) {
-        for (const child of node.children) if (child !== undefined) stack.push(child);
-      }
+      if (node.children === undefined)
+        for (let at = node.start; at < node.end; at++) fn(this.#ids[at]!);
+      else for (const child of node.children) stack.push(child);
     }
   }
 }
