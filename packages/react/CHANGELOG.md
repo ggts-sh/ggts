@@ -1,5 +1,53 @@
 # @ggts-sh/react
 
+## 0.59.2
+
+### Patch Changes
+
+- 233a828: A new title, axis title, or theme draws the chart again without new statistics and scales. With 100,000 rows, a box plot needs 0.7 ms for this step in Node (50 ms before). A new legend title and a chart from the `spec` prop still need a complete run.
+
+  The function that `preparePipeline` returns in `@ggts-sh/core` takes these labels and the theme as a second argument.
+
+- 379dcd2: A canvas chart of points, bars, or tiles draws only the region around the marks whose focus changed, not all its marks. With an active legend entry in Svelte, a hover over 10,000 points paints in 3 ms instead of 14 ms in Chromium, and in 6 ms instead of 27 ms in WebKit. The same applies to `muteSiblings` on canvas bars and tiles in both packages.
+- d392132: An interactive chart without an `id` column uses the index of each row as its key. It no longer copies each complete row to find that index: for 10,000 rows with 30 fields, this step takes 2 ms instead of 30 ms in Node on the first render and for new data. In React, a parent render with inline `inspect` or `select` options also keeps these keys.
+- Updated dependencies [2dbbb17]
+- Updated dependencies [a2b7ae5]
+- Updated dependencies [822d154]
+- Updated dependencies [7acf087]
+- Updated dependencies [ac6e244]
+- Updated dependencies [a13586a]
+- Updated dependencies [c5065d0]
+- Updated dependencies [2f647e6]
+- Updated dependencies [2508ef1]
+- Updated dependencies [116f32f]
+- Updated dependencies [0ac21ed]
+- Updated dependencies [52901d4]
+- Updated dependencies [9d87c64]
+- Updated dependencies [55cff43]
+- Updated dependencies [c2baec3]
+- Updated dependencies [99013e0]
+- Updated dependencies [c59141f]
+- Updated dependencies [233a828]
+- Updated dependencies [20d7c4e]
+- Updated dependencies [dc4d786]
+- Updated dependencies [72b172d]
+- Updated dependencies [2f887a5]
+- Updated dependencies [400dc93]
+- Updated dependencies [c2af424]
+- Updated dependencies [379dcd2]
+- Updated dependencies [17306bd]
+- Updated dependencies [828b010]
+- Updated dependencies [d392132]
+- Updated dependencies [edfafc6]
+- Updated dependencies [4b2f444]
+- Updated dependencies [c4f42a2]
+- Updated dependencies [d0e18e0]
+- Updated dependencies [8a18236]
+- Updated dependencies [d222212]
+  - @ggts-sh/core@0.59.2
+  - @ggts-sh/spec@0.59.2
+  - @ggts-sh/compose@0.59.2
+
 ## 0.59.1
 
 ### Patch Changes

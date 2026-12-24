@@ -1,5 +1,24 @@
 # @ggts-sh/compose
 
+## 0.59.2
+
+### Patch Changes
+
+- 233a828: A new title, axis title, or theme draws the chart again without new statistics and scales. With 100,000 rows, a box plot needs 0.7 ms for this step in Node (50 ms before). A new legend title and a chart from the `spec` prop still need a complete run.
+
+  The function that `preparePipeline` returns in `@ggts-sh/core` takes these labels and the theme as a second argument.
+
+- 17306bd: Data with `Date` objects is converted to text faster. Dates on whole minutes share the text of their day and their time of day, so 100,000 dates take about 8 ms instead of 50 ms in Node. A parent update with equal columns does not copy the columns before it compares them.
+- Updated dependencies [116f32f]
+- Updated dependencies [0ac21ed]
+- Updated dependencies [52901d4]
+- Updated dependencies [c2baec3]
+- Updated dependencies [c59141f]
+- Updated dependencies [17306bd]
+- Updated dependencies [8a18236]
+- Updated dependencies [d222212]
+  - @ggts-sh/spec@0.59.2
+
 ## 0.59.1
 
 ### Patch Changes

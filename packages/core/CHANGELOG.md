@@ -1,5 +1,53 @@
 # @ggts-sh/core
 
+## 0.59.2
+
+### Patch Changes
+
+- 2dbbb17: A binned color or fill scale collects the distinct values of its column without a text for each value. A bar chart with a binned fill over 100,000 rows renders in 26 ms instead of 65 ms in Node, and in 20 ms instead of 45 ms in Bun.
+- a2b7ae5: `geom_contour` on scattered points no longer slows down with the square of the points: 5,000 points take 14 ms instead of 0.8 s in Node. The lines are the same.
+- 822d154: When the focus changes on a canvas chart of points, only the points near the change are drawn, not all points of the layer. A hover over 30,000 points with an active legend entry paints in 10 ms instead of 21 ms in Firefox, in 14 ms instead of 20 ms in WebKit, and in 5.5 ms instead of 7 ms in Chromium.
+- 7acf087: A chart that maps a date column to `color` or `fill` finds the time of each mark by a walk along the column, not with a text key for each row. A scatter chart with 100,000 different timestamps as colors takes 56 to 80 ms instead of 69 to 107 ms in Node, and 54 to 59 ms instead of 91 to 103 ms in Bun.
+- ac6e244: Charts with facets by a number or a boolean, such as one panel for each year, draw faster: the rows are split into panels without a text for each row. With 100,000 rows, a histogram in 12 panels takes 10 ms instead of 22 ms in Node, and a grid of two number fields 14 ms instead of 36 ms.
+- a13586a: Free facet panels with long category names are laid out up to three times faster: 24 panels with 30 names take 4 ms instead of 12 ms in Node. Charts with a month-day or time-of-day axis convert each column once for all layers.
+- c5065d0: The first hover, key press, or selection on a chart prepares the marks faster. It takes about 26 ms instead of 40 ms for 10,000 error bars, 48 ms instead of 73 ms for a stacked area with 100,000 points, and 9 ms instead of 17 ms for a ribbon with 20,000 points (in Node).
+- 2f647e6: A facet panel with free scales now finds an earlier panel with the same domain in a map. A chart with hundreds of panels that all have different domains does not take more time because panels can share an axis layout.
+- 2508ef1: Charts whose group, color, fill, or category column has missing values draw faster. One missing value made the chart build a text for each row to find its group. With 100,000 rows, bars over a text column with missing values take 6 ms instead of 19 ms in Node, and box plots 12 ms instead of 24 ms. Groups by date and by columns with mixed types gain in the same way.
+- 52901d4: The parser of local times keeps the UTC offsets of up to 8 time zones, not only of the last one. A chart with two time zones, or two charts with different zones on one page, no longer searches these offsets again for each column. For 2,000 rows over 10 years in two zones, a render takes 4 ms instead of 16 ms in Node.
+- 9d87c64: An interactive chart finds the row keys of its marks without all facts of each mark. For 100,000 points this step takes about half the time (15 ms instead of 29 ms in Node, 17 ms instead of 35 ms in Bun), after the first render, new data, and each zoom step.
+- 55cff43: The first hover does not index the axis values of all marks. Only the first group of marks that share an axis value does. On 100,000 points, the first hover takes about 70 ms instead of 110 ms in Node.
+- 99013e0: The first hover builds only the search trees that the inspection mode reads. On a line with points (40,000 marks), the first hover takes about 23 ms instead of 32 ms in Bun, and 31 ms instead of 41 ms in Node.
+- 233a828: A new title, axis title, or theme draws the chart again without new statistics and scales. With 100,000 rows, a box plot needs 0.7 ms for this step in Node (50 ms before). A new legend title and a chart from the `spec` prop still need a complete run.
+
+  The function that `preparePipeline` returns in `@ggts-sh/core` takes these labels and the theme as a second argument.
+
+- 20d7c4e: Default tooltips no longer print a "Click to pin" footer or a `· pin to inspect all` overflow suffix; overflow reads `+N more` and click/keyboard pinning still works. The experimental `shouldShowTooltipPinHint` and `TooltipPinHintInput` exports are removed from `@ggts-sh/core/interaction`, and the experimental `/lean` `Tooltip` component drops its now-unused `pin` and `tooltipBorder` props. Migration: none — internal default chrome cleanup (experimental surface).
+- dc4d786: An update of boxed labels (`geom_label`) and of labels with leader lines keeps their SVG elements and writes only the values that differ. If a tenth of 2,000 labels moves, an update in React takes 7 ms instead of 41 ms in Chromium.
+- 72b172d: Lines and other paths are laid out faster with `coordTransform()` and `coordRadial()`: each vertex is projected once, not four times. A line chart with 20,000 rows in 200 series on a `log10` axis takes 8 ms instead of 15 ms in Node, and 100,000 rows take 13 ms instead of 40 ms.
+- 2f887a5: The index that finds the mark under the pointer is built in about half the time: 14 ms instead of 28 ms for 100,000 marks (in Node).
+- 400dc93: Bars on `coordRadial()` are laid out faster: the outline of each bar is written directly into arrays of the final size. A chart with 365 bars in 5 colors takes 7.2 ms instead of 10.6 ms in Node.
+- c2af424: A column with `position: "fill"` in a chart with `coordRadial` or `coordPolar` now reports its share of the stack on hover. Before, it reported the raw y value of its row.
+- 379dcd2: A canvas chart of points, bars, or tiles draws only the region around the marks whose focus changed, not all its marks. With an active legend entry in Svelte, a hover over 10,000 points paints in 3 ms instead of 14 ms in Chromium, and in 6 ms instead of 27 ms in WebKit. The same applies to `muteSiblings` on canvas bars and tiles in both packages.
+- 828b010: An SVG map with many holes updates faster: the live SVG compares the holes of a layer once, not again for each shape. With 2,000 shapes and 12,000 holes, the patch of the shapes takes 0.2 ms instead of 13 ms when only the colors change.
+- d392132: An interactive chart without an `id` column uses the index of each row as its key. It no longer copies each complete row to find that index: for 10,000 rows with 30 fields, this step takes 2 ms instead of 30 ms in Node on the first render and for new data. In React, a parent render with inline `inspect` or `select` options also keeps these keys.
+- edfafc6: Facet panels with free scales now share one axis layout with each earlier panel that has the same domain, not only with the panel before it. Radial facets with `expand: false`, `thetaLimits`, or `rLimits` share one layout too. With dates in a time zone, 100 free panels that repeat 5 domains render in 6 ms instead of 36 ms, and 100 radial panels in 5 ms instead of 55 ms.
+- 4b2f444: A line, area, ribbon, or step layer draws faster when its rows are not in x order. A line of 100,000 rows took 36 ms before and takes 12 ms now in Bun. Loess and rolling summaries of such rows gain as much. The first key press or brush move on 100,000 marks took 30 ms before and takes 8 ms now.
+- c4f42a2: Bars that count rows, `geomCount()`, summaries, violins, and hexagons group their rows faster: the statistics give each value a number and no longer make a text for each row. With 100,000 rows, `geomCount()` over 30,000 places takes 26 ms instead of 44 ms in Node, and hexagons take 12 ms instead of 17 ms.
+
+  `geomCount()` also no longer joins two places when their x and y texts contain `|`, such as `"a|b"` with `"c"` and `"a"` with `"b|c"`.
+
+- d0e18e0: The first selection or legend focus on a Svelte chart takes less than half of the time: 45 ms instead of 120 ms for 100,000 points.
+- 8a18236: Date texts are converted to numbers faster in Chrome and Node. In Node, a line chart of 10,000 different timestamps takes about 10 ms instead of 19 ms, and one of 100,000 takes 80 ms instead of 156 ms.
+- Updated dependencies [116f32f]
+- Updated dependencies [0ac21ed]
+- Updated dependencies [52901d4]
+- Updated dependencies [c2baec3]
+- Updated dependencies [c59141f]
+- Updated dependencies [17306bd]
+- Updated dependencies [8a18236]
+- Updated dependencies [d222212]
+  - @ggts-sh/spec@0.59.2
+
 ## 0.59.1
 
 ### Patch Changes

@@ -1,5 +1,18 @@
 # @ggts-sh/spec
 
+## 0.59.2
+
+### Patch Changes
+
+- 116f32f: `lintSpec()` and `validate(spec, { lint: true })` are faster for charts that map one category column to a color and to a shape, line type, or line width: the lint rule for separate legends makes the key of each category once, not once for each row. With 100,000 rows, `validate` takes 7 ms instead of 12 ms.
+- 0ac21ed: Date columns with many different timestamps are read about three times faster: ISO texts are read by position and not with a regular expression. A line over 100,000 different timestamps takes 18 ms instead of 37 ms in Node. The accepted forms and the messages do not change.
+- 52901d4: The parser of local times keeps the UTC offsets of up to 8 time zones, not only of the last one. A chart with two time zones, or two charts with different zones on one page, no longer searches these offsets again for each column. For 2,000 rows over 10 years in two zones, a render takes 4 ms instead of 16 ms in Node.
+- c2baec3: `validate()` does not parse a data column that no channel uses. With 10,000 rows and three unused date columns, it takes 0.9 ms (9 ms before). A scale that names the parser which `validate()` found itself does not parse the column a second time.
+- c59141f: `validate()` with lint reads a date column one time, also with a time zone, and two lint rules do less work for each row. A line over 100,000 days with a time zone takes 16 ms instead of 60 ms in Node. The errors and advisories do not change.
+- 17306bd: Data with `Date` objects is converted to text faster. Dates on whole minutes share the text of their day and their time of day, so 100,000 dates take about 8 ms instead of 50 ms in Node. A parent update with equal columns does not copy the columns before it compares them.
+- 8a18236: Date texts are converted to numbers faster in Chrome and Node. In Node, a line chart of 10,000 different timestamps takes about 10 ms instead of 19 ms, and one of 100,000 takes 80 ms instead of 156 ms.
+- d222212: Charts with local times in a named `timezone` are drawn two to three times faster: a line with 10,000 rows takes 5 ms instead of 15 ms in Node. Lint of labels at the ends of bars writes the key of each facet value once: `validate` with lint takes half the time for 100,000 rows.
+
 ## 0.59.1
 
 ### Patch Changes
