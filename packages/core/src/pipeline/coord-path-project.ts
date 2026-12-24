@@ -8,31 +8,35 @@ import {
   MAX_COORD_VERTICES_PER_PANEL_LAYER,
   MAX_COORD_VERTICES_PER_SUBPATH,
   projectPoint,
+  appendVertex,
   tessellateSegment,
   type CoordTessellationBudget,
+  type ProjectedVertices,
 } from "./coord-tessellation.js";
 
-function indexRange(start: number, end: number): number[] {
-  const values = Array.from({ length: Math.max(0, end - start) }, () => 0);
-  for (let index = 0; index < values.length; index++) values[index] = start + index;
-  return values;
+/** The vertices of one run of a path. Without `anchors` and `indices`, all are authored vertices. */
+interface RunVertices {
+  positions: ArrayLike<number>;
+  projected: ArrayLike<number>;
+  rows: ArrayLike<number>;
+  anchors?: readonly number[];
+  indices?: readonly number[];
 }
 
 function expandedStepVertices(
-  positions: ArrayLike<number>,
-  rows: Uint32Array,
+  { positions, projected, rows }: RunVertices,
   start: number,
-  end: number,
   maxSyntheticVertices: number,
   curve: "step" | "step-hv" | "step-vh",
-): { positions: number[]; rows: number[]; anchors: number[]; indices: number[] } {
-  if (end <= start) return { positions: [], rows: [], anchors: [], indices: [] };
-  const p = [positions[start * 2]!, positions[start * 2 + 1]!];
-  const r = [rows[start] ?? 0xffffffff];
+  project: (x: number, y: number) => readonly [number, number],
+): RunVertices {
+  const p = [positions[0]!, positions[1]!];
+  const q = [projected[0]!, projected[1]!];
+  const r = [rows[0]!];
   const a = [1];
   const indices = [start];
   let syntheticVertices = 0;
-  for (let i = start + 1; i < end; i++) {
+  for (let i = 1; i < rows.length; i++) {
     const priorX = positions[(i - 1) * 2]!;
     const priorY = positions[(i - 1) * 2 + 1]!;
     const x = positions[i * 2]!;
@@ -42,26 +46,25 @@ function expandedStepVertices(
       if (syntheticVertices >= maxSyntheticVertices) break;
       const corner = corners[c]!;
       p.push(corner.x, corner.y);
+      q.push(...project(corner.x, corner.y));
       // First mid corner inherits prior row; subsequent (and hv/vh) use current.
-      const usePrior = curve === "step" && c === 0;
-      r.push(rows[usePrior ? i - 1 : i] ?? 0xffffffff);
+      const source = curve === "step" && c === 0 ? i - 1 : i;
+      r.push(rows[source]!);
       a.push(0);
-      indices.push(usePrior ? i - 1 : i);
+      indices.push(start + source);
       syntheticVertices++;
     }
     p.push(x, y);
-    r.push(rows[i] ?? 0xffffffff);
+    q.push(projected[i * 2]!, projected[i * 2 + 1]!);
+    r.push(rows[i]!);
     a.push(1);
-    indices.push(i);
+    indices.push(start + i);
   }
-  return { positions: p, rows: r, anchors: a, indices };
+  return { positions: p, projected: q, rows: r, anchors: a, indices };
 }
 
 type ProjectionState = {
-  projected: number[];
-  rows: number[];
-  semanticAnchors: number[];
-  semanticIndices: number[];
+  out: ProjectedVertices;
   panelExtraRemaining: number;
   capped: boolean;
 };
@@ -70,7 +73,7 @@ type SubpathContext = {
   batch: PathsBatch;
   projectable: Uint8Array;
   sourceRingStarts: Uint32Array | undefined;
-  projected: number[];
+  rows: readonly number[];
   offsets: number[];
   strokes: (string | null)[];
   fills: (string | null)[] | undefined;
@@ -83,7 +86,7 @@ type SubpathContext = {
 
 function appendStyle(ctx: SubpathContext, index: number): void {
   const { batch } = ctx;
-  ctx.offsets.push(ctx.projected.length / 2);
+  ctx.offsets.push(ctx.rows.length);
   ctx.strokes.push(batch.strokes[index] ?? null);
   ctx.fills?.push(batch.fills?.[index] ?? null);
   ctx.linewidths?.push(batch.linewidths?.[index] ?? batch.linewidth);
@@ -126,7 +129,7 @@ function projectHoleSubpath(
     const rs = cuts[c]!;
     const re = cuts[c + 1]!;
     if (re <= rs) continue;
-    if (emittedAny) ctx.remappedRingStarts.push(ctx.projected.length / 2);
+    if (emittedAny) ctx.remappedRingStarts.push(ctx.rows.length);
     if (ctx.runProject(rs, re)) emittedAny = true;
   }
   if (emittedAny) appendStyle(ctx, index);
@@ -165,7 +168,8 @@ function projectableVertices(
   width: number,
   height: number,
   unprojected: Float64Array,
-): { projectable: Uint8Array; invalid: number } {
+): { projected: Float64Array; projectable: Uint8Array; invalid: number } {
+  const projected = new Float64Array(unprojected.length);
   const projectable = new Uint8Array(batch.positions.length / 2);
   let invalid = 0;
   for (let vertex = 0; vertex < projectable.length; vertex++) {
@@ -176,10 +180,12 @@ function projectableVertices(
       unprojected[vertex * 2]!,
       unprojected[vertex * 2 + 1]!,
     );
+    projected[vertex * 2] = x;
+    projected[vertex * 2 + 1] = y;
     if (Number.isFinite(x) && Number.isFinite(y)) projectable[vertex] = 1;
     else invalid++;
   }
-  return { projectable, invalid };
+  return { projected, projectable, invalid };
 }
 
 function adjustInvalidBudget(
@@ -216,6 +222,7 @@ function projectRun(
   width: number,
   height: number,
   unprojected: Float64Array,
+  projected: Float64Array,
   state: ProjectionState,
   runStart: number,
   runEnd: number,
@@ -229,68 +236,73 @@ function projectRun(
     state.panelExtraRemaining,
     Math.max(0, MAX_COORD_VERTICES_PER_SUBPATH - authoredCount),
   );
-  const source =
+  const authored: RunVertices = {
+    positions: unprojected.subarray(runStart * 2, runEnd * 2),
+    projected: projected.subarray(runStart * 2, runEnd * 2),
+    rows: batch.rowIndex.subarray(runStart, runEnd),
+  };
+  const run =
     stepMode === null
-      ? {
-          positions: Array.from(unprojected.slice(runStart * 2, runEnd * 2)),
-          rows: Array.from(batch.rowIndex.slice(runStart, runEnd)),
-          anchors: Array.from({ length: authoredCount }, () => 1),
-          indices: indexRange(runStart, runEnd),
-        }
-      : expandedStepVertices(
-          unprojected,
-          batch.rowIndex,
-          runStart,
-          runEnd,
-          stepCornerAllowance,
-          stepMode,
+      ? authored
+      : expandedStepVertices(authored, runStart, stepCornerAllowance, stepMode, (x, y) =>
+          projectPoint(projector, width, height, x, y),
         );
-  const count = source.rows.length;
-  if (count === 0) return false;
-  const emittedStepCorners = Math.max(0, count - authoredCount);
+  const count = run.rows.length;
+  const emittedStepCorners = count - authoredCount;
   if (emittedStepCorners < desiredStepCorners) state.capped = true;
   state.panelExtraRemaining -= emittedStepCorners;
-  const [firstX, firstY] = projectPoint(
-    projector,
-    width,
-    height,
-    source.positions[0]!,
-    source.positions[1]!,
-  );
-  state.projected.push(firstX, firstY);
-  state.rows.push(source.rows[0]!);
-  state.semanticAnchors.push(source.anchors[0]!);
-  state.semanticIndices.push(source.indices[0]!);
+  appendRun(run, runStart, projector, width, height, state);
+  return true;
+}
+
+function appendRun(
+  { positions, projected, rows, anchors, indices }: RunVertices,
+  start: number,
+  projector: PanelCoordProjector,
+  width: number,
+  height: number,
+  state: ProjectionState,
+): void {
+  const { out } = state;
+  const count = rows.length;
+  appendVertex(out, projected[0]!, projected[1]!, rows[0]!, start, 1);
   let subpathExtraRemaining = Math.max(0, MAX_COORD_VERTICES_PER_SUBPATH - count);
   if (count > MAX_COORD_VERTICES_PER_SUBPATH) state.capped = true;
   for (let i = 1; i < count; i++) {
+    const o = i * 2;
+    const index = indices?.[i] ?? start + i;
+    const anchor = anchors?.[i] ?? 1;
     const allowance = Math.min(subpathExtraRemaining, state.panelExtraRemaining);
+    // Without room for more points, the curve of the segment only decides about the warning.
+    if (allowance === 0 && state.capped) {
+      appendVertex(out, projected[o]!, projected[o + 1]!, rows[i]!, index, anchor);
+      continue;
+    }
     const segmentBudget = { remaining: 1 + allowance, capped: false };
-    const before = state.projected.length / 2;
+    const before = out.rows.length;
     tessellateSegment(
       projector,
       width,
       height,
-      source.positions[(i - 1) * 2]!,
-      source.positions[(i - 1) * 2 + 1]!,
-      source.positions[i * 2]!,
-      source.positions[i * 2 + 1]!,
-      source.rows[i]!,
-      source.indices[i]!,
-      state.projected,
-      state.rows,
-      state.semanticAnchors,
-      state.semanticIndices,
+      positions[o - 2]!,
+      positions[o - 1]!,
+      projected[o - 2]!,
+      projected[o - 1]!,
+      positions[o]!,
+      positions[o + 1]!,
+      projected[o]!,
+      projected[o + 1]!,
+      rows[i]!,
+      index,
+      out,
       segmentBudget,
     );
-    const added = state.projected.length / 2 - before;
-    const extraUsed = Math.max(0, added - 1);
+    const extraUsed = out.rows.length - before - 1;
     subpathExtraRemaining -= extraUsed;
     state.panelExtraRemaining -= extraUsed;
     state.capped ||= segmentBudget.capped;
-    if (added > 0) state.semanticAnchors[state.semanticAnchors.length - 1] = source.anchors[i]!;
+    out.anchors[out.anchors.length - 1] = anchor;
   }
-  return true;
 }
 
 export function projectPathBatch(
@@ -301,10 +313,7 @@ export function projectPathBatch(
   warnings: PipelineWarning[],
   sharedBudget?: CoordTessellationBudget,
 ): void {
-  const projected: number[] = [];
-  const rows: number[] = [];
-  const semanticAnchors: number[] = [];
-  const semanticIndices: number[] = [];
+  const out: ProjectedVertices = { positions: [], rows: [], anchors: [], indices: [] };
   const offsets: number[] = [0];
   const strokes: (string | null)[] = [];
   const fills: (string | null)[] | undefined = batch.fills === undefined ? undefined : [];
@@ -324,20 +333,17 @@ export function projectPathBatch(
   // post-stat stage can split coordinate-invalid runs before projection.
   const unprojected = Float64Array.from(batch.positions);
   const projectedVertices = projectableVertices(batch, projector, width, height, unprojected);
-  const projectable = projectedVertices.projectable;
+  const { projected, projectable } = projectedVertices;
   invalidVertices = projectedVertices.invalid;
 
   const state: ProjectionState = {
-    projected,
-    rows,
-    semanticAnchors,
-    semanticIndices,
+    out,
     panelExtraRemaining,
     capped,
   };
   adjustInvalidBudget(invalidVertices, batch, sharedBudget, state);
   const runProject = (runStart: number, runEnd: number): boolean =>
-    projectRun(batch, projector, width, height, unprojected, state, runStart, runEnd);
+    projectRun(batch, projector, width, height, unprojected, projected, state, runStart, runEnd);
 
   const remappedRingStarts: number[] = [];
   const dropped = { value: 0 };
@@ -346,7 +352,7 @@ export function projectPathBatch(
       batch,
       projectable,
       sourceRingStarts: batch.ringStarts,
-      projected,
+      rows: out.rows,
       offsets,
       strokes,
       fills,
@@ -364,16 +370,16 @@ export function projectPathBatch(
   capped = state.capped;
 
   if (sharedBudget !== undefined) sharedBudget.extraRemaining = panelExtraRemaining;
-  batch.positions = Float32Array.from(projected);
-  batch.rowIndex = Uint32Array.from(rows);
+  batch.positions = Float32Array.from(out.positions);
+  batch.rowIndex = Uint32Array.from(out.rows);
   batch.pathOffsets = Uint32Array.from(offsets);
   batch.strokes = strokes;
   if (fills !== undefined) batch.fills = fills;
   if (linewidths !== undefined) batch.linewidths = Float32Array.from(linewidths);
   if (alphas !== undefined) batch.alphas = Float32Array.from(alphas);
   if (linetypeIndexes !== undefined) batch.linetypeIndexes = Uint8Array.from(linetypeIndexes);
-  batch.semanticAnchors = Uint8Array.from(semanticAnchors);
-  batch.semanticIndex = Uint32Array.from(semanticIndices);
+  batch.semanticAnchors = Uint8Array.from(out.anchors);
+  batch.semanticIndex = Uint32Array.from(out.indices);
   // Remap even-odd hole topology (#809 phase 9). Dropped compounds omit stale ringStarts.
   applyRingMetadata(batch, remappedRingStarts);
   if (invalidVertices > 0) {

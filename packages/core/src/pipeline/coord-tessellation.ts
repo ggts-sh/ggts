@@ -58,25 +58,50 @@ export function unprojectPoint(
   return [tx * width, (1 - ty) * height];
 }
 
+/** The columns of the projected vertices of a layer. */
+export interface ProjectedVertices {
+  positions: number[];
+  rows: number[];
+  anchors: number[];
+  indices: number[];
+}
+
+export function appendVertex(
+  out: ProjectedVertices,
+  x: number,
+  y: number,
+  row: number,
+  semanticIndex: number,
+  anchor: number,
+): void {
+  out.positions.push(x, y);
+  out.rows.push(row);
+  out.anchors.push(anchor);
+  out.indices.push(semanticIndex);
+}
+
+/**
+ * Append the end of a segment, after the points that hold the line within the tolerance of its
+ * curve. `px` and `py` are the projected `x` and `y`.
+ */
 export function tessellateSegment(
   projector: PanelCoordProjector,
   width: number,
   height: number,
   x0: number,
   y0: number,
+  px0: number,
+  py0: number,
   x1: number,
   y1: number,
+  px1: number,
+  py1: number,
   row: number,
   semanticIndex: number,
-  out: number[],
-  rows: number[],
-  anchors: number[],
-  indices: number[],
+  out: ProjectedVertices,
   budget: { remaining: number; capped: boolean },
   depth = 0,
 ): void {
-  const [px0, py0] = projectPoint(projector, width, height, x0, y0);
-  const [px1, py1] = projectPoint(projector, width, height, x1, y1);
   const mx = (x0 + x1) / 2;
   const my = (y0 + y1) / 2;
   const [pmx, pmy] = projectPoint(projector, width, height, mx, my);
@@ -97,14 +122,15 @@ export function tessellateSegment(
       height,
       x0,
       y0,
+      px0,
+      py0,
       mx,
       my,
+      pmx,
+      pmy,
       row,
       semanticIndex,
       out,
-      rows,
-      anchors,
-      indices,
       left,
       depth + 1,
     );
@@ -115,14 +141,15 @@ export function tessellateSegment(
       height,
       mx,
       my,
+      pmx,
+      pmy,
       x1,
       y1,
+      px1,
+      py1,
       row,
       semanticIndex,
       out,
-      rows,
-      anchors,
-      indices,
       right,
       depth + 1,
     );
@@ -136,9 +163,6 @@ export function tessellateSegment(
   )
     budget.capped = true;
   if (budget.remaining <= 0) return;
-  out.push(px1, py1);
-  rows.push(row);
-  anchors.push(0);
-  indices.push(semanticIndex);
+  appendVertex(out, px1, py1, row, semanticIndex, 0);
   budget.remaining--;
 }
