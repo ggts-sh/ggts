@@ -17,11 +17,24 @@ type CapabilityEntry<K extends HostCapabilityKind = HostCapabilityKind> = {
   get value(): HostCapabilityValue[K];
 };
 
-/** One copy of a prop for as long as its content is equal, so an inline prop does not retrain the plot. */
-export function useEquivalent<T>(value: T): T | undefined {
-  const kept = useRef<T>(undefined);
-  if (!sameValue(kept.current, value)) kept.current = snapshotValue(value) as T;
-  return kept.current;
+/**
+ * One copy of a prop for as long as its content is equal, so an inline prop does not retrain
+ * the plot. The plot also renders for its own state, for example on each pointer move. React
+ * then passes the same `props`, so there is nothing to compare.
+ */
+export function useEquivalent<Props extends object, Key extends keyof Props>(
+  props: Props,
+  key: Key,
+): Props[Key] | undefined {
+  const kept = useRef<{ props?: Props; value?: Props[Key] | undefined }>({});
+  if (kept.current.props !== props) {
+    const { value } = kept.current;
+    kept.current = {
+      props,
+      value: sameValue(value, props[key]) ? value : (snapshotValue(props[key]) as Props[Key]),
+    };
+  }
+  return kept.current.value;
 }
 
 let nextId = 0;
