@@ -380,7 +380,46 @@ describe("tier 2 — single field-evidence pass", () => {
     expect(parses).toBeLessThan(300);
   });
 
-  it("parses again when the scale sets a parser or a timezone", () => {
+  /** A column of dates as texts that counts the reads of its cells. */
+  function countedColumn(count: number) {
+    const texts = Array.from(
+      { length: count },
+      (_, i) =>
+        `2024-${String((i % 12) + 1).padStart(2, "0")}-${String((i % 28) + 1).padStart(2, "0")}`,
+    );
+    const work = { reads: 0 };
+    const column = new Proxy(texts, {
+      get(target, key, receiver): unknown {
+        if (typeof key === "string" && /^\d+$/.test(key)) work.reads++;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    return { column, work };
+  }
+  const readsOf = (mapped: boolean, xScale: object) => {
+    const { column, work } = countedColumn(500);
+    const numbers = Array.from({ length: 500 }, (_, i) => i);
+    const spec = {
+      data: { columns: { n: numbers, m: numbers, when: column } },
+      scales: { x: xScale },
+      layers: [{ geom: "point", aes: { x: { field: mapped ? "when" : "m" }, y: { field: "n" } } }],
+    };
+    expect(validate(spec, { lint: true })).toMatchObject({ ok: true });
+    return work.reads;
+  };
+
+  it("does not parse a column that no channel uses", () => {
+    // The schema and the depth limit read each cell one time, the byte limit reads 100 cells.
+    expect(readsOf(false, {})).toBe(1100);
+  });
+
+  it("does not parse again for the parser that the evidence found", () => {
+    const inferred = readsOf(true, { type: "time" });
+    expect(readsOf(true, { type: "time", parse: "iso" })).toBe(inferred);
+    expect(readsOf(true, { type: "time", parse: "ymd" })).toBeGreaterThan(inferred);
+  });
+
+  it("parses again when the scale sets another parser or a timezone", () => {
     for (const option of [{ parse: "iso" }, { timezone: "America/New_York" }]) {
       const { parses, codes } = lintYears({ type: "time", ...option });
       expect(codes).toContain("sparse-temporal-prefix");

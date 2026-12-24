@@ -14,6 +14,7 @@ import {
   type ParsedTemporalColumn,
   type TemporalDecision,
 } from "./temporal-column.js";
+import type { TemporalParseOptions, TemporalParserSpec } from "./temporal-parse.js";
 import type { ProfileFieldType, ValidateLimits, ValidateOptions } from "./validate-data.js";
 
 // ---------------------------------------------------------------------------
@@ -34,7 +35,21 @@ export interface FieldEvidenceEntry {
   /** Shared value-driven temporal decision (inline data only). */
   temporal: TemporalDecision | null;
   /** Parsed cells behind a "temporal" decision (auto parser, default options). Read-only. */
-  parsed?: ParsedTemporalColumn;
+  parsed?: ParsedTemporalColumn | undefined;
+}
+
+/** Tells whether `temporal` and `parsed` are what this parser gives with these options. */
+export function isInferredParse(
+  { temporal }: FieldEvidenceEntry,
+  parser: TemporalParserSpec | "auto",
+  options: TemporalParseOptions,
+): boolean {
+  return (
+    options.timezone === undefined &&
+    options.disambiguation === undefined &&
+    temporal !== null &&
+    (parser === "auto" || (temporal.status === "temporal" && temporal.parser === parser))
+  );
 }
 
 export type FieldEvidenceMap = Map<string, FieldEvidenceEntry>;
@@ -207,12 +222,24 @@ function columnsFromDataRef(
 function evidenceFromColumns(columns: Columns): FieldEvidenceMap {
   const fields: FieldEvidenceMap = new Map();
   for (const name of Object.keys(columns)) {
-    const column = columns[name]!;
-    const inferred = inferProfileType(column);
+    const values = columns[name]!;
+    // Only at the first read, because a table can have many columns that no channel uses.
+    let inferred: ReturnType<typeof inferProfileType> | undefined;
+    const infer = () => (inferred ??= inferProfileType(values));
     fields.set(name, {
-      ...inferred,
-      allNull: column.length > 0 && inferred.type === null,
-      values: column,
+      get type() {
+        return infer().type;
+      },
+      get allNull() {
+        return values.length > 0 && infer().type === null;
+      },
+      values,
+      get temporal() {
+        return infer().temporal;
+      },
+      get parsed() {
+        return infer().parsed;
+      },
     });
   }
   return fields;
