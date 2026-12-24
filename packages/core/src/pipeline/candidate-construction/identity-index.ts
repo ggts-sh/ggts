@@ -1,6 +1,6 @@
 import type { FacetPanelDef } from "../facets.js";
 import { positionColumn, xConversionOf, yConversionOf } from "../temporal-position.js";
-import type { FinalizedLayerFrame } from "../types.js";
+import type { FinalizedLayerFrame, LayerFrame } from "../types.js";
 import { NO_ROW } from "../types.js";
 import {
   type AggregateLineageXView,
@@ -36,6 +36,8 @@ export interface CandidateIdentityIndex {
    */
   readonly sourceRowsByGroupY: Map<string, number[]>;
   readonly frameGroups: Map<string, number[]>;
+  /** The first panel of each frame. Its panel number is in all keys of the frame. */
+  readonly panelOfFrame: Map<LayerFrame, number>;
 }
 
 type CandidateIdentityMaps = CandidateIdentityIndex;
@@ -58,6 +60,7 @@ function createCandidateIdentityMaps(): CandidateIdentityMaps {
     sourceRowsByGroupBin: new Map(),
     sourceRowsByGroupY: new Map(),
     frameGroups: new Map(),
+    panelOfFrame: new Map(),
   };
 }
 
@@ -167,6 +170,9 @@ export function buildCandidateIdentityIndex(
   const maps = createCandidateIdentityMaps();
   for (let panelIndex = 0; panelIndex < panelFrames.length; panelIndex++) {
     for (const frame of panelFrames[panelIndex] ?? []) {
+      // Panels share the frame of a layer that they all repeat.
+      if (maps.panelOfFrame.has(frame)) continue;
+      maps.panelOfFrame.set(frame, panelIndex);
       indexFrame(frame, panelIndex, maps);
     }
   }

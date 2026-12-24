@@ -2,7 +2,9 @@
  * Per-layer DataRef (#589): facet interactions with layer data, plus the
  * remaining multi-table edges deferred from PR #603 (#609).
  */
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
+
+import { aes, gg } from "@ggts-sh/spec";
 
 import { createFacetPanelIdentity } from "../src/facet-identity.ts";
 import { runPipeline } from "../src/pipeline.ts";
@@ -434,5 +436,49 @@ describe("multi-table edges (#609)", () => {
     if (rule !== undefined) {
       for (const row of rule.rowIndex) expect(row).toBe(0xffffffff);
     }
+  });
+});
+
+describe("rows of a layer that every panel repeats", () => {
+  const panels = (count: number) =>
+    gg(
+      Array.from({ length: count * 3 }, (_, i) => ({ x: i, y: i % 5, p: `p${i % count}` })),
+      aes({ x: "x", y: "y" }),
+    )
+      .geomPoint()
+      .geomSmooth({
+        data: Array.from({ length: 500 }, (_, i) => ({ x: i, y: i % 7 })),
+        method: "lm",
+        n: 4,
+      })
+      .facet({ wrap: "p" })
+      .spec();
+
+  it("reads the rows one time for all panels", () => {
+    const pushes = (count: number) => {
+      const { candidates } = runPipeline(panels(count), { width: 600, height: 400 });
+      const push = spyOn(Array.prototype, "push");
+      try {
+        expect(candidates.candidate(0)).not.toBeNull();
+        return push.mock.calls.length;
+      } finally {
+        push.mockRestore();
+      }
+    };
+    expect(pushes(12)).toBeLessThan(2 * pushes(2));
+  });
+
+  it("reports all rows of the layer in each panel", () => {
+    const { candidates, lineage } = runPipeline(panels(3), { width: 600, height: 400 });
+    const rows = new Map<number, number>();
+    for (let id = 0; id < candidates.size; id++) {
+      const mark = candidates.candidate(id)!;
+      if (mark.layerIndex === 1) rows.set(mark.panelIndex, lineage.keys(mark.lineage).length);
+    }
+    expect([...rows]).toEqual([
+      [0, 500],
+      [1, 500],
+      [2, 500],
+    ]);
   });
 });

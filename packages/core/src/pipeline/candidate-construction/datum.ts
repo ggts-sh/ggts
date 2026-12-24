@@ -123,7 +123,7 @@ function resolveIdentityLineage(
 ): { sourceOrder: number; lineageKey: LineageRef } {
   const { shared, sourceRow, outlierSourceRow, frameRow } = located;
   const { frame } = shared;
-  const { primitiveIndex, panelIndex, layerIndex } = facts;
+  const { primitiveIndex, layerIndex } = facts;
   const groupLineage = sourceRow === null && outlierSourceRow === null ? shared.groupLineage : null;
   const known = groupLineage?.get(group);
   if (known !== undefined) return { sourceOrder: primitiveIndex, lineageKey: known };
@@ -133,7 +133,7 @@ function resolveIdentityLineage(
     outlierSourceRow,
     sourceRow,
     group,
-    panelIndex,
+    panelIndex: shared.indexedPanel,
     layerIndex,
     sourceRowsByGroup,
     sourceRowsByGroupX,
