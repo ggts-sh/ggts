@@ -10,6 +10,7 @@ import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
 import { makeColumnOf } from "./frame-stats-shared.js";
 import { statLayerFrame } from "./layer-frame.js";
 import { positionColumn } from "./temporal-position.js";
+import { sharedStat } from "./shared-stat.js";
 import type { LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
 
 export function buildQuantileFrame(
@@ -29,7 +30,7 @@ export function buildQuantileFrame(
       message: `Layer ${index} (quantile): no valid quantiles in (0,1); nothing drawn.`,
     });
   }
-  const result = statQuantile({
+  const result = sharedStat(statQuantile, {
     x: positionColumn(table, binding.xField!, binding.xConversion, binding.xTransform),
     y: positionColumn(table, binding.yField!, binding.yConversion, binding.yTransform),
     groups,

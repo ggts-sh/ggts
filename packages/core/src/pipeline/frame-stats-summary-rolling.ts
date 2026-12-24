@@ -12,6 +12,7 @@ import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
 import { makeColumnOf } from "./frame-stats-shared.js";
 import { statLayerFrame } from "./layer-frame.js";
 import { positionColumn } from "./temporal-position.js";
+import { sharedStat } from "./shared-stat.js";
 import type { Advisory, LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
 
 export function buildSummaryRollingFrame(
@@ -24,7 +25,7 @@ export function buildSummaryRollingFrame(
   const { layer, index } = binding;
   const carried = carriedColumns(binding, table);
   const columnOf = makeColumnOf(binding);
-  const result = statSummaryRolling({
+  const result = sharedStat(statSummaryRolling, {
     x: positionColumn(table, binding.xField!, binding.xConversion, binding.xTransform),
     y: positionColumn(table, binding.yField!, binding.yConversion, binding.yTransform),
     groups,

@@ -10,6 +10,7 @@ import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
 import { makeColumnOf, shouldAggregateOnSemanticTemporalX } from "./frame-stats-shared.js";
 import { statLayerFrame } from "./layer-frame.js";
 import { positionColumn, positionValuesToNumeric } from "./temporal-position.js";
+import { sharedStat } from "./shared-stat.js";
 import type { LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
 
 export function buildSummaryFrame(
@@ -38,7 +39,7 @@ export function buildSummaryFrame(
     : transformedContinuousX === null
       ? table.column(xField)
       : Array.from(transformedContinuousX, (value) => (Number.isFinite(value) ? value : null));
-  const result = statSummary({
+  const result = sharedStat(statSummary, {
     x: summaryX,
     y: positionColumn(table, binding.yField!, binding.yConversion, binding.yTransform),
     groups,

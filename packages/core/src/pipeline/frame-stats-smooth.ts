@@ -10,6 +10,7 @@ import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
 import { packSmoothLayerFrame } from "./frame-stats-smooth-frame.js";
 import { makeColumnOf } from "./frame-stats-shared.js";
 import { positionColumn } from "./temporal-position.js";
+import { sharedStat } from "./shared-stat.js";
 import type { Advisory, LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
 
 export function buildSmoothFrame(
@@ -23,7 +24,7 @@ export function buildSmoothFrame(
   const carried = carriedColumns(binding, table);
   const columnOf = makeColumnOf(binding);
   const params = (layer.params ?? {}) as SmoothParams;
-  const result = statSmooth({
+  const result = sharedStat(statSmooth, {
     x: positionColumn(table, binding.xField!, binding.xConversion, binding.xTransform),
     y: positionColumn(table, binding.yField!, binding.yConversion, binding.yTransform),
     groups,

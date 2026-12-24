@@ -11,6 +11,7 @@ import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
 import { colorColumns, makeColumnOf } from "./frame-stats-shared.js";
 import { statLayerFrame } from "./layer-frame.js";
 import { positionColumn } from "./temporal-position.js";
+import { sharedStat } from "./shared-stat.js";
 import type { Advisory, LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
 
 export function buildBin2dFrame(
@@ -29,7 +30,7 @@ export function buildBin2dFrame(
     binwidth?: number;
     drop?: boolean;
   };
-  const result = statBin2d({
+  const result = sharedStat(statBin2d, {
     x: positionColumn(table, binding.xField!, binding.xConversion, binding.xTransform),
     y: positionColumn(table, binding.yField!, binding.yConversion, binding.yTransform),
     groups,
