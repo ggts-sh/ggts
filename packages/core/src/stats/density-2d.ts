@@ -358,12 +358,37 @@ function densitySurface(
       if (value > zmax) zmax = value;
     }
   }
-  const levels = contourLevels(zmin, zmax, {
-    bins: params.bins,
-    breaks: params.breaks,
-    binwidth: params.binwidth,
-  });
-  return levels.length === 0 || !(zmax > zmin) ? null : { gx, gy, z, zmin, zmax, levels };
+  return { gx, gy, z, zmin, zmax };
+}
+
+type DensitySurface = ReturnType<typeof densitySurface>;
+interface GroupSurfaces {
+  lists: readonly ArrayLike<number>[];
+  params: string;
+  byGroup: Map<number, DensitySurface>;
+}
+
+/**
+ * The surfaces of the last layer: bands and lines over the same rows share them.
+ * The weak reference lets them go after the synchronous pipeline run.
+ */
+let lastSurfaces: WeakRef<GroupSurfaces> | undefined;
+
+function sameList(a: ArrayLike<number>, b: ArrayLike<number>): boolean {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) if (!Object.is(a[i], b[i])) return false;
+  return true;
+}
+
+function surfacesOf({ x, y, groups, params }: Density2dStatInput): GroupSurfaces["byGroup"] {
+  const last = lastSurfaces?.deref();
+  const key = [params?.h, params?.adjust, params?.n].join(";");
+  // By value: a layer can convert its columns to new arrays.
+  if (last?.params === key && [x, y, groups].every((list, i) => sameList(list, last.lists[i]!)))
+    return last.byGroup;
+  const byGroup: GroupSurfaces["byGroup"] = new Map();
+  lastSurfaces = new WeakRef({ lists: [x.slice(), y.slice(), [...groups]], params: key, byGroup });
+  return byGroup;
 }
 
 type DensityContourVertex = {
@@ -374,13 +399,14 @@ type DensityContourVertex = {
 };
 
 function densityContours(
-  surface: NonNullable<ReturnType<typeof densitySurface>>,
+  surface: NonNullable<DensitySurface>,
+  allLevels: readonly number[],
   filled: boolean,
 ): { vertices: DensityContourVertex[]; openRingsDropped: number } {
   const vertices: DensityContourVertex[] = [];
   let openRingsDropped = 0;
   let piece = 0;
-  const levels = surface.levels.filter((level) => level > surface.zmin && level < surface.zmax);
+  const levels = allLevels.filter((level) => level > surface.zmin && level < surface.zmax);
   for (const { level, segments } of contourSegmentsByLevel(
     surface.gx,
     surface.gy,
@@ -416,6 +442,7 @@ export function statDensity2d(input: Density2dStatInput): Density2dStatResult {
   let droppedGroups = 0;
   let openRingsDropped = 0;
   const filled = params.filled === true;
+  const surfaces = surfacesOf(input);
 
   for (const g of groupOrder) {
     const rows = groupRows.get(g)!;
@@ -423,12 +450,14 @@ export function statDensity2d(input: Density2dStatInput): Density2dStatResult {
       droppedGroups++;
       continue;
     }
-    const surface = densitySurface(input, rows, params, gridN);
-    if (surface === null) {
+    const surface = surfaces.get(g) ?? densitySurface(input, rows, params, gridN);
+    surfaces.set(g, surface);
+    const levels = surface === null ? [] : contourLevels(surface.zmin, surface.zmax, params);
+    if (surface === null || levels.length === 0 || !(surface.zmax > surface.zmin)) {
       droppedGroups++;
       continue;
     }
-    const contours = densityContours(surface, filled);
+    const contours = densityContours(surface, levels, filled);
     openRingsDropped += contours.openRingsDropped;
     const sample = rows[0]!;
     for (const vertex of contours.vertices) {
