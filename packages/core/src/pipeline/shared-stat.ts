@@ -55,7 +55,7 @@ function sameInput(a: unknown, b: unknown, key: string): boolean {
 
 function copyOf(value: unknown): unknown {
   if (typeof value !== "object" || value === null) return value;
-  if (Array.isArray(value) || value instanceof Float64Array) return value.slice();
+  if (Array.isArray(value) || ArrayBuffer.isView(value)) return (value as Float64Array).slice();
   if (!isRecord(value)) return value;
   return Object.fromEntries(Object.entries(value).map(([key, own]) => [key, copyOf(own)]));
 }

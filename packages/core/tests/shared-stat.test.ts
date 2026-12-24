@@ -59,6 +59,21 @@ describe("sharedStat", () => {
     expect(runs).toBe(2);
   });
 
+  it("gives each layer its own copy of each list", () => {
+    const lists = () => ({
+      x: Float64Array.of(1, 2),
+      ids: [1, 2],
+      cut: { binIndex: Int32Array.of(1, 2) },
+    });
+    const layers = Array.from({ length: 3 }, () => {
+      const result = sharedStat(lists, input() as never);
+      const before = structuredClone(result);
+      for (const list of [result.x, result.ids, result.cut.binIndex]) list.fill(7);
+      return before;
+    });
+    expect(layers).toEqual([lists(), lists(), lists()]);
+  });
+
   it("does not take two dates, or two tables, for equal", () => {
     const own = (value: { of: object }) => value.of;
     for (const make of [() => new Date(0), () => ColumnTable.fromColumns({ x: [1] })]) {
