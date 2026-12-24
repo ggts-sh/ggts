@@ -41,8 +41,8 @@ export function assembleCandidateStore(
     autoModes,
     xs,
     ys,
-    xTokenIds,
-    yTokenIds,
+    hasX,
+    hasY,
     orders,
   } = indexes;
   const hit = createHitGeometry(indexes);
@@ -88,8 +88,8 @@ export function assembleCandidateStore(
         {
           flip,
           autoModes,
-          xTokenIds,
-          yTokenIds,
+          hasX,
+          hasY,
           xs,
           ys,
           filledSpanStart: query.filledSpanStart,

@@ -1,4 +1,4 @@
-import type { CanonicalAxisToken } from "./candidate-axis-token.js";
+import { canonicalAxisToken } from "./candidate-axis-token.js";
 import { createLazyCandidateAxisGroups } from "./candidate-store-axis-groups.js";
 import { createLazyCandidateOrders } from "./candidate-store-orders.js";
 import {
@@ -31,8 +31,7 @@ export const AUTO_MODES = [
 
 /**
  * Build candidate identity tables. Sorted orders and group() buckets wait for
- * their first use. Growable construction buffers are cleared at
- * the end of this function (retained-memory budget boundary).
+ * their first use.
  */
 
 export function buildCandidateStoreIndexes(
@@ -68,12 +67,10 @@ export function buildCandidateStoreIndexes(
   const autoModesBuf = new Uint8Array(capacity);
   const xsBuf = new Float32Array(capacity);
   const ysBuf = new Float32Array(capacity);
-  const xTokenIdsBuf = new Int32Array(capacity);
-  const yTokenIdsBuf = new Int32Array(capacity);
-  const xDatesBuf = new Uint8Array(capacity);
-  const yDatesBuf = new Uint8Array(capacity);
-  const invalidX = new Map<number, CellValue>();
-  const invalidY = new Map<number, CellValue>();
+  const hasXBuf = new Uint8Array(capacity);
+  const hasYBuf = new Uint8Array(capacity);
+  const xValues: CellValue[] = [];
+  const yValues: CellValue[] = [];
   // NaN / ±Infinity plot-px anchors make the traversal comparator's
   // subtraction unstable; tracked here so coincident grouping can pick a
   // finite-only fast path.
@@ -85,58 +82,6 @@ export function buildCandidateStoreIndexes(
   const alphaValues: CellValue[] = [];
   const shapeValues: CellValue[] = [];
   const linetypeValues: CellValue[] = [];
-  const tokens: CanonicalAxisToken[] = [];
-  // Kind-dispatched interning: the previous single Map keyed on tokenKey()
-  // strings paid one `n:${value}` / `s:${len}:${value}` allocation per
-  // candidate per axis; per-kind maps key on the value itself. Intern order
-  // (first-seen id) is unchanged, so downstream token ids are identical.
-  const numberTokenIndex = new Map<number, number>();
-  const stringTokenIndex = new Map<string, number>();
-  const booleanTokenIndex = new Map<boolean, number>();
-  // Peek by raw value before allocating a CanonicalAxisToken: a repeat hit
-  // (dense plots repeat axis values constantly) then costs one Map lookup
-  // and no object allocation. Misses allocate the same token
-  // canonicalAxisToken would build (Date → epoch number, -0 → 0).
-  const remember = (value: CellValue): number => {
-    if (typeof value === "number") {
-      if (!Number.isFinite(value)) return -1;
-      const canonical = Object.is(value, -0) ? 0 : value;
-      const prior = numberTokenIndex.get(canonical);
-      if (prior !== undefined) return prior;
-      const id = tokens.length;
-      tokens.push({ kind: "number", value: canonical });
-      numberTokenIndex.set(canonical, id);
-      return id;
-    }
-    if (typeof value === "string") {
-      const prior = stringTokenIndex.get(value);
-      if (prior !== undefined) return prior;
-      const id = tokens.length;
-      tokens.push({ kind: "string", value });
-      stringTokenIndex.set(value, id);
-      return id;
-    }
-    if (typeof value === "boolean") {
-      const prior = booleanTokenIndex.get(value);
-      if (prior !== undefined) return prior;
-      const id = tokens.length;
-      tokens.push({ kind: "boolean", value });
-      booleanTokenIndex.set(value, id);
-      return id;
-    }
-    if (value instanceof Date) {
-      const time = value.getTime();
-      if (!Number.isFinite(time)) return -1;
-      const prior = numberTokenIndex.get(time);
-      if (prior !== undefined) return prior;
-      const id = tokens.length;
-      tokens.push({ kind: "number", value: time });
-      numberTokenIndex.set(time, id);
-      return id;
-    }
-    return -1;
-  };
-
   const buildState: CandidateBufferState = {
     n: 0,
     anyNonFiniteAnchor: false,
@@ -151,12 +96,10 @@ export function buildCandidateStoreIndexes(
     autoModes: autoModesBuf,
     xs: xsBuf,
     ys: ysBuf,
-    xTokenIds: xTokenIdsBuf,
-    yTokenIds: yTokenIdsBuf,
-    xDates: xDatesBuf,
-    yDates: yDatesBuf,
-    invalidX,
-    invalidY,
+    hasX: hasXBuf,
+    hasY: hasYBuf,
+    xValues,
+    yValues,
     colorValues,
     fillValues,
     sizeValues,
@@ -164,7 +107,6 @@ export function buildCandidateStoreIndexes(
     alphaValues,
     shapeValues,
     linetypeValues,
-    remember,
   };
   const n = populateCandidateBuffers(scene, options, uninspectable, buildState);
   anyNonFiniteAnchor = buildState.anyNonFiniteAnchor;
@@ -185,19 +127,13 @@ export function buildCandidateStoreIndexes(
   const autoModes = trim(autoModesBuf);
   const xs = trim(xsBuf);
   const ys = trim(ysBuf);
-  const xTokenIds = trim(xTokenIdsBuf);
-  const yTokenIds = trim(yTokenIdsBuf);
-  const xDates = trim(xDatesBuf);
-  const yDates = trim(yDatesBuf);
+  const hasX = trim(hasXBuf);
+  const hasY = trim(hasYBuf);
 
   const logicalValue = (id: number, axis: "x" | "y"): CellValue => {
-    const ids = axis === "x" ? xTokenIds : yTokenIds;
-    const tokenId = ids[id]!;
-    if (tokenId === -1) return (axis === "x" ? invalidX : invalidY).get(id) ?? null;
-    const token = tokens[tokenId]!;
-    if ((axis === "x" ? xDates : yDates)[id] === 1 && token.kind === "number")
-      return new Date(token.value);
-    return token.value;
+    const value = (axis === "x" ? xValues : yValues)[id]!;
+    if (value instanceof Date && Number.isFinite(value.getTime())) return new Date(value.getTime());
+    return Object.is(value, -0) ? 0 : value;
   };
 
   const fact = (id: number): CandidateFacts | null => {
@@ -206,6 +142,8 @@ export function buildCandidateStoreIndexes(
     const batch = scene.batches[batchIndex]!;
     const panelIndex = panelIds[id]!;
     const raw = rows[id]!;
+    const xValue = logicalValue(id, "x");
+    const yValue = logicalValue(id, "y");
     return {
       candidateIndex: id,
       id,
@@ -219,8 +157,8 @@ export function buildCandidateStoreIndexes(
       kind: batch.kind,
       x: xs[id]!,
       y: ys[id]!,
-      xValue: logicalValue(id, "x"),
-      yValue: logicalValue(id, "y"),
+      xValue,
+      yValue,
       colorValue: colorValues[id] ?? null,
       fillValue: fillValues[id] ?? null,
       sizeValue: sizeValues[id] ?? null,
@@ -228,8 +166,8 @@ export function buildCandidateStoreIndexes(
       alphaValue: alphaValues[id] ?? null,
       shapeValue: shapeValues[id] ?? null,
       linetypeValue: linetypeValues[id] ?? null,
-      xToken: xTokenIds[id] === -1 ? null : tokens[xTokenIds[id]!]!,
-      yToken: yTokenIds[id] === -1 ? null : tokens[yTokenIds[id]!]!,
+      xToken: canonicalAxisToken(xValue),
+      yToken: canonicalAxisToken(yValue),
       seriesId: series[id]!,
       seriesRank: ranks[id]!,
       sourceOrder: sources[id]!,
@@ -249,26 +187,18 @@ export function buildCandidateStoreIndexes(
     scene,
     n,
     flip,
-    tokens,
     batchIds,
     panelIds,
     ranks,
     series,
     sources,
-    xTokenIds,
-    yTokenIds,
+    hasX,
+    hasY,
     xs,
     ys,
     logicalValue,
   });
 
-  // Do not retain construction scratch beside the store (the 100k-candidate
-  // retained-memory budget is measured after this boundary). The per-
-  // candidate columns were written into their final typed arrays directly,
-  // so only the interning maps remain.
-  numberTokenIndex.clear();
-  stringTokenIndex.clear();
-  booleanTokenIndex.clear();
   return {
     scene,
     epoch,
@@ -286,13 +216,8 @@ export function buildCandidateStoreIndexes(
     autoModes,
     xs,
     ys,
-    xTokenIds,
-    yTokenIds,
-    xDates,
-    yDates,
-    tokens,
-    invalidX,
-    invalidY,
+    hasX,
+    hasY,
     orders,
     group,
     fact,

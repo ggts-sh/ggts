@@ -154,8 +154,8 @@ function searchWith(
       {
         flip: indexes.flip,
         autoModes: indexes.autoModes,
-        xTokenIds: indexes.xTokenIds,
-        yTokenIds: indexes.yTokenIds,
+        hasX: indexes.hasX,
+        hasY: indexes.hasY,
         xs,
         ys,
         filledSpanStart: spatial.filledSpanStart,
@@ -418,10 +418,10 @@ describe("nearest shortlist", () => {
   it.each([false, true])("shortlists only marks with a value (flip: %p)", (flip) => {
     const { indexes, query } = shortlist(plot([line(COUNT, 5)]), { ...options, flip });
     for (const mode of ["x", "y"] as const) {
-      const tokens = mode === "y" ? indexes.yTokenIds : indexes.xTokenIds;
+      const hasValue = mode === "y" ? indexes.hasY : indexes.hasX;
       const ids = query.anchorsAround(100, 60, mode, 24, 200);
       expect(ids.length).toBeGreaterThan(0);
-      expect(ids.filter((id) => tokens[id] === -1)).toEqual([]);
+      expect(ids.filter((id) => hasValue[id] === 0)).toEqual([]);
     }
   });
 

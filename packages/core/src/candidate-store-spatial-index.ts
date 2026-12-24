@@ -108,7 +108,7 @@ function classifySpatialCandidates(
 /** Build shortlist indexes and shortlist helpers for an eager store. */
 export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeometry): SpatialIndex {
   const { scene, n, hitTolerance, flip, batchIds, primitiveIds, xs, ys, autoModes } = indexes;
-  const { xTokenIds, yTokenIds } = indexes;
+  const { hasX, hasY } = indexes;
 
   // Spatial index over plot-px anchors (reuse StaticQuadtree). Point-like
   // candidates shortlist via the tree; rects/segments/paths/glyphs use
@@ -341,9 +341,9 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
   // An axis mode matches only anchors with a value on that axis. Built on first use.
   const axisTrees = new Map<"x" | "y", StaticQuadtree | null>();
   const axisTree = (mode: "x" | "y"): StaticQuadtree | null => {
-    const tokens = mode === "x" ? xTokenIds : yTokenIds;
+    const hasValue = mode === "x" ? hasX : hasY;
     let tree = axisTrees.get(mode);
-    if (tree === undefined) axisTrees.set(mode, (tree = anchorTree((id) => tokens[id] !== -1)));
+    if (tree === undefined) axisTrees.set(mode, (tree = anchorTree((id) => hasValue[id] === 1)));
     return tree;
   };
 
@@ -467,12 +467,12 @@ export function buildSpatialIndex(indexes: CandidateStoreIndexes, hit: HitGeomet
     anchorsAround,
     filledAcross,
     closestAlong: {
-      x: createClosestAlongAxis(indexes, "x", (id) => isAnchor(id) && xTokenIds[id] !== -1),
-      y: createClosestAlongAxis(indexes, "y", (id) => isAnchor(id) && yTokenIds[id] !== -1),
+      x: createClosestAlongAxis(indexes, "x", (id) => isAnchor(id) && hasX[id] === 1),
+      y: createClosestAlongAxis(indexes, "y", (id) => isAnchor(id) && hasY[id] === 1),
       auto: createClosestAlongAxis(
         indexes,
         "x",
-        (id) => isAnchor(id) && autoModes[id] === AUTO_MODE_CODE.x && xTokenIds[id] !== -1,
+        (id) => isAnchor(id) && autoModes[id] === AUTO_MODE_CODE.x && hasX[id] === 1,
       ),
     },
   };

@@ -1,3 +1,4 @@
+import { isAxisValue } from "./candidate-axis-token.js";
 import { AUTO_MODE_CODE } from "./candidate-store-indexes.js";
 import {
   candidatePrimitiveCount,
@@ -26,12 +27,10 @@ export type CandidateBufferState = {
   autoModes: Uint8Array;
   xs: Float32Array;
   ys: Float32Array;
-  xTokenIds: Int32Array;
-  yTokenIds: Int32Array;
-  xDates: Uint8Array;
-  yDates: Uint8Array;
-  invalidX: Map<number, CellValue>;
-  invalidY: Map<number, CellValue>;
+  hasX: Uint8Array;
+  hasY: Uint8Array;
+  xValues: CellValue[];
+  yValues: CellValue[];
   colorValues: CellValue[];
   fillValues: CellValue[];
   sizeValues: CellValue[];
@@ -39,7 +38,6 @@ export type CandidateBufferState = {
   alphaValues: CellValue[];
   shapeValues: CellValue[];
   linetypeValues: CellValue[];
-  remember: (value: CellValue) => number;
 };
 
 type EligiblePrimitives = {
@@ -73,20 +71,20 @@ function writeCandidatePosition(
     state.anyNonFiniteAnchor = true;
 }
 
+/** A date can change in place, so the store keeps its own. */
+const ownValue = (value: CellValue): CellValue =>
+  value instanceof Date ? new Date(value.getTime()) : value;
+
 function writeCandidateAxisValues(
   candidateIndex: number,
   xValue: CellValue,
   yValue: CellValue,
   state: CandidateBufferState,
 ): void {
-  const xToken = state.remember(xValue);
-  const yToken = state.remember(yValue);
-  state.xTokenIds[candidateIndex] = xToken;
-  state.yTokenIds[candidateIndex] = yToken;
-  state.xDates[candidateIndex] = xValue instanceof Date ? 1 : 0;
-  state.yDates[candidateIndex] = yValue instanceof Date ? 1 : 0;
-  if (xToken === -1 && xValue !== null) state.invalidX.set(candidateIndex, xValue);
-  if (yToken === -1 && yValue !== null) state.invalidY.set(candidateIndex, yValue);
+  if (isAxisValue(xValue)) state.hasX[candidateIndex] = 1;
+  if (isAxisValue(yValue)) state.hasY[candidateIndex] = 1;
+  state.xValues.push(ownValue(xValue));
+  state.yValues.push(ownValue(yValue));
 }
 
 function eligiblePrimitives(batch: Scene["batches"][number]): EligiblePrimitives {

@@ -1,8 +1,6 @@
-import type { CanonicalAxisToken } from "./candidate-axis-token.js";
 import type { CandidateOrders } from "./candidate-store-orders.js";
 import type { CandidateFacts, CandidateStore } from "./candidate-store-types.js";
 import type { Scene } from "./scene.js";
-import type { CellValue } from "./table.js";
 
 /** Compact typed-array indexes + traversal/group tables for an assembled candidate store. */
 export type CandidateStoreIndexes = {
@@ -22,13 +20,9 @@ export type CandidateStoreIndexes = {
   readonly autoModes: Uint8Array;
   readonly xs: Float32Array;
   readonly ys: Float32Array;
-  readonly xTokenIds: Int32Array;
-  readonly yTokenIds: Int32Array;
-  readonly xDates: Uint8Array;
-  readonly yDates: Uint8Array;
-  readonly tokens: CanonicalAxisToken[];
-  readonly invalidX: Map<number, CellValue>;
-  readonly invalidY: Map<number, CellValue>;
+  /** 1 for each mark that has a value on the axis. */
+  readonly hasX: Uint8Array;
+  readonly hasY: Uint8Array;
   /** Sorted orders, each built at its first use, never at the first hover on points. */
   readonly orders: CandidateOrders;
   /** Resolve groups through tables built on first group query, never first hover. */
