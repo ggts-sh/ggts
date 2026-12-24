@@ -34,4 +34,5 @@ export type {
 export { normalize } from "./normalize.js";
 export type { AesInput, SpecInput } from "./normalize.js";
 
-export { aes, gg, GGBuilder } from "./portable-builder.js";
+export { aes } from "./aes.js";
+export { gg, GGBuilder } from "./portable-builder.js";

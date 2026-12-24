@@ -9,11 +9,6 @@ import { WithBuilderGeoms } from "./builder-geoms.js";
 import { WithBuilderScales } from "./builder-scales.js";
 import type { PortableSpec } from "./schema.js";
 
-/** Identity helper for aesthetic mappings (same as full package `aes`). */
-export function aes(mapping: AesInput): AesInput {
-  return mapping;
-}
-
 /**
  * Portable builder: `.spec()` and `.toPortable()` both normalize only.
  * Full schema validation: import `validate` from `@ggts-sh/spec`.

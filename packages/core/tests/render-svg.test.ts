@@ -151,7 +151,14 @@ describe("render-svg public facade", () => {
   it("exposes only the known runtime exports", async () => {
     const facade = await import("../src/render-svg.ts");
     expect(Object.keys(facade).toSorted()).toEqual(
-      ["countMarks", "pathData", "renderToSVGString", "sceneLabel", "sceneToSVGString"].toSorted(),
+      [
+        "countMarks",
+        "pathData",
+        "renderToSVGString",
+        "sceneChromeSVG",
+        "sceneLabel",
+        "sceneToSVGString",
+      ].toSorted(),
     );
   });
 

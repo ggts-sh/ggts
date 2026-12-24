@@ -22,7 +22,7 @@ function sourceFiles(directory: string): string[] {
 
 describe("lean render polyfill edges (core source)", () => {
   it("imports ensureTemporalPolyfill only from install-temporal.ts", () => {
-    const importPolyfill = /import\s+[^;]*from\s+["']@js-temporal\/polyfill["']/;
+    const importPolyfill = /import\s+[^;]*from\s+["']temporal-polyfill["']/;
     const importEnsure = /import\s+[^;]*ensureTemporalPolyfill/;
     const importPolyfillModule = /from\s+["'][^"']*temporal-polyfill[^"']*["']/;
     const offenders = sourceFiles(coreSrc).filter((filePath) => {

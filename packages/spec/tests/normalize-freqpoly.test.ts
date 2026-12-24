@@ -3,7 +3,8 @@
  */
 import { describe, expect, it } from "bun:test";
 
-import { aes, gg } from "../src/builder.ts";
+import { aes } from "../src/aes.ts";
+import { gg } from "../src/builder.ts";
 import { KNOWN_GEOMS } from "../src/schema-catalog.ts";
 import { normalize } from "../src/normalize.ts";
 import type { SpecInput } from "../src/normalize.ts";

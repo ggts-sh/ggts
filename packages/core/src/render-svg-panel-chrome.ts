@@ -5,8 +5,7 @@
 import type { Scene, ScenePanel } from "./scene.js";
 import { STRIP_BAND } from "./scene.js";
 import type { ThemeTokens } from "./theme.js";
-import { themeVar } from "./theme.js";
-import { escapeXML, px } from "./render-svg-format.js";
+import { escapeXML, px, themeAttr } from "./render-svg-format.js";
 
 /** End-anchored rotated band label; multi-line via tspan dy (wrap-then−45°, #637). */
 function rotatedBandLabelSvg(
@@ -35,9 +34,9 @@ export function renderPanelAxes(panel: ScenePanel, theme: ThemeTokens): string {
 }
 
 function renderXAxis(panel: ScenePanel, theme: ThemeTokens): string {
-  const axisText = themeVar("axisText", theme);
-  const axisLine = themeVar("axisLine", theme);
-  const tickColor = themeVar("tickColor", theme);
+  const axisText = themeAttr("axisText", theme);
+  const axisLine = themeAttr("axisLine", theme);
+  const tickColor = themeAttr("tickColor", theme);
   const parts = [
     `<g class="gg-axis gg-axis-x" transform="translate(${px(panel.x)},${px(panel.y + panel.height)})">`,
   ];
@@ -70,7 +69,7 @@ function renderXAxisTick(
   if (tick.label !== "" && tick.showLabel !== false) {
     const yOff = (theme.ticksX && tick.showTick !== false ? theme.tickLength : 0) + 3;
     const labelSize = tick.labelSize ?? theme.axisTextSize;
-    const font = `fill="${axisText}" font-size="${px(labelSize)}" font-weight="${theme.fontWeight}"`;
+    const font = `fill="${axisText}" font-size="${px(labelSize)}" font-weight="${escapeXML(theme.fontWeight)}"`;
     parts.push(renderXAxisLabel(tick, yOff, labelSize, font));
   }
   parts.push("</g>");
@@ -101,9 +100,9 @@ function renderXAxisLabel(
 }
 
 function renderYAxis(panel: ScenePanel, theme: ThemeTokens): string {
-  const axisText = themeVar("axisText", theme);
-  const axisLine = themeVar("axisLine", theme);
-  const tickColor = themeVar("tickColor", theme);
+  const axisText = themeAttr("axisText", theme);
+  const axisLine = themeAttr("axisLine", theme);
+  const tickColor = themeAttr("tickColor", theme);
   const parts = [
     `<g class="gg-axis gg-axis-y" transform="translate(${px(panel.x)},${px(panel.y)})">`,
   ];
@@ -136,7 +135,7 @@ function renderYAxisTick(
   if (tick.label !== "" && tick.showLabel !== false) {
     const x = -((theme.ticksY && tick.showTick !== false ? theme.tickLength : 0) + 3);
     const labelSize = tick.labelSize ?? theme.axisTextSize;
-    const font = `text-anchor="end" fill="${axisText}" font-size="${px(labelSize)}" font-weight="${theme.fontWeight}"`;
+    const font = `text-anchor="end" fill="${axisText}" font-size="${px(labelSize)}" font-weight="${escapeXML(theme.fontWeight)}"`;
     if (tick.lines !== undefined && tick.lines.length > 1) {
       const lineHeight = labelSize * 1.15;
       const firstDy = labelSize * 0.32 - ((tick.lines.length - 1) * lineHeight) / 2;
@@ -166,8 +165,8 @@ export function renderStrip(
   const band = panel.stripBand ?? STRIP_BAND;
   if (band <= 0) return "";
   const position = panel.stripPosition ?? "top";
-  const stripText = themeVar("stripText", scene.theme);
-  const stripFill = themeVar("stripFill", scene.theme);
+  const stripText = themeAttr("stripText", scene.theme);
+  const stripFill = themeAttr("stripFill", scene.theme);
   const bandDraw = Math.max(1, band - 2);
   let originX = panel.x;
   let originY = panel.y;
@@ -220,14 +219,14 @@ export function renderStrip(
     `<g class="gg-strip" transform="translate(${px(originX)},${px(originY)})"${clipAttr}>` +
     clipDef +
     `<rect width="${px(rectW)}" height="${px(rectH)}" fill="${stripFill}"/>` +
-    `<text x="${px(textX)}" y="${px(textY)}" dy="0.32em" text-anchor="middle" fill="${stripText}" font-size="${px(scene.theme.stripSize)}" font-weight="${scene.theme.stripWeight}"${textTransform}>${escapeXML(panel.strip)}</text>` +
+    `<text x="${px(textX)}" y="${px(textY)}" dy="0.32em" text-anchor="middle" fill="${stripText}" font-size="${px(scene.theme.stripSize)}" font-weight="${escapeXML(scene.theme.stripWeight)}"${textTransform}>${escapeXML(panel.strip)}</text>` +
     "</g>"
   );
 }
 
 /** Plot-level axis titles, positioned against the panel grid's extents. */
 export function renderAxisTitles(scene: Scene): string {
-  const ink = themeVar("ink", scene.theme);
+  const ink = themeAttr("ink", scene.theme);
   const panels = scene.panels;
   if (panels.length === 0) return "";
   const gridLeft = Math.min(...panels.map((p) => p.x));
@@ -237,7 +236,7 @@ export function renderAxisTitles(scene: Scene): string {
   const parts: string[] = [];
   if (scene.axes.x.title !== "") {
     parts.push(
-      `<text class="gg-axis-title" x="${px((gridLeft + gridRight) / 2)}" y="${px(gridBottom + (scene.axes.x.titleOffset ?? 32))}" text-anchor="middle" fill="${ink}" font-size="${px(scene.axes.x.titleSize ?? scene.theme.axisTitleSize)}" font-weight="${scene.theme.axisTitleWeight}">${escapeXML(scene.axes.x.title)}</text>`,
+      `<text class="gg-axis-title" x="${px((gridLeft + gridRight) / 2)}" y="${px(gridBottom + (scene.axes.x.titleOffset ?? 32))}" text-anchor="middle" fill="${ink}" font-size="${px(scene.axes.x.titleSize ?? scene.theme.axisTitleSize)}" font-weight="${escapeXML(scene.theme.axisTitleWeight)}">${escapeXML(scene.axes.x.title)}</text>`,
     );
   }
   if (scene.axes.y.title !== "") {
@@ -252,7 +251,7 @@ export function renderAxisTitles(scene: Scene): string {
         ),
       );
       parts.push(
-        `<text class="gg-axis-title" x="${px(gridLeft)}" y="${px(gridTop - topStripBand - 8)}" text-anchor="start" fill="${ink}" font-size="${px(yTitleSize)}" font-weight="${scene.theme.axisTitleWeight}">${escapeXML(scene.axes.y.title)}</text>`,
+        `<text class="gg-axis-title" x="${px(gridLeft)}" y="${px(gridTop - topStripBand - 8)}" text-anchor="start" fill="${ink}" font-size="${px(yTitleSize)}" font-weight="${escapeXML(scene.theme.axisTitleWeight)}">${escapeXML(scene.axes.y.title)}</text>`,
       );
     } else {
       // Mirror x-axis title placement: offset left of the panel grid past the
@@ -262,7 +261,7 @@ export function renderAxisTitles(scene: Scene): string {
       // baseline, which points toward negative x at rotate(-90).
       const yTitleX = Math.max(yTitleSize, gridLeft - (scene.axes.y.titleOffset ?? 32));
       parts.push(
-        `<text class="gg-axis-title" transform="translate(${px(yTitleX)},${px((gridTop + gridBottom) / 2)}) rotate(-90)" text-anchor="middle" fill="${ink}" font-size="${px(yTitleSize)}" font-weight="${scene.theme.axisTitleWeight}">${escapeXML(scene.axes.y.title)}</text>`,
+        `<text class="gg-axis-title" transform="translate(${px(yTitleX)},${px((gridTop + gridBottom) / 2)}) rotate(-90)" text-anchor="middle" fill="${ink}" font-size="${px(yTitleSize)}" font-weight="${escapeXML(scene.theme.axisTitleWeight)}">${escapeXML(scene.axes.y.title)}</text>`,
       );
     }
   }
@@ -270,13 +269,14 @@ export function renderAxisTitles(scene: Scene): string {
 }
 
 export function renderGrid(panel: ScenePanel, theme: ThemeTokens): string {
-  const dash = theme.gridDasharray === "" ? "" : ` stroke-dasharray="${theme.gridDasharray}"`;
+  const dash =
+    theme.gridDasharray === "" ? "" : ` stroke-dasharray="${escapeXML(theme.gridDasharray)}"`;
   const parts: string[] = [];
   const hasMinorX = theme.gridX && (panel.grid.minorX?.length ?? 0) > 0;
   const hasMinorY = theme.gridY && (panel.grid.minorY?.length ?? 0) > 0;
   if (hasMinorX || hasMinorY) {
     parts.push(
-      `<g class="gg-grid gg-grid-minor" stroke="${themeVar("grid", theme)}" stroke-width="${px(theme.gridWidth)}"${dash} opacity="0.5" vector-effect="non-scaling-stroke">`,
+      `<g class="gg-grid gg-grid-minor" stroke="${themeAttr("grid", theme)}" stroke-width="${px(theme.gridWidth)}"${dash} opacity="0.5" vector-effect="non-scaling-stroke">`,
     );
     if (hasMinorX)
       for (const gx of panel.grid.minorX ?? []) {
@@ -289,7 +289,7 @@ export function renderGrid(panel: ScenePanel, theme: ThemeTokens): string {
     parts.push("</g>");
   }
   parts.push(
-    `<g class="gg-grid" stroke="${themeVar("grid", theme)}" stroke-width="${px(theme.gridWidth)}"${dash} vector-effect="non-scaling-stroke">`,
+    `<g class="gg-grid" stroke="${themeAttr("grid", theme)}" stroke-width="${px(theme.gridWidth)}"${dash} vector-effect="non-scaling-stroke">`,
   );
   if (theme.gridX)
     for (const gx of panel.grid.x) {

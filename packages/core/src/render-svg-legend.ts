@@ -5,9 +5,8 @@
 import type { SceneLegend, SceneLegendEntry } from "./scene.js";
 import { LEGEND_ROW_HEIGHT } from "./legend.js";
 import type { ThemeTokens } from "./theme.js";
-import { themeVar } from "./theme.js";
 import { linetypeDash } from "./mark-style.js";
-import { escapeXML, px } from "./render-svg-format.js";
+import { escapeXML, px, themeAttr } from "./render-svg-format.js";
 import { pointShape } from "./render-svg-marks.js";
 
 function renderLegendStroke(input: {
@@ -101,12 +100,12 @@ function renderDiscreteLegendLabel(
 }
 
 export function renderLegend(legend: SceneLegend, theme: ThemeTokens, gradientId: string): string {
-  const ink = themeVar("ink", theme);
+  const ink = themeAttr("ink", theme);
   const horizontal = legend.direction === "horizontal";
   const titleSize = legend.titleSize ?? 11;
   const labelSize = legend.labelSize ?? 11;
   const parts: string[] = [
-    `<g class="gg-legend gg-legend-${legend.scale} gg-legend-${legend.position ?? "right"} gg-legend-${legend.direction ?? "vertical"}" transform="translate(${px(legend.x)},${px(legend.y)})">`,
+    `<g class="gg-legend gg-legend-${legend.scale} gg-legend-${escapeXML(legend.position ?? "right")} gg-legend-${escapeXML(legend.direction ?? "vertical")}" transform="translate(${px(legend.x)},${px(legend.y)})">`,
   ];
   const contentTop = legend.title === "" ? 0 : (legend.titleHeight ?? 18);
   const titleX = legend.type === "discrete" ? (legend.titleX ?? 4) : 4;

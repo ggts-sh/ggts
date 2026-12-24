@@ -47,6 +47,7 @@ export type {
 export type { PlotInteractionScope, ZoomInput, ZoomOptions } from "./interaction-scope.js";
 
 export {
+  COMPOSITION_DIAGNOSTIC_CATALOG,
   isCompositionDiagnostic,
   isDuplicateScaleChannelDiagnostic,
   isDuplicateMergeKeyDiagnostic,

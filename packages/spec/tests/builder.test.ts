@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { aes, gg, GGBuilder } from "../src/builder.ts";
+import { aes } from "../src/aes.ts";
+import { gg, GGBuilder } from "../src/builder.ts";
 import { normalize } from "../src/normalize.ts";
 import { SpecValidationError } from "../src/errors.ts";
 

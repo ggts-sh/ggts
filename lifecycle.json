@@ -4982,6 +4982,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "installTemporalWithoutPolyfill": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "isISODateString": {
           "kind": "value",
           "lifecycle": "experimental"
@@ -5435,6 +5439,10 @@
           "lifecycle": "experimental"
         },
         "scalesForCoordExpand": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "sceneChromeSVG": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -7137,6 +7145,10 @@
         "sceneSignature": {
           "kind": "value",
           "lifecycle": "experimental"
+        },
+        "updateMarkup": {
+          "kind": "value",
+          "lifecycle": "experimental"
         }
       }
     },
@@ -7151,6 +7163,10 @@
         },
         "AssemblePortableSpecInput": {
           "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "COMPOSITION_DIAGNOSTIC_CATALOG": {
+          "kind": "value",
           "lifecycle": "experimental"
         },
         "CompositionDiagnostic": {

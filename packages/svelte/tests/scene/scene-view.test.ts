@@ -140,7 +140,10 @@ describe("SceneView ARIA surface", () => {
         })
         .spec(),
     );
-    const { container } = render(SceneView, { scene: model.scene, mode: "full" });
+    const { container } = render(SceneView, {
+      scene: model.scene,
+      mode: "full",
+    });
     expect(container.querySelectorAll("text.gg-title > tspan").length).toBeGreaterThan(1);
     expect(container.querySelectorAll("text.gg-subtitle > tspan").length).toBeGreaterThan(1);
     expect(container.querySelectorAll("text.gg-caption > tspan").length).toBeGreaterThan(1);
@@ -156,7 +159,10 @@ describe("SceneView ARIA surface", () => {
       subtitle: "Plot subtitle",
       theme: { ...scene.theme, subtitleColor: "#5a5a5a" },
     };
-    const { container } = render(SceneView, { scene: subtitleScene, mode: "full" });
+    const { container } = render(SceneView, {
+      scene: subtitleScene,
+      mode: "full",
+    });
     expect(container.querySelector("text.gg-title")?.getAttribute("fill")).toBe(
       `var(--gg-ink, ${scene.theme.ink})`,
     );
@@ -221,7 +227,10 @@ describe("SceneView panel chrome branches", () => {
     expect(panel?.grid.minorX?.length).toBeGreaterThan(0);
     expect(panel?.grid.minorY?.length).toBeGreaterThan(0);
 
-    const { container } = render(SceneView, { scene: model.scene, mode: "full" });
+    const { container } = render(SceneView, {
+      scene: model.scene,
+      mode: "full",
+    });
     const minor = container.querySelector("g.gg-grid-minor");
     expect(minor).not.toBeNull();
     expect(minor?.querySelectorAll("line").length).toBeGreaterThan(0);
@@ -245,7 +254,10 @@ describe("SceneView panel chrome branches", () => {
     expect(model.scene.panels.every((p) => p.stripPosition === "left")).toBe(true);
     expect(model.scene.panels[0]?.strip).toBe("alpha");
 
-    const { container } = render(SceneView, { scene: model.scene, mode: "full" });
+    const { container } = render(SceneView, {
+      scene: model.scene,
+      mode: "full",
+    });
     const strip = container.querySelector("g.gg-strip");
     expect(strip).not.toBeNull();
     // Left/right strips set clip:true so rotated labels stay in the band.
@@ -269,7 +281,10 @@ describe("SceneView panel chrome branches", () => {
         .spec(),
     );
 
-    const { container } = render(SceneView, { scene: model.scene, mode: "full" });
+    const { container } = render(SceneView, {
+      scene: model.scene,
+      mode: "full",
+    });
     const strip = container.querySelector("g.gg-strip");
     expect(strip?.querySelector("rect")?.getAttribute("fill")).toBe("var(--gg-stripFill, #f0f2f4)");
     expect(strip?.querySelector("text")?.getAttribute("fill")).toBe("var(--gg-stripText, #262626)");
@@ -289,13 +304,16 @@ describe("SceneView panel chrome branches", () => {
         .spec(),
     );
 
-    const { container } = render(SceneView, { scene: model.scene, mode: "full" });
+    const { container } = render(SceneView, {
+      scene: model.scene,
+      mode: "full",
+    });
     const legend = container.querySelector("g.gg-legend-size");
     expect(legend).not.toBeNull();
     expect(legend?.querySelector("linearGradient")).toBeNull();
     expect(legend?.querySelector(".gg-legend-ramp")).toBeNull();
-    const radii = Array.from(legend?.querySelectorAll("circle.gg-legend-key") ?? []).map((circle) =>
-      Number(circle.getAttribute("r")),
+    const radii = Array.from(legend?.querySelectorAll(".gg-legend-key circle") ?? []).map(
+      (circle) => Number(circle.getAttribute("r")),
     );
     expect(radii.length).toBeGreaterThanOrEqual(3);
     expect(new Set(radii).size).toBe(radii.length);
@@ -323,18 +341,31 @@ describe("SceneView panel chrome branches", () => {
 
     await document.fonts.ready;
     for (const scenario of scenarios) {
-      const data = scenario.labels.map((group, index) => ({ x: index + 1, y: index + 2, group }));
+      const data = scenario.labels.map((group, index) => ({
+        x: index + 1,
+        y: index + 2,
+        group,
+      }));
       const model = runPipeline(
         gg(data, aes({ x: "x", y: "y", color: "group" }))
           .geomPoint()
-          .guides({ color: guideLegend({ position: "bottom", direction: "horizontal" }) })
+          .guides({
+            color: guideLegend({ position: "bottom", direction: "horizontal" }),
+          })
           .labs({ color: "" })
-          .theme({ fontFamily: scenario.fontFamily, fontSize: 11.5, axisTextSize: 11.5 })
+          .theme({
+            fontFamily: scenario.fontFamily,
+            fontSize: 11.5,
+            axisTextSize: 11.5,
+          })
           .spec(),
         { width: 640, height: 240 },
       );
 
-      const { container, unmount } = render(SceneView, { scene: model.scene, mode: "full" });
+      const { container, unmount } = render(SceneView, {
+        scene: model.scene,
+        mode: "full",
+      });
       const legend = container.querySelector("g.gg-legend-horizontal");
       expect(legend).not.toBeNull();
       const labels = Array.from(legend?.querySelectorAll(".gg-legend-label") ?? []);
@@ -390,7 +421,10 @@ describe("SceneView repelled glyphs", () => {
         .spec(),
     );
 
-    const { container } = render(SceneView, { scene: model.scene, mode: "full" });
+    const { container } = render(SceneView, {
+      scene: model.scene,
+      mode: "full",
+    });
     expect(container.querySelectorAll(".gg-repel-leader").length).toBeGreaterThan(0);
     expect(container.querySelector(".gg-marks")?.getAttribute("clip-path")).toBeNull();
     expect(container.querySelector(".gg-batch.gg-paths")?.getAttribute("clip-path")).toMatch(

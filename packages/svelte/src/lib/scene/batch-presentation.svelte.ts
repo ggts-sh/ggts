@@ -47,7 +47,7 @@ interface HtmlPolicy {
 let policy: HtmlPolicy | undefined;
 
 /** Pages that enforce Trusted Types accept only HTML from a policy, as Svelte makes for templates. */
-function trusted(html: string): string {
+export function trusted(html: string): string {
   const { trustedTypes } = globalThis as {
     trustedTypes?: { createPolicy(name: string, rules: HtmlPolicy): HtmlPolicy };
   };
@@ -56,7 +56,7 @@ function trusted(html: string): string {
     policy ??= trustedTypes.createPolicy("ggts-svelte", { createHTML: (text) => text });
     return policy.createHTML(html);
   } catch {
-    // The page allows no policy with this name. Then `draw` creates each element.
+    // The page allows no policy with this name. Then the caller creates each element.
     return "";
   }
 }

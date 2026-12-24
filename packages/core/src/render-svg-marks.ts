@@ -24,12 +24,11 @@ import type {
 } from "./scene.js";
 import type { PointShape } from "./scales/style.js";
 import type { ThemeTokens } from "./theme.js";
-import { themeVar } from "./theme.js";
 import { POINT_SHAPE_NAMES } from "@ggts-sh/spec";
 
 import { stepCorners } from "./path-step.js";
 import { ringCuts } from "./ring-cuts.js";
-import { escapeXML, pathText, px, startPath, writePoint } from "./render-svg-format.js";
+import { escapeXML, pathText, px, startPath, themeAttr, writePoint } from "./render-svg-format.js";
 
 /** When true, use solid paint fallbacks and skip glow filters. */
 export type PaintRenderMode = "full" | "fallback";
@@ -112,7 +111,7 @@ function pointGroupAlphaAttrs(alpha: number): string {
 
 function renderPoints(batch: PointsBatch, theme: ThemeTokens): string {
   const n = batch.rowIndex.length;
-  const themeInk = themeVar("ink", theme);
+  const themeInk = themeAttr("ink", theme);
   // Monomorphic string growth (no per-mark array slots + final join) — the
   // same pattern pathRingData uses for dense lines. Style fields are read
   // inline exactly as resolvePointMark reads them; circles (the scatter
@@ -121,10 +120,11 @@ function renderPoints(batch: PointsBatch, theme: ThemeTokens): string {
   // pointShape) and running a per-mark opacity .replace.
   let out = `<g class="gg-batch gg-points" data-layer="${batch.layerIndex}"${pointGroupAlphaAttrs(batch.alpha)}>`;
   const positions = batch.positions;
+  const batchShape = escapeXML(batch.shape) as PointShape;
   for (let j = 0; j < n; j++) {
     const size = batch.sizes?.[j] ?? batch.size;
     const shape =
-      batch.shapeIndexes === undefined ? batch.shape : POINT_SHAPE_NAMES[batch.shapeIndexes[j]!]!;
+      batch.shapeIndexes === undefined ? batchShape : POINT_SHAPE_NAMES[batch.shapeIndexes[j]!]!;
     const fill = pointFillAt(batch, j, themeInk);
     const opacity = batch.alphas === undefined ? "" : alphaAttr(batch.alphas?.[j] ?? 1);
     const x = positions[j * 2]!;
@@ -211,7 +211,7 @@ function renderPaths(
   const parts: string[] = [
     `<g class="gg-batch ${isArea ? "gg-areas" : "gg-paths"}" data-layer="${batch.layerIndex}"${alphaAttr(batch.alpha)}${glowAttr(batch.glow, mode, scope)}>`,
   ];
-  const themeColors = { ink: themeVar("ink", theme), accent: themeVar("accent", theme) };
+  const themeColors = { ink: themeAttr("ink", theme), accent: themeAttr("accent", theme) };
   const subpaths = batch.pathOffsets.length - 1;
   const fillRuleAttr =
     batch.fillRule === "evenodd"
@@ -245,7 +245,7 @@ function renderPaths(
       } else {
         const stroke = paintStroke(style.stroke, batch.strokePaint, mode, scope);
         parts.push(
-          `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${px(style.width)}"${dashAttrFromDash(style.dash)}${fillRuleAttr}${alpha === undefined ? "" : alphaAttr(alpha)} stroke-linejoin="${style.linejoin}" stroke-linecap="${style.linecap}"/>`,
+          `<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${px(style.width)}"${dashAttrFromDash(style.dash)}${fillRuleAttr}${alpha === undefined ? "" : alphaAttr(alpha)} stroke-linejoin="${style.linejoin}" stroke-linecap="${escapeXML(style.linecap)}"/>`,
         );
       }
     } else {
@@ -256,7 +256,7 @@ function renderPaths(
         scope,
       );
       parts.push(
-        `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${px(style.width)}"${dashAttrFromDash(style.dash)}${alpha === undefined ? "" : alphaAttr(alpha)} stroke-linejoin="${style.linejoin}" stroke-linecap="${style.linecap}"/>`,
+        `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${px(style.width)}"${dashAttrFromDash(style.dash)}${alpha === undefined ? "" : alphaAttr(alpha)} stroke-linejoin="${style.linejoin}" stroke-linecap="${escapeXML(style.linecap)}"/>`,
       );
     }
   }
@@ -267,9 +267,9 @@ function renderPaths(
 function renderRects(batch: RectsBatch, theme: ThemeTokens): string {
   const n = batch.rects.length / 4;
   const themeColors = {
-    accent: themeVar("accent", theme),
-    paper: themeVar("paper", theme),
-    ink: themeVar("ink", theme),
+    accent: themeAttr("accent", theme),
+    paper: themeAttr("paper", theme),
+    ink: themeAttr("ink", theme),
   };
   // Monomorphic string growth (same pattern as renderPoints/pathRingData).
   let out = `<g class="gg-batch gg-rects" data-layer="${batch.layerIndex}"${alphaAttr(batch.alpha)}>`;
@@ -293,13 +293,14 @@ function renderSegments(
   scope = "",
 ): string {
   const n = batch.segments.length / 4;
-  const themeInk = themeVar("ink", theme);
+  const themeInk = themeAttr("ink", theme);
+  const linecap =
+    batch.linecap === undefined ? "" : ` stroke-linecap="${escapeXML(batch.linecap)}"`;
   let out = `<g class="gg-batch gg-segments" data-layer="${batch.layerIndex}"${alphaAttr(batch.alpha)}${glowAttr(batch.glow, mode, scope)}>`;
   for (let j = 0; j < n; j++) {
     const mark = resolveSegmentMark(batch, j, themeInk);
     const stroke = paintStroke(mark.stroke, batch.strokePaint, mode, scope);
     const linewidth = mark.width;
-    const linecap = mark.linecap === undefined ? "" : ` stroke-linecap="${mark.linecap}"`;
     const style = `${dashAttrFromDash(mark.dash)}${batch.alphas === undefined ? "" : alphaAttr(mark.alpha)}${linecap}`;
     if (batch.renderPositions !== undefined && batch.renderPathOffsets !== undefined) {
       const d = pathData(
@@ -349,15 +350,15 @@ export function paintsGlyphBoxes(batch: GlyphsBatch): boolean {
 }
 
 function renderGlyphs(batch: GlyphsBatch, theme: ThemeTokens): string {
-  let out = `<g class="gg-batch gg-glyphs" data-layer="${batch.layerIndex}" font-size="${px(batch.size)}" text-anchor="${batch.anchor}"${alphaAttr(batch.alpha)}>`;
+  let out = `<g class="gg-batch gg-glyphs" data-layer="${batch.layerIndex}" font-size="${px(batch.size)}" text-anchor="${escapeXML(batch.anchor)}"${alphaAttr(batch.alpha)}>`;
   const n = batch.texts.length;
-  const themeInk = themeVar("ink", theme);
-  const themePaper = themeVar("paper", theme);
+  const themeInk = themeAttr("ink", theme);
+  const themePaper = themeAttr("paper", theme);
   const halo = resolveGlyphHalo(batch, theme);
   const haloAttrs =
     halo === undefined
       ? ""
-      : ` paint-order="stroke" stroke-linejoin="round" stroke="${halo.stroke}" stroke-width="${px(halo.width)}"`;
+      : ` paint-order="stroke" stroke-linejoin="round" stroke="${escapeXML(halo.stroke)}" stroke-width="${px(halo.width)}"`;
   const hasBox = paintsGlyphBoxes(batch);
   for (let j = 0; j < n; j++) {
     out += renderGlyph(batch, j, themeInk, themePaper, hasBox, haloAttrs);

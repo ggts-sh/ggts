@@ -5,7 +5,8 @@
  */
 import { describe, expect, it, spyOn } from "bun:test";
 
-import { Temporal as PolyfillTemporal } from "@js-temporal/polyfill";
+// The main entry of the package gives the native Temporal when there is one.
+import { Temporal as PolyfillTemporal } from "temporal-polyfill/implementation";
 
 import { temporalImplementation, timezoneValidationFailure } from "../src/temporal-parse-core.ts";
 import { ensureTemporalPolyfill } from "../src/temporal-polyfill.ts";

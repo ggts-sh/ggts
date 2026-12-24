@@ -5,7 +5,8 @@
 import { describe, expect, it } from "bun:test";
 
 import { calendarDateFields, toAuthoringDataRef, toDataRef } from "../src/builder-data.ts";
-import { aes, gg } from "../src/builder.ts";
+import { aes } from "../src/aes.ts";
+import { gg } from "../src/builder.ts";
 import { layerFrom } from "../src/builder-core.ts";
 
 const rows = [

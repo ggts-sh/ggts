@@ -9,4 +9,4 @@ export {
   grammarCodemodRules,
   grammarDocUrl,
 } from "@ggts-sh/compose";
-export type { GrammarCodemodForm, MergeByKeyKind, ReplaceKind } from "@ggts-sh/compose";
+export type { GrammarCodemodForm } from "@ggts-sh/compose";

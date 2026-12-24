@@ -145,7 +145,7 @@ export type { TemporalKind, TemporalScaleKind, ParsedTemporalColumn } from "./te
 export type { TemporalParseOptions, TemporalParseResult, TemporalParserName } from "./temporal.js";
 export type { TemporalPrecision } from "./temporal.js";
 export { MONTH_DAY_REFERENCE_YEAR } from "./temporal.js";
-/** Registers `@js-temporal/polyfill` for full temporal graphs (not lean render). */
+/** Registers `temporal-polyfill` for full temporal graphs (not lean render). */
 export { ensureTemporalPolyfill } from "./temporal-polyfill.js";
 export { MAX_TEMPORAL_CANDIDATES, MAX_TEMPORAL_MAJOR_TICKS } from "./temporal-guides.js";
 export { MAX_TEMPORAL_MINOR_TICKS, MIN_TEMPORAL_LABEL_GAP_PX } from "./temporal-guides.js";
@@ -373,7 +373,8 @@ export {
 export type { SpecError, SpecErrorCode, SpecErrorFix } from "./errors.js";
 
 // Fluent builder
-export { aes, gg, GGBuilder } from "./builder.js";
+export { aes } from "./aes.js";
+export { gg, GGBuilder } from "./builder.js";
 /** Authoring data snapshot + portable Date→ISO (shared by builder + assemble). */
 export { calendarDateFields, toAuthoringDataRef, toDataRef } from "./builder-data.js";
 export type { AuthoringCellValue, AuthoringColumns, AuthoringDataRef } from "./builder.js";

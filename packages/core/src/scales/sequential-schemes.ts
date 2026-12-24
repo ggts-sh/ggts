@@ -8,60 +8,25 @@
  * {@link VIRIDIS_RAMP_10} is re-exported as the `viridis` entry so edition
  * identity checks (`=== VIRIDIS_RAMP_10`) remain valid.
  */
+import { hexStops } from "./hex-stops.js";
 import { VIRIDIS_RAMP_10 } from "./viridis-ramp.js";
 
-const PLASMA_RAMP_10: readonly string[] = [
-  "#0d0887",
-  "#46039f",
-  "#7201a8",
-  "#9c179e",
-  "#bd3786",
-  "#d8576b",
-  "#ed7953",
-  "#fb9f3a",
-  "#fdca26",
-  "#f0f921",
-];
+const PLASMA_RAMP_10 = /* @__PURE__ */ hexStops(
+  "0d088746039f7201a89c179ebd3786d8576bed7953fb9f3afdca26f0f921",
+);
 
-const INFERNO_RAMP_10: readonly string[] = [
-  "#000004",
-  "#1b0c41",
-  "#4a0c6b",
-  "#781c6d",
-  "#a52c60",
-  "#cf4446",
-  "#ed6925",
-  "#fb9a07",
-  "#f7d13d",
-  "#fcffa4",
-];
+const INFERNO_RAMP_10 = /* @__PURE__ */ hexStops(
+  "0000041b0c414a0c6b781c6da52c60cf4446ed6925fb9a07f7d13dfcffa4",
+);
 
-const CIVIDIS_RAMP_10: readonly string[] = [
-  "#00224e",
-  "#123570",
-  "#3b496c",
-  "#575d6d",
-  "#707173",
-  "#8a8678",
-  "#a59c74",
-  "#c3b369",
-  "#e1cc55",
-  "#fee838",
-];
+const CIVIDIS_RAMP_10 = /* @__PURE__ */ hexStops(
+  "00224e1235703b496c575d6d7071738a8678a59c74c3b369e1cc55fee838",
+);
 
 /** Google turbo (Apache-2.0) — see repo NOTICE. */
-const TURBO_RAMP_10: readonly string[] = [
-  "#30123b",
-  "#4662d7",
-  "#36aaf9",
-  "#1ae4b6",
-  "#72fe5e",
-  "#c8ef34",
-  "#faba39",
-  "#f66b19",
-  "#ca2a04",
-  "#7a0403",
-];
+const TURBO_RAMP_10 = /* @__PURE__ */ hexStops(
+  "30123b4662d736aaf91ae4b672fe5ec8ef34faba39f66b19ca2a047a0403",
+);
 
 /**
  * Registry keyed by portable scheme name. `viridis` is the same array

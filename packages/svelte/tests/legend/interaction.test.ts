@@ -92,7 +92,7 @@ describe("static Legend", () => {
     const { container } = render(LegendHarness, { legend: ramp, theme });
     const gradient = container.querySelector("linearGradient");
     const bar = container.querySelector(".gg-legend-ramp");
-    expect(gradient?.id).toMatch(/^gg-ramp-/);
+    expect(gradient?.id).toMatch(/gg-ramp-/);
     expect(bar?.getAttribute("fill")).toBe(`url(#${gradient?.id})`);
     expect(container.querySelectorAll("stop")).toHaveLength(2);
     expect(

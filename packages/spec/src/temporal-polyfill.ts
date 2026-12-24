@@ -1,5 +1,5 @@
 /**
- * Sole module that statically imports `@js-temporal/polyfill`.
+ * Sole module that statically imports `temporal-polyfill`.
  *
  * Lean chart graphs (`@ggts-sh/core/render` + `@ggts-sh/spec/portable`) must
  * never import this file — identity / numeric charts then keep Temporal out of
@@ -10,7 +10,7 @@
  * into lifecycle.json by scripts/gen-lifecycle.ts.
  */
 // @lifecycle-default experimental
-import { Temporal as PolyfillTemporal } from "@js-temporal/polyfill";
+import { Temporal as PolyfillTemporal } from "temporal-polyfill";
 
 import { registerTemporalPolyfill } from "./temporal-parse-core.js";
 

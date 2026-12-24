@@ -9,301 +9,38 @@
  * even-sample the continuous ramp. Public consumers resolve via
  * {@link crameriCategoricalStops}.
  */
-/** Scientific colour map "actonS" — 10-class categorical prefix, Zenodo 8.0.1. */
-const CRAMERI_ACTONS_PALETTE: readonly string[] = [
-  "#2e214d",
-  "#e6e6f0",
-  "#c36d9a",
-  "#d4a6c4",
-  "#775a86",
-  "#503e6a",
-  "#d58cb1",
-  "#dac5d9",
-  "#9e6592",
-  "#dfd5e4",
-];
-/** Scientific colour map "bamakoS" — 10-class categorical prefix, Zenodo 8.0.1. */
-const CRAMERI_BAMAKOS_PALETTE: readonly string[] = [
-  "#00404c",
-  "#ffe599",
-  "#607d15",
-  "#b9a525",
-  "#2b5a34",
-  "#e3c961",
-  "#154c41",
-  "#878e03",
-  "#426a26",
-  "#0b4647",
-];
-/** Scientific colour map "batlowS" — 10-class categorical prefix, Zenodo 8.0.1. */
-const CRAMERI_BATLOWS_PALETTE: readonly string[] = [
-  "#011959",
-  "#faccfa",
-  "#828231",
-  "#226061",
-  "#f19d6b",
-  "#4d734d",
-  "#114360",
-  "#fdb4b4",
-  "#c09036",
-  "#175262",
-];
-/** Scientific colour map "batlowWS" — 10-class categorical prefix, Zenodo 8.0.1. */
-const CRAMERI_BATLOWWS_PALETTE: readonly string[] = [
-  "#fffefe",
-  "#011959",
-  "#7c8738",
-  "#e7ab84",
-  "#205f61",
-  "#bd9d44",
-  "#fed1cd",
-  "#114360",
-  "#497451",
-  "#0d315d",
-];
-/** Scientific colour map "batlowKS" — 10-class categorical prefix, Zenodo 8.0.1. */
-const CRAMERI_BATLOWKS_PALETTE: readonly string[] = [
-  "#04050a",
-  "#fdc0d6",
-  "#787c41",
-  "#39555f",
-  "#e5a160",
-  "#1b2f45",
-  "#af933a",
-  "#546955",
-  "#faae9a",
-  "#111a27",
-];
-/** Scientific colour map "bilbaoS" — 10-class categorical prefix, Zenodo 8.0.1. */
-const CRAMERI_BILBAOS_PALETTE: readonly string[] = [
-  "#f8f8f8",
-  "#4d0001",
-  "#a98565",
-  "#c0baa2",
-  "#924946",
-  "#a16959",
-  "#b3a279",
-  "#722625",
-  "#d3d2cd",
-  "#9c5a51",
-];
-/** Scientific colour map "budaS" — 10-class categorical prefix, Zenodo 8.0.1. */
-const CRAMERI_BUDAS_PALETTE: readonly string[] = [
-  "#b301b3",
-  "#ffff66",
-  "#cd857e",
-  "#bc4e90",
-  "#dcbe70",
-  "#d4a177",
-  "#b32f9c",
-  "#c56a87",
-  "#e4dc69",
-  "#b73f95",
-];
-/** Scientific colour map "davosS" — 10-class categorical prefix, Zenodo 8.0.1. */
-const CRAMERI_DAVOSS_PALETTE: readonly string[] = [
-  "#00054a",
-  "#fdfdf4",
-  "#688b94",
-  "#2d5895",
-  "#b2c08f",
-  "#4b769d",
-  "#133075",
-  "#87a089",
-  "#e8ebc0",
-  "#081c61",
-];
-/** Scientific colour map "devonS" — 10-class categorical prefix, Zenodo 8.0.1. */
-const CRAMERI_DEVONS_PALETTE: readonly string[] = [
-  "#2c1a4c",
-  "#f8f8fe",
-  "#778bda",
-  "#28568c",
-  "#c6c1f3",
-  "#aba6ed",
-  "#29376a",
-  "#3e6fb8",
-  "#dfdcf8",
-  "#3063a2",
-];
-/** Scientific colour map "glasgowS" — 10-class categorical prefix, Zenodo 8.0.1. */
-const CRAMERI_GLASGOWS_PALETTE: readonly string[] = [
-  "#361338",
-  "#dbd3ff",
-  "#6d702d",
-  "#702d06",
-  "#69a3a5",
-  "#521b20",
-  "#a0bbd3",
-  "#745101",
-  "#638a6a",
-  "#84b0be",
-];
-/** Scientific colour map "grayCS" — 10-class categorical prefix, Zenodo 8.0.1. */
-const CRAMERI_GRAYCS_PALETTE: readonly string[] = [
-  "#f9f9f9",
-  "#060606",
-  "#767676",
-  "#b6b6b6",
-  "#3c3c3c",
-  "#595959",
-  "#969696",
-  "#232323",
-  "#d7d7d7",
-  "#676767",
-];
-/** Scientific colour map "hawaiiS" — 10-class categorical prefix, Zenodo 8.0.1. */
-const CRAMERI_HAWAIIS_PALETTE: readonly string[] = [
-  "#8c0273",
-  "#b3f2fd",
-  "#9c951c",
-  "#6cd48c",
-  "#974e3e",
-  "#66e8d3",
-  "#8abc48",
-  "#922e55",
-  "#9b6f28",
-  "#953e49",
-];
-/** Scientific colour map "imolaS" — 10-class categorical prefix, Zenodo 8.0.1. */
-const CRAMERI_IMOLAS_PALETTE: readonly string[] = [
-  "#1a33b3",
-  "#ffff66",
-  "#53857f",
-  "#91c36f",
-  "#305e9d",
-  "#2549a8",
-  "#70a377",
-  "#bde667",
-  "#3e708f",
-  "#ddf466",
-];
-/** Scientific colour map "lajollaS" — 10-class categorical prefix, Zenodo 8.0.1. */
-const CRAMERI_LAJOLLAS_PALETTE: readonly string[] = [
-  "#ffffcc",
-  "#1a1a01",
-  "#de764f",
-  "#7f3b34",
-  "#f2c360",
-  "#492a1b",
-  "#b84f47",
-  "#fbe992",
-  "#e99b53",
-  "#633328",
-];
-/** Scientific colour map "lapazS" — 10-class categorical prefix, Zenodo 8.0.1. */
-const CRAMERI_LAPAZS_PALETTE: readonly string[] = [
-  "#1a0c64",
-  "#fef2f3",
-  "#5c8ca3",
-  "#2d5393",
-  "#b5ad96",
-  "#3d71a0",
-  "#24327e",
-  "#869e9b",
-  "#ebcfbb",
-  "#d2bba2",
-];
-/** Scientific colour map "lipariS" — 10-class categorical prefix, Zenodo 8.0.1. */
-const CRAMERI_LIPARIS_PALETTE: readonly string[] = [
-  "#031326",
-  "#fdf5da",
-  "#a36267",
-  "#e99973",
-  "#525b7a",
-  "#d86e5e",
-  "#183e61",
-  "#e7c398",
-  "#775f73",
-  "#f0dbb7",
-];
-/** Scientific colour map "naviaS" — 10-class categorical prefix, Zenodo 8.0.1. */
-const CRAMERI_NAVIAS_PALETTE: readonly string[] = [
-  "#031327",
-  "#fcf4d9",
-  "#418a80",
-  "#1b608f",
-  "#87c269",
-  "#073966",
-  "#d1e39f",
-  "#2f798b",
-  "#59a072",
-  "#eaedbf",
-];
-/** Scientific colour map "nuukS" — 10-class categorical prefix, Zenodo 8.0.1. */
-const CRAMERI_NUUKS_PALETTE: readonly string[] = [
-  "#05598c",
-  "#fefeb2",
-  "#a1a698",
-  "#537785",
-  "#c3c285",
-  "#2d6483",
-  "#dcdb8a",
-  "#7d8f91",
-  "#b5b591",
-  "#eeee9c",
-];
-/** Scientific colour map "osloS" — 10-class categorical prefix, Zenodo 8.0.1. */
-const CRAMERI_OSLOS_PALETTE: readonly string[] = [
-  "#030609",
-  "#f9f9f9",
-  "#4e7abb",
-  "#9fafc9",
-  "#163a5d",
-  "#7a98ca",
-  "#c9cdd4",
-  "#26578c",
-  "#0e1f31",
-  "#658ac7",
-];
-/** Scientific colour map "tokyoS" — 10-class categorical prefix, Zenodo 8.0.1. */
-const CRAMERI_TOKYOS_PALETTE: readonly string[] = [
-  "#1a0e34",
-  "#fefed8",
-  "#908786",
-  "#76466c",
-  "#a1c699",
-  "#95a58e",
-  "#89697d",
-  "#4b2350",
-  "#d0efb8",
-  "#92968a",
-];
-/** Scientific colour map "turkuS" — 10-class categorical prefix, Zenodo 8.0.1. */
-const CRAMERI_TURKUS_PALETTE: readonly string[] = [
-  "#070707",
-  "#ffe6e6",
-  "#948d5b",
-  "#e5aa90",
-  "#4d4c3b",
-  "#6d6c4a",
-  "#c3a374",
-  "#fbc3bd",
-  "#2b2b26",
-  "#3c3c32",
-];
+import { hexStops } from "./hex-stops.js";
+
 const CRAMERI_CATEGORICAL = {
-  actonS: CRAMERI_ACTONS_PALETTE,
-  bamakoS: CRAMERI_BAMAKOS_PALETTE,
-  batlowS: CRAMERI_BATLOWS_PALETTE,
-  batlowWS: CRAMERI_BATLOWWS_PALETTE,
-  batlowKS: CRAMERI_BATLOWKS_PALETTE,
-  bilbaoS: CRAMERI_BILBAOS_PALETTE,
-  budaS: CRAMERI_BUDAS_PALETTE,
-  davosS: CRAMERI_DAVOSS_PALETTE,
-  devonS: CRAMERI_DEVONS_PALETTE,
-  glasgowS: CRAMERI_GLASGOWS_PALETTE,
-  grayCS: CRAMERI_GRAYCS_PALETTE,
-  hawaiiS: CRAMERI_HAWAIIS_PALETTE,
-  imolaS: CRAMERI_IMOLAS_PALETTE,
-  lajollaS: CRAMERI_LAJOLLAS_PALETTE,
-  lapazS: CRAMERI_LAPAZS_PALETTE,
-  lipariS: CRAMERI_LIPARIS_PALETTE,
-  naviaS: CRAMERI_NAVIAS_PALETTE,
-  nuukS: CRAMERI_NUUKS_PALETTE,
-  osloS: CRAMERI_OSLOS_PALETTE,
-  tokyoS: CRAMERI_TOKYOS_PALETTE,
-  turkuS: CRAMERI_TURKUS_PALETTE,
+  actonS: /* @__PURE__ */ hexStops("2e214de6e6f0c36d9ad4a6c4775a86503e6ad58cb1dac5d99e6592dfd5e4"),
+  bamakoS: /* @__PURE__ */ hexStops("00404cffe599607d15b9a5252b5a34e3c961154c41878e03426a260b4647"),
+  batlowS: /* @__PURE__ */ hexStops("011959faccfa828231226061f19d6b4d734d114360fdb4b4c09036175262"),
+  batlowWS: /* @__PURE__ */ hexStops(
+    "fffefe0119597c8738e7ab84205f61bd9d44fed1cd1143604974510d315d",
+  ),
+  batlowKS: /* @__PURE__ */ hexStops(
+    "04050afdc0d6787c4139555fe5a1601b2f45af933a546955faae9a111a27",
+  ),
+  bilbaoS: /* @__PURE__ */ hexStops("f8f8f84d0001a98565c0baa2924946a16959b3a279722625d3d2cd9c5a51"),
+  budaS: /* @__PURE__ */ hexStops("b301b3ffff66cd857ebc4e90dcbe70d4a177b32f9cc56a87e4dc69b73f95"),
+  davosS: /* @__PURE__ */ hexStops("00054afdfdf4688b942d5895b2c08f4b769d13307587a089e8ebc0081c61"),
+  devonS: /* @__PURE__ */ hexStops("2c1a4cf8f8fe778bda28568cc6c1f3aba6ed29376a3e6fb8dfdcf83063a2"),
+  glasgowS: /* @__PURE__ */ hexStops(
+    "361338dbd3ff6d702d702d0669a3a5521b20a0bbd3745101638a6a84b0be",
+  ),
+  grayCS: /* @__PURE__ */ hexStops("f9f9f9060606767676b6b6b63c3c3c595959969696232323d7d7d7676767"),
+  hawaiiS: /* @__PURE__ */ hexStops("8c0273b3f2fd9c951c6cd48c974e3e66e8d38abc48922e559b6f28953e49"),
+  imolaS: /* @__PURE__ */ hexStops("1a33b3ffff6653857f91c36f305e9d2549a870a377bde6673e708fddf466"),
+  lajollaS: /* @__PURE__ */ hexStops(
+    "ffffcc1a1a01de764f7f3b34f2c360492a1bb84f47fbe992e99b53633328",
+  ),
+  lapazS: /* @__PURE__ */ hexStops("1a0c64fef2f35c8ca32d5393b5ad963d71a024327e869e9bebcfbbd2bba2"),
+  lipariS: /* @__PURE__ */ hexStops("031326fdf5daa36267e99973525b7ad86e5e183e61e7c398775f73f0dbb7"),
+  naviaS: /* @__PURE__ */ hexStops("031327fcf4d9418a801b608f87c269073966d1e39f2f798b59a072eaedbf"),
+  nuukS: /* @__PURE__ */ hexStops("05598cfefeb2a1a698537785c3c2852d6483dcdb8a7d8f91b5b591eeee9c"),
+  osloS: /* @__PURE__ */ hexStops("030609f9f9f94e7abb9fafc9163a5d7a98cac9cdd426578c0e1f31658ac7"),
+  tokyoS: /* @__PURE__ */ hexStops("1a0e34fefed890878676466ca1c69995a58e89697d4b2350d0efb892968a"),
+  turkuS: /* @__PURE__ */ hexStops("070707ffe6e6948d5be5aa904d4c3b6d6c4ac3a374fbc3bd2b2b263c3c32"),
 } as const;
 
 /** Official v8.0.1 *S tables keyed by portable scheme name. */

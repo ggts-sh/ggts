@@ -88,15 +88,6 @@ export type {
 } from "./builder-options.js";
 
 /**
- * Identity helper for aesthetic mappings, mirroring ggplot2's aes(). Accepts
- * the bare-string shorthand ('displ' means { field: 'displ' }); the shorthand
- * is canonicalized away by normalize() and never reaches the JSON Schema.
- */
-export function aes(mapping: AesInput): AesInput {
-  return mapping;
-}
-
-/**
  * Immutable plot builder. Construct with gg(); finish with .spec() (validates)
  * or .toPortable() (normalize only, no TypeBox).
  */

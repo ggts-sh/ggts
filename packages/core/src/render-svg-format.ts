@@ -3,6 +3,8 @@
  * Internal helpers — not part of the package public API.
  */
 
+import { themeVar, type ThemeRole, type ThemeTokens } from "./theme-resolve.js";
+
 /** Integer hundredths above this limit take the generic number format. */
 const MAX_HUNDREDTHS = 1e9;
 
@@ -96,12 +98,21 @@ export function svgIdScope(prefix: string | undefined): string {
   return safe === "" ? "" : `${safe}-`;
 }
 
-export function escapeXML(s: string): string {
-  return s
+/**
+ * Escape text or an attribute value. The pipeline accepts specs that nobody validated, so a value
+ * with an enum or number type can still be any text.
+ */
+export function escapeXML(s: string | number): string {
+  return String(s)
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+/** The attribute value of a theme role. */
+export function themeAttr(role: ThemeRole, tokens: ThemeTokens): string {
+  return escapeXML(themeVar(role, tokens));
 }
 
 /** Reverses {@link escapeXML}. */

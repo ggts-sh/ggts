@@ -1,7 +1,7 @@
 /**
  * Field-type inference and numeric coercion helpers (no table instance).
  *
- * Free of `@js-temporal/polyfill` and free of the global date-string parser
+ * Free of `temporal-polyfill` and free of the global date-string parser
  * (temporal-source-gate). ISO-like strings use {@link isoEpochMs}; full
  * temporal registry parsing lives behind the optional temporal runtime
  * (`installTemporal`).

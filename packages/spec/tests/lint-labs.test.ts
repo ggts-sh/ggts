@@ -1,7 +1,8 @@
 /** Labs-scoped spec-lint behavior: missing-chart-title (issue #1959). */
 import { describe, expect, it } from "bun:test";
 
-import { aes, gg } from "../src/builder.ts";
+import { aes } from "../src/aes.ts";
+import { gg } from "../src/builder.ts";
 import { LINT_CATALOG, lintSpec, type SpecAdvisory } from "../src/lint.ts";
 import { validate } from "../src/validate.ts";
 
