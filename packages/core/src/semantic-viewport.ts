@@ -12,6 +12,7 @@ import type {
   CandidateMatch,
   CandidateStore,
 } from "./candidate-store.js";
+import type { LineageColumn } from "./candidate-store-types.js";
 import { encodeKey } from "./scales/state.js";
 
 export interface PlotRect {
@@ -54,6 +55,11 @@ export type AxisEditModel =
       readonly reversed: boolean;
       slice(bounds: readonly [unknown, unknown]): readonly CellValue[] | undefined;
     };
+
+/** Internal: `query` for a caller that needs the lineages only. Undefined: use `query`. */
+export interface LineageQuery {
+  queryLineages(rect: PlotRect, mode: "x" | "y" | "xy"): Uint32Array | undefined;
+}
 
 export interface SemanticViewportPanel {
   readonly id: string;
@@ -295,9 +301,21 @@ function createPanel(
   flipped: boolean,
   candidates: () => CandidateStore,
   indexFor: (scale: PositionScale) => ReadonlyMap<string, BandKeyEntry>,
-): SemanticViewportPanel {
+): SemanticViewportPanel & LineageQuery {
   const xBandValuesByKey = indexFor(scales.x);
   const yBandValuesByKey = indexFor(scales.y);
+  const idsInRect = (store: CandidateStore, rect: PlotRect, mode: "x" | "y" | "xy") => {
+    // The axis that the mode does not select spans the panel.
+    const wholeX = mode === (flipped ? "x" : "y");
+    const wholeY = mode === (flipped ? "y" : "x");
+    return store.queryRect(
+      wholeX ? panel.x : rect.x0,
+      wholeY ? panel.y : rect.y0,
+      wholeX ? panel.x + panel.width : rect.x1,
+      wholeY ? panel.y + panel.height : rect.y1,
+      panel.id,
+    );
+  };
   return {
     id: panel.id,
     bounds: {
@@ -370,29 +388,17 @@ function createPanel(
       };
     },
     query(rect, mode) {
-      const expanded =
-        mode === "x"
-          ? flipped
-            ? { ...rect, x0: panel.x, x1: panel.x + panel.width }
-            : { ...rect, y0: panel.y, y1: panel.y + panel.height }
-          : mode === "y"
-            ? flipped
-              ? { ...rect, y0: panel.y, y1: panel.y + panel.height }
-              : { ...rect, x0: panel.x, x1: panel.x + panel.width }
-            : rect;
-      const matches: CandidateFacts[] = [];
       const store = candidates();
-      for (const id of store.queryRect(
-        expanded.x0,
-        expanded.y0,
-        expanded.x1,
-        expanded.y1,
-        panel.id,
-      )) {
+      const matches: CandidateFacts[] = [];
+      for (const id of idsInRect(store, rect, mode)) {
         const candidate = store.candidate(id);
         if (candidate !== null) matches.push(candidate);
       }
       return matches;
+    },
+    queryLineages(rect, mode) {
+      const store: CandidateStore & Partial<LineageColumn> = candidates();
+      return store.lineagesOf?.(idsInRect(store, rect, mode));
     },
     nearest(point, options) {
       return candidates().nearest(point.x, point.y, {

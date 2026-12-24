@@ -23,6 +23,7 @@ import type {
   CandidateMatch,
   CandidateStore,
   CandidateStoreOptions,
+  LineageColumn,
   TraversalDirection,
 } from "./candidate-store-types.js";
 import type { Scene } from "./scene.js";
@@ -57,12 +58,12 @@ export function buildCandidateStore(
   return new DeferredCandidateStore(scene, options);
 }
 
-class DeferredCandidateStore implements CandidateStore {
+class DeferredCandidateStore implements CandidateStore, LineageColumn {
   readonly epoch: number;
   #size: number;
   #scene: Scene | null;
   #options: CandidateStoreOptions | null;
-  #initialized: CandidateStore | null = null;
+  #initialized: (CandidateStore & LineageColumn) | null = null;
 
   constructor(scene: Scene, options: CandidateStoreOptions) {
     this.#scene = scene;
@@ -79,7 +80,7 @@ class DeferredCandidateStore implements CandidateStore {
     return this.#size;
   }
 
-  #ready(): CandidateStore | null {
+  #ready(): (CandidateStore & LineageColumn) | null {
     if (this.#scene === null || this.#options === null) return null;
     this.#initialized ??= assembleCandidateStore(this.#scene, this.#options);
     return this.#initialized;
@@ -95,6 +96,10 @@ class DeferredCandidateStore implements CandidateStore {
 
   candidate(id: number): CandidateFacts | null {
     return this.#ready()?.candidate(id) ?? null;
+  }
+
+  lineagesOf(ids: Uint32Array): Uint32Array {
+    return this.#ready()?.lineagesOf(ids) ?? EMPTY_UINT32;
   }
 
   hitTest(x: number, y: number): CandidateFacts | null {
