@@ -2,6 +2,7 @@
  * Align stat → LayerFrame (shared x grid + interpolated y per group), plus
  * the default-stack auto-align rescue for sparse stacked areas (#1268).
  */
+import { ascending } from "../sort-rows.js";
 import type { ColumnTable } from "../table.js";
 
 import { statAlign } from "../stats/align.js";
@@ -140,7 +141,7 @@ function needsStackAlign(
     set.add(xv);
   }
   if (perGroup.size < 2) return null;
-  const gridSorted = [...grid].toSorted((a, b) => a - b);
+  const gridSorted = ascending(grid);
   // Rank of each grid x, so a group's window width is a subtraction rather than
   // a walk. Scanning the sorted grid per group cost groups × grid-x, and the
   // `xv <= min` arm was a `continue` rather than a seek, so a group whose window

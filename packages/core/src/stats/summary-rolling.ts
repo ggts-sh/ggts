@@ -27,6 +27,7 @@
 import type { CellValue } from "../table.js";
 
 import { medianOfSorted, type SummaryFunName } from "./summary.js";
+import { sortRowsByKey } from "../sort-rows.js";
 
 export interface SummaryRollingParamsInput {
   window?: number | undefined;
@@ -194,7 +195,7 @@ export function statSummaryRolling(input: SummaryRollingStatInput): SummaryRolli
 
   for (const g of groupOrder) {
     const rows = byGroup.get(g)!;
-    rows.sort((a, b) => x[a]! - x[b]!);
+    sortRowsByKey(rows, x);
     const xs = rows.map((i) => x[i]!);
     const summarize = windowSummary(
       fun,

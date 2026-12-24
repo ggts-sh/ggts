@@ -24,6 +24,7 @@ import {
 } from "./geometry-style.js";
 import { areaGroupFillsOf } from "./geometry-paths-area-fill.js";
 import { closedRibbonBatch, openRibbonBatch } from "./geometry-ribbon-batches.js";
+import { sortRowsByKey } from "../sort-rows.js";
 
 type Outline = "both" | "upper" | "lower" | "full";
 type LineCap = "butt" | "round" | "square";
@@ -121,7 +122,7 @@ function sortGroupRowsByRunning(
     for (let row = 0; row < frame.n; row++) {
       keys[row] = fx.yScale.indexOf(yValues?.[row] ?? null) ?? Number.MAX_SAFE_INTEGER;
     }
-    for (const rows of groupRows) rows.sort((a, b) => keys[a]! - keys[b]!);
+    for (const rows of groupRows) sortRowsByKey(rows, keys);
     return;
   }
   // Gap-preserving continuous sort (same as x path via sortGroupRowsByX).

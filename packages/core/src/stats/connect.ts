@@ -15,6 +15,7 @@
  */
 
 import type { CellValue } from "../table.js";
+import { sortRowsByKey } from "../sort-rows.js";
 
 export type ConnectConnection = "hv" | "vh" | "mid" | "linear";
 
@@ -112,10 +113,7 @@ export function statConnect(input: StatConnectInput): StatConnectResult {
   for (const g of byGroup.keys()) {
     const rows = byGroup.get(g)!;
     if (sortByX) {
-      rows.sort((a, b) => {
-        const dx = x[a]! - x[b]!;
-        return dx === 0 ? a - b : dx;
-      });
+      sortRowsByKey(rows, x);
     }
     if (rows.length === 0) continue;
 

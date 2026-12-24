@@ -1,9 +1,8 @@
 import { buildCandidateCoincidence } from "./candidate-store-coincidence.js";
+import { sortRowsByKey } from "./sort-rows.js";
 
 type CandidateOrdersInput = {
   readonly n: number;
-  readonly batchIds: Uint32Array;
-  readonly primitiveIds: Uint32Array;
   readonly panelIds: Uint32Array;
   readonly xs: Float32Array;
   readonly ys: Float32Array;
@@ -26,23 +25,23 @@ export type CandidateOrders = {
  * built at its first use.
  */
 export function createLazyCandidateOrders(input: CandidateOrdersInput): CandidateOrders {
-  const { n, batchIds, primitiveIds, panelIds, xs, ys, anyNonFiniteAnchor } = input;
+  const { n, panelIds, xs, ys, anyNonFiniteAnchor } = input;
   let traversal: Uint32Array | undefined;
   let traversalRank: Uint32Array | undefined;
   let orderByX: Uint32Array | undefined;
   let coincidence: ReturnType<typeof buildCandidateCoincidence> | undefined;
 
-  const buildTraversal = (): Uint32Array =>
-    Uint32Array.from(
-      Array.from({ length: n }, (_, id) => id).toSorted(
-        (a, b) =>
-          panelIds[a]! - panelIds[b]! ||
-          ys[a]! - ys[b]! ||
-          xs[a]! - xs[b]! ||
-          batchIds[a]! - batchIds[b]! ||
-          primitiveIds[a]! - primitiveIds[b]!,
-      ),
-    );
+  /** Ids by the last list of keys, then by the one before it; positions that are not finite last. */
+  const idsBy = (...columns: Float32Array[]): Uint32Array => {
+    const ids = Uint32Array.from({ length: n }, (_, id) => id);
+    for (const column of columns)
+      sortRowsByKey(
+        ids,
+        anyNonFiniteAnchor ? column.map((v) => (Number.isFinite(v) ? v : Infinity)) : column,
+      );
+    sortRowsByKey(ids, panelIds);
+    return ids;
+  };
 
   const buildTraversalRank = (order: Uint32Array): Uint32Array => {
     const rank = new Uint32Array(n);
@@ -50,27 +49,10 @@ export function createLazyCandidateOrders(input: CandidateOrdersInput): Candidat
     return rank;
   };
 
-  // Up/down reuses `traversal` (already sorted panel → y → x → …).
-  // Non-finite primary coords sort after finite so lower_bound stays valid.
-  const buildOrderByX = (): Uint32Array =>
-    Uint32Array.from({ length: n }, (_, id) => id).toSorted((a, b) => {
-      const panelDelta = panelIds[a]! - panelIds[b]!;
-      if (panelDelta !== 0) return panelDelta;
-      const xa = xs[a]!;
-      const xb = xs[b]!;
-      const aFinite = Number.isFinite(xa);
-      const bFinite = Number.isFinite(xb);
-      if (aFinite && bFinite) {
-        const d = xa - xb;
-        if (d !== 0) return d;
-      } else if (aFinite !== bFinite) return aFinite ? -1 : 1;
-      return a - b;
-    });
-
   const orders: CandidateOrders = {
-    traversal: () => (traversal ??= buildTraversal()),
+    traversal: () => (traversal ??= idsBy(xs, ys)),
     traversalRank: () => (traversalRank ??= buildTraversalRank(orders.traversal())),
-    orderByX: () => (orderByX ??= buildOrderByX()),
+    orderByX: () => (orderByX ??= idsBy(xs)),
     coincidence: () =>
       (coincidence ??= buildCandidateCoincidence({
         n,

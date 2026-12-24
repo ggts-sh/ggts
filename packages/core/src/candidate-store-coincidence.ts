@@ -41,8 +41,8 @@ export function buildCandidateCoincidence(input: CandidateCoincidenceInput): {
       }
     };
     if (anyNonFiniteAnchor) {
-      // Non-finite anchors: the traversal comparator's subtraction is unstable
-      // on NaN, so group with explicit string-key-equivalent semantics —
+      // The traversal puts all non-finite anchors together, so group them with
+      // explicit string-key-equivalent semantics —
       // String() is injective on widened Float32 values, String(-0) === "0"
       // groups ±0, and "NaN" groups NaN anchors with NaN anchors.
       const cmpCoord = (u: number, v: number): number => {

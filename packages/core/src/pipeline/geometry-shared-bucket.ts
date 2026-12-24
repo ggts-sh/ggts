@@ -4,6 +4,7 @@
 import type { LayerFrame, PipelineWarning } from "./types.js";
 import type { Frame } from "./geometry-shared-position.js";
 import { positionOf, removedWarning } from "./geometry-shared-position.js";
+import { sortRowsByKey } from "../sort-rows.js";
 
 type ContinuousPositionScale = Exclude<Frame["xScale"], { type: "band" }>;
 
@@ -137,11 +138,8 @@ export function sortGroupRowsByX(
     for (let row = 0; row < frame.n; row++) {
       keys[row] = fx.xScale.indexOf(xValues?.[row] ?? null) ?? Number.MAX_SAFE_INTEGER;
     }
-    for (const rows of groupRows) {
-      if (isNonDecreasing(rows, keys)) continue;
-      // Band ranks are always finite (unknown → MAX_SAFE_INTEGER).
-      rows.sort((a, b) => keys[a]! - keys[b]!);
-    }
+    // Band ranks are always finite (unknown → MAX_SAFE_INTEGER).
+    for (const rows of groupRows) sortRowsByKey(rows, keys);
     return;
   }
   const x = frame.xNumeric!;
@@ -181,7 +179,7 @@ export function sortFiniteSlotsInPlace(rows: number[], keys: ArrayLike<number>):
     }
   }
   if (finiteRows.length < 2) return;
-  finiteRows.sort((a, b) => keys[a]! - keys[b]!);
+  sortRowsByKey(finiteRows, keys);
   for (let j = 0; j < slots.length; j++) {
     rows[slots[j]!] = finiteRows[j]!;
   }
