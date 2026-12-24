@@ -1,11 +1,11 @@
 /**
- * Plot runtime: container sizing, model production (preparePipeline + scale gate),
+ * Plot runtime: container sizing, model production (prepareZoomPipeline + scale gate),
  * strata plan, paint ledger, and readiness. Extracted from GGPlot for S1.
  *
  * Effects register at construction (#627)
  * so relative order vs host effects is preserved.
  */
-import { installCandidates, planStrata, preparePipeline, trainZoomBaseline } from "@ggts-sh/core";
+import { installCandidates, planStrata, prepareZoomPipeline } from "@ggts-sh/core";
 import type { RenderModel, ScaleState, Stratum } from "@ggts-sh/core";
 import type { PortableSpec } from "@ggts-sh/spec";
 import { untrack } from "svelte";
@@ -115,34 +115,25 @@ export function createPlotRuntime(deps: PlotRuntimeDeps): PlotRuntime {
   } = { runId: -1, scales: undefined };
   let scaleEpoch = $state(0);
 
-  // Scale limits now censor before stats. Train the unzoomed spec in a separate
-  // pure run so Reset keeps the latest natural data/stat domain; effective zoom
-  // rendering still re-stats only the limited subset. A change of only the zoom
-  // keeps this run, so it reads whether a zoom is active and not its domains.
+  // Scale limits censor before stats, so each zoom step needs the domains of the unzoomed
+  // run, and a zoom reset shows this run again. It reads whether a zoom is active and not
+  // its domains.
   const zoomed = ssrSafeDerived(() => deps.effectiveZoomDomains() !== null);
-  const zoomBaseline = ssrSafeDerived(() => {
+  const unzoomed = ssrSafeDerived(() => {
     void scaleEpoch;
     const assembled = deps.assembled();
-    if (!zoomed() || assembled === null) return null;
+    if (assembled === null) return null;
     const rowFilters = deps.effectiveLegendFilters();
-    return trainZoomBaseline(assembled, {
+    return prepareZoomPipeline(assembled, {
       ...(scaleBox.scales !== undefined && { prevScales: scaleBox.scales }),
       ...(rowFilters.length > 0 && { rowFilters }),
     });
   });
 
   // A new size keeps the prepared run and repeats only the layout and the geometry.
-  const prepared = ssrSafeDerived(() => {
-    void scaleEpoch;
-    const effectiveSpec = deps.effectiveSpec();
-    if (effectiveSpec === null) return null;
-    const rowFilters = deps.effectiveLegendFilters();
-    return preparePipeline(effectiveSpec, {
-      ...(scaleBox.scales !== undefined && { prevScales: scaleBox.scales }),
-      ...zoomBaseline()?.(scaleBox.scales),
-      ...(rowFilters.length > 0 && { rowFilters }),
-    });
-  });
+  const prepared = ssrSafeDerived(
+    () => unzoomed()?.(zoomed() ? deps.effectiveSpec() : null, scaleBox.scales) ?? null,
+  );
 
   function resolveModel(): RenderModel | null {
     const atSize = prepared();

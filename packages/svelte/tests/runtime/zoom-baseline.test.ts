@@ -48,11 +48,18 @@ it("runs the unzoomed plot one time for all zoom steps and sizes on the same dat
   };
   const natural = runtime.model!.domains.effective;
 
-  // Both steps show 11 rows. The unzoomed run reads each of the 20 rows one time.
+  // The domains come from the run of the chart before the zoom, so the first step reads no
+  // more rows than the second one.
   const first = readsOfZoom([0, 10]);
-  expect(first - readsOfZoom([5, 15])).toBe(20);
+  expect(first).toBe(readsOfZoom([5, 15]));
   expect(runtime.model!.domains.baseline).toEqual(natural);
   expect(readsOfWidth(400)).toBe(0);
+  reads = 0;
+  deps.setZoomDomains(null);
+  deps.setEffectiveSpec(deps.assembled());
+  flushSync();
+  expect(runtime.model!.domains.effective).toEqual(natural);
+  expect(reads).toBe(0);
 
   destroy();
 });
@@ -77,5 +84,15 @@ it("trains the unzoomed domain again when a row changes in place during a zoom",
   (data as { values: { x: number; y: number }[] }).values[2].y = 100;
   flushSync();
   expect(runtime.model!.domains.baseline.y).not.toEqual(before.y);
+
+  // The zoom reset shows the kept run, which must still follow its rows.
+  deps.setZoomDomains(null);
+  deps.setEffectiveSpec(deps.assembled());
+  flushSync();
+  expect(runtime.model!.domains.effective.y).not.toEqual(before.y);
+  (data as { values: { x: number; y: number }[] }).values[2].y = 200;
+  flushSync();
+  expect(runtime.model!.domains.effective.y).toEqual([expect.any(Number), expect.any(Number)]);
+  expect(runtime.model!.domains.effective.y![1]).toBeGreaterThan(200);
   destroy();
 });

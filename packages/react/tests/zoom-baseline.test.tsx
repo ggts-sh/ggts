@@ -32,6 +32,7 @@ it("runs the unzoomed plot one time for all zoom steps on the same data", () => 
   const chart = (shown: SpecInput) => (
     <GGPlot
       spec={shown}
+      identity="x"
       width={480}
       height={320}
       zoom
@@ -52,15 +53,21 @@ it("runs the unzoomed plot one time for all zoom steps on the same data", () => 
   const view = render(chart(spec));
   const natural = model!.domains.effective;
 
-  // Both steps show 11 rows.
+  // The domains come from the run of the chart before the zoom, so the first step reads no
+  // more rows than the second one.
   const first = readsOfZoom([0, 10]);
-  const later = readsOfZoom([5, 15]);
+  expect(first).toBe(readsOfZoom([5, 15]));
   expect(model!.scales.x).toMatchObject({ domain: [5, 15] });
   expect(model!.domains.baseline).toEqual(natural);
-  // The unzoomed run reads each of the 20 rows one time.
-  expect(first - later).toBe(20);
+  work.reads = 0;
+  act(() => {
+    interaction.resetZoom({ scope });
+  });
+  expect(model!.domains.effective).toEqual(natural);
+  expect(work.reads).toBe(0);
 
   // New data during a zoom has a new unzoomed domain.
+  readsOfZoom([5, 15]);
   view.rerender(chart(countedSpec(40).spec));
   expect(model!.scales.x).toMatchObject({ domain: [5, 15] });
   expect(model!.domains.baseline).not.toEqual(natural);

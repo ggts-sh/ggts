@@ -132,15 +132,16 @@ export function createLegendFilterState(deps: LegendFilterStateDeps): LegendFilt
     }
     return bindings;
   });
-  // Equal options in a new object must not give a new list: the pipeline reads this list.
+  // Equal options in a new object, or a zoom step, must not give a new list: the pipeline
+  // reads this list.
   const legendFilterEnabled = $derived(legendFilterOptions !== null);
-  const effectiveLegendFilters = $derived(
-    legendFilterEnabled
-      ? localLegendFilters.filter((clause) =>
-          activeLegendFilterBindings.has(`${clause.scale}:${clause.field}`),
-        )
-      : [],
-  );
+  const effectiveLegendFilters = $derived.by(() => {
+    if (!legendFilterEnabled) return [];
+    const active = localLegendFilters.filter((clause) =>
+      activeLegendFilterBindings.has(`${clause.scale}:${clause.field}`),
+    );
+    return active.length === localLegendFilters.length ? localLegendFilters : active;
+  });
 
   let legendFilterPointerType: string | null = null;
 

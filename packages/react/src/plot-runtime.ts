@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { planStrata, preparePipeline, trainZoomBaseline } from "@ggts-sh/core";
+import { planStrata, prepareZoomPipeline } from "@ggts-sh/core";
 import type { RenderModel, RuntimeRowFilterClause, ScaleState } from "@ggts-sh/core";
 import type { PortableSpec } from "@ggts-sh/spec";
 
@@ -11,46 +11,40 @@ export function usePlotModel(input: {
   /** True when a child commit replaced this render's layers; its scales are never kept. */
   stale: () => boolean;
   deferErrors: boolean;
+  /** The plot without a zoom. */
   spec: PortableSpec | null;
-  baselineSpec: PortableSpec | null;
+  /** The plot with the active zoom, or null. */
+  zoomedSpec: PortableSpec | null;
   width: number;
   height: number;
   rowFilters: readonly RuntimeRowFilterClause[];
 }) {
   const scales = useRef<Record<string, ScaleState> | null>(null);
   const [epoch, setEpoch] = useState(0);
-  const baselineSpec = input.baselineSpec === input.spec ? null : input.baselineSpec;
-  const baseline = useMemo(
-    () =>
-      baselineSpec === null
-        ? null
-        : captureRenderError(
-            () =>
-              trainZoomBaseline(baselineSpec, {
-                ...(scales.current !== null && { prevScales: scales.current }),
-                ...(input.rowFilters.length > 0 && { rowFilters: input.rowFilters }),
-              }),
-            null,
-            input.deferErrors,
-          ),
-    [baselineSpec, input.rowFilters, input.deferErrors, epoch],
-  );
-  // A new size keeps the prepared run and repeats only the layout and the geometry.
-  const prepared = useMemo(() => {
+  // Each zoom step and the zoom reset need the run of the unzoomed plot, so it stays.
+  const unzoomed = useMemo(() => {
     const spec = input.spec;
     if (spec === null) return { ok: true as const, value: null, error: null };
-    if (baseline?.ok === false) return { ...baseline, value: null };
     return captureRenderError(
       () =>
-        preparePipeline(spec, {
+        prepareZoomPipeline(spec, {
           ...(scales.current !== null && { prevScales: scales.current }),
-          ...baseline?.value?.(scales.current ?? undefined),
           ...(input.rowFilters.length > 0 && { rowFilters: input.rowFilters }),
         }),
       null,
       input.deferErrors,
     );
-  }, [input.spec, baseline, input.rowFilters, input.deferErrors, epoch]);
+  }, [input.spec, input.rowFilters, input.deferErrors, epoch]);
+  // A new size keeps the prepared run and repeats only the layout and the geometry.
+  const prepared = useMemo(() => {
+    const run = unzoomed.value;
+    if (run === null) return { ...unzoomed, value: null };
+    return captureRenderError(
+      () => run(input.zoomedSpec, scales.current ?? undefined),
+      null,
+      input.deferErrors,
+    );
+  }, [unzoomed, input.zoomedSpec, input.deferErrors]);
   const computed = useMemo(() => {
     const atSize = prepared.value;
     if (atSize === null) return { ...prepared, value: null };
