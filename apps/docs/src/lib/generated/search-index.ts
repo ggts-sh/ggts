@@ -21032,14 +21032,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/core (./dom)"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-17",
+    id: "heading:guide-lifecycle:experimental-18",
     kind: "heading",
-    title: "experimental (17)",
+    title: "experimental (18)",
     summary:
-      "experimental (17) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-17",
+      "experimental (18) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-18",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (17)"],
+    exact: ["experimental (18)"],
   },
   {
     id: "heading:guide-lifecycle:ggts-sh-core-svg-live",
@@ -39194,6 +39194,15 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-core-dom",
     keywords: ["@ggts-sh/core", "./dom", "value", "experimental"],
     exact: ["exportPlotSvg"],
+  },
+  {
+    id: "api:ggts-sh-core-dom:paintStratum",
+    kind: "api",
+    title: "paintStratum",
+    summary: "@ggts-sh/core ./dom · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core-dom",
+    keywords: ["@ggts-sh/core", "./dom", "value", "experimental"],
+    exact: ["paintStratum"],
   },
   {
     id: "api:ggts-sh-core-dom:sizeCanvasForDpr",

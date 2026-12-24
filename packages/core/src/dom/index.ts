@@ -23,6 +23,8 @@ export type { ExportPngOptions, ExportSvgOptions, PlotExportInput } from "./clie
 export { drawBatch } from "./canvas-marks.js";
 export type { CanvasFocusPresentation, PrimitiveFocusMask } from "./canvas-marks.js";
 
+export { paintStratum } from "./canvas-paint.js";
+
 export { drawStratum } from "./canvas.js";
 
 export { StaticQuadtree } from "./quadtree.js";

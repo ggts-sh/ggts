@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
 import { groupBatchesByPanel, planStrata, sceneToSVGString } from "@ggts-sh/core";
 import type { BatchInteractionMask, GeometryBatch, Scene } from "@ggts-sh/core";
-import { cssColorResolver, drawStratum, sizeCanvasForDpr } from "@ggts-sh/core/dom";
+import { paintStratum } from "@ggts-sh/core/dom";
 import { mountSceneSvg, type LiveSvgHandle } from "@ggts-sh/core/svg-live";
 import { useHostLayoutEffect } from "./host-effect.js";
 
@@ -158,23 +158,6 @@ function syncSvgSlot(
   }
 }
 
-type Paint = {
-  scene: Scene;
-  ratio: number;
-  masks: readonly (BatchInteractionMask | null)[];
-};
-
-/** The last paint of each canvas. */
-const paints = new WeakMap<HTMLCanvasElement, Paint>();
-
-function samePaint(last: Paint | undefined, next: Paint): boolean {
-  return (
-    last?.scene === next.scene &&
-    last.ratio === next.ratio &&
-    next.masks.every((mask, batch) => mask === last.masks[batch])
-  );
-}
-
 /** `repaint` draws a canvas also when its scene and masks did not change. */
 export function syncStrata(
   stack: HTMLDivElement,
@@ -212,22 +195,7 @@ export function syncStrata(
     if (element instanceof HTMLCanvasElement) {
       element.className = "gg-stratum gg-canvas";
       element.setAttribute("aria-hidden", "true");
-      const context = element.getContext("2d");
-      if (context === null) {
-        painted = false;
-        continue;
-      }
-      const next: Paint = { scene, ratio: window.devicePixelRatio || 1, masks };
-      if (!repaint && samePaint(paints.get(element), next)) continue;
-      sizeCanvasForDpr(element, context, scene.width, scene.height, next.ratio);
-      drawStratum(
-        context,
-        scene,
-        slot.batches,
-        cssColorResolver(element),
-        masks.some((mask) => mask !== null) ? { focusMasks: masks } : undefined,
-      );
-      paints.set(element, next);
+      if (!paintStratum(element, scene, slot.batches, masks, repaint)) painted = false;
       continue;
     }
     syncSvgSlot(element, scene, slot, lives, index, `${prefix}-${index}`, label);
