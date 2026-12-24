@@ -46,18 +46,17 @@ export function partitionByFields(
   const idA = createCellIds();
   const idB = createCellIds();
   const inners: Map<string, number[]>[] = [];
-  const buckets: number[][][] = [];
+  const buckets = new Map<number, number[]>();
   for (let i = 0; i < colA.length; i++) {
     const a = idA(colA[i]!);
-    const b = idB(colB[i]!);
     if (a === inners.length) {
       inners.push(new Map());
-      buckets.push([]);
       map.set(encodeKey(colA[i]!), inners[a]!);
     }
-    let bucket = buckets[a]![b];
+    const pair = a * colA.length + idB(colB[i]!);
+    let bucket = buckets.get(pair);
     if (bucket === undefined) {
-      buckets[a]![b] = bucket = [];
+      buckets.set(pair, (bucket = []));
       inners[a]!.set(encodeKey(colB[i]!), bucket);
     }
     bucket.push(i);
