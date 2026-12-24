@@ -270,8 +270,9 @@ does not dump every series:
    without switching `mode` to `"x"` / `"y"`. `"off"` hides it even in axis
    mode.
 
-4. An overflow line (`+N more · pin to inspect all`) appears when the group is
-   larger than eight display members (full-group unique count, all layers).
+4. An overflow line (`+N more`) appears when the group is larger than eight
+   display members (full-group unique count, all layers). Default tooltips never
+   print a "Click to pin" footer or advertise pinning in text.
 
 **Pin** the tooltip (click, or keyboard pin) to scroll the full group inside the
 320px panel. **Opt into a full custom listing** with

@@ -187,12 +187,12 @@ universal black, white, or blue because each theme must remain internally cohere
 - Draw zoom as an outline without interior fill and add a quiet `Zoom` tag. Selection and
   zoom differ by fill, outline, and text, not color alone.
 - Use HTML tooltips with theme paper/ink, a hairline border, 2–3px radius, compact
-  field/value alignment, selectable text, and an instructional footer separated by
-  whitespace. Add only a restrained 1–3px elevation when the active theme needs surface
-  separation. Unframed gridless themes (tufte/void: no grid, no panel border, no axis
-  lines) derive a transparent keyline so the tooltip is text on paper, and omit the pin
-  affordance — pinning still works; the theme just does not advertise it. Framed
-  gridless themes (few/classic) keep a panelBorder keyline and the pin hint (#1069).
+  field/value alignment, and selectable text — no instructional "Click to pin"
+  footer or pin advertisement in overflow. Add only a restrained 1–3px elevation
+  when the active theme needs surface separation. Unframed gridless themes
+  (tufte/void: no grid, no panel border, no axis lines) derive a transparent keyline
+  so the tooltip is text on paper. Framed gridless themes (few/classic) keep a
+  panelBorder keyline. Pinning works by click and keyboard in every theme.
 
 ## Layout and responsive composition
 

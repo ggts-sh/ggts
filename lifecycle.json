@@ -5997,10 +5997,6 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
-        "TooltipPinHintInput": {
-          "kind": "type",
-          "lifecycle": "experimental"
-        },
         "TooltipTotal": {
           "kind": "type",
           "lifecycle": "experimental"
@@ -6418,10 +6414,6 @@
           "lifecycle": "experimental"
         },
         "semanticAxisFromBounds": {
-          "kind": "value",
-          "lifecycle": "experimental"
-        },
-        "shouldShowTooltipPinHint": {
           "kind": "value",
           "lifecycle": "experimental"
         },

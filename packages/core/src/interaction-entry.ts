@@ -265,8 +265,6 @@ export {
 export {
   type InspectGuideAxes,
   inspectGuideAxes,
-  type TooltipPinHintInput,
-  shouldShowTooltipPinHint,
   CLEAR_CONTROL_GAP_PX,
   CLEAR_CONTROL_HEIGHT_PX,
   type ClearControlLayoutInput,

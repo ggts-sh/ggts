@@ -12,7 +12,7 @@ import {
   type TooltipTotal,
 } from "@ggts-sh/core/interaction";
 import { attachTooltipCard, type TooltipCard } from "@ggts-sh/core/dom";
-import { ensureReactPlotChrome, shouldShowTooltipPinHint } from "./plot-chrome.js";
+import { ensureReactPlotChrome } from "./plot-chrome.js";
 import { tooltipOverflowCount } from "./plot-tooltip-layout.js";
 import type { GeometryBatch, RenderModel, CellValue } from "@ggts-sh/core";
 import type { PlotInspectionChange } from "@ggts-sh/core/interaction";
@@ -112,13 +112,11 @@ function PlotTooltipDefaultBody({
   inspection,
   spec,
   model,
-  showPinHint,
   tooltipTotal,
 }: {
   inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey>;
   spec: PortableSpec;
   model: RenderModel;
-  showPinHint: boolean;
   tooltipTotal: TooltipTotal | undefined;
 }) {
   const displayMembers = collapseIdenticalDisplayMembers(
@@ -188,14 +186,7 @@ function PlotTooltipDefaultBody({
         ))}
         {placement === "bottom" && total}
       </div>
-      {overflowCount > 0 ? (
-        <p className="gg-tooltip-more">
-          {showPinHint ? `+${overflowCount} more · pin to inspect all` : `+${overflowCount} more`}
-        </p>
-      ) : (
-        showPinHint &&
-        inspection.state === "transient" && <p className="gg-tooltip-hint">Click to pin</p>
-      )}
+      {overflowCount > 0 && <p className="gg-tooltip-more">+{overflowCount} more</p>}
     </>
   );
 }
@@ -205,7 +196,6 @@ function PlotTooltip({
   inspection,
   pointer,
   options,
-  canPin = true,
   model,
   spec,
   onClose,
@@ -216,7 +206,6 @@ function PlotTooltip({
   inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey>;
   pointer: Point | null;
   options: InspectOptions;
-  canPin?: boolean;
   model: RenderModel;
   spec: PortableSpec;
   onClose: (source: InteractionSource) => void;
@@ -226,9 +215,6 @@ function PlotTooltip({
   ensureReactPlotChrome();
   const pinned = inspection.state === "pinned";
   const interactive = options.contentMode === "interactive" && pinned;
-  const pin = (options.pin ?? true) && canPin;
-  const tooltipBorder = model.scene.theme.tooltipBorder ?? "#b8b8b8";
-  const showPinHint = shouldShowTooltipPinHint({ pin, tooltipBorder });
   // The keyboard and touch have no moving pointer, so the card stays at the mark.
   const at =
     inspection.source === "pointer" && pointer !== null ? pointer : inspection.focus.anchor;
@@ -269,7 +255,6 @@ function PlotTooltip({
           inspection={inspection}
           spec={spec}
           model={model}
-          showPinHint={showPinHint}
           tooltipTotal={options.tooltipTotal}
         />
       ) : (
@@ -296,7 +281,6 @@ export function InspectTooltip({
   inspect,
   inspection,
   pointer,
-  canPin,
   plotId,
   onClose,
   onEnter,
@@ -307,7 +291,6 @@ export function InspectTooltip({
   inspect: InspectOptions | null;
   inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null;
   pointer: Point | null;
-  canPin: boolean;
   plotId: string;
   onClose: (source: InteractionSource) => void;
   onEnter: () => void;
@@ -321,7 +304,6 @@ export function InspectTooltip({
       inspection={inspection}
       pointer={pointer}
       options={options}
-      canPin={canPin}
       model={model}
       spec={assembled}
       onClose={onClose}

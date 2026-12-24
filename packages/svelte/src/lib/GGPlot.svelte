@@ -337,9 +337,6 @@
             : "none"}
           labs={engine.assembled?.labs ?? null}
           fontSizePx={currentModel.scene.theme.fontSize}
-          pin={surfaceState.activeTool === "inspect" &&
-            (engine.interactionConfig.inspect?.pin ?? true)}
-          tooltipBorder={currentModel.scene.theme.tooltipBorder}
           axisFormatters={currentModel.axisFormatters}
           tooltipTotal={engine.interactionConfig.inspect?.tooltipTotal ??
             "auto"}
@@ -372,9 +369,6 @@
           motion="exit"
           labs={engine.assembled?.labs ?? null}
           fontSizePx={currentModel.scene.theme.fontSize}
-          pin={surfaceState.activeTool === "inspect" &&
-            (engine.interactionConfig.inspect?.pin ?? true)}
-          tooltipBorder={currentModel.scene.theme.tooltipBorder}
           axisFormatters={currentModel.axisFormatters}
           tooltipTotal={engine.interactionConfig.inspect?.tooltipTotal ??
             "auto"}
