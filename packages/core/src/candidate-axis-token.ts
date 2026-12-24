@@ -5,6 +5,13 @@ export type CanonicalAxisToken =
   | Readonly<{ kind: "string"; value: string }>
   | Readonly<{ kind: "boolean"; value: boolean }>;
 
+/** Whether a mark with this value has a place on the axis, so that `canonicalAxisToken` is not null. */
+export function isAxisValue(value: CellValue): value is Exclude<CellValue, null> {
+  if (typeof value === "number") return Number.isFinite(value);
+  if (value instanceof Date) return Number.isFinite(value.getTime());
+  return typeof value === "string" || typeof value === "boolean";
+}
+
 export function canonicalAxisToken(value: CellValue): CanonicalAxisToken | null {
   if (value instanceof Date) {
     const time = value.getTime();

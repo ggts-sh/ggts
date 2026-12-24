@@ -22,8 +22,8 @@ type FilledSpanResult = {
 type FilledSpanContext = {
   readonly flip: boolean;
   readonly autoModes: Uint8Array;
-  readonly xTokenIds: Int32Array;
-  readonly yTokenIds: Int32Array;
+  readonly hasX: Uint8Array;
+  readonly hasY: Uint8Array;
   readonly xs: Float32Array;
   readonly ys: Float32Array;
   readonly filledSpanStart: Int32Array;
@@ -40,13 +40,13 @@ function candidateMode(
   return isAuto ? AUTO_MODES[autoModes[id]!]! : explicitMode;
 }
 
-function hasAxisToken(
+function hasAxisValue(
   id: number,
   mode: ResolvedCandidateInspectMode,
-  xTokenIds: Int32Array,
-  yTokenIds: Int32Array,
+  hasX: Uint8Array,
+  hasY: Uint8Array,
 ): boolean {
-  return (mode !== "x" || xTokenIds[id] !== -1) && (mode !== "y" || yTokenIds[id] !== -1);
+  return (mode !== "x" || hasX[id] === 1) && (mode !== "y" || hasY[id] === 1);
 }
 
 function snapDistance(
@@ -116,7 +116,7 @@ function scanFilledSnap(
   for (let at = end - 1; at >= start; at--) {
     const id = order?.[at] ?? at;
     const mode = candidateMode(id, isAuto, explicitMode, ctx.autoModes);
-    if (mode === "exact" || !hasAxisToken(id, mode, ctx.xTokenIds, ctx.yTokenIds)) continue;
+    if (mode === "exact" || !hasAxisValue(id, mode, ctx.hasX, ctx.hasY)) continue;
     const limit = unboundedAutoX && mode !== "x" ? Math.min(24, maxDistance) : maxDistance;
     const measured = snapDistance(id, mode, ctx.flip, px, py, ctx.xs, ctx.ys, limit);
     if (measured === null) continue;
@@ -196,7 +196,7 @@ function bestInFilledOrder(
     return scanFilledSnap(from, to, ctx, px, py, false, mode, maxDistance, order, unboundedAutoX);
   }
   const gap = (at: number) => Math.abs(axis[order[at]!]! - p);
-  const matches = (at: number) => hasAxisToken(order[at]!, mode, ctx.xTokenIds, ctx.yTokenIds);
+  const matches = (at: number) => hasAxisValue(order[at]!, mode, ctx.hasX, ctx.hasY);
   // The closest vertex with a value, on each side of the pointer.
   let last = lowerBoundOrth(order, axis, 0, order.length, p);
   let first = last - 1;
@@ -282,7 +282,7 @@ function resolveNearestCandidate(
     if (ctx.filledSpanStart[id] !== id) return null;
     return bestFilledInSpan(id, isAuto, mode, px, py, maxDistance, ctx, unboundedAutoX);
   }
-  if (!hasAxisToken(id, candidateModeValue, ctx.xTokenIds, ctx.yTokenIds)) return null;
+  if (!hasAxisValue(id, candidateModeValue, ctx.hasX, ctx.hasY)) return null;
   if (candidateModeValue === "exact") {
     const distance = ctx.probe.distance(id);
     return distance === null ? null : { id, distance, orth: 0, mode: candidateModeValue };
@@ -413,7 +413,7 @@ function closestBar(
   for (const id of ids) {
     const batch = ctx.scene.batches[ctx.batchIds[id]!]!;
     if (batch.kind !== "rects" || ctx.barLayers?.has(batch.layerIndex) !== true) continue;
-    if (!hasAxisToken(id, mode, ctx.xTokenIds, ctx.yTokenIds)) continue;
+    if (!hasAxisValue(id, mode, ctx.hasX, ctx.hasY)) continue;
     const [x0, y0, x1, y1] = ctx.aabb(id);
     const gapX = gapTo(px, x0, x1);
     const gapY = gapTo(py, y0, y1);

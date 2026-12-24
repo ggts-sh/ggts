@@ -1,4 +1,4 @@
-import type { CanonicalAxisToken } from "./candidate-axis-token.js";
+import { canonicalAxisToken } from "./candidate-axis-token.js";
 import { closestOrthInRange } from "./candidate-geometry-nearest.js";
 import type { CandidateStore } from "./candidate-store-types.js";
 import type { Scene } from "./scene.js";
@@ -12,17 +12,22 @@ type AxisGroupMembers = Readonly<{
   series: readonly Readonly<SeriesBoundary>[];
 }>;
 
-/** For each axis value a list of its marks, by ascending id: `first[token]`, then `next[id]`. */
-type MarksByToken = Readonly<{ first: Int32Array; next: Int32Array }>;
+/** An axis value as a map key: a date and the number of its time are the same place. */
+type AxisKey = number | string | boolean;
+const axisKey = (value: CellValue): AxisKey =>
+  value instanceof Date ? value.getTime() : (value as AxisKey);
 
-function linkMarksByToken(tokenIds: Int32Array, tokenCount: number): MarksByToken {
-  const first = new Int32Array(tokenCount).fill(-1);
-  const next = new Int32Array(tokenIds.length);
-  for (let id = tokenIds.length - 1; id >= 0; id--) {
-    const token = tokenIds[id]!;
-    if (token === -1) continue;
-    next[id] = first[token]!;
-    first[token] = id;
+/** For each axis value a list of its marks, by ascending id: `first.get(key)`, then `next[id]`. */
+type MarksByValue = Readonly<{ first: ReadonlyMap<AxisKey, number>; next: Int32Array }>;
+
+function linkMarksByValue(hasValue: Uint8Array, values: readonly CellValue[]): MarksByValue {
+  const first = new Map<AxisKey, number>();
+  const next = new Int32Array(hasValue.length);
+  for (let id = hasValue.length - 1; id >= 0; id--) {
+    if (hasValue[id] === 0) continue;
+    const key = axisKey(values[id]!);
+    next[id] = first.get(key) ?? -1;
+    first.set(key, id);
   }
   return { first, next };
 }
@@ -31,16 +36,17 @@ type LazyCandidateAxisGroupsInput = {
   readonly scene: Scene;
   readonly n: number;
   readonly flip: boolean;
-  readonly tokens: CanonicalAxisToken[];
   readonly batchIds: Uint32Array;
   readonly panelIds: Uint32Array;
   readonly ranks: Uint32Array;
   readonly series: Uint32Array;
   readonly sources: Uint32Array;
-  readonly xTokenIds: Int32Array;
-  readonly yTokenIds: Int32Array;
+  readonly hasX: Uint8Array;
+  readonly hasY: Uint8Array;
   readonly xs: Float32Array;
   readonly ys: Float32Array;
+  readonly xValues: readonly CellValue[];
+  readonly yValues: readonly CellValue[];
   readonly logicalValue: (id: number, axis: "x" | "y") => CellValue;
 };
 
@@ -55,33 +61,31 @@ export function createLazyCandidateAxisGroups(
     scene,
     n,
     flip,
-    tokens,
     batchIds,
     panelIds,
     ranks,
     series,
     sources,
-    xTokenIds,
-    yTokenIds,
+    hasX,
+    hasY,
     xs,
     ys,
+    xValues,
+    yValues,
     logicalValue,
   } = input;
-  const tokenCount = Math.max(tokens.length, 1);
-  const bucketKey = (panel: number, tokenId: number): number => panel * tokenCount + tokenId;
   const orthCoordinates = (axis: "x" | "y"): Float32Array =>
     axis === "x" ? (flip ? xs : ys) : flip ? ys : xs;
   const layerOf = (id: number): number => scene.batches[batchIds[id]!]!.layerIndex;
-  const links: Partial<Record<"x" | "y", MarksByToken>> = {};
-  const groups = { x: new Map<number, AxisGroupMembers>(), y: new Map<number, AxisGroupMembers>() };
-  const collectGroup = (axis: "x" | "y", panel: number, key: number): AxisGroupMembers => {
+  const links: Partial<Record<"x" | "y", MarksByValue>> = {};
+  /** Resolved groups of each panel, by axis value. */
+  const groups: Record<"x" | "y", Map<AxisKey, AxisGroupMembers>[]> = { x: [], y: [] };
+  const collectGroup = (axis: "x" | "y", panel: number, key: AxisKey): AxisGroupMembers => {
     const orth = orthCoordinates(axis);
-    const { first, next } = (links[axis] ??= linkMarksByToken(
-      axis === "x" ? xTokenIds : yTokenIds,
-      tokenCount,
-    ));
+    const { first, next } = (links[axis] ??=
+      axis === "x" ? linkMarksByValue(hasX, xValues) : linkMarksByValue(hasY, yValues));
     const members: number[] = [];
-    for (let id = first[key]!; id !== -1; id = next[id]!)
+    for (let id = first.get(key)!; id !== -1; id = next[id]!)
       if (panelIds[id] === panel) members.push(id);
     members.sort(
       (a, b) =>
@@ -104,15 +108,15 @@ export function createLazyCandidateAxisGroups(
   };
   return (seedId, axis) => {
     if (seedId < 0 || seedId >= n) return null;
-    const keys = axis === "x" ? xTokenIds : yTokenIds;
-    const key = keys[seedId];
-    if (key === -1 || key === undefined) return null;
+    if ((axis === "x" ? hasX : hasY)[seedId] !== 1) return null;
+    const axisValue = logicalValue(seedId, axis);
+    const key = axisKey(axisValue);
     const panel = panelIds[seedId]!;
-    const groupKey = bucketKey(panel, key);
-    let members = groups[axis].get(groupKey);
+    const resolved = (groups[axis][panel] ??= new Map());
+    let members = resolved.get(key);
     if (members === undefined) {
       members = collectGroup(axis, panel, key);
-      groups[axis].set(groupKey, members);
+      resolved.set(key, members);
     }
     const { permutation, series: boundaries } = members;
     const orth = orthCoordinates(axis);
@@ -142,8 +146,8 @@ export function createLazyCandidateAxisGroups(
     }
     return {
       axis,
-      axisValue: logicalValue(seedId, axis),
-      token: tokens[key]!,
+      axisValue,
+      token: canonicalAxisToken(axisValue)!,
       focusId: seedId,
       memberIds,
       range: { axis, panelIndex: panel, start: 0, end: permutation.length, permutation },
