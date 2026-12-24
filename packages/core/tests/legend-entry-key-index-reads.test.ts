@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { fromAny } from "@total-typescript/shoehorn";
 
 import { buildLegendEntryKeyIndex } from "../src/legend-entry-key-index.ts";
 
@@ -37,5 +38,41 @@ describe("buildLegendEntryKeyIndex row reads", () => {
       ["color:1", rows.filter((row) => row % 2 === 1)],
     ]);
     expect({ rowReads, keyReads }).toEqual({ rowReads: rowCount, keyReads: rowCount });
+  });
+
+  it("resolves the key of a row once for all legends of a layer", () => {
+    const rows = Array.from({ length: 30 }, (_, row) => ({
+      g: "ab"[row % 2]!,
+      h: "cd"[(row % 3) % 2]!,
+    }));
+    let keyReads = 0;
+    const legend = (scale: string, values: string[]) => ({
+      type: "discrete",
+      scale,
+      entries: values.map((value) => ({ value, label: value })),
+    });
+    const index = buildLegendEntryKeyIndex({
+      legends: fromAny([legend("color", ["a", "b"]), legend("shape", ["c", "d"])]),
+      candidates: () => rows.map((_, id) => ({ layerIndex: 0, lineage: id, rowIndex: id })),
+      layerFields: () => [
+        { channel: "color", field: "g" },
+        { channel: "shape", field: "h" },
+      ],
+      lineageKeys: (lineage) => [lineage],
+      row: (rowIndex) => rows[rowIndex]!,
+      semanticKey: (rowIndex) => {
+        keyReads++;
+        return rowIndex;
+      },
+    });
+    const rowsWith = (field: "g" | "h", value: string) =>
+      rows.flatMap((row, id) => (row[field] === value ? [id] : []));
+    expect([...index]).toEqual([
+      ["color:0", rowsWith("g", "a")],
+      ["color:1", rowsWith("g", "b")],
+      ["shape:0", rowsWith("h", "c")],
+      ["shape:1", rowsWith("h", "d")],
+    ]);
+    expect(keyReads).toBe(rows.length);
   });
 });

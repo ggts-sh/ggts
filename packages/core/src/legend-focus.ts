@@ -118,12 +118,26 @@ export function legendInteractionSource(source: LegendInteractionSource): Intera
   return "keyboard";
 }
 
+const NO_KEYS: readonly PropertyKey[] = [];
+/** In JavaScriptCore, `Object.freeze` and `Object.isFrozen` walk a list each time. */
+const frozenLists = new WeakSet<readonly PropertyKey[]>();
+
+/** The keys of a legend entry, for a caller that does not give them to other code. */
+export function legendEntryKeys(
+  index: ReadonlyMap<string, readonly PropertyKey[]>,
+  identity: LegendEntryIdentity,
+): readonly PropertyKey[] {
+  return index.get(legendIdentityKey(identity)) ?? NO_KEYS;
+}
+
 /** Look up frozen semantic keys for a legend entry identity. */
 export function keysForLegendEntry(
   index: ReadonlyMap<string, readonly PropertyKey[]>,
   identity: LegendEntryIdentity,
 ): readonly PropertyKey[] {
-  return index.get(legendIdentityKey(identity)) ?? [];
+  const keys = legendEntryKeys(index, identity);
+  if (!frozenLists.has(keys)) frozenLists.add(Object.freeze(keys));
+  return keys;
 }
 
 export type FindLegendPressedIdentityInput = {
@@ -140,7 +154,7 @@ export type FindLegendPressedIdentityInput = {
  * Whether a first-seen-unique key array matches a Set's membership.
  * Used by pressed-identity resolution so entry compares stay O(K) without
  * allocating a Set per legend entry. Entry-key index values and committed
- * keys are frozen unique arrays from `buildLegendEntryKeyIndex`.
+ * keys are unique arrays from `buildLegendEntryKeyIndex`.
  */
 function uniqueKeysMatchSet(
   keys: readonly PropertyKey[],
@@ -172,7 +186,7 @@ export function findLegendPressedIdentity(
     return input.committed.identity;
   let match: LegendEntryIdentity | null = null;
   for (const entry of input.entries) {
-    const entryKeys = keysForLegendEntry(input.keyIndex, entry.identity);
+    const entryKeys = legendEntryKeys(input.keyIndex, entry.identity);
     if (!uniqueKeysMatchSet(entryKeys, inputSet)) continue;
     if (match !== null) return null;
     match = entry.identity;

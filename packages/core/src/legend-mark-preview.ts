@@ -11,7 +11,7 @@ import {
   type InteractiveLegendEntry,
   type LegendEntryIdentity,
 } from "./legend-focus.js";
-import { keysForLegendEntry } from "./legend-focus.js";
+import { legendEntryKeys } from "./legend-focus.js";
 
 type PreviewCache = {
   readonly entries: readonly InteractiveLegendEntry[];
@@ -42,7 +42,7 @@ export function createLegendMarkPreview(): (
     const stepEntries = entries.filter((entry) => entry.legend.type === "steps");
     const owners = new Map<PropertyKey, LegendEntryIdentity | null>();
     for (const entry of stepEntries) {
-      for (const key of keysForLegendEntry(keyIndex, entry.identity)) {
+      for (const key of legendEntryKeys(keyIndex, entry.identity)) {
         const existing = owners.get(key);
         if (existing === undefined) owners.set(key, entry.identity);
         else if (

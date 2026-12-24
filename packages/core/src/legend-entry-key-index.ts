@@ -104,7 +104,7 @@ export type LegendKeyIndexAdapter = {
  *   channel (scaled constant aes) and match the constant against entries.
  * - Row membership = lineage row indexes (insertion order) then candidate
  *   rowIndex if not already present.
- * - Each layer, legend, and aesthetic reads a lineage once and a source row once,
+ * - Each layer reads a lineage once and a source row once for all its legends,
  *   because the row alone decides its entry. A stat value belongs to the
  *   candidate, so there each legend entry reads them once.
  * - Skip null rows (field path) / null keys; constant path only needs keys.
@@ -112,7 +112,7 @@ export type LegendKeyIndexAdapter = {
  *   O(E) prep + O(1) per row, not findIndex.
  * - Layer field maps built once per layer (first non-stat channel → field,
  *   otherwise first stat mapping).
- * - Final keys are first-seen unique order, frozen.
+ * - Final keys are first-seen unique order. `keysForLegendEntry` freezes the list that it gives.
  */
 /** Row field value or scaled constant; `skip` when the row is missing. */
 function resolveLegendMatchValue(
@@ -333,7 +333,7 @@ function candidateChannelValue(candidate: LegendKeyCandidate, channel: string): 
   }
 }
 
-/** Rows and lineages that one legend mapping has already read. */
+/** Rows and lineages that a layer, or a legend entry of a stat value, has already read. */
 type VisitedRows = { readonly lineages: Set<number>; readonly rows: Set<number> };
 type LegendTarget = VisitedRows & { readonly keys: PropertyKey[] };
 
@@ -345,12 +345,18 @@ type LegendKeyTargets = {
 };
 
 /** How one layer feeds one legend: a source field, a scaled constant, or a stat value. */
-type LegendLayerSlot = VisitedRows & {
+type LegendLayerSlot = {
   readonly legend: LegendKeyTargets;
   readonly aesthetic: string;
   readonly field: string | undefined;
   readonly scaledConstant: unknown;
   readonly stat: boolean;
+};
+
+/** The rows of a layer decide the entry in each legend, except for a stat value. */
+type LegendLayer = VisitedRows & {
+  readonly statSlots: readonly LegendLayerSlot[];
+  readonly rowSlots: readonly LegendLayerSlot[];
 };
 
 function visitedRows(): VisitedRows {
@@ -403,7 +409,7 @@ function legendLayerSlots(
       if (mapping === undefined && scaledConstant === undefined) return [];
       const stat = mapping?.source === "stat";
       const field = mapping?.field;
-      return [{ ...visitedRows(), legend, aesthetic, field, scaledConstant, stat }];
+      return [{ legend, aesthetic, field, scaledConstant, stat }];
     }),
   );
 }
@@ -412,7 +418,7 @@ export function buildLegendEntryKeyIndex(
   adapter: LegendKeyIndexAdapter,
 ): ReadonlyMap<string, readonly PropertyKey[]> {
   const legends = adapter.legends.flatMap((legend) => legendKeyTargets(adapter, legend) ?? []);
-  const slotsByLayer = new Map<number, LegendLayerSlot[]>();
+  const layers = new Map<number, LegendLayer>();
 
   /** Read each lineage once (smooth marks share one), then the candidate's own row. */
   const visitRows = (
@@ -434,36 +440,42 @@ export function buildLegendEntryKeyIndex(
   };
 
   for (const candidate of adapter.candidates()) {
-    let slots = slotsByLayer.get(candidate.layerIndex);
-    if (slots === undefined) {
-      slots = legendLayerSlots(adapter, legends, candidate.layerIndex);
-      slotsByLayer.set(candidate.layerIndex, slots);
+    let layer = layers.get(candidate.layerIndex);
+    if (layer === undefined) {
+      const slots = legendLayerSlots(adapter, legends, candidate.layerIndex);
+      layer = {
+        ...visitedRows(),
+        statSlots: slots.filter((slot) => slot.stat),
+        rowSlots: slots.filter((slot) => !slot.stat),
+      };
+      layers.set(candidate.layerIndex, layer);
     }
-    for (const slot of slots) {
-      const { entryIndexFor, targets } = slot.legend;
-      if (slot.stat) {
-        const value = candidateChannelValue(candidate, slot.aesthetic);
-        const entryIndex = value === MISSING_CANDIDATE_VALUE ? undefined : entryIndexFor(value);
-        const target = entryIndex === undefined ? undefined : targets.get(entryIndex);
-        if (target !== undefined)
-          visitRows(target, candidate, (_, key) => {
-            target.keys.push(key);
-          });
-        continue;
+    for (const { legend, aesthetic } of layer.statSlots) {
+      const value = candidateChannelValue(candidate, aesthetic);
+      const entryIndex =
+        value === MISSING_CANDIDATE_VALUE ? undefined : legend.entryIndexFor(value);
+      const target = entryIndex === undefined ? undefined : legend.targets.get(entryIndex);
+      if (target !== undefined)
+        visitRows(target, candidate, (_, key) => {
+          target.keys.push(key);
+        });
+    }
+    const { rowSlots } = layer;
+    if (rowSlots.length === 0) continue;
+    visitRows(layer, candidate, (rowIndex, key) => {
+      for (const { legend, field, scaledConstant } of rowSlots) {
+        const matched = resolveLegendMatchValue(adapter, field, scaledConstant, rowIndex);
+        if (matched.skip) continue;
+        const entryIndex = legend.entryIndexFor(matched.value);
+        if (entryIndex !== undefined) legend.targets.get(entryIndex)?.keys.push(key);
       }
-      visitRows(slot, candidate, (rowIndex, key) => {
-        const matched = resolveLegendMatchValue(adapter, slot.field, slot.scaledConstant, rowIndex);
-        if (matched.skip) return;
-        const entryIndex = entryIndexFor(matched.value);
-        if (entryIndex !== undefined) targets.get(entryIndex)?.keys.push(key);
-      });
-    }
+    });
   }
   return new Map(
     legends.flatMap(({ scale, targets }) =>
       [...targets].map(([entryIndex, { keys }]) => [
         legendIdentityKey({ scale, entryIndex }),
-        Object.freeze([...new Set(keys)]),
+        [...new Set(keys)],
       ]),
     ),
   );
