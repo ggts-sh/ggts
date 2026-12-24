@@ -6,6 +6,7 @@ import {
   registerBandGuide,
   registerBasicGlyphs,
   registerBasicPoints,
+  registerRepel,
 } from "@ggts-sh/core/headless/register";
 import { mountSceneSvg } from "@ggts-sh/core/svg-live";
 
@@ -15,6 +16,7 @@ beforeAll(() => {
   registerBandGuide();
   registerBasicPoints();
   registerBasicGlyphs();
+  registerRepel();
 });
 
 const labelScene = (shift: number, layer: Record<string, unknown>, bump = 0): Scene => {
@@ -93,6 +95,66 @@ test("text marks keep their elements when place, text, or style changes", () => 
     const now = live.svg.querySelectorAll(".gg-glyphs > text");
     expect(texts.map((text, i) => text === now[i])).toEqual([true, true, true, true]);
   }
+  live.destroy();
+  container.remove();
+});
+
+test("boxed labels keep their elements when place, text, or color changes", () => {
+  const container = freshContainer();
+  const live = mountSceneSvg(container, labelScene(0, boxed));
+  const marks = [...live.svg.querySelectorAll(".gg-glyphs > *")];
+  expect(marks.map((mark) => mark.tagName).join(" ")).toBe(
+    "rect text rect text rect text rect text",
+  );
+  const changedText = labelScene(0.5, boxed);
+  for (const batch of changedText.batches)
+    if (batch.kind === "glyphs") batch.texts[0] = `"q" & <r>`;
+  for (const next of [
+    labelScene(0.5, boxed),
+    changedText,
+    labelScene(1, { ...boxed, params: { fill: "#eee", color: "#c00", size: 15 } }),
+  ]) {
+    live.update(next);
+    expect(live.svg.isEqualNode(freshSvg(next))).toBe(true);
+    const now = live.svg.querySelectorAll(".gg-glyphs > *");
+    expect(marks.every((mark, i) => mark === now[i])).toBe(true);
+  }
+  live.destroy();
+  container.remove();
+});
+
+test("leader lines move with their labels, appear, and disappear", () => {
+  // Two labels share x = 5: the second one moves away from the first and gets a leader line.
+  const scene = (y: number, x = 5): Scene =>
+    runScene(
+      {
+        data: { columns: { x: [x, x], y: [5, y], name: ["a", "b"] } },
+        aes: { x: "x", y: "y", label: "name" },
+        scales: { x: { domain: [0, 10] }, y: { domain: [0, 10] } },
+        layers: [
+          { geom: "label", position: "repel", positionParams: { leader: true, minGap: 30 } },
+        ],
+      },
+      { width: 400, height: 300 },
+    );
+  const container = freshContainer();
+  const live = mountSceneSvg(container, scene(5.1));
+  const lines = () => [...live.svg.querySelectorAll(".gg-repel-leader")];
+  const first = lines();
+  expect(first.length).toBeGreaterThan(0);
+
+  const moved = scene(5.1, 6);
+  live.update(moved);
+  expect(live.svg.isEqualNode(freshSvg(moved))).toBe(true);
+  expect(lines()).toEqual(first);
+  expect(lines().every((line, i) => line === first[i])).toBe(true);
+
+  for (const next of [scene(9), scene(5.1)]) {
+    live.update(next);
+    expect(live.svg.isEqualNode(freshSvg(next))).toBe(true);
+  }
+  live.update(scene(9));
+  expect(lines()).toHaveLength(0);
   live.destroy();
   container.remove();
 });
