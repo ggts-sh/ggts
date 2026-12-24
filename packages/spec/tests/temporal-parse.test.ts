@@ -123,6 +123,28 @@ describe("strict temporal parsing", () => {
     }
   });
 
+  it("keeps the offsets of a zone while another zone is in use", () => {
+    const { Instant } = temporalImplementation();
+    const instants = spyOn(Instant, "fromEpochMilliseconds");
+    try {
+      const values = Array.from({ length: 400 }, (_, i) =>
+        new Date(Date.UTC(2021, 0, 1, 0, i * 30 * 60)).toISOString().slice(0, 19),
+      );
+      const parse = () =>
+        ["Asia/Tokyo", "Europe/London"].map(
+          (timezone) =>
+            parseTemporalColumn(values, "iso", { timezone, disambiguation: "compatible" }).semantic,
+        );
+      const first = parse();
+      expect(instants).toHaveBeenCalled();
+      instants.mockClear();
+      expect(parse()).toEqual(first);
+      expect(instants).not.toHaveBeenCalled();
+    } finally {
+      instants.mockRestore();
+    }
+  });
+
   it("sees two changes within a week when a page installs the polyfill as Temporal", () => {
     const native = Object.getOwnPropertyDescriptor(globalThis, "Temporal")!;
     Object.defineProperty(globalThis, "Temporal", { value: PolyfillTemporal, configurable: true });
