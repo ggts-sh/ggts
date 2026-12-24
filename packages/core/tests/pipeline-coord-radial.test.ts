@@ -274,7 +274,9 @@ describe("rows of radial marks", () => {
       ],
       aes({ x: "x", y: "y", color: "g", alpha: "v", linewidth: "v", linetype: "g" }),
     ).geomTile();
-    const rects = runPipeline(chart.spec(), size).scene.batches.find(({ kind }) => kind === "rects");
+    const rects = runPipeline(chart.spec(), size).scene.batches.find(
+      ({ kind }) => kind === "rects",
+    );
     const paths = runPipeline(chart.coordRadial().spec(), size).scene.batches.find(
       ({ kind }) => kind === "paths",
     );

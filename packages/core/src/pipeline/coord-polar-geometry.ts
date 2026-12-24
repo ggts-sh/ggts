@@ -83,11 +83,10 @@ function rectsToPolarPaths(
     strokes.push(batch.strokes?.[i] ?? batch.stroke ?? null);
   }
 
-  const { alphas, strokeWidths, linetypeIndexes } = batch;
   const hasStroke =
     strokes.some((s) => s !== null) ||
     batch.strokeWidth !== undefined ||
-    strokeWidths !== undefined;
+    batch.strokeWidths !== undefined;
   const pathBatch: PathsBatch = {
     kind: "paths",
     layerIndex: batch.layerIndex,
@@ -103,26 +102,32 @@ function rectsToPolarPaths(
     // Preserve author outlines: explicit strokeWidth, else a 1px hairline when a
     // stroke color is present. No stroke color + no width → unstroked sectors.
     linewidth: batch.strokeWidth ?? (hasStroke ? 1 : 0),
-    alpha: alphas === undefined ? batch.alpha : 1,
+    alpha: batch.alphas === undefined ? batch.alpha : 1,
     curve: "linear",
+    ...sectorStyles(batch, n),
   };
-  const each = { length: n };
-  if (alphas !== undefined)
-    pathBatch.alphas = Float32Array.from(each, (_, i) => alphas[i] ?? batch.alpha);
-  if (strokeWidths !== undefined) {
-    pathBatch.linewidths = Float32Array.from(
-      each,
-      (_, i) => strokeWidths[i] ?? batch.strokeWidth ?? 1,
-    );
-  }
-  if (batch.linetype !== undefined) pathBatch.linetype = batch.linetype;
-  if (linetypeIndexes !== undefined)
-    pathBatch.linetypeIndexes = Uint8Array.from(each, (_, i) => linetypeIndexes[i] ?? 0);
   if (batch.frameRowIndex !== undefined) pathBatch.frameRowIndex = batch.frameRowIndex;
   if (batch.fillPaint !== undefined) pathBatch.fillPaint = batch.fillPaint;
   if (batch.strokePaint !== undefined) pathBatch.strokePaint = batch.strokePaint;
   if (batch.glow !== undefined) pathBatch.glow = batch.glow;
   return pathBatch;
+}
+
+/** The styles that each rect has of its own. */
+function sectorStyles(
+  { alpha, alphas, strokeWidth, strokeWidths, linetype, linetypeIndexes }: RectsBatch,
+  length: number,
+): Pick<PathsBatch, "alphas" | "linewidths" | "linetype" | "linetypeIndexes"> {
+  return {
+    ...(alphas && { alphas: Float32Array.from({ length }, (_, i) => alphas[i] ?? alpha) }),
+    ...(strokeWidths && {
+      linewidths: Float32Array.from({ length }, (_, i) => strokeWidths[i] ?? strokeWidth ?? 1),
+    }),
+    ...(linetype !== undefined && { linetype }),
+    ...(linetypeIndexes && {
+      linetypeIndexes: Uint8Array.from({ length }, (_, i) => linetypeIndexes[i] ?? 0),
+    }),
+  };
 }
 
 /** Write the outline of one rect, with the same number of samples on each edge. */
