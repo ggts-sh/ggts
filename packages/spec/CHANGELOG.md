@@ -1,5 +1,12 @@
 # @ggts-sh/spec
 
+## 0.60.0
+
+### Patch Changes
+
+- 905c24f: `import { aes }` from `@ggts-sh/spec`, `@ggts-sh/svelte`, or `@ggts-sh/react` no longer puts the spec validator in the bundle. A chart that uses `aes` is about 111 KB smaller after gzip. The date helpers (`ymd()`, `parseTemporalFormat()`, `fromEpochSeconds()`, …) no longer add the Temporal polyfill, which saves about 46 KB. Migration: none.
+- 905c24f: `temporal-polyfill` replaces `@js-temporal/polyfill` and `jsbi`. A chart with a date scale is about 27 KB smaller after gzip, and time zone calculations are faster. Migration: none.
+
 ## 0.59.2
 
 ### Patch Changes

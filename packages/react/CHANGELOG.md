@@ -1,5 +1,26 @@
 # @ggts-sh/react
 
+## 0.60.0
+
+### Minor Changes
+
+- 905c24f: A React scale component without dates, such as `<ScaleColorBrewer>`, no longer adds the Temporal polyfill. A chart with such a scale is about 46 KB smaller after gzip, and its date labels stay the same. `@ggts-sh/core` exports the new function `installTemporalWithoutPolyfill()`. A chart that sets a time zone other than UTC, for example with `<ScaleColorContinuous timezone="Europe/Berlin">`, can need one call to `installTemporal()`. An error about a time zone on a color, size, or alpha scale now names the time zone and the cause.
+
+  Migration: <https://ggts.sh/guide/upgrading#time-zones-without-a-date-scale-component-in-react>
+
+### Patch Changes
+
+- 905c24f: The SVG text of `renderToSVGString()` and of the React chart escapes each value of a spec. Before, a spec from an untrusted source could add markup to the page through values such as `theme.ink`, a constant color, a shape in `scales.shape.range`, or a color of a gradient. Migration: none.
+- Updated dependencies [905c24f]
+- Updated dependencies [905c24f]
+- Updated dependencies [905c24f]
+- Updated dependencies [905c24f]
+- Updated dependencies [905c24f]
+- Updated dependencies [905c24f]
+  - @ggts-sh/spec@0.60.0
+  - @ggts-sh/core@0.60.0
+  - @ggts-sh/compose@0.60.0
+
 ## 0.59.2
 
 ### Patch Changes
