@@ -2,9 +2,8 @@
 import { LINETYPE_NAMES, POINT_SHAPE_NAMES } from "@ggts-sh/spec";
 
 import { numberFormatter } from "../layout/format-number.js";
-import { disambiguatedLabels } from "../domain-labels.js";
 import type { Linetype, PointShape, StyleScale } from "../scales/style.js";
-import { encodeKey, type ScaleState } from "../scales/state.js";
+import type { ScaleState } from "../scales/state.js";
 import { finiteExtent } from "../scales/train.js";
 import type { CellValue } from "../table.js";
 
@@ -25,7 +24,6 @@ type FiniteResolutionInput = {
   indexable?: boolean;
   nonInteractiveValues?: readonly CellValue[];
   prevState: ScaleState | null;
-  title: string;
   warnings: PipelineWarning[];
 };
 
@@ -51,7 +49,7 @@ function finiteContext(input: FiniteResolutionInput): FiniteContext {
 }
 
 function finiteIdentityResolution(input: FiniteContext): StyleResolution {
-  const { aesthetic, values, config, title, warnings, naValue, unknownValue, type } = input;
+  const { aesthetic, values, warnings, naValue, unknownValue, type } = input;
   if (type !== "identity") throw new Error("identity resolution requires identity type");
   const valid = new Set<string>(aesthetic === "shape" ? POINT_SHAPE_NAMES : LINETYPE_NAMES);
   const unknownCount = values.filter(
@@ -77,48 +75,11 @@ function finiteIdentityResolution(input: FiniteContext): StyleResolution {
           : unknownValue;
     },
   });
-  const forceGuide = config?.guide?.type === "legend" && config.guide.force === true;
-  const domain = forceGuide
-    ? [
-        ...new Map(
-          values
-            .filter((value) => typeof value === "string" && valid.has(value))
-            .map((value) => [encodeKey(value), value]),
-        ).values(),
-      ]
-    : [];
-  const labels = disambiguatedLabels(domain);
-  const entries = domain.map((value, index) =>
-    styleGuideEntry(aesthetic, value, labels[index]!, scale.valueOf(value)),
-  );
   return {
     aesthetic,
     resolved: { kind: type, scale },
-    legendInput:
-      domain.length === 0
-        ? null
-        : {
-            kind: "discrete",
-            scale: aesthetic,
-            title,
-            domain,
-            firstSeen: values,
-            keyOf: (value: unknown) => ({ [aesthetic]: scale.valueOf(value) }),
-          },
-    guidePlan:
-      domain.length === 0
-        ? null
-        : Object.freeze({
-            type: "discrete" as const,
-            id: `guide:${aesthetic}`,
-            aesthetic,
-            scaleType: "identity" as const,
-            title,
-            domain: Object.freeze([...domain]),
-            entries: Object.freeze(entries),
-            naValue,
-            unknownValue,
-          }),
+    legendInput: null,
+    guidePlan: null,
     state: null,
   };
 }
@@ -245,7 +206,7 @@ function validateFinitePalette(
 }
 
 function finiteBinnedResolution(input: FiniteContext): StyleResolution {
-  const { aesthetic, title, naValue, unknownValue, type, range } = input;
+  const { aesthetic, naValue, unknownValue, type, range } = input;
   const { boundaries } = resolveBinnedBoundaries(input);
   const valueOf = (value: unknown): PointShape | Linetype => {
     if (value === null || value === undefined) return naValue;
@@ -283,7 +244,7 @@ function finiteBinnedResolution(input: FiniteContext): StyleResolution {
     legendInput: {
       kind: "discrete" as const,
       scale: aesthetic,
-      title,
+      title: "",
       interactive: false,
       domain: boundaries.slice(0, -1),
       firstSeen: boundaries.slice(0, -1),
@@ -301,7 +262,7 @@ function finiteBinnedResolution(input: FiniteContext): StyleResolution {
       id: `guide:${aesthetic}`,
       aesthetic,
       scaleType: type,
-      title,
+      title: "",
       domain: Object.freeze(boundaries.slice(0, -1)),
       entries: Object.freeze(entries),
       naValue,
@@ -335,7 +296,6 @@ function finiteResolution(input: FiniteResolutionInput): StyleResolution {
     indexable,
     nonInteractiveValues,
     prevState,
-    title,
     warnings,
     range,
     naValue,
@@ -363,7 +323,6 @@ function finiteResolution(input: FiniteResolutionInput): StyleResolution {
     ...(indexable !== undefined && { indexable }),
     ...(nonInteractiveValues !== undefined && { nonInteractiveValues }),
     prevState,
-    title,
     warnings,
   });
 }
@@ -377,7 +336,6 @@ export function resolveFiniteStyleScale(input: {
   nonInteractiveValues?: readonly CellValue[];
   config: FiniteStyleConfig | undefined;
   prevState: ScaleState | null;
-  title: string;
   warnings: PipelineWarning[];
 }): StyleResolution {
   const {
@@ -389,7 +347,6 @@ export function resolveFiniteStyleScale(input: {
     nonInteractiveValues,
     config,
     prevState,
-    title,
     warnings,
   } = input;
   if (config?.type === undefined && !anyDiscrete) {
@@ -417,7 +374,6 @@ export function resolveFiniteStyleScale(input: {
     indexable: anyIndexable,
     ...(nonInteractiveValues !== undefined && { nonInteractiveValues }),
     prevState,
-    title,
     warnings,
   });
 }

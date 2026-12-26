@@ -15,7 +15,6 @@ export function registerSequentialColor(): void {
       values: input.values,
       anyDiscreteField: input.anyDiscreteField,
       config: input.config,
-      legendTitle: input.legendTitle,
       warnings: input.warnings,
       advisories: input.advisories,
       editionDefaults: input.editionDefaults,

@@ -17,13 +17,12 @@ export function resolveSequentialColorScale(input: {
   values: readonly CellValue[];
   anyDiscreteField: boolean;
   config: ColorScaleSpec | undefined;
-  legendTitle: string;
   warnings: PipelineWarning[];
   advisories: Advisory[];
   editionDefaults: EditionDefaults;
 }): ColorResolution {
-  const { name, legendTitle, config, warnings } = input;
+  const { name, config, warnings } = input;
   const scale = trainSequentialColorScale(input);
   const format = resolveSequentialLegendFormat(scale, config, name, warnings);
-  return sequentialColorResolution(name, legendTitle, scale, format);
+  return sequentialColorResolution(name, scale, format);
 }

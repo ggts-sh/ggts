@@ -30,7 +30,6 @@ export function registerAllStyleKinds(): void {
       }),
       config: input.config as FiniteStyleConfig | undefined,
       prevState: input.prevState,
-      title: input.title,
       warnings: input.warnings,
     }),
   );
@@ -46,7 +45,6 @@ export function registerAllStyleKinds(): void {
       }),
       config: input.config,
       prevState: input.prevState,
-      title: input.title,
       warnings: input.warnings,
     }),
   );

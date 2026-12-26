@@ -4,6 +4,7 @@
     GeomPoint,
     GeomSmooth,
     GGPlot,
+    GuideLegend,
     Labs,
     Theme,
     type GGPlotProps,
@@ -14,6 +15,8 @@
     color: string;
     theme: "light" | "dark";
     base: number;
+    guideTitle?: string | undefined;
+    guidePosition: "right" | "bottom";
   };
   const { start, ...plot }: { start: Look } & GGPlotProps = $props();
   // svelte-ignore state_referenced_locally
@@ -29,4 +32,9 @@
   <GeomSmooth method="lm" />
   <Labs title={look.title} color={look.color} />
   <Theme name={look.theme} titleSize={look.base} />
+  <GuideLegend
+    channel="color"
+    title={look.guideTitle}
+    position={look.guidePosition}
+  />
 </GGPlot>

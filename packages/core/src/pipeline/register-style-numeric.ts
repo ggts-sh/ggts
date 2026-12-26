@@ -20,7 +20,6 @@ export function registerNumericStyle(): void {
       }),
       config: input.config,
       prevState: input.prevState,
-      title: input.title,
       warnings: input.warnings,
     }),
   );

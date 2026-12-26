@@ -24,7 +24,6 @@ export interface StyleScaleResolveInput {
   nonInteractiveValues?: readonly CellValue[];
   config: NonNullable<PortableSpec["scales"]>[StyleAesthetic] | undefined;
   prevState: ScaleState | null;
-  title: string;
   warnings: PipelineWarning[];
 }
 

@@ -20,7 +20,6 @@ export function registerFiniteStyle(): void {
       }),
       config: input.config as FiniteStyleConfig | undefined,
       prevState: input.prevState,
-      title: input.title,
       warnings: input.warnings,
     }),
   );

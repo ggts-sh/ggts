@@ -5,6 +5,7 @@ import {
   trainUncensoredBaselineDomains,
 } from "./baseline-uncensored.js";
 import type { EditionDefaults } from "../editions.js";
+import type { ThemeTokens } from "../theme.js";
 import type { PipelineRunState } from "./finalize.js";
 import { preparePanels } from "./prepare-panels.js";
 import { allocatePipelineRunId } from "./run-id.js";
@@ -14,18 +15,49 @@ import { trainPipelineScales } from "./train-pipeline-scales.js";
 import type { Advisory, PipelineWarning, PlotLook, PlotSize, UnsizedRunOptions } from "./types.js";
 import { perfNow, perfStage } from "../perf.js";
 
+/** Single-entry cache for the last resolved theme spec on a prepared run. */
+interface ThemeCache {
+  spec: PortableSpec["theme"];
+  tokens: ThemeTokens;
+}
+
 /** The part of a run that all plot sizes share. */
 export type PreparedRun = Omit<PipelineRunState, "runId" | "options"> & {
   readonly options: UnsizedRunOptions;
   readonly editionDefaults: EditionDefaults;
+  readonly themeCache: ThemeCache;
 };
 
-/** A look without a theme shows the default theme, not the theme of the run. */
+function sameThemeSpec(a: PortableSpec["theme"], b: PortableSpec["theme"]): boolean {
+  if (Object.is(a, b)) return true;
+  if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) return false;
+  const keysA = Object.keys(a) as (keyof typeof a)[];
+  if (keysA.length !== Object.keys(b).length) return false;
+  return keysA.every(
+    (key) => Object.prototype.hasOwnProperty.call(b, key) && Object.is(a[key], b[key]),
+  );
+}
+
+function resolveCachedTheme(run: PreparedRun, themeSpec: PortableSpec["theme"]): ThemeTokens {
+  const cache = run.themeCache;
+  if (sameThemeSpec(cache.spec, themeSpec)) return cache.tokens;
+  const tokens = resolvePipelineTheme(themeSpec, run.editionDefaults);
+  cache.spec = typeof themeSpec === "object" && themeSpec !== null ? { ...themeSpec } : themeSpec;
+  cache.tokens = tokens;
+  return tokens;
+}
+
+/** Strictly replace labs, theme, and guides on a prepared run without inheriting omitted fields. */
 function withLook(run: PreparedRun, look: PlotLook): Pick<PreparedRun, "normalized" | "theme"> {
-  const { labs: _labs, theme: _theme, ...plot } = run.normalized;
+  const { labs: _labs, theme: _theme, guides: _guides, ...plot } = run.normalized;
   return {
-    normalized: { ...plot, ...look },
-    theme: resolvePipelineTheme(look.theme, run.editionDefaults),
+    normalized: {
+      ...plot,
+      ...(look.labs !== undefined && { labs: look.labs }),
+      ...(look.theme !== undefined && { theme: look.theme }),
+      ...(look.guides !== undefined && { guides: look.guides }),
+    },
+    theme: resolveCachedTheme(run, look.theme),
   };
 }
 
@@ -99,6 +131,7 @@ export function preparePipelineRun(
     options: runOptions,
     editionDefaults,
     theme,
+    themeCache: { spec: normalized.theme, tokens: theme },
     flip,
     prepared,
     trained,

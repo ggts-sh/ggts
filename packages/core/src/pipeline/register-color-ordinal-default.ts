@@ -20,7 +20,6 @@ export function registerDefaultOrdinalColor(): void {
       values: domainValues.filter((value) => value !== null),
       config: input.config,
       prevState: input.prevState,
-      legendTitle: input.legendTitle,
       warnings: input.warnings,
       advisories: input.advisories,
       editionDefaults: input.editionDefaults,

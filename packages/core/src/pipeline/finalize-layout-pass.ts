@@ -1,16 +1,28 @@
 /**
  * Finalize phase: two-pass panel layout only.
  */
-import type { CellValue, CoordRadialSpec, PortableSpec, TemporalScaleKind } from "@ggts-sh/spec";
+import type {
+  CellValue,
+  CoordRadialSpec,
+  PortableSpec,
+  StyleAesthetic,
+  TemporalScaleKind,
+} from "@ggts-sh/spec";
 import { getTemporalRuntime } from "../temporal-runtime.js";
 
 import { buildPolarProjector } from "../coord-polar.js";
+import type { GuidePlan } from "../layout/guide-plan-types.js";
 import { perfNow, perfStage } from "../perf.js";
 import type { ThemeTokens } from "../theme.js";
 
 import { TemporalGuideIntervalError } from "../layout/temporal-guide.js";
 import { facetSpaceFlags } from "./facets-form.js";
 import { prepareLegendInputs, resolveAxisGuide, type AxisGuideAppearance } from "./guide-config.js";
+import {
+  resolveIdentityColorLegendItem,
+  resolveIdentityStyleLegendItem,
+  type IdentityGuideContext,
+} from "./identity-guide.js";
 import { collectPanelLayoutWarnings } from "./panel-diagnostics.js";
 import { getGeomHooks } from "./geometry-registry.js";
 import { collectResolvedStyleScales } from "./geometry-style.js";
@@ -106,22 +118,74 @@ function guideLabels(
   return labs;
 }
 
-function legendInputsForLayout(
+/**
+ * Apply top-level axis guide overrides onto a shallow copy of `scalesConfig`
+ * without mutating the trained run's config. Non-position guide overrides are
+ * merged directly by `effectiveGuide` during legend preparation.
+ */
+function resolveLayoutScalesConfig(
+  scalesConfig: NonNullable<PortableSpec["scales"]>,
+  guides: PortableSpec["guides"],
+): NonNullable<PortableSpec["scales"]> {
+  if (guides === undefined) return scalesConfig;
+  let next: NonNullable<PortableSpec["scales"]> | undefined;
+  for (const aesthetic of ["x", "y"] as const) {
+    const top = guides[aesthetic];
+    if (top?.type !== "axis") continue;
+    const scale = scalesConfig[aesthetic];
+    if (scale === undefined) continue;
+    const local = scale.guide;
+    const localBandGuide =
+      typeof local === "object" && local !== null && !("type" in local)
+        ? (local as { mode?: string })
+        : undefined;
+    const topOverridesBandLayout =
+      top.collision !== undefined || (localBandGuide?.mode === "off" && top.showLabels === true);
+    if (!topOverridesBandLayout) continue;
+    const { guide: _guide, ...withoutBandGuide } = scale;
+    next ??= { ...scalesConfig };
+    next[aesthetic] = withoutBandGuide;
+  }
+  return next ?? scalesConfig;
+}
+
+function prepareLegendLayout(
   trained: TrainedPipelineScales,
   prepared: PreparedPanels,
   normalized: PortableSpec,
 ) {
+  const { scalesConfig, allFrames, colorResolution, fillResolution, styleResolutions } = trained;
+  const context: IdentityGuideContext = {
+    frames: allFrames,
+    scales: scalesConfig,
+    guides: normalized.guides,
+  };
   return prepareLegendInputs({
     items: [
-      { input: trained.colorResolution.legendInput, plan: trained.colorResolution.guidePlan },
-      { input: trained.fillResolution.legendInput, plan: trained.fillResolution.guidePlan },
-      ...Object.values(trained.styleResolutions).map((resolution) => ({
-        input: resolution.legendInput,
-        plan: resolution.guidePlan,
-      })),
+      resolveIdentityColorLegendItem(
+        "color",
+        colorResolution.resolved,
+        { input: colorResolution.legendInput, plan: colorResolution.guidePlan },
+        context,
+      ),
+      resolveIdentityColorLegendItem(
+        "fill",
+        fillResolution.resolved,
+        { input: fillResolution.legendInput, plan: fillResolution.guidePlan },
+        context,
+      ),
+      ...Object.entries(styleResolutions).map(([aesthetic, resolution]) =>
+        resolveIdentityStyleLegendItem(
+          aesthetic as StyleAesthetic,
+          resolution.resolved,
+          { input: resolution.legendInput, plan: resolution.guidePlan },
+          context,
+        ),
+      ),
     ],
+    allFrames,
     bindings: prepared.bindings,
-    scales: trained.scalesConfig,
+    scales: scalesConfig,
     guides: normalized.guides,
     labs: normalized.labs,
   });
@@ -187,6 +251,10 @@ function geomLayoutWarnings(input: StackBandDiagnosticsInput): PipelineWarning[]
   return [...checks].flatMap((check) => check?.(input) ?? []);
 }
 
+export type FinalizePanelLayoutResult = PanelLayoutResult & {
+  readonly legendGuidePlans: readonly Exclude<GuidePlan, { type: "axis" }>[];
+};
+
 export function finalizePanelLayoutPass(input: {
   normalized: PortableSpec;
   options: RunOptions;
@@ -195,7 +263,7 @@ export function finalizePanelLayoutPass(input: {
   prepared: PreparedPanels;
   trained: TrainedPipelineScales;
   warnings: PipelineWarning[];
-}): PanelLayoutResult {
+}): FinalizePanelLayoutResult {
   const { normalized, options, theme, flip, prepared, trained, warnings } = input;
   const { faceted, freeX, freeY, nrow, ncol, facetPanels, strip } = prepared;
   const { xTraining, yTraining, panelScales, scalesConfig, allFrames, styleResolutions } = trained;
@@ -216,9 +284,14 @@ export function finalizePanelLayoutPass(input: {
 
   const xGuide = resolveAxisGuide("x", scalesConfig, normalized.guides, theme);
   const yGuide = resolveAxisGuide("y", scalesConfig, normalized.guides, theme);
+  const layoutScalesConfig = resolveLayoutScalesConfig(scalesConfig, normalized.guides);
   const coord = normalized.coord;
   const labs = guideLabels(normalized, xGuide, yGuide);
-  const legendInputs = legendInputsForLayout(trained, prepared, normalized);
+  const { legendInputs, guidePlans: legendGuidePlans } = prepareLegendLayout(
+    trained,
+    prepared,
+    normalized,
+  );
 
   // Radial expand:false / theta·r limits remaps geometry via scalesForCoordExpand
   // (assemble-geometry-batches). Layout ticks and displayScales must use the same
@@ -261,7 +334,7 @@ export function finalizePanelLayoutPass(input: {
     hGuide: flip ? yGuide : xGuide,
     vGuide: flip ? xGuide : yGuide,
     labs,
-    scalesConfig,
+    scalesConfig: layoutScalesConfig,
     xScale: xTraining.scale,
     yScale: yTraining.scale,
     xTemporalKind: temporalKind("x"),
@@ -289,5 +362,5 @@ export function finalizePanelLayoutPass(input: {
     }),
     ...geomLayoutWarnings({ prepared, trained, panelLayout, flip, coord: normalized.coord }),
   );
-  return panelLayout;
+  return { ...panelLayout, legendGuidePlans: Object.freeze(legendGuidePlans) };
 }

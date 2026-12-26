@@ -18,13 +18,11 @@ export function resolveDefaultOrdinalColorScale(input: {
   values: readonly CellValue[];
   config: ColorScaleSpec | undefined;
   prevState: ScaleState | null;
-  legendTitle: string;
   warnings: PipelineWarning[];
   advisories: Advisory[];
   editionDefaults: EditionDefaults;
 }): ColorResolution {
-  const { name, values, config, prevState, legendTitle, warnings, advisories, editionDefaults } =
-    input;
+  const { name, values, config, prevState, warnings, advisories, editionDefaults } = input;
   if (config?.scheme !== undefined && config.scheme !== "observable10") {
     throw new PipelineError(
       "unsupported-param",
@@ -56,7 +54,6 @@ export function resolveDefaultOrdinalColorScale(input: {
     name,
     values,
     config,
-    legendTitle,
     scale,
     warnings,
     advisories,

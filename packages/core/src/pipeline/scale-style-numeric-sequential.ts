@@ -23,7 +23,6 @@ type NumericSequentialInput = {
   kind: "sequential" | "binned";
   values: readonly CellValue[];
   config: NumericStyleConfig | undefined;
-  title: string;
   warnings: PipelineWarning[];
 };
 
@@ -255,7 +254,7 @@ function countNumericUnknowns(
 }
 
 export function numericSequentialResolution(input: NumericSequentialInput): StyleResolution {
-  const { aesthetic, kind, values, config, title, warnings } = input;
+  const { aesthetic, kind, values, config, warnings } = input;
   const view = resolveNumericStyleValueView({ aesthetic, values, config, warnings });
   const domainInfo = resolveNumericDomain({ aesthetic, kind, config, view });
   const rangeInfo = resolveNumericRange({ aesthetic, kind, config, ...domainInfo });
@@ -320,7 +319,7 @@ export function numericSequentialResolution(input: NumericSequentialInput): Styl
     legendInput: {
       kind: "discrete" as const,
       scale: aesthetic,
-      title,
+      title: "",
       interactive: false,
       domain: ticks,
       firstSeen: ticks,
@@ -338,7 +337,7 @@ export function numericSequentialResolution(input: NumericSequentialInput): Styl
       id: `guide:${aesthetic}`,
       aesthetic,
       scaleType: kind,
-      title,
+      title: "",
       domain: Object.freeze([...ticks]),
       entries: Object.freeze(entries),
       naValue: fallback.naValue,

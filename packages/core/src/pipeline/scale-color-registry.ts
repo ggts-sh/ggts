@@ -24,7 +24,6 @@ export interface ColorScaleResolveInput {
   anyDiscreteField: boolean;
   config: ColorScaleSpec | undefined;
   prevState: ScaleState | null;
-  legendTitle: string;
   warnings: PipelineWarning[];
   advisories: Advisory[];
   editionDefaults: EditionDefaults;

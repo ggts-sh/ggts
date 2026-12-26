@@ -24,7 +24,6 @@ function colorbarTicks(scale: SequentialColorScale): number[] {
 
 export function sequentialColorResolution(
   name: "color" | "fill",
-  legendTitle: string,
   scale: SequentialColorScale,
   format: ColorLegendFormatter,
 ): ColorResolution {
@@ -43,7 +42,7 @@ export function sequentialColorResolution(
     legendInput: {
       kind: "ramp",
       scale: name,
-      title: legendTitle,
+      title: "",
       domain: scale.domain,
       at: (t: number) => scale.at(t),
       format: (value: number) => format.label(value),
@@ -58,7 +57,7 @@ export function sequentialColorResolution(
       type: "colorbar" as const,
       id: `guide:${name}`,
       aesthetic: name,
-      title: legendTitle,
+      title: "",
       domain: Object.freeze([...scale.domain] as [number, number]),
       transformedDomain: Object.freeze([...scale.transformedDomain] as [number, number]),
       transform: scale.transform,
