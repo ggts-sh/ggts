@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { fromPartial } from "@total-typescript/shoehorn";
+import { fromAny, fromPartial } from "@total-typescript/shoehorn";
 
 import {
   assemblePortableSpec,
@@ -242,6 +242,15 @@ describe("resolveInteractionScope", () => {
         assembled: null,
       }),
     ).toEqual({ keys: "k", x: "date", y: "val", intervals: "brush" });
+
+    expect(
+      resolveInteractionScope({
+        interaction: controller,
+        interactionScope: { keys: "k" },
+        zoom: fromAny(null),
+        assembled: null,
+      }),
+    ).toEqual({ keys: "k" });
   });
 });
 

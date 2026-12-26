@@ -72,7 +72,9 @@ describe("normalizeInteractionConfig defaults without a tool rail", () => {
         select: null,
         zoom: null,
         legendFocus: null,
+        tool: null,
       }),
+      { hasKey: false },
     );
     expect(resolved.interactive).toBe(false);
     expect(resolved.inspect).toBeNull();

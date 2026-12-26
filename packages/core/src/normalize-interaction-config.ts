@@ -143,7 +143,7 @@ export function normalizeInteractionConfig<Row, Key, Content>(
           : "zoom-area";
   const requestedTool = input.tool ?? fallbackTool;
   const initialTool = availableTools.includes(requestedTool) ? requestedTool : fallbackTool;
-  if (input.tool !== undefined && !availableTools.includes(input.tool)) {
+  if (input.tool !== undefined && input.tool !== null && !availableTools.includes(input.tool)) {
     diagnostics.push({
       ...INTERACTION_DIAGNOSTIC_CATALOG.INTERACTION_TOOL_UNAVAILABLE,
       actual: input.tool,

@@ -302,7 +302,7 @@ export function resolveInteractionScope(input: ResolveInteractionScopeInput): Pl
         ? null
         : input.zoom === true
           ? "xy"
-          : typeof input.zoom === "object"
+          : typeof input.zoom === "object" && input.zoom !== null
             ? input.zoom.mode
             : null;
     if (zoomMode !== null) {

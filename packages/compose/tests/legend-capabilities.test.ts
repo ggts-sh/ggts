@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { fromAny } from "@total-typescript/shoehorn";
 
 import {
   filterEntriesByChannels,
@@ -132,31 +133,30 @@ describe("resolveLegendFilterCapability", () => {
   });
 
   it("treats null plotProp and child input as disabled without throwing", () => {
-    const nullInput = null as unknown as boolean;
-    expect(resolveLegendFocusCapability({ plotProp: nullInput, layers: [] })).toEqual({
+    expect(resolveLegendFocusCapability({ plotProp: fromAny(null), layers: [] })).toEqual({
       requested: false,
       configInput: false,
       channels: new Set(),
     });
     expect(
       resolveLegendFocusCapability({
-        plotProp: nullInput,
-        layers: [focusLayer({ channel: "color", input: nullInput })],
+        plotProp: fromAny(null),
+        layers: [focusLayer({ channel: "color", input: fromAny(null) })],
       }),
     ).toEqual({
       requested: false,
       configInput: false,
       channels: new Set(),
     });
-    expect(resolveLegendFilterCapability({ plotProp: nullInput, layers: [] })).toEqual({
+    expect(resolveLegendFilterCapability({ plotProp: fromAny(null), layers: [] })).toEqual({
       requested: false,
       configInput: false,
       channels: new Set(),
     });
     expect(
       resolveLegendFilterCapability({
-        plotProp: nullInput,
-        layers: [filterLayer({ channel: "color", input: nullInput })],
+        plotProp: fromAny(null),
+        layers: [filterLayer({ channel: "color", input: fromAny(null) })],
       }),
     ).toEqual({
       requested: false,
