@@ -222,12 +222,12 @@ function classifyLiteColumn(raw: readonly CellValue[]): LiteColumnClassification
     if (typeof value === "string") {
       if (value === previous) continue;
       previous = value;
-      if (isoEpochMs(value) !== undefined) {
-        sawIso = true;
-        if (value.length > 10) sawClock = true;
-      } else {
+      if (isoEpochMs(value) === undefined) {
         sawLabel = true;
         if (stringLooksNumeric(value)) sawNumericLookingString = true;
+      } else {
+        sawIso = true;
+        if (value.length > 10) sawClock = true;
       }
       continue;
     }

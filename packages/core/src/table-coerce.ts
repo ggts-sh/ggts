@@ -48,8 +48,8 @@ function inferLeanFieldType(column: readonly CellValue[]): FieldType {
   for (const value of column) {
     if (value === null) continue;
     if (typeof value === "string") {
-      if (isoEpochMs(value) !== undefined) sawIso = true;
-      else sawNonIsoString = true;
+      if (isoEpochMs(value) === undefined) sawNonIsoString = true;
+      else sawIso = true;
       continue;
     }
     if (typeof value === "boolean") return "nominal";
