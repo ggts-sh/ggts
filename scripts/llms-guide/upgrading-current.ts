@@ -23,6 +23,21 @@ rather than creating a second policy.
 
 ## 0.60 to 0.61
 
+### Live SVG patching API and RectsBatch field removal
+
+The following experimental \`@ggts-sh/core\` and \`@ggts-sh/core/svg-live\` surfaces changed:
+
+- \`RectsBatch\` removes the unused \`fillPaint\`, \`strokePaint\`, and \`glow\`
+  fields (they were never rendered for rect batches). Remove any references to
+  those fields when constructing or reading \`RectsBatch\`.
+- \`@ggts-sh/core/svg-live\` exports \`createElements\` (Trusted-Types-safe SVG
+  element construction) and \`applyBatchFocusMask\` (minimal-move
+  \`data-gg-focused\` focus-order raising with \`opacity\` attributes).
+- \`LiveSvgOptions\` adds optional \`adopt?: SVGSVGElement | boolean\` for SSR
+  hydration adoption; \`LiveSvgHandle\` adds
+  \`applyMasks(masks: readonly (BatchInteractionMask | null)[]): void\` and an
+  optional \`masks\` parameter on \`update(next, masks?)\`.
+
 ### Opaque LegendEntryKeyIndex and shared legend modules
 
 The following experimental legend interaction surfaces changed:

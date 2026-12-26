@@ -62,6 +62,7 @@ export function PlotSurfaceView({ state }: { state: PlotSurfaceState }) {
           ref={stack}
           className="gg-stratum-stack"
           style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
+          suppressHydrationWarning
           dangerouslySetInnerHTML={initialHTML}
         />
         {model !== null && (

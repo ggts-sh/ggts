@@ -7653,6 +7653,14 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
+        "applyBatchFocusMask": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "createElements": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "mountSceneSvg": {
           "kind": "value",
           "lifecycle": "experimental"

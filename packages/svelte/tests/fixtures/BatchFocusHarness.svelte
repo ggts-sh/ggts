@@ -11,17 +11,13 @@
     batch,
     theme,
     focusMask = null,
-    focusable = false,
-    markLabel,
   }: {
     batch: GeometryBatch;
     theme: ThemeTokens;
     focusMask?: BatchInteractionMask | null;
-    focusable?: boolean;
-    markLabel?: (row: number) => string;
   } = $props();
 </script>
 
 <svg width="100" height="100">
-  <Batch {batch} {theme} {focusMask} {focusable} {markLabel} />
+  <Batch {batch} {theme} {focusMask} />
 </svg>

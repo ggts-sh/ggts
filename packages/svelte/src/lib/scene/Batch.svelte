@@ -18,17 +18,11 @@
   const {
     batch,
     theme,
-    focusable = false,
-    markLabel,
     focusMask = null,
     clipPath,
   }: {
     batch: GeometryBatch;
     theme: ThemeTokens;
-    /** Make SVG point marks keyboard-focusable tooltip targets. */
-    focusable?: boolean;
-    /** Accessible name for one mark's source row. */
-    markLabel?: ((row: number) => string) | undefined;
     /** Semantic focus projected to renderer primitives for this batch. */
     focusMask?: BatchInteractionMask | null;
     /** Per-batch clip used when a sibling repel layer is unclipped. */
@@ -39,8 +33,6 @@
     batch: () => batch,
     theme: () => theme,
     focusMask: () => focusMask,
-    focusable: () => focusable,
-    markLabel: () => markLabel,
   });
 
   /** Batch-level opacity; undefined = SVG default (1). */

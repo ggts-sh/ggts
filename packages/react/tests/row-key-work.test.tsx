@@ -148,8 +148,8 @@ it("keeps the emphasized marks in focus for a new size", () => {
   );
   const view = render(chart(480));
   const muted = () =>
-    [...view.container.querySelectorAll<SVGElement>(".gg-points circle")].map(
-      (mark) => mark.style.opacity,
+    [...view.container.querySelectorAll<SVGElement>(".gg-points circle")].map((mark) =>
+      mark.getAttribute("opacity"),
     );
   const before = muted();
   expect(new Set(before).size).toBe(2);

@@ -35,8 +35,6 @@
     mode = "full",
     ariaLabel,
     batches = null,
-    focusable = false,
-    markLabel,
     focusMasks = [],
   }: {
     scene: Scene;
@@ -45,10 +43,6 @@
     ariaLabel?: string | undefined;
     /** Batch subset for mode "marks" (defaults to every scene batch). */
     batches?: GeometryBatch[] | null;
-    /** Give SVG point marks keyboard focus (tooltip targets; a11y pass). */
-    focusable?: boolean;
-    /** Accessible name for one mark's source row (focusable marks). */
-    markLabel?: ((row: number) => string) | undefined;
     focusMasks?:
       | readonly (BatchInteractionMask | null)[]
       | (() => readonly (BatchInteractionMask | null)[]);
@@ -138,8 +132,6 @@
             <Batch
               {batch}
               theme={scene.theme}
-              {focusable}
-              {markLabel}
               focusMask={markFocusMasks[panelBatches.indices?.[i]?.[k] ?? -1] ??
                 null}
               clipPath={perBatchClip &&

@@ -197,7 +197,6 @@
       strata={runtime.strata}
       container={root}
       ariaLabel={resolvedAriaLabel}
-      markLabel={chromeState.markLabel}
       interactionMasks={engine.interactionMasks}
       {a11yTableOpen}
       onA11yToggle={() => (a11yTableOpen = !a11yTableOpen)}

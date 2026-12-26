@@ -53,8 +53,21 @@ export function patchGlyphs(
   ctx: BatchPatchContext,
 ): boolean {
   if ([prev, next].some((b) => paintsGlyphBoxes(b) || b.repelAnchors !== undefined)) {
-    const before = renderBatch(prev, ctx.theme);
-    const after = renderBatch(next, ctx.theme);
+    // Strip group alpha so opacity-only toggles patch via patchGroupAttrs without replacing <text>.
+    const before = renderBatch(
+      prev.alpha === 1 ? prev : { ...prev, alpha: 1 },
+      ctx.theme,
+      ctx.paintMode,
+      ctx.idScope,
+      ctx.clipPath,
+    );
+    const after = renderBatch(
+      next.alpha === 1 ? next : { ...next, alpha: 1 },
+      ctx.theme,
+      ctx.paintMode,
+      ctx.idScope,
+      ctx.clipPath,
+    );
     return before === after || patchMarkup([group], before, after);
   }
   const kids = group.children;

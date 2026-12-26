@@ -35,7 +35,9 @@ describe("React host parity", () => {
     const container = document.createElement("div");
     container.innerHTML = renderToString(chart);
     document.body.append(container);
-    expect(container.querySelectorAll(".gg-points circle")).toHaveLength(4);
+    const ssrSvg = container.querySelector("svg.gg-plot");
+    const ssrCircles = [...container.querySelectorAll(".gg-points circle")];
+    expect(ssrCircles).toHaveLength(4);
     expect(
       [...container.querySelectorAll<HTMLElement>(".gg-plot-root")].every(
         (root) => root.dataset["ggReady"] === "false",
@@ -48,7 +50,8 @@ describe("React host parity", () => {
       await Promise.resolve();
     });
     expect(recover).not.toHaveBeenCalled();
-    expect(container.querySelectorAll(".gg-points circle")).toHaveLength(4);
+    expect(container.querySelector("svg.gg-plot")).toBe(ssrSvg);
+    expect([...container.querySelectorAll(".gg-points circle")]).toEqual(ssrCircles);
     const ids = [...container.querySelectorAll("[id]")].map((element) => element.id);
     expect(new Set(ids).size).toBe(ids.length);
     await act(async () => {
@@ -260,8 +263,10 @@ describe("React host parity", () => {
     expect(interaction.emphasized(scope)).toEqual(["a"]);
     fireEvent.pointerEnter(b);
     const circles = result.container.querySelectorAll<SVGCircleElement>(".gg-points circle");
-    expect(circles[0].style.opacity).toBe("0.36");
-    expect(circles[1].style.opacity).toBe("");
+    expect(circles[0].getAttribute("opacity")).toBe("0.36");
+    expect(circles[0].dataset["ggFocused"]).toBe("false");
+    expect(circles[1].getAttribute("opacity")).toBeNull();
+    expect(circles[1].dataset["ggFocused"]).toBe("true");
     fireEvent.pointerLeave(b);
     await act(async () => {
       interaction.clearEmphasis({ scope });

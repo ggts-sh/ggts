@@ -268,3 +268,17 @@ ownership moved from `@ggsvelte/core/dom` into the core CandidateStore.
 - `StaticQuadtree` moved from `@ggts-sh/core/dom` (`dom/quadtree.ts`) to
   `packages/core/src/quadtree.ts` and was removed from `@ggts-sh/core/dom`
   exports and `lifecycle.json`, eliminating the core-to-DOM import.
+
+## Amendment (2026-12-26): Per-mark focusable removal and canvas theme observation
+
+- Dormant per-mark SVG `focusable` props (and the associated unused `markLabel`
+  forwarding) were removed from Svelte's internal scene components (`Batch`,
+  `SceneView`, `MarkStrata`, `batch-presentation.svelte.ts`, and
+  `mark-elements.ts`) along with the stale pointer-only comment on
+  `CaptureSurface.svelte`. Keyboard interaction uses the single focusable
+  capture surface with virtual datum navigation; canvas strata retain the
+  sr-only summary and data-table toggle (`CanvasA11y`).
+- Canvas theme observation moved to `observeThemeChanges` in
+  `@ggts-sh/core/dom`, which observes `documentElement` (`class`,
+  `data-theme`, `style`) plus local plot containers (`class`, `style`),
+  replacing the earlier `<html data-theme>`-only `MutationObserver`.

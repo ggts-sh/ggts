@@ -363,7 +363,7 @@ describe("source keys of a stat line", () => {
     expect(controller.intervals({ keys: "plot", x: "x", y: "y" })).toHaveLength(1);
     const circles = [...container.querySelectorAll<SVGElement>(".gg-points circle")];
     expect(circles).toHaveLength(3);
-    expect(circles.every((circle) => circle.style.opacity === "")).toBe(true);
+    expect(circles.every((circle) => circle.getAttribute("opacity") === null)).toBe(true);
     expect(container.querySelectorAll(".gg-selected-ring")).toHaveLength(1);
   });
 

@@ -2,7 +2,12 @@ import type { RefObject } from "react";
 import { groupBatchesByPanel, planStrata, sceneToSVGString } from "@ggts-sh/core";
 import type { BatchInteractionMask, GeometryBatch, Scene } from "@ggts-sh/core";
 import { observeThemeChanges, paintStratum } from "@ggts-sh/core/dom";
-import { mountSceneSvg, type LiveSvgHandle } from "@ggts-sh/core/svg-live";
+import {
+  applyBatchFocusMask,
+  createElements,
+  mountSceneSvg,
+  type LiveSvgHandle,
+} from "@ggts-sh/core/svg-live";
 import { useHostLayoutEffect } from "./host-effect.js";
 
 const STRATUM_STYLE = "position:absolute;inset:0;pointer-events:none";
@@ -49,31 +54,6 @@ export function renderStackHTML(
     .join("");
 }
 
-function maskBatch(
-  group: Element,
-  batch: GeometryBatch,
-  mask: BatchInteractionMask | null,
-  mutedOpacity: number,
-): void {
-  let primitive = 0;
-  for (const element of group.children) {
-    if (!(element instanceof SVGElement)) continue;
-    if (batch.kind === "paths") {
-      while (
-        primitive < batch.pathOffsets.length - 1 &&
-        batch.pathOffsets[primitive] === batch.pathOffsets[primitive + 1]
-      )
-        primitive++;
-    }
-    const muted = mask !== null && !mask.isFocused(primitive);
-    element.style.opacity = muted
-      ? String(Number(element.getAttribute("opacity") ?? 1) * mutedOpacity)
-      : "";
-    // Label backgrounds and their following text represent the same mark.
-    if (batch.kind !== "glyphs" || element.tagName === "text") primitive++;
-  }
-}
-
 /** The SVG hosts that carry the opacity of a mask. */
 const masked = new WeakSet<HTMLElement>();
 
@@ -95,7 +75,7 @@ function maskMarks(
       const group = groups[batchIndex];
       if (group === undefined) continue;
       const mask = masks[grouped.indices![panelIndex]![batchIndex]!] ?? null;
-      maskBatch(group, batch, mask, scene.theme.interactionMuted);
+      applyBatchFocusMask(group, batch, mask, scene.theme.interactionMuted);
     }
   }
 }
@@ -114,16 +94,17 @@ export function destroyAllLives(lives: Map<number, LiveSvgHandle>): void {
  */
 const written = new WeakMap<HTMLElement, { scene: Scene; markup: string }>();
 
-/** Write a new label. It is no reason to paint the marks again. */
-export function labelStrata(
-  stack: HTMLDivElement,
-  lives: ReadonlyMap<number, LiveSvgHandle>,
-  label: string,
-): void {
+function setSvgLabel(svg: Element, label: string): void {
+  if (svg.getAttribute("aria-label") !== label) svg.setAttribute("aria-label", label);
+  const title = svg.querySelector(":scope > title");
+  if (title !== null && title.textContent !== label) title.textContent = label;
+}
+
+/** Write a new label on accessible strata, leaving aria-hidden strata untouched. */
+export function labelStrata(stack: HTMLDivElement, label: string): void {
   for (const svg of stack.querySelectorAll(".gg-svg-host > svg")) {
-    svg.setAttribute("aria-label", label);
-    // A live SVG keeps the title of its scene.
-    if (lives.size === 0) svg.querySelector(":scope > title")!.textContent = label;
+    if (svg.getAttribute("aria-hidden") === "true") continue;
+    setSvgLabel(svg, label);
   }
 }
 
@@ -134,6 +115,7 @@ function syncSvgSlot(
   lives: Map<number, LiveSvgHandle>,
   index: number,
   prefix: string,
+  masks: readonly (BatchInteractionMask | null)[],
   label?: string,
 ): void {
   element.className = "gg-stratum gg-svg-host";
@@ -142,18 +124,22 @@ function syncSvgSlot(
     written.delete(element);
     let live = lives.get(index);
     if (live === undefined) {
-      element.replaceChildren();
-      live = mountSceneSvg(element, scene, { idPrefix: prefix });
+      live = mountSceneSvg(element, scene, { idPrefix: prefix, adopt: true });
       lives.set(index, live);
-    } else if (live.scene !== scene) live.update(scene);
-    if (label !== undefined) live.svg.setAttribute("aria-label", label);
+      live.applyMasks(masks);
+    } else if (live.scene === scene) {
+      live.applyMasks(masks);
+    } else {
+      live.update(scene, masks);
+    }
+    if (label !== undefined) setSvgLabel(live.svg, label);
   } else {
     lives.get(index)?.destroy();
     lives.delete(index);
     const last = written.get(element);
     if (last?.scene === scene) return;
     const markup = slotSvg(scene, slot, prefix, label);
-    if (last?.markup !== markup) element.innerHTML = markup;
+    if (last?.markup !== markup) element.replaceChildren(createElements(markup));
     written.set(element, { scene, markup });
   }
 }
@@ -201,8 +187,8 @@ export function syncStrata(
       else painted = false;
       continue;
     }
-    syncSvgSlot(element, scene, slot, lives, index, `${prefix}-${index}`, label);
-    maskMarks(element, scene, slot.batches, masks);
+    syncSvgSlot(element, scene, slot, lives, index, `${prefix}-${index}`, masks, label);
+    if (slot.mode !== "full") maskMarks(element, scene, slot.batches, masks);
   }
   return painted;
 }

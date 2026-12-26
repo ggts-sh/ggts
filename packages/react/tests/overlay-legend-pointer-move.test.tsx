@@ -32,7 +32,11 @@ function center(mark: Element): [number, number] {
 
 /** Checks on-screen positions, because rings and marks use different coordinate spaces. */
 function expectRingsOnRows(container: HTMLElement, className: string, rows: readonly number[]) {
-  const marks = [...container.querySelectorAll(".gg-points circle")];
+  // Sort by x (rowsOf uses strictly ascending x = i) because focus raising moves focused marks last.
+  // oxlint-disable-next-line unicorn/no-array-sort -- packages/react targets ES2022 (no Array#toSorted)
+  const marks = [...container.querySelectorAll(".gg-points circle")].sort(
+    (a, b) => Number(a.getAttribute("cx")) - Number(b.getAttribute("cx")),
+  );
   const rings = [...container.querySelectorAll(`circle.${className}`)].map((ring) => center(ring));
   expect(rings).toHaveLength(rows.length);
   rows.forEach((row, i) => {
@@ -156,6 +160,8 @@ describe("selection and emphasis rings", () => {
     });
     expectRingsOnRows(view.container, "gg-selected-ring", [1]);
     expectRingsOnRows(view.container, "gg-emphasis-ring", [2, 3]);
+    const tail = [...view.container.querySelectorAll<SVGElement>(".gg-points circle")].slice(-2);
+    expect(tail.every((mark) => mark.dataset["ggFocused"] === "true")).toBe(true);
   });
 
   it("draw emphasis rings up to the density limit and none above it", () => {
@@ -281,7 +287,7 @@ describe("pressed legend entry", () => {
 
 function expectUnmuted(container: HTMLElement): void {
   const marks = [...container.querySelectorAll<SVGElement>(".gg-points circle")];
-  expect(marks.every((mark) => mark.style.opacity === "")).toBe(true);
+  expect(marks.every((mark) => mark.getAttribute("opacity") === null)).toBe(true);
 }
 
 describe("selection rings for a stored interval", () => {

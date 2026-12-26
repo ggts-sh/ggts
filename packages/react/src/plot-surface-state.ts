@@ -1,14 +1,19 @@
 import type { RefObject } from "react";
-import type { ResolvedLegendFocusCapability } from "@ggts-sh/compose";
+import {
+  isContainerWidthProp,
+  plotLabel,
+  type ResolvedLegendFocusCapability,
+} from "@ggts-sh/compose";
 import type { PortableSpec } from "@ggts-sh/spec";
-import type { GeometryBatch, PlotRect, RenderModel } from "@ggts-sh/core";
-import type { PlotExportInput } from "@ggts-sh/core/dom";
+import { sceneLabel, type GeometryBatch, type PlotRect, type RenderModel } from "@ggts-sh/core";
+import { isPlotReady, type PlotExportInput } from "@ggts-sh/core/dom";
 import {
   hasImplicitStepsPreviewLegend,
   type InteractionSource,
   type PresentationAnchor,
   type ZoomDomains,
 } from "@ggts-sh/core/interaction";
+import { inspectionLabel } from "./plot-accessibility.js";
 import type { ResolvedInteractionConfig } from "./interaction.js";
 import type { PlotInteractionsState } from "./plot-interactions-state.js";
 import type { PlotLegendsState } from "./plot-legends.js";
@@ -28,7 +33,7 @@ export type PlotSurfaceState = {
   readonly stack: RefObject<HTMLDivElement | null>;
   readonly model: RenderModel | null;
   readonly height: number;
-  readonly initialHTML: { readonly __html: string };
+  readonly initialHTML: { readonly __html: string } | undefined;
   readonly selectedAnchors: readonly PresentationAnchor[];
   readonly emphasizedAnchors: readonly PresentationAnchor[];
   readonly rectangles: PlotRect[];
@@ -89,4 +94,44 @@ export function surfaceInteractive(
   focusPreviewInspect: boolean,
 ): boolean {
   return config.availableTools.length > 0 || focusPreviewInspect;
+}
+
+export function resolveSurfaceReady(input: {
+  readonly clientFlush: boolean;
+  readonly model: RenderModel | null;
+  readonly widthProp: SurfaceProps["width"];
+  readonly containerPositive: boolean;
+  readonly hasCanvas: boolean;
+  readonly paintComplete: boolean;
+}): boolean {
+  if (!input.clientFlush) return false;
+  return isPlotReady({
+    hasModel: input.model !== null,
+    widthMode: isContainerWidthProp(input.widthProp) ? "container" : "fixed",
+    containerHasPositiveWidth: input.containerPositive,
+    hasCanvas: input.hasCanvas,
+    paintComplete: input.paintComplete,
+  });
+}
+
+export function resolvePlotLabelForModel(
+  props: SurfaceProps,
+  assembled: PlotSurfaceState["assembled"],
+  model: RenderModel | null,
+): string {
+  return plotLabel({
+    ariaLabel: props.ariaLabel,
+    labsTitle: assembled?.labs?.title,
+    fallbackLabel: model === null ? undefined : sceneLabel(model.scene),
+  });
+}
+
+export function resolveLiveText(
+  announcement: string,
+  interactions: PlotSurfaceState["interactions"],
+): string {
+  if (announcement) return announcement;
+  const label = inspectionLabel(interactions.inspection);
+  if (label) return label;
+  return interactions.selected.length > 0 ? `${interactions.selected.length} selected` : "";
 }

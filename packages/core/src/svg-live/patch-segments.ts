@@ -12,6 +12,32 @@ import { px } from "../render-svg-format.js";
 import { writeAttrs, type AttrMap } from "./patch-attrs.js";
 import type { BatchPatchContext } from "./patch-attrs.js";
 
+/** True when segment j's tessellated vertices are bit-identical between scenes. */
+function sameSegmentPathGeometry(prev: SegmentsBatch, next: SegmentsBatch, j: number): boolean {
+  const prevOffsets = prev.renderPathOffsets;
+  const nextOffsets = next.renderPathOffsets;
+  const prevPos = prev.renderPositions;
+  const nextPos = next.renderPositions;
+  if (
+    prevOffsets === undefined ||
+    nextOffsets === undefined ||
+    prevPos === undefined ||
+    nextPos === undefined
+  ) {
+    return false;
+  }
+  const prevStart = prevOffsets[j]!;
+  const prevEnd = prevOffsets[j + 1]!;
+  const start = nextOffsets[j]!;
+  const end = nextOffsets[j + 1]!;
+  const length = end - start;
+  if (length !== prevEnd - prevStart) return false;
+  for (let i = 0; i < length * 2; i++) {
+    if (prevPos[prevStart * 2 + i] !== nextPos[start * 2 + i]) return false;
+  }
+  return true;
+}
+
 /** Attributes of one segment mark, mirroring renderSegments exactly. */
 function segmentAttrs(
   batch: SegmentsBatch,
@@ -23,12 +49,6 @@ function segmentAttrs(
   const stroke = paintStroke(mark.stroke, batch.strokePaint, ctx.paintMode, ctx.idScope);
   const attrs: AttrMap = {};
   if (batch.renderPositions !== undefined && batch.renderPathOffsets !== undefined) {
-    attrs["d"] = pathData(
-      batch.renderPositions,
-      batch.renderPathOffsets[j]!,
-      batch.renderPathOffsets[j + 1]!,
-      "linear",
-    );
     attrs["fill"] = "none";
   } else {
     attrs["x1"] = px(batch.segments[j * 4]!);
@@ -59,6 +79,15 @@ export function patchSegments(
   for (let j = 0; j < n; j++) {
     const el = kids[j]!;
     if (el.tagName !== tag) return false;
+    if (asPath && !sameSegmentPathGeometry(prev, next, j)) {
+      const d = pathData(
+        next.renderPositions!,
+        next.renderPathOffsets![j]!,
+        next.renderPathOffsets![j + 1]!,
+        "linear",
+      );
+      if (el.getAttribute("d") !== d) el.setAttribute("d", d);
+    }
     writeAttrs(el, segmentAttrs(next, j, themeInk, ctx), segmentAttrs(prev, j, themeInk, ctx));
   }
   return true;

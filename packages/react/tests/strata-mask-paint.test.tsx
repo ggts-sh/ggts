@@ -60,7 +60,7 @@ const chromeText = (container: HTMLElement) => hosts(container)[0].textContent;
 const labels = (container: HTMLElement) =>
   [...container.querySelectorAll<SVGTextElement>(".gg-svg-host .gg-batch text")]
     .filter((label) => label.textContent !== "")
-    .map((label) => ({ text: label.textContent, opacity: label.style.opacity }));
+    .map((label) => ({ text: label.textContent, opacity: label.getAttribute("opacity") ?? "" }));
 
 afterEach(() => {
   vi.mocked(sceneToSVGString).mockClear();
@@ -166,10 +166,13 @@ describe("SVG hosts of a canvas chart", () => {
     );
     const view = render(named("first", canvasRows));
     view.rerender(named("second", canvasRows));
+    expect(hosts(view.container)[0].querySelector("svg")!.getAttribute("aria-label")).toBe(
+      "second",
+    );
+    expect(hosts(view.container)[1].querySelector("svg")!.getAttribute("aria-hidden")).toBe("true");
+    expect(hosts(view.container)[1].querySelector("svg")!.getAttribute("aria-label")).toBe("first");
     view.rerender(named("first", [...canvasRows, canvasRows[0]]));
-    for (const host of hosts(view.container)) {
-      expect(host.querySelector("svg")!.getAttribute("aria-label")).toBe("first");
-    }
+    expect(hosts(view.container)[0].querySelector("svg")!.getAttribute("aria-label")).toBe("first");
   });
 
   it("mute SVG labels with the mask, move the mute, and clear it", () => {

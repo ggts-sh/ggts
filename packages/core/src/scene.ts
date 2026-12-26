@@ -178,12 +178,6 @@ export interface RectsBatch {
    * center (rect/tile/raster).
    */
   anchor?: "top-center" | "center";
-  /** Within-mark gradient fill (fallback solid remains in `fill`/`fills`). */
-  fillPaint?: ResolvedGradientPaint;
-  /** Within-mark gradient stroke (fallback solid remains in `stroke`/`strokes`). */
-  strokePaint?: ResolvedGradientPaint;
-  /** Bounded glow treatment for this batch's marks. */
-  glow?: ResolvedGlow;
 }
 
 export interface SegmentsBatch {

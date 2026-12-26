@@ -55,7 +55,6 @@ describe("MarkStrata", () => {
     const { container } = render(MarkStrata, {
       model: model({}),
       strata: [emptySvgStratum],
-      markLabel: () => "m",
       interactionMasks: [],
       a11yTableOpen: false,
       onA11yToggle: () => {},
@@ -70,7 +69,6 @@ describe("MarkStrata", () => {
     const { container } = render(MarkStrata, {
       model: model({}),
       strata: [emptyCanvasStratum, emptySvgStratum, emptyCanvasStratum],
-      markLabel: () => "m",
       interactionMasks: [],
       a11yTableOpen: false,
       onA11yToggle: () => {},
@@ -100,7 +98,6 @@ describe("MarkStrata", () => {
       render(MarkStrata, {
         model: model({ runId: 9 }),
         strata: [emptyCanvasStratum],
-        markLabel: () => "m",
         interactionMasks: [],
         a11yTableOpen: false,
         onA11yToggle: () => {},
@@ -117,7 +114,6 @@ describe("MarkStrata", () => {
     render(MarkStrata, {
       model: model({ runId: 3 }),
       strata: [emptyCanvasStratum, emptySvgStratum, emptyCanvasStratum],
-      markLabel: () => "m",
       interactionMasks: [],
       a11yTableOpen: false,
       onA11yToggle: () => {},
@@ -144,7 +140,6 @@ describe("MarkStrata", () => {
         model: model({ runId: 1 }),
         strata: [emptyCanvasStratum],
         container,
-        markLabel: () => "m",
         interactionMasks: [],
         a11yTableOpen: false,
         onA11yToggle: () => {},

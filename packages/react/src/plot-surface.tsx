@@ -9,9 +9,15 @@ import {
 } from "./plot-inputs.js";
 import { firstCapturedError, useThrowSettledError } from "./render-error.js";
 import type { ReactElement } from "react";
-import { useCallback, useId, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { isContainerWidthProp, plotLabel } from "@ggts-sh/compose";
-import { sceneLabel } from "@ggts-sh/core";
+import {
+  useCallback,
+  useId,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import {
   activeLegendFilterBindings,
   buildZoomEvent,
@@ -33,9 +39,8 @@ import type {
   PresentationAnchor,
   ZoomDomains,
 } from "@ggts-sh/core/interaction";
-import { createPaintLedger, exportPlotPng, exportPlotSvg, isPlotReady } from "@ggts-sh/core/dom";
+import { createPaintLedger, exportPlotPng, exportPlotSvg } from "@ggts-sh/core/dom";
 import type { LiveSvgHandle } from "@ggts-sh/core/svg-live";
-import { inspectionLabel } from "./plot-accessibility.js";
 import { usePlotDiagnostics } from "./plot-diagnostics.js";
 import { usePlotInteractions } from "./plot-interactions.js";
 import { useLegendCapabilities, usePlotLegends, useStableKeys } from "./plot-legends.js";
@@ -44,6 +49,9 @@ import {
   legendInspectionForPreview,
   plotExportInput,
   resolveFocusPreviewInspect,
+  resolveLiveText,
+  resolvePlotLabelForModel,
+  resolveSurfaceReady,
   surfaceInteractive,
   type PlotSurfaceState,
 } from "./plot-surface-state.js";
@@ -61,46 +69,9 @@ import {
 
 const EMPTY_LAYERS: Parameters<typeof usePlotSemanticKeys>[0]["layers"] = [];
 const NO_ANCHORS: readonly PresentationAnchor[] = [];
-
-function resolveSurfaceReady(input: {
-  readonly clientFlush: boolean;
-  readonly model: RenderModel | null;
-  readonly widthProp: SurfaceProps["width"];
-  readonly containerPositive: boolean;
-  readonly hasCanvas: boolean;
-  readonly paintComplete: boolean;
-}): boolean {
-  if (!input.clientFlush) return false;
-  return isPlotReady({
-    hasModel: input.model !== null,
-    widthMode: isContainerWidthProp(input.widthProp) ? "container" : "fixed",
-    containerHasPositiveWidth: input.containerPositive,
-    hasCanvas: input.hasCanvas,
-    paintComplete: input.paintComplete,
-  });
-}
-
-function resolvePlotLabelForModel(
-  props: SurfaceProps,
-  assembled: PlotSurfaceState["assembled"],
-  model: RenderModel | null,
-): string {
-  return plotLabel({
-    ariaLabel: props.ariaLabel,
-    labsTitle: assembled?.labs?.title,
-    fallbackLabel: model === null ? undefined : sceneLabel(model.scene),
-  });
-}
-
-function resolveLiveText(
-  announcement: string,
-  interactions: PlotSurfaceState["interactions"],
-): string {
-  if (announcement) return announcement;
-  const label = inspectionLabel(interactions.inspection);
-  if (label) return label;
-  return interactions.selected.length > 0 ? `${interactions.selected.length} selected` : "";
-}
+const subscribeNoop = () => () => {};
+const clientRenderIsServer = () => false;
+const serverRenderIsServer = () => true;
 
 function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSurfaceState {
   const { registry } = props;
@@ -327,11 +298,15 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
           ),
     [model === null, semanticMarks, presentationFocusKeys, rectPrimitives, baseEmphasis],
   );
-  // Server render and hydration only. On a client mount the layout effect paints before the browser does.
+  // Server render and hydration only; client mounts avoid dangerouslySetInnerHTML for Trusted Types.
+  const isServer = useSyncExternalStore(subscribeNoop, clientRenderIsServer, serverRenderIsServer);
   const firstMarkup = useRef<string | null>(null);
-  if (firstMarkup.current === null && !deferErrors && model !== null)
+  if (firstMarkup.current === null && isServer && !deferErrors && model !== null)
     firstMarkup.current = renderStackHTML(model.scene, strata, plotId, label);
-  const initialHTML = useMemo(() => ({ __html: firstMarkup.current ?? "" }), [firstMarkup.current]);
+  const initialHTML = useMemo(
+    () => (firstMarkup.current === null ? undefined : { __html: firstMarkup.current }),
+    [firstMarkup.current],
+  );
   const lastPainted = useRef<RenderModel | null>(null);
   const repaint = useRef(() => {});
   const callbacks = useRef(props);
@@ -383,7 +358,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
   const hasCanvas = canvasCount > 0;
   useThemeRepaint(root, !deferred && hasCanvas, repaint);
   useHostLayoutEffect(() => {
-    if (stack.current !== null && !deferred) labelStrata(stack.current, lives.current, label);
+    if (stack.current !== null && !deferred) labelStrata(stack.current, label);
   }, [label, deferred]);
   useHostLayoutEffect(
     () => () => {
