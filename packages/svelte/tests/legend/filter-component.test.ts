@@ -409,4 +409,30 @@ describe("explicit legend filtering", () => {
     expect(container.querySelector("input[aria-label='Show b']")).not.toBeNull();
     expect(container.querySelector("input[aria-label='Show threshold']")).toBeNull();
   });
+
+  it("uses fullLabel in checkbox aria-label when visible legend text is abbreviated", async () => {
+    const longLabel =
+      "Extremely Long Category Name That Exceeds Narrow Legend Column Width By A Lot";
+    const { container } = render(
+      GGPlot,
+      withGrammarAsSpec({
+        data: [
+          { x: 1, y: 1, group: longLabel },
+          { x: 2, y: 2, group: "Short" },
+        ],
+        aes: { x: "x", y: "y", color: "group" },
+        layers: [{ geom: "point" }],
+        guides: { color: { type: "legend", position: "right", collision: "ellipsis" } },
+        legendFilter: true,
+        width: 260,
+        height: 200,
+      }),
+    );
+    await until(() => container.querySelectorAll(".gg-legend-filters input").length === 2);
+
+    const firstInput = container.querySelector<HTMLInputElement>(".gg-legend-filters input")!;
+    const firstText = container.querySelector<HTMLElement>(".gg-legend-filters label span")!;
+    expect(firstText.textContent).not.toBe(longLabel);
+    expect(firstInput.getAttribute("aria-label")).toBe(`Show ${longLabel}`);
+  });
 });

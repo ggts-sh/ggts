@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import { fromAny } from "@total-typescript/shoehorn";
 
 import * as interactionEntry from "../src/interaction-entry.js";
 import { normalizeInteractionConfig } from "../src/normalize-interaction-config.js";
@@ -62,6 +63,24 @@ describe("normalizeInteractionConfig defaults without a tool rail", () => {
     const axisDefault = normalizeInteractionConfig({ inspect: { mode: "x" } }).inspect;
     expect(axisDefault).toMatchObject({ mode: "x", maxDistance: 24 });
     expect(axisDefault?.unboundedAutoX).toBeUndefined();
+  });
+
+  it("treats runtime null capability inputs as disabled instead of throwing", () => {
+    const resolved = normalizeInteractionConfig(
+      fromAny({
+        inspect: null,
+        select: null,
+        zoom: null,
+        legendFocus: null,
+      }),
+    );
+    expect(resolved.interactive).toBe(false);
+    expect(resolved.inspect).toBeNull();
+    expect(resolved.select).toBeNull();
+    expect(resolved.zoom).toBeNull();
+    expect(resolved.legendFocus).toBeNull();
+    expect(resolved.availableTools).toEqual([]);
+    expect(resolved.diagnostics).toEqual([]);
   });
 });
 
