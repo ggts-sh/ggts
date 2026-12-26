@@ -13,7 +13,7 @@
 import { rampColor } from "./color.js";
 import { continuousSchemeRamp, resolveOrdinalPaletteStops } from "./engine.js";
 import type { ScaleState, TrainResult } from "./state.js";
-import { trainDiscrete } from "./state.js";
+import { hasLatchedScaleWarning, trainDiscrete } from "./state.js";
 import type { ColorScale } from "./train-types.js";
 
 export interface OrdinalColorConfig {
@@ -72,6 +72,7 @@ export function trainColor(
     const k = Math.max(1, result.domain.length);
     let colors = sampleSequentialPalette(sequentialRamp, k);
     if (config.reverse === true) colors = colors.toReversed();
+    const warnings = result.warnings.filter((w) => w.code !== "palette-exhausted");
     return {
       type: "ordinal",
       domain: result.domain,
@@ -81,7 +82,8 @@ export function trainColor(
         return i === undefined ? undefined : colors[i % colors.length];
       },
       state: result.state,
-      warnings: result.warnings.filter((w) => w.code !== "palette-exhausted"),
+      warnings,
+      hasLatchedWarning: hasLatchedScaleWarning(result.mode, warnings),
     };
   }
 
@@ -92,5 +94,6 @@ export function trainColor(
     colorOf: (value: unknown) => result.rangeValueOf(value) as string | undefined,
     state: result.state,
     warnings: result.warnings,
+    hasLatchedWarning: result.hasLatchedWarning,
   };
 }

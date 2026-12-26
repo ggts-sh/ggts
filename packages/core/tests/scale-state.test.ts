@@ -2,8 +2,11 @@ import { fromAny } from "@total-typescript/shoehorn";
 import { describe, expect, test } from "bun:test";
 import {
   adoptScaleState,
+  hasLatchedScaleWarning,
   paletteFingerprint,
   PaletteExhaustedError,
+  scaleStateEqual,
+  scaleStatesEqual,
   serializeScaleState,
   trainDiscrete,
   type DiscreteScaleSpec,
@@ -201,12 +204,50 @@ describe("palette exhaustion contract", () => {
     expect(r1.rangeValueOf("c")).toBe("#111"); // index 2 % 2 -> range[0]
     expect(r1.warnings.map((w) => w.code)).toEqual(["palette-exhausted"]);
     expect(r1.state.exhaustWarned).toBe(true);
+    expect(r1.hasLatchedWarning).toBe(true);
 
     // next render adds yet another value: NO second warning
     const r2 = trainDiscrete(["a", "b", "c", "d"], twoColors(), r1.state);
     expect(r2.warnings).toEqual([]);
+    expect(r2.hasLatchedWarning).toBe(false);
     expect(r2.rangeValueOf("d")).toBe("#222"); // 3 % 2 -> range[1]
     expect(r2.rangeValueOf("a")).toBe(r1.rangeValueOf("a")); // stability holds while cycling
+  });
+
+  test("reports latched warnings only in grow mode for one-time codes", () => {
+    const pinned = trainDiscrete([], spec({ domain: ["a", "b", "c"], range: ["#111", "#222"] }));
+    expect(pinned.warnings.map((w) => w.code)).toEqual(["palette-exhausted"]);
+    expect(pinned.hasLatchedWarning).toBe(false);
+
+    const pinnedOod = trainDiscrete(["z"], spec({ domain: ["a"], range: ["#111"] }));
+    expect(pinnedOod.warnings.map((w) => w.code)).toEqual(["out-of-domain"]);
+    expect(pinnedOod.hasLatchedWarning).toBe(false);
+
+    const dataMode = trainDiscrete(
+      ["a", "b", "c"],
+      spec({ domainMode: "data", range: ["#111", "#222"] }),
+    );
+    expect(dataMode.warnings.map((w) => w.code)).toEqual(["palette-exhausted"]);
+    expect(dataMode.hasLatchedWarning).toBe(false);
+
+    const base = trainDiscrete(["a"], spec({ scheme: "set1" }));
+    const fpMismatch = trainDiscrete(["a"], spec({ scheme: "dark2" }), base.state);
+    expect(fpMismatch.warnings.map((w) => w.code)).toEqual(["fingerprint-mismatch"]);
+    expect(fpMismatch.hasLatchedWarning).toBe(true);
+
+    const verMismatch = trainDiscrete(
+      ["a"],
+      spec({ scheme: "set1" }),
+      fromAny<ScaleState>({ ...base.state, version: 99 }),
+    );
+    expect(verMismatch.warnings.map((w) => w.code)).toEqual(["version-mismatch"]);
+    expect(verMismatch.hasLatchedWarning).toBe(true);
+
+    expect(hasLatchedScaleWarning("grow", [])).toBe(false);
+    expect(hasLatchedScaleWarning("grow", [{ code: "out-of-domain" }])).toBe(false);
+    expect(hasLatchedScaleWarning("grow", [{ code: "palette-exhausted" }])).toBe(true);
+    expect(hasLatchedScaleWarning("pinned", [{ code: "palette-exhausted" }])).toBe(false);
+    expect(hasLatchedScaleWarning("data", [{ code: "palette-exhausted" }])).toBe(false);
   });
 
   test("the latch survives serialization", () => {
@@ -230,6 +271,73 @@ describe("palette exhaustion contract", () => {
     expect(() => trainDiscrete([], spec({ ...pinnedLong, onExhaust: "error" }))).toThrow(
       PaletteExhaustedError,
     );
+  });
+});
+
+describe("scaleStateEqual and scaleStatesEqual", () => {
+  test("compares ScaleState values independently of object key order", () => {
+    const a: ScaleState = {
+      version: 1,
+      fingerprint: "abcd1234",
+      assignments: [
+        ["a", 0],
+        ["@n:-0", 1],
+      ],
+      nextIndex: 2,
+      exhaustWarned: true,
+    };
+    const reordered: ScaleState = {
+      exhaustWarned: true,
+      nextIndex: 2,
+      assignments: [
+        ["a", 0],
+        ["@n:-0", 1],
+      ],
+      fingerprint: "abcd1234",
+      version: 1,
+    };
+    expect(scaleStateEqual(a, reordered)).toBe(true);
+    expect(scaleStateEqual(a, { ...a, exhaustWarned: false })).toBe(false);
+    expect(scaleStateEqual(a, { ...a, nextIndex: 3 })).toBe(false);
+    expect(scaleStateEqual(a, { ...a, fingerprint: "00000000" })).toBe(false);
+    expect(scaleStateEqual(a, fromAny<ScaleState>({ ...a, version: 2 }))).toBe(false);
+    expect(
+      scaleStateEqual(a, {
+        ...a,
+        assignments: [
+          ["@n:-0", 1],
+          ["a", 0],
+        ],
+      }),
+    ).toBe(false);
+    expect(
+      scaleStateEqual(a, {
+        ...a,
+        assignments: [
+          ["a", 0],
+          ["@n:-0", -0],
+        ],
+      }),
+    ).toBe(false);
+  });
+
+  test("compares ScaleState maps independently of scale-name and field key order", () => {
+    const color = trainDiscrete(["a", "b"], spec()).state;
+    const fill = trainDiscrete(["x"], spec({ scheme: "set1" })).state;
+    const colorReordered: ScaleState = {
+      exhaustWarned: color.exhaustWarned,
+      nextIndex: color.nextIndex,
+      assignments: color.assignments.map(([k, i]) => [k, i] as [string, number]),
+      fingerprint: color.fingerprint,
+      version: color.version,
+    };
+    expect(scaleStatesEqual({ color, fill }, { fill, color: colorReordered })).toBe(true);
+    expect(scaleStatesEqual({ color, fill }, { color })).toBe(false);
+    expect(scaleStatesEqual({ color }, { fill: color })).toBe(false);
+    const [missing]: (Record<string, ScaleState> | undefined)[] = [];
+    expect(scaleStatesEqual(missing, missing)).toBe(true);
+    expect(scaleStatesEqual(missing, {})).toBe(false);
+    expect(scaleStatesEqual({}, missing)).toBe(false);
   });
 });
 

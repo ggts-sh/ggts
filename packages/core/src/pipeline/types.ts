@@ -12,7 +12,7 @@ export type {
   RenderModel,
   ResolvedColorScale,
   PlotLook,
-  PlotSize,
+  PlotSizeOptions,
   RunOptions,
   UnsizedRunOptions,
   ScaleDecision,

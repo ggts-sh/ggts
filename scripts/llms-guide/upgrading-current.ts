@@ -47,6 +47,39 @@ The following experimental \`@ggts-sh/core\` contracts changed:
   caps other modes at \`24\` px (overriding \`maxDistance\`, except \`NaN\`
   still returns \`null\`).
 
+### Replace trainZoomBaseline with prepareZoomPipeline
+
+\`trainZoomBaseline\` is removed from \`@ggts-sh/core\`. Use
+\`prepareZoomPipeline(spec, options)\` to reuse the unzoomed run across zoom
+steps and resets. \`prepareZoomPipeline\` and its returned \`zoomed\` argument
+accept \`SpecInput | PortableSpec\`, and \`options\` accepts all \`RunOptions\`
+except \`width\`, \`height\`, \`baselineDomains\`, and \`baselineScales\`. The
+size function returned by both \`preparePipeline\` and \`prepareZoomPipeline\`
+also accepts optional \`measureText\` and \`canvasThreshold\` overrides per
+call.
+
+\`TrainResult\` from \`trainDiscrete\` now includes required
+\`hasLatchedWarning: boolean\`, and \`ColorScale\` includes optional
+\`hasLatchedWarning?: boolean\`.
+
+Before:
+
+\`\`\`ts fragment
+import { preparePipeline, trainZoomBaseline } from "@ggts-sh/core";
+
+const baseline = trainZoomBaseline(spec, options);
+const model = preparePipeline(zoomedSpec, { ...options, ...baseline(committed) })(size);
+\`\`\`
+
+After:
+
+\`\`\`ts fragment
+import { prepareZoomPipeline } from "@ggts-sh/core";
+
+const run = prepareZoomPipeline(spec, options);
+const model = run(zoomedSpec, committed)(size);
+\`\`\`
+
 ## 0.59 to 0.60
 
 ### Time zones without a date scale component in React

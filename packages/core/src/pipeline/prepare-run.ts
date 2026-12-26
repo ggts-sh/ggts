@@ -12,7 +12,13 @@ import { allocatePipelineRunId } from "./run-id.js";
 import { setupPipelineRun } from "./setup-run.js";
 import { resolvePipelineTheme } from "./setup-run-theme.js";
 import { trainPipelineScales } from "./train-pipeline-scales.js";
-import type { Advisory, PipelineWarning, PlotLook, PlotSize, UnsizedRunOptions } from "./types.js";
+import type {
+  Advisory,
+  PipelineWarning,
+  PlotLook,
+  PlotSizeOptions,
+  UnsizedRunOptions,
+} from "./types.js";
 import { perfNow, perfStage } from "../perf.js";
 
 /** Single-entry cache for the last resolved theme spec on a prepared run. */
@@ -61,17 +67,23 @@ function withLook(run: PreparedRun, look: PlotLook): Pick<PreparedRun, "normaliz
   };
 }
 
-/** One run of the shared part: layout adds its own messages to the lists. */
+/** One run of the shared part with optional per-call layout overrides; layout adds its own messages. */
 export function runAtSize(
   run: PreparedRun,
-  { width, height }: PlotSize,
+  { width, height, measureText, canvasThreshold }: PlotSizeOptions,
   look?: PlotLook,
 ): PipelineRunState {
   return {
     ...run,
     ...(look !== undefined && withLook(run, look)),
     runId: allocatePipelineRunId(),
-    options: { ...run.options, width, height },
+    options: {
+      ...run.options,
+      width,
+      height,
+      ...(measureText !== undefined && { measureText }),
+      ...(canvasThreshold !== undefined && { canvasThreshold }),
+    },
     warnings: [...run.warnings],
     advisories: [...run.advisories],
   };

@@ -159,5 +159,6 @@ export function discreteStyleResolution(input: {
             unknownValue,
           }),
     state: trained.state,
+    ...(trained.hasLatchedWarning && { hasLatchedWarning: true }),
   };
 }

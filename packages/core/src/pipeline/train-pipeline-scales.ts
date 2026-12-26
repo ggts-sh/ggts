@@ -38,6 +38,8 @@ export interface TrainedPipelineScales {
   allFrames: LayerFrame[];
   /** Rich diagnostics from positional scale training (#628). */
   scaleDiagnostics: ScaleDiagnostic[];
+  /** True when any scale emitted a warning that replaying from the returned state suppresses. */
+  hasLatchedWarning: boolean;
 }
 
 export interface TrainPipelineScalesInput {
@@ -139,10 +141,18 @@ export function trainPipelineScales(input: TrainPipelineScalesInput): TrainedPip
     advisories,
   });
 
+  const hasLatchedWarning =
+    color.colorResolution.hasLatchedWarning === true ||
+    color.fillResolution.hasLatchedWarning === true ||
+    Object.values(styles.styleResolutions).some(
+      (resolution) => resolution.hasLatchedWarning === true,
+    );
+
   return {
     ...position,
     ...color,
     ...styles,
     scalesConfig,
+    hasLatchedWarning,
   };
 }

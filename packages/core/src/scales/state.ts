@@ -149,6 +149,47 @@ export function freshScaleState(fingerprint: string): ScaleState {
   };
 }
 
+/** Return true when two `ScaleState` values match regardless of object property order. */
+export function scaleStateEqual(a: ScaleState, b: ScaleState): boolean {
+  if (a === b) return true;
+  if (
+    a.version !== b.version ||
+    a.fingerprint !== b.fingerprint ||
+    !Object.is(a.nextIndex, b.nextIndex) ||
+    a.exhaustWarned !== b.exhaustWarned ||
+    a.assignments.length !== b.assignments.length
+  ) {
+    return false;
+  }
+  for (let i = 0; i < a.assignments.length; i++) {
+    const pairA = a.assignments[i]!;
+    const pairB = b.assignments[i]!;
+    if (pairA[0] !== pairB[0] || !Object.is(pairA[1], pairB[1])) return false;
+  }
+  return true;
+}
+
+/** Return true when two scale-state maps match regardless of key order on the map or entries. */
+export function scaleStatesEqual(
+  a: Readonly<Record<string, ScaleState>> | undefined,
+  b: Readonly<Record<string, ScaleState>> | undefined,
+): boolean {
+  if (a === b) return true;
+  if (a === undefined || b === undefined) return false;
+  const keysA = Object.keys(a);
+  if (keysA.length !== Object.keys(b).length) return false;
+  for (const key of keysA) {
+    if (!Object.hasOwn(b, key)) return false;
+    const stateA = a[key];
+    const stateB = b[key];
+    if (stateA === stateB) continue;
+    if (stateA === undefined || stateB === undefined || !scaleStateEqual(stateA, stateB)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 // --- serialize / adopt (SSR payload embedding & persistence) ---------------
 
 export function serializeScaleState(state: ScaleState): string {
@@ -201,6 +242,20 @@ export type ScaleWarningCode =
   | "version-mismatch"
   | "out-of-domain";
 
+const LATCHED_WARNING_CODES: ReadonlySet<ScaleWarningCode> = new Set<ScaleWarningCode>([
+  "palette-exhausted",
+  "fingerprint-mismatch",
+  "version-mismatch",
+]);
+
+/** True when a training run emitted a warning that replaying from the returned state suppresses. */
+export function hasLatchedScaleWarning(
+  mode: TrainMode,
+  warnings: readonly Pick<ScaleWarning, "code">[],
+): boolean {
+  return mode === "grow" && warnings.some(({ code }) => LATCHED_WARNING_CODES.has(code));
+}
+
 export interface ScaleWarning {
   code: ScaleWarningCode;
   message: string;
@@ -232,6 +287,8 @@ export interface TrainResult {
   /** Resolved range entry (range[rawIndex % range.length]); undefined = unknown. */
   rangeValueOf(value: unknown): unknown;
   warnings: ScaleWarning[];
+  /** True when this run emitted a warning that replaying from `state` suppresses. */
+  hasLatchedWarning: boolean;
 }
 
 function trainPinned(
@@ -279,6 +336,7 @@ function trainPinned(
       return index === undefined ? undefined : spec.range[index % rangeSize];
     },
     warnings,
+    hasLatchedWarning: false,
   };
 }
 
@@ -368,5 +426,6 @@ export function trainDiscrete(
       return i === undefined ? undefined : spec.range[i % rangeSize];
     },
     warnings,
+    hasLatchedWarning: hasLatchedScaleWarning(mode, warnings),
   };
 }

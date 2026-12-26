@@ -65,5 +65,6 @@ export function ordinalColorResolution(input: {
       unknownValue,
     }),
     state: scale.state,
+    ...(scale.hasLatchedWarning === true && { hasLatchedWarning: true }),
   };
 }

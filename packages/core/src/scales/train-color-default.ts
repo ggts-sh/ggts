@@ -38,5 +38,6 @@ export function trainDefaultColor(
     colorOf: (value: unknown) => result.rangeValueOf(value) as string | undefined,
     state: result.state,
     warnings: result.warnings,
+    hasLatchedWarning: result.hasLatchedWarning,
   };
 }

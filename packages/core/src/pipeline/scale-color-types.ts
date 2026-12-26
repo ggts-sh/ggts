@@ -12,4 +12,5 @@ export interface ColorResolution {
   legendInput: LegendInput | null;
   guidePlan: Exclude<GuidePlan, { type: "axis" }> | null;
   state: ScaleState | null;
+  hasLatchedWarning?: boolean;
 }

@@ -50,7 +50,9 @@ export interface RunOptions {
   rowFilters?: readonly RuntimeRowFilterClause[];
 }
 
-export type PlotSize = Pick<RunOptions, "width" | "height">;
+type PlotSize = Pick<RunOptions, "width" | "height">;
+/** Plot size plus optional per-call layout overrides that do not affect binding, stats, or scales. */
+export type PlotSizeOptions = PlotSize & Pick<RunOptions, "measureText" | "canvasThreshold">;
 /** Presentation-only fields applied downstream of data binding, stats, and scale training. */
 export type PlotLook = Pick<PortableSpec, "labs" | "theme" | "guides">;
 /** The options of the work that does not depend on the plot size. */
