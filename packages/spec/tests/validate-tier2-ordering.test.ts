@@ -17,18 +17,22 @@ function errorsOf(input: unknown, options?: Parameters<typeof validate>[1]) {
 }
 
 describe("tier 2 — cross-stage error ordering (characterization)", () => {
-  it("limits repeated evidence walks while preserving layer-specific categories", () => {
+  it("avoids iterating shared evidence maps while preserving layer-specific categories", () => {
     const coordinate: FieldEvidenceEntry = {
       type: "quantitative",
       allNull: false,
       values: null,
       temporal: null,
+      parse: () => null,
+      decision: () => null,
     };
     const category: FieldEvidenceEntry = {
       type: "nominal",
       allNull: false,
       values: ["A", "B"],
       temporal: null,
+      parse: () => null,
+      decision: () => null,
     };
     const shared = new Map([
       ["x", coordinate],
@@ -64,7 +68,7 @@ describe("tier 2 — cross-stage error ordering (characterization)", () => {
     expect(errors).toHaveLength(1);
     expect(errors[0]?.code).toBe("color-manual-domain-range");
     expect(errors[0]?.message).toContain("3 values, 2 colors");
-    expect(visits).toBe(2);
+    expect(visits).toBe(0);
   });
 
   // Locks layer-structural → facet → data order so extract refactors cannot
@@ -100,7 +104,7 @@ describe("tier 2 — cross-stage error ordering (characterization)", () => {
   });
 
   it("evidence failure still reports structural errors first, then invalid-data-profile", () => {
-    // Structural stages run before resolveFieldEvidence; a bad profile must
+    // Structural stages run before resolveLayerFieldEvidence; a bad profile must
     // not erase earlier grammar diagnostics or reorder them after data errors.
     const errors = errorsOf(
       {

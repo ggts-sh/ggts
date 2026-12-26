@@ -14,13 +14,11 @@
 // Panel routing shared by every renderer (SVG string, canvas, Svelte scene).
 export { groupBatchesByPanel } from "./group-batches-by-panel.js";
 
-// Registration is explicit (#1420): this barrel has NO module-scope side
-// effects. Call `registerAll()` for the full grammar (the pre-#1420 barrel
-// behavior), `registerBasic()` for identity charts, or per-family
-// `register<Family>()` functions. `@ggts-sh/core/render` keeps basic
-// auto-registration on import for lean identity-chart graphs. Interaction
-// candidates install explicitly too (#1421): `installCandidates()` — GGPlot
-// calls it; headless renderers never need it.
+// Registration is explicit (#1420): no module-scope side effects here. Call
+// `registerAll()` for the full grammar, `registerBasic()` for identity charts,
+// or per-family `register<Family>()` functions. `@ggts-sh/core/render` keeps
+// basic auto-registration on import. Interaction candidates install via
+// `installCandidates()` (#1421) — GGPlot calls it; headless renderers do not.
 export { registerAll, registerBasic } from "./register.js";
 export { registerAllStatFrames } from "./pipeline/frame-stats-register-all.js";
 export { registerAllGeomBatches } from "./pipeline/geometry-register-all.js";
@@ -283,6 +281,7 @@ export type {
 
 // Layout (decision 0003)
 export { humanizeFieldTitle, spaceFieldName } from "@ggts-sh/spec";
+export { STAT_COLOR_COLUMNS, STAT_Y_COLUMNS } from "@ggts-sh/spec";
 export { DEFAULT_FONT_STACK, MetricsTableMeasurer } from "./layout/measure.js";
 export type { MetricsTable, TextMeasurer } from "./layout/measure.js";
 export { FONT_METRICS } from "./layout/font-metrics.js";

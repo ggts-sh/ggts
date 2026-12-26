@@ -4,8 +4,7 @@
  * `resolveLayerFieldEvidence` builds plot + per-layer maps in one pass
  * (pivot + type inference, under input limits). validate() runs that once and
  * shares the result with dataChecks and lintSpec so large inline data is not
- * scanned twice. Standalone lintSpec / resolveFieldEvidence still use the
- * plot-only path.
+ * scanned twice.
  */
 import type { SpecError } from "./errors.js";
 import type { Aes, CellValue, ChannelName } from "./schema.js";
@@ -42,10 +41,23 @@ export interface FieldEvidenceEntry {
   temporal: TemporalDecision | null;
   /** Parsed cells behind a "temporal" decision (auto parser, default options). Read-only. */
   parsed?: ParsedTemporalColumn | undefined;
+  /**
+   * The field's values parsed with this parser and options, cached on this
+   * entry for the pass (returns null for profile-backed entries with no values).
+   */
+  parse(
+    parser: TemporalParserSpec | "auto",
+    options?: TemporalParseOptions,
+  ): ParsedTemporalColumn | null;
+  /** Temporal decision for this field, cached on this entry for the pass. */
+  decision(
+    parser: TemporalParserSpec | "auto",
+    options?: TemporalParseOptions,
+  ): TemporalDecision | null;
 }
 
 /** Tells whether `temporal` and `parsed` are what this parser gives with these options. */
-export function isInferredParse(
+function isInferredParse(
   { temporal }: FieldEvidenceEntry,
   parser: TemporalParserSpec | "auto",
   options: TemporalParseOptions,
@@ -61,29 +73,60 @@ export function isInferredParse(
   );
 }
 
-const parsedColumns = new WeakMap<FieldEvidenceEntry, Map<string, ParsedTemporalColumn>>();
-
-/**
- * The field's values parsed with this parser and these options, one time for all data checks and
- * lint rules. The key is the evidence object: fields of two tables can have the same name (#1339).
- */
-export function parsedColumn(
-  info: FieldEvidenceEntry,
-  values: readonly CellValue[],
-  parser: TemporalParserSpec | "auto",
-  options: TemporalParseOptions,
-): ParsedTemporalColumn {
-  if (info.parsed !== undefined && isInferredParse(info, parser, options)) return info.parsed;
+function parseCacheKey(parser: TemporalParserSpec | "auto", options: TemporalParseOptions): string {
   const parserKey = parser === "auto" ? "auto" : canonicalTemporalParserKey(parser);
-  const key = `${parserKey}\0${options.timezone ?? ""}\0${options.disambiguation ?? ""}`;
-  const known = parsedColumns.get(info) ?? new Map<string, ParsedTemporalColumn>();
-  parsedColumns.set(info, known);
-  let parsed = known.get(key);
-  if (parsed === undefined) {
-    parsed = parseTemporalColumn(values, parser, options);
-    known.set(key, parsed);
-  }
-  return parsed;
+  return `${parserKey}\0${options.timezone ?? ""}\0${options.disambiguation ?? ""}`;
+}
+
+function createInlineEvidenceEntry(values: readonly CellValue[]): FieldEvidenceEntry {
+  // Only at the first read, because a table can have many columns that no channel uses.
+  let inferred: ReturnType<typeof inferProfileType> | undefined;
+  let parsedCache: Map<string, ParsedTemporalColumn> | undefined;
+  const infer = () => (inferred ??= inferProfileType(values));
+  const entry: FieldEvidenceEntry = {
+    get type() {
+      return infer().type;
+    },
+    get allNull() {
+      return values.length > 0 && infer().type === null;
+    },
+    values,
+    get temporal() {
+      return infer().temporal;
+    },
+    get parsed() {
+      return infer().parsed;
+    },
+    parse(parser, options = {}) {
+      if (entry.parsed !== undefined && isInferredParse(entry, parser, options)) {
+        return entry.parsed;
+      }
+      const key = parseCacheKey(parser, options);
+      parsedCache ??= new Map<string, ParsedTemporalColumn>();
+      let parsed = parsedCache.get(key);
+      if (parsed === undefined) {
+        parsed = parseTemporalColumn(values, parser, options);
+        parsedCache.set(key, parsed);
+      }
+      return parsed;
+    },
+    decision(parser, options = {}) {
+      if (isInferredParse(entry, parser, options)) return entry.temporal;
+      return entry.parse(parser, options)?.decision ?? null;
+    },
+  };
+  return entry;
+}
+
+function createProfileEvidenceEntry(type: ProfileFieldType): FieldEvidenceEntry {
+  return {
+    type,
+    allNull: false,
+    values: null,
+    temporal: null,
+    parse: () => null,
+    decision: () => null,
+  };
 }
 
 export type FieldEvidenceMap = Map<string, FieldEvidenceEntry>;
@@ -256,25 +299,7 @@ function columnsFromDataRef(
 function evidenceFromColumns(columns: Columns): FieldEvidenceMap {
   const fields: FieldEvidenceMap = new Map();
   for (const name of Object.keys(columns)) {
-    const values = columns[name]!;
-    // Only at the first read, because a table can have many columns that no channel uses.
-    let inferred: ReturnType<typeof inferProfileType> | undefined;
-    const infer = () => (inferred ??= inferProfileType(values));
-    fields.set(name, {
-      get type() {
-        return infer().type;
-      },
-      get allNull() {
-        return values.length > 0 && infer().type === null;
-      },
-      values,
-      get temporal() {
-        return infer().temporal;
-      },
-      get parsed() {
-        return infer().parsed;
-      },
-    });
+    fields.set(name, createInlineEvidenceEntry(columns[name]!));
   }
   return fields;
 }
@@ -378,7 +403,7 @@ function evidenceFromProfile(
   if (bad.length > 0) return { status: "errors", errors: bad };
   const fields: FieldEvidenceMap = new Map();
   for (const field of profile.fields) {
-    fields.set(field.name, { type: field.type, allNull: false, values: null, temporal: null });
+    fields.set(field.name, createProfileEvidenceEntry(field.type));
   }
   const layers = Array.isArray(spec["layers"]) ? (spec["layers"] as unknown[]) : [];
   return { status: "ok", plot: fields, layers: layers.map(() => fields) };

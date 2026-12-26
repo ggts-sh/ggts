@@ -86,17 +86,24 @@ export interface ValidateOptions {
 // Helpers owned by the public contract surface
 // ---------------------------------------------------------------------------
 
-/** Depth of a JSON-ish value, short-circuiting at `cap + 1`. */
-export function jsonDepth(value: unknown, cap: number): number {
+/** Depth of a JSON-ish value, short-circuiting at `cap + 1` or on circular references. */
+export function jsonDepth(value: unknown, cap: number, seen = new Set<object>()): number {
   if (typeof value !== "object" || value === null) return 0;
-  let max = 0;
-  const entries = Array.isArray(value) ? value : Object.values(value);
-  for (const child of entries) {
-    const d = jsonDepth(child, cap - 1);
-    if (d >= cap) return d + 1; // short-circuit: already too deep
-    if (d > max) max = d;
+  if (seen.has(value)) return cap + 1;
+  if (cap <= 0) return 1;
+  seen.add(value);
+  try {
+    let max = 0;
+    const entries = Array.isArray(value) ? value : Object.values(value);
+    for (const child of entries) {
+      const d = jsonDepth(child, cap - 1, seen);
+      if (d >= cap) return d + 1; // short-circuit: already too deep
+      if (d > max) max = d;
+    }
+    return max + 1;
+  } finally {
+    seen.delete(value);
   }
-  return max + 1;
 }
 
 // ---------------------------------------------------------------------------

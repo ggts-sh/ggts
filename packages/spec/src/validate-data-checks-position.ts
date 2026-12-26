@@ -17,7 +17,8 @@ import {
   temporalLabelConfigurationError,
   temporalLocaleConfigurationError,
 } from "./temporal-interval.js";
-import type { FieldEvidenceEntry, FieldEvidenceMap } from "./validate-data-evidence.js";
+import type { FieldEvidenceEntry } from "./validate-data-evidence.js";
+import { temporalGuideTypeMismatchError } from "./structural-gate.js";
 import {
   appendTemporalKindMismatch,
   temporalDecisionForField,
@@ -25,40 +26,6 @@ import {
 } from "./validate-data-checks-temporal.js";
 
 const AXIS_CHANNELS = ["x", "y"] as const;
-
-const NON_TIME_TYPES_WITH_TEMPORAL_GUIDES = new Set(["band", "linear", "log"]);
-
-/**
- * Temporal break/label options on an explicit non-time scale.
- * Shared by agent `validate()` and the TypeBox-free render gate.
- */
-export function temporalGuideTypeMismatchError(
-  scales: Record<string, unknown> | undefined,
-  axis: "x" | "y",
-): SpecError | null {
-  const config = scales?.[axis] as PositionScaleSpec | undefined;
-  const hasGuideTemporalOption =
-    config?.dateBreaks !== undefined ||
-    config?.dateMinorBreaks !== undefined ||
-    config?.dateLabels !== undefined ||
-    (config?.type === "band" && config.locale !== undefined) ||
-    config?.weekStart !== undefined;
-  if (
-    !hasGuideTemporalOption ||
-    config?.type === undefined ||
-    !NON_TIME_TYPES_WITH_TEMPORAL_GUIDES.has(config.type)
-  ) {
-    return null;
-  }
-  return {
-    code: "scale-type-mismatch",
-    path: `/scales/${axis}`,
-    message: `scales.${axis} uses temporal break or label options with explicit type "${config.type}".`,
-    fix: {
-      description: 'Use type "time", a date/datetime scale helper, or remove the temporal option.',
-    },
-  };
-}
 
 /** True when the axis scale config requests temporal semantics (not band). */
 export function scaleRequestsTime(
@@ -166,19 +133,12 @@ export function validateTemporalAxisConfiguration(scales: Record<string, unknown
 /** Post-layer x/y scale type compatibility against collected field uses. */
 export function checkPositionScaleDataCompatibility(input: {
   scales: Record<string, unknown> | undefined;
-  fields: FieldEvidenceMap;
-  /**
-   * Optional per-use evidence lookup. When provided, prefer it over the
-   * last-wins `fields` union so multi-table layers with the same field name
-   * keep their own type evidence (#609).
-   */
-  evidenceForUse?: (use: ChannelFieldUse) => FieldEvidenceEntry | undefined;
+  evidenceOf: (use: ChannelFieldUse) => FieldEvidenceEntry | undefined;
   axisFields: Record<"x" | "y", ChannelFieldUse[]>;
   invalidPositionAxes: ReadonlySet<"x" | "y">;
 }): SpecError[] {
-  const { scales, fields, axisFields, invalidPositionAxes } = input;
+  const { scales, evidenceOf, axisFields, invalidPositionAxes } = input;
   const errors: SpecError[] = [];
-  const evidenceOf = (use: ChannelFieldUse) => input.evidenceForUse?.(use) ?? fields.get(use.field);
 
   for (const axis of AXIS_CHANNELS) {
     const config = scales?.[axis] as PositionScaleSpec | undefined;

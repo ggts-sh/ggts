@@ -91,6 +91,19 @@ describe("spec render path isolation", () => {
     expect(fold).not.toMatch(/from\s*["']@ggts-sh\/spec["'][^;\n]*\bgg\b/);
   });
 
+  it("keeps structural-gate off validate-data-checks-position and the validate-structure barrel", () => {
+    const gate = read("packages/spec/src/structural-gate.ts");
+    expect(gate).toMatch(/export function temporalGuideTypeMismatchError/);
+    expect(gate).not.toMatch(/validate-data-checks-position/);
+    expect(gate).not.toMatch(/from\s+["']\.\/validate-structure\.js["']/);
+
+    const specIndex = read("packages/spec/src/index.ts");
+    expect(specIndex).not.toMatch(/validate-data-checks-position/);
+    expect(specIndex).toMatch(
+      /temporalGuideTypeMismatchError[\s\S]*from "\.\/structural-gate\.js"/,
+    );
+  });
+
   it("keeps schema-names and temporal runtime free of typebox imports", () => {
     for (const rel of [
       "packages/spec/src/schema-names.ts",

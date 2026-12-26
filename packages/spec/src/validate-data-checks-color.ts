@@ -8,10 +8,11 @@
  * Orchestrator: validate-data-checks.ts.
  */
 import type { SpecError } from "./errors.js";
+import { encodeKey } from "./primitives.js";
 import { configuredColorScaleType } from "./scale-helpers.js";
 import type { ColorScaleSpec } from "./schema.js";
 import { SEQUENTIAL_SCHEME_NAMES } from "./schema-names.js";
-import type { FieldEvidenceEntry, FieldEvidenceMap } from "./validate-data-evidence.js";
+import type { FieldEvidenceEntry } from "./validate-data-evidence.js";
 import {
   temporalDecisionForField,
   temporalParserUsable,
@@ -25,29 +26,9 @@ import {
 const COLOR_CHANNELS = ["color", "fill"] as const;
 const SEQUENTIAL_SCHEMES = new Set<string>(SEQUENTIAL_SCHEME_NAMES);
 
-/** Type-preserving key for discrete domain identity (mirrors core encodeKey). */
-function discreteDomainKey(value: unknown): string {
-  switch (typeof value) {
-    case "string":
-      return value.startsWith("@") ? "@" + value : value;
-    case "number":
-      if (Number.isNaN(value)) return "@n:NaN";
-      if (Object.is(value, -0)) return "@n:-0";
-      return "@n:" + String(value);
-    case "boolean":
-      return "@b:" + String(value);
-    case "bigint":
-      return "@i:" + value.toString();
-    case "undefined":
-      return "@undefined";
-    default:
-      if (value === null) return "@null";
-      if (value instanceof Date) {
-        const t = value.getTime();
-        return "@d:" + (Number.isNaN(t) ? "NaN" : String(t));
-      }
-      return JSON.stringify(value);
-  }
+function isEncodableDiscreteKey(value: unknown): boolean {
+  if (value === null || typeof value === "symbol" || typeof value === "function") return false;
+  return typeof value !== "object" || value instanceof Date;
 }
 
 /** Exact domain size, or a lower bound when some field values are unknown. */
@@ -77,14 +58,14 @@ function expectedManualDomainLength(
     seenColumns?.add(values);
     sawValues = true;
     for (const value of values) {
-      if (value === null) continue;
-      seen.add(discreteDomainKey(value));
+      if (!isEncodableDiscreteKey(value)) continue;
+      seen.add(encodeKey(value));
     }
   }
   for (const value of scaledConstants) {
-    if (value === null) continue;
+    if (!isEncodableDiscreteKey(value)) continue;
     sawValues = true;
-    seen.add(discreteDomainKey(value));
+    seen.add(encodeKey(value));
   }
   if (!sawValues) return null;
   return { kind: unknownFieldValues ? "min" : "exact", size: seen.size };
@@ -289,21 +270,14 @@ function colorTemporalDecisionDetail(decision: ReturnType<typeof colorTemporalDe
 /** Post-layer color/fill scale type compatibility against collected field uses. */
 export function checkColorScaleDataCompatibility(input: {
   scales: Record<string, unknown> | undefined;
-  fields: FieldEvidenceMap;
-  /**
-   * Optional per-use evidence lookup. When provided, prefer it over the
-   * last-wins `fields` union so multi-table layers with the same field name
-   * keep their own type evidence (#609 / #844).
-   */
-  evidenceForUse?: (use: ChannelFieldUse) => FieldEvidenceEntry | undefined;
+  evidenceOf: (use: ChannelFieldUse) => FieldEvidenceEntry | undefined;
   colorFields: Record<"color" | "fill", ChannelFieldUse[]>;
   /** Scaled constants (`{ value, scale: true }`) included in runtime domain training. */
   colorScaledConstants?: Record<"color" | "fill", readonly unknown[]>;
 }): SpecError[] {
-  const { scales, fields, colorFields } = input;
+  const { scales, evidenceOf, colorFields } = input;
   const colorScaledConstants = input.colorScaledConstants ?? { color: [], fill: [] };
   const errors: SpecError[] = [];
-  const evidenceOf = (use: ChannelFieldUse) => input.evidenceForUse?.(use) ?? fields.get(use.field);
   const typeOf = (use: ChannelFieldUse) => evidenceOf(use)?.type ?? null;
 
   for (const channel of COLOR_CHANNELS) {

@@ -7,6 +7,7 @@
  */
 import type { SpecError } from "./errors.js";
 import { didYouMean } from "./errors.js";
+import { STAT_Y_COLUMNS } from "./primitives.js";
 import type { Aes, ChannelName } from "./schema.js";
 import { CHANNELS, GEOM_DEFAULTS } from "./schema-catalog.js";
 import type { ProfileFieldType } from "./validate-data.js";
@@ -41,46 +42,6 @@ export const STAT_COLUMNS: Record<string, readonly string[]> = {
   density_2d_filled: ["level", "density"],
   qq: ["sample", "theoretical"],
   qq_line: ["sample", "theoretical"],
-};
-
-/**
- * y-channel {stat} columns, mirroring core's STAT_Y_COLUMNS
- * (packages/core/src/pipeline/bind-layer-stat-columns.ts — keep in sync). The
- * generic STAT_COLUMNS table covers style channels; the y channel is stricter
- * because summary-family stats write y as a frame coordinate (a measure
- * output) and publish no y-mappable column. Validating against STAT_COLUMNS
- * here let specs through that the renderer rejects with unknown-stat-column.
- */
-const STAT_Y_CHANNEL_COLUMNS: Record<string, readonly string[]> = {
-  identity: [],
-  unique: [],
-  manual: [],
-  count: ["count"],
-  bin: ["count", "density", "ncount", "ndensity"],
-  density: ["density", "count", "scaled", "ndensity"],
-  ydensity: ["density", "count", "scaled", "violinwidth"],
-  density_2d: [],
-  density_2d_filled: [],
-  bindot: ["stackpos"],
-  smooth: [],
-  boxplot: [],
-  summary: [],
-  sum: [],
-  function: ["y"],
-  ecdf: ["ecdf"],
-  summary_bin: [],
-  summary_rolling: [],
-  contour: [],
-  connect: [],
-  align: [],
-  ellipse: [],
-  bin_hex: [],
-  bin_2d: [],
-  quantile: [],
-  sf: [],
-  sf_coordinates: [],
-  qq: [],
-  qq_line: [],
 };
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -403,7 +364,7 @@ function collectLayerChannels(input: {
           message: `Field "${field}" contains only null values; the "${channel}" channel cannot be drawn from it.`,
         });
       } else {
-        collectFieldUse(input.collections, channel, { field, path });
+        collectFieldUse(input.collections, channel, { field, path, layerIndex: input.index });
       }
     }
   }
@@ -415,7 +376,9 @@ function statColumnError(
   stat: string,
   path: string,
 ): SpecError | null {
-  const generated = (channel === "y" ? STAT_Y_CHANNEL_COLUMNS[stat] : STAT_COLUMNS[stat]) ?? [];
+  const generated =
+    (channel === "y" ? STAT_Y_COLUMNS[stat as keyof typeof STAT_Y_COLUMNS] : STAT_COLUMNS[stat]) ??
+    [];
   if (generated.includes(statColumn)) return null;
   return {
     code: "unknown-stat-column",

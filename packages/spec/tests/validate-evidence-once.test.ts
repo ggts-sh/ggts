@@ -15,10 +15,9 @@ describe("tier 2 — single field-evidence pass", () => {
     while (spies.length > 0) spies.pop()!.mockRestore();
   });
 
-  it("validate resolves layer evidence once and never re-runs plot-only resolve", () => {
+  it("validate resolves layer evidence once", () => {
     const layerSpy = spyOn(evidence, "resolveLayerFieldEvidence");
-    const fieldSpy = spyOn(evidence, "resolveFieldEvidence");
-    spies.push(layerSpy, fieldSpy);
+    spies.push(layerSpy);
 
     const n = 500;
     const x = Array.from({ length: n }, (_, i) => i);
@@ -33,10 +32,9 @@ describe("tier 2 — single field-evidence pass", () => {
 
     expect(result.ok).toBe(true);
     expect(layerSpy).toHaveBeenCalledTimes(1);
-    expect(fieldSpy).toHaveBeenCalledTimes(0);
   });
 
-  it("dataChecks with pre-resolved layer evidence does not call resolvers", () => {
+  it("dataChecks with pre-resolved layer evidence does not call resolveLayerFieldEvidence", () => {
     const pre = evidence.resolveLayerFieldEvidence(
       {
         data: { columns: { x: [1, 2], y: [3, 4] } },
@@ -50,10 +48,7 @@ describe("tier 2 — single field-evidence pass", () => {
     const layerSpy = spyOn(evidence, "resolveLayerFieldEvidence").mockImplementation(() => {
       throw new Error("dataChecks must not re-resolve when preResolvedLayer is provided");
     });
-    const fieldSpy = spyOn(evidence, "resolveFieldEvidence").mockImplementation(() => {
-      throw new Error("dataChecks must not call plot-only resolveFieldEvidence");
-    });
-    spies.push(layerSpy, fieldSpy);
+    spies.push(layerSpy);
 
     const errors = dataChecks(
       {
@@ -307,7 +302,7 @@ describe("tier 2 — single field-evidence pass", () => {
     expect([...first!.keys()].toSorted()).toEqual(["x", "y"]);
     expect([...second!.keys()].toSorted()).toEqual(["x", "y"]);
     expect(first!.get("x")!.type).toBe(second!.get("x")!.type);
-    expect([...first!.get("x")!.values]).toEqual([...second!.get("x")!.values]);
+    expect([...first!.get("x")!.values!]).toEqual([...second!.get("x")!.values!]);
   });
 
   it("keeps distinct inline layer datasets independent", () => {
@@ -323,8 +318,8 @@ describe("tier 2 — single field-evidence pass", () => {
     );
     expect(resolved.status).toBe("ok");
     if (resolved.status !== "ok") return;
-    expect([...resolved.layers[0]!.get("x")!.values]).toEqual([1, 2]);
-    expect([...resolved.layers[1]!.get("x")!.values]).toEqual(["a", "b"]);
+    expect([...resolved.layers[0]!.get("x")!.values!]).toEqual([1, 2]);
+    expect([...resolved.layers[1]!.get("x")!.values!]).toEqual(["a", "b"]);
   });
 
   it("still counts a shared named dataset once toward the row limit", () => {
@@ -404,7 +399,7 @@ describe("tier 2 — single field-evidence pass", () => {
       scales: { x: xScale },
       layers: [{ geom: "point", aes: { x: { field: mapped ? "when" : "m" }, y: { field: "n" } } }],
     };
-    expect(validate(spec, { data: true, lint })).toMatchObject({ ok: true });
+    expect(validate(spec, { lint })).toMatchObject({ ok: true });
     return work.reads;
   };
 

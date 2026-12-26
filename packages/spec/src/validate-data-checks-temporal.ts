@@ -11,16 +11,13 @@ import type {
   TemporalParserSpec,
   TemporalScaleKind,
 } from "./temporal-parse.js";
-import {
-  isInferredParse,
-  parsedColumn,
-  type FieldEvidenceEntry,
-} from "./validate-data-evidence.js";
+import type { FieldEvidenceEntry } from "./validate-data-evidence.js";
 
-/** Channel field use collected during the layer walk (position or color). */
+/** Channel field use collected during the layer walk (position, color, or style). */
 export interface ChannelFieldUse {
   field: string;
   path: string;
+  layerIndex: number;
 }
 
 /**
@@ -49,9 +46,7 @@ export function temporalDecisionForField(
   parser: TemporalParserSpec | "auto",
   options: TemporalParseOptions,
 ): TemporalDecision | null {
-  if (info === undefined || info.values === null || isInferredParse(info, parser, options))
-    return info?.temporal ?? null;
-  return parsedColumn(info, info.values, parser, options).decision;
+  return info?.decision(parser, options) ?? null;
 }
 
 export function appendTemporalKindMismatch(

@@ -1760,11 +1760,19 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "STAT_COLOR_COLUMNS": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "STAT_COLUMNS": {
           "kind": "value",
           "lifecycle": "experimental"
         },
         "STAT_REFERENCE": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "STAT_Y_COLUMNS": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -2260,6 +2268,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "cellToNumber": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "componentNameForGeom": {
           "kind": "value",
           "lifecycle": "experimental"
@@ -2353,6 +2365,10 @@
           "lifecycle": "experimental"
         },
         "effectiveChannel": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "encodeKey": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -4670,6 +4686,14 @@
           "lifecycle": "experimental"
         },
         "STATA_PALETTE": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "STAT_COLOR_COLUMNS": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "STAT_Y_COLUMNS": {
           "kind": "value",
           "lifecycle": "experimental"
         },

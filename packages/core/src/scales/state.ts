@@ -35,32 +35,9 @@
 // This guarantees:  encodeKey('1') === '1'  !==  encodeKey(1) === '@n:1', and
 // no user string can collide with a tagged encoding.
 
-export function encodeKey(value: unknown): string {
-  switch (typeof value) {
-    case "string":
-      return value.startsWith("@") ? "@" + value : value;
-    case "number":
-      if (Number.isNaN(value)) return "@n:NaN";
-      if (Object.is(value, -0)) return "@n:-0";
-      return "@n:" + String(value);
-    case "boolean":
-      return "@b:" + String(value);
-    case "bigint":
-      return "@i:" + value.toString();
-    case "undefined":
-      return "@undefined";
-    default:
-      if (value === null) return "@null";
-      if (value instanceof Date) {
-        const t = value.getTime();
-        return "@d:" + (Number.isNaN(t) ? "NaN" : String(t));
-      }
-      throw new TypeError(
-        `Cannot encode discrete scale key of type ${Object.prototype.toString.call(value)}; ` +
-          `discrete domains accept string | number | boolean | bigint | Date | null | undefined`,
-      );
-  }
-}
+import { encodeKey } from "@ggts-sh/spec";
+
+export { encodeKey };
 
 export function decodeKey(key: string): unknown {
   if (!key.startsWith("@")) return key;

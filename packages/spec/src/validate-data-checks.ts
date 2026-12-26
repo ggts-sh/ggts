@@ -10,9 +10,9 @@
  *  - validate-data-checks-color-temporal.ts — temporal censor recovery lattice
  *  - validate-data-checks-style.ts — shape/linetype + size/linewidth/alpha (finite + numeric modules)
  *
- * Style and color scale checks take the same per-use `evidenceForUse` path as
- * position (#609 / #844): multi-table layers that share a field name keep their
- * own type evidence. The last-wins union `fields` map remains a fallback only.
+ * Style, position, and color scale checks look up per-layer evidence directly
+ * via `ChannelFieldUse.layerIndex` (#609 / #844) so multi-table layers sharing
+ * a field name keep independent type evidence without union fallback maps.
  *
  * Evidence is one `resolveLayerFieldEvidence` pass (plot + per-layer tables).
  * validate() may pre-resolve and pass the result so lint shares the same pass.
@@ -22,6 +22,7 @@ import type { Aes, ChannelName } from "./schema.js";
 import type { ValidateLimits, ValidateOptions } from "./validate-data.js";
 import {
   resolveLayerFieldEvidence,
+  type FieldEvidenceEntry,
   type FieldEvidenceMap,
   type ResolveLayerFieldEvidenceResult,
 } from "./validate-data-evidence.js";
@@ -36,34 +37,12 @@ import {
   checkFiniteStyleScaleDataCompatibility,
   checkNumericStyleScaleDataCompatibility,
 } from "./validate-data-checks-style.js";
+import type { ChannelFieldUse } from "./validate-data-checks-temporal.js";
 
 export { STAT_COLUMNS };
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
-}
-
-function unionFieldEvidence(
-  plotFields: FieldEvidenceMap | null,
-  layerMaps: readonly (FieldEvidenceMap | null)[],
-): FieldEvidenceMap {
-  const fields: FieldEvidenceMap = new Map(plotFields ?? undefined);
-  const lastUse = new Map<FieldEvidenceMap, number>();
-  for (const [index, layerMap] of layerMaps.entries()) {
-    if (layerMap !== null) lastUse.set(layerMap, index);
-  }
-  const inserted = new Set<FieldEvidenceMap>();
-  for (const [index, layerMap] of layerMaps.entries()) {
-    if (layerMap === null) continue;
-    if (lastUse.get(layerMap) === index) {
-      for (const [name, entry] of layerMap) fields.set(name, entry);
-    } else if (!inserted.has(layerMap)) {
-      inserted.add(layerMap);
-      // Reserve keys in their original first-seen order.
-      for (const [name, entry] of layerMap) if (!fields.has(name)) fields.set(name, entry);
-    }
-  }
-  return fields;
 }
 
 export function dataChecks(
@@ -114,52 +93,31 @@ export function dataChecks(
   errors.push(...walk.errors);
 
   // --- scale/type compatibility (order preserved for diagnostics) ------------
-  // Union layer evidence as a fallback for non-layer-scoped lookups. Position,
-  // style, and color scale checks prefer per-layer evidence via evidenceForUse
-  // so same field names on different tables stay independent (#609 / #844).
-  const fields = unionFieldEvidence(plotFields, layerMaps);
-  const evidenceForUse = (use: { field: string; path: string }) => {
-    const match = /^\/layers\/(\d+)\//.exec(use.path);
-    if (match !== null) {
-      const layerMap = layerMaps[Number(match[1])];
-      if (layerMap !== null && layerMap !== undefined) {
-        const hit = layerMap.get(use.field);
-        if (hit !== undefined) return hit;
-      }
-      // Layer with no override inherits plot evidence.
-      if (plotFields !== null) {
-        const hit = plotFields.get(use.field);
-        if (hit !== undefined) return hit;
-      }
-    }
-    return fields.get(use.field);
-  };
+  // Look up per-layer evidence directly via ChannelFieldUse.layerIndex (#609 / #844).
+  const evidenceOf = (use: ChannelFieldUse): FieldEvidenceEntry | undefined =>
+    layerMaps[use.layerIndex]?.get(use.field) ?? plotFields?.get(use.field);
   // Diagnostic order: finite style → numeric style → position → color.
   errors.push(
     ...checkFiniteStyleScaleDataCompatibility({
       scales,
-      fields,
-      evidenceForUse,
+      evidenceOf,
       finiteStyleFields: walk.finiteStyleFields,
     }),
     ...checkNumericStyleScaleDataCompatibility({
       scales,
-      fields,
-      evidenceForUse,
+      evidenceOf,
       numericStyleFields: walk.numericStyleFields,
       numericStyleScaledConstants: walk.numericStyleScaledConstants,
     }),
     ...checkPositionScaleDataCompatibility({
       scales,
-      fields,
-      evidenceForUse,
+      evidenceOf,
       axisFields: walk.axisFields,
       invalidPositionAxes,
     }),
     ...checkColorScaleDataCompatibility({
       scales,
-      fields,
-      evidenceForUse,
+      evidenceOf,
       colorFields: walk.colorFields,
       colorScaledConstants: walk.colorScaledConstants,
     }),

@@ -18,6 +18,7 @@ describe("tier 2 — color scale data-aware validation", () => {
     const uses = columns.map((_, index) => ({
       field: "category",
       path: `/layers/${index}/aes/color`,
+      layerIndex: index,
     }));
     const valuesByUse = new Map(uses.map((use, index) => [use, columns[index] ?? null]));
     const readShared = spyOn(shared, Symbol.iterator);
@@ -26,18 +27,18 @@ describe("tier 2 — color scale data-aware validation", () => {
     try {
       errors = checkColorScaleDataCompatibility({
         scales: { color: { type: "manual", range: ["red", "green", "blue", "black"] } },
-        fields: new Map(),
-        evidenceForUse(use) {
+        evidenceOf(use) {
           return {
             type: "nominal",
             allNull: false,
             values: valuesByUse.get(use) ?? null,
             temporal: null,
+            parse: () => null,
+            decision: () => null,
           };
         },
         colorFields: { color: uses, fill: [] },
         colorScaledConstants: { color: [false], fill: [] },
-        temporalDecisionCache: new Map(),
       });
       iterations = readShared.mock.calls.length;
     } finally {

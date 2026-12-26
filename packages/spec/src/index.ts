@@ -352,10 +352,13 @@ export { validate } from "./validate.js";
 /** @lifecycle stable-intent */
 export type { ValidateResult } from "./validate.js";
 /** TypeBox-free structural gate used by the render pipeline. */
-export { assertStructuralGate, structuralGateErrors } from "./structural-gate.js";
-/** Shared temporal-guide vs explicit scale-type check for validate and render. */
-export { temporalGuideTypeMismatchError } from "./validate-data-checks-position.js";
+export {
+  assertStructuralGate,
+  structuralGateErrors,
+  temporalGuideTypeMismatchError,
+} from "./structural-gate.js";
 export { humanizeFieldTitle, spaceFieldName } from "./humanize-field.js";
+export { cellToNumber, encodeKey, STAT_COLOR_COLUMNS, STAT_Y_COLUMNS } from "./primitives.js";
 export { LINT_CATALOG, lintSpec } from "./lint.js";
 export type { LintAdvisoryCode, LintCatalogEntry, SpecAdvisory } from "./lint.js";
 export { ERROR_CATALOG } from "./errors.js";

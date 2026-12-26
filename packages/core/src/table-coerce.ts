@@ -6,6 +6,7 @@
  * `@ggts-sh/spec/temporal-core`; full temporal registry parsing lives behind
  * the optional temporal runtime (`installTemporal`).
  */
+import { cellToNumber } from "@ggts-sh/spec";
 import { isoEpochMs } from "@ggts-sh/spec/temporal-core";
 import { getTemporalRuntime } from "./temporal-runtime.js";
 import type { CellValue, Discreteness, FieldType } from "./table-types.js";
@@ -89,19 +90,7 @@ export function discretenessOf(type: FieldType): Discreteness {
   return type === "nominal" ? "discrete" : "continuous";
 }
 
-/** One context-free numeric reading. Column temporal conversion uses parsed(). */
-export function cellToNumber(value: CellValue): number {
-  if (typeof value === "number") return value;
-  if (value instanceof Date) return value.getTime();
-  if (typeof value === "boolean") return value ? 1 : 0;
-  if (typeof value === "string") {
-    const epoch = isoEpochMs(value);
-    if (epoch !== undefined) return epoch;
-    const numeric = Number(value);
-    return value.trim() === "" ? Number.NaN : numeric;
-  }
-  return Number.NaN;
-}
+export { cellToNumber };
 
 /** Numeric view of a plain column (post-stat data outside a ColumnTable). */
 export function cellsToNumeric(column: readonly CellValue[]): Float64Array {
