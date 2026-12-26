@@ -4977,6 +4977,14 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "batchGlowFilter": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "batchKindClass": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "batchMarkCount": {
           "kind": "value",
           "lifecycle": "experimental"
@@ -5029,6 +5037,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "collectPaintResources": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "compileRuntimeRowIndexFilter": {
           "kind": "value",
           "lifecycle": "experimental"
@@ -5042,6 +5054,10 @@
           "lifecycle": "experimental"
         },
         "createFacetPanelIdentity": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "dashString": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -5081,11 +5097,19 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "escapeXML": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "finiteExtent": {
           "kind": "value",
           "lifecycle": "experimental"
         },
         "fnv1a": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "formatFocusOpacity": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -5157,6 +5181,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "labelBoxOrigin": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "layerGeomsFromSpecLayers": {
           "kind": "value",
           "lifecycle": "experimental"
@@ -5205,7 +5233,23 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "paintDefsSvg": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "paintFill": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "paintResourceId": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "paintStroke": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "paintsGlyphBoxes": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -5278,6 +5322,10 @@
           "lifecycle": "experimental"
         },
         "prepareZoomPipeline": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "px": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -7562,6 +7610,10 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
+        "FocusReorderItem": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
         "PaintLedger": {
           "kind": "type",
           "lifecycle": "experimental"
@@ -7631,6 +7683,10 @@
           "lifecycle": "experimental"
         },
         "paintStratum": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "reorderFocusItems": {
           "kind": "value",
           "lifecycle": "experimental"
         },

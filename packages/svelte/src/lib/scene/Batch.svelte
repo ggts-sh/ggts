@@ -7,10 +7,13 @@
    * accent for fills). mark-elements.ts gives the elements of the marks, and
    * batch-presentation.svelte.ts draws them (focus order, interaction mute).
    */
-  import type {
-    BatchInteractionMask,
-    GeometryBatch,
-    ThemeTokens,
+  import {
+    batchGlowFilter,
+    batchKindClass,
+    px,
+    type BatchInteractionMask,
+    type GeometryBatch,
+    type ThemeTokens,
   } from "@ggts-sh/core";
 
   import { createBatchPresentation } from "./batch-presentation.svelte.js";
@@ -20,6 +23,7 @@
     theme,
     focusMask = null,
     clipPath,
+    idScope = "",
   }: {
     batch: GeometryBatch;
     theme: ThemeTokens;
@@ -27,27 +31,30 @@
     focusMask?: BatchInteractionMask | null;
     /** Per-batch clip used when a sibling repel layer is unclipped. */
     clipPath?: string | undefined;
+    /** Document-scoped id prefix matching SceneView `<defs>` resources. */
+    idScope?: string;
   } = $props();
 
   const { draw, firstMarks } = createBatchPresentation({
     batch: () => batch,
     theme: () => theme,
     focusMask: () => focusMask,
+    idScope: () => idScope,
   });
 
   /** Batch-level opacity; undefined = SVG default (1). */
-  const alpha = $derived(batch.alpha === 1 ? undefined : batch.alpha);
-  const kindClass = $derived(
-    batch.kind === "paths" && batch.fills !== undefined ? "areas" : batch.kind,
-  );
+  const alpha = $derived(batch.alpha === 1 ? undefined : px(batch.alpha));
+  const kindClass = $derived(batchKindClass(batch));
+  const glowFilter = $derived(batchGlowFilter(batch, "full", idScope));
 </script>
 
 <g
   clip-path={clipPath}
+  filter={glowFilter}
   {@attach draw}
   class={`gg-batch gg-${kindClass}`}
   data-layer={batch.layerIndex}
-  font-size={batch.kind === "glyphs" ? batch.size : undefined}
+  font-size={batch.kind === "glyphs" ? px(batch.size) : undefined}
   text-anchor={batch.kind === "glyphs" ? batch.anchor : undefined}
   opacity={batch.kind === "points" ? undefined : alpha}
   fill-opacity={batch.kind === "points" ? alpha : undefined}

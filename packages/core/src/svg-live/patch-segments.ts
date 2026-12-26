@@ -5,6 +5,7 @@
  * always safe, a wrong patch never is.
  */
 import { resolveSegmentMark } from "../mark-style.js";
+import { dashString } from "../mark-svg-rules.js";
 import type { SegmentsBatch } from "../scene.js";
 import { themeVar } from "../theme.js";
 import { paintStroke, pathData } from "../render-svg-marks.js";
@@ -58,7 +59,7 @@ function segmentAttrs(
   }
   attrs["stroke"] = stroke;
   attrs["stroke-width"] = px(mark.width);
-  if (mark.dash.length > 0) attrs["stroke-dasharray"] = mark.dash.join(" ");
+  if (mark.dash.length > 0) attrs["stroke-dasharray"] = dashString(mark.dash)!;
   if (batch.alphas !== undefined && mark.alpha !== 1) attrs["opacity"] = px(mark.alpha);
   if (mark.linecap !== undefined) attrs["stroke-linecap"] = mark.linecap;
   return attrs;

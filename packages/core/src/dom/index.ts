@@ -29,6 +29,9 @@ export { paintStratum } from "./canvas-paint.js";
 
 export { drawStratum } from "./canvas.js";
 
+export { reorderFocusItems } from "./focus-order.js";
+export type { FocusReorderItem } from "./focus-order.js";
+
 export { observeContainerWidth, observeThemeChanges } from "./observe.js";
 
 export { createPaintLedger, isPlotReady } from "./paint-ledger.js";

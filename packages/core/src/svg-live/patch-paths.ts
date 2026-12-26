@@ -5,6 +5,7 @@
  * return is always safe, a wrong patch never is.
  */
 import { resolvePathMark } from "../mark-style.js";
+import { dashString } from "../mark-svg-rules.js";
 import type { PathsBatch } from "../scene.js";
 import { themeVar } from "../theme.js";
 import { paintFill, paintStroke, pathData } from "../render-svg-marks.js";
@@ -44,7 +45,7 @@ function pathAttrs(
       ctx.idScope,
     );
     attrs["stroke-width"] = px(style.width);
-    if (style.dash.length > 0) attrs["stroke-dasharray"] = dashStr(style.dash);
+    if (style.dash.length > 0) attrs["stroke-dasharray"] = dashString(style.dash)!;
     attrs["stroke-linejoin"] = style.linejoin;
     attrs["stroke-linecap"] = style.linecap;
   } else {
@@ -60,7 +61,7 @@ function pathAttrs(
     } else {
       attrs["stroke"] = paintStroke(style.stroke, batch.strokePaint, ctx.paintMode, ctx.idScope);
       attrs["stroke-width"] = px(style.width);
-      if (style.dash.length > 0) attrs["stroke-dasharray"] = dashStr(style.dash);
+      if (style.dash.length > 0) attrs["stroke-dasharray"] = dashString(style.dash)!;
       attrs["stroke-linejoin"] = style.linejoin;
       attrs["stroke-linecap"] = style.linecap;
     }
@@ -73,11 +74,6 @@ function pathAttrs(
 /** Path style branch: 0 = area stroke-none, 1 = area stroked, 2 = line. */
 function pathBranch(batch: PathsBatch, stroke: string): number {
   return batch.fills === undefined ? 2 : stroke === "none" ? 0 : 1;
-}
-
-/** stroke-dasharray value, absent ("") when the dash list is empty. */
-function dashStr(dash: readonly number[]): string {
-  return dash.length === 0 ? "" : dash.join(" ");
 }
 
 function sameRingStarts(prev: Uint32Array | undefined, next: Uint32Array | undefined): boolean {
@@ -160,7 +156,7 @@ function writePathStyle(
     ),
   );
   if (styleN.width !== styleP.width) el.setAttribute("stroke-width", px(styleN.width));
-  w(el, "stroke-dasharray", dashStr(styleN.dash), dashStr(styleP.dash));
+  w(el, "stroke-dasharray", dashString(styleN.dash) ?? "", dashString(styleP.dash) ?? "");
   w(el, "stroke-linejoin", styleN.linejoin, styleP.linejoin);
   w(el, "stroke-linecap", styleN.linecap, styleP.linecap);
   if (branch === 1) {

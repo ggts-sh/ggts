@@ -6,11 +6,12 @@
  * State per `<g class="gg-batch">` tracks marks in data order so repeated
  * focus updates move only marks whose raised status actually flipped.
  */
+import { reorderFocusItems, type FocusReorderItem } from "../dom/focus-order.js";
 import type { BatchInteractionMask } from "../interaction-mask.js";
-import { px } from "../render-svg-format.js";
+import { formatFocusOpacity } from "../mark-svg-rules.js";
 import type { GeometryBatch } from "../scene.js";
 
-interface FocusItem {
+interface FocusItem extends FocusReorderItem {
   readonly element: Element;
   readonly primitive: number;
   readonly leader: boolean;
@@ -73,26 +74,7 @@ function targetAlphaAttr(
   mutedOpacity: number,
 ): string | null {
   const base = batch.alphas?.[primitive] ?? 1;
-  const opacity = focused === false ? base * mutedOpacity : base;
-  return opacity === 1 ? null : px(opacity);
-}
-
-function reorderItems(group: Element, items: readonly FocusItem[], moved: Set<FocusItem>): void {
-  let last: Element | null = null;
-  for (const item of items) {
-    if (item.raised) continue;
-    if (moved.has(item)) {
-      group.insertBefore(item.element, last === null ? group.firstChild : last.nextSibling);
-    }
-    last = item.element;
-  }
-  let following: Element | null = null;
-  for (let i = items.length - 1; i >= 0; i--) {
-    const item = items[i]!;
-    if (!item.raised) continue;
-    if (moved.has(item)) group.insertBefore(item.element, following);
-    following = item.element;
-  }
+  return formatFocusOpacity(base, focused, mutedOpacity) ?? null;
 }
 
 /**
@@ -110,7 +92,7 @@ export function restoreBatchDataOrder(group: Element): void {
     item.raised = false;
     moved.add(item);
   }
-  if (moved.size > 0) reorderItems(group, state.items, moved);
+  if (moved.size > 0) reorderFocusItems(group, state.items, moved);
 }
 
 /**
@@ -150,7 +132,7 @@ export function applyBatchFocusMask(
       moved.add(item);
     }
   }
-  if (moved.size > 0) reorderItems(group, state.items, moved);
+  if (moved.size > 0) reorderFocusItems(group, state.items, moved);
   if (mask === null) focusStates.delete(group);
   else state.hasMask = true;
 }

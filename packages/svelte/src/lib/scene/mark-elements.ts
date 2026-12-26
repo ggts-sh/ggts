@@ -11,9 +11,17 @@ import type {
   ThemeTokens,
 } from "@ggts-sh/core";
 import {
+  dashString,
+  escapeXML,
+  formatFocusOpacity,
+  labelBoxOrigin,
+  paintFill,
+  paintStroke,
+  paintsGlyphBoxes,
   pathData,
   pointShapeGeometry,
   pointShapePathD,
+  px,
   resolveGlyphHalo,
   resolveGlyphMark,
   resolvePathMark,
@@ -38,27 +46,6 @@ export interface MarkElement {
   text?: string;
 }
 
-const styleNumber = (value: number): number => Math.round(value * 1_000_000) / 1_000_000;
-const dasharray = (dash: readonly number[]): string | undefined =>
-  dash.length === 0 ? undefined : dash.join(" ");
-
-/** Panel-local box origin for a glyph anchor + box size (geom_label).
- *  Local twin of packages/core labelBoxOrigin — keep private; no new
- *  public core export for a Svelte-scene paint parity fix. */
-function labelBoxOrigin(
-  x: number,
-  y: number,
-  width: number,
-  height: number,
-  anchor: "start" | "middle" | "end",
-  padding: number,
-): { x: number; y: number } {
-  let left = x - width / 2;
-  if (anchor === "start") left = x - padding;
-  else if (anchor === "end") left = x - width + padding;
-  return { x: left, y: y - height / 2 };
-}
-
 /** The element of a point shape, without the attributes that every shape has. */
 function pointShapeElement(
   geometry: PointShapeGeometry,
@@ -66,17 +53,20 @@ function pointShapeElement(
 ): Pick<MarkElement, "tag" | "attributes"> {
   if (geometry.kind === "rect") {
     const { x, y, width, height } = geometry;
-    return { tag: "rect", attributes: { x, y, width, height, fill: color } };
+    return {
+      tag: "rect",
+      attributes: { x: px(x), y: px(y), width: px(width), height: px(height), fill: color },
+    };
   }
   const paint =
     geometry.mode === "stroke"
-      ? { fill: "none", stroke: color, "stroke-width": geometry.strokeWidth }
+      ? { fill: "none", stroke: color, "stroke-width": px(geometry.strokeWidth) }
       : { fill: color };
   if (geometry.kind === "circle") {
     const { cx, cy, r } = geometry;
-    return { tag: "circle", attributes: { cx, cy, r, ...paint } };
+    return { tag: "circle", attributes: { cx: px(cx), cy: px(cy), r: px(r), ...paint } };
   }
-  return { tag: "path", attributes: { d: pointShapePathD(geometry), ...paint } };
+  return { tag: "path", attributes: { d: pointShapePathD(geometry, px), ...paint } };
 }
 
 function pointElements(batch: Batch<"points">, theme: ThemeTokens): MarkElement[] {
@@ -84,12 +74,11 @@ function pointElements(batch: Batch<"points">, theme: ThemeTokens): MarkElement[
   const n = batch.rowIndex.length;
   return Array.from({ length: n }, (_, index) => {
     const style = resolvePointMark(batch, index, ink);
-    // Build the geometry with the rounded size, so that the path has the same numbers.
     const geometry = pointShapeGeometry(
       style.shape,
       batch.positions[index * 2]!,
       batch.positions[index * 2 + 1]!,
-      styleNumber(style.size),
+      style.size,
     );
     const { tag, attributes } = pointShapeElement(geometry, style.fill);
     return {
@@ -99,13 +88,18 @@ function pointElements(batch: Batch<"points">, theme: ThemeTokens): MarkElement[
         class: `gg-shape-${style.shape}`,
         ...attributes,
       },
-      alpha: styleNumber(style.alpha),
+      alpha: batch.alphas === undefined ? 1 : style.alpha,
     };
   });
 }
 
-function pathElements(batch: Batch<"paths">, theme: ThemeTokens): MarkElement[] {
+function pathElements(batch: Batch<"paths">, theme: ThemeTokens, idScope: string): MarkElement[] {
+  const isArea = batch.fills !== undefined;
   const themeColors = { ink: themeVar("ink", theme), accent: themeVar("accent", theme) };
+  const fillRule =
+    isArea && (batch.fillRule === "evenodd" || batch.fillRule === "nonzero")
+      ? batch.fillRule
+      : undefined;
   const out: MarkElement[] = [];
   for (let index = 0; index < batch.pathOffsets.length - 1; index++) {
     const d = pathData(
@@ -118,23 +112,41 @@ function pathElements(batch: Batch<"paths">, theme: ThemeTokens): MarkElement[] 
     );
     if (d === "") continue;
     const style = resolvePathMark(batch, index, themeColors);
+    const fill = isArea
+      ? paintFill(
+          style.fill === "none" ? themeColors.accent : style.fill,
+          batch.fillPaint,
+          "full",
+          idScope,
+        )
+      : "none";
+    const stroke = isArea
+      ? style.stroke === "none"
+        ? "none"
+        : paintStroke(style.stroke, batch.strokePaint, "full", idScope)
+      : paintStroke(
+          style.stroke === "none" ? themeColors.ink : style.stroke,
+          batch.strokePaint,
+          "full",
+          idScope,
+        );
     out.push({
       index,
       tag: "path",
       attributes: {
         d,
-        fill: style.fill,
+        fill,
         // Even-odd for polygon holes (#809 phase 4); undefined = SVG default nonzero.
-        "fill-rule": batch.fillRule,
-        stroke: style.stroke,
-        ...(style.stroke !== "none" && {
-          "stroke-width": styleNumber(style.width),
-          "stroke-dasharray": dasharray(style.dash),
+        "fill-rule": fillRule,
+        stroke,
+        ...(stroke !== "none" && {
+          "stroke-width": px(style.width),
+          "stroke-dasharray": dashString(style.dash),
           "stroke-linejoin": style.linejoin,
           "stroke-linecap": style.linecap,
         }),
       },
-      alpha: styleNumber(style.alpha),
+      alpha: batch.alphas === undefined ? 1 : style.alpha,
     });
   }
   return out;
@@ -152,32 +164,36 @@ function rectElements(batch: Batch<"rects">, theme: ThemeTokens): MarkElement[] 
       index,
       tag: "rect",
       attributes: {
-        x: batch.rects[index * 4]!,
-        y: batch.rects[index * 4 + 1]!,
-        width: batch.rects[index * 4 + 2]!,
-        height: batch.rects[index * 4 + 3]!,
+        x: px(batch.rects[index * 4]!),
+        y: px(batch.rects[index * 4 + 1]!),
+        width: px(batch.rects[index * 4 + 2]!),
+        height: px(batch.rects[index * 4 + 3]!),
         fill: style.fill,
         ...(style.stroke !== undefined && {
           stroke: style.stroke,
-          "stroke-width": style.strokeWidth,
-          "stroke-dasharray": dasharray(style.dash),
+          "stroke-width": px(style.strokeWidth),
+          "stroke-dasharray": dashString(style.dash),
         }),
       },
-      alpha: styleNumber(style.alpha),
+      alpha: batch.alphas === undefined ? 1 : style.alpha,
     };
   });
 }
 
-function segmentElements(batch: Batch<"segments">, theme: ThemeTokens): MarkElement[] {
+function segmentElements(
+  batch: Batch<"segments">,
+  theme: ThemeTokens,
+  idScope: string,
+): MarkElement[] {
   const ink = themeVar("ink", theme);
   const { renderPositions, renderPathOffsets, segments } = batch;
   return Array.from({ length: segments.length / 4 }, (_, index) => {
     const mark = resolveSegmentMark(batch, index, ink);
-    const alpha = styleNumber(mark.alpha);
+    const alpha = batch.alphas === undefined ? 1 : mark.alpha;
     const paint = {
-      stroke: mark.stroke,
-      "stroke-width": styleNumber(mark.width),
-      "stroke-dasharray": dasharray(mark.dash),
+      stroke: paintStroke(mark.stroke, batch.strokePaint, "full", idScope),
+      "stroke-width": px(mark.width),
+      "stroke-dasharray": dashString(mark.dash),
       // Only the segment geom sets a linecap; the rule geom leaves it undefined.
       "stroke-linecap": mark.linecap,
     };
@@ -187,10 +203,10 @@ function segmentElements(batch: Batch<"segments">, theme: ThemeTokens): MarkElem
       return { index, tag: "path", attributes: { d, fill: "none", ...paint }, alpha };
     }
     const ends = {
-      x1: segments[index * 4]!,
-      y1: segments[index * 4 + 1]!,
-      x2: segments[index * 4 + 2]!,
-      y2: segments[index * 4 + 3]!,
+      x1: px(segments[index * 4]!),
+      y1: px(segments[index * 4 + 1]!),
+      x2: px(segments[index * 4 + 2]!),
+      y2: px(segments[index * 4 + 3]!),
     };
     return { index, tag: "line", attributes: { ...ends, ...paint }, alpha };
   });
@@ -210,12 +226,12 @@ function leaderAttributes(
   if (Math.hypot(x2 - x1, y2 - y1) <= 0.5) return undefined;
   return {
     class: "gg-repel-leader",
-    x1,
-    y1,
-    x2,
-    y2,
+    x1: px(x1),
+    y1: px(y1),
+    x2: px(x2),
+    y2: px(y2),
     stroke: batch.leaderColor ?? color,
-    "stroke-width": batch.leaderWidth ?? 1,
+    "stroke-width": px(batch.leaderWidth ?? 1),
     "shape-rendering": "crispEdges",
     "vector-effect": "non-scaling-stroke",
   };
@@ -227,15 +243,8 @@ function labelBoxAttributes(
   index: number,
   theme: ThemeTokens,
 ): Attributes | undefined {
-  // Measured extents alone do not paint a box (geom_text measures for
-  // inspect hover/hit). Visual chrome is geom_label / sf_label only —
-  // parity with packages/core render-svg-marks renderGlyphs.
-  const { boxRadius, boxFill, boxFills, boxStroke, boxStrokes } = batch;
-  const chrome = [boxRadius, boxFill, boxFills, boxStroke, boxStrokes];
-  const width = batch.boxWidths?.[index];
-  const height = batch.boxHeights?.[index];
-  if (width === undefined || height === undefined) return undefined;
-  if (chrome.every((value) => value === undefined)) return undefined;
+  const width = batch.boxWidths![index]!;
+  const height = batch.boxHeights![index]!;
   const origin = labelBoxOrigin(
     batch.positions[index * 2]!,
     batch.positions[index * 2 + 1]!,
@@ -244,43 +253,50 @@ function labelBoxAttributes(
     batch.anchor,
     batch.boxPadding ?? 0,
   );
-  const radius = styleNumber(boxRadius ?? 0);
+  const radius = px(batch.boxRadius ?? 0);
   return {
-    x: styleNumber(origin.x),
-    y: styleNumber(origin.y),
-    width: styleNumber(width),
-    height: styleNumber(height),
+    x: px(origin.x),
+    y: px(origin.y),
+    width: px(width),
+    height: px(height),
     rx: radius,
     ry: radius,
-    fill: boxFills?.[index] ?? boxFill ?? themeVar("paper", theme),
-    stroke: boxStrokes?.[index] ?? boxStroke ?? themeVar("ink", theme),
-    "stroke-width": styleNumber(batch.boxStrokeWidth ?? 0.5),
+    fill: batch.boxFills?.[index] ?? batch.boxFill ?? themeVar("paper", theme),
+    stroke: batch.boxStrokes?.[index] ?? batch.boxStroke ?? themeVar("ink", theme),
+    "stroke-width": px(batch.boxStrokeWidth ?? 0.5),
   };
 }
 
 function glyphElements(batch: Batch<"glyphs">, theme: ThemeTokens): MarkElement[] {
   const ink = themeVar("ink", theme);
   const halo = resolveGlyphHalo(batch, theme);
+  const hasBox = paintsGlyphBoxes(batch);
   return batch.texts.flatMap((text, index) => {
     const mark = resolveGlyphMark(batch, index, ink);
-    const alpha = styleNumber(mark.alpha);
+    const alpha = batch.alphas === undefined ? 1 : mark.alpha;
     const parts: MarkElement[] = [];
     const leader = leaderAttributes(batch, index, mark.fill);
     if (leader !== undefined) parts.push({ index, tag: "line", attributes: leader, alpha });
-    const box = labelBoxAttributes(batch, index, theme);
-    if (box !== undefined) parts.push({ index, tag: "rect", attributes: box, alpha });
-    const attributes = {
-      x: batch.positions[index * 2]!,
-      y: batch.positions[index * 2 + 1]!,
+    if (hasBox) {
+      parts.push({
+        index,
+        tag: "rect",
+        attributes: labelBoxAttributes(batch, index, theme)!,
+        alpha,
+      });
+    }
+    const attributes: Attributes = {
+      x: px(batch.positions[index * 2]!),
+      y: px(batch.positions[index * 2 + 1]!),
       dy: "0.32em",
       fill: mark.fill,
       ...(halo !== undefined && {
         "paint-order": "stroke",
         "stroke-linejoin": "round",
         stroke: halo.stroke,
-        "stroke-width": halo.width,
+        "stroke-width": px(halo.width),
       }),
-      "font-size": styleNumber(mark.size),
+      ...(batch.sizes !== undefined && { "font-size": px(mark.size) }),
     };
     parts.push({ index, tag: "text", attributes, alpha, text });
     return parts;
@@ -288,16 +304,20 @@ function glyphElements(batch: Batch<"glyphs">, theme: ThemeTokens): MarkElement[
 }
 
 /** The elements of a batch in the order of the data. */
-export function markElements(batch: GeometryBatch, theme: ThemeTokens): MarkElement[] {
+export function markElements(
+  batch: GeometryBatch,
+  theme: ThemeTokens,
+  idScope = "",
+): MarkElement[] {
   switch (batch.kind) {
     case "points":
       return pointElements(batch, theme);
     case "paths":
-      return pathElements(batch, theme);
+      return pathElements(batch, theme, idScope);
     case "rects":
       return rectElements(batch, theme);
     case "segments":
-      return segmentElements(batch, theme);
+      return segmentElements(batch, theme, idScope);
     default:
       return glyphElements(batch, theme);
   }
@@ -310,22 +330,18 @@ export function focusAttributes(
   theme: ThemeTokens,
 ): Attributes {
   const focused = mask?.isFocused(index);
-  const opacity = focused === false ? alpha * theme.interactionMuted : alpha;
   return {
-    opacity: opacity === 1 ? undefined : opacity,
+    opacity: formatFocusOpacity(alpha, focused, theme.interactionMuted),
     "data-gg-focused": attributes["class"] === "gg-repel-leader" ? undefined : focused,
   };
 }
-
-const ESCAPES: Record<string, string> = { "&": "&amp;", '"': "&quot;", "<": "&lt;" };
-const escapeText = (text: string): string => text.replaceAll(/[&"<]/g, (char) => ESCAPES[char]!);
 
 function attributesText(attributes: Attributes): string {
   let out = "";
   for (const name in attributes) {
     const value = attributes[name];
     if (value === undefined) continue;
-    out += ` ${name}="${typeof value === "string" ? escapeText(value) : value}"`;
+    out += ` ${name}="${typeof value === "string" ? escapeXML(value) : value}"`;
   }
   return out;
 }
@@ -340,7 +356,7 @@ export function elementsText(
   for (const element of elements) {
     const { tag, attributes, text = "" } = element;
     const focus = attributesText(focusAttributes(element, mask, theme));
-    out += `<${tag}${attributesText(attributes)}${focus}>${escapeText(text)}</${tag}>`;
+    out += `<${tag}${attributesText(attributes)}${focus}>${escapeXML(text)}</${tag}>`;
   }
   return out;
 }

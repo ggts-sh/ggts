@@ -1,6 +1,6 @@
 # 0025 — Cross-host runtime, legend, and rendering contract
 
-Date: 2026-12-26. Status: accepted (runtime and semantic-projection sections implemented in #2299 and #2300; remaining legend and rendering parity items tracked under #2287). Related: #2299, #2300, #2208, ADR-0006, ADR-0011, ADR-0019.
+Date: 2026-12-26. Status: accepted (implemented across #2299, #2300, #2301, #2302, #2303, and #2304). Related: #2287, #2299, #2300, #2301, #2302, #2303, #2304, #2208, ADR-0006, ADR-0011, ADR-0019.
 
 ## Context
 
@@ -30,10 +30,11 @@ Date: 2026-12-26. Status: accepted (runtime and semantic-projection sections imp
 - Legend targets, legend filters, and status chrome follow ADR-0006 document order after the capture surface with zero `z-index` declarations, using roving tabindex, Arrow/Home/End/Enter/Space keyboard navigation, touch commit with synthetic-click suppression, auto-fading clear controls with focus return, polite live announcements, `focus-visible` and `forced-colors` outlines, and `<fieldset>`/`<legend>` filter controls in normal document flow outside `.gg-plot-root`.
 - Legend internals rely on `readonly` TypeScript contracts rather than runtime `Object.freeze` or `frozenLists` WeakSet tracking.
 
-### Rendering contract (target under #2287)
+### Rendering contract (implemented in #2303 and #2304)
 
-- Both hosts emit consistent mark appearance (including gradients, glows, two-decimal numeric formatting, and XML escaping) through shared core rendering rules without mutating `aria-hidden` strata labels.
-- Live SVG hosts avoid raw `innerHTML` for Trusted Types compatibility, update `<title>` on live renames, and apply `opacity`, `data-gg-focused`, and minimal-move paint-order raising to focused marks.
+- Both hosts emit consistent mark appearance (within-mark linear/radial gradients via `paintDefsSvg`, glow filters via `batchGlowFilter`, `px()` two-decimal numeric formatting, rounded `alpha * interactionMuted` opacity via `formatFocusOpacity`, and `escapeXML` escaping) through shared core rules without mutating `aria-hidden` strata labels.
+- Live SVG hosts avoid raw `innerHTML` for Trusted Types compatibility (including Svelte paint-def updates via `createElements`), update `<title>` on live renames, and apply `opacity`, `data-gg-focused`, and minimal-move paint-order raising via shared `reorderFocusItems` in `@ggts-sh/core/dom`.
+- **Bundle-cap fallback (#2304)**: Unifying Svelte directly onto `@ggts-sh/core/svg-live`'s `patchBatchGroup` raised the default `ggplot-scatter` bundle above the `1_135_000` raw-byte ceiling (baseline `1_133_091` B; `patchBatchGroup` + `focus-order` reached `1_149_038` B before deleting `mark-elements.ts`, ~`1_143_000` B net). Per the pre-agreed fallback in #2304, Svelte keeps its separate mark writer wired to the shared pure mark-attribute rules in `@ggts-sh/core` and `reorderFocusItems` in `@ggts-sh/core/dom`.
 
 ## Considered Options
 
@@ -46,10 +47,11 @@ Date: 2026-12-26. Status: accepted (runtime and semantic-projection sections imp
 - Cross-host behavioral tests in `@ggts-sh/react` and `@ggts-sh/svelte` assert one contract rather than diverging host expectations.
 - Prior React assertions that pinned interval selection muting or selection-driven opacity changes move to selection-ring assertions with unmuted marks.
 - Any caller that previously mutated an emphasis array in place must replace the array reference instead.
-- Remaining legend and rendering parity items listed above stay tracked under parent spec #2287.
+- All #2287 cross-host runtime, legend, and SVG rendering parity milestones are complete.
 
 ## Verification
 
 - Core unit suite: `packages/core/tests/semantic-projection.test.ts` and `packages/core/tests/interaction-mask.test.ts`.
-- React browser parity and updated selection/interval suites: `packages/react/tests/runtime-parity.test.tsx`, `packages/react/tests/interaction.test.tsx`, `packages/react/tests/overlay-legend-pointer-move.test.tsx`, `packages/react/tests/gallery-examples.test.tsx`, `packages/react/tests/resize-active-state.test.tsx`, `packages/react/tests/row-key-work.test.tsx`, and `packages/react/tests/inline-inspect.test.tsx`.
-- Svelte browser parity and projection suites: `packages/svelte/tests/runtime/runtime-parity.test.ts` and `packages/svelte/tests/runtime/semantic-candidate-projection*.test.ts`.
+- React browser parity and updated selection/interval suites: `packages/react/tests/runtime-parity.test.tsx`, `packages/react/tests/interaction.test.tsx`, `packages/react/tests/overlay-legend-pointer-move.test.tsx`, `packages/react/tests/gallery-examples.test.tsx`, `packages/react/tests/resize-active-state.test.tsx`, `packages/react/tests/row-key-work.test.tsx`, `packages/react/tests/inline-inspect.test.tsx`, and `packages/react/tests/svg-parity.test.tsx`.
+- Svelte browser parity and projection suites: `packages/svelte/tests/runtime/runtime-parity.test.ts`, `packages/svelte/tests/runtime/semantic-candidate-projection*.test.ts`, `packages/svelte/tests/scene/svg-parity.test.ts`, and `packages/svelte/tests/scene/paint-trusted-types.test.ts`.
+- Core pure rules and shared DOM focus-reorder suites: `packages/core/tests/mark-svg-rules.test.ts` and `packages/core/tests/dom/focus-order.test.ts`.
