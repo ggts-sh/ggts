@@ -7548,6 +7548,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "hasPlotLegendFilterIntent": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "hasPlotLegendIntent": {
           "kind": "value",
           "lifecycle": "experimental"

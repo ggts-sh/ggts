@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import {
   collectCompositionDiagnostics,
   compositionAdvisoryDedupKey,
+  hasPlotLegendFilterIntent,
   hasPlotLegendIntent,
 } from "@ggts-sh/compose";
 import {
@@ -11,6 +12,7 @@ import {
   type RenderModel,
 } from "@ggts-sh/core";
 import {
+  INTERACTION_DIAGNOSTIC_CATALOG,
   collectWiringDiagnostics,
   droppedInspectIdentityDiagnostics,
   duplicateInspectCapabilityDiagnostics,
@@ -25,21 +27,28 @@ import type { LayerRegistry } from "./registry.js";
 
 type Diagnostic = Parameters<NonNullable<GGPlotProps["ondiagnostic"]>>[0];
 
-function legendFilterRequested(
-  registry: LayerRegistry,
-  prop: GGPlotProps["legendFilter"],
-): boolean {
-  return (
-    registry.layers.some((layer) => {
-      if (layer.kind !== "legendFilter" || layer.value === null || layer.value === undefined) {
-        return false;
-      }
-      if (typeof layer.value === "object" && "input" in layer.value) {
-        return (layer.value as { readonly input?: unknown }).input !== false;
-      }
-      return true;
-    }) || Boolean(prop)
-  );
+function collectZoomScaleDiagnostics(
+  zoomMode: NonNullable<ResolvedInteractionConfig["zoom"]>["mode"] | null,
+  xScaleType: string | null,
+  yScaleType: string | null,
+): InteractionDiagnostic[] {
+  if (zoomMode === null) return [];
+  const diagnostics: InteractionDiagnostic[] = [];
+  if (zoomMode !== "y" && xScaleType === "band") {
+    diagnostics.push({
+      ...INTERACTION_DIAGNOSTIC_CATALOG.INTERACTION_INTERVAL_SCALE_UNSUPPORTED,
+      prop: "scales.x",
+      actual: "band",
+    });
+  }
+  if (zoomMode !== "x" && yScaleType === "band") {
+    diagnostics.push({
+      ...INTERACTION_DIAGNOSTIC_CATALOG.INTERACTION_INTERVAL_SCALE_UNSUPPORTED,
+      prop: "scales.y",
+      actual: "band",
+    });
+  }
+  return diagnostics;
 }
 
 /**
@@ -76,11 +85,16 @@ export function usePlotDiagnostics(input: {
     }
   };
 
+  const zoomMode = input.config.zoom?.mode ?? null;
+  const xScaleType = input.model?.scales.x.type ?? null;
+  const yScaleType = input.model?.scales.y.type ?? null;
+
   useEffect(() => {
     if (input.deferred || input.registry.getSnapshot() !== input.revision) return;
     for (const diagnostic of [
       ...input.config.diagnostics,
       ...input.keyResolution.diagnostics,
+      ...collectZoomScaleDiagnostics(zoomMode, xScaleType, yScaleType),
       ...input.legendDiagnostics,
     ]) {
       deliver(diagnostic);
@@ -93,6 +107,9 @@ export function usePlotDiagnostics(input: {
     input.revision,
     input.deferred,
     input.legendDiagnostics,
+    zoomMode,
+    xScaleType,
+    yScaleType,
   ]);
 
   useEffect(() => {
@@ -129,7 +146,10 @@ export function usePlotDiagnostics(input: {
             plotLayers: input.registry.layers,
             legendFocus: callbacks.current.legendFocus,
           }),
-          legendFilter: legendFilterRequested(input.registry, callbacks.current.legendFilter),
+          legendFilter: hasPlotLegendFilterIntent({
+            plotLayers: input.registry.layers,
+            legendFilter: callbacks.current.legendFilter,
+          }),
         },
       }),
     );

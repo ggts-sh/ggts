@@ -2,6 +2,7 @@
 // @lifecycle-default experimental
 export {
   assemblePortableSpec,
+  hasPlotLegendFilterIntent,
   hasPlotLegendIntent,
   isFacetedPlotIntent,
   mappedChannelField,

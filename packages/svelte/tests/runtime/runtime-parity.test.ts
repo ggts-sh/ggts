@@ -147,4 +147,91 @@ describe("Svelte runtime parity (#2299)", () => {
     );
     expect(models.at(-1)?.scene.width).toBe(500);
   });
+
+  it("delivers once-only deduplicated wiring and high-cardinality diagnostics", async () => {
+    const highCardRows = Array.from({ length: 20 }, (_, i) => ({
+      id: `r${i}`,
+      x: i,
+      y: i,
+      g: `group-${i}`,
+    }));
+    const ondiagnostic = vi.fn();
+    const spec = gg(highCardRows, aes({ x: "x", y: "y", color: "g" }))
+      .geomPoint()
+      .spec();
+    const view = render(GGPlot, {
+      spec,
+      width: 480,
+      height: 320,
+      interactionScope: { keys: "orphan" },
+      onselect: () => {},
+      inspect: true,
+      ondiagnostic,
+    });
+    flushSync();
+    await until(() => {
+      const codes = ondiagnostic.mock.calls.map(([d]: [{ code: string }]) => d.code);
+      return (
+        codes.includes("INTERACTION_SCOPE_WITHOUT_CONTROLLER") &&
+        codes.includes("INTERACTION_HANDLER_WITHOUT_CAPABILITY") &&
+        codes.includes("INTERACTION_INSPECT_HIGH_CARDINALITY_DISCRETE")
+      );
+    });
+    const count = (code: string) =>
+      ondiagnostic.mock.calls.filter(([d]: [{ code: string }]) => d.code === code).length;
+    await view.rerender({ height: 360 });
+    flushSync();
+    expect(count("INTERACTION_SCOPE_WITHOUT_CONTROLLER")).toBe(1);
+    expect(count("INTERACTION_HANDLER_WITHOUT_CAPABILITY")).toBe(1);
+    expect(count("INTERACTION_INSPECT_HIGH_CARDINALITY_DISCRETE")).toBe(1);
+  });
+
+  it("repaints canvas on local container class/style and documentElement style theme changes", async () => {
+    const { container } = render(GGPlot, {
+      data: rows,
+      aes: { x: "x", y: "y" },
+      layers: [{ geom: "point" as const, render: "canvas" as const }],
+      width: 480,
+      height: 320,
+    });
+    flushSync();
+    const root = container.querySelector<HTMLElement>(".gg-plot-root")!;
+    const clear = vi.spyOn(CanvasRenderingContext2D.prototype, "clearRect");
+    try {
+      clear.mockClear();
+      root.classList.add("local-theme");
+      await until(() => clear.mock.calls.length > 0);
+
+      const afterClass = clear.mock.calls.length;
+      root.style.setProperty("--gg-paper", "#123456");
+      await until(() => clear.mock.calls.length > afterClass);
+
+      const afterLocalStyle = clear.mock.calls.length;
+      document.documentElement.style.setProperty("--gg-paper", "#654321");
+      await until(() => clear.mock.calls.length > afterLocalStyle);
+    } finally {
+      root.classList.remove("local-theme");
+      root.style.removeProperty("--gg-paper");
+      document.documentElement.style.removeProperty("--gg-paper");
+      clear.mockRestore();
+    }
+  });
+
+  it("reports ready after painting multiple canvas strata", async () => {
+    const { container } = render(GGPlot, {
+      data: rows,
+      aes: { x: "x", y: "y" },
+      layers: [
+        { geom: "point" as const, render: "canvas" as const },
+        { geom: "line" as const, render: "svg" as const },
+        { geom: "point" as const, render: "canvas" as const },
+      ],
+      width: 480,
+      height: 320,
+    });
+    await until(
+      () => container.querySelector<HTMLElement>(".gg-plot-root")?.dataset["ggReady"] === "true",
+    );
+    expect(container.querySelectorAll("canvas").length).toBe(2);
+  });
 });

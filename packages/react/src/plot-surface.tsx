@@ -48,10 +48,7 @@ import {
 } from "./strata-sync.js";
 
 const EMPTY_FILTERS: readonly LegendFilterClause[] = [];
-const EMPTY_LAYERS: readonly {
-  readonly geom: string;
-  readonly params?: Record<string, unknown>;
-}[] = [];
+const EMPTY_LAYERS: Parameters<typeof usePlotSemanticKeys>[0]["layers"] = [];
 const NO_MASKS: readonly (BatchInteractionMask | null)[] = [];
 
 function resolveSurfaceReady(input: {
@@ -60,8 +57,7 @@ function resolveSurfaceReady(input: {
   readonly widthProp: SurfaceProps["width"];
   readonly containerPositive: boolean;
   readonly hasCanvas: boolean;
-  readonly paintState: { readonly runId: number; readonly count: number };
-  readonly canvasCount: number;
+  readonly paintComplete: boolean;
 }): boolean {
   if (!input.clientFlush) return false;
   return isPlotReady({
@@ -69,10 +65,7 @@ function resolveSurfaceReady(input: {
     widthMode: isContainerWidthProp(input.widthProp) ? "container" : "fixed",
     containerHasPositiveWidth: input.containerPositive,
     hasCanvas: input.hasCanvas,
-    paintComplete:
-      input.model !== null &&
-      input.paintState.runId === input.model.runId &&
-      input.paintState.count >= input.canvasCount,
+    paintComplete: input.paintComplete,
   });
 }
 
@@ -101,13 +94,16 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
   const plotId = `gg-${useId().replaceAll(/[^a-zA-Z0-9_-]/g, "")}`;
   const [containerSize, setContainerSize] = useState({ width: 0, positive: false });
   const onContainerMeasure = useCallback((width: number, positive: boolean) => {
-    setContainerSize((prev) =>
-      prev.width === width && prev.positive === positive ? prev : { width, positive },
-    );
+    setContainerSize((prev) => {
+      const nextWidth = positive ? width : prev.width;
+      return prev.width === nextWidth && prev.positive === positive
+        ? prev
+        : { width: nextWidth, positive };
+    });
   }, []);
   const [localZoom, setLocalZoom] = useState<ZoomDomains | null>(null);
   const [filters, setFilters] = useState<readonly LegendFilterClause[]>(EMPTY_FILTERS);
-  const [paintState, setPaintState] = useState({ runId: -1, count: 0 });
+  const [, setPaintState] = useState({ runId: -1, count: 0 });
   const [clientFlush, setClientFlush] = useState(false);
   const inputs = usePlotInputs(
     props,
@@ -351,8 +347,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     widthProp: props.width,
     containerPositive: containerSize.positive,
     hasCanvas,
-    paintState,
-    canvasCount,
+    paintComplete: model !== null && paintLedger.current.isComplete(model.runId, canvasCount),
   });
   return {
     deferred,

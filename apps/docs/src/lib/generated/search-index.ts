@@ -21092,14 +21092,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/compose"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-68",
+    id: "heading:guide-lifecycle:experimental-69",
     kind: "heading",
-    title: "experimental (68)",
+    title: "experimental (69)",
     summary:
-      "experimental (68) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-68",
+      "experimental (69) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-69",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (68)"],
+    exact: ["experimental (69)"],
   },
   {
     id: "heading:guide-lifecycle:ggts-sh-svelte",
@@ -40210,6 +40210,15 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-compose",
     keywords: ["@ggts-sh/compose", ".", "value", "experimental"],
     exact: ["grammarDocUrl"],
+  },
+  {
+    id: "api:ggts-sh-compose:hasPlotLegendFilterIntent",
+    kind: "api",
+    title: "hasPlotLegendFilterIntent",
+    summary: "@ggts-sh/compose · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-compose",
+    keywords: ["@ggts-sh/compose", ".", "value", "experimental"],
+    exact: ["hasPlotLegendFilterIntent"],
   },
   {
     id: "api:ggts-sh-compose:hasPlotLegendIntent",

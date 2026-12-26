@@ -58,8 +58,8 @@
     return indexFocusBatches(model.scene.batches);
   });
   $effect(() => {
-    if (!hasCanvas || !container) return;
-    return observeThemeChanges(container, () => {
+    if (!hasCanvas) return;
+    return observeThemeChanges(container ?? null, () => {
       themeEpoch++;
     });
   });

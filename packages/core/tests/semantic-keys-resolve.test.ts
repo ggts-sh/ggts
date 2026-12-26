@@ -160,12 +160,15 @@ describe("resolveSemanticKeys", () => {
         return rowIndex === 1 ? null : { x: rowIndex + 1 };
       },
     };
-    const result = resolveSemanticKeys({ model, datumKey: rowIndexDatumKey, priorKeys: new Map() });
+    const resolve = (datumKey: typeof rowIndexDatumKey) =>
+      resolveSemanticKeys({ model, datumKey, priorKeys: new Map() });
+    const result = resolve(rowIndexDatumKey);
     expect(calls).toEqual([
       [2, ""],
       [0, ""],
       [1, ""],
     ]);
+    expect(result).toEqual(resolve((_row, index) => index));
     expect([...result.keys]).toEqual([
       [2, 2],
       [0, 0],
@@ -173,7 +176,7 @@ describe("resolveSemanticKeys", () => {
     ]);
   });
 
-  it("detects unstable keys against priorKeys and nulls duplicate owners", () => {
+  it("detects unstable keys against priorKeys without updating the prior entry", () => {
     const priorKeys = new Map<number, PropertyKey>([[0, "old"]]);
     const unstable = resolveSemanticKeys({
       model: modelView({
@@ -192,25 +195,140 @@ describe("resolveSemanticKeys", () => {
       },
     ]);
     expect(priorKeys.get(0)).toBe("old");
+  });
 
+  it("nulls all owners on duplicate keys and records diagnostics with actual value", () => {
+    const priorKeys = new Map<number, PropertyKey>();
     const dup = resolveSemanticKeys({
       model: modelView({
         candidates: [
           { id: 0, rowIndex: 0, layerIndex: 0, lineage: 0 },
           { id: 1, rowIndex: 1, layerIndex: 0, lineage: 1 },
+          { id: 2, rowIndex: 2, layerIndex: 0, lineage: 2 },
         ],
-        rows: [{ id: "dup" }, { id: "dup" }],
+        rows: [{ id: "dup" }, { id: "dup" }, { id: "dup" }],
         lineage: new Map([
           [0, [0]],
           [1, [1]],
+          [2, [2]],
+        ]),
+      }),
+      datumKey: "id",
+      priorKeys,
+    });
+    expect(dup.keys.get(0)).toBeNull();
+    expect(dup.keys.get(1)).toBeNull();
+    expect(dup.keys.get(2)).toBeNull();
+    expect(dup.diagnostics.map((d) => d.code)).toEqual([
+      "INTERACTION_DUPLICATE_KEY",
+      "INTERACTION_DUPLICATE_KEY",
+    ]);
+    expect(dup.diagnostics[0]!.actual).toBe("dup");
+    expect(priorKeys.get(0)).toBe("dup");
+    expect(priorKeys.get(1)).toBe("dup");
+    expect(priorKeys.get(2)).toBe("dup");
+  });
+
+  it("collects lineage rows and candidate rowIndex into sourceRows in encounter order", () => {
+    const result = resolveSemanticKeys({
+      model: modelView({
+        candidates: [
+          { id: 0, rowIndex: 9, layerIndex: 0, lineage: 0 },
+          { id: 1, rowIndex: null, layerIndex: 0, lineage: 1 },
+        ],
+        rows: Array.from({ length: 10 }, (_, i) => ({ id: `k${i}` })),
+        lineage: new Map([
+          [0, [3, 1]],
+          [1, [4]],
         ]),
       }),
       datumKey: "id",
       priorKeys: new Map(),
     });
-    expect(dup.keys.get(0)).toBeNull();
-    expect(dup.keys.get(1)).toBeNull();
-    expect(dup.diagnostics.map((d) => d.code)).toEqual(["INTERACTION_DUPLICATE_KEY"]);
+    expect([...result.keys.keys()]).toEqual([9, 3, 1, 4]);
+    expect(result.keys.get(9)).toBe("k9");
+    expect(result.keys.get(3)).toBe("k3");
+  });
+
+  it("skips priorKeys mutation when the row is null", () => {
+    const priorKeys = new Map<number, PropertyKey>();
+    const result = resolveSemanticKeys({
+      model: modelView({
+        candidates: [{ id: 0, rowIndex: 0, layerIndex: 0, lineage: 0 }],
+        rows: [null],
+        lineage: new Map([[0, [0]]]),
+      }),
+      datumKey: "id",
+      priorKeys,
+    });
+    expect(result.keys.get(0)).toBeNull();
+    expect(result.diagnostics[0]!.code).toBe("INTERACTION_INVALID_KEY");
+    expect(priorKeys.size).toBe(0);
+  });
+
+  it("expands each lineage id once when many candidates share membership (#1140)", () => {
+    const sharedRows = Array.from({ length: 50 }, (_, i) => i);
+    const lineageCalls: number[] = [];
+    const base = modelView({
+      candidates: Array.from({ length: 8 }, (_, id) => ({
+        id,
+        rowIndex: null as number | null,
+        layerIndex: 0,
+        lineage: 7,
+      })),
+      rows: sharedRows.map((i) => ({ id: `k${String(i)}` })),
+      lineage: new Map([[7, sharedRows]]),
+    });
+    const model: SemanticKeyModelView = {
+      ...base,
+      lineageKeys(lineageId: number) {
+        lineageCalls.push(lineageId);
+        return base.lineageKeys(lineageId);
+      },
+    };
+    const result = resolveSemanticKeys({
+      model,
+      datumKey: "id",
+      priorKeys: new Map(),
+    });
+    expect(lineageCalls).toEqual([7]);
+    expect(result.keys.size).toBe(50);
+    expect(result.keys.get(0)).toBe("k0");
+    expect(result.keys.get(49)).toBe("k49");
+    expect(result.diagnostics).toEqual([]);
+  });
+
+  it("still emits missing-lineage once per empty-lineage candidate after dedupe", () => {
+    const lineageCalls: number[] = [];
+    const base = modelView({
+      candidates: [
+        { id: 0, rowIndex: null, layerIndex: 1, lineage: 0 },
+        { id: 1, rowIndex: null, layerIndex: 1, lineage: 0 },
+      ],
+      rows: [],
+      lineage: new Map([[0, []]]),
+    });
+    const model: SemanticKeyModelView = {
+      ...base,
+      lineageKeys(lineageId: number) {
+        lineageCalls.push(lineageId);
+        return base.lineageKeys(lineageId);
+      },
+    };
+    const result = resolveSemanticKeys({
+      model,
+      datumKey: "id",
+      priorKeys: new Map(),
+    });
+    expect(lineageCalls).toEqual([0]);
+    expect(result.diagnostics.map((d) => d.code)).toEqual([
+      "INTERACTION_MISSING_LINEAGE",
+      "INTERACTION_MISSING_LINEAGE",
+    ]);
+    expect(result.diagnostics.map((d) => d.actual)).toEqual([
+      { layerIndex: 1, candidateId: 0 },
+      { layerIndex: 1, candidateId: 1 },
+    ]);
   });
 
   it("adapts null and live plot models through resolveSemanticKeysForPlot", () => {

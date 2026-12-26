@@ -49,7 +49,6 @@ export function useContainerWidthObserver(
   useHostLayoutEffect(() => {
     const element = root.current;
     if (!enabled || !isContainerWidthProp(width) || element === null) return () => {};
-    if (Math.round(element.getBoundingClientRect().width) <= 0) onMeasure(0, false);
     return observeContainerWidth(element, onMeasure);
   }, [width, enabled, onMeasure]);
 }

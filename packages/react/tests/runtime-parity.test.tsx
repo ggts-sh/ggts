@@ -6,6 +6,7 @@ import type { RenderModel } from "@ggts-sh/core";
 import {
   createPlotInteraction,
   GGPlot,
+  GeomLine,
   GeomPoint,
   GuideLegend,
   Inspect,
@@ -243,5 +244,69 @@ describe("React runtime parity (#2299)", () => {
       expect(root.dataset["ggReady"]).toBe("false");
     });
     expect(onrender.mock.calls.at(-1)?.[0].scene.width).toBe(500);
+
+    rerender(
+      <div style={{ width: "0px" }}>
+        <GGPlot
+          data={rows}
+          aes={{ x: "x", y: "y" }}
+          width="container"
+          height={240}
+          onrender={onrender}
+        >
+          <GeomPoint />
+        </GGPlot>
+      </div>,
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(root.dataset["ggReady"]).toBe("false");
+    expect(onrender.mock.calls.at(-1)?.[0].scene.width).toBe(500);
+  });
+
+  it("emits INTERACTION_INTERVAL_SCALE_UNSUPPORTED for zoomed band scales", async () => {
+    const bandRows = [
+      { cat: "A", y: 10 },
+      { cat: "B", y: 20 },
+    ];
+    const ondiagnostic = vi.fn<NonNullable<GGPlotProps["ondiagnostic"]>>();
+    render(
+      <GGPlot
+        data={bandRows}
+        aes={{ x: "cat", y: "y" }}
+        width={480}
+        height={320}
+        zoom
+        ondiagnostic={ondiagnostic}
+      >
+        <GeomPoint />
+      </GGPlot>,
+    );
+    await waitFor(() => {
+      expect(
+        ondiagnostic.mock.calls.some(
+          ([d]) =>
+            d.code === "INTERACTION_INTERVAL_SCALE_UNSUPPORTED" &&
+            (d as { prop?: string }).prop === "scales.x",
+        ),
+      ).toBe(true);
+    });
+  });
+
+  it("reports ready after painting multiple canvas strata", async () => {
+    const { container } = render(
+      <GGPlot data={rows} aes={{ x: "x", y: "y" }} width={480} height={320}>
+        <GeomPoint render="canvas" />
+        <GeomLine render="svg" />
+        <GeomPoint render="canvas" />
+      </GGPlot>,
+    );
+    await waitFor(() => {
+      expect(container.querySelector<HTMLElement>(".gg-plot-root")?.dataset["ggReady"]).toBe(
+        "true",
+      );
+      expect(container.querySelectorAll("canvas").length).toBe(2);
+    });
   });
 });

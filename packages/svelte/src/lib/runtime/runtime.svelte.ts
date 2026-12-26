@@ -85,6 +85,8 @@ export function createPlotRuntime(deps: PlotRuntimeDeps): PlotRuntime {
       assembledHeight: deps.assembled()?.height,
     }),
   );
+  const resolvedWidth = $derived(resolvedSize.width);
+  const resolvedHeight = $derived(resolvedSize.height);
 
   // Authoritative committed scale state: a plain non-reactive box + run-id
   // gate. Committing only monotonically newer runs keeps stale results from
@@ -122,7 +124,7 @@ export function createPlotRuntime(deps: PlotRuntimeDeps): PlotRuntime {
   function resolveModel(): RenderModel | null {
     const atSize = prepared();
     if (atSize === null) return null;
-    const m = atSize(resolvedSize, deps.split()?.look);
+    const m = atSize({ width: resolvedWidth, height: resolvedHeight }, deps.split()?.look);
     if (m.runId > scaleBox.runId) {
       scaleBox.runId = m.runId;
       scaleBox.scales = m.scales.state;
@@ -233,10 +235,10 @@ export function createPlotRuntime(deps: PlotRuntimeDeps): PlotRuntime {
       return typeof window === "undefined" ? null : prepared();
     },
     get resolvedWidth() {
-      return resolvedSize.width;
+      return resolvedWidth;
     },
     get resolvedHeight() {
-      return resolvedSize.height;
+      return resolvedHeight;
     },
     get strata() {
       return currentStrata();

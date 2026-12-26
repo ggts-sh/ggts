@@ -3,6 +3,7 @@ import { fromPartial } from "@total-typescript/shoehorn";
 
 import {
   assemblePortableSpec,
+  hasPlotLegendFilterIntent,
   hasPlotLegendIntent,
   isFacetedPlotIntent,
   mappedChannelField,
@@ -263,6 +264,34 @@ describe("hasPlotLegendIntent", () => {
     expect(
       hasPlotLegendIntent({
         plotLayers: [{ kind: "legendFilter", value: { channel: "color", input: true } }],
+      }),
+    ).toBe(false);
+  });
+});
+
+describe("hasPlotLegendFilterIntent", () => {
+  it("returns true for legendFilter prop or active child layer and false otherwise", () => {
+    expect(hasPlotLegendFilterIntent({})).toBe(false);
+    expect(hasPlotLegendFilterIntent({ legendFilter: false })).toBe(false);
+    expect(hasPlotLegendFilterIntent({ legendFilter: true })).toBe(true);
+    expect(
+      hasPlotLegendFilterIntent({
+        plotLayers: [{ kind: "legendFilter", value: null }],
+      }),
+    ).toBe(false);
+    expect(
+      hasPlotLegendFilterIntent({
+        plotLayers: [{ kind: "legendFilter", value: { channel: "color", input: false } }],
+      }),
+    ).toBe(false);
+    expect(
+      hasPlotLegendFilterIntent({
+        plotLayers: [{ kind: "legendFilter", value: { channel: "color", input: true } }],
+      }),
+    ).toBe(true);
+    expect(
+      hasPlotLegendFilterIntent({
+        plotLayers: [{ kind: "legendFocus", value: { channel: "color", input: true } }],
       }),
     ).toBe(false);
   });

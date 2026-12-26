@@ -2,7 +2,7 @@
  * Reactive semantic-key service for GGPlot.
  *
  * Owns priorKeys, derived key resolution, candidate key cache, and diagnostics
- * delivery. Pure helpers: semantic-keys-resolve.ts, semantic-data-identity.ts.
+ * delivery. Pure helpers live in `@ggts-sh/core/interaction`.
  */
 import type { CandidateFacts, RenderModel } from "@ggts-sh/core";
 import {
@@ -54,13 +54,12 @@ export function createSemanticKeyService(deps: SemanticKeyServiceDeps): Semantic
   let epoch = createSemanticKeysEpoch();
   const shown = $derived.by(() => {
     const data = deps.data();
-    const spec = data === undefined ? deps.spec() : undefined;
+    const spec = data === undefined || data === null ? deps.spec() : undefined;
     const rows =
-      data === undefined
-        ? typeof spec === "object" && spec !== null
-          ? (spec as { readonly data?: unknown }).data
-          : undefined
-        : data;
+      data ??
+      (typeof spec === "object" && spec !== null
+        ? (spec as { readonly data?: unknown }).data
+        : undefined);
     epoch = advanceSemanticKeys(epoch, {
       rows,
       datumKey: deps.datumKey(),
