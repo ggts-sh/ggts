@@ -1,87 +1,62 @@
 /**
- * Legend-focus controller extracted from GGPlot for S3.
+ * Legend-focus controller for GGPlot.
  *
  * Owns chart-local emphasis, preview/commit state, roving/touch suppress
- * flags, and interaction handlers. The four host-derived reconcile effects
- * live in focus-reconcile.svelte.ts, registered synchronously by
- * installHostDerivedEffects. Construction-time
- * deriveds must NOT read model/entryKeys/entries (construction-order DAG).
- * Those are methods/effects registered after the host declares the later
- * bindings.
+ * flags, and DOM handlers. Delegates pure decisions and event construction to
+ * `@ggts-sh/core/interaction`.
  */
 import type { CellValue, RenderModel } from "@ggts-sh/core";
-
-import type { PlotInteractionController } from "../interaction/controller.svelte.js";
-import type {
-  InteractionSource,
-  LegendFocusEvent,
-  PlotInspectionChange,
-  PlotInteractionEvent,
-  PlotInteractionScope,
-} from "../interaction/interaction.js";
-import { createScopedStore } from "../interaction/scoped-store.svelte.js";
-import { legendFocusAnnouncement } from "../assembly/labels.js";
 import {
   buildInteractiveLegendEntries,
+  createLegendMarkPreview,
   findLegendPressedIdentity,
+  legendFocusChangeEvent,
   moveLegendRovingIndex,
-  samePropertyKeySet,
-} from "./focus.js";
-import type { InteractiveLegendEntry, LegendEntryAction, LegendEntryIdentity } from "./focus.js";
-import { createLegendMarkPreview } from "./mark-preview.js";
-import {
   NO_EMPHASIS,
+  resolveLegendClearControlSource,
+  resolveLegendClickAction,
+  resolveLegendCommitAction,
   resolveLegendEmphasisKeys,
+  resolveLegendKeyAction,
+  resolveLegendPointerUpAction,
+  resolveLegendPreviewDismissAction,
   resolveLegendPreviewKeysDecision,
-} from "./focus-emphasis.js";
+  samePropertyKeySet,
+  shouldClearLegendPreviewOnBlur,
+  shouldEmitLegendFocusClear,
+  type InteractiveLegendEntry,
+  type InteractionSource,
+  type LegendEntryAction,
+  type LegendEntryIdentity,
+  type LegendFocusEvent,
+  type PlotInspectionChange,
+  type PlotInteractionEvent,
+  type PlotInteractionScope,
+} from "@ggts-sh/core/interaction";
+
+import { legendFocusAnnouncement } from "../assembly/labels.js";
+import type { PlotInteractionController } from "../interaction/controller.svelte.js";
+import { createScopedStore } from "../interaction/scoped-store.svelte.js";
+import type { LegendEntryKeyAccess } from "./entry-key-index.svelte.js";
 import {
   installLegendFocusReconcileEffects,
   type LegendFocusCommittedState,
   type LegendFocusPreviewState,
 } from "./focus-reconcile.svelte.js";
-import type { LegendEntryKeyAccess } from "./entry-key-index.svelte.js";
-import {
-  resolveLegendClearControlSource,
-  resolveLegendClickAction,
-  resolveLegendCommitAction,
-  resolveLegendKeyAction,
-  resolveLegendPointerUpAction,
-  resolveLegendPreviewDismissAction,
-  shouldClearLegendPreviewOnBlur,
-  shouldEmitLegendFocusClear,
-} from "./surface.js";
-
-// ---------------------------------------------------------------------------
-// Public types
-// ---------------------------------------------------------------------------
 
 export type LegendFocusStateDeps = {
   interaction: () => PlotInteractionController | undefined;
   resolvedInteractionScope: () => PlotInteractionScope;
   legendFocusEnabled: () => boolean;
-  /** Narrow reactive getter over `interactionConfig.legendFocus?.preview`. */
   legendFocusPreviewEnabled: () => boolean;
   root: () => HTMLDivElement | null;
-  /**
-   * Legend entry → semantic-key access. Accessed only inside methods /
-   * effects / handlers (declared after the factory in the host).
-   */
   entryKeys: () => LegendEntryKeyAccess;
-  /**
-   * Component-side interactive entries derived. Read only in effects/handlers.
-   */
   entries: () => readonly InteractiveLegendEntry[];
-  /**
-   * Host's cached `effectiveLegendPressed` derived (computeLegendPressed over
-   * the current model). Called only from commit handlers — never at
-   * construction — so it may close over a later-declared host binding.
-   */
   pressed: () => LegendEntryIdentity | null;
   onlegendfocus: () => ((event: LegendFocusEvent) => void) | undefined;
   oninteraction: () =>
     | ((event: PlotInteractionEvent<Record<string, CellValue>>) => void)
     | undefined;
-  /** Stable announce sink (not a getter). */
   announce: (message: string) => void;
 };
 
@@ -91,11 +66,6 @@ export type LegendFocusState = {
   readonly rovingIndex: number;
   computeInteractiveEntries(model: RenderModel | null): InteractiveLegendEntry[];
   computeLegendPressed(model: RenderModel | null): LegendEntryIdentity | null;
-  /**
-   * Mark hover → matching legend bin, without mutating emphasis or
-   * emitting focus events. Source keys win; a single focus key is the fallback
-   * when an aggregate lineage spans unlike entries.
-   */
   computeMarkPreviewIdentity(
     inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null,
     model: RenderModel | null,
@@ -111,22 +81,12 @@ export type LegendFocusState = {
   clearLegendFromControl(event: MouseEvent): void;
   setTouchIndexCleared(): void;
   setClearPointerType(type: string | null): void;
-  /**
-   * Install reconcile effects after host `$derived` entry lists exist.
-   * Irreducible late hook: entries/pressed close over host-held deriveds that
-   * require this factory's compute* methods (#627 — not a sibling-controller cycle).
-   */
   installHostDerivedEffects(): void;
 };
 
-// ---------------------------------------------------------------------------
-// Factory
-// ---------------------------------------------------------------------------
-
 /**
- * Create the legend-focus controller. Construction registers
- * `effectiveEmphasisKeys`. Call `installHostDerivedEffects` after the host
- * declares entry/pressed deriveds that this factory's compute* methods feed.
+ * Create the legend-focus controller. Call `installHostDerivedEffects` after
+ * host entry/pressed deriveds exist.
  */
 export function createLegendFocusState(deps: LegendFocusStateDeps): LegendFocusState {
   const emphasisKeys = createScopedStore<readonly PropertyKey[]>({
@@ -147,7 +107,6 @@ export function createLegendFocusState(deps: LegendFocusStateDeps): LegendFocusS
       controller.clearEmphasis({ scope, source }) !== null,
     same: samePropertyKeySet,
   });
-  // Raw, because a deep proxy costs a lookup for each read of a key.
   let legendPreview = $state.raw<LegendFocusPreviewState>(null);
   let legendCommitted = $state.raw<LegendFocusCommittedState>(null);
   let legendRovingIndex = $state(0);
@@ -161,7 +120,6 @@ export function createLegendFocusState(deps: LegendFocusStateDeps): LegendFocusS
     return resolveLegendEmphasisKeys({
       legendFocusEnabled: deps.legendFocusEnabled(),
       previewKeys: legendPreview?.keys ?? null,
-      // Shared: baseKeys are controller-backed. Local: baseKeys fill localKeys.
       controllerKeys: deps.interaction() === undefined ? null : baseKeys,
       localKeys: baseKeys,
     });
@@ -175,51 +133,42 @@ export function createLegendFocusState(deps: LegendFocusStateDeps): LegendFocusS
 
   function previewLegend(action: LegendEntryAction | null): void {
     if (action === null) {
-      // Decision table is pure (legend/surface); host owns emit + mutation.
-      // Emit gate uses committed emphasis, not effectiveEmphasisKeys (preview).
-      // Pure table maps preview source → InteractionSource on non-none actions.
-      const dismiss = resolveLegendPreviewDismissAction({
-        previewSource: legendPreview?.action.source ?? null,
-        committedEmphasisEmpty: emphasisKeys.value.length === 0,
-      });
+      const dismiss = resolveLegendPreviewDismissAction(
+        legendPreview?.action.source ?? null,
+        emphasisKeys.value.length === 0,
+      );
       if (dismiss.type === "none") return;
       legendPreview = null;
       if (dismiss.type === "clear-and-emit")
-        emitLegendFocus({
-          type: "legend-focus",
-          phase: "clear",
-          source: dismiss.source,
-        });
+        emitLegendFocus({ type: "legend-focus", phase: "clear", source: dismiss.source });
       return;
     }
-    const decision = resolveLegendPreviewKeysDecision({
-      keys: deps.entryKeys().keysForLegend(action),
-      entrySource: action.source,
-    });
+    const decision = resolveLegendPreviewKeysDecision(
+      deps.entryKeys().keysForLegend(action),
+      action.source,
+    );
     if (decision.type === "clear") {
-      // Empty domain entry: do not leave the previous entry's preview active.
       previewLegend(null);
       return;
     }
     legendPreview = { action, keys: decision.keys };
-    emitLegendFocus({
-      type: "legend-focus",
-      phase: "change",
-      state: "transient",
-      source: decision.source,
-      scale: action.identity.scale,
-      value: action.entry.value as CellValue,
-      label: action.entry.label,
-      keys: decision.keys,
-    });
+    emitLegendFocus(
+      legendFocusChangeEvent({
+        state: "transient",
+        source: decision.source,
+        identity: action.identity,
+        entry: action.entry,
+        keys: decision.keys,
+      }),
+    );
   }
 
   function clearLegendFocus(source: InteractionSource): void {
-    const emitClear = shouldEmitLegendFocusClear({
-      hasPreview: legendPreview !== null,
-      hasCommitted: legendCommitted !== null,
-      emphasisKeyCount: effectiveEmphasisKeys.length,
-    });
+    const emitClear = shouldEmitLegendFocusClear(
+      legendPreview !== null,
+      legendCommitted !== null,
+      effectiveEmphasisKeys.length,
+    );
     legendPreview = null;
     legendCommitted = null;
     emphasisKeys.clear(source);
@@ -230,10 +179,7 @@ export function createLegendFocusState(deps: LegendFocusStateDeps): LegendFocusS
     const returnTarget = deps
       .root()
       ?.querySelector<HTMLElement>(".gg-legend-target[aria-pressed='true']");
-    const source = resolveLegendClearControlSource({
-      detail: event.detail,
-      pointerType: legendClearPointerType,
-    });
+    const source = resolveLegendClearControlSource(event.detail, legendClearPointerType);
     legendClearPointerType = null;
     clearLegendFocus(source);
     queueMicrotask(() => {
@@ -252,7 +198,6 @@ export function createLegendFocusState(deps: LegendFocusStateDeps): LegendFocusS
   function computeLegendPressed(model: RenderModel | null): LegendEntryIdentity | null {
     const keys = emphasisKeys.value;
     if (keys.length === 0 || model === null) return null;
-    // Match against all discrete scene legends (not only interactive targets).
     return findLegendPressedIdentity({
       keys,
       entries: buildInteractiveLegendEntries(model.scene.legends),
@@ -274,10 +219,7 @@ export function createLegendFocusState(deps: LegendFocusStateDeps): LegendFocusS
   }
 
   function commitLegend(action: LegendEntryAction): void {
-    // Eager key lookup (O(1) Map.get) before pure routing; unused on toggle-clear.
     const keys = deps.entryKeys().keysForLegend(action);
-    // Host's cached effectiveLegendPressed derived — the single source of
-    // truth shared with aria-pressed, not a per-commit recompute.
     const commit = resolveLegendCommitAction({
       pressed: deps.pressed(),
       identity: action.identity,
@@ -294,16 +236,15 @@ export function createLegendFocusState(deps: LegendFocusStateDeps): LegendFocusS
         legendPreview = null;
         legendCommitted = { identity: action.identity, keys };
         emphasisKeys.set(keys, commit.source);
-        emitLegendFocus({
-          type: "legend-focus",
-          phase: "change",
-          state: "committed",
-          source: commit.source,
-          scale: action.identity.scale,
-          value: action.entry.value as CellValue,
-          label: action.entry.label,
-          keys,
-        });
+        emitLegendFocus(
+          legendFocusChangeEvent({
+            state: "committed",
+            source: commit.source,
+            identity: action.identity,
+            entry: action.entry,
+            keys,
+          }),
+        );
         break;
     }
   }
@@ -336,11 +277,7 @@ export function createLegendFocusState(deps: LegendFocusStateDeps): LegendFocusS
   }
 
   function onLegendKeydown(event: KeyboardEvent, index: number): void {
-    // Decision table is pure (legend/surface); this switch owns side
-    // effects only. Roving move, commit, and clear stay host-owned.
-    const { action, preventDefault } = resolveLegendKeyAction({
-      key: event.key,
-    });
+    const { action, preventDefault } = resolveLegendKeyAction(event.key);
     if (preventDefault) event.preventDefault();
     switch (action.type) {
       case "move":
@@ -364,54 +301,26 @@ export function createLegendFocusState(deps: LegendFocusStateDeps): LegendFocusS
   }
 
   function onLegendPointerUp(event: PointerEvent, index: number): void {
-    // Pure gate: touch + matching legendTouchIndex. Host always clears the
-    // index and sets suppressLegendClick on touch-commit (exact-once with the
-    // synthetic click). pointercancel clears the index in the template.
-    const resolved = resolveLegendPointerUpAction({
-      pointerType: event.pointerType,
-      index,
-      touchIndex: legendTouchIndex,
-    });
-    switch (resolved.type) {
-      case "touch-commit": {
-        legendTouchIndex = -1;
-        suppressLegendClick = true;
-        const next = legendAction(index, "touch");
-        if (next !== null) commitLegend(next);
-        break;
-      }
-      case "none":
-        break;
-    }
+    const resolved = resolveLegendPointerUpAction(event.pointerType, index, legendTouchIndex);
+    if (resolved.type !== "touch-commit") return;
+    legendTouchIndex = -1;
+    suppressLegendClick = true;
+    const next = legendAction(index, "touch");
+    if (next !== null) commitLegend(next);
   }
 
   function onLegendClick(event: MouseEvent, index: number): void {
-    // Pure priority: suppress (after touch) outranks detail-classified commit.
-    // detail === 0 is current source classification (not an a11y guarantee).
-    const resolved = resolveLegendClickAction({
-      suppressClick: suppressLegendClick,
-      detail: event.detail,
-    });
-    switch (resolved.type) {
-      case "suppress":
-        suppressLegendClick = false;
-        break;
-      case "commit": {
-        const next = legendAction(index, resolved.source);
-        if (next !== null) commitLegend(next);
-        break;
-      }
+    const resolved = resolveLegendClickAction(suppressLegendClick, event.detail);
+    if (resolved.type === "suppress") {
+      suppressLegendClick = false;
+      return;
     }
+    const next = legendAction(index, resolved.source);
+    if (next !== null) commitLegend(next);
   }
 
   function onLegendBlur(event: FocusEvent): void {
-    if (
-      !shouldClearLegendPreviewOnBlur({
-        relatedTarget: event.relatedTarget,
-        root: deps.root(),
-      })
-    )
-      return;
+    if (!shouldClearLegendPreviewOnBlur(event.relatedTarget, deps.root())) return;
     previewLegend(null);
   }
 

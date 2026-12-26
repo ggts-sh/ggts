@@ -17,7 +17,7 @@ import { untrack } from "svelte";
 // ../host-init.ts, which only the default entry imports.
 installCandidates();
 
-import type { LegendFilterClause } from "../legend/filter.js";
+import type { LegendFilterClause } from "@ggts-sh/core/interaction";
 import { ssrSafeDerived } from "../interaction/capability-resolution.svelte.js";
 import type { ContinuousZoomDomains } from "../scene/geometry.js";
 import { applyZoomToSpec } from "../zoom/zoom.js";

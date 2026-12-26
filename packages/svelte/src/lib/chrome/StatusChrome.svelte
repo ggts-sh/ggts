@@ -64,7 +64,6 @@
     position: absolute;
     right: 8px;
     bottom: 8px;
-    z-index: 2;
     margin: 0;
     border-radius: 3px;
     padding: 4px 7px;

@@ -39,7 +39,7 @@ export type LegendFocusLayerValue = {
 /** Host-only GuideLegend filter contribution (null when filter is off). */
 export type LegendFilterLayerValue = {
   readonly channel: LegendAestheticChannel;
-  readonly input: true | { readonly mode?: string; readonly multiple?: boolean };
+  readonly input: true | { readonly mode?: "include" | "exclude"; readonly multiple?: boolean };
 } | null;
 
 /**

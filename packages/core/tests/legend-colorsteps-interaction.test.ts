@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 
 import { aes, gg } from "@ggts-sh/spec";
 
-import { buildInteractiveLegendEntries, keysForLegendEntry } from "../src/legend-focus.ts";
+import { buildInteractiveLegendEntries } from "../src/legend-focus.ts";
 import { isInteractiveStepsLegendEntry } from "../src/scene-legend-steps.ts";
 import {
   buildLegendEntryKeyIndex,
@@ -93,9 +93,12 @@ describe("colorsteps legend interaction", () => {
       semanticKey: (rowIndex) => `row-${rowIndex}`,
     });
 
-    expect(index.get("fill:0")).toEqual(["row-2", "row-3", "row-4"]);
-    expect(index.get("fill:1")).toEqual(["row-0", "row-1"]);
-    expect([...index.values()].flat()).not.toContain("row-5");
+    expect(index.keysFor({ scale: "fill", entryIndex: 0 })).toEqual(["row-2", "row-3", "row-4"]);
+    expect(index.keysFor({ scale: "fill", entryIndex: 1 })).toEqual(["row-0", "row-1"]);
+    expect([
+      ...index.keysFor({ scale: "fill", entryIndex: 0 }),
+      ...index.keysFor({ scale: "fill", entryIndex: 1 }),
+    ]).not.toContain("row-5");
   });
 
   test("filters bin ranges instead of comparing raw values to bin labels", () => {
@@ -246,8 +249,8 @@ describe("binned colorsteps automatic bins and scale semantics", () => {
       },
     });
 
-    expect(keysForLegendEntry(keyIndex, low.identity)).toEqual(["a", "b", "c"]);
-    expect(keysForLegendEntry(keyIndex, high.identity)).toEqual(["d", "e"]);
+    expect(keyIndex.keysFor(low.identity)).toEqual(["a", "b", "c"]);
+    expect(keyIndex.keysFor(high.identity)).toEqual(["d", "e"]);
 
     if (!isInteractiveStepsLegendEntry(low.entry)) throw new Error("expected stepped focus target");
     const filtered = runPipeline(spec, {
@@ -297,8 +300,8 @@ describe("binned colorsteps automatic bins and scale semantics", () => {
       },
     });
 
-    expect(keysForLegendEntry(keyIndex, low.identity)).toEqual(["a", "b"]);
-    expect(keysForLegendEntry(keyIndex, high.identity)).toEqual(["c", "d"]);
+    expect(keyIndex.keysFor(low.identity)).toEqual(["a", "b"]);
+    expect(keyIndex.keysFor(high.identity)).toEqual(["c", "d"]);
 
     if (!isInteractiveStepsLegendEntry(low.entry)) throw new Error("expected stepped focus target");
     const filtered = runPipeline(spec, {
@@ -348,9 +351,9 @@ describe("binned colorsteps automatic bins and scale semantics", () => {
       semanticKey: (rowIndex) => `row-${rowIndex}`,
     });
 
-    expect(index.get("fill:0")).toEqual(["row-0"]);
-    expect(index.get("fill:1")).toEqual(["row-1"]);
-    expect(index.get("fill:2")).toEqual(["row-3"]);
+    expect(index.keysFor({ scale: "fill", entryIndex: 0 })).toEqual(["row-0"]);
+    expect(index.keysFor({ scale: "fill", entryIndex: 1 })).toEqual(["row-1"]);
+    expect(index.keysFor({ scale: "fill", entryIndex: 2 })).toEqual(["row-3"]);
   });
 
   test("indexes stat fill and style mappings from candidate values across lineage keys", () => {
@@ -378,8 +381,8 @@ describe("binned colorsteps automatic bins and scale semantics", () => {
       semanticKey: (rowIndex) => `k${rowIndex}`,
     });
 
-    expect(index.get("fill:0")).toEqual(["k10", "k11", "k12"]);
-    expect(index.get("fill:1")).toEqual([]);
+    expect(index.keysFor({ scale: "fill", entryIndex: 0 })).toEqual(["k10", "k11", "k12"]);
+    expect(index.keysFor({ scale: "fill", entryIndex: 1 })).toEqual([]);
     expect(rowCalls).toBe(0);
     expect(fillReads).toBe(1);
 
@@ -405,7 +408,7 @@ describe("binned colorsteps automatic bins and scale semantics", () => {
       },
       semanticKey: (rowIndex) => `s${rowIndex}`,
     });
-    expect(sizeIndex.get("size:0")).toEqual(["s20"]);
+    expect(sizeIndex.keysFor({ scale: "size", entryIndex: 0 })).toEqual(["s20"]);
     expect(rowCalls).toBe(0);
   });
 
@@ -435,8 +438,14 @@ describe("binned colorsteps automatic bins and scale semantics", () => {
       },
     });
 
-    expect(index.get("fill:0")).toEqual(["k10", "k11", "k12", "k90", "k91"]);
-    expect(index.get("fill:1")).toEqual(["k10", "k11", "k12"]);
+    expect(index.keysFor({ scale: "fill", entryIndex: 0 })).toEqual([
+      "k10",
+      "k11",
+      "k12",
+      "k90",
+      "k91",
+    ]);
+    expect(index.keysFor({ scale: "fill", entryIndex: 1 })).toEqual(["k10", "k11", "k12"]);
     expect(keyReads).toBe(3 + 2 + 3);
   });
 
@@ -459,7 +468,7 @@ describe("binned colorsteps automatic bins and scale semantics", () => {
       semanticKey: () => "row",
     });
 
-    expect(index.get("fill:0")).toEqual([]);
-    expect(index.get("fill:1")).toEqual(["row"]);
+    expect(index.keysFor({ scale: "fill", entryIndex: 0 })).toEqual([]);
+    expect(index.keysFor({ scale: "fill", entryIndex: 1 })).toEqual(["row"]);
   });
 });

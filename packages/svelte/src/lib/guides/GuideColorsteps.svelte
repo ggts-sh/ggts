@@ -11,18 +11,17 @@
    * its default colorbar diagnostic and sequential colour stays a ramp.
    * Emits NO markup.
    */
-  import { guideColorsteps, type ColorstepsGuideOptions } from "@ggts-sh/spec";
-
-  import type { LegendFocusInput } from "../interaction/interaction.js";
-  import type { LegendFilterInput } from "../legend/filter.js";
   import {
     isLegendFilterPropEnabled,
-    type LegendFilterLayerValue,
-  } from "../legend/resolve-legend-filter.js";
-  import {
     isLegendFocusPropEnabled,
+    type LegendFilterLayerValue,
     type LegendFocusLayerValue,
-  } from "../legend/resolve-legend-focus.js";
+  } from "@ggts-sh/compose";
+  import type {
+    LegendFilterInput,
+    LegendFocusInput,
+  } from "@ggts-sh/core/interaction";
+  import { guideColorsteps, type ColorstepsGuideOptions } from "@ggts-sh/spec";
   import {
     createPlotLayer,
     definedProps,
@@ -64,7 +63,6 @@
     return {
       channel: defined.channel,
       input: focus === true ? true : focus,
-      markPreview: true,
     };
   });
 

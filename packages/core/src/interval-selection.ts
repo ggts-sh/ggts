@@ -1,4 +1,4 @@
-import type { CellValue } from "./index.js";
+import type { CellValue } from "./table.js";
 
 import type { InteractionSource, IntervalSelection } from "./interaction-types.js";
 import type { PlotRect } from "./semantic-viewport.js";

@@ -9,8 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import { aes, gg } from "@ggts-sh/spec";
 
-import type { LegendFilterEvent } from "../../src/lib/legend/filter.js";
-import { reconcileLegendFilterClause } from "../../src/lib/legend/filter-entries.js";
+import { reconcileLegendFilterClause, type LegendFilterEvent } from "@ggts-sh/core/interaction";
 import { createLegendFilterState } from "../../src/lib/legend/filter-state.svelte.js";
 import { withEffectRoot, withFlushedEffectRoot } from "../helpers/effect-root.svelte.js";
 import { modelFor } from "../helpers/model.js";

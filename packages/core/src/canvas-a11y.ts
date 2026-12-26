@@ -1,4 +1,6 @@
-import type { CellValue, GeometryBatch, RenderModel } from "./index.js";
+import type { RenderModel } from "./pipeline/types.js";
+import type { GeometryBatch } from "./scene.js";
+import type { CellValue } from "./table.js";
 
 /** Rows referenced by a canvas stratum, capped for the a11y table. */
 export const A11Y_TABLE_CAP = 100;

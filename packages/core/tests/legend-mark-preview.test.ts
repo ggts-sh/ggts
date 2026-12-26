@@ -1,35 +1,97 @@
 import { describe, expect, it } from "bun:test";
-
-import { fromAny } from "@total-typescript/shoehorn";
+import type { SpecInput } from "@ggts-sh/spec";
 
 import { runPipeline } from "../src/index.js";
 import { resolveInspection } from "../src/inspection-resolver.js";
 import {
   buildLegendEntryKeyIndexForPlot,
+  createLegendEntryKeyIndex,
   createLegendMarkPreview,
   type InteractiveLegendEntry,
+  type PlotInspectionChange,
 } from "../src/interaction-entry.js";
 import {
   buildInteractiveLegendEntries,
-  legendIdentityKey,
   samePropertyKeySet,
   type LegendEntryIdentity,
 } from "../src/legend-focus.js";
+import type { SceneDiscreteLegend, SceneStepsLegend } from "../src/scene.js";
 import { resolveSemanticKeysForPlot } from "../src/semantic-keys-resolve.js";
+import type { CellValue } from "../src/table.js";
+
+function identityName(identity: LegendEntryIdentity | null): string | null {
+  return identity === null ? null : `${identity.scale}:${identity.entryIndex}`;
+}
+
+function makeStepsLegend(count: number): SceneStepsLegend {
+  return {
+    type: "steps",
+    scale: "color",
+    title: "Score",
+    x: 0,
+    y: 0,
+    width: 60,
+    height: count * 24,
+    direction: "vertical",
+    stepWidth: 12,
+    stepHeight: 24,
+    entries: Array.from({ length: count }, (_, index) => ({
+      value: index * 10,
+      lower: index * 10,
+      upper: (index + 1) * 10,
+      upperInclusive: index === count - 1,
+      label: `${index * 10}–${(index + 1) * 10}`,
+      color: "#000",
+      y: index * 24,
+    })),
+  };
+}
+
+function makeInspection(
+  sourceKeys: readonly string[],
+): PlotInspectionChange<Record<string, CellValue>, PropertyKey> {
+  return {
+    type: "inspect",
+    phase: "change",
+    state: "transient",
+    source: "pointer",
+    mode: "exact",
+    panelId: null,
+    axisLabels: { x: "0", y: "0" },
+    focus: {
+      key: null,
+      row: null,
+      sourceKeys,
+      lineageCount: sourceKeys.length,
+      layerIndex: 0,
+      panelId: null,
+      fields: [],
+      anchor: { x: 0, y: 0 },
+    },
+    members: [
+      {
+        key: null,
+        row: null,
+        sourceKeys,
+        lineageCount: sourceKeys.length,
+        layerIndex: 0,
+        panelId: null,
+        fields: [],
+        anchor: { x: 0, y: 0 },
+      },
+    ],
+  };
+}
 
 /** One step per list. Each list holds the keys of the rows of that step. */
 function previewOf(steps: readonly (readonly string[])[]) {
-  const entries = steps.map((_, entryIndex) => ({
-    legend: { type: "steps", scale: "color" },
-    identity: { scale: "color", entryIndex },
-  })) as unknown as InteractiveLegendEntry[];
-  const index = new Map(
-    entries.map(({ identity }, i) => [legendIdentityKey(identity), steps[i]!] as const),
-  );
+  const entries: InteractiveLegendEntry[] = buildInteractiveLegendEntries([
+    makeStepsLegend(steps.length),
+  ]);
+  const index = createLegendEntryKeyIndex(entries.map(({ identity }, i) => [identity, steps[i]!]));
   const preview = createLegendMarkPreview();
   return (sourceKeys: readonly string[]) =>
-    preview({ focus: { sourceKeys, key: null } } as never, entries, () => index)?.entryIndex ??
-    null;
+    preview(makeInspection(sourceKeys), entries, () => index)?.entryIndex ?? null;
 }
 
 describe("createLegendMarkPreview", () => {
@@ -52,16 +114,24 @@ describe("createLegendMarkPreview", () => {
   });
 
   it("does not ask for the index of all rows without a stepped legend", () => {
-    const entries = [
-      { legend: { type: "discrete", scale: "color" }, identity: { scale: "color", entryIndex: 0 } },
-    ] as unknown as InteractiveLegendEntry[];
+    const discrete: SceneDiscreteLegend = {
+      type: "discrete",
+      scale: "color",
+      title: "Group",
+      x: 0,
+      y: 0,
+      width: 60,
+      height: 24,
+      swatchSize: 10,
+      entries: [{ value: "a", label: "a", color: "#000", y: 0 }],
+    };
+    const entries = buildInteractiveLegendEntries([discrete]);
     let reads = 0;
     const index = () => {
       reads++;
-      return new Map([["color:0", ["a"]]]);
+      return createLegendEntryKeyIndex([[{ scale: "color", entryIndex: 0 }, ["a"]]]);
     };
-    const inspection = { focus: { sourceKeys: ["a"], key: null } } as never;
-    expect(createLegendMarkPreview()(inspection, entries, index)).toBeNull();
+    expect(createLegendMarkPreview()(makeInspection(["a"]), entries, index)).toBeNull();
     expect(reads).toBe(0);
   });
 
@@ -87,23 +157,25 @@ describe("a mark on a chart with a stepped legend", () => {
     v: i % 9 === 4 ? null : (i * 13) % 40,
     w: (i * 3) % 40,
   }));
-  // Values above 30, and missing values, have no step.
-  const color = { type: "binned", breaks: [0, 10, 20, 30] };
+  const color = { type: "binned" as const, breaks: [0, 10, 20, 30] };
   const own = (field: string) => ({ aes: { color: { field } } });
 
-  /** The previews of all marks, those that the index of all rows gives, and its reads. */
-  function previews(layers: object[], id = (row: { id: string }) => row.id) {
-    const spec = {
+  function previews(
+    layers: NonNullable<SpecInput["layers"]>,
+    id: string | ((row: Record<string, CellValue>, index: number) => PropertyKey) = (row) =>
+      String(row.id),
+  ) {
+    const spec: SpecInput = {
       data: { values: rows },
       aes: { x: { field: "x" }, y: { field: "y" } },
-      layers: layers.map((layer) => ({ geom: "point", ...layer })),
+      layers,
       scales: { color },
     };
-    const model = runPipeline(fromAny(spec), { width: 400, height: 300 });
+    const model = runPipeline(spec, { width: 400, height: 300 });
     const { keys } = resolveSemanticKeysForPlot({
       model,
-      layers: fromAny(spec.layers),
-      datumKey: fromAny(id),
+      layers: spec.layers,
+      datumKey: id,
       priorKeys: new Map(),
     });
     const keyAt = (row: number) => keys.get(row) ?? null;
@@ -114,7 +186,6 @@ describe("a mark on a chart with a stepped legend", () => {
       reads++;
       return index;
     };
-    const name = (identity: LegendEntryIdentity | null) => identity && legendIdentityKey(identity);
     const [direct, byIndex] = [createLegendMarkPreview(), createLegendMarkPreview()];
     const found: (string | null)[] = [];
     const expected: (string | null)[] = [];
@@ -122,25 +193,39 @@ describe("a mark on a chart with a stepped legend", () => {
       const seed = model.candidates.candidate(mark)!;
       const input = { model, seed, mode: "exact", state: "transient", source: "pointer" } as const;
       const inspection = resolveInspection({ ...input, keyOf: (_, row) => keyAt(row) });
-      found.push(name(direct(inspection, entries, counted, model)));
-      expected.push(name(byIndex(inspection, entries, () => index)));
+      found.push(identityName(direct(inspection, entries, counted, model)));
+      expected.push(identityName(byIndex(inspection, entries, () => index)));
     }
     return { found, expected, reads };
   }
 
-  it.each<[string, Parameters<typeof previews>]>([
-    ["one layer", [[own("v")]]],
-    ["two layers with the same field", [[own("v"), { ...own("v"), geom: "line" }]]],
-    ["rows with equal keys", [[own("v")], ({ id }) => (id === "row 3" ? "row 2" : id)]],
-  ])("reads the step from its row: %s", (_, input) => {
-    const { found, expected, reads } = previews(...input);
-    expect(found).toEqual(expected);
-    expect(new Set(found).size).toBe(4);
-    expect(reads).toBe(0);
+  it("reads the step from its row for one layer, two layers, and duplicate keys", () => {
+    for (const [layers, keyFn] of [
+      [[{ geom: "point" as const, ...own("v") }], undefined],
+      [
+        [
+          { geom: "point" as const, ...own("v") },
+          { geom: "line" as const, ...own("v") },
+        ],
+        undefined,
+      ],
+      [
+        [{ geom: "point" as const, ...own("v") }],
+        (row: Record<string, CellValue>) => (row.id === "row 3" ? "row 2" : String(row.id)),
+      ],
+    ] as const) {
+      const { found, expected, reads } = previews(layers, keyFn);
+      expect(found).toEqual(expected);
+      expect(new Set(found).size).toBe(4);
+      expect(reads).toBe(0);
+    }
   });
 
   it("asks the index of all rows only for a row with two steps", () => {
-    const { found, expected, reads } = previews([own("v"), own("w")]);
+    const { found, expected, reads } = previews([
+      { geom: "point", ...own("v") },
+      { geom: "point", ...own("w") },
+    ]);
     const step = (value: number | null) =>
       value === null || value > 30 ? undefined : Math.min(2, Math.floor(value / 10));
     const agree = rows.filter(({ v, w }) => step(w) === undefined || step(w) === step(v));
@@ -149,12 +234,16 @@ describe("a mark on a chart with a stepped legend", () => {
     expect(reads).toBeLessThanOrEqual(2 * rows.length - agree.length);
   });
 
-  it("asks the index of all rows for an inspection of an earlier drawing", () => {
+  it("uses explicit datum runId to fall back to the index for an earlier drawing", () => {
     const draw = (v: number) => {
       const values = [{ id: "a", x: 1, y: 1, v }];
-      const spec = { data: { values }, layers: [{ geom: "point" }], scales: { color } };
-      const aes = { x: { field: "x" }, y: { field: "y" }, color: { field: "v" } };
-      const model = runPipeline(fromAny({ ...spec, aes }), { width: 400, height: 300 });
+      const spec: SpecInput = {
+        data: { values },
+        aes: { x: { field: "x" }, y: { field: "y" }, color: { field: "v" } },
+        layers: [{ geom: "point" }],
+        scales: { color },
+      };
+      const model = runPipeline(spec, { width: 400, height: 300 });
       const index = buildLegendEntryKeyIndexForPlot({ model, semanticKey: () => "a" });
       return { model, index, entries: buildInteractiveLegendEntries(model.scene.legends) };
     };
@@ -167,6 +256,7 @@ describe("a mark on a chart with a stepped legend", () => {
       source: "pointer",
       keyOf: () => "a",
     });
+    expect(inspection.focus.runId).toBe(before.model.runId);
     const step = ({ entries, index, model }: typeof before) =>
       createLegendMarkPreview()(inspection, entries, () => index, model)?.entryIndex;
     const byIndex = createLegendMarkPreview()(inspection, after.entries, () => after.index);
@@ -174,13 +264,18 @@ describe("a mark on a chart with a stepped legend", () => {
     expect(step(after)).toBe(byIndex!.entryIndex);
   });
 
-  it.each<[string, object[]]>([
-    ["a layer without the legend", [own("v"), {}]],
-    ["a constant", [own("v"), { aes: { color: { value: 12, scale: true } } }]],
-  ])("asks the index of all rows: %s", (_, layers) => {
-    const { found, expected, reads } = previews(layers);
-    expect(found).toEqual(expected);
-    expect(reads).toBeGreaterThan(0);
+  it("asks the index of all rows when a layer omits the legend or uses a constant", () => {
+    for (const layers of [
+      [{ geom: "point" as const, ...own("v") }, { geom: "point" as const }],
+      [
+        { geom: "point" as const, ...own("v") },
+        { geom: "point" as const, aes: { color: { value: 12, scale: true as const } } },
+      ],
+    ]) {
+      const { found, expected, reads } = previews(layers);
+      expect(found).toEqual(expected);
+      expect(reads).toBeGreaterThan(0);
+    }
   });
 });
 

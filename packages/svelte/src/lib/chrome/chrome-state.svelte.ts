@@ -65,6 +65,7 @@ export type PlotChromeState = {
   readonly areaScaleDiagnostics: readonly InteractionDiagnostic[];
   readonly legendDiagnostics: readonly InteractionDiagnostic[];
   readonly capabilityStatus: string | null;
+  readonly themeStyle: string;
   readonly rootStyle: string | undefined;
   /**
    * Derived function accessor — callback identity changes only when `model`
@@ -113,17 +114,30 @@ export function createPlotChromeState(deps: PlotChromeStateDeps): PlotChromeStat
     const focusEnabled = deps.legendFocusEnabled();
     const filterEnabled = deps.legendFilterEnabled?.() ?? false;
     if (!focusEnabled && !filterEnabled) return [] as InteractionDiagnostic[];
-    const focusChannels: LegendChannelSet = focusEnabled
-      ? (deps.legendFocusChannels?.() ?? "all")
-      : new Set();
-    const filterChannels: LegendChannelSet = filterEnabled
-      ? (deps.legendFilterChannels?.() ?? "all")
-      : new Set();
-    const channels: LegendChannelSet =
-      focusChannels === "all" || filterChannels === "all"
-        ? "all"
-        : new Set([...focusChannels, ...filterChannels]);
-    return legendFocusDiscreteOnlyDiagnostics(true, model.scene.legends, channels);
+    const raw = [
+      ...(focusEnabled
+        ? legendFocusDiscreteOnlyDiagnostics(
+            true,
+            model.scene.legends,
+            deps.legendFocusChannels?.() ?? "all",
+          )
+        : []),
+      ...(filterEnabled
+        ? legendFocusDiscreteOnlyDiagnostics(
+            true,
+            model.scene.legends,
+            deps.legendFilterChannels?.() ?? "all",
+          )
+        : []),
+    ];
+    const seen = new Set<string>();
+    return raw.filter((diagnostic) => {
+      const actual = "actual" in diagnostic ? diagnostic.actual : null;
+      const key = `${diagnostic.code}:${JSON.stringify(actual ?? null)}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
   });
 
   const capabilityStatus = $derived.by(() => {
@@ -192,6 +206,9 @@ export function createPlotChromeState(deps: PlotChromeStateDeps): PlotChromeStat
     },
     get capabilityStatus() {
       return capabilityStatus;
+    },
+    get themeStyle() {
+      return themeStyle;
     },
     get rootStyle() {
       return rootStyle;

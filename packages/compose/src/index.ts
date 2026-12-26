@@ -46,6 +46,23 @@ export type {
   MergeByKeyKind,
   ReplaceKind,
 } from "./grammar-families.js";
+export {
+  filterEntriesByChannels,
+  isLegendFilterPropEnabled,
+  isLegendFocusPropEnabled,
+  legendMatchesChannels,
+  resolveLegendCapabilities,
+  resolveLegendFilterCapability,
+  resolveLegendFocusCapability,
+} from "./legend-capabilities.js";
+export type {
+  LegendChannelSet,
+  LegendFilterMode,
+  ResolvedLegendCapabilities,
+  ResolvedLegendChannelCapability,
+  ResolvedLegendFilterCapability,
+  ResolvedLegendFocusCapability,
+} from "./legend-capabilities.js";
 export { isHostPlotLayer } from "./types.js";
 export type {
   GrammarLayerKind,

@@ -1,7 +1,11 @@
 import { flushSync } from "svelte";
 import { describe, expect, it } from "vitest";
 import { buildInteractionMasks, runPipeline } from "@ggts-sh/core";
-import { iterateCandidates } from "@ggts-sh/core/interaction";
+import {
+  buildInteractiveLegendEntries,
+  buildLegendEntryKeyIndexForPlot,
+  iterateCandidates,
+} from "@ggts-sh/core/interaction";
 import { aes, gg } from "@ggts-sh/spec";
 
 import type { LegendFilterEvent, LegendFocusEvent } from "../../src/lib/index.js";
@@ -9,8 +13,6 @@ import {
   createLegendFilterState,
   type LegendFilterState,
 } from "../../src/lib/legend/filter-state.svelte.js";
-import { buildLegendEntryKeyIndexForPlot } from "../../src/lib/legend/entry-key-index.js";
-import { buildInteractiveLegendEntries, keysForLegendEntry } from "../../src/lib/legend/focus.js";
 import { withFlushedEffectRoot } from "../helpers/effect-root.svelte.js";
 import { modelFor } from "../helpers/model.js";
 import { render } from "../helpers/render.js";
@@ -191,7 +193,7 @@ describe("binned colorsteps filters across geoms", () => {
         (model.row(rowIndex)?.id as PropertyKey | undefined) ?? null;
       const keyIndex = buildLegendEntryKeyIndexForPlot({ model, semanticKey: keyForRow });
       const lowerFocus = interactiveEntries.find((entry) => entry.entry.value === 0)!;
-      const emphasis = keysForLegendEntry(keyIndex, lowerFocus.identity);
+      const emphasis = keyIndex.keysFor(lowerFocus.identity);
       expect(emphasis).toEqual([variant.expectedKey]);
       const semanticCandidates = [...iterateCandidates(model.candidates)].map((candidate) => ({
         ...candidate,

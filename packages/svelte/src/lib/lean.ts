@@ -16,8 +16,12 @@
 /** @lifecycle stable-intent */ export { default as GGPlot } from "./GGPlot.svelte";
 export { default as Tooltip } from "./inspection/Tooltip.svelte";
 export { default as Inspect } from "./inspection/Inspect.svelte";
-export type { LegendFilterBin, LegendFilterClause, LegendFilterOptions } from "./legend/filter.js";
-export type { LegendFilterEvent, LegendFilterInput } from "./legend/filter.js";
+export type {
+  LegendFilterBin,
+  LegendFilterClause,
+  LegendFilterOptions,
+} from "@ggts-sh/core/interaction";
+export type { LegendFilterEvent, LegendFilterInput } from "@ggts-sh/core/interaction";
 export { createPlotInteraction } from "./interaction/controller.svelte.js";
 export type { PlotInteractionMutationOptions } from "./interaction/controller.svelte.js";
 export type { CreatePlotInteractionOptions } from "./interaction/controller.svelte.js";

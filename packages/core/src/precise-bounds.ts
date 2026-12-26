@@ -1,4 +1,5 @@
-import { encodeKey, type PositionTransformName } from "./index.js";
+import { encodeKey } from "./scales/state.js";
+import type { PositionTransformName } from "./scales/transform.js";
 import type { SemanticIntervalAxis } from "./interaction-types.js";
 
 export type BoundsScale = "linear" | "time" | "band";

@@ -1,7 +1,14 @@
 import { encodeKey } from "@ggts-sh/core";
-import { legendIdentityKey } from "@ggts-sh/core/interaction";
 import type { MappedField, RenderModel, SceneStepsLegendEntry } from "@ggts-sh/core";
-import type { InteractiveLegendEntry, LegendFilterClause } from "@ggts-sh/core/interaction";
+import type {
+  InteractiveLegendEntry,
+  LegendEntryIdentity,
+  LegendFilterClause,
+} from "@ggts-sh/core/interaction";
+
+export function legendFilterIdentityKey(identity: LegendEntryIdentity): string {
+  return `${identity.scale}:${String(identity.entryIndex)}`;
+}
 
 export type LegendFilterBin = NonNullable<LegendFilterClause["bins"]>[number];
 
@@ -63,7 +70,7 @@ export function buildLegendFilterFields(
   if (model === null || entries.length === 0) return fields;
   const mappings = model.layerFields.flat();
   for (const entry of entries)
-    fields.set(legendIdentityKey(entry.identity), legendFilterField(mappings, entry));
+    fields.set(legendFilterIdentityKey(entry.identity), legendFilterField(mappings, entry));
   return fields;
 }
 

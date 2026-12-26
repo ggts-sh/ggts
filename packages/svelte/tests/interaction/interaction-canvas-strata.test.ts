@@ -49,18 +49,42 @@ describe("canvas strata (decision 0006 graduated)", () => {
     expect(painted).toBeGreaterThan(4 * 3 * 36 * dpr * dpr * 0.5);
   });
 
-  it("no z-index anywhere; strata are pointer-inert", () => {
-    const { container } = render(GGPlot, { ...canvasProps, inspect: true });
+  it("no z-index anywhere; strata are pointer-inert and legend overlays follow capture", async () => {
+    const { container } = render(GGPlot, {
+      ...canvasProps,
+      data: rows.map((row, index) => ({ ...row, group: index % 2 === 0 ? "a" : "b" })),
+      aes: { x: "x", y: "y", color: "group" },
+      inspect: true,
+      legendFocus: true,
+      legendFilter: true,
+    });
+    await until(() => container.querySelector(".gg-legend-target") !== null);
+    container.querySelector<HTMLButtonElement>(".gg-legend-target")!.click();
+    await until(() => container.querySelector(".gg-legend-clear") !== null);
+    await until(() => container.querySelector(".gg-legend-filters") !== null);
     const root = container.querySelector<HTMLElement>(".gg-plot-root")!;
     for (const el of root.querySelectorAll(".gg-stratum, canvas")) {
       expect(getComputedStyle(el).zIndex).toBe("auto");
       expect(getComputedStyle(el).pointerEvents).toBe("none");
     }
+    for (const el of container.querySelectorAll(
+      ".gg-legend-chrome, .gg-legend-targets, .gg-legend-clear, .gg-legend-filters, .gg-area-instruction, .gg-empty-state, .gg-capability-status",
+    )) {
+      expect(getComputedStyle(el).zIndex).toBe("auto");
+    }
     const capture = root.querySelector(".gg-capture")!;
     expect(getComputedStyle(capture).pointerEvents).toBe("auto");
-    expect([...root.children].indexOf(capture)).toBeGreaterThan(
-      [...root.children].indexOf(root.querySelector("canvas.gg-canvas")!),
+    const rootChildren = [...root.children];
+    expect(rootChildren.indexOf(capture)).toBeGreaterThan(
+      rootChildren.indexOf(root.querySelector("canvas.gg-canvas")!),
     );
+    const legendChrome = root.querySelector(".gg-legend-chrome")!;
+    expect(rootChildren.indexOf(legendChrome)).toBeGreaterThan(rootChildren.indexOf(capture));
+    const filters = container.querySelector(".gg-legend-filters")!;
+    expect(root.contains(filters)).toBe(false);
+    expect(
+      capture.compareDocumentPosition(filters) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 
   it("canvas a11y block: role img + label + data table behind a toggle", async () => {

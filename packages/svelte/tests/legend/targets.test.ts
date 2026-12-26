@@ -1,8 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { InteractiveLegendEntry } from "../../src/lib/legend/focus.js";
+import { CLEAR_HIDE_DELAY_MS, type InteractiveLegendEntry } from "@ggts-sh/core/interaction";
 import LegendTargets from "../../src/lib/legend/LegendTargets.svelte";
-import { CLEAR_HIDE_DELAY_MS } from "../../src/lib/assembly/layout.js";
 import { render } from "../helpers/render.js";
 
 const webEntry = { value: "web", label: "Web", color: "#123456", y: 18 };

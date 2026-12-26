@@ -131,4 +131,18 @@ describe("StatusChrome", () => {
       /color:\s*var\(\s*--gg-interactionMuted\s*,\s*var\(\s*--gg-theme-interactionMuted/i,
     );
   });
+
+  it("renders status chrome without z-index declarations per ADR-0006", () => {
+    const { container } = render(StatusChrome, {
+      plotId: "no-z",
+      showAreaInstruction: true,
+      emptyPlot: true,
+      capabilityStatus: "status",
+    });
+    for (const selector of [".gg-area-instruction", ".gg-empty-state", ".gg-capability-status"]) {
+      const el = container.querySelector<HTMLElement>(selector);
+      expect(el).not.toBeNull();
+      expect(getComputedStyle(el!).zIndex).toBe("auto");
+    }
+  });
 });

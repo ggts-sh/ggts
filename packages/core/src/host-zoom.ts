@@ -1,4 +1,5 @@
-import type { RenderModel, SemanticViewportPanel } from "./index.js";
+import type { RenderModel } from "./pipeline/types.js";
+import type { SemanticViewportPanel } from "./semantic-viewport.js";
 import type { CoordTransformAxisSpec, PortableSpec, Scales } from "@ggts-sh/spec";
 
 import type { InteractionSource, PlotInteractionScope, ZoomEvent } from "./interaction-types.js";

@@ -2,7 +2,8 @@
  * Stack/fill group totals for default tooltips (#1274 / #1389).
  * Independent of inspect mode so exact stacked bars can still show Total.
  */
-import type { CandidateFacts, RenderModel } from "./index.js";
+import type { CandidateFacts } from "./candidate-store.js";
+import type { RenderModel } from "./pipeline/types.js";
 
 /** Signed numeric contribution. Non-numeric → null. */
 export function candidateValueContribution(

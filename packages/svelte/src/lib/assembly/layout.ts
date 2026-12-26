@@ -83,25 +83,5 @@ export {
   CLEAR_CONTROL_GAP_PX,
   CLEAR_CONTROL_HEIGHT_PX,
   resolveClearControlLayout,
-  type ClearControlLayout,
+  shouldRevealClearControl,
 } from "@ggts-sh/core/interaction";
-
-/** Grace period after pointer leaves legend chrome before Clear fades for screenshots. */
-export const CLEAR_HIDE_DELAY_MS = 2500;
-
-/**
- * Whether the Clear control should paint (opacity / pointer-events) while a
- * series remains pressed. Host owns the hide timer; this pure gate only
- * combines pressed + chrome hover/focus + elapsed hide.
- */
-export function shouldRevealClearControl(input: {
-  readonly pressed: boolean;
-  /** Pointer over legend targets/clear, or focus within that chrome. */
-  readonly chromeActive: boolean;
-  /** True once the post-leave hide delay has elapsed without re-entry. */
-  readonly hideElapsed: boolean;
-}): boolean {
-  if (!input.pressed) return false;
-  if (input.chromeActive) return true;
-  return !input.hideElapsed;
-}
