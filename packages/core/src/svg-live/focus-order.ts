@@ -96,6 +96,24 @@ function reorderItems(group: Element, items: readonly FocusItem[], moved: Set<Fo
 }
 
 /**
+ * Restore a previously mask-reordered `<g class="gg-batch">` back to data order
+ * before positional batch patching runs so `group.children[j]` matches primitive `j`.
+ */
+export function restoreBatchDataOrder(group: Element): void {
+  const state = focusStates.get(group);
+  if (state === undefined || !state.hasMask || state.items.length !== group.children.length) {
+    return;
+  }
+  const moved = new Set<FocusItem>();
+  for (const item of state.items) {
+    if (!item.raised) continue;
+    item.raised = false;
+    moved.add(item);
+  }
+  if (moved.size > 0) reorderItems(group, state.items, moved);
+}
+
+/**
  * Apply an interaction mask to one mounted `<g class="gg-batch">`:
  * - writes `opacity` attributes (omitted at 1) and `data-gg-focused` (omitted on repel leaders)
  * - raises focused marks after unfocused marks with minimal DOM moves

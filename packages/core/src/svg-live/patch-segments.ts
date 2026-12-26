@@ -44,14 +44,13 @@ function segmentAttrs(
   j: number,
   themeInk: string,
   ctx: BatchPatchContext,
-  includeEndpoints: boolean,
 ): AttrMap {
   const mark = resolveSegmentMark(batch, j, themeInk);
   const stroke = paintStroke(mark.stroke, batch.strokePaint, ctx.paintMode, ctx.idScope);
   const attrs: AttrMap = {};
   if (batch.renderPositions !== undefined && batch.renderPathOffsets !== undefined) {
     attrs["fill"] = "none";
-  } else if (includeEndpoints) {
+  } else {
     attrs["x1"] = px(batch.segments[j * 4]!);
     attrs["y1"] = px(batch.segments[j * 4 + 1]!);
     attrs["x2"] = px(batch.segments[j * 4 + 2]!);
@@ -89,11 +88,7 @@ export function patchSegments(
       );
       if (el.getAttribute("d") !== d) el.setAttribute("d", d);
     }
-    writeAttrs(
-      el,
-      segmentAttrs(next, j, themeInk, ctx, !asPath),
-      segmentAttrs(prev, j, themeInk, ctx, !asPath),
-    );
+    writeAttrs(el, segmentAttrs(next, j, themeInk, ctx), segmentAttrs(prev, j, themeInk, ctx));
   }
   return true;
 }

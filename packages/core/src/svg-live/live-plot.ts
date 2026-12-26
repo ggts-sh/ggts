@@ -32,7 +32,7 @@ import { sceneHeadingGeometry } from "../scene-heading.js";
 
 import { adoptSvg } from "./adopt.js";
 import { appendCircles, isPlainCircles } from "./clone-circles.js";
-import { applyBatchFocusMask } from "./focus-order.js";
+import { applyBatchFocusMask, restoreBatchDataOrder } from "./focus-order.js";
 import { createChromePatcher } from "./patch-chrome.js";
 import { patchBatchGroup } from "./patch-marks.js";
 import { createElements } from "./patch-markup.js";
@@ -65,7 +65,8 @@ export interface LiveSvgHandle {
    * Patch the mounted DOM to `next`. Structurally identical scenes take the
    * positional fast path; any structural change remounts the affected
    * subtree (batch group, or the whole plot when the skeleton changed).
-   * Pass `masks` to update per-batch focus/mute presentation in the same pass.
+   * Pass `masks` to update per-batch focus/mute presentation in the same pass;
+   * omitting `masks` clears any active masks.
    */
   update(next: Scene, masks?: readonly (BatchInteractionMask | null)[]): void;
   /**
@@ -170,7 +171,7 @@ export function mountSceneSvg(
   let svg: SVGSVGElement;
   if (adopted === null) {
     svg = renderToNode(scene);
-    if (options.adopt === true && root.firstElementChild !== null) root.replaceChildren(svg);
+    if (candidate !== null && candidate.parentNode === root) candidate.replaceWith(svg);
     else root.append(svg);
   } else {
     svg = adopted;
@@ -358,6 +359,8 @@ export function mountSceneSvg(
     for (let b = 0; b < nextBatches.length; b++) {
       const g = batchGroups[b] as SVGGElement;
       const batch = nextBatches[b]!;
+      // Restore data order before positional patching so group.children[j] matches primitive j.
+      if (hasActiveMask) restoreBatchDataOrder(g);
       const clipPath = batchClipPath(batch, perBatchClip, idScope, index);
       if (clipPath === undefined) g.removeAttribute("clip-path");
       else writeIfChanged(g, "clip-path", clipPath);

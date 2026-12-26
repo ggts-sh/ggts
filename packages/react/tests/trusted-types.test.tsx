@@ -1,5 +1,7 @@
 // Enforce Trusted Types for this test file so any raw innerHTML / dangerouslySetInnerHTML throws.
 import { act } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
@@ -9,10 +11,29 @@ const { trustedTypes } = globalThis as {
   trustedTypes?: { createPolicy(name: string, rules: unknown): unknown };
 };
 
+const hydrateChart = (
+  <GGPlot
+    data={[
+      { id: "a", x: 1, y: 10 },
+      { id: "b", x: 2, y: 20 },
+    ]}
+    aes={{ x: "x", y: "y" }}
+    width={320}
+    height={240}
+  >
+    <GeomPoint />
+  </GGPlot>
+);
+
+let hydrateHost: HTMLDivElement;
+
 afterEach(cleanup);
 
 describe.runIf(trustedTypes !== undefined)("React GGPlot under Trusted Types", () => {
   beforeAll(() => {
+    hydrateHost = document.createElement("div");
+    hydrateHost.innerHTML = renderToString(hydrateChart);
+    document.body.append(hydrateHost);
     const rule = document.createElement("meta");
     rule.httpEquiv = "Content-Security-Policy";
     rule.content = "require-trusted-types-for 'script'; trusted-types *";
@@ -88,7 +109,50 @@ describe.runIf(trustedTypes !== undefined)("React GGPlot under Trusted Types", (
       expect(texts.at(-1)?.textContent).toBe("L0");
       expect(texts.at(-1)?.dataset["ggFocused"]).toBe("true");
       expect(texts[0]?.getAttribute("opacity")).toBe("0.36");
+
+      // Same-signature data update while focus-raised keeps each datum paired with its node.
+      svgView.rerender(specPlot(12));
+      const updated = [...svgView.container.querySelectorAll<SVGElement>(".gg-points circle")];
+      expect(updated.at(-1)?.dataset["ggFocused"]).toBe("true");
+      const focusedX = Number(updated.at(-1)?.getAttribute("cx"));
+      const minX = Math.min(...updated.map((el) => Number(el.getAttribute("cx"))));
+      expect(focusedX).toBe(minX);
+      act(() => {
+        svgInteraction.clearEmphasis({ scope });
+      });
+      const restored = [...svgView.container.querySelectorAll<SVGElement>(".gg-points circle")];
+      expect(Number(restored[0]?.getAttribute("cx"))).toBe(minX);
+      expect(restored.every((el) => !Object.hasOwn(el.dataset, "ggFocused"))).toBe(true);
     } finally {
+      refused.mockRestore();
+    }
+  });
+
+  it("hydrates SSR output under Trusted Types without replacing the SVG node", async () => {
+    const refused = vi.spyOn(trustedTypes!, "createPolicy").mockImplementation(() => {
+      throw new TypeError("not in the list of allowed policies");
+    });
+    const ssrSvg = hydrateHost.querySelector("svg.gg-plot");
+    let root: ReturnType<typeof hydrateRoot>;
+    try {
+      const recovered: unknown[] = [];
+      await act(async () => {
+        root = hydrateRoot(hydrateHost, hydrateChart, {
+          onRecoverableError(err) {
+            recovered.push(err);
+          },
+        });
+        await Promise.resolve();
+      });
+      expect(recovered).toEqual([]);
+      expect(hydrateHost.querySelector("svg.gg-plot")).toBe(ssrSvg);
+      expect(hydrateHost.querySelectorAll(".gg-points circle")).toHaveLength(2);
+      await act(async () => {
+        root.unmount();
+        await Promise.resolve();
+      });
+    } finally {
+      hydrateHost.remove();
       refused.mockRestore();
     }
   });

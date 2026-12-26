@@ -93,7 +93,14 @@ function normalizeHtmlText(text: string): string {
 const SVG_NS = "http://www.w3.org/2000/svg";
 const XMLNS_NS = "http://www.w3.org/2000/xmlns/";
 
-/** Create the elements of `markup` without the HTML parser, which a page with Trusted Types blocks. */
+/**
+ * Create SVG DOM nodes from ggts-emitted SVG markup without the HTML parser
+ * (safe under Trusted Types CSP). Assumes the restricted SVG emitter subset:
+ * SVG-namespace elements only, double-quoted space-separated attributes, text
+ * only before child elements or closing tags, and `&quot;`/`&gt;`/`&lt;`/`&amp;`
+ * entities. Sets `xmlns` in the XMLNS namespace and matches HTML-parser `\r`/`\0`
+ * normalization.
+ */
 export function createElements(markup: string): DocumentFragment {
   const root = document.createDocumentFragment();
   let parent: ParentNode = root;

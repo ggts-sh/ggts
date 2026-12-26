@@ -2,12 +2,8 @@
 // minimal-move focus-order raising, boxed glyph alpha toggles, and letterbox gutters.
 import { beforeAll, describe, expect, test, vi } from "vitest";
 
-import {
-  runScene,
-  sceneToSVGString,
-  type BatchInteractionMask,
-  type Scene,
-} from "@ggts-sh/core/headless";
+import type { BatchInteractionMask } from "@ggts-sh/core";
+import { runScene, sceneToSVGString, type Scene } from "@ggts-sh/core/headless";
 import { registerBasicGlyphs, registerBasicPoints } from "@ggts-sh/core/headless/register";
 import { createElements, mountSceneSvg } from "@ggts-sh/core/svg-live";
 
@@ -101,7 +97,7 @@ describe("svg-live Trusted Types, adoption, focus raising, and drift fixes", () 
     },
   );
 
-  test("adopts matching SSR SVG nodes and falls back when incompatible", () => {
+  test("adopts matching SSR SVG nodes and replaces only the rejected SVG when incompatible", () => {
     const container = freshContainer();
     const scene = scatterScene(8);
     const ssr = createElements(sceneToSVGString(scene, { idPrefix: "ssr" })).firstElementChild!;
@@ -113,14 +109,53 @@ describe("svg-live Trusted Types, adoption, focus raising, and drift fixes", () 
     expect([...adopted.svg.querySelectorAll(".gg-points circle")]).toEqual(ssrCircles);
     adopted.destroy();
 
+    const sibling = document.createElement("span");
+    const wrongSize = runScene(
+      {
+        data: {
+          columns: {
+            x: Array.from({ length: 8 }, (_, i) => i),
+            y: Array.from({ length: 8 }, (_, i) => (i * 7) % 19),
+          },
+        },
+        aes: { x: "x", y: "y" },
+        layers: [{ geom: "point" }],
+      },
+      { width: 320, height: 240 },
+    );
     const mismatch = createElements(
-      sceneToSVGString(scatterScene(5), { idPrefix: "ssr" }),
+      sceneToSVGString(wrongSize, { idPrefix: "ssr" }),
     ).firstElementChild!;
-    container.append(mismatch);
+    container.append(mismatch, sibling);
     const rebuilt = mountSceneSvg(container, scene, { idPrefix: "ssr", adopt: true });
     expect(rebuilt.svg).not.toBe(mismatch);
-    expect(rebuilt.svg.querySelectorAll(".gg-points circle")).toHaveLength(8);
+    expect(rebuilt.svg.getAttribute("width")).toBe("400");
+    expect(container.contains(sibling)).toBe(true);
     rebuilt.destroy();
+    container.remove();
+  });
+
+  test("preserves datum-to-node mapping when live.update runs while marks are focus-raised", () => {
+    const container = freshContainer();
+    const n = 6;
+    const first = scatterScene(n, 0);
+    const second = scatterScene(n, 5);
+    const live = mountSceneSvg(container, first);
+    const freshSecond = createElements(sceneToSVGString(second)).firstElementChild!;
+    const expectedYs = [...freshSecond.querySelectorAll(".gg-points circle")].map((el) =>
+      el.getAttribute("cy"),
+    );
+    const mask = maskOf((i) => i === 1, n);
+    live.applyMasks([mask]);
+    live.update(second, [mask]);
+    const raised = [...live.svg.querySelectorAll<SVGElement>(".gg-points circle")];
+    expect(raised.at(-1)?.dataset["ggFocused"]).toBe("true");
+    expect(raised.at(-1)?.getAttribute("cy")).toBe(expectedYs[1]);
+    live.update(second);
+    const cleared = [...live.svg.querySelectorAll(".gg-points circle")];
+    expect(cleared.map((el) => el.getAttribute("cy"))).toEqual(expectedYs);
+    expect(live.svg.querySelectorAll("[data-gg-focused]")).toHaveLength(0);
+    live.destroy();
     container.remove();
   });
 

@@ -115,10 +115,10 @@ describe("patchSegments tessellated path formatting", () => {
     const path1 = fakeEl("path", { d: "M20 0L25 5L30 10", fill: "none", stroke: "#111" });
     const group = fakeEl("g", {}, [path0, path1]);
     try {
-      expect(patchBatchGroup(group as unknown as SVGGElement, prev, same, ctx)).toBe(true);
+      expect(patchBatchGroup(fromAny<SVGGElement>(group), prev, same, ctx)).toBe(true);
       expect(spy).toHaveBeenCalledTimes(0);
 
-      expect(patchBatchGroup(group as unknown as SVGGElement, prev, moved, ctx)).toBe(true);
+      expect(patchBatchGroup(fromAny<SVGGElement>(group), prev, moved, ctx)).toBe(true);
       // Only segment 0 changed; segment 0 is formatted once (not for both prev and next).
       expect(spy).toHaveBeenCalledTimes(1);
       expect(path0.getAttribute("d")).toBe("M0 4L5 9L10 14");
@@ -165,7 +165,7 @@ describe("patchGlyphs boxed/repel forwarding and group alpha", () => {
       [rectEl, textEl],
     );
     try {
-      expect(patchBatchGroup(group as unknown as SVGGElement, prev, faded, ctx)).toBe(true);
+      expect(patchBatchGroup(fromAny<SVGGElement>(group), prev, faded, ctx)).toBe(true);
       expect(group.getAttribute("opacity")).toBe("0.5");
       expect(group.children[1]).toBe(textEl);
       expect(spy.mock.calls.length).toBeGreaterThanOrEqual(2);
@@ -174,7 +174,7 @@ describe("patchGlyphs boxed/repel forwarding and group alpha", () => {
         expect(call[3]).toBe("plot-a-");
         expect(call[4]).toBe("url(#plot-a-gg-clip-0)");
       }
-      expect(patchBatchGroup(group as unknown as SVGGElement, faded, prev, ctx)).toBe(true);
+      expect(patchBatchGroup(fromAny<SVGGElement>(group), faded, prev, ctx)).toBe(true);
       expect(group.getAttribute("opacity")).toBeNull();
       expect(group.children[1]).toBe(textEl);
     } finally {

@@ -70,8 +70,8 @@ import {
 const EMPTY_LAYERS: Parameters<typeof usePlotSemanticKeys>[0]["layers"] = [];
 const NO_ANCHORS: readonly PresentationAnchor[] = [];
 const subscribeNoop = () => () => {};
-const isClientSnapshot = () => false;
-const isServerSnapshot = () => true;
+const clientRenderIsServer = () => false;
+const serverRenderIsServer = () => true;
 
 function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSurfaceState {
   const { registry } = props;
@@ -299,7 +299,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     [model === null, semanticMarks, presentationFocusKeys, rectPrimitives, baseEmphasis],
   );
   // Server render and hydration only; client mounts avoid dangerouslySetInnerHTML for Trusted Types.
-  const isServer = useSyncExternalStore(subscribeNoop, isClientSnapshot, isServerSnapshot);
+  const isServer = useSyncExternalStore(subscribeNoop, clientRenderIsServer, serverRenderIsServer);
   const firstMarkup = useRef<string | null>(null);
   if (firstMarkup.current === null && isServer && !deferErrors && model !== null)
     firstMarkup.current = renderStackHTML(model.scene, strata, plotId, label);
