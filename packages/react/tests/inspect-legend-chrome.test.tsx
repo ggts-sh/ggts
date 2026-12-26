@@ -403,7 +403,7 @@ describe("React legend focus chrome", () => {
       expect(view.container.querySelector(".gg-plot-root")).not.toBeNull();
     });
     expect(view.queryByRole("button", { name: "Focus A" })).toBeNull();
-    expect(view.container.querySelector(".gg-legend-controls")).toBeNull();
+    expect(view.container.querySelector(".gg-legend-filters")).toBeNull();
     const target = await view.findByRole("button", { name: /A \(.*legend\)/ });
     expect(target.classList.contains("gg-legend-target")).toBe(true);
     fireEvent.click(target);

@@ -1,11 +1,16 @@
 import type { RefObject } from "react";
+import type { ResolvedLegendFocusCapability } from "@ggts-sh/compose";
 import type { PortableSpec } from "@ggts-sh/spec";
 import type { GeometryBatch, PlotRect, RenderModel } from "@ggts-sh/core";
 import type { PlotExportInput } from "@ggts-sh/core/dom";
-import type { InteractionSource, PresentationAnchor, ZoomDomains } from "@ggts-sh/core/interaction";
+import {
+  hasImplicitStepsPreviewLegend,
+  type InteractionSource,
+  type PresentationAnchor,
+  type ZoomDomains,
+} from "@ggts-sh/core/interaction";
 import type { ResolvedInteractionConfig } from "./interaction.js";
 import type { PlotInteractionsState } from "./plot-interactions-state.js";
-import { needsImplicitFocusPreviewInspect } from "./plot-legend-capabilities.js";
 import type { PlotLegendsState } from "./plot-legends.js";
 import type { SurfaceProps } from "./plot-inputs.js";
 
@@ -56,17 +61,21 @@ export function plotExportInput(
 
 export function resolveFocusPreviewInspect(input: {
   model: RenderModel | null;
-  registry: SurfaceProps["registry"];
-  legendFocus: SurfaceProps["legendFocus"];
+  focusCapability: ResolvedLegendFocusCapability;
   inspectProp: SurfaceProps["inspect"];
   inspectChildren: readonly unknown[];
 }): boolean {
-  return needsImplicitFocusPreviewInspect({
-    model: input.model,
-    registry: input.registry,
-    legendFocus: input.legendFocus,
-    hasExplicitInspect: input.inspectChildren.length > 0 || input.inspectProp !== undefined,
-  });
+  const { configInput, channels } = input.focusCapability;
+  const focusEnabled = configInput !== false;
+  const previewEnabled =
+    focusEnabled && !(typeof configInput === "object" && configInput.preview === false);
+  return hasImplicitStepsPreviewLegend(
+    focusEnabled,
+    previewEnabled,
+    input.inspectChildren.length > 0 || input.inspectProp !== undefined,
+    input.model?.scene.legends ?? [],
+    channels,
+  );
 }
 
 export function legendInspectionForPreview(

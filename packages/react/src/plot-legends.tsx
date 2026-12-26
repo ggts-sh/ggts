@@ -1,488 +1,276 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { encodeKey } from "@ggts-sh/core";
 import {
-  buildInteractiveLegendEntries,
-  buildLegendEntryKeyIndexForPlot,
-  createLegendMarkPreview,
-  findLegendPressedIdentity,
-  isLegendBinVisible,
-  isLegendValueKeyVisible,
-  legendFilterValueKeys,
-  nextLegendFilterBins,
-  nextLegendFilterValues,
-  reconcileLegendFilterBins,
-  reconcileLegendFilterValues,
-  sameLegendEntryIdentity,
-  samePropertyKeySet,
-} from "@ggts-sh/core/interaction";
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { resolveLegendCapabilities, type ResolvedLegendCapabilities } from "@ggts-sh/compose";
 import type { CellValue, RenderModel } from "@ggts-sh/core";
-import type {
-  InteractiveLegendEntry,
-  InteractionDiagnostic,
-  InteractionSource,
-  LegendEntryIdentity,
-  LegendFilterClause,
-  LegendFocusEvent,
-  PlotInspectionChange,
-  PlotInteractionScope,
+import {
+  legendFocusDiscreteOnlyDiagnostics,
+  sameOrderedPropertyKeys,
+  type InteractiveLegendEntry,
+  type InteractionDiagnostic,
+  type LegendEntryIdentity,
+  type LegendFilterClause,
+  type LegendFocusEvent,
+  type PlotInspectionChange,
+  type PlotInteractionScope,
 } from "@ggts-sh/core/interaction";
-import { captureRenderError, type CapturedError } from "./render-error.js";
-import { NO_KEYS } from "./plot-inputs.js";
+import type { activeLegendFilterBindings } from "@ggts-sh/core/interaction";
+import type { PortableSpec } from "@ggts-sh/spec";
+
+import { usePlotLegendFilters } from "./plot-legend-filters.js";
+import { usePlotLegendFocus } from "./plot-legend-focus.js";
 import type { GGPlotProps } from "./plot-props.js";
 import type { LayerRegistry } from "./registry.js";
-import {
-  collectLegendDiagnostics,
-  EMPTY_CAPABILITY,
-  focusPreviewEntries,
-  legendFocusEnabled,
-  legendFocusPreviewAllowed,
-  readLegendCapabilities,
-} from "./plot-legend-capabilities.js";
-import {
-  buildLegendFilterFields,
-  getLegendFilterField,
-  isStepsTarget,
-  sameLegendFilterClause,
-  stepFilterBin,
-  stepFilterCatalog,
-  type LegendFilterBin,
-} from "./plot-legend-filters.js";
-type LegendState = { scale: string; value: string; keys: readonly PropertyKey[] } | null;
-const same = (state: LegendState, entry: InteractiveLegendEntry) =>
-  state !== null &&
-  state.scale === entry.legend.scale &&
-  state.value === encodeKey(entry.entry.value);
+import { captureRenderError } from "./render-error.js";
+
+const EMPTY_LEGEND_CAPABILITIES: ResolvedLegendCapabilities = {
+  focus: { requested: false, configInput: false, channels: new Set() },
+  filter: { requested: false, configInput: false, channels: new Set() },
+};
+
+export function legendFocusAnnouncement(event: LegendFocusEvent): string {
+  if (event.phase === "change") {
+    const verb = event.state === "committed" ? "focused" : "previewed";
+    const count = event.keys.length;
+    return `${event.label} ${verb}, ${String(count)} ${count === 1 ? "datum" : "data"}.`;
+  }
+  return "Legend focus cleared.";
+}
+
+export function useStableKeys(keys: readonly PropertyKey[]): readonly PropertyKey[] {
+  const token = useRef(keys);
+  if (token.current !== keys && !sameOrderedPropertyKeys(token.current, keys)) {
+    token.current = keys;
+  }
+  return token.current;
+}
+
+function useLegendAnnouncer() {
+  const [text, setText] = useState("");
+  const mountedRef = useRef(true);
+  const generationRef = useRef(0);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+  const announce = useCallback((message: string) => {
+    generationRef.current += 1;
+    const gen = generationRef.current;
+    setText("");
+    queueMicrotask(() => {
+      if (mountedRef.current && generationRef.current === gen) setText(message);
+    });
+  }, []);
+  const clear = useCallback(() => {
+    generationRef.current += 1;
+    setText("");
+  }, []);
+  return { text, announce, clear };
+}
+
+export function useLegendCapabilities(
+  registry: LayerRegistry,
+  layerRevision: number,
+  props: Pick<GGPlotProps, "legendFocus" | "legendFilter">,
+  deferErrors: boolean,
+) {
+  const focusProp = props.legendFocus;
+  const focusPropKey =
+    focusProp === true
+      ? "1"
+      : focusProp !== null && typeof focusProp === "object"
+        ? `o:${String(focusProp.preview ?? true)}`
+        : "0";
+  const filterProp = props.legendFilter;
+  const filterPropEnabled = filterProp !== undefined && filterProp !== null && filterProp !== false;
+  const filterPropMode =
+    filterProp !== null && typeof filterProp === "object" ? filterProp.mode : undefined;
+  const filterPropMultiple =
+    filterProp !== null && typeof filterProp === "object" ? filterProp.multiple : undefined;
+  return useMemo(
+    () =>
+      captureRenderError(
+        () =>
+          resolveLegendCapabilities({
+            focusProp: props.legendFocus,
+            filterProp: props.legendFilter,
+            layers: registry.layers,
+          }),
+        EMPTY_LEGEND_CAPABILITIES,
+        deferErrors,
+      ),
+    [
+      registry,
+      layerRevision,
+      focusPropKey,
+      filterPropEnabled,
+      filterPropMode,
+      filterPropMultiple,
+      deferErrors,
+    ],
+  );
+}
+
+function collectLegendDiagnostics(
+  model: RenderModel | null,
+  capability: ResolvedLegendCapabilities,
+): InteractionDiagnostic[] {
+  if (model === null) return [];
+  const focusEnabled = capability.focus.configInput !== false;
+  const filterEnabled = capability.filter.configInput !== false;
+  if (!focusEnabled && !filterEnabled) return [];
+  const diagnostics = [
+    ...(focusEnabled
+      ? legendFocusDiscreteOnlyDiagnostics(true, model.scene.legends, capability.focus.channels)
+      : []),
+    ...(filterEnabled
+      ? legendFocusDiscreteOnlyDiagnostics(true, model.scene.legends, capability.filter.channels)
+      : []),
+  ];
+  const seen = new Set<string>();
+  return diagnostics.filter((diagnostic) => {
+    const actual = "actual" in diagnostic ? diagnostic.actual : null;
+    const key = `${diagnostic.code}:${JSON.stringify(actual ?? null)}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
 
 export type PlotLegendsState = {
-  readonly error: CapturedError | null;
   readonly diagnostics: readonly InteractionDiagnostic[];
   readonly emphasis: readonly PropertyKey[];
-  readonly entries: readonly InteractiveLegendEntry[];
+  readonly focusEnabled: boolean;
+  readonly filterEnabled: boolean;
+  readonly announcement: string;
   readonly focusEntries: readonly InteractiveLegendEntry[];
   readonly previewIdentity: LegendEntryIdentity | null;
   readonly pressedIdentity: LegendEntryIdentity | null;
-  readonly focusEntry: (
-    entry: InteractiveLegendEntry,
-    source: InteractionSource,
-    commit: boolean,
+  readonly rovingIndex: number;
+  readonly onPreviewIndex: (index: number) => void;
+  readonly onPreviewClear: () => void;
+  readonly onPointerDown: (event: { readonly pointerType: string }, index: number) => void;
+  readonly onPointerUp: (event: { readonly pointerType: string }, index: number) => void;
+  readonly onPointerCancel: () => void;
+  readonly onFocus: (index: number) => void;
+  readonly onBlur: (event: { readonly relatedTarget: EventTarget | null }) => void;
+  readonly onClick: (event: { readonly detail: number }, index: number) => void;
+  readonly onKeyDown: (
+    event: { readonly key: string; readonly preventDefault: () => void },
+    index: number,
   ) => void;
-  readonly clearPreview: (source: InteractionSource) => void;
-  readonly clearFocus: (source?: InteractionSource) => void;
+  readonly onClearPointerDown: (pointerType: string) => void;
+  readonly onClearPointerCancel: () => void;
+  readonly onClearClick: (event: { readonly detail: number }) => void;
   readonly controls: ReactNode;
 };
 
+function sameDiagnostics(
+  left: readonly InteractionDiagnostic[],
+  right: readonly InteractionDiagnostic[],
+): boolean {
+  if (left === right) return true;
+  if (left.length !== right.length) return false;
+  return left.every((item, index) => {
+    const other = right[index]!;
+    if (item.code !== other.code) return false;
+    const leftActual = "actual" in item ? item.actual : null;
+    const rightActual = "actual" in other ? other.actual : null;
+    return JSON.stringify(leftActual ?? null) === JSON.stringify(rightActual ?? null);
+  });
+}
+
 export function usePlotLegends(input: {
   model: RenderModel | null;
-  /** New when the marks are not the same, so that more than their places changed. */
-  marks: object | null;
-  /** The part of the run that all sizes share. */
+  marksEpoch: object | null;
   prepared: unknown;
-  registry: LayerRegistry;
-  revision: number;
+  effectiveSpec: PortableSpec | null;
+  bindings: ReturnType<typeof activeLegendFilterBindings> | null;
+  capability: ResolvedLegendCapabilities;
+  root: RefObject<HTMLDivElement | null>;
   props: GGPlotProps;
   scope: PlotInteractionScope;
   keyForRow: (index: number) => PropertyKey | null;
   filters: readonly LegendFilterClause[];
   setFilters: (filters: readonly LegendFilterClause[]) => void;
   inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null;
-  deferErrors: boolean;
+  selected: readonly PropertyKey[];
   deferred: boolean;
+  isStale: () => boolean;
 }): PlotLegendsState {
-  const { model, registry, revision, props, scope, keyForRow, filters, inspection } = input;
-  const [committed, setCommitted] = useState<LegendState>(null);
-  const [preview, setPreview] = useState<LegendState>(null);
-  const capabilityResult = useMemo(
-    () =>
-      captureRenderError(
-        () => readLegendCapabilities(registry),
-        EMPTY_CAPABILITY,
-        input.deferErrors,
-      ),
-    [registry, revision, input.deferErrors],
-  );
-  const capability = capabilityResult.value;
-  const error = capabilityResult.error;
-  const deferred = input.deferred || error !== null;
-  const allEntries = useMemo(
-    () => (model === null ? [] : buildInteractiveLegendEntries(model.scene.legends)),
-    [model],
-  );
-  const entries = useMemo(
-    () =>
-      allEntries.filter(
-        (entry) =>
-          capability.focus.channels.has(entry.legend.scale) ||
-          capability.filter.has(entry.legend.scale) ||
-          Boolean(props.legendFocus) ||
-          Boolean(props.legendFilter),
-      ),
-    [allEntries, capability, props.legendFocus, props.legendFilter],
-  );
-  const filterEntries = useMemo(
-    () =>
-      entries.filter(
-        (entry) => capability.filter.has(entry.legend.scale) || Boolean(props.legendFilter),
-      ),
-    [entries, capability.filter, props.legendFilter],
-  );
-  const filterFields = buildLegendFilterFields(model, filterEntries);
-  // The index reads every mark, so it waits for the first use of a legend entry or mark.
-  // One index serves all sizes with the same marks.
-  const indexOf = useMemo(() => {
-    let index: ReturnType<typeof buildLegendEntryKeyIndexForPlot> | undefined;
-    return (current: RenderModel | null) =>
-      (index ??= buildLegendEntryKeyIndexForPlot({
-        model: entries.length === 0 ? null : current,
-        semanticKey: keyForRow,
-      }));
-  }, [input.marks, keyForRow, entries.length]);
-  const keyIndex = () => indexOf(model);
-  const previewEntries = useMemo(
-    () => focusPreviewEntries(entries, capability, props),
-    [entries, capability, props.legendFocus],
-  );
-  const markPreview = useMemo(() => createLegendMarkPreview(), []);
-  const markPreviewIdentity = useMemo(
-    () => markPreview(inspection, previewEntries, keyIndex, model),
-    [markPreview, inspection, previewEntries, indexOf, model],
-  );
-  const focusEnabled = legendFocusEnabled(capability, props.legendFocus);
-  const selectedEntry = entries.find((entry) => same(preview, entry));
-  const controllerKeys = deferred ? undefined : props.interaction?.emphasized(scope);
-  const localKeys = committed?.keys ?? NO_KEYS;
-  const previewKeys =
-    selectedEntry === undefined ? null : keyIndex().keysFor(selectedEntry.identity);
-  const emphasis = focusEnabled
-    ? (previewKeys ?? controllerKeys ?? localKeys)
-    : (controllerKeys ?? NO_KEYS);
-  const pressedKeys = controllerKeys ?? localKeys;
-  // The shared rule picks the entry: the committed one wins when its keys still match.
-  // Memoized so a pointer move does not rebuild the key set.
-  const pressedIdentity = useMemo(() => {
-    if (pressedKeys.length === 0) return null;
-    const entry = committed === null ? undefined : allEntries.find((e) => same(committed, e));
-    return findLegendPressedIdentity({
-      keys: pressedKeys,
-      entries: allEntries,
-      keyIndex: keyIndex(),
-      committed:
-        committed === null || entry === undefined
-          ? null
-          : { identity: entry.identity, keys: committed.keys },
-    });
-  }, [pressedKeys, allEntries, indexOf, committed]);
-  const isPressed = (entry: InteractiveLegendEntry) =>
-    sameLegendEntryIdentity(entry.identity, pressedIdentity);
-  const emit = (event: LegendFocusEvent) => {
-    props.onlegendfocus?.(event);
-    props.oninteraction?.(event);
-  };
-  const focusEntry = (
-    entry: InteractiveLegendEntry,
-    source: InteractionSource,
-    commit: boolean,
-  ) => {
-    if (
-      !capability.focus.channels.has(entry.legend.scale) &&
-      (props.legendFocus === undefined || props.legendFocus === false)
-    )
-      return;
-    if (!commit && !legendFocusPreviewAllowed(capability.focus, props.legendFocus)) return;
-    const clear = commit && isPressed(entry);
-    const keys = clear ? [] : keyIndex().keysFor(entry.identity);
-    const state = clear
-      ? null
-      : { scale: entry.legend.scale, value: encodeKey(entry.entry.value), keys };
-    if (commit) {
-      setCommitted(state);
-      setPreview(null);
-    } else setPreview(state);
-    if (commit) props.interaction?.setEmphasis(keys, { scope, source });
-    emit(
-      clear
-        ? { type: "legend-focus", phase: "clear", source }
-        : {
-            type: "legend-focus",
-            phase: "change",
-            state: commit ? "committed" : "transient",
-            source,
-            scale: entry.legend.scale,
-            value: entry.entry.value as CellValue,
-            label: entry.entry.fullLabel ?? entry.entry.label,
-            keys,
-          },
-    );
-  };
-  const clearPreview = (source: InteractionSource) => {
-    if (preview === null) return;
-    setPreview(null);
-    if (committed === null) emit({ type: "legend-focus", phase: "clear", source });
-  };
-  const clearFocus = (source: InteractionSource = "programmatic") => {
-    setPreview(null);
-    setCommitted(null);
-    props.interaction?.clearEmphasis({ scope, source });
-    emit({ type: "legend-focus", phase: "clear", source });
-  };
-  const filterEntry = (entry: InteractiveLegendEntry, source: InteractionSource) => {
-    const mapping = getLegendFilterField(filterFields, entry.identity);
-    if (mapping === null) return;
-    const { field } = mapping;
-    const options =
-      capability.filter.get(entry.legend.scale) ??
-      (typeof props.legendFilter === "object" ? props.legendFilter : {});
-    const mode = options.mode ?? "exclude";
-    const prior = filters.find(
-      (clause) => clause.scale === entry.legend.scale && clause.field === field,
-    );
-    let clause: LegendFilterClause;
-    if (isStepsTarget(entry)) {
-      const catalog = stepFilterCatalog(entry.legend.entries);
-      const bins = nextLegendFilterBins(
-        prior?.bins ?? (mode === "include" ? catalog : []),
-        stepFilterBin(entry.entry),
-        catalog,
-        mode,
-        options.multiple ?? true,
-      );
-      clause = {
-        scale: entry.legend.scale,
-        field,
-        ...(mapping.source === "stat" ? { source: mapping.source } : {}),
-        values: [],
-        bins,
-        mode,
-      };
-    } else {
-      const catalog = entry.legend.entries.map((value) => value.value as CellValue);
-      const values = nextLegendFilterValues(
-        prior?.values ?? (mode === "include" ? catalog : []),
-        entry.entry.value as CellValue,
-        catalog,
-        mode,
-        options.multiple ?? true,
-      );
-      clause = { scale: entry.legend.scale, field, values, mode };
-    }
-    input.setFilters([
-      ...filters.filter((value) => value.scale !== clause.scale || value.field !== field),
-      clause,
-    ]);
-    const event = { type: "legend-filter" as const, phase: "change" as const, source, clause };
-    props.onlegendfilter?.(event);
-    props.oninteraction?.(event);
-  };
+  const announcer = useLegendAnnouncer();
+  const prevInspect = useRef(input.inspection);
+  const prevSelect = useRef(input.selected);
   useEffect(() => {
-    if (deferred || committed === null) return;
-    const entry = entries.find((item) => same(committed, item));
-    const keys = entry === undefined ? [] : keyIndex().keysFor(entry.identity);
-    if (!samePropertyKeySet(keys, committed.keys)) {
-      setCommitted(null);
-      if (props.interaction === undefined)
-        emit({ type: "legend-focus", phase: "clear", source: "programmatic" });
-    }
-  }, [model, indexOf, deferred]);
-  useEffect(() => {
-    if (deferred || focusEnabled) return;
-    setPreview(null);
-    setCommitted(null);
-  }, [focusEnabled, deferred]);
-  useEffect(() => {
-    if (
-      deferred ||
-      filters.every((clause) => capability.filter.has(clause.scale) || Boolean(props.legendFilter))
-    )
-      return;
-    // Reset atomically, matching the Svelte host: removed controls cannot
-    // leave hidden row filters behind, including when another guide remains.
-    input.setFilters([]);
-    const event = {
-      type: "legend-filter" as const,
-      phase: "clear" as const,
-      source: "programmatic" as const,
-      clause: null,
-    };
-    props.onlegendfilter?.(event);
-    props.oninteraction?.(event);
-  }, [capability.filter, props.legendFilter, filters, deferred]);
-  useEffect(() => {
-    if (deferred || model === null || filters.length === 0) return;
-    let changed = false;
-    const next = filters.flatMap((clause) => {
-      if (
-        !capability.filter.has(clause.scale) &&
-        props.legendFilter !== true &&
-        typeof props.legendFilter !== "object"
-      )
-        return [clause];
-      const entry = filterEntries.find((candidate) => {
-        if (candidate.legend.scale !== clause.scale) return false;
-        return getLegendFilterField(filterFields, candidate.identity)?.field === clause.field;
-      });
-      if (entry === undefined) {
-        changed = true;
-        return [];
-      }
-      const mapping = getLegendFilterField(filterFields, entry.identity);
-      if (isStepsTarget(entry)) {
-        const bins = reconcileLegendFilterBins(
-          clause.bins ?? [],
-          stepFilterCatalog(entry.legend.entries),
-        );
-        if (bins.length === 0) {
-          changed = true;
-          return [];
-        }
-        const nextClause: LegendFilterClause = {
-          scale: clause.scale,
-          field: clause.field,
-          ...(mapping?.source === "stat" ? { source: "stat" as const } : {}),
-          values: [],
-          bins,
-          mode: clause.mode,
-        };
-        if (!sameLegendFilterClause(nextClause, clause)) changed = true;
-        return [nextClause];
-      }
-      const values = reconcileLegendFilterValues(
-        clause.values,
-        entry.legend.entries.map((candidate) => candidate.value as CellValue),
-      );
-      if (values.length === 0) {
-        changed = true;
-        return [];
-      }
-      const nextClause: LegendFilterClause = {
-        scale: clause.scale,
-        field: clause.field,
-        values,
-        mode: clause.mode,
-      };
-      if (!sameLegendFilterClause(nextClause, clause)) changed = true;
-      return [nextClause];
-    });
-    if (changed) input.setFilters(next);
-  }, [
-    model,
-    filterEntries,
-    filterFields,
-    filters,
-    capability,
-    props.legendFilter,
-    deferred,
-    input,
-  ]);
-  // A new size does not report again.
-  const diagnostics = useMemo(
-    () => collectLegendDiagnostics(model, capability, props),
-    [input.prepared, capability, props.legendFocus, props.legendFilter],
+    if (prevInspect.current === input.inspection && prevSelect.current === input.selected) return;
+    prevInspect.current = input.inspection;
+    prevSelect.current = input.selected;
+    announcer.clear();
+  }, [input.inspection, input.selected, announcer.clear]);
+  const focus = usePlotLegendFocus({
+    model: input.model,
+    marksEpoch: input.marksEpoch,
+    root: input.root,
+    capability: input.capability.focus,
+    props: input.props,
+    scope: input.scope,
+    keyForRow: input.keyForRow,
+    inspection: input.inspection,
+    deferred: input.deferred,
+    announce: announcer.announce,
+  });
+  const filter = usePlotLegendFilters({
+    model: input.model,
+    effectiveSpec: input.effectiveSpec,
+    bindings: input.bindings,
+    capability: input.capability.filter,
+    props: input.props,
+    filters: input.filters,
+    setFilters: input.setFilters,
+    deferred: input.deferred,
+    isStale: input.isStale,
+    announce: announcer.announce,
+  });
+  // A new size does not report again; a guide look change can swap legends.
+  const rawDiagnostics = useMemo(
+    () => collectLegendDiagnostics(input.model, input.capability),
+    [input.prepared, input.capability, input.model?.scene.legends],
   );
-  const previewIdentity =
-    entries.find((entry) => same(preview, entry))?.identity ?? markPreviewIdentity;
-  const filterControls = new Map<
-    string,
-    {
-      visibility: {
-        keys: ReadonlySet<string>;
-        bins: readonly LegendFilterBin[];
-        mode: LegendFilterClause["mode"];
-      } | null;
-    } | null
-  >();
-  const focusEntries = entries.filter(
-    (entry) => capability.focus.channels.has(entry.legend.scale) || Boolean(props.legendFocus),
-  );
+  const diagnosticsRef = useRef(rawDiagnostics);
+  if (!sameDiagnostics(diagnosticsRef.current, rawDiagnostics)) {
+    diagnosticsRef.current = rawDiagnostics;
+  }
+  const diagnostics = diagnosticsRef.current;
   return {
-    error,
     diagnostics,
-    emphasis,
-    entries,
-    focusEntries,
-    previewIdentity,
-    pressedIdentity,
-    focusEntry,
-    clearPreview,
-    clearFocus,
-    controls:
-      filterEntries.length === 0 && filters.length === 0 ? null : (
-        <div
-          className="gg-legend-controls"
-          aria-label="Legend controls"
-          style={{ display: "flex", flexWrap: "wrap", gap: 8, lineHeight: 1.4 }}
-        >
-          {filterEntries.map((entry) => {
-            const scale = entry.legend.scale;
-            let control = filterControls.get(scale);
-            if (control === undefined) {
-              const mapping = getLegendFilterField(filterFields, entry.identity);
-              if (mapping === null) {
-                control = null;
-              } else {
-                const clause = filters.find(
-                  (value) => value.scale === scale && value.field === mapping.field,
-                );
-                control = {
-                  visibility:
-                    clause === undefined
-                      ? null
-                      : {
-                          keys: legendFilterValueKeys(clause.values),
-                          bins: clause.bins ?? [],
-                          mode: clause.mode,
-                        },
-                };
-              }
-              filterControls.set(scale, control);
-            }
-            if (control === null) return null;
-            const { visibility } = control;
-            const visible =
-              visibility === null ||
-              (isStepsTarget(entry)
-                ? isLegendBinVisible(visibility.bins, stepFilterBin(entry.entry), visibility.mode)
-                : isLegendValueKeyVisible(
-                    visibility.keys,
-                    entry.entry.value as CellValue,
-                    visibility.mode,
-                  ));
-            return (
-              <label
-                key={`${entry.identity.scale}:${entry.identity.entryIndex}`}
-                style={{ display: "inline-flex", alignItems: "center", minHeight: 44, gap: 6 }}
-              >
-                <input
-                  type="checkbox"
-                  checked={visible}
-                  onChange={(event) => {
-                    filterEntry(
-                      entry,
-                      event.nativeEvent instanceof PointerEvent ? "pointer" : "keyboard",
-                    );
-                  }}
-                />
-                Show {entry.entry.fullLabel ?? entry.entry.label}
-              </label>
-            );
-          })}
-          {filters.length > 0 && (
-            <button
-              type="button"
-              onClick={() => {
-                input.setFilters([]);
-                const event = {
-                  type: "legend-filter" as const,
-                  phase: "clear" as const,
-                  source: "pointer" as const,
-                  clause: null,
-                };
-                props.onlegendfilter?.(event);
-                props.oninteraction?.(event);
-              }}
-            >
-              Reset legend filters
-            </button>
-          )}
-        </div>
-      ),
+    emphasis: focus.emphasis,
+    focusEnabled: focus.focusEnabled,
+    filterEnabled: filter.filterEnabled,
+    announcement: announcer.text,
+    focusEntries: focus.focusEntries,
+    previewIdentity: focus.previewIdentity,
+    pressedIdentity: focus.pressedIdentity,
+    rovingIndex: focus.rovingIndex,
+    onPreviewIndex: focus.onPreviewIndex,
+    onPreviewClear: focus.onPreviewClear,
+    onPointerDown: focus.onPointerDown,
+    onPointerUp: focus.onPointerUp,
+    onPointerCancel: focus.onPointerCancel,
+    onFocus: focus.onFocus,
+    onBlur: focus.onBlur,
+    onClick: focus.onClick,
+    onKeyDown: focus.onKeyDown,
+    onClearPointerDown: focus.onClearPointerDown,
+    onClearPointerCancel: focus.onClearPointerCancel,
+    onClearClick: focus.onClearClick,
+    controls: filter.controls,
   };
 }

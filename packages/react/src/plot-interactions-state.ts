@@ -3,6 +3,8 @@ import type { KeyboardEvent, PointerEvent } from "react";
 import { expandBrushRect, rectangle } from "./plot-gesture.js";
 import {
   consumeIntervalKeys,
+  createSharedKeyTest,
+  IMPLICIT_STEPS_INSPECT_CONFIG,
   materializeInspection,
   needsIntervalConsumptionWalk,
   resolvedTarget,
@@ -31,17 +33,6 @@ export const ARROW_DIRECTIONS = {
   ArrowUp: "up",
   ArrowDown: "down",
 } as const;
-
-const IMPLICIT_FOCUS_PREVIEW_INSPECT: NonNullable<ResolvedInteractionConfig["inspect"]> =
-  Object.freeze({
-    mode: "exact",
-    pin: false,
-    maxDistance: 24,
-    contentMode: "informational",
-    muteSiblings: false,
-    tooltipTotal: "auto",
-    tooltip: false,
-  });
 
 export type PlotInteractionsState = {
   readonly seed: CandidateFacts | null;
@@ -88,7 +79,9 @@ export function consumeModelIntervalKeys(
 export function activeInteractionTool(
   tool: InteractionTool | undefined,
   config: ResolvedInteractionConfig,
+  focusPreviewInspect = false,
 ): InteractionTool {
+  if (focusPreviewInspect && tool === "inspect") return "inspect";
   return tool !== undefined && config.availableTools.includes(tool) ? tool : config.initialTool;
 }
 
@@ -105,6 +98,31 @@ export function interactionBrushRect(input: {
   const mode = activeTool === "zoom-area" ? config.zoom?.mode : config.select?.mode;
   if (panel === null || panel === undefined) return rect;
   return expandBrushRect(rect, panel.bounds, mode, flipped);
+}
+
+export function clampBrushEndPoint(
+  model: RenderModel | null,
+  panelId: string,
+  point: Point,
+): Point {
+  const panel = model?.viewport.panel(panelId);
+  if (panel === null || panel === undefined) return point;
+  return {
+    x: Math.max(panel.bounds.x0, Math.min(point.x, panel.bounds.x1)),
+    y: Math.max(panel.bounds.y0, Math.min(point.y, panel.bounds.y1)),
+  };
+}
+
+export function findPinnedCandidate(
+  model: RenderModel,
+  current: Inspection,
+  marks: SemanticMarks,
+): CandidateFacts | null {
+  const hasKey = createSharedKeyTest(new Set([current.focus.key ?? current.focus.sourceKeys[0]]));
+  const mark = marks(model).find(
+    (item) => item.layerIndex === current.focus.layerIndex && hasKey(item.keys),
+  );
+  return mark === undefined ? null : model.candidates.candidate(mark.id);
 }
 
 export function locateInteractionPoint(
@@ -142,11 +160,15 @@ export function useFocusPreviewInspection(input: {
 }): {
   readonly previewInspection: Inspection | null;
   readonly updatePreviewInspection: (point: Point, source: InteractionSource) => void;
+  readonly previewCandidateInspection: (
+    candidate: CandidateFacts,
+    source: InteractionSource,
+  ) => void;
   readonly clearPreviewInspection: () => void;
 } {
   const { model, config, focusPreviewInspect, keyForRow, sourceKeysOf } = input;
   const inspect =
-    config.inspect === null && focusPreviewInspect ? IMPLICIT_FOCUS_PREVIEW_INSPECT : null;
+    config.inspect === null && focusPreviewInspect ? IMPLICIT_STEPS_INSPECT_CONFIG : null;
   const [previewInspection, setPreviewInspection] = useState<Inspection | null>(null);
   useEffect(() => {
     setPreviewInspection(null);
@@ -158,10 +180,43 @@ export function useFocusPreviewInspection(input: {
         previewInspectionForPoint({ model, point, source, inspect, keyForRow, sourceKeysOf }),
       );
     },
+    previewCandidateInspection: (candidate, source) => {
+      setPreviewInspection(
+        previewInspectionForCandidate({
+          model,
+          candidate,
+          source,
+          inspect,
+          keyForRow,
+          sourceKeysOf,
+        }),
+      );
+    },
     clearPreviewInspection: () => {
       setPreviewInspection(null);
     },
   };
+}
+
+function previewInspectionForCandidate(input: {
+  model: RenderModel | null;
+  candidate: CandidateFacts;
+  source: InteractionSource;
+  inspect: ResolvedInteractionConfig["inspect"];
+  keyForRow: (index: number) => PropertyKey | null;
+  sourceKeysOf: SourceKeysOf<PropertyKey>;
+}): Inspection | null {
+  const { model, candidate, source, inspect, keyForRow, sourceKeysOf } = input;
+  if (model === null || inspect === null) return null;
+  const target = resolvedTarget(model, candidate, "exact");
+  if (target === null) return null;
+  return materializeInspection(
+    { model, seed: candidate, mode: "exact", state: "transient", source },
+    target,
+    "transient",
+    keyForRow,
+    sourceKeysOf,
+  );
 }
 
 function previewInspectionForPoint(input: {
@@ -180,13 +235,12 @@ function previewInspectionForPoint(input: {
       maxDistance: inspect.maxDistance ?? 24,
     }) ?? null;
   if (candidate === null) return null;
-  const target = resolvedTarget(model, candidate, "exact");
-  if (target === null) return null;
-  return materializeInspection(
-    { model, seed: candidate, mode: "exact", state: "transient", source },
-    target,
-    "transient",
+  return previewInspectionForCandidate({
+    model,
+    candidate,
+    source,
+    inspect,
     keyForRow,
     sourceKeysOf,
-  );
+  });
 }

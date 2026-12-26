@@ -1,5 +1,5 @@
 import { isContainerWidthProp } from "@ggts-sh/compose";
-import { themeTokensToCssVars } from "@ggts-sh/core/interaction";
+import { shouldRenderInteractionLiveRegion, themeTokensToCssVars } from "@ggts-sh/core/interaction";
 import {
   CanvasAccessibility,
   InspectTooltip,
@@ -9,6 +9,16 @@ import {
 import { ReactLegendChrome } from "./plot-legend-chrome.js";
 import { PlotOverlay } from "./plot-overlay.js";
 import type { PlotSurfaceState } from "./plot-surface-state.js";
+
+function shouldShowLegendChrome(
+  model: PlotSurfaceState["model"],
+  legends: PlotSurfaceState["legends"],
+): boolean {
+  if (model === null) return false;
+  return (
+    legends.focusEntries.length > 0 || (legends.focusEnabled && legends.pressedIdentity !== null)
+  );
+}
 
 export function PlotSurfaceView({ state }: { state: PlotSurfaceState }) {
   const {
@@ -99,15 +109,26 @@ export function PlotSurfaceView({ state }: { state: PlotSurfaceState }) {
             }}
           />
         )}
-        {legends.focusEntries.length > 0 && (
+        {shouldShowLegendChrome(model, legends) && (
           <ReactLegendChrome
             model={model!}
+            focusEnabled={legends.focusEnabled}
             entries={legends.focusEntries}
             previewIdentity={legends.previewIdentity}
             pressedIdentity={legends.pressedIdentity}
-            focusEntry={legends.focusEntry}
-            clearPreview={legends.clearPreview}
-            clearFocus={legends.clearFocus}
+            rovingIndex={legends.rovingIndex}
+            onPreviewIndex={legends.onPreviewIndex}
+            onPreviewClear={legends.onPreviewClear}
+            onPointerDown={legends.onPointerDown}
+            onPointerUp={legends.onPointerUp}
+            onPointerCancel={legends.onPointerCancel}
+            onFocus={legends.onFocus}
+            onBlur={legends.onBlur}
+            onClick={legends.onClick}
+            onKeyDown={legends.onKeyDown}
+            onClearPointerDown={legends.onClearPointerDown}
+            onClearPointerCancel={legends.onClearPointerCancel}
+            onClearClick={legends.onClearClick}
           />
         )}
         <InspectTooltip
@@ -131,10 +152,16 @@ export function PlotSurfaceView({ state }: { state: PlotSurfaceState }) {
             <p id={`${plotId}-active`} style={visuallyHidden}>
               {liveText}
             </p>
-            <div role="status" aria-live="polite" aria-atomic="true" style={visuallyHidden}>
-              {liveText}
-            </div>
           </>
+        )}
+        {shouldRenderInteractionLiveRegion(
+          interactive,
+          legends.focusEnabled,
+          legends.filterEnabled,
+        ) && (
+          <div role="status" aria-live="polite" aria-atomic="true" style={visuallyHidden}>
+            {liveText}
+          </div>
         )}
       </div>
       {legends.controls}

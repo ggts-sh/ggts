@@ -1,151 +1,199 @@
-import type { ReactNode } from "react";
-import type { RenderModel, SceneLegend } from "@ggts-sh/core";
 import {
+  useEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type PointerEvent,
+  type ReactNode,
+} from "react";
+import type { RenderModel } from "@ggts-sh/core";
+import {
+  CLEAR_HIDE_DELAY_MS,
+  legendTargetAriaLabel,
   resolveClearControlLayout,
+  resolveLegendTargetRect,
+  sameLegendEntryIdentity,
+  shouldRevealClearControl,
   type InteractiveLegendEntry,
-  type InteractionSource,
+  type LegendEntryIdentity,
 } from "@ggts-sh/core/interaction";
 
 import { ensureReactPlotChrome } from "./plot-chrome.js";
 
-function stepContentTop(legend: Extract<SceneLegend, { type: "steps" }>): number {
-  return legend.title === "" ? 0 : (legend.titleHeight ?? 18);
-}
-
-/** Left side titles reserve leading legend padding that keys skip; start at the key. */
-function targetStart(target: InteractiveLegendEntry): number {
-  if (target.legend.type === "steps") return 4 + (target.entry.x ?? 0);
-  const { titleHeight, titleX, entries } = target.legend;
-  const leading = titleHeight === 0 && titleX === 4 && (entries[0]?.x ?? 0) > 0 ? 4 : 0;
-  return leading + (target.entry.x ?? 0);
-}
-
-function targetLeft(target: InteractiveLegendEntry): number {
-  return target.legend.x + targetStart(target);
-}
-
-/** Right-hand titles occupy the box beyond this x; hit targets stop before it. */
-function contentRight(target: InteractiveLegendEntry): number {
-  if (target.legend.type === "steps") return target.legend.width;
-  const { titleHeight, titleX, width } = target.legend;
-  return titleHeight === 0 && titleX !== undefined && titleX > 4 ? Math.min(width, titleX) : width;
-}
-
-function targetWidth(
-  target: InteractiveLegendEntry,
-  index: number,
-  entries: readonly InteractiveLegendEntry[],
-): number {
-  const start = targetStart(target);
-  if (target.legend.type === "steps") {
-    return target.legend.direction === "horizontal"
-      ? Math.max(24, target.legend.stepWidth)
-      : Math.max(24, target.legend.width - start);
-  }
-  if (target.legend.direction !== "horizontal") {
-    return Math.max(24, contentRight(target) - start);
-  }
-  const next = entries[index + 1];
-  const end =
-    next?.legend === target.legend && next.entry.y === target.entry.y
-      ? targetStart(next)
-      : contentRight(target);
-  return Math.max(24, end - start);
-}
-
-function targetTop(target: InteractiveLegendEntry): number {
-  if (target.legend.type === "steps")
-    return target.legend.y + stepContentTop(target.legend) + target.entry.y;
-  return target.legend.y + target.entry.y;
-}
-
-function targetHeight(target: InteractiveLegendEntry): number {
-  if (target.legend.type === "steps") return Math.max(24, target.legend.stepHeight);
-  return Math.max(24, target.entry.height ?? 24);
-}
-
-function targetAriaLabel(target: InteractiveLegendEntry): string {
-  const scale = target.identity.scale;
-  const aesthetics = target.legend.aesthetics ?? [scale];
-  return `${target.legend.title || scale}: ${target.entry.fullLabel ?? target.entry.label} (${aesthetics.join(" + ")} legend)`;
-}
-
-function sameIdentity(
-  left: InteractiveLegendEntry["identity"] | null,
-  right: InteractiveLegendEntry["identity"],
-): boolean {
-  return left !== null && left.scale === right.scale && left.entryIndex === right.entryIndex;
+function stillInsideChrome(current: EventTarget | null, next: EventTarget | null): boolean {
+  return (
+    current instanceof Element &&
+    next instanceof Node &&
+    current.closest(".gg-legend-chrome")?.contains(next) === true
+  );
 }
 
 export function ReactLegendChrome(props: {
-  model: RenderModel;
-  entries: readonly InteractiveLegendEntry[];
-  previewIdentity: InteractiveLegendEntry["identity"] | null;
-  pressedIdentity: InteractiveLegendEntry["identity"] | null;
-  focusEntry: (entry: InteractiveLegendEntry, source: InteractionSource, commit: boolean) => void;
-  clearPreview: (source: InteractionSource) => void;
-  clearFocus: (source: InteractionSource) => void;
+  readonly model: RenderModel;
+  readonly focusEnabled: boolean;
+  readonly entries: readonly InteractiveLegendEntry[];
+  readonly previewIdentity: LegendEntryIdentity | null;
+  readonly pressedIdentity: LegendEntryIdentity | null;
+  readonly rovingIndex: number;
+  readonly onPreviewIndex: (index: number) => void;
+  readonly onPreviewClear: () => void;
+  readonly onPointerDown: (event: { readonly pointerType: string }, index: number) => void;
+  readonly onPointerUp: (event: { readonly pointerType: string }, index: number) => void;
+  readonly onPointerCancel: () => void;
+  readonly onFocus: (index: number) => void;
+  readonly onBlur: (event: { readonly relatedTarget: EventTarget | null }) => void;
+  readonly onClick: (event: { readonly detail: number }, index: number) => void;
+  readonly onKeyDown: (
+    event: { readonly key: string; readonly preventDefault: () => void },
+    index: number,
+  ) => void;
+  readonly onClearPointerDown: (pointerType: string) => void;
+  readonly onClearPointerCancel: () => void;
+  readonly onClearClick: (event: { readonly detail: number }) => void;
 }): ReactNode {
   ensureReactPlotChrome();
   const { entries } = props;
-  if (entries.length === 0) return null;
-  const pressed = entries.find((entry) => sameIdentity(props.pressedIdentity, entry.identity));
+  const [chromeActive, setChromeActive] = useState(false);
+  const [hideElapsed, setHideElapsed] = useState(false);
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const clearLayout = resolveClearControlLayout({
-    legendFocusEnabled: pressed !== undefined,
-    pressedScale: pressed?.identity.scale ?? null,
+    legendFocusEnabled: props.focusEnabled,
+    pressedScale: props.pressedIdentity?.scale ?? null,
     legends: props.model.scene.legends,
     sceneWidth: props.model.scene.width,
     sceneHeight: props.model.scene.height,
   });
+  const clearPressed = clearLayout !== null;
+  const clearVisible = shouldRevealClearControl({
+    pressed: clearPressed,
+    chromeActive,
+    hideElapsed,
+  });
+
+  const clearHideTimer = () => {
+    if (hideTimerRef.current === null) return;
+    clearTimeout(hideTimerRef.current);
+    hideTimerRef.current = null;
+  };
+  const startHideTimer = () => {
+    clearHideTimer();
+    hideTimerRef.current = setTimeout(() => {
+      setHideElapsed(true);
+      hideTimerRef.current = null;
+    }, CLEAR_HIDE_DELAY_MS);
+  };
+  const pinChrome = () => {
+    clearHideTimer();
+    setChromeActive(true);
+    setHideElapsed(false);
+  };
+  const scheduleHide = () => {
+    setChromeActive(false);
+    startHideTimer();
+  };
+  const onChromeChildPointerLeave = (event: PointerEvent<HTMLElement>) => {
+    if (stillInsideChrome(event.currentTarget, event.relatedTarget)) return;
+    if (event.currentTarget.closest(".gg-legend-chrome")?.contains(document.activeElement) === true)
+      return;
+    scheduleHide();
+  };
+  const onChromeFocusOut = (event: FocusEvent<HTMLDivElement>) => {
+    if (stillInsideChrome(event.currentTarget, event.relatedTarget)) return;
+    scheduleHide();
+  };
+
+  useEffect(() => {
+    if (!clearPressed || chromeActive) {
+      clearHideTimer();
+      setHideElapsed(false);
+      return () => {};
+    }
+    startHideTimer();
+    return clearHideTimer;
+  }, [clearPressed, chromeActive]);
+
+  useEffect(() => clearHideTimer, []);
+
+  if (entries.length === 0 && clearLayout === null) return null;
   return (
-    <div className="gg-legend-chrome">
-      <div className="gg-legend-targets" role="group" aria-label="Interactive legends">
-        {entries.map((target, index) => (
-          <button
-            key={`${target.identity.scale}:${String(target.identity.entryIndex)}`}
-            type="button"
-            className={`gg-legend-target${sameIdentity(props.previewIdentity, target.identity) ? " gg-legend-target-active" : ""}`}
-            aria-label={targetAriaLabel(target)}
-            aria-pressed={sameIdentity(props.pressedIdentity, target.identity)}
-            style={{
-              left: targetLeft(target),
-              top: targetTop(target),
-              width: targetWidth(target, index, entries),
-              height: targetHeight(target),
-            }}
-            onPointerEnter={(event) => {
-              if (event.pointerType !== "touch") props.focusEntry(target, "pointer", false);
-            }}
-            onPointerLeave={() => {
-              props.clearPreview("pointer");
-            }}
-            onFocus={() => {
-              props.focusEntry(target, "keyboard", false);
-            }}
-            onBlur={() => {
-              props.clearPreview("keyboard");
-            }}
-            onClick={(event) => {
-              props.focusEntry(target, event.detail === 0 ? "keyboard" : "pointer", true);
-            }}
-            onKeyDown={(event) => {
-              if (event.key !== "Escape") return;
-              event.preventDefault();
-              props.clearFocus("keyboard");
-            }}
-          >
-            <span className="gg-legend-target-label">{target.entry.label}</span>
-          </button>
-        ))}
-      </div>
+    <div
+      className="gg-legend-chrome"
+      role="presentation"
+      onFocus={pinChrome}
+      onBlur={onChromeFocusOut}
+    >
+      {entries.length > 0 && (
+        <div className="gg-legend-targets" role="group" aria-label="Interactive legends">
+          {entries.map((target, index) => {
+            const rect = resolveLegendTargetRect(entries, index);
+            return (
+              <button
+                key={`${target.identity.scale}:${String(target.identity.entryIndex)}`}
+                type="button"
+                className={`gg-legend-target${sameLegendEntryIdentity(props.previewIdentity, target.identity) ? " gg-legend-target-active" : ""}`}
+                aria-label={legendTargetAriaLabel(target)}
+                aria-pressed={sameLegendEntryIdentity(props.pressedIdentity, target.identity)}
+                tabIndex={index === props.rovingIndex ? 0 : -1}
+                data-gg-legend-target=""
+                data-index={index}
+                style={{
+                  left: rect.left,
+                  top: rect.top,
+                  width: rect.width,
+                  height: rect.height,
+                }}
+                onPointerEnter={(event) => {
+                  pinChrome();
+                  if (event.pointerType !== "touch") props.onPreviewIndex(index);
+                }}
+                onPointerLeave={(event) => {
+                  props.onPreviewClear();
+                  onChromeChildPointerLeave(event);
+                }}
+                onPointerDown={(event) => {
+                  props.onPointerDown(event, index);
+                }}
+                onPointerUp={(event) => {
+                  props.onPointerUp(event, index);
+                }}
+                onPointerCancel={props.onPointerCancel}
+                onFocus={() => {
+                  props.onFocus(index);
+                }}
+                onBlur={(event) => {
+                  props.onBlur(event);
+                }}
+                onClick={(event) => {
+                  props.onClick(event, index);
+                }}
+                onKeyDown={(event) => {
+                  props.onKeyDown(event, index);
+                }}
+              >
+                <span className="gg-legend-target-label">{target.entry.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
       {clearLayout !== null && (
         <button
           type="button"
-          className="gg-legend-clear"
+          className={`gg-legend-clear${clearVisible ? "" : " gg-legend-clear-faded"}`}
           aria-label="Clear legend focus"
+          aria-hidden={clearVisible ? undefined : true}
+          tabIndex={clearVisible ? 0 : -1}
           style={{ left: clearLayout.left, top: clearLayout.top }}
-          onClick={() => {
-            props.clearFocus("pointer");
+          onPointerEnter={pinChrome}
+          onPointerLeave={onChromeChildPointerLeave}
+          onPointerDown={(event) => {
+            props.onClearPointerDown(event.pointerType);
+          }}
+          onPointerCancel={props.onClearPointerCancel}
+          onClick={(event) => {
+            setChromeActive(false);
+            props.onClearClick(event);
           }}
         >
           Clear
