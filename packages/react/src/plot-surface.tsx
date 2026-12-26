@@ -10,7 +10,7 @@ import {
 import { firstCapturedError, useThrowSettledError } from "./render-error.js";
 import type { ReactElement } from "react";
 import { useCallback, useId, useImperativeHandle, useMemo, useRef, useState } from "react";
-import { hasPlotLegendIntent, isContainerWidthProp, plotLabel } from "@ggts-sh/compose";
+import { isContainerWidthProp, plotLabel } from "@ggts-sh/compose";
 import { sceneLabel } from "@ggts-sh/core";
 import {
   buildZoomEvent,
@@ -38,7 +38,8 @@ import type { LiveSvgHandle } from "@ggts-sh/core/svg-live";
 import { inspectionLabel } from "./plot-accessibility.js";
 import { usePlotDiagnostics } from "./plot-diagnostics.js";
 import { usePlotInteractions } from "./plot-interactions.js";
-import { usePlotLegends } from "./plot-legends.js";
+import { useLegendCapabilities, usePlotLegends } from "./plot-legends.js";
+import { EMPTY_FILTERS, resolveEffectiveLegendFilters } from "./plot-legend-filters.js";
 import {
   legendInspectionForPreview,
   plotExportInput,
@@ -58,7 +59,6 @@ import {
   useThemeRepaint,
 } from "./strata-sync.js";
 
-const EMPTY_FILTERS: readonly LegendFilterClause[] = [];
 const EMPTY_LAYERS: Parameters<typeof usePlotSemanticKeys>[0]["layers"] = [];
 const NO_ANCHORS: readonly PresentationAnchor[] = [];
 
@@ -90,6 +90,16 @@ function resolvePlotLabelForModel(
     labsTitle: assembled?.labs?.title,
     fallbackLabel: model === null ? undefined : sceneLabel(model.scene),
   });
+}
+
+function resolveLiveText(
+  announcement: string,
+  interactions: PlotSurfaceState["interactions"],
+): string {
+  if (announcement) return announcement;
+  const label = inspectionLabel(interactions.inspection);
+  if (label) return label;
+  return interactions.selected.length > 0 ? `${interactions.selected.length} selected` : "";
 }
 
 function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSurfaceState {
@@ -135,6 +145,22 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     zoom,
     effectiveSpec,
   } = inputs;
+  const legendCapabilitiesResult = useLegendCapabilities(
+    registry,
+    layerRevision,
+    props,
+    deferErrors,
+  );
+  const legendCapabilities = legendCapabilitiesResult.value;
+  const effectiveFilters = useMemo(
+    () =>
+      resolveEffectiveLegendFilters({
+        filters,
+        capability: legendCapabilities.filter,
+        effectiveSpec,
+      }),
+    [filters, legendCapabilities.filter, effectiveSpec],
+  );
   const runtime = usePlotModel({
     stale: () => registry.getLayerSnapshot() !== layerRevision,
     deferErrors,
@@ -143,13 +169,11 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     look: inputs.look,
     width,
     height,
-    rowFilters: filters,
+    rowFilters: effectiveFilters,
   });
   const { model, strata } = runtime;
   const label = resolvePlotLabelForModel(props, assembled, model);
-  const hasLegendIntent =
-    inputs.error === null &&
-    hasPlotLegendIntent({ plotLayers: registry.layers, legendFocus: props.legendFocus });
+  const hasLegendIntent = inputs.error === null && legendCapabilities.focus.configInput !== false;
   const { resolution: keyResolutionResult, marks } = usePlotSemanticKeys({
     enabled: config.interactive || props.interaction !== undefined || hasLegendIntent,
     deferErrors,
@@ -160,7 +184,12 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     datumKey,
   });
   const keyResolution = keyResolutionResult.value;
-  const preLegendError = firstCapturedError(inputs.error, runtime.error, keyResolutionResult.error);
+  const deferredError = firstCapturedError(
+    inputs.error,
+    legendCapabilitiesResult.error,
+    runtime.error,
+    keyResolutionResult.error,
+  );
   const keyForRow = useCallback(
     (index: number) => keyResolution.keys.get(index) ?? null,
     [keyResolution],
@@ -182,12 +211,11 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     () =>
       resolveFocusPreviewInspect({
         model,
-        registry,
-        legendFocus: props.legendFocus,
+        focusCapability: legendCapabilities.focus,
         inspectProp: props.inspect,
         inspectChildren,
       }),
-    [model, registry, revision, props.legendFocus, props.inspect, inspectChildren],
+    [model, legendCapabilities.focus, props.inspect, inspectChildren],
   );
   const interactions = usePlotInteractions({
     flipped: assembled?.coord?.type === "flip",
@@ -201,25 +229,24 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     marks: semanticMarks,
     zoom,
     onZoom,
-    deferred: preLegendError !== null,
+    deferred: deferredError !== null,
     focusPreviewInspect,
   });
   const legends = usePlotLegends({
     model,
     marks,
     prepared: runtime.prepared,
-    registry,
-    revision: layerRevision,
+    effectiveSpec,
+    capability: legendCapabilities,
+    root,
     props,
     scope,
     keyForRow,
     filters,
     setFilters,
     inspection: legendInspectionForPreview(interactions),
-    deferErrors,
-    deferred: preLegendError !== null,
+    deferred: deferredError !== null,
   });
-  const deferredError = firstCapturedError(preLegendError, legends.error);
   const deferred = deferredError !== null;
   useThrowSettledError(registry, revision, deferredError);
   // Stabilize equal emphasis arrays so inline-identity rerenders do not rebuild Sets or masks (#1919).
@@ -377,6 +404,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     inspectRequested: inputs.inspectRequested,
     inspectChildCount: inspectChildren.length,
     droppedPropIdentity: inputs.droppedPropIdentity,
+    focusPreviewInspect,
     prepared: runtime.prepared,
   });
   useImperativeHandle(props.plotRef, () => ({
@@ -390,10 +418,16 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
       onZoom({ ...zoom, ...domains }, "programmatic");
     },
     exportSvg(options) {
-      return exportPlotSvg(plotExportInput(root.current, effectiveSpec, model, filters), options);
+      return exportPlotSvg(
+        plotExportInput(root.current, effectiveSpec, model, effectiveFilters),
+        options,
+      );
     },
     exportPng(options) {
-      return exportPlotPng(plotExportInput(root.current, effectiveSpec, model, filters), options);
+      return exportPlotPng(
+        plotExportInput(root.current, effectiveSpec, model, effectiveFilters),
+        options,
+      );
     },
   }));
   const canvasBatches = useMemo(
@@ -403,9 +437,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
         .flatMap((stratum) => stratum.batches),
     [strata],
   );
-  const liveText =
-    inspectionLabel(interactions.inspection) ||
-    (interactions.selected.length > 0 ? `${interactions.selected.length} selected` : "");
+  const liveText = resolveLiveText(legends.announcement, interactions);
   const interactive = surfaceInteractive(config, focusPreviewInspect);
   const rectangles = plotOverlayRectangles(model, interactions.intervals, interactions.brush);
   const ready = resolveSurfaceReady({

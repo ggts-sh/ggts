@@ -115,9 +115,11 @@ describe("React GuideColorsteps interaction", () => {
     expect(first.getAttribute("aria-pressed")).toBe("false");
 
     const enter = fireEvent.keyDown(first, { key: "Enter" });
-    expect(enter).toBe(true);
+    expect(enter).toBe(false);
+    expect(first.getAttribute("aria-pressed")).toBe("true");
     const space = fireEvent.keyDown(first, { key: " " });
-    expect(space).toBe(true);
+    expect(space).toBe(false);
+    expect(first.getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(first, { detail: 0 });
     expect(first.getAttribute("aria-pressed")).toBe("true");
     fireEvent.keyDown(first, { key: "Escape" });
@@ -401,16 +403,16 @@ describe("React GuideColorsteps interaction", () => {
     });
     const labels = () =>
       [...view.container.querySelectorAll('input[type="checkbox"]')].map(
-        (input) => input.closest("label")?.textContent,
+        (input) => input.getAttribute("aria-label") ?? "",
       );
     const initial = labels();
-    fireEvent.click(view.getByRole("checkbox", { name: initial[0]! }));
+    fireEvent.click(view.getByRole("checkbox", { name: initial[0] }));
     await waitFor(() => {
       expect(rendered.mock.calls.at(-1)?.[0].candidates.size).toBeLessThan(4);
     });
     expect(labels()).toEqual(initial);
     for (let index = 1; index < initial.length; index++) {
-      fireEvent.click(view.getByRole("checkbox", { name: initial[index]! }));
+      fireEvent.click(view.getByRole("checkbox", { name: initial[index] }));
     }
     await waitFor(() => {
       expect(rendered.mock.calls.at(-1)?.[0].candidates.size).toBe(0);

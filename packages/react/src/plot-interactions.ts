@@ -56,7 +56,7 @@ export function usePlotInteractions(input: {
   focusPreviewInspect: boolean;
 }): PlotInteractionsState {
   const { model, config, props, scope, capture, keyForRow, sourceKeysOf, marks } = input;
-  const activeTool = activeInteractionTool(props.tool, config);
+  const activeTool = activeInteractionTool(props.tool, config, input.focusPreviewInspect);
   const { previewInspection, updatePreviewInspection, clearPreviewInspection } =
     useFocusPreviewInspection({
       model,

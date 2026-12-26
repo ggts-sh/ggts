@@ -120,7 +120,7 @@ describe("legend filter controls", () => {
         values: ["B"],
         mode: "include",
       });
-      expect(flatFields).toHaveBeenCalledTimes(1);
+      expect(flatFields).toHaveBeenCalledTimes(0);
     } finally {
       flatFields.mockRestore();
     }

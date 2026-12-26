@@ -69,6 +69,7 @@ export function usePlotDiagnostics(input: {
   readonly inspectRequested: boolean;
   readonly inspectChildCount: number;
   readonly droppedPropIdentity: boolean;
+  readonly focusPreviewInspect: boolean;
   readonly prepared: object | null;
 }): void {
   const callbacks = useRef(input.props);
@@ -97,6 +98,12 @@ export function usePlotDiagnostics(input: {
       ...collectZoomScaleDiagnostics(zoomMode, xScaleType, yScaleType),
       ...input.legendDiagnostics,
     ]) {
+      if (
+        input.focusPreviewInspect &&
+        diagnostic.code === "INTERACTION_TOOL_UNAVAILABLE" &&
+        diagnostic.actual === "inspect"
+      )
+        continue;
       deliver(diagnostic);
     }
   }, [
@@ -107,6 +114,7 @@ export function usePlotDiagnostics(input: {
     input.revision,
     input.deferred,
     input.legendDiagnostics,
+    input.focusPreviewInspect,
     zoomMode,
     xScaleType,
     yScaleType,

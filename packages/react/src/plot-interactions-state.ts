@@ -3,6 +3,7 @@ import type { KeyboardEvent, PointerEvent } from "react";
 import { expandBrushRect, rectangle } from "./plot-gesture.js";
 import {
   consumeIntervalKeys,
+  IMPLICIT_STEPS_INSPECT_CONFIG,
   materializeInspection,
   needsIntervalConsumptionWalk,
   resolvedTarget,
@@ -31,17 +32,6 @@ export const ARROW_DIRECTIONS = {
   ArrowUp: "up",
   ArrowDown: "down",
 } as const;
-
-const IMPLICIT_FOCUS_PREVIEW_INSPECT: NonNullable<ResolvedInteractionConfig["inspect"]> =
-  Object.freeze({
-    mode: "exact",
-    pin: false,
-    maxDistance: 24,
-    contentMode: "informational",
-    muteSiblings: false,
-    tooltipTotal: "auto",
-    tooltip: false,
-  });
 
 export type PlotInteractionsState = {
   readonly seed: CandidateFacts | null;
@@ -88,7 +78,9 @@ export function consumeModelIntervalKeys(
 export function activeInteractionTool(
   tool: InteractionTool | undefined,
   config: ResolvedInteractionConfig,
+  focusPreviewInspect = false,
 ): InteractionTool {
+  if (focusPreviewInspect && tool === "inspect") return "inspect";
   return tool !== undefined && config.availableTools.includes(tool) ? tool : config.initialTool;
 }
 
@@ -146,7 +138,7 @@ export function useFocusPreviewInspection(input: {
 } {
   const { model, config, focusPreviewInspect, keyForRow, sourceKeysOf } = input;
   const inspect =
-    config.inspect === null && focusPreviewInspect ? IMPLICIT_FOCUS_PREVIEW_INSPECT : null;
+    config.inspect === null && focusPreviewInspect ? IMPLICIT_STEPS_INSPECT_CONFIG : null;
   const [previewInspection, setPreviewInspection] = useState<Inspection | null>(null);
   useEffect(() => {
     setPreviewInspection(null);
