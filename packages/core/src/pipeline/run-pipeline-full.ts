@@ -7,7 +7,7 @@ import type { PortableSpec, SpecInput } from "@ggts-sh/spec";
 
 import { EDITION_DEFAULTS } from "../editions.js";
 import { perfNow, perfStage } from "../perf.js";
-import type { ScaleState } from "../scales/state.js";
+import { scaleStatesEqual, type ScaleState } from "../scales/state.js";
 
 import { buildRenderModelScaleState } from "./assemble-render-model-scales.js";
 import { drawnDomains, finalize } from "./finalize.js";
@@ -18,7 +18,16 @@ function prepare(spec: SpecInput | PortableSpec, options: UnsizedRunOptions): Pr
   return preparePipelineRun(spec, { ...options, editions: options.editions ?? EDITION_DEFAULTS });
 }
 
-type PlotAtSize = (size: PlotSize, look?: PlotLook) => RenderModel;
+type PlotAtSize = (
+  size: PlotSize & Pick<RunOptions, "measureText" | "canvasThreshold">,
+  look?: PlotLook,
+) => RenderModel;
+
+type ZoomPipelineOptions = Omit<UnsizedRunOptions, "baselineDomains" | "baselineScales">;
+
+function toPlotAtSize(run: PreparedRun): PlotAtSize {
+  return (size, look) => finalize(runAtSize(run, size, look));
+}
 
 /**
  * Bind the data, compute the stats, and train the scales one time for all plot sizes and looks.
@@ -30,8 +39,7 @@ export function preparePipeline(
   spec: SpecInput | PortableSpec,
   options: UnsizedRunOptions,
 ): PlotAtSize {
-  const run = prepare(spec, options);
-  return (size, look) => finalize(runAtSize(run, size, look));
+  return toPlotAtSize(prepare(spec, options));
 }
 
 export function runPipeline(spec: SpecInput | PortableSpec, options: RunOptions): RenderModel {
@@ -60,9 +68,9 @@ function trainedState(run: PreparedRun): Record<string, ScaleState> {
 function zoomOptionsOf(
   run: PreparedRun,
   prevScales: CommittedScales,
+  trained: Record<string, ScaleState>,
 ): (committed: CommittedScales) => ZoomOptions {
   const baselineDomains = drawnDomains(run).effectiveDomains;
-  const trained = trainedState(run);
   return (committed) => ({
     baselineDomains,
     // A later committed state holds `trained` and the values that a zoom step added. It has
@@ -72,22 +80,6 @@ function zoomOptionsOf(
 }
 
 /**
- * Train the unzoomed plot one time for all zoom steps. Scale limits remove rows before the
- * stats, so only this run knows the domains that a zoom reset needs.
- *
- * The result takes the committed scale state and gives the options for one zoomed run.
- */
-export function trainZoomBaseline(
-  spec: PortableSpec,
-  options: Pick<UnsizedRunOptions, "prevScales" | "rowFilters">,
-): (committed: CommittedScales) => ZoomOptions {
-  return zoomOptionsOf(prepare(spec, options), options.prevScales);
-}
-
-/** A run gives these warnings one time, because its scale state remembers them. */
-const ONE_TIME_WARNING = /(?:palette-exhausted|fingerprint-mismatch|version-mismatch)$/u;
-
-/**
  * Prepare an unzoomed plot and all zooms into it. A zoom needs the domains of the unzoomed
  * plot, and a zoom reset shows this plot again, so both use the same run.
  *
@@ -95,23 +87,35 @@ const ONE_TIME_WARNING = /(?:palette-exhausted|fingerprint-mismatch|version-mism
  * gives what `preparePipeline` gives.
  */
 export function prepareZoomPipeline(
-  spec: PortableSpec,
-  options: Pick<UnsizedRunOptions, "prevScales" | "rowFilters">,
-): (zoomed: PortableSpec | null, committed?: Record<string, ScaleState>) => PlotAtSize {
+  spec: SpecInput | PortableSpec,
+  options: ZoomPipelineOptions,
+): (zoomed: SpecInput | PortableSpec | null, committed?: Record<string, ScaleState>) => PlotAtSize {
   const run = prepare(spec, options);
-  const unzoomed: PlotAtSize = (size, look) => finalize(runAtSize(run, size, look));
+  const initialState = trainedState(run);
+  const unzoomed = toPlotAtSize(run);
   let zoomOptions: ReturnType<typeof zoomOptionsOf> | undefined;
-  /** Tells whether a new run from this state would repeat `run`. */
-  const repeats = (committed: CommittedScales) =>
-    committed === options.prevScales ||
-    (JSON.stringify(committed) === JSON.stringify(trainedState(run)) &&
-      !run.warnings.some(({ code }) => ONE_TIME_WARNING.test(code)));
+  let clean: { state: Record<string, ScaleState>; atSize: PlotAtSize } | undefined;
+
   return (zoomed, committed) => {
     if (zoomed !== null) {
-      zoomOptions ??= zoomOptionsOf(run, options.prevScales);
+      zoomOptions ??= zoomOptionsOf(run, options.prevScales, initialState);
       return preparePipeline(zoomed, { ...options, ...zoomOptions(committed) });
     }
-    if (repeats(committed)) return unzoomed;
-    return preparePipeline(spec, { ...options, ...(committed && { prevScales: committed }) });
+    if (committed === options.prevScales) return unzoomed;
+    if (!run.trained.hasLatchedWarning && scaleStatesEqual(committed, initialState)) {
+      return unzoomed;
+    }
+    if (clean !== undefined && scaleStatesEqual(committed, clean.state)) {
+      return clean.atSize;
+    }
+    const nextRun = prepare(spec, { ...options, ...(committed && { prevScales: committed }) });
+    const nextAtSize = toPlotAtSize(nextRun);
+    if (!nextRun.trained.hasLatchedWarning) {
+      const nextState = trainedState(nextRun);
+      if (scaleStatesEqual(committed, nextState)) {
+        clean = { state: nextState, atSize: nextAtSize };
+      }
+    }
+    return nextAtSize;
   };
 }

@@ -57,4 +57,6 @@ export interface ColorScale {
   /** Serializable value-stable state — commit only for the latest run. */
   state: ScaleState;
   warnings: ScaleWarning[];
+  /** True when training emitted a warning that replaying from `state` suppresses. */
+  hasLatchedWarning?: boolean;
 }

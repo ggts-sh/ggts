@@ -15,4 +15,5 @@ export interface StyleResolution {
   legendInput: LegendInput | null;
   guidePlan: Exclude<GuidePlan, { type: "axis" | "colorbar" | "colorsteps" }> | null;
   state: ScaleState | null;
+  hasLatchedWarning?: boolean;
 }
