@@ -2,9 +2,8 @@
  * "Why ggts?" capability table in README.md.
  *
  * Matches the four-library SVG benchmark cohort (ggts, TanStack, Unovis,
- * LayerCake). TanStack cells are locked to the capability verdicts researched
- * against @tanstack/charts@0.14 (renderChartSvg + shipped skills; no JSON
- * schema, no CLI, no automatic time scale, not a ggplot2 grammar).
+ * LayerCake). Peer cells lock the researched verdicts against
+ * @tanstack/charts@0.14, @unovis/svelte@1.6, and layercake@10.
  */
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -14,9 +13,20 @@ const ROOT = join(import.meta.dir, "..");
 
 const LIBS = ["ggts", "TanStack", "Unovis", "LayerCake"] as const;
 
+const EXPECTED_ROWS: readonly { feature: string; cells: readonly string[] }[] = [
+  { feature: "Headless SVG (no DOM)", cells: ["Yes", "Yes", "No", "Opt-in"] },
+  { feature: "Portable JSON spec + schema", cells: ["Yes", "No", "No", "No"] },
+  { feature: "CLI validator + renderer", cells: ["Yes", "No", "No", "No"] },
+  { feature: "Agent skill", cells: ["Yes", "Yes", "No", "No"] },
+  { feature: "Automatic temporal detection", cells: ["Yes", "No", "No", "No"] },
+  { feature: "Built-in interactions", cells: ["Yes", "Yes", "Partial", "No"] },
+  { feature: "ggplot2 grammar", cells: ["Yes", "No", "No", "No"] },
+  { feature: "Scale, axis & coord control", cells: ["Yes", "Yes", "Yes", "Via D3"] },
+];
+
 function parseReadmeTable(markdown: string): {
-  headers: string[];
-  rows: { feature: string; cells: string[] }[];
+  headers: readonly string[];
+  rows: readonly { feature: string; cells: readonly string[] }[];
 } {
   const section = markdown.split("## Why ggts?")[1]?.split("\n## ")[0];
   if (section === undefined) throw new Error("README.md is missing ## Why ggts?");
@@ -44,19 +54,6 @@ function parseReadmeTable(markdown: string): {
   return { headers, rows };
 }
 
-function tableCell(
-  table: ReturnType<typeof parseReadmeTable>,
-  feature: string,
-  lib: (typeof LIBS)[number],
-): string {
-  const row = table.rows.find((r) => r.feature.startsWith(feature));
-  if (row === undefined) throw new Error(`missing row ${feature}`);
-  const index = table.headers.indexOf(lib);
-  const found = row.cells[index - 1];
-  if (found === undefined) throw new Error(`missing ${lib} cell for ${feature}`);
-  return found;
-}
-
 describe("README Why ggts? table", () => {
   const readme = readFileSync(join(ROOT, "README.md"), "utf8");
   const table = parseReadmeTable(readme);
@@ -73,45 +70,7 @@ describe("README Why ggts? table", () => {
     }
   });
 
-  it("records verified capability verdicts for every peer", () => {
-    expect(tableCell(table, "Headless SVG", "ggts")).toBe("Yes");
-    expect(tableCell(table, "Headless SVG", "TanStack")).toBe("Yes");
-    expect(tableCell(table, "Headless SVG", "Unovis")).toBe("No");
-    expect(tableCell(table, "Headless SVG", "LayerCake")).toBe("Opt-in");
-
-    expect(tableCell(table, "Portable JSON spec + schema", "ggts")).toBe("Yes");
-    expect(tableCell(table, "Portable JSON spec + schema", "TanStack")).toBe("No");
-    expect(tableCell(table, "Portable JSON spec + schema", "Unovis")).toBe("No");
-    expect(tableCell(table, "Portable JSON spec + schema", "LayerCake")).toBe("No");
-
-    expect(tableCell(table, "CLI validator + renderer", "ggts")).toBe("Yes");
-    expect(tableCell(table, "CLI validator + renderer", "TanStack")).toBe("No");
-    expect(tableCell(table, "CLI validator + renderer", "Unovis")).toBe("No");
-    expect(tableCell(table, "CLI validator + renderer", "LayerCake")).toBe("No");
-
-    expect(tableCell(table, "Agent skill", "ggts")).toBe("Yes");
-    expect(tableCell(table, "Agent skill", "TanStack")).toBe("Yes");
-    expect(tableCell(table, "Agent skill", "Unovis")).toBe("No");
-    expect(tableCell(table, "Agent skill", "LayerCake")).toBe("No");
-
-    expect(tableCell(table, "Automatic temporal detection", "ggts")).toBe("Yes");
-    expect(tableCell(table, "Automatic temporal detection", "TanStack")).toBe("No");
-    expect(tableCell(table, "Automatic temporal detection", "Unovis")).toBe("No");
-    expect(tableCell(table, "Automatic temporal detection", "LayerCake")).toBe("No");
-
-    expect(tableCell(table, "Built-in interactions", "ggts")).toBe("Yes");
-    expect(tableCell(table, "Built-in interactions", "TanStack")).toBe("Yes");
-    expect(tableCell(table, "Built-in interactions", "Unovis")).toBe("Partial");
-    expect(tableCell(table, "Built-in interactions", "LayerCake")).toBe("No");
-
-    expect(tableCell(table, "ggplot2 grammar", "ggts")).toBe("Yes");
-    expect(tableCell(table, "ggplot2 grammar", "TanStack")).toBe("No");
-    expect(tableCell(table, "ggplot2 grammar", "Unovis")).toBe("No");
-    expect(tableCell(table, "ggplot2 grammar", "LayerCake")).toBe("No");
-
-    expect(tableCell(table, "Scale, axis & coord control", "ggts")).toBe("Yes");
-    expect(tableCell(table, "Scale, axis & coord control", "TanStack")).toBe("Yes");
-    expect(tableCell(table, "Scale, axis & coord control", "Unovis")).toBe("Yes");
-    expect(tableCell(table, "Scale, axis & coord control", "LayerCake")).toBe("Via D3");
+  it("locks the expected capability matrix for every peer", () => {
+    expect(table.rows).toEqual(EXPECTED_ROWS);
   });
 });

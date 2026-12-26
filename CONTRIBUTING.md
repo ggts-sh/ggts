@@ -193,7 +193,7 @@ a tag main never publishes). The lockstep test encodes that inequality.
 
 | Command                                                           | What it does                                                                                                                                                           |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun run check`                                                   | Emits spec, core, compose, CLI, and React `dist/`; checks type contracts, scripts, lifecycle, and comparison versions                                                  |
+| `bun run check`                                                   | Emits spec, core, compose, CLI, and React `dist/`; checks type contracts, scripts, and lifecycle                                                                       |
 | `bun run build`                                                   | `bun run check` + Svelte and React package builds (everything the publish shape needs)                                                                                 |
 | `bun run check:svelte`                                            | svelte-check `--fail-on-warnings` in packages/svelte (needs `bun run check` first: dist types)                                                                         |
 | `bun run lint`                                                    | oxlint over the repo (`.oxlintrc.json`; spikes excluded)                                                                                                               |

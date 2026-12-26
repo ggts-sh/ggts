@@ -6,8 +6,8 @@
 [![license](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 
 Write a chart in ggplot2's grammar. ggts validates its JSON spec with
-machine-applicable fixes, renders SVG without a DOM, and mounts the same
-chart in React and Svelte.
+structured errors and fix examples, renders SVG without a DOM, and mounts the
+same chart in React and Svelte.
 
 [Docs](https://ggts.sh/docs) · [Examples](https://ggts.sh/examples) ·
 [Themes](https://ggts.sh/themes) ·
@@ -31,9 +31,10 @@ chart in React and Svelte.
 npm install --save-dev --save-exact @ggts-sh/cli @ggts-sh/skill
 ```
 
-Point your agent at `node_modules/@ggts-sh/skill/SKILL.md` (or re-copy the
-package after each upgrade). The skill documents one grammar and selects
-React or Svelte references from the target app.
+Point your agent at `node_modules/@ggts-sh/skill/SKILL.md`, or copy the
+package into the agent's skills directory and refresh that copy after each
+upgrade. The skill documents one grammar and selects React or Svelte
+references from the target app.
 
 ```json
 {
@@ -56,12 +57,12 @@ npm exec -- ggts check chart.json
 npm exec -- ggts render chart.json > chart.svg
 ```
 
-Save the spec as `chart.json`. `check` runs the pipeline with no SVG output;
-`render` writes SVG to stdout. Both write JSON Lines diagnostics to stderr
-with `code`, `path`, `message`, and `fix.example`. Exit codes: `0` rendered
-(read stderr for warnings and advisories), `1` pipeline failure, `2` bad
-input or flags, `3` invalid spec. Neither command needs a browser or UI
-framework.
+With that JSON saved as `chart.json`, `check` runs the pipeline with no SVG
+output and `render` writes SVG to stdout. Both write JSON Lines diagnostics
+to stderr; validation errors include `code`, `path`, `message`, and optional
+`fix` examples. Exit codes: `0` checked or rendered (read stderr for warnings
+and advisories), `1` render or pipeline failure, `2` bad input or flags, `3`
+invalid spec. Neither command needs a browser or UI framework.
 
 [Sandbox setup and repair loop](https://ggts.sh/guide/agents) ·
 [Schema](https://ggts.sh/schema/v0.json) · [llms.txt](https://ggts.sh/llms.txt) ·
@@ -93,18 +94,20 @@ in a browser for callbacks, keyboard navigation, and hydration.
 - **Three authoring surfaces, one spec**: `PortableSpec` JSON, the typed
   `gg()` builder in `@ggts-sh/spec`, and React or Svelte `<GGPlot>` children
   normalize to one spec.
-- **Schema validation with fixes**: `validate()` checks `v0.json` and
-  optional data profiles, returning `{ code, path, message, fix }` with a
-  `fix.example` at the failing path. `lintSpec()` flags chart-quality
-  mistakes without blocking render.
+- **Schema validation with fixes**: `validate(spec)` checks a spec against
+  the `PortableSpec` schema (`v0.json`) and returns
+  `{ ok, spec?, errors?, advisories? }` (pass `{ profile }` for data-aware
+  checks); each error reports `code`, `path`, `message`, and optional `fix`
+  examples. `lintSpec()` flags chart-quality mistakes without blocking
+  render.
 - **Stats, dates, facets, themes**: Declarative stats (`smooth`, `bin`,
   `density`, `boxplot`, `summary`, `ecdf`, `sf`), automatic ISO date and
   quarter parsing, facets, coordinates, and built-in themes (`hrbr`,
   `minimal`, `dark`, `ggplot2`, `tufte`, `economist`) styled with `--gg-*`
   CSS custom properties.
-- **Hybrid SVG and canvas**: Dense mark layers switch to canvas above
-  `CANVAS_AUTO_THRESHOLD` (2,000 marks) while axes, legends, text, and
-  accessible DOM stay SVG.
+- **Hybrid SVG and canvas**: Mark layers above `CANVAS_AUTO_THRESHOLD`
+  (2,000 marks) switch to canvas while axes, legends, and accessible DOM stay
+  SVG.
 - **Host interactions**: Tooltips, crosshairs with axis readouts, point and
   interval selection, zoom, legend focus and filtering, linked multi-chart
   views, and client SVG or PNG export.
@@ -130,7 +133,7 @@ in a browser for callbacks, keyboard navigation, and hydration.
 | [`@ggts-sh/svelte`](packages/svelte)   | Svelte 5 components                                                     |
 | [`@ggts-sh/compose`](packages/compose) | Shared grammar composition                                              |
 | [`@ggts-sh/cli`](packages/cli)         | `ggts check` and `ggts render`                                          |
-| [`@ggts-sh/skill`](packages/skill)     | Lockstep agent skill and framework references                           |
+| [`@ggts-sh/skill`](packages/skill)     | Versioned agent skill and framework references                          |
 
 ## Release status and license
 
