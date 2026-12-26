@@ -8,7 +8,7 @@ import { benchmarkChartArtifacts } from "./artifacts.ts";
 import { readSnapshot, ROOT } from "./results.ts";
 
 const roots: string[] = [];
-const README = `# Publication fixture\n\nKeep this paragraph.\n\n<!-- framework-benchmark-charts:start -->\nold charts\n<!-- framework-benchmark-charts:end -->\n\n| **Bundle size** (old) | 999 KB |\n`;
+const README = `# Publication fixture\n\nKeep this paragraph.\n\n<!-- framework-benchmark-charts:start -->\nold charts\n<!-- framework-benchmark-charts:end -->\n`;
 
 function fixture(): string {
   const root = mkdtempSync(join(tmpdir(), "ggts-benchmark-artifacts-"));

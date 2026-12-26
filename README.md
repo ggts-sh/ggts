@@ -1,20 +1,23 @@
 # ggts
 
-Formerly ggsvelte. [Migration guide](https://ggts.sh/guide/upgrading#0-42-to-0-43).
-
 [![CI](https://img.shields.io/github/actions/workflow/status/ggts-sh/ggts/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/ggts-sh/ggts/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/%40ggts-sh%2Fsvelte?style=flat-square)](https://www.npmjs.com/package/@ggts-sh/svelte)
 [![codecov](https://codecov.io/gh/ggts-sh/ggts/branch/main/graph/badge.svg)](https://app.codecov.io/gh/ggts-sh/ggts)
 [![license](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
 
-ggts is a fast agent-native implementation of the grammar of graphics in TypeScript.
+Write a chart in ggplot2's grammar. ggts validates its JSON spec with
+machine-applicable fixes, renders SVG without a DOM, and mounts the same
+chart in React and Svelte.
 
-[Documentation](https://ggts.sh/) · [Agent setup](https://ggts.sh/guide/agents) ·
-[Examples](https://ggts.sh/examples) · [Framework quickstarts](https://ggts.sh/guide/getting-started)
+[Docs](https://ggts.sh/docs) · [Examples](https://ggts.sh/examples) ·
+[Themes](https://ggts.sh/themes) ·
+[Interactions](https://ggts.sh/reference/interactions) ·
+[Agent setup](https://ggts.sh/guide/agents) ·
+[Quickstarts](https://ggts.sh/guide/getting-started)
 
 ## Benchmarks
 
-[Source and full results](benchmarks/competitive).
+[Method and full results](benchmarks/competitive).
 
 <!-- framework-benchmark-charts:start -->
 
@@ -22,25 +25,15 @@ ggts is a fast agent-native implementation of the grammar of graphics in TypeScr
 
 <!-- framework-benchmark-charts:end -->
 
-## Start in an agent sandbox
+## Agent sandbox
 
 ```sh
 npm install --save-dev --save-exact @ggts-sh/cli @ggts-sh/skill
 ```
 
-Keep the lockfile and tell your agent to read
-`node_modules/@ggts-sh/skill/SKILL.md`. If you copy the package into the
-agent’s skills directory, refresh that copy after each dependency update.
-The skill shares one grammar and selects React or Svelte instructions from
-the target application.
-
-Try this task:
-
-> Make a column chart of annual sales: 2023: 12, 2024: 18, 2025: 25.
-> Save a complete PortableSpec as chart.json. Run `ggts check`, read its
-> diagnostics, fix errors, and render chart.svg.
-
-A complete `chart.json`:
+Point your agent at `node_modules/@ggts-sh/skill/SKILL.md` (or re-copy the
+package after each upgrade). The skill documents one grammar and selects
+React or Svelte references from the target app.
 
 ```json
 {
@@ -63,16 +56,18 @@ npm exec -- ggts check chart.json
 npm exec -- ggts render chart.json > chart.svg
 ```
 
-`check` runs the rendering checks without SVG output. Both commands write
-JSONL diagnostics to stderr; validation errors include a path and suggested
-fix. Inspect the SVG after the checks pass. No browser or UI framework is
-required for this workflow.
+Save the spec as `chart.json`. `check` runs the pipeline with no SVG output;
+`render` writes SVG to stdout. Both write JSON Lines diagnostics to stderr
+with `code`, `path`, `message`, and `fix.example`. Exit codes: `0` rendered
+(read stderr for warnings and advisories), `1` pipeline failure, `2` bad
+input or flags, `3` invalid spec. Neither command needs a browser or UI
+framework.
 
-[Complete sandbox setup and repair loop](https://ggts.sh/guide/agents) ·
+[Sandbox setup and repair loop](https://ggts.sh/guide/agents) ·
 [Schema](https://ggts.sh/schema/v0.json) · [llms.txt](https://ggts.sh/llms.txt) ·
-[Full corpus](https://ggts.sh/llms-full.txt)
+[llms-full.txt](https://ggts.sh/llms-full.txt)
 
-## Use React or Svelte
+## React and Svelte
 
 ```sh
 npm install @ggts-sh/react   # React DOM 18.2 or 19
@@ -80,70 +75,71 @@ npm install @ggts-sh/react   # React DOM 18.2 or 19
 npm install @ggts-sh/svelte  # Svelte 5.33.1+
 ```
 
-Pass the same spec to `GGPlot`, calling `registerAll()` once for spec-driven
-charts. Or compose `GeomPoint`, `GeomSmooth`, scales, themes, and other
-layers as components. The TypeScript `gg()` builder produces the same spec.
-[Complete React and Svelte examples](https://ggts.sh/guide/getting-started).
+Pass a `PortableSpec` to `GGPlot` after calling `registerAll()` at startup,
+or compose `Geom*`, `Scale*`, `Facet*`, `Coord*`, `Theme*`, `Guide*`, and
+`Labs` children.
+[React and Svelte quickstarts](https://ggts.sh/guide/getting-started).
 
 For a smaller bundle, import from `@ggts-sh/react/lean` or
-`@ggts-sh/svelte/lean` and register only the geoms and scales your charts use
-([React](packages/react#smaller-bundles-the-lean-entry),
+`@ggts-sh/svelte/lean` and register only the geoms and scales your charts
+use ([React](packages/react#smaller-bundles-the-lean-entry),
 [Svelte](packages/svelte#smaller-bundles-the-lean-entry)).
 
-Node.js 22+; CI tests npm, pnpm, and Bun. Interactive charts also need browser
-checks for callbacks, keyboard use, and hydration.
-
-## Packages
-
-| Package                                | Surface                                                                      |
-| -------------------------------------- | ---------------------------------------------------------------------------- |
-| [`@ggts-sh/spec`](packages/spec)       | PortableSpec, schema, validation, normalization, TypeScript builder          |
-| [`@ggts-sh/core`](packages/core)       | Shared pipeline, headless SVG, canvas, hit testing; teaching data at `/data` |
-| [`@ggts-sh/react`](packages/react)     | React DOM components                                                         |
-| [`@ggts-sh/svelte`](packages/svelte)   | Svelte 5 components                                                          |
-| [`@ggts-sh/compose`](packages/compose) | Shared grammar composition                                                   |
-| [`@ggts-sh/cli`](packages/cli)         | `ggts check` and `ggts render`                                               |
-| [`@ggts-sh/skill`](packages/skill)     | Versioned agent skill and framework references                               |
+Requires Node.js 22+; CI tests npm, pnpm, and Bun. Test interactive charts
+in a browser for callbacks, keyboard navigation, and hydration.
 
 ## Why ggts?
 
-Use ggplot2's grammar in TypeScript, validate portable chart specs, and render
-SVG without a DOM. The same grammar powers React and Svelte components.
+- **Three authoring surfaces, one spec**: `PortableSpec` JSON, the typed
+  `gg()` builder in `@ggts-sh/spec`, and React or Svelte `<GGPlot>` children
+  normalize to one spec.
+- **Schema validation with fixes**: `validate()` checks `v0.json` and
+  optional data profiles, returning `{ code, path, message, fix }` with a
+  `fix.example` at the failing path. `lintSpec()` flags chart-quality
+  mistakes without blocking render.
+- **Stats, dates, facets, themes**: Declarative stats (`smooth`, `bin`,
+  `density`, `boxplot`, `summary`, `ecdf`, `sf`), automatic ISO date and
+  quarter parsing, facets, coordinates, and built-in themes (`hrbr`,
+  `minimal`, `dark`, `ggplot2`, `tufte`, `economist`) styled with `--gg-*`
+  CSS custom properties.
+- **Hybrid SVG and canvas**: Dense mark layers switch to canvas above
+  `CANVAS_AUTO_THRESHOLD` (2,000 marks) while axes, legends, text, and
+  accessible DOM stay SVG.
+- **Host interactions**: Tooltips, crosshairs with axis readouts, point and
+  interval selection, zoom, legend focus and filtering, linked multi-chart
+  views, and client SVG or PNG export.
 
-Compare Svelte ecosystem capabilities:
+| Capability                   | ggts | TanStack | Unovis  | LayerCake |
+| ---------------------------- | ---- | -------- | ------- | --------- |
+| Headless SVG (no DOM)        | Yes  | Yes      | No      | Opt-in    |
+| Portable JSON spec + schema  | Yes  | No       | No      | No        |
+| CLI validator + renderer     | Yes  | No       | No      | No        |
+| Agent skill                  | Yes  | Yes      | No      | No        |
+| Automatic temporal detection | Yes  | No       | No      | No        |
+| Built-in interactions        | Yes  | Yes      | Partial | No        |
+| ggplot2 grammar              | Yes  | No       | No      | No        |
+| Scale, axis & coord control  | Yes  | Yes      | Yes     | Via D3    |
 
-| Capability                                       | ggts                           | TanStack | SveltePlot | Unovis   | LayerCake |
-| ------------------------------------------------ | ------------------------------ | -------- | ---------- | -------- | --------- |
-| **Headless server-side SVG** (no DOM)            | ✅                             | ✅       | ❌         | ❌       | ⚠️ opt-in |
-| **Portable JSON spec + schema**                  | ✅                             | ❌       | ❌         | ❌       | ❌        |
-| **CLI validator + renderer**                     | ✅                             | ❌       | ❌         | ❌       | ❌        |
-| **Agent skill**                                  | ✅                             | ✅       | ❌         | ❌       | ❌        |
-| **Automatic temporal detection**                 | ✅                             | ❌       | ⚠️ Some    | ❌       | ❌        |
-| **Built-in interactions**                        | ✅                             | ✅       | ⚠️ Some    | ⚠️ Some  | ❌        |
-| **ggplot2 API**                                  | ✅                             | ❌       | ❌         | ❌       | ❌        |
-| **Scale, axis & coord control**                  | ✅                             | ✅       | ✅         | ✅       | ⚠️ d3     |
-| **Bundle size** (min+gzip, scatter import graph) | 94 KB core SVG / 232 KB Svelte | ✅ 43 KB | ⚠️ 90 KB   | ✅ 64 KB | ✅ 30 KB  |
-| **API stability**                                | ⚠️ v0.60.0                     | ⚠️ v0.14 | ⚠️ v0.14   | ✅ v1.6  | ✅ v10    |
+## Packages
 
-## Reference
+| Package                                | Role                                                                    |
+| -------------------------------------- | ----------------------------------------------------------------------- |
+| [`@ggts-sh/spec`](packages/spec)       | `PortableSpec`, JSON Schema, `validate()`, `lintSpec()`, `gg()`         |
+| [`@ggts-sh/core`](packages/core)       | Pipeline, headless SVG, canvas, hit testing, bundled datasets (`/data`) |
+| [`@ggts-sh/react`](packages/react)     | React DOM 18.2 and 19 components                                        |
+| [`@ggts-sh/svelte`](packages/svelte)   | Svelte 5 components                                                     |
+| [`@ggts-sh/compose`](packages/compose) | Shared grammar composition                                              |
+| [`@ggts-sh/cli`](packages/cli)         | `ggts check` and `ggts render`                                          |
+| [`@ggts-sh/skill`](packages/skill)     | Lockstep agent skill and framework references                           |
 
-- [Guide](https://ggts.sh/docs)
-- [Example gallery](https://ggts.sh/examples)
-- [Themes and palettes](https://ggts.sh/themes)
-- [Interactions and events](https://ggts.sh/reference/interactions)
-- [Production](https://ggts.sh/guide/production)
-- [Upgrading](https://ggts.sh/guide/upgrading)
+## Release status and license
 
-## Release status
+Pre-1.0; package manifests hold the current version. See
+[`lifecycle.json`](lifecycle.json),
+[Lifecycle](https://ggts.sh/guide/lifecycle),
+[Production](https://ggts.sh/guide/production), and
+[Upgrading](https://ggts.sh/guide/upgrading) (including
+[migrating from `ggsvelte`](https://ggts.sh/guide/upgrading#0-42-to-0-43)).
 
-Pre-1.0. Package manifests are the version source of truth. Lifecycle and
-compatibility contracts live in [`lifecycle.json`](lifecycle.json) and the
-[lifecycle guide](https://ggts.sh/guide/lifecycle).
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## License
-
-[MIT](LICENSE) © Liam O'Dea. Loess reference attribution is in [NOTICE](NOTICE).
+Contributions: [CONTRIBUTING.md](CONTRIBUTING.md). License:
+[MIT](LICENSE) © Liam O'Dea (loess attribution in [NOTICE](NOTICE)).

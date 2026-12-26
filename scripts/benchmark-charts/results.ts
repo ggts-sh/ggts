@@ -182,13 +182,3 @@ export function timingMs(
   }
   return value;
 }
-
-export function bundleGzipKb(bundles: BundleResults, lib: string, scenario: string): number {
-  const cell = bundles.results.find((r) => r.lib === lib && r.scenario === scenario && r.ok);
-  if (cell?.gzipKB === undefined || !Number.isFinite(cell.gzipKB) || cell.gzipKB <= 0) {
-    throw new Error(
-      `bundle results missing ${lib}/${scenario}. Re-run: cd benchmarks/competitive && bun run measure:bundles`,
-    );
-  }
-  return cell.gzipKB;
-}
