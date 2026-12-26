@@ -6,8 +6,9 @@
  * so relative order vs host effects is preserved.
  */
 import { installCandidates, planStrata, prepareZoomPipeline } from "@ggts-sh/core";
+import { createPaintLedger, isPlotReady, observeContainerWidth } from "@ggts-sh/core/dom";
 import type { RenderModel, ScaleState, Stratum } from "@ggts-sh/core";
-import type { SplitPlot } from "@ggts-sh/compose";
+import { isContainerWidthProp, resolvePlotSize, type SplitPlot } from "@ggts-sh/compose";
 import type { PortableSpec } from "@ggts-sh/spec";
 import { untrack } from "svelte";
 
@@ -20,8 +21,6 @@ import type { LegendFilterClause } from "../legend/filter.js";
 import { ssrSafeDerived } from "../interaction/capability-resolution.svelte.js";
 import type { ContinuousZoomDomains } from "../scene/geometry.js";
 import { applyZoomToSpec } from "../zoom/zoom.js";
-import { isContainerWidthProp, resolvePlotSize } from "../assembly/layout.js";
-import { createPaintLedger, isPlotReady } from "./paint.js";
 
 export type PlotRuntimeDeps = {
   widthProp: () => number | "container" | undefined;
@@ -64,36 +63,17 @@ export function createPlotRuntime(deps: PlotRuntimeDeps): PlotRuntime {
   // ------------------------------------------------- container width (RO)
   let containerWidth = $state<number | null>(null);
   let containerHasPositiveWidth = $state(false);
-  const commitWidth = (nextWidth: number): void => {
-    // Commit readiness and the measured model width in one reactive turn so
-    // data-gg-ready does not flip true on a stale pre-measure fallback.
-    containerHasPositiveWidth = nextWidth > 0;
-    if (nextWidth > 0) containerWidth = nextWidth;
-  };
 
   $effect(() => {
     // No-op cleanup keeps every code path returning a teardown (consistent-return).
-    if (!isContainerWidthProp(deps.widthProp()) || deps.root() === null) return () => {};
-    const el = deps.root()!;
-    let frame = 0;
-    // Synchronous first measure: do not wait a frame (or a late RO delivery)
-    // when the host already has a laid-out width.
-    const initial = Math.round(el.getBoundingClientRect().width);
-    if (initial > 0) commitWidth(initial);
-    const observer = new ResizeObserver((entries) => {
-      // Debounce resize storms through rAF; the pipeline's run-id gate
-      // guarantees only the newest result commits regardless.
-      const nextWidth = Math.round(entries[0]?.contentRect.width ?? 0);
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        commitWidth(nextWidth);
-      });
+    const el = deps.root();
+    if (!isContainerWidthProp(deps.widthProp()) || el === null) return () => {};
+    return observeContainerWidth(el, (width, positive) => {
+      // Commit readiness and the measured model width in one reactive turn so
+      // data-gg-ready does not flip true on a stale pre-measure fallback.
+      containerHasPositiveWidth = positive;
+      if (positive) containerWidth = width;
     });
-    observer.observe(el);
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-    };
   });
 
   const resolvedSize = $derived(

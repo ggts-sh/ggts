@@ -206,16 +206,19 @@ describe("final R-1/R0 evidence locks", () => {
   it("diagnoses an unstable key accessor for a surviving source row", async () => {
     const diagnostics: PlotDiagnostic[] = [];
     const row = { id: "row", x: 1, y: 2 };
+    let version = 1;
+    const key = () => `row-${version}`;
     const unstable = render(GGPlot, {
       data: [row],
       aes: { x: "x", y: "y" },
       layers: [{ geom: "point" }],
-      key: () => "row-1",
+      key,
       inspect: true,
       ondiagnostic: (diagnostic: PlotDiagnostic) => diagnostics.push(diagnostic),
       ...size,
     });
-    await unstable.rerender(fromPartial({ key: () => "row-2" }));
+    version = 2;
+    await unstable.rerender(fromPartial({ layers: [{ geom: "point", params: { size: 5 } }] }));
     await expect
       .poll(() => diagnostics.map((diagnostic) => diagnostic.code))
       .toContain("INTERACTION_UNSTABLE_KEY");

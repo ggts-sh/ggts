@@ -2,6 +2,8 @@
 // @lifecycle-default experimental
 export {
   assemblePortableSpec,
+  hasPlotLegendFilterIntent,
+  hasPlotLegendIntent,
   isFacetedPlotIntent,
   mappedChannelField,
   resolveInteractionScope,
@@ -12,6 +14,16 @@ export type {
   MarkLayerDescriptorLike,
   ResolveInteractionScopeInput,
 } from "./assemble.js";
+export { isContainerWidthProp, plotLabel, resolvePlotSize } from "./plot-size.js";
+export type { ResolvePlotSizeInput } from "./plot-size.js";
+export {
+  identityFromInspectInput,
+  identityFromSelectInput,
+  pickExplicitDatumKey,
+  resolveDatumKey,
+  resolveInspectIdentity,
+} from "./datum-key.js";
+export type { DatumKey, ExplicitDatumKeySources, ResolveDatumKeyInput } from "./datum-key.js";
 export { sameValue, snapshotValue } from "./equal-props.js";
 export { foldPlotLayer } from "./fold.js";
 export { splitPlotLook } from "./plot-look.js";

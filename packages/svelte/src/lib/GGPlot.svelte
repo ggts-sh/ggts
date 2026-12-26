@@ -36,6 +36,7 @@
    * Controller wiring lives in `plot-engine.svelte.ts` (construction /
    * effect-order contract documented there).
    */
+  import { isContainerWidthProp, plotLabel } from "@ggts-sh/compose";
   import type { CellValue } from "@ggts-sh/core";
   import { sceneLabel } from "@ggts-sh/core";
   import { exportPlotPng, exportPlotSvg } from "@ggts-sh/core/dom";
@@ -47,7 +48,6 @@
   import { shouldRenderInteractionLiveRegion } from "./legend/surface.js";
   import { resolveInteractionLiveText } from "./assembly/labels.js";
   import {
-    isContainerWidthProp,
     isTooltipDocked,
     plotTooltipDomId,
     resolveCaptureAriaControls,
@@ -190,10 +190,16 @@
 >
   {#if runtime.model !== null}
     {@const currentModel = runtime.model}
+    {@const resolvedAriaLabel = plotLabel({
+      ariaLabel: props.ariaLabel,
+      labsTitle: engine.assembled?.labs?.title,
+      fallbackLabel: sceneLabel(currentModel.scene),
+    })}
     <MarkStrata
       model={currentModel}
       strata={runtime.strata}
-      ariaLabel={props.ariaLabel}
+      container={root}
+      ariaLabel={resolvedAriaLabel}
       markLabel={chromeState.markLabel}
       interactionMasks={engine.interactionMasks}
       {a11yTableOpen}
@@ -259,9 +265,7 @@
         bind:element={captureSurface}
         {plotId}
         activeTool={surfaceState.activeTool}
-        ariaLabel={props.ariaLabel ??
-          engine.assembled?.labs?.title ??
-          sceneLabel(currentModel.scene)}
+        ariaLabel={resolvedAriaLabel}
         ariaControls={tooltipEnabled
           ? resolveCaptureAriaControls({
               inspectionState: inspectionState.inspection?.state,

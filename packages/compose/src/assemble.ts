@@ -124,6 +124,47 @@ export function isFacetedPlotIntent(input: {
   );
 }
 
+function hasHostLegendLayerIntent(
+  plotLayers: readonly { readonly kind: string; readonly value?: unknown }[] | undefined,
+  kind: "legendFocus" | "legendFilter",
+  prop: unknown,
+): boolean {
+  return (
+    plotLayers?.some((layer) => {
+      if (layer.kind !== kind || layer.value === null || layer.value === undefined) {
+        return false;
+      }
+      if (typeof layer.value === "object" && "input" in layer.value) {
+        return (layer.value as { readonly input?: unknown }).input !== false;
+      }
+      return true;
+    }) === true || Boolean(prop)
+  );
+}
+
+/**
+ * True when legend-focus intent requires row semantic keys (via either a
+ * `<GuideLegend focus>` child layer or the plot-level `legendFocus` prop).
+ * `legendFilter`-only plots filter by column value and return `false`.
+ */
+export function hasPlotLegendIntent(input: {
+  readonly plotLayers?: readonly { readonly kind: string; readonly value?: unknown }[] | undefined;
+  readonly legendFocus?: unknown;
+}): boolean {
+  return hasHostLegendLayerIntent(input.plotLayers, "legendFocus", input.legendFocus);
+}
+
+/**
+ * True when legend-filter intent is requested (via either a
+ * `<GuideLegend filter>` child layer or the plot-level `legendFilter` prop).
+ */
+export function hasPlotLegendFilterIntent(input: {
+  readonly plotLayers?: readonly { readonly kind: string; readonly value?: unknown }[] | undefined;
+  readonly legendFilter?: unknown;
+}): boolean {
+  return hasHostLegendLayerIntent(input.plotLayers, "legendFilter", input.legendFilter);
+}
+
 /**
  * Copies the caller's rows, so that a later change of them cannot reach the plot.
  * Layers that use the same rows share one copy, and rows that are equal to the

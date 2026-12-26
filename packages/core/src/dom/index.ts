@@ -12,6 +12,8 @@
 //   canvas-dom.ts   — cssColorResolver / sizeCanvasForDpr / drawClippedToPanel
 //   canvas-marks*.ts — mark drawers by kind + drawBatch + focus mask helpers
 //   canvas.ts       — groupBatchesByPanel + drawStratum
+//   observe.ts      — observeContainerWidth / observeThemeChanges
+//   paint-ledger.ts — createPaintLedger / isPlotReady
 //   tooltip-card.ts — tooltip card placement in the top layer
 
 export { cssColorResolver, drawClippedToPanel, sizeCanvasForDpr } from "./canvas-dom.js";
@@ -26,6 +28,11 @@ export type { CanvasFocusPresentation, PrimitiveFocusMask } from "./canvas-marks
 export { paintStratum } from "./canvas-paint.js";
 
 export { drawStratum } from "./canvas.js";
+
+export { observeContainerWidth, observeThemeChanges } from "./observe.js";
+
+export { createPaintLedger, isPlotReady } from "./paint-ledger.js";
+export type { PaintLedger, PlotReadyInput } from "./paint-ledger.js";
 
 export { attachTooltipCard } from "./tooltip-card.js";
 export type { TooltipCard, TooltipCardTarget } from "./tooltip-card.js";

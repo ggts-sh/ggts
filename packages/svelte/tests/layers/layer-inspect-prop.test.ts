@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { toLayerInput } from "../../src/lib/assembly/assemble.js";
+import { toLayerInput } from "@ggts-sh/compose";
 import type { MarkLayerDescriptor } from "../../src/lib/layers/types.js";
 
 const band: MarkLayerDescriptor = {

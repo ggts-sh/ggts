@@ -14,7 +14,7 @@ import { describe, expect, it } from "vitest";
 
 import { GEOM_PARAM_KEYS, KNOWN_GEOMS, type GeomName } from "@ggts-sh/spec";
 
-import { toLayerInput } from "../../src/lib/assembly/assemble.js";
+import { toLayerInput } from "@ggts-sh/compose";
 import type { LayerRegistry } from "../../src/lib/geoms/registry.svelte.js";
 import * as SveltePkg from "../../src/lib/index.js";
 import GeomRegistryHost from "../fixtures/GeomRegistryHost.svelte";

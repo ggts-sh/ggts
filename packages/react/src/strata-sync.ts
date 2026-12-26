@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
 import { groupBatchesByPanel, planStrata, sceneToSVGString } from "@ggts-sh/core";
 import type { BatchInteractionMask, GeometryBatch, Scene } from "@ggts-sh/core";
-import { paintStratum } from "@ggts-sh/core/dom";
+import { observeThemeChanges, paintStratum } from "@ggts-sh/core/dom";
 import { mountSceneSvg, type LiveSvgHandle } from "@ggts-sh/core/svg-live";
 import { useHostLayoutEffect } from "./host-effect.js";
 
@@ -168,6 +168,7 @@ export function syncStrata(
   label?: string,
   interactionMasks: readonly (BatchInteractionMask | null)[] = [],
   repaint = false,
+  onPainted?: (stratumKey: string) => void,
 ): boolean {
   const planned = slots(scene, strata);
   const sceneIndexes = new Map(scene.batches.map((batch, index) => [batch, index]));
@@ -195,7 +196,9 @@ export function syncStrata(
     if (element instanceof HTMLCanvasElement) {
       element.className = "gg-stratum gg-canvas";
       element.setAttribute("aria-hidden", "true");
-      if (!paintStratum(element, scene, slot.batches, masks, repaint)) painted = false;
+      if (paintStratum(element, scene, slot.batches, masks, repaint))
+        onPainted?.(`canvas:${index}`);
+      else painted = false;
       continue;
     }
     syncSvgSlot(element, scene, slot, lives, index, `${prefix}-${index}`, label);
@@ -209,24 +212,15 @@ export function syncStrata(
  * One observer serves all paints: a restart loses a theme change that comes with a new focus.
  */
 export function useThemeRepaint(
-  stack: RefObject<HTMLDivElement | null>,
+  container: RefObject<HTMLDivElement | null>,
   enabled: boolean,
   repaint: RefObject<() => void>,
 ): void {
   useHostLayoutEffect(() => {
-    const element = stack.current;
+    const element = container.current;
     if (!enabled || element === null) return () => {};
-    const observer = new MutationObserver(() => {
+    return observeThemeChanges(element, () => {
       repaint.current();
     });
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class", "data-theme", "style"],
-    });
-    // A local theme provider can override canvas CSS without replacing chart props.
-    observer.observe(element, { attributes: true, attributeFilter: ["class", "style"] });
-    return () => {
-      observer.disconnect();
-    };
   }, [enabled]);
 }

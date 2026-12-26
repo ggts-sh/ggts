@@ -2,16 +2,20 @@
  * Reactive semantic-key service for GGPlot.
  *
  * Owns priorKeys, derived key resolution, candidate key cache, and diagnostics
- * delivery. Pure helpers: semantic-keys-resolve.ts, semantic-data-identity.ts.
+ * delivery. Pure helpers live in `@ggts-sh/core/interaction`.
  */
-import type { CandidateFacts, RenderModel, Scene } from "@ggts-sh/core";
-import { createSourceKeysCache } from "@ggts-sh/core/interaction";
+import type { CandidateFacts, RenderModel } from "@ggts-sh/core";
+import {
+  advanceSemanticKeys,
+  createSemanticKeysEpoch,
+  createSourceKeysCache,
+  resolveSemanticKeysForPlot,
+} from "@ggts-sh/core/interaction";
 import type { PortableSpec } from "@ggts-sh/spec";
 
 import { untrack } from "svelte";
 
 import type { InteractionDiagnostic } from "../interaction/interaction.js";
-import { resolveSemanticKeysForPlot, sameMarks, sameSourceRows } from "./semantic-keys-resolve.js";
 
 export type SemanticKeyServiceDeps = {
   /** Null for a chart that needs no keys. */
@@ -45,38 +49,29 @@ export type SemanticKeyService = {
  * Diagnostics `$effect` registers at construction (#627).
  */
 export function createSemanticKeyService(deps: SemanticKeyServiceDeps): SemanticKeyService {
-  const data = $derived(deps.data());
-  const spec = $derived(deps.spec());
-  // resolveSemanticKeys mutates it in place. New data or a new spec starts a new map,
-  // so the keys of replaced rows do not stay in memory.
-  const priorKeys = $derived.by(() => {
-    void data;
-    void spec;
-    return new Map<number, PropertyKey>();
-  });
-
-  // `rows` is new when the marks show other rows, and `marks` when the marks are not the same.
-  // Most new sizes show the same marks and keep both.
-  let last: {
-    readonly prepared: object | null;
-    readonly batches: Scene["batches"];
-    readonly rows: object;
-    readonly marks: object;
-  } = { prepared: null, batches: [], rows: {}, marks: {} };
+  // `advanceSemanticKeys` resets `priorKeys` on `(rows, datumKey)` changes and
+  // snapshots `scene.batches` against ADR-0011 in-place `dispose()` clearing.
+  let epoch = createSemanticKeysEpoch();
   const shown = $derived.by(() => {
-    const prepared = deps.prepared();
-    const batches = [...(deps.model()?.scene.batches ?? [])];
-    const rows = sameSourceRows(last.batches, batches) ? last.rows : {};
-    const same = last.prepared === prepared && sameMarks(last.batches, batches);
-    last = { prepared, batches, rows, marks: same ? last.marks : {} };
-    return last;
+    const data = deps.data();
+    const spec = data === undefined || data === null ? deps.spec() : undefined;
+    const rows =
+      data ??
+      (typeof spec === "object" && spec !== null
+        ? (spec as { readonly data?: unknown }).data
+        : undefined);
+    epoch = advanceSemanticKeys(epoch, {
+      rows,
+      datumKey: deps.datumKey(),
+      prepared: deps.prepared(),
+      batches: deps.model()?.scene.batches,
+    });
+    return epoch;
   });
-  const shownRows = $derived(shown.rows);
-  const shownMarks = $derived(shown.marks);
-
   const semanticKeys = $derived.by(() => {
-    void shownRows;
+    void shown.rowsEpoch;
     void deps.prepared();
+    const { datumKey, priorKeys } = shown;
     const model = untrack(deps.model);
     return resolveSemanticKeysForPlot({
       model:
@@ -88,7 +83,7 @@ export function createSemanticKeyService(deps: SemanticKeyServiceDeps): Semantic
               row: (rowIndex, field) => model.row(rowIndex, field),
             },
       layers: untrack(deps.assembled)?.layers ?? [],
-      datumKey: deps.datumKey(),
+      datumKey,
       priorKeys,
     });
   });
@@ -105,7 +100,7 @@ export function createSemanticKeyService(deps: SemanticKeyServiceDeps): Semantic
     return createSourceKeysCache((index) => keys.get(index) ?? null);
   });
 
-  const marksEpoch = $derived({ marks: shownMarks, keys: semanticKeys.keys });
+  const marksEpoch = $derived({ marks: shown.marksEpoch, keys: semanticKeys.keys });
 
   function candidateSemanticKeys({ lineage }: CandidateFacts): readonly PropertyKey[] {
     const model = deps.model();

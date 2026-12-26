@@ -1,39 +1,42 @@
 import { useMemo, useCallback, useRef, useSyncExternalStore, type RefObject } from "react";
 import type { ForwardedRef } from "react";
 import {
+  isContainerWidthProp,
   isFacetedPlotIntent,
   resolveInteractionScope,
+  resolvePlotSize,
   sameValue,
   splitPlotLook,
+  type DatumKey,
 } from "@ggts-sh/compose";
-import { sceneLabel } from "@ggts-sh/core";
 import type { RenderModel, PlotRect } from "@ggts-sh/core";
+import { observeContainerWidth } from "@ggts-sh/core/dom";
 import {
-  normalizeInteractionConfig,
+  advanceSemanticKeys,
   applyZoomToSpec,
-  filterZoomDomainsByMode,
   collectSemanticMarks,
+  createSemanticKeysEpoch,
+  filterZoomDomainsByMode,
+  normalizeInteractionConfig,
   resolveSemanticKeysForPlot,
-  sameMarks,
-  sameSourceRows,
 } from "@ggts-sh/core/interaction";
 import type {
   PlotInteractionInterval,
   PlotInteractionScope,
   ReadonlyIntervalDomains,
   ResolveSemanticKeysResult,
+  SemanticKeysEpoch,
   SourceKeysOf,
   ZoomDomains,
 } from "@ggts-sh/core/interaction";
 import type { PortableSpec } from "@ggts-sh/spec";
 import { assembleFromProps } from "./plot-assemble.js";
-import { hostDatumKey } from "./plot-host-identity.js";
+import { resolveHostIdentity } from "./plot-host-identity.js";
 import { useHostLayoutEffect } from "./host-effect.js";
 import { captureRenderError, firstCapturedError, type CaptureResult } from "./render-error.js";
 import type { PlotInteractionsState } from "./plot-interactions.js";
 import type { SemanticMarks } from "./plot-interactions-state.js";
 import type { GGPlotProps, GGPlotHandle } from "./plot-props.js";
-import type { DatumKey } from "./datum-key.js";
 import type { InspectOptions, ResolvedInteractionConfig } from "./interaction.js";
 import { useEquivalent, type LayerRegistry, type RenderPass } from "./registry.js";
 
@@ -41,35 +44,13 @@ export function useContainerWidthObserver(
   root: RefObject<HTMLDivElement | null>,
   width: GGPlotProps["width"],
   enabled: boolean,
-  onMeasure: (measured: number) => void,
+  onMeasure: (measured: number, positive: boolean) => void,
 ): void {
   useHostLayoutEffect(() => {
     const element = root.current;
-    if (!enabled || typeof width === "number" || element === null) return () => {};
-    const observer = new ResizeObserver((entries) => {
-      const measured = entries[0]?.contentRect.width;
-      if (measured !== undefined) onMeasure(measured);
-    });
-    observer.observe(element);
-    onMeasure(element.getBoundingClientRect().width);
-    return () => {
-      observer.disconnect();
-    };
+    if (!enabled || !isContainerWidthProp(width) || element === null) return () => {};
+    return observeContainerWidth(element, onMeasure);
   }, [width, enabled, onMeasure]);
-}
-
-export function hasPlotLegendIntent(
-  registry: LayerRegistry,
-  props: Pick<GGPlotProps, "legendFocus" | "legendFilter">,
-): boolean {
-  return (
-    registry.layers.some(
-      (layer) =>
-        (layer.kind === "legendFocus" || layer.kind === "legendFilter") && layer.value !== null,
-    ) ||
-    Boolean(props.legendFocus) ||
-    Boolean(props.legendFilter)
-  );
 }
 
 const FALLBACK_SCOPE: PlotInteractionScope = Object.freeze({ keys: "default" });
@@ -98,37 +79,28 @@ export function useSemanticMarks(
   }, [shown, sourceKeysOf]);
 }
 
-type Shown = {
-  readonly model: RenderModel | null;
-  readonly prepared: unknown;
-  readonly batches: RenderModel["scene"]["batches"];
-  /** New when the marks show other rows. */
-  readonly rows: object;
-  /** New when the marks are not the same, so that more than their places changed. */
-  readonly marks: object;
-};
-
 export function usePlotSemanticKeys(input: {
   enabled: boolean;
   deferErrors: boolean;
   model: RenderModel | null;
   /** The part of the run that all sizes share. */
   prepared: unknown;
+  rows: unknown;
   layers: readonly { readonly geom: string; readonly params?: Record<string, unknown> }[];
   datumKey: DatumKey;
-  priorKeys: Map<number, PropertyKey>;
 }) {
   // Most new sizes show the same marks.
   const model = input.enabled ? input.model : null;
-  const { prepared } = input;
-  const shown = useRef<Shown>({ model: null, prepared: null, batches: [], rows: {}, marks: {} });
-  if (shown.current.model !== model) {
-    const last = shown.current;
-    const batches = [...(model?.scene.batches ?? [])];
-    const rows = sameSourceRows(last.batches, batches) ? last.rows : {};
-    const same = last.prepared === prepared && sameMarks(last.batches, batches);
-    shown.current = { model, prepared, batches, rows, marks: same ? last.marks : {} };
-  }
+  const epochRef = useRef<SemanticKeysEpoch | null>(null);
+  const epoch = (epochRef.current = advanceSemanticKeys(
+    epochRef.current ?? createSemanticKeysEpoch(),
+    {
+      rows: input.rows,
+      datumKey: input.datumKey,
+      prepared: input.prepared,
+      batches: model?.scene.batches,
+    },
+  ));
   const result = useMemo(
     () =>
       captureRenderError(
@@ -136,8 +108,8 @@ export function usePlotSemanticKeys(input: {
           resolveSemanticKeysForPlot({
             model,
             layers: input.layers,
-            datumKey: input.datumKey,
-            priorKeys: input.priorKeys,
+            datumKey: epoch.datumKey,
+            priorKeys: epoch.priorKeys,
           }),
         EMPTY_KEY_RESOLUTION,
         input.deferErrors,
@@ -146,10 +118,10 @@ export function usePlotSemanticKeys(input: {
       input.enabled,
       input.deferErrors,
       input.prepared,
-      shown.current.rows,
+      epoch.rowsEpoch,
       input.layers,
-      input.datumKey,
-      input.priorKeys,
+      epoch.datumKey,
+      epoch.priorKeys,
     ],
   );
   // An inline identity function is new in each render. With equal keys, the marks stay as they are.
@@ -159,7 +131,7 @@ export function usePlotSemanticKeys(input: {
     !(kept.current.ok && result.ok && sameKeys(kept.current.value, result.value))
   )
     kept.current = result;
-  return { resolution: kept.current, marks: input.enabled ? shown.current.marks : input.model };
+  return { resolution: kept.current, marks: input.enabled ? epoch.marksEpoch : input.model };
 }
 
 const selection = (axis: ReadonlyIntervalDomains["x"]) =>
@@ -181,10 +153,6 @@ function intervalPixels(
   return panel.project({ ...(x !== undefined && { x }), ...(y !== undefined && { y }) });
 }
 
-export function plotLabel(props: GGPlotProps, model: RenderModel | null): string {
-  return props.ariaLabel ?? (model === null ? "Chart" : sceneLabel(model.scene));
-}
-
 export function plotOverlayRectangles(
   model: RenderModel | null,
   intervals: readonly PlotInteractionInterval<PropertyKey>[],
@@ -198,17 +166,6 @@ export function plotOverlayRectangles(
           return rect === null ? [] : [rect];
         });
   return brush === null ? rects : [...rects, brush];
-}
-
-export function isPlotReady(
-  width: GGPlotProps["width"],
-  containerWidth: number,
-  model: RenderModel | null,
-  paintedModel: RenderModel | null,
-): boolean {
-  return (
-    (typeof width === "number" || containerWidth > 0) && model !== null && paintedModel === model
-  );
 }
 
 export const NO_KEYS: readonly PropertyKey[] = [];
@@ -246,9 +203,6 @@ export function usePlotInputs(
   deferErrors: boolean,
 ) {
   const { registry } = props;
-  const width =
-    typeof props.width === "number" ? props.width : containerWidth > 0 ? containerWidth : 832;
-  const height = props.height ?? 400;
   const aes = useEquivalent(props, "aes");
   const layers = useEquivalent(props, "layers");
   const drawn = useRef<AssembledPlot>(null);
@@ -269,6 +223,13 @@ export function usePlotInputs(
     return next;
   }, [props.spec, props.data, aes, layers, props.a11y, registry, layerRevision, deferErrors]);
   const assembled = assembledResult.value;
+  const { width, height } = resolvePlotSize({
+    width: props.width,
+    height: props.height,
+    containerWidth: containerWidth > 0 ? containerWidth : null,
+    assembledWidth: assembled?.width,
+    assembledHeight: assembled?.height,
+  });
   const keptPlot = useRef<PortableSpec>(null);
   const split = useMemo(() => {
     if (assembled === null) return null;
@@ -294,8 +255,8 @@ export function usePlotInputs(
       ),
     [inspect, props.select, props.zoom, props.tool, props.legendFocus, assembled],
   );
-  const datumKey = useMemo(
-    () => hostDatumKey(props, registry, undefined, assembled?.data),
+  const { datumKey, droppedPropIdentity } = useMemo(
+    () => resolveHostIdentity(props, registry, undefined, assembled?.data),
     [
       props.identity,
       props.inspect,
@@ -380,6 +341,8 @@ export function usePlotInputs(
     look: split?.look,
     rows: assembledResult.rows,
     inspectChildren,
+    inspectRequested: inspect !== undefined && inspect !== false,
+    droppedPropIdentity,
     config,
     datumKey,
     scope,

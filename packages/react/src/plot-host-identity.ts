@@ -1,47 +1,54 @@
-import type { LayerRegistry } from "./registry.js";
 import {
-  identityFromInspectInput,
   identityFromSelectInput,
   pickExplicitDatumKey,
   resolveDatumKey,
+  resolveInspectIdentity,
   type DatumKey,
-} from "./datum-key.js";
+} from "@ggts-sh/compose";
+import { rowIndexDatumKey } from "@ggts-sh/core/interaction";
+import type { LayerRegistry } from "./registry.js";
 import type { GGPlotProps } from "./plot-props.js";
 
-function childInspectIdentity(registry: LayerRegistry): DatumKey | undefined {
-  const inspectChild = registry.capabilities("inspect").at(-1);
-  const identity = inspectChild?.["identity"];
-  if (
-    typeof identity === "function" ||
-    typeof identity === "string" ||
-    typeof identity === "number" ||
-    typeof identity === "symbol"
-  ) {
-    return identity as DatumKey;
-  }
-  return undefined;
+function inspectChildrenForIdentity(
+  registry: LayerRegistry,
+): readonly { readonly identity?: DatumKey }[] {
+  return registry.capabilities("inspect").map((child) => {
+    const identity = child["identity"];
+    if (
+      typeof identity === "function" ||
+      typeof identity === "string" ||
+      typeof identity === "number" ||
+      typeof identity === "symbol"
+    ) {
+      return { identity: identity as DatumKey };
+    }
+    return {};
+  });
 }
 
-export function hostDatumKey(
+export function resolveHostIdentity(
   props: Pick<GGPlotProps, "inspect" | "select" | "interaction" | "identity" | "data">,
   registry: LayerRegistry,
   identityKey: GGPlotProps["key"],
   assembledData: unknown,
-): DatumKey {
-  const inspectIdentity =
-    registry.capabilities("inspect").length > 0
-      ? childInspectIdentity(registry)
-      : identityFromInspectInput(props.inspect);
-  const selectIdentity = identityFromSelectInput(props.select);
-  const explicitKey = pickExplicitDatumKey({
-    ...(inspectIdentity !== undefined && { inspect: inspectIdentity }),
-    ...(selectIdentity !== undefined && { select: selectIdentity }),
-    ...(props.interaction?.identity !== undefined && { controller: props.interaction.identity }),
-    ...(props.identity !== undefined && { plot: props.identity }),
-    ...(identityKey !== undefined && { legacy: identityKey }),
+): { readonly datumKey: DatumKey; readonly droppedPropIdentity: boolean } {
+  const { identity: inspectIdentity, droppedPropIdentity } = resolveInspectIdentity({
+    prop: props.inspect,
+    children: inspectChildrenForIdentity(registry),
   });
-  return resolveDatumKey({
-    ...(explicitKey !== undefined && { explicit: explicitKey }),
-    data: props.data ?? assembledData,
+  const explicit = pickExplicitDatumKey({
+    inspect: inspectIdentity,
+    select: identityFromSelectInput(props.select),
+    controller: props.interaction?.identity,
+    plot: props.identity,
+    legacy: identityKey,
   });
+  return {
+    datumKey: resolveDatumKey({
+      explicit,
+      data: props.data ?? assembledData,
+      indexKey: rowIndexDatumKey,
+    }),
+    droppedPropIdentity,
+  };
 }

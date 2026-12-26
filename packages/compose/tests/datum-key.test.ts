@@ -1,16 +1,12 @@
-/**
- * Default row identity for durable interaction — pure resolve.
- *
- * Authors should not pass GGPlot `key` for ordinary charts: prefer an `id`
- * column when present, otherwise stable row index. Explicit `key` overrides.
- */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 
 import {
+  identityFromInspectInput,
   identityFromSelectInput,
   pickExplicitDatumKey,
   resolveDatumKey,
-} from "../../src/lib/runtime/resolve-datum-key.js";
+  resolveInspectIdentity,
+} from "../src/index.js";
 
 describe("resolveDatumKey", () => {
   it("uses an explicit column name when provided", () => {
@@ -23,7 +19,8 @@ describe("resolveDatumKey", () => {
   });
 
   it("uses an explicit accessor when provided", () => {
-    const accessor = (row: { a: number }, index: number) => `${row.a}:${index}`;
+    const accessor = (row: Record<string, unknown>, index: number) =>
+      `${String(row["a"])}:${index}`;
     expect(resolveDatumKey({ explicit: accessor, data: [] })).toBe(accessor);
   });
 
@@ -46,6 +43,17 @@ describe("resolveDatumKey", () => {
             id: ["a", "b"],
             x: [1, 2],
           },
+        },
+      }),
+    ).toBe("id");
+  });
+
+  it("defaults to the id column for bare column maps", () => {
+    expect(
+      resolveDatumKey({
+        data: {
+          id: [1, 2],
+          x: [10, 20],
         },
       }),
     ).toBe("id");
@@ -77,6 +85,12 @@ describe("resolveDatumKey", () => {
     expect(key({ manufacturer: "audi", model: "a4", hwy: 29 }, 1)).toBe(1);
   });
 
+  it("returns the supplied indexKey fallback by reference when no explicit or id key applies", () => {
+    const indexKey = (_row: Record<string, unknown>, index: number): PropertyKey => index;
+    expect(resolveDatumKey({ data: [{ x: 1 }], indexKey })).toBe(indexKey);
+    expect(resolveDatumKey({ explicit: "id", data: [{ x: 1 }], indexKey })).toBe("id");
+  });
+
   it("defaults to a row-index accessor when data is empty or absent", () => {
     const empty = resolveDatumKey({ data: [] });
     const missing = resolveDatumKey({});
@@ -106,58 +120,105 @@ describe("resolveDatumKey", () => {
 });
 
 describe("pickExplicitDatumKey", () => {
-  it("prefers inspect identity over select, controller, and legacy key", () => {
+  it("prefers inspect, then select, then controller, then plot, then legacy", () => {
     expect(
       pickExplicitDatumKey({
         inspect: "year",
         select: "country",
         controller: "id",
+        plot: "plotId",
         legacy: "region",
       }),
     ).toBe("year");
-  });
-
-  it("prefers select identity over controller and legacy when inspect is absent", () => {
     expect(
       pickExplicitDatumKey({
         select: "country",
         controller: "id",
+        plot: "plotId",
         legacy: "region",
       }),
     ).toBe("country");
-  });
-
-  it("prefers controller identity over legacy plot key", () => {
     expect(
       pickExplicitDatumKey({
         controller: "id",
+        plot: "plotId",
         legacy: "region",
       }),
     ).toBe("id");
-  });
-
-  it("falls back to legacy GGPlot key when no interaction surface sets identity", () => {
+    expect(
+      pickExplicitDatumKey({
+        plot: "plotId",
+        legacy: "region",
+      }),
+    ).toBe("plotId");
     expect(pickExplicitDatumKey({ legacy: "region" })).toBe("region");
-  });
-
-  it("returns undefined when no surface provides identity", () => {
     expect(pickExplicitDatumKey({})).toBeUndefined();
   });
 
   it("treats only undefined as absent — allows accessor functions", () => {
-    const accessor = (row: { a: number }, index: number) => `${row.a}:${index}`;
+    const accessor = (row: Record<string, unknown>, index: number) =>
+      `${String(row["a"])}:${index}`;
     expect(pickExplicitDatumKey({ inspect: accessor })).toBe(accessor);
   });
 });
 
-describe("identityFromSelectInput", () => {
-  it("returns undefined for absent, false, or string shorthand", () => {
+describe("identity extractors", () => {
+  it("extracts identity from select inputs", () => {
     expect(identityFromSelectInput()).toBeUndefined();
     expect(identityFromSelectInput(false)).toBeUndefined();
     expect(identityFromSelectInput("point")).toBeUndefined();
+    const selectOptions = { type: "point", identity: "country" };
+    expect(identityFromSelectInput(selectOptions)).toBe("country");
   });
 
-  it("reads identity from a SelectOptions bag", () => {
-    expect(identityFromSelectInput({ type: "point", identity: "country" })).toBe("country");
+  it("extracts identity from inspect inputs", () => {
+    expect(identityFromInspectInput()).toBeUndefined();
+    expect(identityFromInspectInput(false)).toBeUndefined();
+    expect(identityFromInspectInput(true)).toBeUndefined();
+    expect(identityFromInspectInput({ identity: "year" })).toBe("year");
+  });
+});
+
+describe("resolveInspectIdentity", () => {
+  it("reports prop identity when no child overrides it", () => {
+    expect(resolveInspectIdentity({ prop: { identity: "year" } })).toEqual({
+      identity: "year",
+      droppedPropIdentity: false,
+    });
+    expect(resolveInspectIdentity({ prop: true })).toEqual({
+      identity: undefined,
+      droppedPropIdentity: false,
+    });
+    expect(resolveInspectIdentity({})).toEqual({
+      identity: undefined,
+      droppedPropIdentity: false,
+    });
+  });
+
+  it("uses the last child identity and flags a dropped prop identity", () => {
+    expect(
+      resolveInspectIdentity({
+        prop: { identity: "year" },
+        children: [{ identity: "state" }],
+      }),
+    ).toEqual({ identity: "state", droppedPropIdentity: false });
+    expect(
+      resolveInspectIdentity({
+        children: [{ identity: "a" }, { identity: "b" }],
+      }),
+    ).toEqual({ identity: "b", droppedPropIdentity: false });
+    expect(
+      resolveInspectIdentity({
+        prop: { identity: "year" },
+        children: [{}],
+      }),
+    ).toEqual({ identity: undefined, droppedPropIdentity: true });
+    const modeOnly: { readonly mode: string; readonly identity?: string } = { mode: "x" };
+    expect(
+      resolveInspectIdentity({
+        prop: modeOnly,
+        children: [{}],
+      }),
+    ).toEqual({ identity: undefined, droppedPropIdentity: false });
   });
 });

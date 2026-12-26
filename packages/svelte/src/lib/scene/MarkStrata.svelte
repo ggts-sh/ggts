@@ -12,7 +12,7 @@
     Stratum,
   } from "@ggts-sh/core";
   import { sceneLabel } from "@ggts-sh/core";
-  import { paintStratum } from "@ggts-sh/core/dom";
+  import { observeThemeChanges, paintStratum } from "@ggts-sh/core/dom";
 
   import {
     indexFocusBatches,
@@ -24,6 +24,7 @@
   const {
     model,
     strata,
+    container,
     ariaLabel,
     markLabel,
     interactionMasks,
@@ -33,6 +34,7 @@
   }: {
     model: RenderModel;
     strata: readonly Stratum[];
+    container?: HTMLDivElement | null | undefined;
     ariaLabel?: string | undefined;
     markLabel: (row: number) => string;
     interactionMasks: readonly (BatchInteractionMask | null)[];
@@ -57,14 +59,9 @@
   });
   $effect(() => {
     if (!hasCanvas) return;
-    const observer = new MutationObserver(() => {
+    return observeThemeChanges(container ?? null, () => {
       themeEpoch++;
     });
-    observer.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["data-theme", "class"],
-    });
-    return () => observer.disconnect();
   });
 
   function masksFor(

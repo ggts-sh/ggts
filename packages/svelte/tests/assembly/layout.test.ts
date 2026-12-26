@@ -3,74 +3,14 @@ import { describe, expect, it } from "vitest";
 import {
   CLEAR_CONTROL_GAP_PX,
   CLEAR_CONTROL_HEIGHT_PX,
-  isContainerWidthProp,
   isDockedTooltipWidth,
   isTooltipDocked,
   plotRootInlineStyle,
   plotTooltipDomId,
   resolveClearControlLayout,
   resolveCaptureAriaControls,
-  resolvePlotSize,
   shouldRevealClearControl,
 } from "../../src/lib/assembly/layout.js";
-
-describe("isContainerWidthProp", () => {
-  it("is true for omitted and container width props", () => {
-    // Omitted optional prop (no undefined literal — oxlint unicorn/no-useless-undefined).
-    const props: { width?: number | "container" } = {};
-    expect(isContainerWidthProp(props.width)).toBe(true);
-    expect(isContainerWidthProp("container")).toBe(true);
-  });
-
-  it("is false for fixed numeric widths", () => {
-    expect(isContainerWidthProp(640)).toBe(false);
-    expect(isContainerWidthProp(0)).toBe(false);
-  });
-});
-
-describe("resolvePlotSize", () => {
-  it("uses container measure then assembled then DEFAULT_PLOT_WIDTH_PX in container mode", () => {
-    expect(
-      resolvePlotSize({
-        width: "container",
-        height: undefined,
-        containerWidth: 500,
-        assembledWidth: 320,
-        assembledHeight: 200,
-      }),
-    ).toEqual({ width: 500, height: 200 });
-    expect(
-      resolvePlotSize({
-        width: undefined,
-        height: undefined,
-        containerWidth: null,
-        assembledWidth: 320,
-        assembledHeight: undefined,
-      }),
-    ).toEqual({ width: 320, height: 400 });
-    expect(
-      resolvePlotSize({
-        width: "container",
-        height: undefined,
-        containerWidth: null,
-        assembledWidth: undefined,
-        assembledHeight: undefined,
-      }),
-    ).toEqual({ width: 832, height: 400 });
-  });
-
-  it("uses the fixed width prop without assembled fallback", () => {
-    expect(
-      resolvePlotSize({
-        width: 800,
-        height: 300,
-        containerWidth: 100,
-        assembledWidth: 320,
-        assembledHeight: 200,
-      }),
-    ).toEqual({ width: 800, height: 300 });
-  });
-});
 
 describe("breakpoint helpers", () => {
   it("docked tooltip is width < 480", () => {

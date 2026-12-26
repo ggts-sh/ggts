@@ -276,11 +276,19 @@ export {
 } from "./host-chrome.js";
 
 export {
+  advanceSemanticKeys,
+  createSemanticKeysEpoch,
   resolveSemanticKeys,
   resolveSemanticKeysForPlot,
   rowIndexDatumKey,
   sameMarks,
   sameSourceRows,
 } from "./semantic-keys-resolve.js";
-export type { ResolveSemanticKeysResult } from "./semantic-keys-resolve.js";
+export type { ResolveSemanticKeysResult, SemanticKeysEpoch } from "./semantic-keys-resolve.js";
+export {
+  collectWiringDiagnostics,
+  droppedInspectIdentityDiagnostics,
+  duplicateInspectCapabilityDiagnostics,
+} from "./wiring-advisories.js";
+export type { WiringDiagnosticInput } from "./wiring-advisories.js";
 export { anchorsOfMarks, collectSemanticMarks, type SemanticMark } from "./semantic-marks.js";

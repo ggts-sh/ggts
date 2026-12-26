@@ -36,10 +36,10 @@ import {
 } from "../interaction/interaction.js";
 import type { CapabilityResolution } from "../interaction/capability-resolution.svelte.js";
 import {
+  collectWiringDiagnostics,
   droppedInspectIdentityDiagnostics,
   duplicateInspectCapabilityDiagnostics,
-} from "../interaction/resolve-inspect-capability.js";
-import { collectWiringDiagnostics } from "../interaction/wiring-advisories.js";
+} from "@ggts-sh/core/interaction";
 import {
   readLegacyPlotKey,
   readLegacyPlotLegendFilter,
@@ -86,7 +86,7 @@ export function createPlotEngineDiagnostics(input: PlotEngineDiagnosticsInput): 
   // Wiring advisories (ADR 0013 audit): prop combinations that silently do
   // nothing. Unlike config diagnostics (re-delivered per recompute), these
   // fire once per prop per plot instance — a later capability toggle must
-  // not re-advise. Pure collect lives in wiring-advisories.ts; snapshot is
+  // not re-advise. Pure collect lives in `@ggts-sh/core/interaction`; snapshot is
   // taken inside this derived so late-bound handlers still recompute.
   // capabilities.inspect is resolved (prop + <Inspect> children), not raw prop.
   const wiringDiagnostics = $derived.by((): InteractionDiagnostic[] => {

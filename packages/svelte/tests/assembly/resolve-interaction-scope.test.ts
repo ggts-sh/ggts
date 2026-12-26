@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { assemblePortableSpec, resolveInteractionScope } from "../../src/lib/assembly/assemble.js";
+import { assemblePortableSpec, resolveInteractionScope } from "@ggts-sh/compose";
 
 describe("resolveInteractionScope", () => {
   const assembled = assemblePortableSpec({
