@@ -214,7 +214,7 @@ export class FilledSpanIndex {
   spanHasSnapMode(repId: number): boolean {
     if (!this.isSpanRepresentative(repId)) return false;
     return this.#table.autoModes
-      .subarray(repId, this.#spanEnd[repId]!)
+      .subarray(repId, this.#spanEnd[repId])
       .some((mode) => mode !== AUTO_MODE_CODE.exact);
   }
 
@@ -223,7 +223,7 @@ export class FilledSpanIndex {
     if (!this.#hasFilled) return false;
     const start = this.#spanStart[id]!;
     if (start < 0) return false;
-    return this.#table.autoModes.subarray(start, this.#spanEnd[id]!).includes(AUTO_MODE_CODE.exact);
+    return this.#table.autoModes.subarray(start, this.#spanEnd[id]).includes(AUTO_MODE_CODE.exact);
   }
 
   /** Resolve a topmost-hit candidate for a filled-path span, picking the closest anchor. */
