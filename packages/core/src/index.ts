@@ -14,13 +14,11 @@
 // Panel routing shared by every renderer (SVG string, canvas, Svelte scene).
 export { groupBatchesByPanel } from "./group-batches-by-panel.js";
 
-// Registration is explicit (#1420): this barrel has NO module-scope side
-// effects. Call `registerAll()` for the full grammar (the pre-#1420 barrel
-// behavior), `registerBasic()` for identity charts, or per-family
-// `register<Family>()` functions. `@ggts-sh/core/render` keeps basic
-// auto-registration on import for lean identity-chart graphs. Interaction
-// candidates install explicitly too (#1421): `installCandidates()` — GGPlot
-// calls it; headless renderers never need it.
+// Registration is explicit (#1420): no module-scope side effects here. Call
+// `registerAll()` for the full grammar, `registerBasic()` for identity charts,
+// or per-family `register<Family>()` functions. `@ggts-sh/core/render` keeps
+// basic auto-registration on import. Interaction candidates install via
+// `installCandidates()` (#1421) — GGPlot calls it; headless renderers do not.
 export { registerAll, registerBasic } from "./register.js";
 export { registerAllStatFrames } from "./pipeline/frame-stats-register-all.js";
 export { registerAllGeomBatches } from "./pipeline/geometry-register-all.js";
@@ -133,6 +131,7 @@ export { statSummaryRolling } from "./stats/summary-rolling.js";
 export type { SummaryRollingStatInput, SummaryRollingStatResult } from "./stats/summary-rolling.js";
 export { positionDodge, positionStack } from "./positions/positions.js";
 export type { DodgeInput, DodgeResult, StackInput, StackResult } from "./positions/positions.js";
+export { STAT_COLOR_COLUMNS, STAT_Y_COLUMNS } from "@ggts-sh/spec";
 
 // Scale state + training (decision 0002)
 export {

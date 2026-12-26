@@ -293,7 +293,7 @@ function stepEntryIndex(
     const binIndex = scaleLookup.scale.binIndexOf(value);
     return binIndex === undefined ? undefined : scaleLookup.entryByBin[binIndex];
   }
-  const numeric = cellToNumber(value as CellValue);
+  const numeric = cellToNumber(value);
   const index = findSortedBinIndex(lookup, numeric);
   return index === undefined ? undefined : lookup[index]!.entryIndex;
 }

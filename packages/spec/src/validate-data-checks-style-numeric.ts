@@ -3,9 +3,10 @@
  * Barrel: validate-data-checks-style.ts. Orchestrator: validate-data-checks.ts.
  */
 import type { SpecError } from "./errors.js";
+import { cellToNumber } from "./primitives.js";
 import { parseTemporalColumn, type TemporalDecision } from "./temporal-column.js";
 import { parseTemporal } from "./temporal-parse.js";
-import type { FieldEvidenceEntry, FieldEvidenceMap } from "./validate-data-evidence.js";
+import type { FieldEvidenceEntry } from "./validate-data-evidence.js";
 import {
   temporalDecisionForField,
   temporalParserUsable,
@@ -32,23 +33,6 @@ type NumericStyleFacts = {
   hasExplicitDomain: boolean;
   hasBinnedBreaks: boolean;
 };
-
-/** True when a scaled constant is what the core `cellToNumber()` coerces to a
- *  finite number, mirroring the non-temporal numeric-style path
- *  (scale-style-values.ts). Booleans, numeric strings and ISO date strings all
- *  train and render at runtime, so validation must accept them too. Core's
- *  cellToNumber cannot be imported here (core depends on spec, not vice versa),
- *  so the predicate is replicated. */
-function scaledConstantCoercesToFinite(value: unknown): boolean {
-  if (typeof value === "number") return Number.isFinite(value);
-  if (value instanceof Date) return Number.isFinite(value.getTime());
-  if (typeof value === "boolean") return true;
-  if (typeof value === "string") {
-    if (parseTemporal(value, "iso").ok) return true;
-    return value.trim() !== "" && Number.isFinite(Number(value));
-  }
-  return false;
-}
 
 /** Format an arbitrary value for a diagnostic message without ever throwing.
  *  Tier-2 runs after schema errors, so a schema-invalid JS constant (BigInt,
@@ -191,7 +175,7 @@ function numericStyleConstantError(input: {
   if (!requestsTemporal) {
     // Non-temporal: accept exactly what cellToNumber() coerces to a finite number
     // (numbers, Dates, booleans, numeric strings, ISO strings); reject "large", "", null.
-    if (scaledConstantCoercesToFinite(value)) return null;
+    if (Number.isFinite(cellToNumber(value))) return null;
     return {
       code: "scale-type-mismatch",
       path: `/scales/${aesthetic}`,
@@ -216,9 +200,8 @@ function numericStyleConstantError(input: {
     ).decision;
     constantKind = decision.status === "temporal" ? (decision.kind ?? null) : undefined;
   } else {
-    // boolean, bigint, symbol, object, null: not a temporal constant, and must not be
-    // handed to parseTemporalColumn — its evidence formatting (JSON.stringify) throws on
-    // BigInt / unserializable objects. safeFormatConstant handles the message safely.
+    // boolean, bigint, symbol, object, null: not a temporal constant; skip temporal parsing
+    // directly and format safely via safeFormatConstant.
     constantKind = undefined;
   }
   if (constantKind === undefined) {
@@ -249,24 +232,15 @@ function numericStyleConstantError(input: {
 
 /**
  * Size/linewidth/alpha sequential/binned scale vs field/constant types (incl. temporal).
- * Prefers per-use evidenceForUse over the last-wins union so multi-table same-name
- * fields keep independent types (#609 / #844).
  */
 export function checkNumericStyleScaleDataCompatibility(input: {
   scales: Record<string, unknown> | undefined;
-  fields: FieldEvidenceMap;
-  /**
-   * Optional per-use evidence lookup. When provided, prefer it over the
-   * last-wins `fields` union so multi-table layers with the same field name
-   * keep their own type evidence (#609 / #844).
-   */
-  evidenceForUse?: (use: ChannelFieldUse) => FieldEvidenceEntry | undefined;
+  evidenceOf: (use: ChannelFieldUse) => FieldEvidenceEntry | undefined;
   numericStyleFields: Record<"size" | "linewidth" | "alpha", ChannelFieldUse[]>;
   numericStyleScaledConstants: Record<"size" | "linewidth" | "alpha", unknown[]>;
 }): SpecError[] {
-  const { scales, fields, numericStyleFields, numericStyleScaledConstants } = input;
+  const { scales, evidenceOf, numericStyleFields, numericStyleScaledConstants } = input;
   const errors: SpecError[] = [];
-  const evidenceOf = (use: ChannelFieldUse) => input.evidenceForUse?.(use) ?? fields.get(use.field);
   const typeOf = (use: ChannelFieldUse) => evidenceOf(use)?.type ?? null;
   // color check: a continuous ramp needs quantitative or temporal values, so a
   // nominal/ordinal field trains no finite domain and the runtime throws

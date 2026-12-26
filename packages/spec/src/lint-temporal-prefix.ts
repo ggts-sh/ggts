@@ -18,7 +18,6 @@ import {
 } from "./temporal-parse.js";
 import { scaleRequestsTime } from "./validate-data-checks-position.js";
 import { temporalParserUsable } from "./validate-data-checks-temporal.js";
-import { parsedColumn } from "./validate-data-evidence.js";
 import {
   effectiveChannel,
   type FieldEvidenceEntry,
@@ -325,7 +324,8 @@ function analyzeTemporalPrefix(
 ): PrefixHit | null {
   if (!config.requestsTime && xInfo.temporal?.status !== "temporal") return null;
   const { parser, parseOptions } = config;
-  const parsed = parsedColumn(xInfo, values, parser, parseOptions);
+  const parsed = xInfo.parse(parser, parseOptions);
+  if (parsed === null) return null;
   const accepted =
     parsed.decision.status === "temporal" ||
     (config.allowCensor &&

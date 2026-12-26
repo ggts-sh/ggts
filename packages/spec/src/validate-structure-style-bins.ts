@@ -8,8 +8,8 @@
  * be valid or the runtime throws style-binned-breaks / style-domain-invalid.
  */
 import type { SpecError } from "./errors.js";
+import { cellToNumber } from "./primitives.js";
 import { parseTemporalColumn } from "./temporal-column.js";
-import { parseTemporal } from "./temporal-parse.js";
 import { temporalParserUsable } from "./validate-data-checks-temporal.js";
 
 function isRecord(v: unknown): v is Record<string, unknown> {
@@ -18,22 +18,9 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 
 const BINNED_STYLE_AESTHETICS = ["size", "linewidth", "alpha", "shape", "linetype"] as const;
 
-/** Mirror core cellToNumber for non-temporal style boundary resolution. */
 function nonTemporalSemantic(value: unknown): number | undefined {
-  if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
-  if (value instanceof Date) {
-    const epochMs = value.getTime();
-    return Number.isFinite(epochMs) ? epochMs : undefined;
-  }
-  if (typeof value === "boolean") return value ? 1 : 0;
-  if (typeof value === "string") {
-    const iso = parseTemporal(value, "iso");
-    if (iso.ok) return iso.epochMs;
-    if (value.trim() === "") return undefined;
-    const numeric = Number(value);
-    return Number.isFinite(numeric) ? numeric : undefined;
-  }
-  return undefined;
+  const numeric = cellToNumber(value);
+  return Number.isFinite(numeric) ? numeric : undefined;
 }
 
 function resolveBoundarySemantics(

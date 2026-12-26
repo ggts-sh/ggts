@@ -1,12 +1,11 @@
 /**
  * Resolve color/fill ChannelValue into a ColorBinding.
  */
-import type { ChannelValue, StatName } from "@ggts-sh/spec";
+import { STAT_COLOR_COLUMNS, type ChannelValue, type StatName } from "@ggts-sh/spec";
 
 import type { ColumnTable } from "../table.js";
 
 import { checkField } from "./bind-layer-check-field.js";
-import { STAT_COLOR_COLUMNS } from "./bind-layer-stat-columns.js";
 import type { ColorBinding, PipelineWarning } from "./types.js";
 
 export function colorBinding(

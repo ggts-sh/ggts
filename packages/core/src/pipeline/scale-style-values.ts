@@ -54,7 +54,7 @@ function nonTemporalNumericView(values: readonly CellValue[]): NumericStyleValue
     semantic,
     temporalKind: null,
     semanticOf(value: unknown) {
-      const number = cellToNumber(value as CellValue);
+      const number = cellToNumber(value);
       return Number.isFinite(number) ? number : undefined;
     },
   };

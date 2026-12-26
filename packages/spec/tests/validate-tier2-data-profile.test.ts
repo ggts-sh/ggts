@@ -28,6 +28,8 @@ describe("tier 2 — DataProfile", () => {
       allNull: false,
       values: null,
       temporal: null,
+      parse: () => null,
+      decision: () => null,
     };
     const fields = new Map([
       ["alpha", evidence],

@@ -85,7 +85,7 @@ export function compileRuntimeRowIndexFilter(
         }
       }
       coordinateOf ??= (value) => {
-        const numeric = cellToNumber(value as CellValue);
+        const numeric = cellToNumber(value);
         return Number.isFinite(numeric) ? numeric : undefined;
       };
     }

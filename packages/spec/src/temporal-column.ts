@@ -59,7 +59,11 @@ function evidenceValue(value: unknown): string | number | boolean | null {
     return value;
   }
   if (typeof value === "bigint") return value.toString();
-  return JSON.stringify(value) ?? "unsupported value";
+  try {
+    return JSON.stringify(value) ?? "unsupported value";
+  } catch {
+    return "unsupported value";
+  }
 }
 
 /**

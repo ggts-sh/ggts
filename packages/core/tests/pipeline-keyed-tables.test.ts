@@ -6,14 +6,28 @@
  * flag but a stale build would not.
  */
 import { describe, expect, it } from "bun:test";
-import { ALIAS_GEOMS, KNOWN_GEOMS, KNOWN_STATS } from "@ggts-sh/spec";
+import {
+  ALIAS_GEOMS,
+  cellToNumber as specCellToNumber,
+  encodeKey as specEncodeKey,
+  KNOWN_GEOMS,
+  KNOWN_STATS,
+  STAT_COLOR_COLUMNS as specStatColorColumns,
+  STAT_Y_COLUMNS as specStatYColumns,
+} from "@ggts-sh/spec";
 
+import { cellToNumber, encodeKey, STAT_COLOR_COLUMNS, STAT_Y_COLUMNS } from "../src/index.ts";
 import { PATH_LIKE_GEOMS } from "../src/pipeline/assemble-geometry-batches.ts";
-import { STAT_COLOR_COLUMNS, STAT_Y_COLUMNS } from "../src/pipeline/bind-layer-stat-columns.ts";
 
 const normalizedGeoms = KNOWN_GEOMS.filter((geom) => !ALIAS_GEOMS.includes(geom));
 
 describe("pipeline tables keyed by spec catalogs (#1042)", () => {
+  it("re-exports shared primitives directly from @ggts-sh/spec", () => {
+    expect(cellToNumber).toBe(specCellToNumber);
+    expect(encodeKey).toBe(specEncodeKey);
+    expect(STAT_Y_COLUMNS).toBe(specStatYColumns);
+    expect(STAT_COLOR_COLUMNS).toBe(specStatColorColumns);
+  });
   it("PATH_LIKE_GEOMS has one row per geom that reaches the pipeline", () => {
     expect(new Set(Object.keys(PATH_LIKE_GEOMS))).toEqual(new Set(normalizedGeoms));
   });

@@ -158,7 +158,7 @@ export function resolveColorValueView(input: {
     temporalKind: null,
     parser: null,
     semanticOf(value: unknown): number | undefined {
-      const number = cellToNumber(value as CellValue);
+      const number = cellToNumber(value);
       return Number.isFinite(number) ? number : undefined;
     },
   };

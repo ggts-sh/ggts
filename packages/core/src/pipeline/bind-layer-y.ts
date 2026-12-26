@@ -1,11 +1,10 @@
 /**
  * Resolve y field vs stat-column mapping for bindLayer.
  */
-import type { Aes, StatName } from "@ggts-sh/spec";
+import { STAT_Y_COLUMNS, type Aes, type StatName } from "@ggts-sh/spec";
 
 import type { ColumnTable } from "../table.js";
 
-import { STAT_Y_COLUMNS } from "./bind-layer-stat-columns.js";
 import { checkField } from "./bind-layer-check-field.js";
 import type { PipelineWarning } from "./types.js";
 import { PipelineError } from "./types.js";
