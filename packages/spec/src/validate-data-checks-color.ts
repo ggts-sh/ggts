@@ -1,7 +1,7 @@
 /**
  * Color/fill data-aware scale checks (manual domain/range, sequential, temporal).
- * Prefers per-use evidenceForUse over the last-wins union so multi-table same-name
- * fields keep independent types (#609 / #844).
+ * Looks up per-layer evidence via `evidenceOf` and `ChannelFieldUse.layerIndex`
+ * so multi-table same-name fields keep independent types (#609 / #844).
  * Shared temporal memoization: validate-data-checks-temporal.ts.
  * Temporal censor recovery: validate-data-checks-color-temporal.ts.
  * Position: validate-data-checks-position.ts. Style: validate-data-checks-style.ts (finite + numeric).
@@ -26,7 +26,7 @@ import {
 const COLOR_CHANNELS = ["color", "fill"] as const;
 const SEQUENTIAL_SCHEMES = new Set<string>(SEQUENTIAL_SCHEME_NAMES);
 
-function isEncodableDiscreteKey(value: unknown): boolean {
+function isNonNullDiscreteKey(value: unknown): boolean {
   if (value === null || typeof value === "symbol" || typeof value === "function") return false;
   return typeof value !== "object" || value instanceof Date;
 }
@@ -56,14 +56,14 @@ function expectedManualDomainLength(
     }
     if (seenColumns?.has(values) === true) continue;
     seenColumns?.add(values);
-    sawValues = true;
     for (const value of values) {
-      if (!isEncodableDiscreteKey(value)) continue;
+      if (!isNonNullDiscreteKey(value)) continue;
+      sawValues = true;
       seen.add(encodeKey(value));
     }
   }
   for (const value of scaledConstants) {
-    if (!isEncodableDiscreteKey(value)) continue;
+    if (!isNonNullDiscreteKey(value)) continue;
     sawValues = true;
     seen.add(encodeKey(value));
   }

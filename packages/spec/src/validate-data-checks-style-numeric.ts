@@ -200,9 +200,8 @@ function numericStyleConstantError(input: {
     ).decision;
     constantKind = decision.status === "temporal" ? (decision.kind ?? null) : undefined;
   } else {
-    // boolean, bigint, symbol, object, null: not a temporal constant, and must not be
-    // handed to parseTemporalColumn — its evidence formatting (JSON.stringify) throws on
-    // BigInt / unserializable objects. safeFormatConstant handles the message safely.
+    // boolean, bigint, symbol, object, null: not a temporal constant; skip temporal parsing
+    // directly and format safely via safeFormatConstant.
     constantKind = undefined;
   }
   if (constantKind === undefined) {

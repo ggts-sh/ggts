@@ -2,6 +2,7 @@
  * Per-entry FieldEvidenceEntry parse/decision cache isolation and circular-input
  * guards across jsonDepth, validate(), and temporal evidence formatting.
  */
+import { fromAny } from "@total-typescript/shoehorn";
 import { describe, expect, it } from "bun:test";
 
 import { inferTemporalColumn, parseTemporalColumn } from "../src/temporal-column.ts";
@@ -98,5 +99,58 @@ describe("FieldEvidenceEntry per-pass cache and cycle safety", () => {
       "unsupported value",
       "unsupported value",
     ]);
+  });
+
+  it("distinguishes undefined timezone from empty string in FieldEvidenceEntry cache keys", () => {
+    const resolved = resolveLayerFieldEvidence(
+      { data: { columns: { when: ["2024-01-01T10:00"] } }, layers: [{ geom: "point" }] },
+      {},
+      DEFAULT_VALIDATE_LIMITS,
+    );
+    if (resolved.status !== "ok") throw new Error(resolved.status);
+    const entry = resolved.plot!.get("when")!;
+    const valid = entry.parse("ymd_hm", {});
+    const emptyZone = entry.parse("ymd_hm", { timezone: "" });
+    expect(valid).not.toBe(emptyZone);
+    expect(valid?.decision.status).toBe("temporal");
+    expect(emptyZone?.decision.status).toBe("invalid");
+  });
+
+  it("returns structured errors for cyclic options.profile and direct resolveLayerFieldEvidence calls", () => {
+    const cyclicType: Record<string, unknown> = {};
+    cyclicType["self"] = cyclicType;
+    const profileResult = validate(
+      { layers: [{ geom: "point", aes: { x: { field: "x" }, y: { field: "x" } } }] },
+      { profile: fromAny({ fields: [{ name: "x", type: cyclicType }] }) },
+    );
+    expect(profileResult.ok).toBe(false);
+    if (profileResult.ok) return;
+    expect(profileResult.errors[0]?.code).toBe("invalid-data-profile");
+
+    const cyclicCell: Record<string, unknown> = {};
+    cyclicCell["self"] = cyclicCell;
+    const direct = resolveLayerFieldEvidence(
+      fromAny({ data: { columns: { x: [cyclicCell] } }, layers: [{ geom: "point" }] }),
+      {},
+      DEFAULT_VALIDATE_LIMITS,
+    );
+    expect(direct.status).toBe("errors");
+    if (direct.status !== "errors") return;
+    expect(direct.errors[0]?.code).toBe("validation-limit");
+  });
+
+  it("does not emit bogus 0-value manual color mismatch when all cells are non-encodable", () => {
+    const result = validate(
+      {
+        data: { columns: { c: [{ a: 1 }, { a: 2 }], x: [1, 2], y: [3, 4] } },
+        aes: { x: { field: "x" }, y: { field: "y" }, color: { field: "c" } },
+        scales: { color: { type: "manual", range: ["red"] } },
+        layers: [{ geom: "point" }],
+      },
+      {},
+    );
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.errors.some((error) => error.code === "color-manual-domain-range")).toBe(false);
   });
 });

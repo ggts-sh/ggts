@@ -370,15 +370,18 @@ function collectLayerChannels(input: {
   }
 }
 
+function statGeneratedColumns(channel: ChannelName, stat: string): readonly string[] {
+  const table = channel === "y" ? STAT_Y_COLUMNS : STAT_COLUMNS;
+  return Object.hasOwn(table, stat) ? (table[stat as keyof typeof table] ?? []) : [];
+}
+
 function statColumnError(
   channel: ChannelName,
   statColumn: string,
   stat: string,
   path: string,
 ): SpecError | null {
-  const generated =
-    (channel === "y" ? STAT_Y_COLUMNS[stat as keyof typeof STAT_Y_COLUMNS] : STAT_COLUMNS[stat]) ??
-    [];
+  const generated = statGeneratedColumns(channel, stat);
   if (generated.includes(statColumn)) return null;
   return {
     code: "unknown-stat-column",

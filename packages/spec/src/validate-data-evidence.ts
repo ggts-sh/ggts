@@ -75,7 +75,9 @@ function isInferredParse(
 
 function parseCacheKey(parser: TemporalParserSpec | "auto", options: TemporalParseOptions): string {
   const parserKey = parser === "auto" ? "auto" : canonicalTemporalParserKey(parser);
-  return `${parserKey}\0${options.timezone ?? ""}\0${options.disambiguation ?? ""}`;
+  const timezone = options.timezone === undefined ? "u" : `s:${options.timezone}`;
+  const disambiguation = options.disambiguation === undefined ? "u" : `s:${options.disambiguation}`;
+  return `${parserKey}\0${timezone}\0${disambiguation}`;
 }
 
 function createInlineEvidenceEntry(values: readonly CellValue[]): FieldEvidenceEntry {
@@ -218,6 +220,14 @@ function badProfile(message: string): SpecError[] {
   ];
 }
 
+function formatDiagnosticValue(value: unknown): string {
+  try {
+    return JSON.stringify(value) ?? String(value);
+  } catch {
+    return typeof value;
+  }
+}
+
 function profileErrors(profile: unknown): SpecError[] {
   if (!isRecord(profile)) return badProfile("expected an object.");
   if (!Array.isArray(profile["fields"])) return badProfile('"fields" must be an array.');
@@ -227,7 +237,7 @@ function profileErrors(profile: unknown): SpecError[] {
     }
     if (typeof field["type"] !== "string" || !PROFILE_TYPES.has(field["type"])) {
       return badProfile(
-        `field "${field["name"]}" has type ${JSON.stringify(field["type"])}; allowed: quantitative, temporal, ordinal, nominal.`,
+        `field "${field["name"]}" has type ${formatDiagnosticValue(field["type"])}; allowed: quantitative, temporal, ordinal, nominal.`,
       );
     }
   }
@@ -415,7 +425,11 @@ function estimateBytes(columns: Columns, rowCount: number): number {
   if (sample === 0) return 0;
   let sampleBytes = 0;
   for (const column of Object.values(columns)) {
-    sampleBytes += JSON.stringify(column.slice(0, sample))?.length ?? 0;
+    try {
+      sampleBytes += JSON.stringify(column.slice(0, sample))?.length ?? 0;
+    } catch {
+      return Number.POSITIVE_INFINITY;
+    }
   }
   return Math.round((sampleBytes / sample) * rowCount);
 }

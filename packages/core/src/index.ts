@@ -131,6 +131,7 @@ export { statSummaryRolling } from "./stats/summary-rolling.js";
 export type { SummaryRollingStatInput, SummaryRollingStatResult } from "./stats/summary-rolling.js";
 export { positionDodge, positionStack } from "./positions/positions.js";
 export type { DodgeInput, DodgeResult, StackInput, StackResult } from "./positions/positions.js";
+export { STAT_COLOR_COLUMNS, STAT_Y_COLUMNS } from "@ggts-sh/spec";
 
 // Scale state + training (decision 0002)
 export {
@@ -281,7 +282,6 @@ export type {
 
 // Layout (decision 0003)
 export { humanizeFieldTitle, spaceFieldName } from "@ggts-sh/spec";
-export { STAT_COLOR_COLUMNS, STAT_Y_COLUMNS } from "@ggts-sh/spec";
 export { DEFAULT_FONT_STACK, MetricsTableMeasurer } from "./layout/measure.js";
 export type { MetricsTable, TextMeasurer } from "./layout/measure.js";
 export { FONT_METRICS } from "./layout/font-metrics.js";

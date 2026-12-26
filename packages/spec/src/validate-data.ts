@@ -14,8 +14,9 @@
  *  - validate-data-checks-color-temporal.ts — temporal censor recovery lattice
  *  - validate-data-checks-style.ts — shape/linetype + size/linewidth/alpha (finite + numeric modules)
  *
- * Style and color scale checks use per-layer evidenceForUse like position
- * (#609 / #844) so multi-table same-name fields keep independent type views.
+ * Style, position, and color scale checks look up per-layer evidence directly
+ * via `ChannelFieldUse.layerIndex` (#609 / #844) so multi-table same-name
+ * fields keep independent type views.
  *
  * Checks:
  *  - field existence: every { field } channel must name an available field
@@ -86,8 +87,7 @@ export interface ValidateOptions {
 // Helpers owned by the public contract surface
 // ---------------------------------------------------------------------------
 
-/** Depth of a JSON-ish value, short-circuiting at `cap + 1` or on circular references. */
-export function jsonDepth(value: unknown, cap: number, seen = new Set<object>()): number {
+function jsonDepthInner(value: unknown, cap: number, seen: Set<object>): number {
   if (typeof value !== "object" || value === null) return 0;
   if (seen.has(value)) return cap + 1;
   if (cap <= 0) return 1;
@@ -96,7 +96,7 @@ export function jsonDepth(value: unknown, cap: number, seen = new Set<object>())
     let max = 0;
     const entries = Array.isArray(value) ? value : Object.values(value);
     for (const child of entries) {
-      const d = jsonDepth(child, cap - 1, seen);
+      const d = jsonDepthInner(child, cap - 1, seen);
       if (d >= cap) return d + 1; // short-circuit: already too deep
       if (d > max) max = d;
     }
@@ -104,6 +104,11 @@ export function jsonDepth(value: unknown, cap: number, seen = new Set<object>())
   } finally {
     seen.delete(value);
   }
+}
+
+/** Depth of a JSON-ish value, short-circuiting at `cap + 1` or on circular references. */
+export function jsonDepth(value: unknown, cap: number): number {
+  return jsonDepthInner(value, cap, new Set<object>());
 }
 
 // ---------------------------------------------------------------------------

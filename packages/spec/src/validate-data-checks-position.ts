@@ -1,7 +1,7 @@
 /**
  * Position (x/y) data-aware scale checks.
  *
- * Two entry points (must stay on opposite sides of resolveFieldEvidence):
+ * Two entry points (must stay on opposite sides of resolveLayerFieldEvidence):
  *  - validateTemporalAxisConfiguration — pre-evidence config errors + invalidPositionAxes
  *  - checkPositionScaleDataCompatibility — post-layer scale/type vs field evidence
  *

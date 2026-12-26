@@ -8,7 +8,7 @@
 import type { StatName } from "./schema-catalog.js";
 import { isoEpochMs } from "./temporal-parse.js";
 
-/** One context-free numeric reading. Column temporal conversion uses parsed(). */
+/** One context-free numeric reading. Column temporal conversion uses parseTemporalColumn(). */
 export function cellToNumber(value: unknown): number {
   if (typeof value === "number") return value;
   if (value instanceof Date) return value.getTime();
