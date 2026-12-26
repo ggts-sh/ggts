@@ -10,6 +10,16 @@ import { ReactLegendChrome } from "./plot-legend-chrome.js";
 import { PlotOverlay } from "./plot-overlay.js";
 import type { PlotSurfaceState } from "./plot-surface-state.js";
 
+function shouldShowLegendChrome(
+  model: PlotSurfaceState["model"],
+  legends: PlotSurfaceState["legends"],
+): boolean {
+  if (model === null) return false;
+  return (
+    legends.focusEntries.length > 0 || (legends.focusEnabled && legends.pressedIdentity !== null)
+  );
+}
+
 export function PlotSurfaceView({ state }: { state: PlotSurfaceState }) {
   const {
     ready,
@@ -99,9 +109,10 @@ export function PlotSurfaceView({ state }: { state: PlotSurfaceState }) {
             }}
           />
         )}
-        {legends.focusEntries.length > 0 && model !== null && (
+        {shouldShowLegendChrome(model, legends) && (
           <ReactLegendChrome
-            model={model}
+            model={model!}
+            focusEnabled={legends.focusEnabled}
             entries={legends.focusEntries}
             previewIdentity={legends.previewIdentity}
             pressedIdentity={legends.pressedIdentity}

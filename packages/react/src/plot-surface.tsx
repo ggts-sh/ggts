@@ -13,6 +13,7 @@ import { useCallback, useId, useImperativeHandle, useMemo, useRef, useState } fr
 import { isContainerWidthProp, plotLabel } from "@ggts-sh/compose";
 import { sceneLabel } from "@ggts-sh/core";
 import {
+  activeLegendFilterBindings,
   buildZoomEvent,
   createSourceKeysCache,
   EMPTY_INTERACTION_MASKS,
@@ -23,7 +24,6 @@ import {
   projectSelectedAnchors,
   resolvePresentationFocusKeys,
   resolveRectFocusPrimitives,
-  sameOrderedPropertyKeys,
   sanitizePartialZoomDomains,
 } from "@ggts-sh/core/interaction";
 import type { RenderModel } from "@ggts-sh/core";
@@ -38,7 +38,7 @@ import type { LiveSvgHandle } from "@ggts-sh/core/svg-live";
 import { inspectionLabel } from "./plot-accessibility.js";
 import { usePlotDiagnostics } from "./plot-diagnostics.js";
 import { usePlotInteractions } from "./plot-interactions.js";
-import { useLegendCapabilities, usePlotLegends } from "./plot-legends.js";
+import { useLegendCapabilities, usePlotLegends, useStableKeys } from "./plot-legends.js";
 import { EMPTY_FILTERS, resolveEffectiveLegendFilters } from "./plot-legend-filters.js";
 import {
   legendInspectionForPreview,
@@ -152,14 +152,18 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     deferErrors,
   );
   const legendCapabilities = legendCapabilitiesResult.value;
+  const bindings = useMemo(
+    () => (effectiveSpec === null ? null : activeLegendFilterBindings(effectiveSpec)),
+    [effectiveSpec],
+  );
   const effectiveFilters = useMemo(
     () =>
       resolveEffectiveLegendFilters({
         filters,
         capability: legendCapabilities.filter,
-        effectiveSpec,
+        bindings,
       }),
-    [filters, legendCapabilities.filter, effectiveSpec],
+    [filters, legendCapabilities.filter, bindings],
   );
   const runtime = usePlotModel({
     stale: () => registry.getLayerSnapshot() !== layerRevision,
@@ -234,9 +238,10 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
   });
   const legends = usePlotLegends({
     model,
-    marks,
+    marksEpoch: marks,
     prepared: runtime.prepared,
     effectiveSpec,
+    bindings,
     capability: legendCapabilities,
     root,
     props,
@@ -245,18 +250,14 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     filters,
     setFilters,
     inspection: legendInspectionForPreview(interactions),
+    selected: interactions.selected,
     deferred: deferredError !== null,
+    isStale: () => registry.getLayerSnapshot() !== layerRevision,
   });
   const deferred = deferredError !== null;
   useThrowSettledError(registry, revision, deferredError);
   // Stabilize equal emphasis arrays so inline-identity rerenders do not rebuild Sets or masks (#1919).
-  const emphasisToken = useRef<readonly PropertyKey[]>(legends.emphasis);
-  if (
-    emphasisToken.current !== legends.emphasis &&
-    !sameOrderedPropertyKeys(emphasisToken.current, legends.emphasis)
-  )
-    emphasisToken.current = legends.emphasis;
-  const emphasisKeys = emphasisToken.current;
+  const emphasisKeys = useStableKeys(legends.emphasis);
   const emphasisKeySet = useMemo(
     () => (emphasisKeys.length > 0 ? new Set(emphasisKeys) : undefined),
     [emphasisKeys],

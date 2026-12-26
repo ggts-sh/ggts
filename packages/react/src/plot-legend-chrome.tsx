@@ -30,6 +30,7 @@ function stillInsideChrome(current: EventTarget | null, next: EventTarget | null
 
 export function ReactLegendChrome(props: {
   readonly model: RenderModel;
+  readonly focusEnabled: boolean;
   readonly entries: readonly InteractiveLegendEntry[];
   readonly previewIdentity: LegendEntryIdentity | null;
   readonly pressedIdentity: LegendEntryIdentity | null;
@@ -56,12 +57,9 @@ export function ReactLegendChrome(props: {
   const [hideElapsed, setHideElapsed] = useState(false);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const pressed = entries.find((entry) =>
-    sameLegendEntryIdentity(props.pressedIdentity, entry.identity),
-  );
   const clearLayout = resolveClearControlLayout({
-    legendFocusEnabled: pressed !== undefined,
-    pressedScale: pressed?.identity.scale ?? null,
+    legendFocusEnabled: props.focusEnabled,
+    pressedScale: props.pressedIdentity?.scale ?? null,
     legends: props.model.scene.legends,
     sceneWidth: props.model.scene.width,
     sceneHeight: props.model.scene.height,
@@ -96,6 +94,8 @@ export function ReactLegendChrome(props: {
   };
   const onChromeChildPointerLeave = (event: PointerEvent<HTMLElement>) => {
     if (stillInsideChrome(event.currentTarget, event.relatedTarget)) return;
+    if (event.currentTarget.closest(".gg-legend-chrome")?.contains(document.activeElement) === true)
+      return;
     scheduleHide();
   };
   const onChromeFocusOut = (event: FocusEvent<HTMLDivElement>) => {
@@ -112,6 +112,8 @@ export function ReactLegendChrome(props: {
     startHideTimer();
     return clearHideTimer;
   }, [clearPressed, chromeActive]);
+
+  useEffect(() => clearHideTimer, []);
 
   if (entries.length === 0 && clearLayout === null) return null;
   return (
@@ -190,6 +192,7 @@ export function ReactLegendChrome(props: {
           }}
           onPointerCancel={props.onClearPointerCancel}
           onClick={(event) => {
+            setChromeActive(false);
             props.onClearClick(event);
           }}
         >

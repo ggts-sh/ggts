@@ -232,7 +232,8 @@ export function usePlotInputs(
           ...(props.select !== undefined && { select: props.select }),
           ...(props.zoom !== undefined && { zoom: props.zoom }),
           ...(props.tool !== undefined && { tool: props.tool }),
-          ...(props.legendFocus !== undefined && { legendFocus: props.legendFocus }),
+          ...(props.legendFocus !== undefined &&
+            props.legendFocus !== null && { legendFocus: props.legendFocus }),
         },
         { faceted: isFacetedPlotIntent({ assembled }) },
       ),

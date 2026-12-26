@@ -57,7 +57,7 @@ const NO_ENTRIES: readonly InteractiveLegendEntry[] = [];
 
 export function usePlotLegendFocus(input: {
   model: RenderModel | null;
-  marks: object | null;
+  marksEpoch: object | null;
   root: RefObject<HTMLDivElement | null>;
   capability: ResolvedLegendCapabilities["focus"];
   props: GGPlotProps;
@@ -95,7 +95,7 @@ export function usePlotLegendFocus(input: {
   const suppressFocusPreviewRef = useRef(false);
   const focusedTargetIndexRef = useRef<number | null>(null);
   const prevEntryCountRef = useRef(0);
-  const refocusPendingRef = useRef(false);
+  const refocusGenRef = useRef(0);
 
   const focusEnabled = capability.configInput !== false;
   const previewEnabled =
@@ -113,15 +113,15 @@ export function usePlotLegendFocus(input: {
   );
 
   // Lazy key index: reads marks only on first legend target use or ambiguous mark preview.
-  const indexOf = useMemo(() => {
+  const keyIndexBuilder = useMemo(() => {
     let index: ReturnType<typeof buildLegendEntryKeyIndexForPlot> | undefined;
     return (current: RenderModel | null) =>
       (index ??= buildLegendEntryKeyIndexForPlot({
         model: focusEntries.length === 0 ? null : current,
         semanticKey: keyForRow,
       }));
-  }, [input.marks, keyForRow, focusEntries.length]);
-  const keyIndex = () => indexOf(model);
+  }, [input.marksEpoch, keyForRow, focusEntries.length, model?.scene.legends]);
+  const keyIndex = () => keyIndexBuilder(model);
 
   const markPreview = useMemo(() => createLegendMarkPreview(), []);
   const markPreviewIdentity = useMemo(
@@ -129,7 +129,7 @@ export function usePlotLegendFocus(input: {
       previewEnabled && inspection !== null
         ? markPreview(inspection, focusEntries, keyIndex, model)
         : null,
-    [previewEnabled, markPreview, inspection, focusEntries, indexOf, model],
+    [previewEnabled, markPreview, inspection, focusEntries, keyIndexBuilder, model],
   );
 
   const rawControllerKeys = deferred ? undefined : props.interaction?.emphasized(scope);
@@ -151,7 +151,7 @@ export function usePlotLegendFocus(input: {
       keyIndex: keyIndex(),
       committed,
     });
-  }, [pressedKeys, model, allEntries, indexOf, committed]);
+  }, [pressedKeys, model, allEntries, keyIndexBuilder, committed]);
 
   const writePreview = (next: LegendPreviewState) => {
     previewRef.current = next;
@@ -169,9 +169,11 @@ export function usePlotLegendFocus(input: {
 
   const previewLegend = (action: LegendEntryAction | null) => {
     if (action === null) {
-      const emphasisEmpty = hasController
-        ? stableControllerKeys.length === 0
-        : (committedRef.current?.keys.length ?? 0) === 0;
+      const liveController = callbacks.current.interaction;
+      const emphasisEmpty =
+        liveController === undefined
+          ? (committedRef.current?.keys.length ?? 0) === 0
+          : liveController.emphasized(scope).length === 0;
       const dismiss = resolveLegendPreviewDismissAction(
         previewRef.current?.action.source ?? null,
         emphasisEmpty,
@@ -287,10 +289,10 @@ export function usePlotLegendFocus(input: {
     if (plan.type !== "refocus") return;
     const returnIndex = plan.returnIndex;
     focusedTargetIndexRef.current = returnIndex;
-    refocusPendingRef.current = true;
+    refocusGenRef.current += 1;
+    const gen = refocusGenRef.current;
     queueMicrotask(() => {
-      refocusPendingRef.current = false;
-      if (!mountedRef.current) return;
+      if (!mountedRef.current || refocusGenRef.current !== gen) return;
       root.current
         ?.querySelector<HTMLElement>(`[data-gg-legend-target][data-index="${String(returnIndex)}"]`)
         ?.focus();
@@ -317,7 +319,7 @@ export function usePlotLegendFocus(input: {
         emit({ type: "legend-focus", phase: "clear", source: "programmatic" });
         break;
     }
-  }, [model, focusEntries, indexOf, deferred, hasController]);
+  }, [model, focusEntries, keyIndexBuilder, deferred, hasController]);
 
   useEffect(() => {
     if (deferred || previewRef.current === null) return;
@@ -336,7 +338,7 @@ export function usePlotLegendFocus(input: {
       action: { ...current.action, identity: next.identity },
       keys: next.keys,
     });
-  }, [model, focusEntries, indexOf, deferred]);
+  }, [model, focusEntries, keyIndexBuilder, deferred]);
 
   useEffect(() => {
     if (deferred) return;
@@ -367,6 +369,7 @@ export function usePlotLegendFocus(input: {
     },
     onPointerDown: (event: { readonly pointerType: string }, index: number) => {
       if (event.pointerType === "touch") touchIndexRef.current = index;
+      else suppressClickRef.current = false;
     },
     onPointerUp: (event: { readonly pointerType: string }, index: number) => {
       const resolved = resolveLegendPointerUpAction(
@@ -391,10 +394,11 @@ export function usePlotLegendFocus(input: {
     onBlur: (event: { readonly relatedTarget: EventTarget | null }) => {
       if (!shouldClearLegendPreviewOnBlur(event.relatedTarget, root.current)) return;
       if (event.relatedTarget === null) {
+        const gen = refocusGenRef.current;
         queueMicrotask(() => {
           if (
             mountedRef.current &&
-            !refocusPendingRef.current &&
+            refocusGenRef.current === gen &&
             (document.activeElement === document.body || document.activeElement === null)
           ) {
             focusedTargetIndexRef.current = null;
@@ -462,6 +466,5 @@ export function usePlotLegendFocus(input: {
         suppressFocusPreviewRef.current = false;
       });
     },
-    clearFocus: clearLegendFocus,
   };
 }

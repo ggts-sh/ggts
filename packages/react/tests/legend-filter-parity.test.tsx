@@ -255,6 +255,7 @@ describe("React shared legend filter parity (#2302)", () => {
 
     const css = document.querySelector("#gg-react-plot-chrome")?.textContent ?? "";
     expect(css).toContain("@media (forced-colors: active)");
+    expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain(":focus-visible");
     expect(css).not.toContain("z-index");
 
@@ -320,5 +321,56 @@ describe("React shared legend filter parity (#2302)", () => {
       expect(onError).toHaveBeenCalled();
     });
     expect(onError.mock.calls[0]?.[0]).toBeInstanceOf(TypeError);
+  });
+
+  it("resets atomically with phase:clear when mode flips and catalog shrinks in one render", async () => {
+    const events: LegendFilterEvent[] = [];
+    const chart = (mode: "exclude" | "include", rows: typeof baseRows) => (
+      <GGPlot
+        data={rows}
+        aes={{ x: "x", y: "y", color: "group" }}
+        width={480}
+        height={320}
+        identity="id"
+        onlegendfilter={(event) => {
+          events.push(event);
+        }}
+      >
+        <GeomPoint />
+        <GuideLegend channel="color" filter={{ mode }} />
+      </GGPlot>
+    );
+    const view = render(chart("exclude", baseRows));
+    fireEvent.click(await view.findByRole("checkbox", { name: "Show A" }));
+    fireEvent.click(view.getByRole("checkbox", { name: "Show B" }));
+    events.length = 0;
+
+    view.rerender(chart("include", baseRows.slice(1)));
+    await waitFor(() => {
+      expect(events).toEqual([
+        { type: "legend-filter", phase: "clear", source: "programmatic", clause: null },
+      ]);
+    });
+    expect(view.container.querySelectorAll(".gg-points circle")).toHaveLength(2);
+  });
+
+  it("treats runtime null legendFocus and legendFilter as disabled without throwing", async () => {
+    const view = render(
+      <GGPlot
+        data={baseRows}
+        aes={{ x: "x", y: "y", color: "group" }}
+        width={480}
+        height={320}
+        legendFocus={null as unknown as boolean}
+        legendFilter={null as unknown as boolean}
+      >
+        <GeomPoint />
+      </GGPlot>,
+    );
+    await waitFor(() => {
+      expect(view.container.querySelector("svg.gg-plot")).not.toBeNull();
+    });
+    expect(view.container.querySelector(".gg-legend-target")).toBeNull();
+    expect(view.container.querySelector(".gg-legend-filters")).toBeNull();
   });
 });

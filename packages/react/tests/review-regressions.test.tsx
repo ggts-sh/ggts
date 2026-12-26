@@ -83,7 +83,7 @@ describe("flipped axis brushes", () => {
 });
 
 describe("legend filter controls", () => {
-  it("looks up the field once for all checkboxes of the same scale", () => {
+  it("does not flatten layerFields when looking up checkbox fields", () => {
     const rendered = vi.fn<NonNullable<GGPlotProps["onrender"]>>();
     const onlegendfilter = vi.fn<NonNullable<GGPlotProps["onlegendfilter"]>>();
     const mapped = { ...aes, color: "group" };

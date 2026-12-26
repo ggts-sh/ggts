@@ -19,6 +19,7 @@ import {
   resolveLegendFilterToggle,
   themeTokensToCssVars,
   type FilterableLegendEntry,
+  type LegendFilterBindings,
   type LegendFilterClause,
   type LegendFilterEvent,
 } from "@ggts-sh/core/interaction";
@@ -40,14 +41,13 @@ function legendFilterSource(
 export function resolveEffectiveLegendFilters(input: {
   readonly filters: readonly LegendFilterClause[];
   readonly capability: ResolvedLegendCapabilities["filter"];
-  readonly effectiveSpec: PortableSpec | null;
+  readonly bindings: LegendFilterBindings | null;
 }): readonly LegendFilterClause[] {
   if (input.filters.length === 0) return EMPTY_FILTERS;
   if (input.capability.configInput === false) return EMPTY_FILTERS;
-  if (input.effectiveSpec === null) return input.filters;
-  const bindings = activeLegendFilterBindings(input.effectiveSpec);
+  if (input.bindings === null) return input.filters;
   const active = input.filters.filter(
-    (clause) => bindings.get(clause.scale)?.has(clause.field) === true,
+    (clause) => input.bindings!.get(clause.scale)?.has(clause.field) === true,
   );
   if (active.length === 0) return EMPTY_FILTERS;
   return active.length === input.filters.length ? input.filters : active;
@@ -63,6 +63,13 @@ function ReactLegendFilters(props: {
 }): ReactNode {
   ensureReactPlotChrome();
   const fieldsetRef = useRef<HTMLFieldSetElement | null>(null);
+  const mountedRef = useRef(true);
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
   if (props.entries.length === 0) return null;
   return (
     <fieldset ref={fieldsetRef} className="gg-legend-filters" style={props.themeStyle}>
@@ -104,7 +111,7 @@ function ReactLegendFilters(props: {
             const returnTarget = fieldsetRef.current?.querySelector<HTMLElement>("input");
             props.onReset(event);
             queueMicrotask(() => {
-              returnTarget?.focus();
+              if (mountedRef.current) returnTarget?.focus();
             });
           }}
         >
@@ -118,17 +125,25 @@ function ReactLegendFilters(props: {
 export function usePlotLegendFilters(input: {
   model: RenderModel | null;
   effectiveSpec: PortableSpec | null;
+  bindings: LegendFilterBindings | null;
   capability: ResolvedLegendCapabilities["filter"];
   props: GGPlotProps;
   filters: readonly LegendFilterClause[];
   setFilters: (filters: readonly LegendFilterClause[]) => void;
   deferred: boolean;
+  isStale: () => boolean;
   announce: (message: string) => void;
 }) {
   const { model, effectiveSpec, capability, props, filters, setFilters, deferred, announce } =
     input;
+  const bindings = useMemo(
+    () => input.bindings ?? activeLegendFilterBindings(null),
+    [input.bindings],
+  );
   const callbacks = useRef(props);
   callbacks.current = props;
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
   const pointerTypeRef = useRef<string | null>(null);
   const appliedModeRef = useRef<"exclude" | "include" | null>(null);
   const fingerprintsRef = useRef<ReadonlyMap<string, string>>(new Map());
@@ -142,7 +157,6 @@ export function usePlotLegendFilters(input: {
   );
   const filterEnabled = filterOptions !== null;
 
-  const bindings = useMemo(() => activeLegendFilterBindings(effectiveSpec), [effectiveSpec]);
   const filterableEntries = useMemo(
     () =>
       filterEntriesByChannels(
@@ -157,54 +171,71 @@ export function usePlotLegendFilters(input: {
     callbacks.current.oninteraction?.(event);
   };
 
-  useEffect(() => {
-    if (deferred || effectiveSpec === null) return;
-    const result = reconcileLegendFilterCapabilityAndMode(
-      filters,
-      appliedModeRef.current,
-      filterOptions,
-      bindings,
-    );
-    appliedModeRef.current = result.appliedMode;
-    if (result.events.length === 0) return;
-    setFilters(result.clauses.length === 0 ? EMPTY_FILTERS : result.clauses);
-    for (const event of result.events) emit(event);
-    if (result.announcement !== null) announce(result.announcement);
-  }, [deferred, effectiveSpec, filters, filterOptions, bindings]);
+  const writeFilters = (next: readonly LegendFilterClause[]) => {
+    const normalized = next.length === 0 ? EMPTY_FILTERS : next;
+    filtersRef.current = normalized;
+    setFilters(normalized);
+  };
 
   useEffect(() => {
-    if (deferred || model === null) return;
-    const result = reconcileLegendFilterCatalogs(
-      filters,
+    if (deferred || input.isStale()) return;
+    let current = filtersRef.current;
+    if (effectiveSpec !== null) {
+      const modeResult = reconcileLegendFilterCapabilityAndMode(
+        current,
+        appliedModeRef.current,
+        filterOptions,
+        bindings,
+      );
+      appliedModeRef.current = modeResult.appliedMode;
+      if (modeResult.events.length > 0) {
+        current = modeResult.clauses;
+        writeFilters(current);
+        for (const event of modeResult.events) emit(event);
+        if (modeResult.announcement !== null) announce(modeResult.announcement);
+      }
+    }
+    if (model === null) return;
+    const catalogResult = reconcileLegendFilterCatalogs(
+      current,
       filterEnabled,
       bindings,
       filterableEntries,
       fingerprintsRef.current,
     );
-    fingerprintsRef.current = result.fingerprints;
-    if (result.events.length === 0) return;
-    setFilters(result.clauses.length === 0 ? EMPTY_FILTERS : result.clauses);
-    for (const event of result.events) emit(event);
-    if (result.announcement !== null) announce(result.announcement);
-  }, [deferred, model, filterEnabled, bindings, filterableEntries, filters]);
+    fingerprintsRef.current = catalogResult.fingerprints;
+    if (catalogResult.events.length === 0) return;
+    writeFilters(catalogResult.clauses);
+    for (const event of catalogResult.events) emit(event);
+    if (catalogResult.announcement !== null) announce(catalogResult.announcement);
+  }, [
+    deferred,
+    effectiveSpec,
+    model,
+    filterOptions,
+    filterEnabled,
+    bindings,
+    filterableEntries,
+    filters,
+  ]);
 
   const onToggle = (target: FilterableLegendEntry, event: MouseEvent<HTMLInputElement>) => {
     if (filterOptions === null) return;
     const source = legendFilterSource(event.nativeEvent.detail, pointerTypeRef.current);
-    const result = resolveLegendFilterToggle(filterOptions, filters, target, source);
+    const result = resolveLegendFilterToggle(filterOptions, filtersRef.current, target, source);
     if (result === null) return;
     pointerTypeRef.current = null;
-    setFilters(result.clauses.length === 0 ? EMPTY_FILTERS : result.clauses);
+    writeFilters(result.clauses);
     emit(result.event);
     announce(result.announcement);
   };
 
   const onReset = (event: MouseEvent<HTMLButtonElement>) => {
     const source = legendFilterSource(event.nativeEvent.detail, pointerTypeRef.current);
-    const result = resolveLegendFilterReset(filters, source);
+    const result = resolveLegendFilterReset(filtersRef.current, source);
     if (result === null) return;
     pointerTypeRef.current = null;
-    setFilters(EMPTY_FILTERS);
+    writeFilters(EMPTY_FILTERS);
     emit(result.event);
   };
 

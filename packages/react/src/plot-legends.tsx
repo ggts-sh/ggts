@@ -14,13 +14,13 @@ import {
   sameOrderedPropertyKeys,
   type InteractiveLegendEntry,
   type InteractionDiagnostic,
-  type InteractionSource,
   type LegendEntryIdentity,
   type LegendFilterClause,
   type LegendFocusEvent,
   type PlotInspectionChange,
   type PlotInteractionScope,
 } from "@ggts-sh/core/interaction";
+import type { activeLegendFilterBindings } from "@ggts-sh/core/interaction";
 import type { PortableSpec } from "@ggts-sh/spec";
 
 import { usePlotLegendFilters } from "./plot-legend-filters.js";
@@ -86,13 +86,15 @@ export function useLegendCapabilities(
   const focusPropKey =
     focusProp === true
       ? "1"
-      : typeof focusProp === "object"
+      : focusProp !== null && typeof focusProp === "object"
         ? `o:${String(focusProp.preview ?? true)}`
         : "0";
   const filterProp = props.legendFilter;
-  const filterPropEnabled = filterProp !== undefined && filterProp !== false;
-  const filterPropMode = typeof filterProp === "object" ? filterProp.mode : undefined;
-  const filterPropMultiple = typeof filterProp === "object" ? filterProp.multiple : undefined;
+  const filterPropEnabled = filterProp !== undefined && filterProp !== null && filterProp !== false;
+  const filterPropMode =
+    filterProp !== null && typeof filterProp === "object" ? filterProp.mode : undefined;
+  const filterPropMultiple =
+    filterProp !== null && typeof filterProp === "object" ? filterProp.multiple : undefined;
   return useMemo(
     () =>
       captureRenderError(
@@ -168,15 +170,30 @@ export type PlotLegendsState = {
   readonly onClearPointerDown: (pointerType: string) => void;
   readonly onClearPointerCancel: () => void;
   readonly onClearClick: (event: { readonly detail: number }) => void;
-  readonly clearFocus: (source?: InteractionSource) => void;
   readonly controls: ReactNode;
 };
 
+function sameDiagnostics(
+  left: readonly InteractionDiagnostic[],
+  right: readonly InteractionDiagnostic[],
+): boolean {
+  if (left === right) return true;
+  if (left.length !== right.length) return false;
+  return left.every((item, index) => {
+    const other = right[index]!;
+    if (item.code !== other.code) return false;
+    const leftActual = "actual" in item ? item.actual : null;
+    const rightActual = "actual" in other ? other.actual : null;
+    return JSON.stringify(leftActual ?? null) === JSON.stringify(rightActual ?? null);
+  });
+}
+
 export function usePlotLegends(input: {
   model: RenderModel | null;
-  marks: object | null;
+  marksEpoch: object | null;
   prepared: unknown;
   effectiveSpec: PortableSpec | null;
+  bindings: ReturnType<typeof activeLegendFilterBindings> | null;
   capability: ResolvedLegendCapabilities;
   root: RefObject<HTMLDivElement | null>;
   props: GGPlotProps;
@@ -185,12 +202,22 @@ export function usePlotLegends(input: {
   filters: readonly LegendFilterClause[];
   setFilters: (filters: readonly LegendFilterClause[]) => void;
   inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null;
+  selected: readonly PropertyKey[];
   deferred: boolean;
+  isStale: () => boolean;
 }): PlotLegendsState {
   const announcer = useLegendAnnouncer();
+  const prevInspect = useRef(input.inspection);
+  const prevSelect = useRef(input.selected);
+  useEffect(() => {
+    if (prevInspect.current === input.inspection && prevSelect.current === input.selected) return;
+    prevInspect.current = input.inspection;
+    prevSelect.current = input.selected;
+    announcer.clear();
+  }, [input.inspection, input.selected, announcer.clear]);
   const focus = usePlotLegendFocus({
     model: input.model,
-    marks: input.marks,
+    marksEpoch: input.marksEpoch,
     root: input.root,
     capability: input.capability.focus,
     props: input.props,
@@ -203,18 +230,25 @@ export function usePlotLegends(input: {
   const filter = usePlotLegendFilters({
     model: input.model,
     effectiveSpec: input.effectiveSpec,
+    bindings: input.bindings,
     capability: input.capability.filter,
     props: input.props,
     filters: input.filters,
     setFilters: input.setFilters,
     deferred: input.deferred,
+    isStale: input.isStale,
     announce: announcer.announce,
   });
-  // A new size does not report again.
-  const diagnostics = useMemo(
+  // A new size does not report again; a guide look change can swap legends.
+  const rawDiagnostics = useMemo(
     () => collectLegendDiagnostics(input.model, input.capability),
-    [input.prepared, input.capability],
+    [input.prepared, input.capability, input.model?.scene.legends],
   );
+  const diagnosticsRef = useRef(rawDiagnostics);
+  if (!sameDiagnostics(diagnosticsRef.current, rawDiagnostics)) {
+    diagnosticsRef.current = rawDiagnostics;
+  }
+  const diagnostics = diagnosticsRef.current;
   return {
     diagnostics,
     emphasis: focus.emphasis,
@@ -237,7 +271,6 @@ export function usePlotLegends(input: {
     onClearPointerDown: focus.onClearPointerDown,
     onClearPointerCancel: focus.onClearPointerCancel,
     onClearClick: focus.onClearClick,
-    clearFocus: focus.clearFocus,
     controls: filter.controls,
   };
 }

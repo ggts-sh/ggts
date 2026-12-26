@@ -4,7 +4,6 @@ import type { KeyboardEvent, PointerEvent, RefObject } from "react";
 import {
   buildIntervalSelectionFromScene,
   buildPointSelectionEvent,
-  createSharedKeyTest,
   intervalQuerySceneFromModel,
   materializeInspection,
   nextLocalIntervalRecords,
@@ -28,7 +27,9 @@ import type { ResolvedInteractionConfig } from "./interaction.js";
 import {
   ARROW_DIRECTIONS,
   activeInteractionTool,
+  clampBrushEndPoint,
   consumeModelIntervalKeys,
+  findPinnedCandidate,
   interactionBrushRect,
   locateInteractionPoint,
   nearestInteractionCandidate,
@@ -57,14 +58,18 @@ export function usePlotInteractions(input: {
 }): PlotInteractionsState {
   const { model, config, props, scope, capture, keyForRow, sourceKeysOf, marks } = input;
   const activeTool = activeInteractionTool(props.tool, config, input.focusPreviewInspect);
-  const { previewInspection, updatePreviewInspection, clearPreviewInspection } =
-    useFocusPreviewInspection({
-      model,
-      config,
-      focusPreviewInspect: input.focusPreviewInspect,
-      keyForRow,
-      sourceKeysOf,
-    });
+  const {
+    previewInspection,
+    updatePreviewInspection,
+    previewCandidateInspection,
+    clearPreviewInspection,
+  } = useFocusPreviewInspection({
+    model,
+    config,
+    focusPreviewInspect: input.focusPreviewInspect,
+    keyForRow,
+    sourceKeysOf,
+  });
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const inspectionRef = useRef(inspection);
   inspectionRef.current = inspection;
@@ -266,15 +271,10 @@ export function usePlotInteractions(input: {
     const point = locate(event);
     if (point === null) return;
     if (area && origin.current !== null) {
-      const panel = model?.viewport.panel(origin.current.panelId);
-      const end =
-        panel === null || panel === undefined
-          ? point
-          : {
-              x: Math.max(panel.bounds.x0, Math.min(point.x, panel.bounds.x1)),
-              y: Math.max(panel.bounds.y0, Math.min(point.y, panel.bounds.y1)),
-            };
-      const next = { ...origin.current, end };
+      const next = {
+        ...origin.current,
+        end: clampBrushEndPoint(model, origin.current.panelId, point),
+      };
       brushRef.current = next;
       setBrush(next);
       publishBrush(next, "change");
@@ -332,8 +332,8 @@ export function usePlotInteractions(input: {
     const candidate = id === null ? null : model.candidates.candidate(id);
     if (candidate !== null) {
       seedId.current = candidate.id;
-      if (config.inspect !== null)
-        inspectCandidate(candidate, "keyboard", inspectionRef.current?.state === "pinned");
+      if (config.inspect === null) previewCandidateInspection(candidate, "keyboard");
+      else inspectCandidate(candidate, "keyboard", inspectionRef.current?.state === "pinned");
     }
   };
   const handleAreaKey = (
@@ -440,11 +440,7 @@ export function usePlotInteractions(input: {
       closeInspection("programmatic");
       return;
     }
-    const hasKey = createSharedKeyTest(new Set([current.focus.key ?? current.focus.sourceKeys[0]]));
-    const mark = marks(model).find(
-      (item) => item.layerIndex === current.focus.layerIndex && hasKey(item.keys),
-    );
-    const candidate = mark === undefined ? null : model.candidates.candidate(mark.id);
+    const candidate = findPinnedCandidate(model, current, marks);
     if (candidate === null) closeInspection("programmatic");
     else inspectCandidate(candidate, "programmatic", true);
   }, [model, input.deferred]);
@@ -486,6 +482,7 @@ export function usePlotInteractions(input: {
       )
         return;
       if (inspectionRef.current?.state !== "pinned") closeInspection("keyboard");
+      clearPreviewInspection();
       cancelBrush();
     },
     onTooltipEnter(this: void) {

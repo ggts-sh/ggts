@@ -7,6 +7,7 @@ import {
   GeomPoint,
   GuideColorsteps,
   GuideLegend,
+  Inspect,
   ScaleColorBinned,
   type LegendFocusEvent,
 } from "../src/index.js";
@@ -334,5 +335,118 @@ describe("React shared legend focus parity (#2302)", () => {
     fireEvent.keyDown(target, { key: "Escape" });
     await flushMicrotasks();
     expect(status?.textContent).toBe("Legend focus cleared.");
+  });
+
+  it("clears legend announcement when inspection updates so live text is not shadowed", async () => {
+    const view = render(
+      <GGPlot
+        data={baseRows}
+        aes={{ x: "x", y: "y", color: "group" }}
+        width={480}
+        height={320}
+        identity="id"
+      >
+        <GeomPoint />
+        <GuideLegend channel="color" focus />
+        <Inspect mode="exact" />
+      </GGPlot>,
+    );
+    const target = (await view.findAllByRole("button", { name: /\(color legend\)$/ }))[0];
+    const status = view.container.querySelector<HTMLElement>(
+      '[role="status"][aria-live="polite"][aria-atomic="true"]',
+    );
+    fireEvent.click(target);
+    await flushMicrotasks();
+    expect(status?.textContent).toBe("A focused, 1 datum.");
+
+    const capture = view.container.querySelector(".gg-capture")!;
+    fireEvent.focus(capture);
+    await flushMicrotasks();
+    expect(status?.textContent).not.toBe("A focused, 1 datum.");
+    expect(status?.textContent).toContain("x:");
+  });
+
+  it("previews the stepped bin during keyboard traversal without explicit inspect", async () => {
+    const rows = [
+      { id: "r1", x: 1, y: 1, score: 5 },
+      { id: "r2", x: 2, y: 2, score: 150 },
+    ];
+    const view = render(
+      <GGPlot
+        data={rows}
+        aes={{ x: "x", y: "y", color: "score" }}
+        width={480}
+        height={320}
+        identity="id"
+      >
+        <GeomPoint />
+        <ScaleColorBinned breaks={[1, 10, 1000]} range={["#111", "#eee"]} />
+        <GuideColorsteps channel="color" focus />
+      </GGPlot>,
+    );
+    await waitFor(() => {
+      expect(view.container.querySelector(".gg-capture")).not.toBeNull();
+    });
+    const capture = view.container.querySelector(".gg-capture")!;
+    fireEvent.focus(capture);
+    await waitFor(() => {
+      expect(view.container.querySelectorAll(".gg-legend-target-active")).toHaveLength(1);
+    });
+    fireEvent.blur(capture, { relatedTarget: null });
+    await waitFor(() => {
+      expect(view.container.querySelectorAll(".gg-legend-target-active")).toHaveLength(0);
+    });
+  });
+
+  it("renders Clear when controller emphasis matches a non-focused legend channel", async () => {
+    const interaction = createPlotInteraction();
+    const scope = { keys: "cross-channel" };
+    interaction.setEmphasis(["r1"], { scope, source: "programmatic" });
+    const view = render(
+      <GGPlot
+        data={baseRows}
+        aes={{ x: "x", y: "y", color: "group", shape: "other" }}
+        width={480}
+        height={320}
+        identity="id"
+        interaction={interaction}
+        interactionScope={scope}
+      >
+        <GeomPoint />
+        <GuideLegend channel="color" focus />
+      </GGPlot>,
+    );
+    await waitFor(() => {
+      expect(view.container.querySelector(".gg-legend-clear")).not.toBeNull();
+    });
+  });
+
+  it("preserves controller emphasis when pointerLeave runs before React flushes setEmphasis", async () => {
+    const interaction = createPlotInteraction();
+    const scope = { keys: "sync-leave" };
+    const events: LegendFocusEvent[] = [];
+    const view = render(
+      <GGPlot
+        data={baseRows}
+        aes={{ x: "x", y: "y", color: "group" }}
+        width={480}
+        height={320}
+        identity="id"
+        interaction={interaction}
+        interactionScope={scope}
+        onlegendfocus={(event) => {
+          events.push(event);
+        }}
+      >
+        <GeomPoint />
+        <GuideLegend channel="color" focus />
+      </GGPlot>,
+    );
+    const target = (await view.findAllByRole("button", { name: /\(color legend\)$/ }))[0];
+    fireEvent.pointerEnter(target, { pointerType: "mouse" });
+    interaction.setEmphasis(["r2"], { scope, source: "programmatic" });
+    fireEvent.pointerLeave(target, { pointerType: "mouse" });
+    expect(events.some((event) => event.phase === "clear")).toBe(false);
+    expect(interaction.emphasized(scope)).toEqual(["r2"]);
   });
 });

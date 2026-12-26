@@ -136,6 +136,11 @@ const REACT_PLOT_CHROME_CSS = `
   opacity: 1;
   transition: opacity 180ms ease;
 }
+@media (prefers-reduced-motion: reduce) {
+  .gg-legend-clear {
+    transition: none;
+  }
+}
 .gg-legend-clear-faded {
   opacity: 0;
   pointer-events: none;
@@ -169,8 +174,12 @@ const REACT_PLOT_CHROME_CSS = `
   position: absolute;
   width: 1px;
   height: 1px;
+  padding: 0;
+  margin: -1px;
   overflow: hidden;
   clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 .gg-legend-filters label,
 .gg-legend-filters button {
@@ -186,6 +195,10 @@ const REACT_PLOT_CHROME_CSS = `
   color: var(--gg-tooltipInk, var(--gg-tooltip-foreground, var(--gg-theme-tooltipInk, var(--gg-ink, #1f2328))));
   font: inherit;
   white-space: nowrap;
+}
+.gg-legend-filters button {
+  min-width: 44px;
+  justify-content: center;
 }
 .gg-legend-filters input {
   width: 18px;
