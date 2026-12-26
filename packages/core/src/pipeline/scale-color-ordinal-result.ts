@@ -14,12 +14,11 @@ export function ordinalColorResolution(input: {
   name: "color" | "fill";
   values: readonly CellValue[];
   config: ColorScaleSpec | undefined;
-  legendTitle: string;
   scale: ColorScale;
   warnings: PipelineWarning[];
   advisories: Advisory[];
 }): ColorResolution {
-  const { name, values, config, legendTitle, scale, warnings, advisories } = input;
+  const { name, values, config, scale, warnings, advisories } = input;
   for (const w of scale.warnings) warnings.push({ code: w.code, message: w.message });
   if (config?.scheme === undefined && config?.range === undefined) {
     advisories.push({
@@ -49,7 +48,7 @@ export function ordinalColorResolution(input: {
     legendInput: {
       kind: "discrete",
       scale: name,
-      title: legendTitle,
+      title: "",
       domain,
       firstSeen: values,
       colorOf: (value: unknown) => resolvedScale.colorOf(value),
@@ -59,7 +58,7 @@ export function ordinalColorResolution(input: {
       id: `guide:${name}`,
       aesthetic: name,
       scaleType: "ordinal" as const,
-      title: legendTitle,
+      title: "",
       domain: Object.freeze([...domain]),
       entries: Object.freeze(entries),
       naValue,

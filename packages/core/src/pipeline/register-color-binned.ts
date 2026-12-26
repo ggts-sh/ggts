@@ -18,7 +18,6 @@ export function registerBinnedColor(): void {
       values: input.values,
       catalogValues: input.catalogValues,
       config: input.config ?? { type: "binned" },
-      legendTitle: input.legendTitle,
       warnings: input.warnings,
       editionDefaults: input.editionDefaults,
     }),

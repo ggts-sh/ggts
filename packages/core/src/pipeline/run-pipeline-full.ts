@@ -24,7 +24,7 @@ type PlotAtSize = (size: PlotSize, look?: PlotLook) => RenderModel;
  * Bind the data, compute the stats, and train the scales one time for all plot sizes and looks.
  *
  * The result builds the chart at one size, as `runPipeline` does. A `look` replaces the
- * theme and the labels of `spec`.
+ * theme, labels, and guides of `spec`.
  */
 export function preparePipeline(
   spec: SpecInput | PortableSpec,

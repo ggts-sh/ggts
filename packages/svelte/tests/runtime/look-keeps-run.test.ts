@@ -11,9 +11,30 @@ import LookPlot from "../fixtures/LookPlot.svelte";
 import { render } from "../helpers/render.js";
 
 const scope = { keys: "rows", x: "x", y: "y" };
-const rows = Array.from({ length: 30 }, (_, x) => ({ x, y: (x * 7) % 30, g: `g${x % 3}` }));
-const first = { title: "One", color: "Group", theme: "light" as const, base: 12 };
-type Look = Omit<typeof first, "theme"> & { theme: "light" | "dark" };
+const work = { reads: 0 };
+const rows = Array.from({ length: 30 }, (_, x) => ({
+  x,
+  get y() {
+    work.reads++;
+    return (x * 7) % 30;
+  },
+  g: `g${x % 3}`,
+}));
+const first: Look = {
+  title: "One",
+  color: "Group",
+  theme: "light",
+  base: 12,
+  guidePosition: "right",
+};
+type Look = {
+  title: string;
+  color: string;
+  theme: "light" | "dark";
+  base: number;
+  guideTitle?: string | undefined;
+  guidePosition: "right" | "bottom";
+};
 
 function mount(start: Look) {
   const interaction = createPlotInteraction();
@@ -50,25 +71,47 @@ function mount(start: Look) {
   };
 }
 
-it.each([false, true])("keeps the scales for a new title and theme (zoom: %s)", (zoomed) => {
-  const view = mount(first);
-  if (zoomed) view.zoom();
-  const trained = view.model().scales.x;
-  for (const change of [{ title: "Two" }, { theme: "dark" as const }, { base: 30 }]) {
-    const look: Look = { ...first, ...change };
-    const before = view.drawing();
-    view.show(look);
-    expect(view.model().scales.x).toBe(trained);
-    expect(view.drawing()).not.toBe(before);
-    const fresh = mount(look);
-    if (zoomed) fresh.zoom();
-    expect(view.drawing()).toBe(fresh.drawing());
-  }
-});
+it.each([false, true])(
+  "keeps the scales without retraining for a new title, legend title, theme, or guide (zoom: %s)",
+  (zoomed) => {
+    const view = mount(first);
+    if (zoomed) view.zoom();
+    const trainedX = view.model().scales.x;
+    const trainedColor = view.model().scales.color;
+    for (const change of [
+      { title: "Two" },
+      { color: "Team" },
+      { theme: "dark" as const },
+      { base: 30 },
+      { guidePosition: "bottom" as const },
+      { guideTitle: "Cohort", guidePosition: "bottom" as const },
+    ]) {
+      const look: Look = { ...first, ...change };
+      const before = view.drawing();
+      // `assemblePortableSpec` reads each row once to detect in-place mutations
+      // on `data`; the pipeline itself performs zero row reads.
+      work.reads = 0;
+      view.show(look);
+      expect(view.model().scales.x).toBe(trainedX);
+      expect(view.model().scales.color).toBe(trainedColor);
+      expect(work.reads, JSON.stringify(change)).toBe(rows.length);
+      expect(view.drawing()).not.toBe(before);
+      const expectedTitle = look.guideTitle ?? look.color;
+      expect(view.model().guidePlans.find((plan) => plan.aesthetic === "color")?.title).toBe(
+        expectedTitle,
+      );
+      const fresh = mount(look);
+      if (zoomed) fresh.zoom();
+      expect(view.drawing()).toBe(fresh.drawing());
+    }
+  },
+);
 
 it("shows a new legend title", () => {
   const view = mount(first);
+  work.reads = 0;
   view.show({ ...first, color: "Team" });
+  expect(work.reads).toBe(rows.length);
   expect(view.drawing()).toBe(mount({ ...first, color: "Team" }).drawing());
   expect(view.drawing()).toContain("Team");
 });

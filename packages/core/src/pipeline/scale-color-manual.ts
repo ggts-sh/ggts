@@ -16,10 +16,9 @@ export function resolveManualColorScale(input: {
   values: readonly CellValue[];
   observedValues: readonly CellValue[];
   config: ColorScaleSpec;
-  legendTitle: string;
   warnings: PipelineWarning[];
 }): ColorResolution {
-  const { name, values, observedValues, config, legendTitle, warnings } = input;
+  const { name, values, observedValues, config, warnings } = input;
   const domain = (config.domain ?? uniqueValues(values)).filter(
     (value): value is CellValue => value !== null,
   );
@@ -68,7 +67,7 @@ export function resolveManualColorScale(input: {
       ? {
           kind: "discrete",
           scale: name,
-          title: legendTitle,
+          title: "",
           domain,
           firstSeen: values,
           colorOf: (value: unknown) => scale.colorOf(value),
@@ -80,7 +79,7 @@ export function resolveManualColorScale(input: {
           id: `guide:${name}`,
           aesthetic: name,
           scaleType: "manual" as const,
-          title: legendTitle,
+          title: "",
           domain: Object.freeze([...domain]),
           entries: Object.freeze(entries),
           naValue,

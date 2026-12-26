@@ -23,11 +23,10 @@ export function resolveBinnedColorScale(input: {
   values: readonly CellValue[];
   catalogValues?: readonly CellValue[];
   config: ColorScaleSpec;
-  legendTitle: string;
   warnings: PipelineWarning[];
   editionDefaults: EditionDefaults;
 }): ColorResolution {
-  const { name, values, config, legendTitle, warnings, editionDefaults } = input;
+  const { name, values, config, warnings, editionDefaults } = input;
   const trainingValues =
     input.catalogValues !== undefined && input.catalogValues.length > 0
       ? input.catalogValues
@@ -108,7 +107,7 @@ export function resolveBinnedColorScale(input: {
     legendInput: {
       kind: "steps",
       scale: name,
-      title: legendTitle,
+      title: "",
       entries: steps.map(({ label, color, lower, upper, upperInclusive }) => ({
         value: lower,
         lower,
@@ -122,7 +121,7 @@ export function resolveBinnedColorScale(input: {
       type: "colorsteps" as const,
       id: `guide:${name}`,
       aesthetic: name,
-      title: legendTitle,
+      title: "",
       domain: Object.freeze([...domain] as [number, number]),
       transformedDomain: Object.freeze([...scale.transformedDomain] as [number, number]),
       transform: transformName,

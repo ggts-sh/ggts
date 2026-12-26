@@ -1,8 +1,9 @@
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 import type { PortableSpec } from "@ggts-sh/spec";
 import { fromAny } from "@total-typescript/shoehorn";
 
 import { preparePipeline, runPipeline } from "../src/index.js";
+import * as setupRunTheme from "../src/pipeline/setup-run-theme.js";
 
 const SIZES = [
   { width: 640, height: 400 },
@@ -71,15 +72,43 @@ describe("preparePipeline", () => {
     expect(model.row(4)).toEqual(want.row(4));
   });
 
-  it("builds each theme and title without a read of the rows", () => {
+  it("builds each theme, legend title, and guide without a read of the rows", () => {
     const { spec, work } = countedPlot(true);
-    const labs = { color: "Legend title" };
-    const atSize = preparePipeline({ ...spec, labs }, {});
+    const baseLabs = { color: "Legend title" };
+    const atSize = preparePipeline(
+      {
+        ...spec,
+        labs: baseLabs,
+        guides: { color: { type: "legend", title: "Base guide title" } },
+      },
+      {},
+    );
     const looks = [
-      { labs: { ...labs, title: "Title", subtitle: "Two", caption: "Three", x: "X", y: "Y" } },
-      { labs, theme: "dark" as const },
-      { labs, theme: { name: "sparkline" as const, titleSize: 30 } },
-      { labs },
+      {
+        labs: {
+          title: "Title",
+          subtitle: "Two",
+          caption: "Three",
+          x: "X",
+          y: "Y",
+          color: "Renamed lab",
+        },
+      },
+      {
+        labs: { color: "Lab title" },
+        guides: {
+          color: { type: "legend" as const, title: "Guide wins", position: "bottom" as const },
+        },
+      },
+      {
+        labs: { color: "" },
+      },
+      {
+        guides: { color: { type: "none" as const } },
+      },
+      { labs: baseLabs, theme: "dark" as const },
+      { labs: baseLabs, theme: { name: "sparkline" as const, titleSize: 30 } },
+      {},
     ];
     for (const look of looks) {
       const want = runPipeline({ ...spec, ...look }, SIZES[0]!);
@@ -90,7 +119,192 @@ describe("preparePipeline", () => {
       expect(model.warnings).toEqual(want.warnings);
       expect(model.advisories).toEqual(want.advisories);
       expect(model.guidePlans).toEqual(want.guidePlans);
+      const colorPlan = model.guidePlans.find((plan) => plan.aesthetic === "color");
+      expect(colorPlan).toBeDefined();
+      const expectedTitle =
+        (look.guides?.color?.type === "legend" ? look.guides.color.title : undefined) ??
+        look.labs?.color ??
+        "g";
+      expect(colorPlan!.title).toBe(expectedTitle);
+      const colorLegend = model.scene.legends.find((legend) => legend.scale === "color");
+      if (colorLegend !== undefined) expect(colorLegend.title).toBe(expectedTitle);
     }
     expect(() => atSize(SIZES[0]!, fromAny({ theme: "no such theme" }))).toThrow("no such theme");
+  });
+
+  it("enforces strict replace semantics and preserves explicit title signals for legend merging", () => {
+    const rows = [
+      { x: 1, y: 2, cohort: "Control" },
+      { x: 2, y: 4, cohort: "Treatment" },
+    ];
+    const spec: PortableSpec = {
+      edition: 2026,
+      data: { values: rows },
+      aes: {
+        x: { field: "x" },
+        y: { field: "y" },
+        color: { field: "cohort" },
+        shape: { field: "cohort" },
+      },
+      layers: [{ geom: "point" }],
+      theme: "dark",
+      labs: { color: "Color cohort", shape: "Shape cohort" },
+      guides: { color: { type: "legend", position: "bottom" } },
+    };
+    const atSize = preparePipeline(spec, {});
+
+    // Omitting theme, labs, and guides resets all three instead of inheriting from the base spec.
+    const cleared = atSize(SIZES[0]!, {});
+    const clearedWant = runPipeline(
+      { edition: spec.edition, data: spec.data, aes: spec.aes, layers: spec.layers },
+      SIZES[0]!,
+    );
+    expect(cleared.scene).toEqual(clearedWant.scene);
+    expect(cleared.guidePlans).toEqual(clearedWant.guidePlans);
+    expect(cleared.scene.legends).toHaveLength(1);
+    expect(cleared.scene.legends[0]?.aesthetics).toEqual(["color", "shape"]);
+
+    // Explicit empty-string title on secondary aesthetic prevents merging with color.
+    const splitByEmptyTitle = atSize(SIZES[0]!, {
+      labs: { color: "Cohort", shape: "" },
+    });
+    expect(splitByEmptyTitle.scene.legends).toHaveLength(2);
+    expect(splitByEmptyTitle.guidePlans.find((p) => p.aesthetic === "color")?.title).toBe("Cohort");
+    expect(splitByEmptyTitle.guidePlans.find((p) => p.aesthetic === "shape")?.title).toBe("");
+
+    // Explicit guide title on secondary aesthetic splits; removing it merges again.
+    const splitByGuide = atSize(SIZES[0]!, {
+      labs: { color: "Cohort" },
+      guides: { shape: { type: "legend", title: "Marker" } },
+    });
+    expect(splitByGuide.scene.legends).toHaveLength(2);
+    expect(splitByGuide.guidePlans.find((p) => p.aesthetic === "shape")?.title).toBe("Marker");
+    const mergedAgain = atSize(SIZES[0]!, { labs: { color: "Cohort" } });
+    expect(mergedAgain.scene.legends).toHaveLength(1);
+    expect(mergedAgain.scene.legends[0]?.title).toBe("Cohort");
+  });
+
+  it("computes forced-identity legends and guidePlans downstream from PlotLook without reading rows", () => {
+    const work = { reads: 0 };
+    const values = [
+      {
+        get x() {
+          work.reads++;
+          return 1;
+        },
+        y: 2,
+        c: "#ff0000",
+        s: "circle",
+        sz: 4,
+      },
+      {
+        get x() {
+          work.reads++;
+          return 2;
+        },
+        y: 3,
+        c: "#0000ff",
+        s: "square",
+        sz: 8,
+      },
+    ];
+    const spec: PortableSpec = {
+      edition: 2026,
+      data: { values },
+      aes: {
+        x: { field: "x" },
+        y: { field: "y" },
+        color: { field: "c" },
+        shape: { field: "s" },
+        size: { field: "sz" },
+      },
+      layers: [{ geom: "point" }],
+      scales: {
+        color: { type: "identity" },
+        shape: { type: "identity" },
+        size: { type: "identity" },
+      },
+    };
+    const atSize = preparePipeline(spec, {});
+    work.reads = 0;
+
+    const hidden = atSize(SIZES[0]!, {});
+    expect(work.reads).toBe(0);
+    expect(hidden.scene.legends).toHaveLength(0);
+    expect(hidden.guidePlans.some((plan) => plan.aesthetic === "color")).toBe(false);
+    expect(hidden.guidePlans.some((plan) => plan.aesthetic === "shape")).toBe(false);
+    expect(hidden.guidePlans.some((plan) => plan.aesthetic === "size")).toBe(false);
+
+    const forced = atSize(SIZES[0]!, {
+      labs: { color: "Raw color", shape: "Raw shape", size: "Raw size" },
+      guides: {
+        color: { type: "legend", force: true, title: "Exact color" },
+        shape: { type: "legend", force: true },
+        size: { type: "legend", force: true },
+      },
+    });
+    expect(work.reads).toBe(0);
+    expect(forced.scene.legends).toHaveLength(3);
+    expect(forced.guidePlans.find((plan) => plan.aesthetic === "color")?.title).toBe("Exact color");
+    expect(forced.guidePlans.find((plan) => plan.aesthetic === "shape")?.title).toBe("Raw shape");
+    expect(forced.guidePlans.find((plan) => plan.aesthetic === "size")?.title).toBe("Raw size");
+    expect(forced.scene.legends.find((legend) => legend.scale === "color")?.title).toBe(
+      "Exact color",
+    );
+
+    const cleared = atSize(SIZES[0]!, {});
+    expect(work.reads).toBe(0);
+    expect(cleared.scene.legends).toHaveLength(0);
+    expect(cleared.guidePlans.some((plan) => plan.aesthetic === "color")).toBe(false);
+  });
+
+  it("applies and reverts band axis guide overrides from PlotLook without mutating trained scales", () => {
+    const spec: PortableSpec = {
+      edition: 2026,
+      data: {
+        values: [
+          { cat: "Alpha", y: 1 },
+          { cat: "Beta", y: 2 },
+        ],
+      },
+      aes: { x: { field: "cat" }, y: { field: "y" } },
+      layers: [{ geom: "col" }],
+      scales: { x: { type: "band", guide: { mode: "off" } } },
+    };
+    const atSize = preparePipeline(spec, {});
+    const hidden = atSize(SIZES[0]!, {});
+    expect(hidden.scene.axes.x.ticks.every((tick) => tick.label === "")).toBe(true);
+
+    const shown = atSize(SIZES[0]!, {
+      guides: { x: { type: "axis", showLabels: true } },
+    });
+    expect(shown.scene.axes.x.ticks.some((tick) => tick.label !== "")).toBe(true);
+
+    const hiddenAgain = atSize(SIZES[0]!, {});
+    expect(hiddenAgain.scene.axes.x.ticks.every((tick) => tick.label === "")).toBe(true);
+  });
+
+  it("caches resolved object themes across resizes and rebuilds when the theme changes", () => {
+    const { spec } = countedPlot(false);
+    const themeA = { name: "dark" as const, titleSize: 22 };
+    const themeB = { name: "light" as const, titleSize: 18 };
+    const spy = spyOn(setupRunTheme, "resolvePipelineTheme");
+    try {
+      const atSize = preparePipeline({ ...spec, theme: themeA }, {});
+      expect(spy).toHaveBeenCalledTimes(1);
+
+      const first = atSize(SIZES[0]!, { theme: themeA });
+      const second = atSize({ width: 800, height: 500 }, { theme: themeA });
+      expect(spy).toHaveBeenCalledTimes(1);
+      expect(first.scene.theme).toBe(second.scene.theme);
+
+      const third = atSize({ width: 800, height: 500 }, { theme: themeB });
+      expect(spy).toHaveBeenCalledTimes(2);
+      expect(third.scene.theme.titleSize).toBe(18);
+      atSize({ width: 640, height: 360 }, { theme: themeB });
+      expect(spy).toHaveBeenCalledTimes(2);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

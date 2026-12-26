@@ -1,16 +1,28 @@
 /**
  * Finalize phase: two-pass panel layout only.
  */
-import type { CellValue, CoordRadialSpec, PortableSpec, TemporalScaleKind } from "@ggts-sh/spec";
+import type {
+  CellValue,
+  CoordRadialSpec,
+  PortableSpec,
+  StyleAesthetic,
+  TemporalScaleKind,
+} from "@ggts-sh/spec";
 import { getTemporalRuntime } from "../temporal-runtime.js";
 
 import { buildPolarProjector } from "../coord-polar.js";
+import type { GuidePlan } from "../layout/guide-plan-types.js";
 import { perfNow, perfStage } from "../perf.js";
 import type { ThemeTokens } from "../theme.js";
 
 import { TemporalGuideIntervalError } from "../layout/temporal-guide.js";
 import { facetSpaceFlags } from "./facets-form.js";
 import { prepareLegendInputs, resolveAxisGuide, type AxisGuideAppearance } from "./guide-config.js";
+import {
+  resolveIdentityColorLegendItem,
+  resolveIdentityStyleLegendItem,
+  resolveLayoutScalesConfig,
+} from "./identity-guide.js";
 import { collectPanelLayoutWarnings } from "./panel-diagnostics.js";
 import { getGeomHooks } from "./geometry-registry.js";
 import { collectResolvedStyleScales } from "./geometry-style.js";
@@ -111,17 +123,39 @@ function legendInputsForLayout(
   prepared: PreparedPanels,
   normalized: PortableSpec,
 ) {
+  const { scalesConfig, allFrames, colorResolution, fillResolution, styleResolutions } = trained;
   return prepareLegendInputs({
     items: [
-      { input: trained.colorResolution.legendInput, plan: trained.colorResolution.guidePlan },
-      { input: trained.fillResolution.legendInput, plan: trained.fillResolution.guidePlan },
-      ...Object.values(trained.styleResolutions).map((resolution) => ({
-        input: resolution.legendInput,
-        plan: resolution.guidePlan,
-      })),
+      resolveIdentityColorLegendItem({
+        aesthetic: "color",
+        resolved: colorResolution.resolved,
+        fallback: { input: colorResolution.legendInput, plan: colorResolution.guidePlan },
+        frames: allFrames,
+        scales: scalesConfig,
+        guides: normalized.guides,
+      }),
+      resolveIdentityColorLegendItem({
+        aesthetic: "fill",
+        resolved: fillResolution.resolved,
+        fallback: { input: fillResolution.legendInput, plan: fillResolution.guidePlan },
+        frames: allFrames,
+        scales: scalesConfig,
+        guides: normalized.guides,
+      }),
+      ...Object.entries(styleResolutions).map(([aesthetic, resolution]) =>
+        resolveIdentityStyleLegendItem({
+          aesthetic: aesthetic as StyleAesthetic,
+          resolved: resolution.resolved,
+          fallback: { input: resolution.legendInput, plan: resolution.guidePlan },
+          frames: allFrames,
+          scales: scalesConfig,
+          guides: normalized.guides,
+        }),
+      ),
     ],
+    allFrames,
     bindings: prepared.bindings,
-    scales: trained.scalesConfig,
+    scales: scalesConfig,
     guides: normalized.guides,
     labs: normalized.labs,
   });
@@ -187,6 +221,10 @@ function geomLayoutWarnings(input: StackBandDiagnosticsInput): PipelineWarning[]
   return [...checks].flatMap((check) => check?.(input) ?? []);
 }
 
+export type FinalizePanelLayoutResult = PanelLayoutResult & {
+  readonly legendGuidePlans: readonly Exclude<GuidePlan, { type: "axis" }>[];
+};
+
 export function finalizePanelLayoutPass(input: {
   normalized: PortableSpec;
   options: RunOptions;
@@ -195,7 +233,7 @@ export function finalizePanelLayoutPass(input: {
   prepared: PreparedPanels;
   trained: TrainedPipelineScales;
   warnings: PipelineWarning[];
-}): PanelLayoutResult {
+}): FinalizePanelLayoutResult {
   const { normalized, options, theme, flip, prepared, trained, warnings } = input;
   const { faceted, freeX, freeY, nrow, ncol, facetPanels, strip } = prepared;
   const { xTraining, yTraining, panelScales, scalesConfig, allFrames, styleResolutions } = trained;
@@ -216,9 +254,14 @@ export function finalizePanelLayoutPass(input: {
 
   const xGuide = resolveAxisGuide("x", scalesConfig, normalized.guides, theme);
   const yGuide = resolveAxisGuide("y", scalesConfig, normalized.guides, theme);
+  const layoutScalesConfig = resolveLayoutScalesConfig(scalesConfig, normalized.guides);
   const coord = normalized.coord;
   const labs = guideLabels(normalized, xGuide, yGuide);
-  const legendInputs = legendInputsForLayout(trained, prepared, normalized);
+  const { legendInputs, guidePlans: legendGuidePlans } = legendInputsForLayout(
+    trained,
+    prepared,
+    normalized,
+  );
 
   // Radial expand:false / theta·r limits remaps geometry via scalesForCoordExpand
   // (assemble-geometry-batches). Layout ticks and displayScales must use the same
@@ -261,7 +304,7 @@ export function finalizePanelLayoutPass(input: {
     hGuide: flip ? yGuide : xGuide,
     vGuide: flip ? xGuide : yGuide,
     labs,
-    scalesConfig,
+    scalesConfig: layoutScalesConfig,
     xScale: xTraining.scale,
     yScale: yTraining.scale,
     xTemporalKind: temporalKind("x"),
@@ -289,5 +332,5 @@ export function finalizePanelLayoutPass(input: {
     }),
     ...geomLayoutWarnings({ prepared, trained, panelLayout, flip, coord: normalized.coord }),
   );
-  return panelLayout;
+  return { ...panelLayout, legendGuidePlans: Object.freeze(legendGuidePlans) };
 }

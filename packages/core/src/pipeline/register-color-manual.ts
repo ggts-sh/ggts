@@ -15,7 +15,6 @@ export function registerManualColor(): void {
       values: input.catalogValues.length > 0 ? input.catalogValues : input.values,
       observedValues: input.values,
       config: input.config ?? { type: "manual", range: [] },
-      legendTitle: input.legendTitle,
       warnings: input.warnings,
     }),
   );

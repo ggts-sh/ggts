@@ -21,8 +21,7 @@ import { assembleRenderModel } from "./assemble-render-model.js";
 import { computeBaselineDomains, computeEffectiveDomains } from "./compute-domains.js";
 import { dedupeScaleDiagnostics } from "./diagnostics-emit.js";
 import { finalizeGeometryAndScene } from "./finalize-geometry-scene.js";
-import { finalizePanelLayoutPass } from "./finalize-layout-pass.js";
-import type { PanelLayoutResult } from "./panel-layout.js";
+import { finalizePanelLayoutPass, type FinalizePanelLayoutResult } from "./finalize-layout-pass.js";
 import { resolveLayerBackends } from "./layer-backends.js";
 import { resolveLayerFields, resolveLayerScaledConstants } from "./layer-fields.js";
 import type { PreparedPanels } from "./prepare-panels.js";
@@ -44,7 +43,7 @@ export interface PipelineRunState {
 
 export interface FinalizedScene {
   readonly scene: Scene;
-  readonly panelLayout: PanelLayoutResult;
+  readonly panelLayout: FinalizePanelLayoutResult;
   readonly coordProjectors: readonly PanelCoordProjector[];
 }
 
@@ -238,14 +237,7 @@ export function finalize(run: PipelineRunState): RenderModel {
       ...prepared.scaleDiagnostics,
       ...dedupeScaleDiagnostics(trained.scaleDiagnostics),
     ],
-    guidePlans: Object.freeze([
-      ...panelLayout.guidePlans,
-      ...(colorResolution.guidePlan === null ? [] : [colorResolution.guidePlan]),
-      ...(fillResolution.guidePlan === null ? [] : [fillResolution.guidePlan]),
-      ...Object.values(styleResolutions).flatMap((resolution) =>
-        resolution.guidePlan === null ? [] : [resolution.guidePlan],
-      ),
-    ]),
+    guidePlans: Object.freeze([...panelLayout.guidePlans, ...panelLayout.legendGuidePlans]),
     coordProjectors,
     flipped: flip,
     xConversion: prepared.xConversion,

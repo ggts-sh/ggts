@@ -1,5 +1,5 @@
 /** Resolve all mapped non-color style scales for one pipeline run. */
-import { humanizeFieldTitle, type PortableSpec, type StyleAesthetic } from "@ggts-sh/spec";
+import type { PortableSpec, StyleAesthetic } from "@ggts-sh/spec";
 
 import type { ColumnTable } from "../table.js";
 
@@ -10,7 +10,6 @@ const STYLE_AESTHETICS = ["size", "linewidth", "alpha", "shape", "linetype"] as 
 
 export function trainPipelineStyleScales(input: {
   scalesConfig: NonNullable<PortableSpec["scales"]>;
-  labs: NonNullable<PortableSpec["labs"]>;
   allFrames: readonly LayerFrame[];
   bindings: readonly LayerBinding[];
   table: ColumnTable;
@@ -19,14 +18,9 @@ export function trainPipelineStyleScales(input: {
   warnings: PipelineWarning[];
   advisories: Advisory[];
 }) {
-  const { scalesConfig, labs, allFrames, bindings, table, sourceTable, options, warnings } = input;
+  const { scalesConfig, allFrames, bindings, table, sourceTable, options, warnings } = input;
   const styleResolutions = {} as Record<StyleAesthetic, ReturnType<typeof resolveStyleScale>>;
   for (const aesthetic of STYLE_AESTHETICS) {
-    const firstField =
-      allFrames.find((frame) => frame.binding[aesthetic].field !== null)?.binding[aesthetic]
-        .field ??
-      bindings.find((binding) => binding[aesthetic].field !== null)?.[aesthetic].field ??
-      "";
     styleResolutions[aesthetic] = resolveStyleScale({
       aesthetic,
       frames: allFrames,
@@ -35,7 +29,6 @@ export function trainPipelineStyleScales(input: {
       sourceTable,
       config: scalesConfig[aesthetic],
       prevState: options.prevScales?.[aesthetic] ?? null,
-      title: labs[aesthetic] ?? humanizeFieldTitle(firstField),
       warnings,
     });
   }

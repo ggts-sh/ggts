@@ -1,7 +1,7 @@
 /**
  * Resolve global color and fill scales for a pipeline run.
  */
-import { humanizeFieldTitle, type PortableSpec } from "@ggts-sh/spec";
+import type { PortableSpec } from "@ggts-sh/spec";
 
 import type { EditionDefaults } from "../editions.js";
 import type { ColumnTable } from "../table.js";
@@ -11,7 +11,6 @@ import type { Advisory, LayerBinding, LayerFrame, PipelineWarning, RunOptions } 
 
 export function trainPipelineColorScales(input: {
   scalesConfig: NonNullable<PortableSpec["scales"]>;
-  labs: NonNullable<PortableSpec["labs"]>;
   allFrames: readonly LayerFrame[];
   bindings: readonly LayerBinding[];
   table: ColumnTable;
@@ -27,7 +26,6 @@ export function trainPipelineColorScales(input: {
 } {
   const {
     scalesConfig,
-    labs,
     allFrames,
     bindings,
     table,
@@ -38,14 +36,6 @@ export function trainPipelineColorScales(input: {
     advisories,
   } = input;
 
-  // Frames vanish when runtime filters remove every row, but the bindings
-  // still name the mapped fields — the recovery legend needs its heading.
-  const firstColorField =
-    allFrames.find((f) => f.binding.color.field !== null)?.binding.color.field ??
-    bindings.find((binding) => binding.color.field !== null)?.color.field;
-  const firstFillField =
-    allFrames.find((f) => f.binding.fill.field !== null)?.binding.fill.field ??
-    bindings.find((binding) => binding.fill.field !== null)?.fill.field;
   const colorResolution = resolveColorScale(
     "color",
     allFrames,
@@ -54,7 +44,6 @@ export function trainPipelineColorScales(input: {
     sourceTable,
     scalesConfig.color,
     options.prevScales?.["color"] ?? null,
-    labs.color ?? humanizeFieldTitle(firstColorField ?? ""),
     warnings,
     advisories,
     editionDefaults,
@@ -67,7 +56,6 @@ export function trainPipelineColorScales(input: {
     sourceTable,
     scalesConfig.fill,
     options.prevScales?.["fill"] ?? null,
-    labs.fill ?? humanizeFieldTitle(firstFillField ?? ""),
     warnings,
     advisories,
     editionDefaults,

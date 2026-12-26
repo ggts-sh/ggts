@@ -18,13 +18,11 @@ export function resolveOrdinalColorScale(input: {
   values: readonly CellValue[];
   config: ColorScaleSpec | undefined;
   prevState: ScaleState | null;
-  legendTitle: string;
   warnings: PipelineWarning[];
   advisories: Advisory[];
   editionDefaults: EditionDefaults;
 }): ColorResolution {
-  const { name, values, config, prevState, legendTitle, warnings, advisories, editionDefaults } =
-    input;
+  const { name, values, config, prevState, warnings, advisories, editionDefaults } = input;
 
   const range = resolveOrdinalPipelineRange(config, editionDefaults.categoricalPalette);
   const scale = trainOrdinalColorScale({ name, values, config, prevState, range });
@@ -32,7 +30,6 @@ export function resolveOrdinalColorScale(input: {
     name,
     values,
     config,
-    legendTitle,
     scale,
     warnings,
     advisories,

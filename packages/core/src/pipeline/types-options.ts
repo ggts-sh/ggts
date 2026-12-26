@@ -51,10 +51,7 @@ export interface RunOptions {
 }
 
 export type PlotSize = Pick<RunOptions, "width" | "height">;
-/**
- * The parts of a plot that only its layout reads. The titles of the legends are the
- * exception: a prepared run reads them, so they must be the same there and here.
- */
-export type PlotLook = Pick<PortableSpec, "labs" | "theme">;
+/** Presentation-only fields applied downstream of data binding, stats, and scale training. */
+export type PlotLook = Pick<PortableSpec, "labs" | "theme" | "guides">;
 /** The options of the work that does not depend on the plot size. */
 export type UnsizedRunOptions = Omit<RunOptions, keyof PlotSize>;

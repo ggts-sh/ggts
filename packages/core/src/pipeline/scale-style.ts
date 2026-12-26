@@ -22,10 +22,9 @@ export function resolveStyleScale(input: {
   sourceTable: ColumnTable;
   config: NonNullable<PortableSpec["scales"]>[StyleAesthetic] | undefined;
   prevState: ScaleState | null;
-  title: string;
   warnings: PipelineWarning[];
 }): StyleResolution {
-  const { aesthetic, config, prevState, title, warnings } = input;
+  const { aesthetic, config, prevState, warnings } = input;
   // Sequential/binned/identity resolutions never read the source catalog,
   // so a provably-continuous numeric aesthetic skips the full-column dedupe
   // walk (100k rows × encodeKey × Set per mapped field on dense plots).
@@ -70,7 +69,6 @@ export function resolveStyleScale(input: {
     }),
     config,
     prevState,
-    title,
     warnings,
   };
   return resolve(resolved);

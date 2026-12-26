@@ -13,7 +13,6 @@ const base = {
   anyDiscrete: true,
   anyIndexable: false,
   prevState: null,
-  title: "shape",
 };
 
 describe("resolveFiniteStyleScale identity", () => {
@@ -32,7 +31,7 @@ describe("resolveFiniteStyleScale identity", () => {
     expect(warnings.some((w) => w.code === "style-unknown-values")).toBe(true);
   });
 
-  it("builds a force-guide legend domain from observed valid symbols", () => {
+  it("defers force-guide legend construction downstream of scale training", () => {
     const resolution = resolveFiniteStyleScale({
       ...base,
       values: ["circle", "square", "circle", "triangle"],
@@ -42,10 +41,8 @@ describe("resolveFiniteStyleScale identity", () => {
       },
       warnings: [],
     });
-    expect(resolution.guidePlan?.type).toBe("discrete");
-    if (resolution.guidePlan?.type !== "discrete") throw new Error("expected discrete guide");
-    expect(resolution.guidePlan.domain).toEqual(["circle", "square", "triangle"]);
-    expect(resolution.legendInput?.kind).toBe("discrete");
+    expect(resolution.guidePlan).toBeNull();
+    expect(resolution.legendInput).toBeNull();
   });
 });
 

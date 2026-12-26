@@ -1,5 +1,6 @@
 /** Resolve guide precedence, visibility, strict merge identity, and ordering. */
 import {
+  humanizeFieldTitle,
   STYLE_AESTHETIC_GEOMS,
   type GuideSpec,
   type GuidesSpec,
@@ -14,7 +15,7 @@ import { encodeKey } from "../scales/state.js";
 import type { ThemeTokens } from "../theme.js";
 
 import { enrichPaintLegendKeys, paintLineLinetypeLookup } from "./guide-paint-keys.js";
-import { PipelineError, type LayerBinding } from "./types.js";
+import { PipelineError, type LayerBinding, type LayerFrame } from "./types.js";
 
 type GuideAesthetic = "x" | "y" | "color" | "fill" | StyleAesthetic;
 type NonPositionAesthetic = Exclude<GuideAesthetic, "x" | "y">;
@@ -89,7 +90,7 @@ export interface LegendResolutionItem {
   plan: Exclude<GuidePlan, { type: "axis" }> | null;
 }
 
-function effectiveGuide(
+export function effectiveGuide(
   aesthetic: GuideAesthetic,
   defaultType: "legend" | "colorbar" | "colorsteps",
   scales: Scales,
@@ -302,17 +303,42 @@ function mergeDiscrete(
   };
 }
 
+export interface PreparedLegendResult {
+  legendInputs: LegendInput[];
+  guidePlans: Exclude<GuidePlan, { type: "axis" }>[];
+}
+
 export function prepareLegendInputs(input: {
   items: readonly LegendResolutionItem[];
+  allFrames: readonly LayerFrame[];
   bindings: readonly LayerBinding[];
   scales: Scales;
   guides: GuidesSpec | undefined;
   labs?: PortableSpec["labs"];
-}): LegendInput[] {
-  const prepared = input.items
-    .map((item) => prepareLegendItem(item, input))
-    .filter((item): item is PreparedLegend => item !== undefined);
-  return mergePreparedLegends(prepared, input.bindings);
+}): PreparedLegendResult {
+  const prepared: PreparedLegend[] = [];
+  const guidePlans: Exclude<GuidePlan, { type: "axis" }>[] = [];
+  for (const item of input.items) {
+    const result = prepareLegendItem(item, input);
+    if (result.plan !== null) guidePlans.push(result.plan);
+    if (result.prepared !== undefined) prepared.push(result.prepared);
+  }
+  return {
+    legendInputs: mergePreparedLegends(prepared, input.bindings),
+    guidePlans,
+  };
+}
+
+function firstMappedField(
+  aesthetic: NonPositionAesthetic,
+  allFrames: readonly LayerFrame[],
+  bindings: readonly LayerBinding[],
+): string {
+  return (
+    allFrames.find((frame) => frame.binding[aesthetic].field !== null)?.binding[aesthetic].field ??
+    bindings.find((binding) => binding[aesthetic].field !== null)?.[aesthetic].field ??
+    ""
+  );
 }
 
 type PreparedLegend = {
@@ -328,17 +354,29 @@ type PreparedLegend = {
 function prepareLegendItem(
   item: LegendResolutionItem,
   input: Parameters<typeof prepareLegendInputs>[0],
-): PreparedLegend | undefined {
-  if (item.input === null || item.plan === null) return undefined;
-  const aesthetic = item.input.scale;
+): { plan: Exclude<GuidePlan, { type: "axis" }> | null; prepared: PreparedLegend | undefined } {
+  if (item.plan === null) return { plan: null, prepared: undefined };
+  const aesthetic = item.plan.aesthetic;
   const defaultType =
-    item.input.kind === "ramp" ? "colorbar" : item.input.kind === "steps" ? "colorsteps" : "legend";
+    item.plan.type === "colorbar"
+      ? "colorbar"
+      : item.plan.type === "colorsteps"
+        ? "colorsteps"
+        : "legend";
   const guide = effectiveGuide(aesthetic, defaultType, input.scales, input.guides);
-  if (guide.type === "none") return undefined;
-  const appearance = appearanceOf(guide, item.input.title);
+  const baseTitle =
+    input.labs?.[aesthetic] ??
+    humanizeFieldTitle(firstMappedField(aesthetic, input.allFrames, input.bindings));
+  const resolvedTitle = guide.type === "none" ? baseTitle : (guide.title ?? baseTitle);
+  const plan =
+    item.plan.title === resolvedTitle
+      ? item.plan
+      : Object.freeze({ ...item.plan, title: resolvedTitle });
+  if (item.input === null || guide.type === "none") return { plan, prepared: undefined };
+  const appearance = appearanceOf(guide, baseTitle);
   if (appearance.type !== defaultType)
     throwGuideCompatibilityError(input, aesthetic, appearance.type, defaultType);
-  if (singleManualLegend(item.plan, appearance)) return undefined;
+  if (singleManualLegend(plan, appearance)) return { plan, prepared: undefined };
   const decorated = {
     ...item.input,
     title: appearance.title,
@@ -351,16 +389,19 @@ function prepareLegendItem(
       : decorated;
   const hasExplicitTitle = guide.title !== undefined || input.labs?.[aesthetic] !== undefined;
   return {
-    input: withMarkKeys,
-    plan: item.plan,
-    guide,
-    appearance,
-    appearanceKey: appearanceIdentityKey(appearance),
-    hasExplicitTitle,
-    semanticId:
-      withMarkKeys.kind === "discrete"
-        ? semanticIdentity(withMarkKeys, item.plan)
-        : `unique:${item.plan.id}`,
+    plan,
+    prepared: {
+      input: withMarkKeys,
+      plan,
+      guide,
+      appearance,
+      appearanceKey: appearanceIdentityKey(appearance),
+      hasExplicitTitle,
+      semanticId:
+        withMarkKeys.kind === "discrete"
+          ? semanticIdentity(withMarkKeys, plan)
+          : `unique:${plan.id}`,
+    },
   };
 }
 

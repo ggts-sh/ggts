@@ -49,7 +49,6 @@ describe("resolveStyleScale", () => {
         range: ["circle", "square"],
       },
       prevState: null,
-      title: "shape",
       warnings,
     });
     expect(resolution.guidePlan?.type).toBe("discrete");
@@ -100,7 +99,6 @@ describe("resolveStyleScale", () => {
         domain: ["2024-01-01", "2024-01-31"],
       },
       prevState: null,
-      title: "size",
       warnings,
     });
     expect(resolution.resolved).not.toBeNull();
@@ -153,7 +151,6 @@ describe("resolveStyleScale", () => {
         range: ["circle", "square"],
       },
       prevState: null,
-      title: "shape",
       warnings,
     });
     expect(resolution.guidePlan?.type).toBe("discrete");
@@ -205,7 +202,6 @@ describe("resolveStyleScale", () => {
         range: [2, 6],
       },
       prevState: null,
-      title: "size",
       warnings,
     });
     expect(resolution.resolved).not.toBeNull();
@@ -260,7 +256,6 @@ describe("resolveStyleScale", () => {
           breaks: ["2024-01-01", "2024-01-15", "2024-01-31"],
         },
         prevState: null,
-        title: "size",
         warnings,
       }),
     ).toThrow();
@@ -303,7 +298,6 @@ describe("resolveStyleScale", () => {
       sourceTable: table,
       config: undefined,
       prevState: null,
-      title: "size",
       warnings,
     });
     expect(resolution).toEqual({
@@ -354,7 +348,6 @@ describe("resolveStyleScale", () => {
       sourceTable: table,
       config: { type: "ordinal" },
       prevState: null,
-      title: "shape",
       warnings,
     });
     expect(resolution.resolved?.scale.domain).toEqual(["focus"]);
@@ -412,7 +405,6 @@ describe("resolveStyleScale", () => {
       sourceTable,
       config: { type: "ordinal" },
       prevState: null,
-      title: "shape",
       warnings,
     });
     expect(resolution.resolved?.scale.domain).toEqual(["a", "b", "c"]);

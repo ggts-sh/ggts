@@ -14,7 +14,6 @@ export function registerIdentityColor(): void {
       name: input.name,
       values: input.values,
       config: input.config ?? { type: "identity" },
-      legendTitle: input.legendTitle,
       warnings: input.warnings,
     }),
   );

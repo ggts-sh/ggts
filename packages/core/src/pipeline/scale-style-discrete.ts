@@ -38,7 +38,6 @@ export function discreteStyleResolution(input: {
   indexable?: boolean;
   nonInteractiveValues?: readonly CellValue[];
   prevState: ScaleState | null;
-  title: string;
   warnings: PipelineWarning[];
 }): StyleResolution {
   const {
@@ -55,7 +54,6 @@ export function discreteStyleResolution(input: {
     indexable,
     nonInteractiveValues,
     prevState,
-    title,
     warnings,
   } = input;
   if (kind === "manual" && domain !== undefined && domain.length !== range.length) {
@@ -138,7 +136,7 @@ export function discreteStyleResolution(input: {
         : {
             kind: "discrete" as const,
             scale: aesthetic,
-            title,
+            title: "",
             // Stat-only mappings have no field/constant to index, so the key
             // index resolves no rows — render swatches but disable hover/click.
             ...(indexable === false && { interactive: false }),
@@ -154,7 +152,7 @@ export function discreteStyleResolution(input: {
             id: `guide:${aesthetic}`,
             aesthetic,
             scaleType: kind,
-            title,
+            title: "",
             domain: Object.freeze([...legendDomain]),
             entries: Object.freeze(entries),
             naValue,
