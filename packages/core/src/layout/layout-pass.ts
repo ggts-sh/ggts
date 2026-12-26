@@ -64,10 +64,11 @@ function maxLabeledWidth(axis: AxisTicks, measurer: TextMeasurer, fontSize: numb
   return max;
 }
 
-function applyBandLabelEvery(axis: AxisTicks, every: number): void {
-  for (let index = 0; index < axis.ticks.length; index++) {
-    axis.ticks[index]!.labeled = index % every === 0;
-  }
+function withBandLabelEvery(axis: AxisTicks, every: number): AxisTicks {
+  return {
+    ...axis,
+    ticks: axis.ticks.map((tick, index) => ({ ...tick, labeled: index % every === 0 })),
+  };
 }
 
 function thinBandForWidth(
@@ -76,22 +77,16 @@ function thinBandForWidth(
   currentWidth: number,
   measurer: TextMeasurer,
   fontSize: number,
-): { every: number; width: number; improved: boolean } {
-  if (every * 2 >= axis.ticks.length) {
-    return { every, width: currentWidth, improved: false };
-  }
-  let probe = every * 2;
-  for (;;) {
-    applyBandLabelEvery(axis, probe);
-    const nextWidth = maxLabeledWidth(axis, measurer, fontSize);
-    if (nextWidth < currentWidth) {
-      return { every: probe, width: nextWidth, improved: true };
-    }
+): { axis: AxisTicks; every: number; width: number; improved: boolean } {
+  if (every * 2 >= axis.ticks.length) return { axis, every, width: currentWidth, improved: false };
+  for (let probe = every * 2; ; probe *= 2) {
+    const nextAxis = withBandLabelEvery(axis, probe);
+    const nextWidth = maxLabeledWidth(nextAxis, measurer, fontSize);
+    if (nextWidth < currentWidth)
+      return { axis: nextAxis, every: probe, width: nextWidth, improved: true };
     if (probe * 2 >= axis.ticks.length) break;
-    probe *= 2;
   }
-  applyBandLabelEvery(axis, every);
-  return { every, width: currentWidth, improved: false };
+  return { axis, every, width: currentWidth, improved: false };
 }
 
 function presentForLayout(axis: AxisTicks, preserve: boolean): AxisTicks {
@@ -236,6 +231,23 @@ function createLayoutWork(margins: Margins, input: LayoutInput, theme: LayoutThe
   };
 }
 
+function truncateAxisTicks(
+  axis: AxisTicks,
+  available: number,
+  measurer: TextMeasurer,
+  fontSize: number,
+  ellipsis: string,
+): { axis: AxisTicks; truncated: boolean } {
+  let truncated = false;
+  const ticks = axis.ticks.map((tick) => {
+    const next = truncateToFit(tick.label, available, measurer, fontSize, ellipsis);
+    if (next === tick.label) return tick;
+    truncated = true;
+    return { ...tick, label: next };
+  });
+  return { axis: truncated ? { ...axis, ticks } : axis, truncated };
+}
+
 function fitYWidth(work: LayoutWork): void {
   const { input, theme, visibility, caps, measurer } = work;
   if (
@@ -257,6 +269,7 @@ function fitYWidth(work: LayoutWork): void {
         theme.fontSize,
       );
       if (!thinned.improved) break;
+      work.y.axis = thinned.axis;
       work.y.every = thinned.every;
       work.yLabelW = thinned.width;
     } else {
@@ -271,19 +284,15 @@ function fitYWidth(work: LayoutWork): void {
     work.degradations.push("y:thin");
   }
   if (work.yLabelW + work.leftFixed <= caps.left) return;
-  const available = Math.max(1, caps.left - work.leftFixed);
-  for (const tick of work.y.axis.ticks) {
-    const truncated = truncateToFit(
-      tick.label,
-      available,
-      measurer,
-      theme.fontSize,
-      theme.ellipsis,
-    );
-    if (truncated === tick.label) continue;
-    tick.label = truncated;
-    work.y.truncated = true;
-  }
+  const truncated = truncateAxisTicks(
+    work.y.axis,
+    Math.max(1, caps.left - work.leftFixed),
+    measurer,
+    theme.fontSize,
+    theme.ellipsis,
+  );
+  work.y.axis = truncated.axis;
+  if (truncated.truncated) work.y.truncated = true;
   work.degradations.push("y:truncate");
   work.yLabelW = maxLabeledWidth(work.y.axis, measurer, theme.fontSize);
 }
@@ -322,7 +331,7 @@ function fitYDensity(work: LayoutWork): void {
   while (work.y.every * displayStep < minimumStep) {
     if (work.y.every * 2 >= count) break;
     work.y.every *= 2;
-    applyBandLabelEvery(work.y.axis, work.y.every);
+    work.y.axis = withBandLabelEvery(work.y.axis, work.y.every);
     work.degradations.push("y:thin");
     thinned = true;
   }
@@ -346,7 +355,7 @@ function thinXAxis(work: LayoutWork): boolean {
   if (work.input.x.type === "band") {
     if (work.x.every * 2 >= work.x.axis.ticks.length) return false;
     work.x.every *= 2;
-    applyBandLabelEvery(work.x.axis, work.x.every);
+    work.x.axis = withBandLabelEvery(work.x.axis, work.x.every);
     return true;
   }
   if (work.x.count <= 2) return false;
@@ -374,19 +383,15 @@ function fitXEndLabels(work: LayoutWork): void {
     computeXEndWidths(work);
   }
   if (work.lastXLabelW <= work.caps.right) return;
-  const available = Math.max(1, work.caps.right * 2);
-  for (const tick of work.x.axis.ticks) {
-    const truncated = truncateToFit(
-      tick.label,
-      available,
-      work.measurer,
-      work.theme.fontSize,
-      work.theme.ellipsis,
-    );
-    if (truncated === tick.label) continue;
-    tick.label = truncated;
-    work.x.truncated = true;
-  }
+  const truncated = truncateAxisTicks(
+    work.x.axis,
+    Math.max(1, work.caps.right * 2),
+    work.measurer,
+    work.theme.fontSize,
+    work.theme.ellipsis,
+  );
+  work.x.axis = truncated.axis;
+  if (truncated.truncated) work.x.truncated = true;
   work.degradations.push("x:truncate");
   computeXEndWidths(work);
 }

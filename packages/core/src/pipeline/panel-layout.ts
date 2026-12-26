@@ -2,7 +2,7 @@
  * Two-pass panel layout: facet grids and single-panel plots, including
  * axis-title/legend chrome and free-scale edge axes.
  *
- * Public entry: `layoutPanels` (also re-exported from `layout/panels.ts`).
+ * Public entry: `layoutPanels`.
  * Owns placement, chrome, and the resolved axis guides for the run so scene
  * assembly does not re-resolve them (ADR-0003 two-pass layout stands).
  */
@@ -27,7 +27,8 @@ import { containedRightLegendY } from "./legend-right-y.js";
 import { resolvePanelLayoutChrome, type PanelLayoutChrome } from "./panel-layout-chrome.js";
 import type { HeadingWidths } from "./panel-layout-heading.js";
 import { applyFixedAspectLayout, type FixedAspectCoordSpec } from "./panel-layout-fixed.js";
-import { buildPanelPlacements } from "./panel-layout-placements.js";
+import { placeFacetPanels } from "./panel-layout-facet-place.js";
+import { placeSinglePanelFromChrome } from "./panel-layout-single.js";
 import type {
   FacetScaleFreedom,
   FacetSpaceFlags,
@@ -261,20 +262,24 @@ export function layoutPanels(input: PanelLayoutInput): PanelLayoutResult {
     measurer: chrome.measurer,
     stripSize: input.theme.stripSize,
   });
-  const buildPlacements = (resolvedChrome: PanelLayoutChrome) =>
-    buildPanelPlacements({
-      faceted,
-      nrow,
-      ncol,
-      facetPanels,
-      strip,
-      stripBand,
-      chrome: resolvedChrome,
-      space,
-      axis: { x: input.hGuide, y: input.vGuide },
-      options,
-      rightLabelMargin: input.rightLabelMargin ?? 0,
-    });
+  const buildPlacements = (resolvedChrome: PanelLayoutChrome) => {
+    const axis = { x: input.hGuide, y: input.vGuide };
+    const rightLabelMargin = input.rightLabelMargin ?? 0;
+    return faceted
+      ? placeFacetPanels({
+          nrow,
+          ncol,
+          facetPanels,
+          strip,
+          stripBand,
+          chrome: resolvedChrome,
+          space,
+          axis,
+          options,
+          rightLabelMargin,
+        })
+      : [placeSinglePanelFromChrome(resolvedChrome, axis, options, rightLabelMargin)];
+  };
   let placements = buildPlacements(chrome);
   ({ chrome, placements } = constrainPanelHeadings({
     chrome,

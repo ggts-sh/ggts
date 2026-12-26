@@ -8,6 +8,7 @@ import { deriveContinuousTicks } from "./continuous-ticks.js";
 import type { TextMeasurer } from "./measure.js";
 import { truncateToFit } from "./truncate.js";
 import type {
+  AxisGuidePlanHint,
   BandLayoutDomainContext,
   Domain,
   LayoutInput,
@@ -52,7 +53,7 @@ function resolveBandEntries(
 }
 
 export interface AxisTicks {
-  ticks: Tick[];
+  ticks: readonly Tick[];
   step: number;
   empty: boolean;
   guidePlan?: AxisGuidePlan;
@@ -79,7 +80,7 @@ export interface DeriveTicksContext {
   ellipsis?: string;
   /** Top-level band-axis collision override, resolved after scale-local guide settings. */
   bandCollision?: "auto" | "ellipsis" | "preserve";
-  previousGuidePlan?: AxisGuidePlan;
+  previousGuidePlan?: AxisGuidePlanHint;
 }
 
 /** Assemble an AxisGuidePlan from a measured band plan (mirrors planBasicAxis). */
@@ -380,18 +381,18 @@ export function deriveAxis(
   const domain = input[aesthetic];
   const format = aesthetic === "x" ? input.formatX : input.formatY;
   const derive = () => deriveTicks(domain, count, format, 1, context);
-  if (input.shareAxis === undefined || domain.type !== "band" || domain.band === undefined)
+  if (input.shareBandAxis === undefined || domain.type !== "band" || domain.band === undefined)
     return derive();
   const { extentPx, marginCapPx, orthogonalMarginCapPx, previousGuidePlan } = context;
-  return input.shareAxis(
-    [
+  return input.shareBandAxis(
+    {
       aesthetic,
-      domain.rawCategories,
+      rawCategories: domain.rawCategories,
       extentPx,
       marginCapPx,
       orthogonalMarginCapPx,
-      previousGuidePlan?.bandLabelMode,
-    ],
+      previousBandLabelMode: previousGuidePlan?.bandLabelMode,
+    },
     derive,
   );
 }

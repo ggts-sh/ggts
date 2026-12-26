@@ -5,7 +5,6 @@ import type { CellValue, CoordRadialSpec, PortableSpec, TemporalScaleKind } from
 import { getTemporalRuntime } from "../temporal-runtime.js";
 
 import { buildPolarProjector } from "../coord-polar.js";
-import { scalesForCoordExpand } from "../coord-projector.js";
 import { perfNow, perfStage } from "../perf.js";
 import type { ThemeTokens } from "../theme.js";
 
@@ -16,7 +15,7 @@ import { collectPanelLayoutWarnings } from "./panel-diagnostics.js";
 import { getGeomHooks } from "./geometry-registry.js";
 import { collectResolvedStyleScales } from "./geometry-style.js";
 import { getRepelRuntime } from "./position-repel-registry.js";
-import { memoByParts } from "./panel-layout-facet-geometry.js";
+import { remapRadialPanelScales } from "./facet-axis-sharing.js";
 import { layoutPanels } from "./panel-layout.js";
 import type { PanelLayoutResult } from "./panel-layout.js";
 import type { PreparedPanels } from "./prepare-panels.js";
@@ -105,31 +104,6 @@ function guideLabels(
     if (yGuide.title !== undefined) labs.y = yGuide.title;
   } else labs.y = "";
   return labs;
-}
-
-function scalesForLayout(
-  normalized: PortableSpec,
-  panelScales: TrainedPipelineScales["panelScales"],
-): TrainedPipelineScales["panelScales"] {
-  const radialCoord = normalized.coord?.type === "radial" ? normalized.coord : undefined;
-  if (radialCoord === undefined) return panelScales;
-  // Panels with the same scales get the same result, so that they share one layout.
-  const once = memoByParts<TrainedPipelineScales["panelScales"][number]>();
-  return panelScales.map((scales) =>
-    once([scales.x, scales.y], () =>
-      scalesForCoordExpand(scales, radialCoord.expand !== false, {
-        theta: radialCoord.theta === "y" ? "y" : "x",
-        ...(radialCoord.thetaLimits !== undefined &&
-          radialCoord.thetaLimits.length === 2 && {
-            thetaLimits: [radialCoord.thetaLimits[0]!, radialCoord.thetaLimits[1]!] as const,
-          }),
-        ...(radialCoord.rLimits !== undefined &&
-          radialCoord.rLimits.length === 2 && {
-            rLimits: [radialCoord.rLimits[0]!, radialCoord.rLimits[1]!] as const,
-          }),
-      }),
-    ),
-  );
 }
 
 function legendInputsForLayout(
@@ -250,7 +224,8 @@ export function finalizePanelLayoutPass(input: {
   // (assemble-geometry-batches). Layout ticks and displayScales must use the same
   // remapped domains so cartesian chrome describes the arc that sectors fill
   // (#1514). Polar-aware guide_axis_theta remains deferred v1 work.
-  const panelScalesForLayout = scalesForLayout(normalized, panelScales);
+  const panelScalesForLayout =
+    coord?.type === "radial" ? remapRadialPanelScales(panelScales, coord) : panelScales;
 
   const repelRuntime = getRepelRuntime();
   const rightLabelMargin =

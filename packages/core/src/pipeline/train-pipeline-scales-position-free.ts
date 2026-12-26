@@ -5,33 +5,10 @@ import type { PortableSpec, PositionScaleSpec } from "@ggts-sh/spec";
 
 import type { PositionScale } from "../scales/train.js";
 
-import { memoByParts } from "./panel-layout-facet-geometry.js";
+import { createFreeScaleDeduper } from "./facet-axis-sharing.js";
 import { collectAxisInputs } from "./scale-axis-collect.js";
 import { trainAxis } from "./scale-axis-train.js";
 import type { Advisory, LayerFrame, PipelineWarning, ScaleDiagnostic } from "./types.js";
-
-const NEGATIVE_ZERO = {};
-
-/** What a scale depends on, apart from the configuration that all panels share. */
-function partsOf(scale: PositionScale): readonly unknown[] {
-  const domain =
-    scale.type === "band"
-      ? scale.rawDomain
-      : [scale.transform, ...scale.transformedDomain, ...scale.evidenceTransformedDomain];
-  // A `Map` cannot tell -0 from 0.
-  return [scale.type, ...domain.map((value) => (Object.is(value, -0) ? NEGATIVE_ZERO : value))];
-}
-
-/**
- * Gives `scale`, or the scale of an earlier panel with an equal domain. Panels that share a
- * scale also share the layout of its axis.
- */
-function equalScales(fixed: PositionScale): (scale: PositionScale) => PositionScale {
-  const once = memoByParts<PositionScale>();
-  const reuse = (scale: PositionScale) => once(partsOf(scale), () => scale);
-  reuse(fixed);
-  return reuse;
-}
 
 export function trainFreePanelScales(input: {
   scalesConfig: NonNullable<PortableSpec["scales"]>;
@@ -56,8 +33,8 @@ export function trainFreePanelScales(input: {
     scaleDiagnostics,
   } = input;
 
-  const reuseX = equalScales(fixedX);
-  const reuseY = equalScales(fixedY);
+  const reuseX = createFreeScaleDeduper(fixedX);
+  const reuseY = createFreeScaleDeduper(fixedY);
   return Array.from({ length: panelCount }, (_, p) => {
     const scratch: Advisory[] = [];
     let px = fixedX;

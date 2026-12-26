@@ -4,7 +4,7 @@
 import type { PortableSpec, TemporalPrecision, TemporalScaleKind } from "@ggts-sh/spec";
 
 import { FONT_METRICS } from "../layout/font-metrics.js";
-import type { LayoutTheme, TickFormatter } from "../layout/layout.js";
+import type { LayoutTheme, TemporalLayoutDomainContext, TickFormatter } from "../layout/layout.js";
 import { DEFAULT_LAYOUT_THEME } from "../layout/layout.js";
 import type { TextMeasurer } from "../layout/measure.js";
 import { MetricsTableMeasurer } from "../layout/measure.js";
@@ -22,7 +22,6 @@ import type { ThemeTokens } from "../theme.js";
 import { makeAxisFormatter } from "./layout-helpers.js";
 import { resolvePanelLayoutLabs, type HeadingWidths } from "./panel-layout-heading.js";
 import type { DisplayBandFn, DisplayTemporalFn } from "./panel-layout-types.js";
-import { displayTemporalAxis } from "./panel-layout-display-context.js";
 import { positionConversionContext, positionValuesToNumeric } from "./temporal-position.js";
 import { PipelineError, type LayerFrame, type PipelineWarning, type RunOptions } from "./types.js";
 
@@ -140,6 +139,29 @@ function makeDisplayScalesFn(
   return (p: number) => {
     const s = panelScales[p]!;
     return flip ? { h: s.y, v: s.x } : { h: s.x, v: s.y };
+  };
+}
+
+function displayTemporalAxis(
+  aesthetic: "x" | "y",
+  scale: PositionScale,
+  kind: TemporalScaleKind | null,
+  config: NonNullable<PortableSpec["scales"]>["x"],
+  panelIndex: number,
+): TemporalLayoutDomainContext | undefined {
+  if (scale.type === "band") return undefined;
+  const configuredBreaks = config?.breaks;
+  const needsContext =
+    config?.includeEndpoints === true || configuredBreaks !== undefined || config?.reverse === true;
+  if (scale.type === "time" && kind === null && !needsContext) return undefined;
+  if (scale.type === "linear" && !needsContext) return undefined;
+  const authoredBreaks = Array.isArray(configuredBreaks) ? configuredBreaks : undefined;
+  return {
+    aesthetic,
+    panelIndex,
+    ...(scale.type === "time" && kind !== null && { kind }),
+    config: config ?? {},
+    ...(scale.type === "time" && authoredBreaks !== undefined && { sourceBreaks: authoredBreaks }),
   };
 }
 
