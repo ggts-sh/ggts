@@ -94,6 +94,19 @@ describe("resolveNumericStyleValueView (temporal with runtime)", () => {
     );
   });
 
+  it("throws style-temporal-kind on partial-invalid censored columns matching color scales", () => {
+    expect(() =>
+      resolveNumericStyleValueView({
+        aesthetic: "size",
+        values: ["2024-01-01 12:00", "bad", "2024-02-01 12:00"],
+        config: { temporalKind: "date", parse: "ymd_hm", parseFailure: "censor" },
+        warnings: [],
+      }),
+    ).toThrow(
+      expect.objectContaining({ code: "style-temporal-kind" } satisfies Partial<PipelineError>),
+    );
+  });
+
   it("seeds temporal parse from an authored domain when samples are empty", () => {
     const warnings: PipelineWarning[] = [];
     const view = resolveNumericStyleValueView({

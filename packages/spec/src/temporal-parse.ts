@@ -10,6 +10,7 @@
 import {
   DEFAULT_PARTS,
   MONTH_DAY_REFERENCE_YEAR,
+  TEMPORAL_PARSER_NAMES,
   daysInMonth,
   partsToEpoch,
   temporalParseFailure,
@@ -298,8 +299,29 @@ function parseMonthDay(value: string, options: TemporalParseOptions): TemporalPa
   );
 }
 
-/** Ordered date-family base names (ymd/ydm/…); used by parseOrdered and column auto candidates. */
-export const DATE_ORDERS = new Set(["ymd", "ydm", "mdy", "myd", "dmy", "dym"]);
+/** Ordered date-family base names (ymd/ydm/…); used by parseOrdered and AUTO_ORDERED_PARSERS. */
+const DATE_ORDERS = new Set(["ymd", "ydm", "mdy", "myd", "dmy", "dym"]);
+
+/** @internal Period parser names checked before ordered date candidates during auto inference. */
+export const PERIOD_PARSERS = ["year", "ym", "my", "yq"] as const;
+
+/** @internal Ordered parser names considered during automatic temporal inference. */
+export const AUTO_ORDERED_PARSERS: readonly TemporalParserName[] = TEMPORAL_PARSER_NAMES.filter(
+  (parser): parser is TemporalParserName => DATE_ORDERS.has(parser.split("_")[0]!),
+);
+
+const FOUR_DIGIT_YEAR_TOKEN_RE = /(?:^|[-/.])\d{4}(?:[-/.]|[T ]|$)/;
+const DASH_YMD_PREFIX_RE = /^\d{4}-\d{2}-\d{2}/;
+
+/** @internal True when a string contains a four-digit year token eligible for auto ordered inference. */
+export function hasFourDigitYearToken(value: string): boolean {
+  return FOUR_DIGIT_YEAR_TOKEN_RE.test(value);
+}
+
+/** @internal True when a string starts with YYYY-MM-DD (excluded from ordered auto candidates). */
+export function hasDashYmdPrefix(value: string): boolean {
+  return value.includes("-") && DASH_YMD_PREFIX_RE.test(value);
+}
 
 function parseOrdered(
   value: string,

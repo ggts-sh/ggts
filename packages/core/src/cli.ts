@@ -315,6 +315,45 @@ function readNamedData(args: ParsedArgs, io: CLIIO): Record<string, NamedData> |
   return parsed as Record<string, NamedData>;
 }
 
+function normalizeNamedDatasetForLint(
+  entry: NamedData,
+): { values: unknown[] } | { columns: Record<string, unknown> } | undefined {
+  if (Array.isArray(entry)) return { values: entry };
+  if (typeof entry !== "object" || entry === null) return undefined;
+  if ("values" in entry && Array.isArray((entry as { values: unknown }).values)) {
+    return entry as { values: unknown[] };
+  }
+  if (
+    "columns" in entry &&
+    typeof (entry as { columns: unknown }).columns === "object" &&
+    (entry as { columns: unknown }).columns !== null &&
+    !Array.isArray((entry as { columns: unknown }).columns)
+  ) {
+    return entry as { columns: Record<string, unknown> };
+  }
+  return { columns: entry as Record<string, unknown> };
+}
+
+function specWithNamedData(spec: unknown, data: Record<string, NamedData> | undefined): unknown {
+  if (data === undefined || typeof spec !== "object" || spec === null || Array.isArray(spec)) {
+    return spec;
+  }
+  const specRecord = spec as Record<string, unknown>;
+  const existing =
+    typeof specRecord["datasets"] === "object" &&
+    specRecord["datasets"] !== null &&
+    !Array.isArray(specRecord["datasets"])
+      ? (specRecord["datasets"] as Record<string, unknown>)
+      : {};
+  const merged = Object.create(null) as Record<string, unknown>;
+  for (const [name, entry] of Object.entries(data)) {
+    const normalized = normalizeNamedDatasetForLint(entry);
+    if (normalized !== undefined) merged[name] = normalized;
+  }
+  Object.assign(merged, existing);
+  return { ...specRecord, datasets: merged };
+}
+
 function renderCLI(
   spec: unknown,
   args: ParsedArgs,
@@ -339,7 +378,7 @@ function renderCLI(
         source: "scale",
         ...diagnostic,
       });
-    for (const advisory of lintSpec(spec))
+    for (const advisory of lintSpec(specWithNamedData(spec, data)))
       errLine(io, { kind: "advisory", source: "spec-lint", ...advisory });
     if (args.inspectMode !== null) {
       const layers =

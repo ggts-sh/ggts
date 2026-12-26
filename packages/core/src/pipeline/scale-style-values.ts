@@ -88,7 +88,6 @@ function validateTemporalDecision(
     warnings.push({ code: "style-temporal-censored", message: `${aesthetic}: ${cause}` });
   }
   if (
-    parsed.decision.status === "temporal" &&
     config?.temporalKind !== undefined &&
     parsed.decision.kind !== null &&
     parsed.decision.kind !== undefined &&

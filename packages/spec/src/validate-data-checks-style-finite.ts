@@ -4,7 +4,7 @@
  */
 import type { SpecError } from "./errors.js";
 import type { FieldEvidenceEntry } from "./validate-data-evidence.js";
-import type { ChannelFieldUse } from "./validate-data-checks-temporal.js";
+import type { ChannelFieldUse } from "./scale-temporal-rules.js";
 
 /**
  * Shape/linetype: continuous fields need an explicit finite-style scale type.

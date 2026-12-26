@@ -212,15 +212,28 @@ describe("tier 2 — data-aware checks (inline data)", () => {
     ).toBe(true);
   });
 
-  it("defers a temporal-parse-requesting nominal field to runtime resolution", () => {
-    // A nominal column with explicit temporal-parse options may resolve to
-    // temporal at scale-resolution time; the numeric-style check must not
-    // false-positive here (mirrors the color checker's requestsTemporal skip).
+  it("validates a temporal-parse-requesting nominal field instead of skipping it", () => {
+    // A nominal column with explicit temporal-parse options must actually parse
+    // under the configured parser; unparseable labels fail runtime with
+    // style-temporal-parse, while parseable date strings succeed.
+    const invalid = errorsOf({
+      ...base,
+      aes: { ...base.aes, size: { field: "city" } },
+      scales: { size: { type: "sequential", parse: "dmy" } },
+      layers: [{ geom: "point" }],
+    });
+    expect(invalid.map((e) => e.code)).toEqual(["scale-type-mismatch"]);
+
     expect(
       validate(
         {
-          ...base,
-          aes: { ...base.aes, size: { field: "city" } },
+          data: {
+            values: [
+              { city: "Berlin", temp: 21.5, dmy: "03/04/2024" },
+              { city: "Oslo", temp: -3.2, dmy: "04/05/2024" },
+            ],
+          },
+          aes: { x: { field: "city" }, y: { field: "temp" }, size: { field: "dmy" } },
           scales: { size: { type: "sequential", parse: "dmy" } },
           layers: [{ geom: "point" }],
         },

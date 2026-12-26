@@ -194,8 +194,8 @@ describe("tier 2 — data-aware checks (inline data)", () => {
   it("rejects a censored binned temporal style whose breaks do not parse", () => {
     // Authored binned breaks only rescue a censored all-invalid column if they parse
     // under the configured parser; unparseable breaks still throw style-binned-breaks
-    // at runtime. Validation emits scale-binned-breaks for the malformed bounds and
-    // still scale-type-mismatch because they are not a usable recovery bound.
+    // at runtime. Validation emits a single scale-binned-breaks error without
+    // duplicating scale-type-mismatch.
     const errors = errorsOf({
       ...base,
       aes: { ...base.aes, size: { field: "temp" } },
@@ -209,7 +209,7 @@ describe("tier 2 — data-aware checks (inline data)", () => {
       },
       layers: [{ geom: "point" }],
     });
-    expect(errors.map((e) => e.code)).toEqual(["scale-binned-breaks", "scale-type-mismatch"]);
+    expect(errors.map((e) => e.code)).toEqual(["scale-binned-breaks"]);
   });
 
   it("does not throw formatting a BigInt scaled constant in a diagnostic", () => {

@@ -8,9 +8,11 @@
 import { rememberRepeats } from "./remember-repeats.js";
 import { finestPrecision } from "./temporal-parse-core.js";
 import {
-  DATE_ORDERS,
-  TEMPORAL_PARSER_NAMES,
+  AUTO_ORDERED_PARSERS,
+  PERIOD_PARSERS,
   canonicalTemporalParserKey,
+  hasDashYmdPrefix,
+  hasFourDigitYearToken,
   parseTemporal,
   temporalParseFailure,
   type TemporalKind,
@@ -99,10 +101,6 @@ function analyzeNonNull(values: readonly unknown[]): {
   return { sample, nonNullCount, sawNumberOrBoolean };
 }
 
-const AUTO_ORDERED_PARSERS = TEMPORAL_PARSER_NAMES.filter((parser): parser is TemporalParserName =>
-  DATE_ORDERS.has(parser.split("_")[0]!),
-);
-
 function candidateParsers(
   sample: readonly unknown[],
   options: TemporalParseOptions,
@@ -116,15 +114,15 @@ function candidateParsers(
   // Native Date values are instants. Mixing them with lower-precision year,
   // month, quarter, or ordered-date strings has no coherent parser identity.
   if (mixedWithDates) return [];
-  for (const parser of ["year", "ym", "my", "yq"] as const) {
+  for (const parser of PERIOD_PARSERS) {
     if (strings.every((value) => parseTemporal(value, parser, options).ok)) return [parser];
   }
   // Explicit ordered parsers may accept compact years, but automatic
   // inference never assigns meaning to a two-digit year.
-  if (strings.some((value) => !/(?:^|[-/.])\d{4}(?:[-/.]|[T ]|$)/.test(value))) return [];
+  if (strings.some((value) => !hasFourDigitYearToken(value))) return [];
   return AUTO_ORDERED_PARSERS.filter((parser) =>
     strings.every((value) => {
-      if (value.includes("-") && /^\d{4}-\d{2}-\d{2}/.test(value)) return false;
+      if (hasDashYmdPrefix(value)) return false;
       return parseTemporal(value, parser, options).ok;
     }),
   );

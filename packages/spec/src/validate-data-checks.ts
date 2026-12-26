@@ -4,10 +4,9 @@
  *
  * Implementation:
  *  - validate-data-checks-layer.ts — geom/stat rules + field walk + channel collection
- *  - validate-data-checks-temporal.ts — shared temporalDecisionForField memoization
+ *  - scale-temporal-rules.ts — shared scale temporal config, bound parsing, and censor recovery
  *  - validate-data-checks-position.ts — pre-evidence temporal axis config + x/y scale types
  *  - validate-data-checks-color.ts — color/fill scale types + manual domain/range
- *  - validate-data-checks-color-temporal.ts — temporal censor recovery lattice
  *  - validate-data-checks-style.ts — shape/linetype + size/linewidth/alpha (finite + numeric modules)
  *
  * Style, position, and color scale checks look up per-layer evidence directly
@@ -37,7 +36,7 @@ import {
   checkFiniteStyleScaleDataCompatibility,
   checkNumericStyleScaleDataCompatibility,
 } from "./validate-data-checks-style.js";
-import type { ChannelFieldUse } from "./validate-data-checks-temporal.js";
+import type { ChannelFieldUse } from "./scale-temporal-rules.js";
 
 export { STAT_COLUMNS };
 
