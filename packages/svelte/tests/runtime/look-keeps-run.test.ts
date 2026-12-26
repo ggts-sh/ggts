@@ -100,6 +100,9 @@ it.each([false, true])(
       expect(view.model().guidePlans.find((plan) => plan.aesthetic === "color")?.title).toBe(
         expectedTitle,
       );
+      expect(view.model().scene.legends.find((legend) => legend.scale === "color")?.title).toBe(
+        expectedTitle,
+      );
       const fresh = mount(look);
       if (zoomed) fresh.zoom();
       expect(view.drawing()).toBe(fresh.drawing());

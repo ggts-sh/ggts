@@ -25,7 +25,7 @@ interface ThemeCache {
 export type PreparedRun = Omit<PipelineRunState, "runId" | "options"> & {
   readonly options: UnsizedRunOptions;
   readonly editionDefaults: EditionDefaults;
-  readonly themeCache?: ThemeCache;
+  readonly themeCache: ThemeCache;
 };
 
 function sameThemeSpec(a: PortableSpec["theme"], b: PortableSpec["theme"]): boolean {
@@ -40,12 +40,10 @@ function sameThemeSpec(a: PortableSpec["theme"], b: PortableSpec["theme"]): bool
 
 function resolveCachedTheme(run: PreparedRun, themeSpec: PortableSpec["theme"]): ThemeTokens {
   const cache = run.themeCache;
-  if (cache !== undefined && sameThemeSpec(cache.spec, themeSpec)) return cache.tokens;
+  if (sameThemeSpec(cache.spec, themeSpec)) return cache.tokens;
   const tokens = resolvePipelineTheme(themeSpec, run.editionDefaults);
-  if (cache !== undefined) {
-    cache.spec = typeof themeSpec === "object" && themeSpec !== null ? { ...themeSpec } : themeSpec;
-    cache.tokens = tokens;
-  }
+  cache.spec = typeof themeSpec === "object" && themeSpec !== null ? { ...themeSpec } : themeSpec;
+  cache.tokens = tokens;
   return tokens;
 }
 

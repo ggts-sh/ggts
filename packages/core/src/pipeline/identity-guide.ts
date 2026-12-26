@@ -1,9 +1,9 @@
 /**
- * Downstream guide-override and forced-identity legend helpers.
+ * Downstream forced-identity legend synthesis.
  *
  * Keeps `config.guide` and `normalized.guides` out of scale training so
- * `PlotLook` can toggle forced identity legends and band-axis overrides
- * without retraining scales or reading raw table rows.
+ * `PlotLook` can toggle forced identity legends without retraining scales or
+ * reading raw table rows.
  */
 import {
   LINETYPE_NAMES,
@@ -19,45 +19,16 @@ import type { ResolvedStyleScale } from "../scales/style.js";
 import type { CellValue } from "../table.js";
 
 import { styleFrameValues } from "./geometry-style.js";
-import { effectiveGuide, type LegendResolutionItem } from "./guide-config.js";
+import {
+  effectiveGuide,
+  type LegendResolutionItem,
+  type NonPositionAesthetic,
+} from "./guide-config.js";
 import { numericOutputValid } from "./scale-style-numeric-helpers.js";
 import type { LayerFrame, ResolvedColorScale } from "./types.js";
 
-type NonPositionAesthetic = "color" | "fill" | StyleAesthetic;
-
 const POINT_SHAPE_SET = new Set<string>(POINT_SHAPE_NAMES);
 const LINETYPE_SET = new Set<string>(LINETYPE_NAMES);
-
-/**
- * Apply top-level axis guide overrides onto a shallow copy of `scalesConfig`
- * without mutating the trained run's config. Non-position guide overrides are
- * merged directly by `effectiveGuide` during legend preparation.
- */
-export function resolveLayoutScalesConfig(
-  scalesConfig: NonNullable<PortableSpec["scales"]>,
-  guides: PortableSpec["guides"],
-): NonNullable<PortableSpec["scales"]> {
-  if (guides === undefined) return scalesConfig;
-  let next: NonNullable<PortableSpec["scales"]> | undefined;
-  for (const aesthetic of ["x", "y"] as const) {
-    const top = guides[aesthetic];
-    if (top?.type !== "axis") continue;
-    const scale = scalesConfig[aesthetic];
-    if (scale === undefined) continue;
-    const local = scale.guide;
-    const localBandGuide =
-      typeof local === "object" && local !== null && !("type" in local)
-        ? (local as { mode?: string })
-        : undefined;
-    const topOverridesBandLayout =
-      top.collision !== undefined || (localBandGuide?.mode === "off" && top.showLabels === true);
-    if (!topOverridesBandLayout) continue;
-    const { guide: _guide, ...withoutBandGuide } = scale;
-    next ??= { ...scalesConfig };
-    next[aesthetic] = withoutBandGuide;
-  }
-  return next ?? scalesConfig;
-}
 
 function isForcedIdentityGuide(
   aesthetic: NonPositionAesthetic,
@@ -115,29 +86,32 @@ function isValidIdentityColor(value: CellValue): value is string {
   }
 }
 
-export function resolveIdentityColorLegendItem(input: {
-  aesthetic: "color" | "fill";
-  resolved: ResolvedColorScale | null;
-  fallback: LegendResolutionItem;
-  frames: readonly LayerFrame[];
-  scales: NonNullable<PortableSpec["scales"]>;
-  guides: PortableSpec["guides"];
+export interface IdentityGuideContext {
+  readonly frames: readonly LayerFrame[];
+  readonly scales: NonNullable<PortableSpec["scales"]>;
+  readonly guides: PortableSpec["guides"];
+}
+
+function buildIdentityLegendItem<T extends CellValue>(input: {
+  aesthetic: NonPositionAesthetic;
+  context: IdentityGuideContext;
+  accept: (value: CellValue) => value is T;
+  naValue: string | number;
+  unknownValue: string | number;
+  makeEntry: (value: T, label: string) => Readonly<Record<string, unknown>>;
+  legendHooks:
+    | { colorOf: (value: unknown) => string | undefined }
+    | { keyOf: (value: unknown) => Record<string, unknown> };
 }): LegendResolutionItem {
-  const { aesthetic, resolved, fallback, frames, scales, guides } = input;
-  if (resolved === null || resolved.kind !== "identity") return fallback;
-  if (!isForcedIdentityGuide(aesthetic, scales, guides)) return { input: null, plan: null };
-  const values = collectIdentityFrameValues(aesthetic, frames);
-  const domain = uniqueByKey(values, isValidIdentityColor);
+  const { aesthetic, context, accept, naValue, unknownValue, makeEntry, legendHooks } = input;
+  if (!isForcedIdentityGuide(aesthetic, context.scales, context.guides)) {
+    return { input: null, plan: null };
+  }
+  const values = collectIdentityFrameValues(aesthetic, context.frames);
+  const domain = uniqueByKey(values, accept);
   if (domain.length === 0) return { input: null, plan: null };
-  const { scale } = resolved;
   const labels = disambiguatedLabels(domain);
-  const entries = domain.map((value, index) =>
-    Object.freeze({
-      value,
-      label: labels[index]!,
-      color: scale.colorOf(value) ?? scale.unknownValue,
-    }),
-  );
+  const entries = domain.map((value, index) => Object.freeze(makeEntry(value, labels[index]!)));
   return {
     input: {
       kind: "discrete",
@@ -145,7 +119,7 @@ export function resolveIdentityColorLegendItem(input: {
       title: "",
       domain,
       firstSeen: values,
-      colorOf: (value: unknown) => scale.colorOf(value),
+      ...legendHooks,
     },
     plan: Object.freeze({
       type: "discrete" as const,
@@ -154,60 +128,56 @@ export function resolveIdentityColorLegendItem(input: {
       scaleType: "identity" as const,
       title: "",
       domain: Object.freeze([...domain]),
-      entries: Object.freeze(entries),
-      naValue: scale.naValue,
-      unknownValue: scale.unknownValue,
+      entries: Object.freeze(entries as never),
+      naValue,
+      unknownValue,
     }),
   };
 }
 
-export function resolveIdentityStyleLegendItem(input: {
-  aesthetic: StyleAesthetic;
-  resolved: ResolvedStyleScale | null;
-  fallback: LegendResolutionItem;
-  frames: readonly LayerFrame[];
-  scales: NonNullable<PortableSpec["scales"]>;
-  guides: PortableSpec["guides"];
-}): LegendResolutionItem {
-  const { aesthetic, resolved, fallback, frames, scales, guides } = input;
+export function resolveIdentityColorLegendItem(
+  aesthetic: "color" | "fill",
+  resolved: ResolvedColorScale | null,
+  fallback: LegendResolutionItem,
+  context: IdentityGuideContext,
+): LegendResolutionItem {
   if (resolved === null || resolved.kind !== "identity") return fallback;
-  if (!isForcedIdentityGuide(aesthetic, scales, guides)) return { input: null, plan: null };
-  const values = collectIdentityFrameValues(aesthetic, frames);
+  const { scale } = resolved;
+  return buildIdentityLegendItem({
+    aesthetic,
+    context,
+    accept: isValidIdentityColor,
+    naValue: scale.naValue,
+    unknownValue: scale.unknownValue,
+    makeEntry: (value, label) => ({
+      value,
+      label,
+      color: scale.colorOf(value) ?? scale.unknownValue,
+    }),
+    legendHooks: { colorOf: (value: unknown) => scale.colorOf(value) },
+  });
+}
+
+export function resolveIdentityStyleLegendItem(
+  aesthetic: StyleAesthetic,
+  resolved: ResolvedStyleScale | null,
+  fallback: LegendResolutionItem,
+  context: IdentityGuideContext,
+): LegendResolutionItem {
+  if (resolved === null || resolved.kind !== "identity") return fallback;
+  const { scale } = resolved;
   const accept = (value: CellValue): value is CellValue => {
     if (aesthetic === "shape") return typeof value === "string" && POINT_SHAPE_SET.has(value);
     if (aesthetic === "linetype") return typeof value === "string" && LINETYPE_SET.has(value);
     return typeof value === "number" && numericOutputValid(aesthetic, value);
   };
-  const domain = uniqueByKey(values, accept);
-  if (domain.length === 0) return { input: null, plan: null };
-  const { scale } = resolved;
-  const labels = disambiguatedLabels(domain);
-  const entries = domain.map((value, index) =>
-    Object.freeze({
-      value,
-      label: labels[index]!,
-      [aesthetic]: scale.valueOf(value),
-    }),
-  );
-  return {
-    input: {
-      kind: "discrete",
-      scale: aesthetic,
-      title: "",
-      domain,
-      firstSeen: values,
-      keyOf: (value: unknown) => ({ [aesthetic]: scale.valueOf(value) }),
-    },
-    plan: Object.freeze({
-      type: "discrete" as const,
-      id: `guide:${aesthetic}`,
-      aesthetic,
-      scaleType: "identity" as const,
-      title: "",
-      domain: Object.freeze([...domain]),
-      entries: Object.freeze(entries),
-      naValue: scale.naValue,
-      unknownValue: scale.unknownValue,
-    }),
-  };
+  return buildIdentityLegendItem({
+    aesthetic,
+    context,
+    accept,
+    naValue: scale.naValue,
+    unknownValue: scale.unknownValue,
+    makeEntry: (value, label) => ({ value, label, [aesthetic]: scale.valueOf(value) }),
+    legendHooks: { keyOf: (value: unknown) => ({ [aesthetic]: scale.valueOf(value) }) },
+  });
 }

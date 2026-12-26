@@ -23,13 +23,12 @@ const rows = Array.from({ length: 30 }, (_, x) => ({
   },
   g: `g${x % 3}`,
 }));
-const first = {
+const first: Look = {
   title: "One",
   color: "Group",
-  theme: "light" as const,
+  theme: "light",
   base: 12,
-  guideTitle: undefined as string | undefined,
-  guidePosition: "right" as "right" | "bottom",
+  guidePosition: "right",
 };
 type Look = {
   title: string;
@@ -111,6 +110,9 @@ it.each([false, true])(
       expect(view.drawing()).not.toBe(before);
       const expectedTitle = look.guideTitle ?? look.color;
       expect(view.model().guidePlans.find((plan) => plan.aesthetic === "color")?.title).toBe(
+        expectedTitle,
+      );
+      expect(view.model().scene.legends.find((legend) => legend.scale === "color")?.title).toBe(
         expectedTitle,
       );
       const fresh = mount(look);

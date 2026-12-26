@@ -194,8 +194,12 @@ describe("preparePipeline", () => {
         },
         y: 2,
         c: "#ff0000",
+        f: "#00ff00",
         s: "circle",
+        lt: "solid",
         sz: 4,
+        lw: 1.5,
+        al: 0.4,
       },
       {
         get x() {
@@ -204,8 +208,12 @@ describe("preparePipeline", () => {
         },
         y: 3,
         c: "#0000ff",
+        f: "#ffff00",
         s: "square",
+        lt: "dashed",
         sz: 8,
+        lw: 3,
+        al: 0.9,
       },
     ];
     const spec: PortableSpec = {
@@ -214,15 +222,34 @@ describe("preparePipeline", () => {
       aes: {
         x: { field: "x" },
         y: { field: "y" },
-        color: { field: "c" },
-        shape: { field: "s" },
-        size: { field: "sz" },
       },
-      layers: [{ geom: "point" }],
+      layers: [
+        {
+          geom: "point",
+          aes: {
+            color: { field: "c" },
+            fill: { field: "f" },
+            shape: { field: "s" },
+            size: { field: "sz" },
+            alpha: { field: "al" },
+          },
+        },
+        {
+          geom: "line",
+          aes: {
+            linetype: { field: "lt" },
+            linewidth: { field: "lw" },
+          },
+        },
+      ],
       scales: {
         color: { type: "identity" },
+        fill: { type: "identity" },
         shape: { type: "identity" },
+        linetype: { type: "identity" },
         size: { type: "identity" },
+        linewidth: { type: "identity" },
+        alpha: { type: "identity" },
       },
     };
     const atSize = preparePipeline(spec, {});
@@ -231,23 +258,43 @@ describe("preparePipeline", () => {
     const hidden = atSize(SIZES[0]!, {});
     expect(work.reads).toBe(0);
     expect(hidden.scene.legends).toHaveLength(0);
-    expect(hidden.guidePlans.some((plan) => plan.aesthetic === "color")).toBe(false);
-    expect(hidden.guidePlans.some((plan) => plan.aesthetic === "shape")).toBe(false);
-    expect(hidden.guidePlans.some((plan) => plan.aesthetic === "size")).toBe(false);
+    for (const aesthetic of ["color", "fill", "shape", "linetype", "size", "linewidth", "alpha"]) {
+      expect(hidden.guidePlans.some((plan) => plan.aesthetic === aesthetic)).toBe(false);
+    }
 
     const forced = atSize(SIZES[0]!, {
-      labs: { color: "Raw color", shape: "Raw shape", size: "Raw size" },
+      labs: {
+        color: "Raw color",
+        fill: "Raw fill",
+        shape: "Raw shape",
+        linetype: "Raw linetype",
+        size: "Raw size",
+        linewidth: "Raw linewidth",
+        alpha: "Raw alpha",
+      },
       guides: {
         color: { type: "legend", force: true, title: "Exact color" },
+        fill: { type: "legend", force: true },
         shape: { type: "legend", force: true },
+        linetype: { type: "legend", force: true },
         size: { type: "legend", force: true },
+        linewidth: { type: "legend", force: true },
+        alpha: { type: "legend", force: true },
       },
     });
     expect(work.reads).toBe(0);
-    expect(forced.scene.legends).toHaveLength(3);
+    expect(forced.scene.legends).toHaveLength(7);
     expect(forced.guidePlans.find((plan) => plan.aesthetic === "color")?.title).toBe("Exact color");
+    expect(forced.guidePlans.find((plan) => plan.aesthetic === "fill")?.title).toBe("Raw fill");
     expect(forced.guidePlans.find((plan) => plan.aesthetic === "shape")?.title).toBe("Raw shape");
+    expect(forced.guidePlans.find((plan) => plan.aesthetic === "linetype")?.title).toBe(
+      "Raw linetype",
+    );
     expect(forced.guidePlans.find((plan) => plan.aesthetic === "size")?.title).toBe("Raw size");
+    expect(forced.guidePlans.find((plan) => plan.aesthetic === "linewidth")?.title).toBe(
+      "Raw linewidth",
+    );
+    expect(forced.guidePlans.find((plan) => plan.aesthetic === "alpha")?.title).toBe("Raw alpha");
     expect(forced.scene.legends.find((legend) => legend.scale === "color")?.title).toBe(
       "Exact color",
     );
@@ -259,12 +306,25 @@ describe("preparePipeline", () => {
   });
 
   it("applies and reverts band axis guide overrides from PlotLook without mutating trained scales", () => {
+    const work = { reads: 0 };
     const spec: PortableSpec = {
       edition: 2026,
       data: {
         values: [
-          { cat: "Alpha", y: 1 },
-          { cat: "Beta", y: 2 },
+          {
+            cat: "Alpha",
+            get y() {
+              work.reads++;
+              return 1;
+            },
+          },
+          {
+            cat: "Beta",
+            get y() {
+              work.reads++;
+              return 2;
+            },
+          },
         ],
       },
       aes: { x: { field: "cat" }, y: { field: "y" } },
@@ -272,16 +332,57 @@ describe("preparePipeline", () => {
       scales: { x: { type: "band", guide: { mode: "off" } } },
     };
     const atSize = preparePipeline(spec, {});
+    work.reads = 0;
     const hidden = atSize(SIZES[0]!, {});
+    expect(work.reads).toBe(0);
     expect(hidden.scene.axes.x.ticks.every((tick) => tick.label === "")).toBe(true);
 
     const shown = atSize(SIZES[0]!, {
       guides: { x: { type: "axis", showLabels: true } },
     });
+    expect(work.reads).toBe(0);
+    expect(shown.scales.x).toBe(hidden.scales.x);
     expect(shown.scene.axes.x.ticks.some((tick) => tick.label !== "")).toBe(true);
 
     const hiddenAgain = atSize(SIZES[0]!, {});
+    expect(work.reads).toBe(0);
+    expect(hiddenAgain.scales.x).toBe(hidden.scales.x);
     expect(hiddenAgain.scene.axes.x.ticks.every((tick) => tick.label === "")).toBe(true);
+  });
+
+  it("updates colorbar and colorsteps guide titles without reading rows", () => {
+    for (const scaleType of ["sequential", "binned"] as const) {
+      const work = { reads: 0 };
+      const spec: PortableSpec = {
+        edition: 2026,
+        data: {
+          values: [0, 1, 2, 3, 4].map((x) => ({
+            x,
+            get y() {
+              work.reads++;
+              return x * 10;
+            },
+          })),
+        },
+        aes: { x: { field: "x" }, y: { field: "y" }, color: { field: "y" } },
+        layers: [{ geom: "point" }],
+        scales: { color: { type: scaleType } },
+      };
+      const atSize = preparePipeline(spec, {});
+      work.reads = 0;
+      const guideType = scaleType === "sequential" ? "colorbar" : "colorsteps";
+      const renamed = atSize(SIZES[0]!, {
+        labs: { color: "Lab fallback" },
+        guides: { color: { type: guideType, title: `${guideType} title` } },
+      });
+      expect(work.reads).toBe(0);
+      expect(renamed.guidePlans.find((plan) => plan.aesthetic === "color")?.title).toBe(
+        `${guideType} title`,
+      );
+      expect(renamed.scene.legends.find((legend) => legend.scale === "color")?.title).toBe(
+        `${guideType} title`,
+      );
+    }
   });
 
   it("caches resolved object themes across resizes and rebuilds when the theme changes", () => {

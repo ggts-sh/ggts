@@ -21,7 +21,7 @@ import { prepareLegendInputs, resolveAxisGuide, type AxisGuideAppearance } from 
 import {
   resolveIdentityColorLegendItem,
   resolveIdentityStyleLegendItem,
-  resolveLayoutScalesConfig,
+  type IdentityGuideContext,
 } from "./identity-guide.js";
 import { collectPanelLayoutWarnings } from "./panel-diagnostics.js";
 import { getGeomHooks } from "./geometry-registry.js";
@@ -118,39 +118,69 @@ function guideLabels(
   return labs;
 }
 
-function legendInputsForLayout(
+/**
+ * Apply top-level axis guide overrides onto a shallow copy of `scalesConfig`
+ * without mutating the trained run's config. Non-position guide overrides are
+ * merged directly by `effectiveGuide` during legend preparation.
+ */
+function resolveLayoutScalesConfig(
+  scalesConfig: NonNullable<PortableSpec["scales"]>,
+  guides: PortableSpec["guides"],
+): NonNullable<PortableSpec["scales"]> {
+  if (guides === undefined) return scalesConfig;
+  let next: NonNullable<PortableSpec["scales"]> | undefined;
+  for (const aesthetic of ["x", "y"] as const) {
+    const top = guides[aesthetic];
+    if (top?.type !== "axis") continue;
+    const scale = scalesConfig[aesthetic];
+    if (scale === undefined) continue;
+    const local = scale.guide;
+    const localBandGuide =
+      typeof local === "object" && local !== null && !("type" in local)
+        ? (local as { mode?: string })
+        : undefined;
+    const topOverridesBandLayout =
+      top.collision !== undefined || (localBandGuide?.mode === "off" && top.showLabels === true);
+    if (!topOverridesBandLayout) continue;
+    const { guide: _guide, ...withoutBandGuide } = scale;
+    next ??= { ...scalesConfig };
+    next[aesthetic] = withoutBandGuide;
+  }
+  return next ?? scalesConfig;
+}
+
+function prepareLegendLayout(
   trained: TrainedPipelineScales,
   prepared: PreparedPanels,
   normalized: PortableSpec,
 ) {
   const { scalesConfig, allFrames, colorResolution, fillResolution, styleResolutions } = trained;
+  const context: IdentityGuideContext = {
+    frames: allFrames,
+    scales: scalesConfig,
+    guides: normalized.guides,
+  };
   return prepareLegendInputs({
     items: [
-      resolveIdentityColorLegendItem({
-        aesthetic: "color",
-        resolved: colorResolution.resolved,
-        fallback: { input: colorResolution.legendInput, plan: colorResolution.guidePlan },
-        frames: allFrames,
-        scales: scalesConfig,
-        guides: normalized.guides,
-      }),
-      resolveIdentityColorLegendItem({
-        aesthetic: "fill",
-        resolved: fillResolution.resolved,
-        fallback: { input: fillResolution.legendInput, plan: fillResolution.guidePlan },
-        frames: allFrames,
-        scales: scalesConfig,
-        guides: normalized.guides,
-      }),
+      resolveIdentityColorLegendItem(
+        "color",
+        colorResolution.resolved,
+        { input: colorResolution.legendInput, plan: colorResolution.guidePlan },
+        context,
+      ),
+      resolveIdentityColorLegendItem(
+        "fill",
+        fillResolution.resolved,
+        { input: fillResolution.legendInput, plan: fillResolution.guidePlan },
+        context,
+      ),
       ...Object.entries(styleResolutions).map(([aesthetic, resolution]) =>
-        resolveIdentityStyleLegendItem({
-          aesthetic: aesthetic as StyleAesthetic,
-          resolved: resolution.resolved,
-          fallback: { input: resolution.legendInput, plan: resolution.guidePlan },
-          frames: allFrames,
-          scales: scalesConfig,
-          guides: normalized.guides,
-        }),
+        resolveIdentityStyleLegendItem(
+          aesthetic as StyleAesthetic,
+          resolution.resolved,
+          { input: resolution.legendInput, plan: resolution.guidePlan },
+          context,
+        ),
       ),
     ],
     allFrames,
@@ -257,7 +287,7 @@ export function finalizePanelLayoutPass(input: {
   const layoutScalesConfig = resolveLayoutScalesConfig(scalesConfig, normalized.guides);
   const coord = normalized.coord;
   const labs = guideLabels(normalized, xGuide, yGuide);
-  const { legendInputs, guidePlans: legendGuidePlans } = legendInputsForLayout(
+  const { legendInputs, guidePlans: legendGuidePlans } = prepareLegendLayout(
     trained,
     prepared,
     normalized,

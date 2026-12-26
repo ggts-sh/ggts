@@ -18,7 +18,7 @@ import { enrichPaintLegendKeys, paintLineLinetypeLookup } from "./guide-paint-ke
 import { PipelineError, type LayerBinding, type LayerFrame } from "./types.js";
 
 type GuideAesthetic = "x" | "y" | "color" | "fill" | StyleAesthetic;
-type NonPositionAesthetic = Exclude<GuideAesthetic, "x" | "y">;
+export type NonPositionAesthetic = Exclude<GuideAesthetic, "x" | "y">;
 
 type NonPositionGuide = Exclude<GuideSpec, { type: "axis" }>;
 type LegendKeyStyle = ReturnType<NonNullable<DiscreteLegendInput["keyOf"]>>;
@@ -164,13 +164,13 @@ function sourcesCompatible(
   return true;
 }
 
-function appearanceOf(guide: NonPositionGuide, title: string): ResolvedLegendAppearance {
+function appearanceOf(guide: NonPositionGuide, resolvedTitle: string): ResolvedLegendAppearance {
   if (guide.type === "none") {
-    return { type: "none", title, order: 0, position: "auto", direction: "auto" };
+    return { type: "none", title: resolvedTitle, order: 0, position: "auto", direction: "auto" };
   }
   return {
     type: guide.type,
-    title: guide.title ?? title,
+    title: resolvedTitle,
     order: guide.order ?? 0,
     position: guide.position ?? "auto",
     direction: guide.direction ?? "auto",
@@ -373,7 +373,7 @@ function prepareLegendItem(
       ? item.plan
       : Object.freeze({ ...item.plan, title: resolvedTitle });
   if (item.input === null || guide.type === "none") return { plan, prepared: undefined };
-  const appearance = appearanceOf(guide, baseTitle);
+  const appearance = appearanceOf(guide, resolvedTitle);
   if (appearance.type !== defaultType)
     throwGuideCompatibilityError(input, aesthetic, appearance.type, defaultType);
   if (singleManualLegend(plan, appearance)) return { plan, prepared: undefined };
