@@ -261,7 +261,6 @@ export function buildPanelFrames(input: {
     warnings,
     advisories,
     conversions,
-    layerTables: layerContexts.map((c) => c.sourceTable),
   });
   assertTemporalTransforms(normalized, temporal.decisions);
   // Resolve the effective pre-stat transform per axis (after preflight fixes the

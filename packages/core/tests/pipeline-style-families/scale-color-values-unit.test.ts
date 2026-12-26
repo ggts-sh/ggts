@@ -150,16 +150,91 @@ describe("resolveColorValueView (lean: no temporal runtime)", () => {
     expect(getTemporalRuntime()).not.toBeNull();
   });
 
-  it("fails temporal color requests loudly without the polyfill", () => {
+  it("fails explicit non-auto temporal color requests (including iso) without the polyfill", () => {
+    for (const parse of ["ymd", "iso"] as const) {
+      expect(() =>
+        resolveColorValueView({
+          name: "color",
+          values: ["2024-01-01"],
+          config: { temporalKind: "date", parse },
+          warnings: [],
+        }),
+      ).toThrow(
+        expect.objectContaining({ code: "color-temporal-parse" } satisfies Partial<PipelineError>),
+      );
+    }
+  });
+
+  it("accepts pure ISO, pure Date, and mixed Date/ISO on auto lean color scales with exact kind", () => {
+    const iso = resolveColorValueView({
+      name: "color",
+      values: ["2024-01-01", "2024-01-02"],
+      config: { temporalKind: "date" },
+      warnings: [],
+    });
+    expect(iso.temporalKind).toBe("date");
+    expect(iso.semantic[0]).toBe(Date.UTC(2024, 0, 1));
+    expect(iso.semanticOf("2024-01-03")).toBe(Date.UTC(2024, 0, 3));
+    expect(iso.semanticOf("123")).toBeUndefined();
+    expect(iso.semanticOf("bad")).toBeUndefined();
+
+    const dates = resolveColorValueView({
+      name: "color",
+      values: [new Date("2024-01-01T00:00:00.500Z"), new Date("2024-01-02T00:00:00.000Z")],
+      config: { temporalKind: "datetime" },
+      warnings: [],
+    });
+    expect(dates.temporalKind).toBe("datetime");
+    expect(dates.semantic[0]).toBe(Date.UTC(2024, 0, 1, 0, 0, 0, 500));
+    expect(dates.semanticOf("2024-01-03")).toBeUndefined();
+    expect(dates.semanticOf(new Date("2024-01-03T00:00:00.000Z"))).toBe(Date.UTC(2024, 0, 3));
+
+    const mixed = resolveColorValueView({
+      name: "color",
+      values: [new Date("2024-01-01T00:00:00.250Z"), "2024-01-02"],
+      config: { temporalKind: "datetime" },
+      warnings: [],
+    });
+    expect(mixed.temporalKind).toBe("datetime");
+
     expect(() =>
       resolveColorValueView({
         name: "color",
-        values: ["2024-01-01"],
-        config: { temporalKind: "date", parse: "ymd" },
+        values: ["2024-01-01", "2024-01-02"],
+        config: { timezone: "America/New_York" },
         warnings: [],
       }),
     ).toThrow(
       expect.objectContaining({ code: "color-temporal-parse" } satisfies Partial<PipelineError>),
     );
+  });
+
+  it("rejects numeric strings and mixed invalid strings as temporal on lean color scales", () => {
+    for (const values of [
+      ["1", "2", "3"],
+      ["2024-01-01", "bad"],
+    ]) {
+      expect(() =>
+        resolveColorValueView({
+          name: "color",
+          values,
+          config: { timezone: "UTC" },
+          warnings: [],
+        }),
+      ).toThrow(
+        expect.objectContaining({ code: "color-temporal-parse" } satisfies Partial<PipelineError>),
+      );
+
+      const warnings: PipelineWarning[] = [];
+      const censored = resolveColorValueView({
+        name: "color",
+        values,
+        config: { timezone: "UTC", parseFailure: "censor" },
+        warnings,
+      });
+      expect(warnings.some((w) => w.code === "color-temporal-censored")).toBe(true);
+      expect(censored.semantic.every(Number.isNaN)).toBe(true);
+      expect(censored.semanticOf(values[0])).toBeUndefined();
+    }
   });
 });

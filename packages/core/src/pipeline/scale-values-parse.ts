@@ -1,63 +1,82 @@
 /** Temporal parse helpers shared by the color and style value views. */
-import { temporalParserConfigurationError, type TemporalParserSpec } from "@ggts-sh/spec";
+import type { TemporalParserSpec } from "@ggts-sh/spec";
+import {
+  canonicalTemporalParserKey,
+  parseLeanTemporalColumn,
+  temporalParserConfigurationError,
+} from "@ggts-sh/spec/temporal-core";
 
 import { encodeKey } from "../scales/state.js";
-import type { CellValue } from "../table.js";
-import { cellToNumber } from "../table.js";
+import type { CellValue, ParsedColumnOptions } from "../table-types.js";
+import { isLeanUnsupportedTimezone, nominalLiteDecision } from "../table-parse-lite.js";
 import { getTemporalRuntime } from "../temporal-runtime.js";
+
+type ScaleTemporalOptions = Pick<ParsedColumnOptions, "timezone" | "disambiguation">;
+
+function failedLeanColumn(values: readonly CellValue[], parserKey: string) {
+  let nonNullCount = 0;
+  for (const value of values) {
+    if (value !== null && value !== undefined) nonNullCount++;
+  }
+  const semantic = new Float64Array(values.length);
+  semantic.fill(Number.NaN);
+  return {
+    decision: nominalLiteDecision(parserKey, nonNullCount, nonNullCount),
+    semantic,
+    valid: new Uint8Array(values.length),
+  };
+}
+
+function leanUnsupportedOptions(options: ScaleTemporalOptions): boolean {
+  return (
+    isLeanUnsupportedTimezone(options) || temporalParserConfigurationError("auto", options) !== null
+  );
+}
 
 export function runtimeParseColumn(
   values: readonly CellValue[],
   parser: TemporalParserSpec | "auto",
-  options: { timezone?: string; disambiguation?: "compatible" | "earlier" | "later" | "reject" },
+  options: ScaleTemporalOptions,
 ) {
   const runtime = getTemporalRuntime();
   if (runtime !== null) return runtime.parseColumn(values, parser, options);
-  const semantic = new Float64Array(values.length);
-  const valid = new Uint8Array(values.length);
-  for (let i = 0; i < values.length; i++) {
-    const n = cellToNumber(values[i]!);
-    semantic[i] = n;
-    if (Number.isFinite(n)) valid[i] = 1;
+  if (parser !== "auto") return failedLeanColumn(values, canonicalTemporalParserKey(parser));
+  if (leanUnsupportedOptions(options)) return failedLeanColumn(values, "lite:auto");
+  const parsed = parseLeanTemporalColumn(values);
+  // Match full parseTemporalColumn: non-temporal columns do not expose numeric
+  // or partial-ISO values to censored temporal color/style scales.
+  if (parsed.decision.status !== "temporal") {
+    parsed.semantic.fill(Number.NaN);
+    parsed.valid.fill(0);
   }
-  return {
-    decision: {
-      status: "nominal" as const,
-      parser: null,
-      parserKey: "lite",
-      kind: null,
-      precision: null,
-      evidence: [],
-      nonNullCount: 0,
-      validatedCount: 0,
-      failedCount: 0,
-      candidates: [],
-    },
-    semantic,
-    valid,
-  };
+  return parsed;
 }
 
 function runtimeParseOne(
   value: CellValue,
-  parser: TemporalParserSpec,
-  options: { timezone?: string; disambiguation?: "compatible" | "earlier" | "later" | "reject" },
+  lookup: { parser: TemporalParserSpec; explicit: boolean },
+  options: ScaleTemporalOptions,
 ): { ok: true; epochMs: number } | { ok: false } {
   const runtime = getTemporalRuntime();
   if (runtime !== null) {
-    const parsed = runtime.parseColumn([value], parser, options);
+    const parsed = runtime.parseColumn([value], lookup.parser, options);
     if (parsed.valid[0] === 1) return { ok: true, epochMs: parsed.semantic[0]! };
     return { ok: false };
   }
-  const n = cellToNumber(value);
-  return Number.isFinite(n) ? { ok: true, epochMs: n } : { ok: false };
+  if (lookup.explicit || leanUnsupportedOptions(options)) return { ok: false };
+  if ((lookup.parser as string) === "native-date") {
+    return value instanceof Date && Number.isFinite(value.getTime())
+      ? { ok: true, epochMs: value.getTime() }
+      : { ok: false };
+  }
+  if (lookup.parser !== "iso") return { ok: false };
+  const parsed = parseLeanTemporalColumn([value]);
+  return parsed.decision.status === "temporal" && parsed.valid[0] === 1
+    ? { ok: true, epochMs: parsed.semantic[0]! }
+    : { ok: false };
 }
 
-export function temporalParseOptions(
-  config:
-    | { timezone?: string; disambiguation?: "compatible" | "earlier" | "later" | "reject" }
-    | undefined,
-) {
+export function temporalParseOptions(config: ScaleTemporalOptions | undefined) {
   return {
     ...(config?.timezone !== undefined && { timezone: config.timezone }),
     ...(config?.disambiguation !== undefined && { disambiguation: config.disambiguation }),
@@ -66,7 +85,7 @@ export function temporalParseOptions(
 
 /** Why no value of the column can parse, such as an unknown time zone; null when the config is good. */
 export function temporalConfigurationCause(
-  config: ({ parse?: TemporalParserSpec } & Parameters<typeof temporalParseOptions>[0]) | undefined,
+  config: ({ parse?: TemporalParserSpec } & ScaleTemporalOptions) | undefined,
 ): string | null {
   const error = temporalParserConfigurationError(
     config?.parse ?? "auto",
@@ -82,7 +101,7 @@ export function temporalConfigurationCause(
 export function temporalLookup(
   values: readonly CellValue[],
   parsed: { readonly semantic: Float64Array; readonly valid: Uint8Array },
-  parser: TemporalParserSpec | null,
+  target: { readonly parser: TemporalParserSpec | null; readonly explicit: boolean },
   options: ReturnType<typeof temporalParseOptions>,
 ): (value: unknown) => number | undefined {
   let next = 0;
@@ -105,8 +124,12 @@ export function temporalLookup(
     } catch {
       return undefined;
     }
-    if (parser === null) return undefined;
-    const result = runtimeParseOne(value as CellValue, parser, options);
+    if (target.parser === null) return undefined;
+    const result = runtimeParseOne(
+      value as CellValue,
+      { parser: target.parser, explicit: target.explicit },
+      options,
+    );
     return result.ok ? result.epochMs : undefined;
   };
 }

@@ -24,6 +24,10 @@ export interface TemporalRuntime {
     readonly kind: ParsedColumnView["temporalKind"];
     readonly precision: ParsedColumnView["temporalPrecision"];
   };
+  readonly inferColumn?: (
+    raw: readonly CellValue[],
+    options: Pick<ParsedColumnOptions, "timezone" | "disambiguation">,
+  ) => ParsedColumnView["decision"];
   readonly planAxis: (input: TemporalAxisPlanInput) => AxisGuidePlan;
   readonly parserKey: (parser: TemporalParserSpec) => string;
   readonly compileLabelFormat: (
@@ -36,10 +40,11 @@ let runtime: TemporalRuntime | null = null;
 /** Bumps when the runtime is installed so parse caches can invalidate. */
 let runtimeGeneration = 0;
 
-/** Install full temporal semantics (polyfill + guide planner). Idempotent. */
+/** Install full temporal semantics (polyfill + guide planner). Idempotent for the same runtime reference. */
 export function installTemporalRuntime(next: TemporalRuntime): void {
-  if (runtime === null) runtimeGeneration += 1;
+  if (runtime === next) return;
   runtime = next;
+  runtimeGeneration += 1;
 }
 
 export function getTemporalRuntime(): TemporalRuntime | null {

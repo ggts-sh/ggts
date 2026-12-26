@@ -5,17 +5,24 @@ import type {
   TemporalScaleKind,
 } from "@ggts-sh/spec";
 
-import { MONTH_DAY_REFERENCE_YEAR, kindReducesFullValue } from "@ggts-sh/spec/temporal-core";
-
 import {
-  cellsToNumeric,
-  cellsToQuantitative,
-  type CellValue,
-  type ColumnTable,
-  type Discreteness,
-  type FieldType,
-  type ParsedColumnOptions,
+  MONTH_DAY_REFERENCE_YEAR,
+  kindReducesFullValue,
+  parseLeanTemporalColumn,
+} from "@ggts-sh/spec/temporal-core";
+
+import type {
+  CellValue,
+  ColumnTable,
+  Discreteness,
+  FieldType,
+  ParsedColumnOptions,
 } from "../table.js";
+import {
+  assertLeanAutoOptions,
+  explicitParserRequiresRuntimeError,
+  parseNumericOnlyColumn,
+} from "../table-parse-lite.js";
 import type { ColumnTransformConfig } from "../scales/transform.js";
 import { getTemporalRuntime } from "../temporal-runtime.js";
 
@@ -207,48 +214,26 @@ function parseDetachedValues(
   decision: TemporalDecision;
   semantic: Float64Array;
   valid: Uint8Array;
+  semanticPopulated: boolean;
 } {
   const runtime = getTemporalRuntime();
   if (runtime !== null) {
-    return runtime.parseColumn(values, conversion.parser, conversion.options);
+    // Full runtime still classifies forcedNonTemporal values so scale-axis extra
+    // collectors can reject non-finite date intercepts on log/sqrt axes.
+    const parsed = runtime.parseColumn(values, conversion.parser, conversion.options);
+    return {
+      ...parsed,
+      semanticPopulated:
+        !conversion.forcedNonTemporal &&
+        (conversion.parser !== "auto" || parsed.decision.status === "temporal"),
+    };
   }
-  // Lean path: ISO via cellToNumber; explicit non-auto parsers need full temporal.
-  if (conversion.parser !== "auto") {
-    throw new Error(
-      `Position parser ${JSON.stringify(conversion.parser)} requires @ggts-sh/core (full) or @ggts-sh/core/temporal.`,
-    );
+  if (conversion.parser !== "auto") throw explicitParserRequiresRuntimeError(conversion.parser);
+  if (conversion.forcedNonTemporal || conversion.options.inferTemporal === false) {
+    return { ...parseNumericOnlyColumn(values), semanticPopulated: true };
   }
-  const semantic = conversion.forcedNonTemporal
-    ? cellsToQuantitative(values)
-    : cellsToNumeric(values);
-  const valid = new Uint8Array(values.length);
-  let validated = 0;
-  for (let index = 0; index < semantic.length; index++) {
-    if (Number.isFinite(semantic[index]!)) {
-      valid[index] = 1;
-      validated++;
-    }
-  }
-  const nonNull = values.filter((value) => value !== null);
-  return {
-    decision: {
-      status:
-        validated > 0 && nonNull.every((v) => typeof v === "string" || v instanceof Date)
-          ? "temporal"
-          : "nominal",
-      parser: null,
-      parserKey: "lite:position",
-      kind: null,
-      precision: null,
-      evidence: [],
-      nonNullCount: nonNull.length,
-      validatedCount: validated,
-      failedCount: nonNull.length - validated,
-      candidates: [],
-    },
-    semantic,
-    valid,
-  };
+  assertLeanAutoOptions(conversion.options);
+  return { ...parseLeanTemporalColumn(values), semanticPopulated: true };
 }
 
 export function positionValuesToNumeric(
@@ -261,15 +246,16 @@ export function positionValuesToNumeric(
     (conversion.parser !== "auto" ||
       parsed.decision.status === "temporal" ||
       kindReducesFullValue(conversion.requestedKind));
-  let numeric = conversion.forcedNonTemporal
-    ? cellsToQuantitative(values)
-    : temporal
-      ? parsed.semantic.slice()
-      : cellsToNumeric(values);
+  let numeric = parsed.semanticPopulated
+    ? parsed.semantic
+    : conversion.forcedNonTemporal
+      ? parseNumericOnlyColumn(values).semantic
+      : parseLeanTemporalColumn(values).semantic;
   if (temporal) {
     // Stats, trained domains, annotations, and public axis formatters may
     // already hold semantic epoch milliseconds. A concrete source parser is
     // for source-shaped strings; it must not reject finite semantic numbers.
+    let copied = false;
     for (let index = 0; index < values.length; index++) {
       const value = values[index];
       if (
@@ -277,6 +263,10 @@ export function positionValuesToNumeric(
         Number.isFinite(value) &&
         !Number.isFinite(numeric[index]!)
       ) {
+        if (!copied) {
+          numeric = numeric.slice();
+          copied = true;
+        }
         numeric[index] = value;
       }
     }

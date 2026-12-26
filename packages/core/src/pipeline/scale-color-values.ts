@@ -125,7 +125,12 @@ function temporalColorView(input: {
     semantic: parsed.semantic,
     temporalKind: parsed.decision.kind ?? config?.temporalKind ?? null,
     parser,
-    semanticOf: temporalLookup(values, parsed, parser, options),
+    semanticOf: temporalLookup(
+      values,
+      parsed,
+      { parser, explicit: config?.parse !== undefined },
+      options,
+    ),
   };
 }
 

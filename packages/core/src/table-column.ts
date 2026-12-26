@@ -15,10 +15,9 @@ import {
 import { discretenessOf, nonTemporalFieldType } from "./table-coerce.js";
 import { getTemporalRuntime } from "./temporal-runtime.js";
 import {
-  fallbackNumericColumn,
-  fieldTypeFromLiteDecision,
   nominalColumnSemantic,
   parseLiteColumn,
+  parseNumericOnlyColumn,
   parsedOptionsKey,
   parsedRequestKey,
 } from "./table-parse-lite.js";
@@ -40,32 +39,88 @@ function transformConfigKey(config: ColumnTransformConfig): string {
   return `${config.transform.key}|${limits}|${config.oob}|${na}`;
 }
 
-/**
- * semantic/valid for a column that is not temporal, plus the field type the
- * classification proved (only the full runtime's nominal path can prove one).
- *
- * The lean parser materializes both arrays for every decision. The full
- * temporal runtime fills them only for temporal columns, so a non-temporal
- * column there used to re-coerce every cell through cellsToNumeric (ISO probe
- * + Number() per label). Nominal `auto` columns now take the lean shape split
- * instead: same arrays as the lean build, one typeof pass, no per-cell
- * coercion (#1863).
- */
-function nonTemporalValues(
+interface ParsedCacheEntry {
+  view: ParsedColumnView;
+  fieldType: FieldType | null;
+}
+
+function buildParsedView(
   raw: readonly CellValue[],
-  parsed: { semantic: Float64Array; valid: Uint8Array; decision: ParsedColumnView["decision"] },
+  semantic: Float64Array,
+  valid: Uint8Array,
+  decision: ParsedColumnView["decision"],
+  parserKey: string,
+): ParsedColumnView {
+  return {
+    raw,
+    semantic,
+    valid,
+    parserKey,
+    ...(decision.kind !== null && decision.kind !== undefined && { temporalKind: decision.kind }),
+    ...(decision.precision !== null &&
+      decision.precision !== undefined && { temporalPrecision: decision.precision }),
+    decision,
+  };
+}
+
+function resolveRootParsed(
+  raw: readonly CellValue[],
   parser: TemporalParserSpec | "auto",
-  inferTemporal: boolean,
-  temporal: boolean,
-  hasRuntime: boolean,
-): { semantic: Float64Array; valid: Uint8Array; fieldType: FieldType | null } {
-  if (temporal || !hasRuntime) {
-    return { semantic: parsed.semantic, valid: parsed.valid, fieldType: null };
+  options: ParsedColumnOptions,
+): ParsedCacheEntry {
+  const inferTemporal = options.inferTemporal !== false;
+  if (parser === "auto" && !inferTemporal) {
+    const numeric = parseNumericOnlyColumn(raw);
+    return {
+      view: buildParsedView(
+        raw,
+        numeric.semantic,
+        numeric.valid,
+        numeric.decision,
+        `${numeric.decision.parserKey}|${parsedOptionsKey(options)}`,
+      ),
+      fieldType: numeric.fieldType,
+    };
   }
-  if (parser === "auto" && inferTemporal && parsed.decision.status === "nominal") {
-    return nominalColumnSemantic(raw);
+  const runtime = getTemporalRuntime();
+  if (runtime === null) {
+    const lean = parseLiteColumn(raw, parser, options);
+    return {
+      view: buildParsedView(
+        raw,
+        lean.semantic,
+        lean.valid,
+        lean.decision,
+        `${lean.decision.parserKey}|${parsedOptionsKey(options)}`,
+      ),
+      fieldType: lean.fieldType,
+    };
   }
-  return { ...fallbackNumericColumn(raw, inferTemporal), fieldType: null };
+  const parsed = runtime.parseColumn(raw, parser, options);
+  const temporal = parser !== "auto" || parsed.decision.status === "temporal";
+  if (temporal) {
+    return {
+      view: buildParsedView(
+        raw,
+        parsed.semantic,
+        parsed.valid,
+        parsed.decision,
+        `${parsed.decision.parserKey}|${parsedOptionsKey(options)}`,
+      ),
+      fieldType: "temporal",
+    };
+  }
+  const nominal = nominalColumnSemantic(raw);
+  return {
+    view: buildParsedView(
+      raw,
+      nominal.semantic,
+      nominal.valid,
+      parsed.decision,
+      `${parsed.decision.parserKey}|${parsedOptionsKey(options)}`,
+    ),
+    fieldType: nominal.fieldType,
+  };
 }
 
 /** Columns that are built at their first read, because a chart reads few fields of wide data. */
@@ -91,7 +146,7 @@ function lazyColumns(
 export class ColumnTable {
   readonly #columns: Record<string, readonly CellValue[]>;
   readonly #rowCount: number;
-  readonly #parsedCache = new Map<string, ParsedColumnView>();
+  readonly #parsedCache = new Map<string, ParsedCacheEntry>();
   readonly #transformedCache = new Map<string, TransformedColumnView>();
   readonly #typeCache = new Map<string, FieldType>();
   readonly #parent: ColumnTable | null;
@@ -180,74 +235,50 @@ export class ColumnTable {
     return column;
   }
 
+  #resolveParsed(
+    name: string,
+    parser: TemporalParserSpec | "auto",
+    options: ParsedColumnOptions,
+  ): ParsedCacheEntry {
+    const cacheKey = `${name}|${parsedRequestKey(parser, options)}`;
+    const cached = this.#parsedCache.get(cacheKey);
+    if (cached !== undefined) return cached;
+
+    if (this.#parent !== null && this.#parentRows !== null) {
+      const parent = this.#parent.#resolveParsed(name, parser, options);
+      const semantic = new Float64Array(this.#parentRows.length);
+      const valid = new Uint8Array(this.#parentRows.length);
+      for (let index = 0; index < this.#parentRows.length; index++) {
+        const sourceIndex = this.#parentRows[index]!;
+        semantic[index] = parent.view.semantic[sourceIndex]!;
+        valid[index] = parent.view.valid[sourceIndex]!;
+      }
+      const entry: ParsedCacheEntry = {
+        view: buildParsedView(
+          this.column(name),
+          semantic,
+          valid,
+          parent.view.decision,
+          parent.view.parserKey,
+        ),
+        fieldType: parent.fieldType,
+      };
+      this.#parsedCache.set(cacheKey, entry);
+      return entry;
+    }
+
+    const entry = resolveRootParsed(this.column(name), parser, options);
+    this.#parsedCache.set(cacheKey, entry);
+    return entry;
+  }
+
   /** Immutable semantic view, cached by parser and conversion options. */
   parsed(
     name: string,
     parser: TemporalParserSpec | "auto" = "auto",
     options: ParsedColumnOptions = {},
   ): ParsedColumnView {
-    const cacheKey = `${name}|${parsedRequestKey(parser, options)}`;
-    const cached = this.#parsedCache.get(cacheKey);
-    if (cached !== undefined) return cached;
-
-    if (this.#parent !== null && this.#parentRows !== null) {
-      const parent = this.#parent.parsed(name, parser, options);
-      const semantic = new Float64Array(this.#parentRows.length);
-      const valid = new Uint8Array(this.#parentRows.length);
-      for (let index = 0; index < this.#parentRows.length; index++) {
-        const sourceIndex = this.#parentRows[index]!;
-        semantic[index] = parent.semantic[sourceIndex]!;
-        valid[index] = parent.valid[sourceIndex]!;
-      }
-      const view: ParsedColumnView = {
-        raw: this.column(name),
-        semantic,
-        valid,
-        parserKey: parent.parserKey,
-        ...(parent.temporalKind !== undefined && { temporalKind: parent.temporalKind }),
-        ...(parent.temporalPrecision !== undefined && {
-          temporalPrecision: parent.temporalPrecision,
-        }),
-        decision: parent.decision,
-      };
-      this.#parsedCache.set(cacheKey, view);
-      return view;
-    }
-
-    const raw = this.column(name);
-    const runtime = getTemporalRuntime();
-    const parsed =
-      runtime === null
-        ? parseLiteColumn(raw, parser, options)
-        : runtime.parseColumn(raw, parser, options);
-    const inferTemporal = options.inferTemporal !== false;
-    const temporal = parser !== "auto" || (inferTemporal && parsed.decision.status === "temporal");
-    const values = nonTemporalValues(
-      raw,
-      parsed,
-      parser,
-      inferTemporal,
-      temporal,
-      runtime !== null,
-    );
-    // Monomorphic nominal shapes (numbers / labels) also settle fieldType, so it
-    // can skip its own typeof walk over the column.
-    if (values.fieldType !== null) this.#typeCache.set(cacheKey, values.fieldType);
-    const view: ParsedColumnView = {
-      raw,
-      semantic: values.semantic,
-      valid: values.valid,
-      parserKey: `${parsed.decision.parserKey}|${parsedOptionsKey(options)}`,
-      ...(parsed.decision.kind !== null &&
-        parsed.decision.kind !== undefined && { temporalKind: parsed.decision.kind }),
-      ...(parsed.decision.precision !== null &&
-        parsed.decision.precision !== undefined && {
-          temporalPrecision: parsed.decision.precision,
-        }),
-      decision: parsed.decision,
-    };
-    this.#parsedCache.set(cacheKey, view);
-    return view;
+    return this.#resolveParsed(name, parser, options).view;
   }
 
   /** Cached numeric view; explicit parser semantics are optional. */
@@ -382,24 +413,10 @@ export class ColumnTable {
       this.#typeCache.set(cacheKey, inherited);
       return inherited;
     }
-    const view = this.parsed(name, parser, options);
-    // parsed() settles monomorphic nominal shapes (numbers / labels) it already
-    // had to classify, so the full build skips a second typeof walk here (#1863).
-    const shaped = this.#typeCache.get(cacheKey);
+    const { view, fieldType } = this.#resolveParsed(name, parser, options);
     const type =
-      shaped ??
-      (options.inferTemporal === false
-        ? this.column(name).every(
-            (value, index) => value === null || Number.isFinite(view.semantic[index]!),
-          )
-          ? "quantitative"
-          : "nominal"
-        : view.decision.status === "temporal"
-          ? "temporal"
-          : // Monomorphic lean keys (lite:numbers / lite:labels) skip the
-            // second O(n) typeof walk; mixed/Date fall through to
-            // nonTemporalFieldType so lean and full agree (#1477 review).
-            (fieldTypeFromLiteDecision(view.decision) ?? nonTemporalFieldType(this.column(name))));
+      fieldType ??
+      (view.decision.status === "temporal" ? "temporal" : nonTemporalFieldType(this.column(name)));
     this.#typeCache.set(cacheKey, type);
     return type;
   }
