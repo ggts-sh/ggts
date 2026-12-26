@@ -17,7 +17,7 @@ import {
   pathVertexStrokeAabb,
 } from "./candidate-path-geometry.js";
 import { MAX_DRAWN_EDGE_POINTS, drawnEdgeInto } from "./path-step.js";
-import type { CandidateStoreIndexes } from "./candidate-store-indexes.js";
+import type { CandidateTable } from "./candidate-store-indexes.js";
 import type { GeometryBatch } from "./scene.js";
 
 type Aabb = readonly [minX: number, minY: number, maxX: number, maxY: number];
@@ -29,7 +29,7 @@ export type HitProbePoint = {
 };
 
 /** Hit predicate for one probe rect; owns its rect-center containment cache. */
-type HitProbeRect = {
+export type HitProbeRect = {
   intersects(id: number): boolean;
 };
 
@@ -41,21 +41,21 @@ export type HitGeometry = {
 
 type KindOps = {
   distance(
-    indexes: CandidateStoreIndexes,
+    table: CandidateTable,
     id: number,
     px: number,
     py: number,
     pathContainment: Map<string, boolean>,
   ): number | null;
   contains(
-    indexes: CandidateStoreIndexes,
+    table: CandidateTable,
     id: number,
     px: number,
     py: number,
     pathContainment: Map<string, boolean>,
   ): boolean;
   intersects(
-    indexes: CandidateStoreIndexes,
+    table: CandidateTable,
     id: number,
     loX: number,
     loY: number,
@@ -63,28 +63,28 @@ type KindOps = {
     hiY: number,
     rectContainment: Map<number, boolean>,
   ): boolean;
-  aabb(indexes: CandidateStoreIndexes, id: number, pathAabbCache?: Map<string, Aabb>): Aabb;
+  aabb(table: CandidateTable, id: number, pathAabbCache?: Map<string, Aabb>): Aabb;
 };
 
-function localPoint(indexes: CandidateStoreIndexes, id: number, px: number, py: number) {
-  const panel = indexes.scene.panels[indexes.panelIds[id]!]!;
+function localPoint(table: CandidateTable, id: number, px: number, py: number) {
+  const panel = table.scene.panels[table.panelIds[id]!]!;
   return { x: px - panel.x, y: py - panel.y, panel };
 }
 
-function batchAt(indexes: CandidateStoreIndexes, id: number): GeometryBatch {
-  return indexes.scene.batches[indexes.batchIds[id]!]!;
+function batchAt(table: CandidateTable, id: number): GeometryBatch {
+  return table.scene.batches[table.batchIds[id]!]!;
 }
 
 function anchorInRect(
-  indexes: CandidateStoreIndexes,
+  table: CandidateTable,
   id: number,
   loX: number,
   loY: number,
   hiX: number,
   hiY: number,
 ): boolean {
-  const x = indexes.xs[id]!;
-  const y = indexes.ys[id]!;
+  const x = table.xs[id]!;
+  const y = table.ys[id]!;
   return x >= loX && x <= hiX && y >= loY && y <= hiY;
 }
 
@@ -117,27 +117,11 @@ const glyphsOps: KindOps = {
   contains: () => false,
   distance: () => null,
   intersects: anchorInRect,
-  aabb(indexes, id) {
-    const batch = batchAt(indexes, id);
-    const x = indexes.xs[id]!;
-    const y = indexes.ys[id]!;
-    if (
-      batch.kind === "glyphs" &&
-      batch.boxWidths !== undefined &&
-      batch.boxHeights !== undefined
-    ) {
-      const pi = indexes.primitiveIds[id]!;
-      const bw = batch.boxWidths[pi]!;
-      const bh = batch.boxHeights[pi]!;
-      const pad = batch.boxPadding ?? 0;
-      let left = x - bw / 2;
-      if (batch.anchor === "start") left = x - pad;
-      else if (batch.anchor === "end") left = x - bw + pad;
-      const top = y - bh / 2;
-      const tol = indexes.hitTolerance;
-      return [left - tol, top - tol, left + bw + tol, top + bh + tol];
-    }
-    const pad = (batch.kind === "glyphs" ? batch.size : 0) + indexes.hitTolerance;
+  aabb(table, id) {
+    const batch = batchAt(table, id);
+    const x = table.xs[id]!;
+    const y = table.ys[id]!;
+    const pad = (batch.kind === "glyphs" ? batch.size : 0) + table.hitTolerance;
     return [x - pad, y - pad, x + pad, y + pad];
   },
 };
@@ -450,16 +434,16 @@ const MARK_HIT_GEOMETRY = {
 } as const satisfies Record<GeometryBatch["kind"], KindOps>;
 
 /** Build id-keyed hit geometry that dispatches through {@link MARK_HIT_GEOMETRY}. */
-export function createHitGeometry(indexes: CandidateStoreIndexes): HitGeometry {
-  const opsFor = (id: number): KindOps => MARK_HIT_GEOMETRY[batchAt(indexes, id).kind];
+export function createHitGeometry(table: CandidateTable): HitGeometry {
+  const opsFor = (id: number): KindOps => MARK_HIT_GEOMETRY[batchAt(table, id).kind];
   return {
     probePoint(px, py) {
       // Point-containment verdicts are identical for every candidate on a
       // subpath, so the probe caches them — and only for this (px, py).
       const pathContainment = new Map<string, boolean>();
       return {
-        distance: (id) => opsFor(id).distance(indexes, id, px, py, pathContainment),
-        contains: (id) => opsFor(id).contains(indexes, id, px, py, pathContainment),
+        distance: (id) => opsFor(id).distance(table, id, px, py, pathContainment),
+        contains: (id) => opsFor(id).contains(table, id, px, py, pathContainment),
       };
     },
     probeRect(loX, loY, hiX, hiY) {
@@ -467,9 +451,9 @@ export function createHitGeometry(indexes: CandidateStoreIndexes): HitGeometry {
       // containment; the probe scopes its cache to this one rect.
       const rectContainment = new Map<number, boolean>();
       return {
-        intersects: (id) => opsFor(id).intersects(indexes, id, loX, loY, hiX, hiY, rectContainment),
+        intersects: (id) => opsFor(id).intersects(table, id, loX, loY, hiX, hiY, rectContainment),
       };
     },
-    aabb: (id, pathAabbCache) => opsFor(id).aabb(indexes, id, pathAabbCache),
+    aabb: (id, pathAabbCache) => opsFor(id).aabb(table, id, pathAabbCache),
   };
 }

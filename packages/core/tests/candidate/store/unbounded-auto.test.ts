@@ -5,69 +5,9 @@
 import { describe, expect, it } from "bun:test";
 
 import { buildCandidateStore } from "../../../src/candidate-store.ts";
-import { buildCandidateStoreIndexes } from "../../../src/candidate-store-indexes.ts";
 import type { PathsBatch, Scene } from "../../../src/scene.ts";
 import { scene } from "../fixtures.ts";
-
-/** Closed band: upper ascending, lower descending — same layout as geom_area. */
-function stackedAreaScene(groups: number, rows: number, panelW = 200, panelH = 120): Scene {
-  const pathOffsets = [0];
-  const positions: number[] = [];
-  const rowIndex: number[] = [];
-  const fills: null[] = [];
-  let v = 0;
-  for (let g = 0; g < groups; g++) {
-    for (let i = 0; i < rows; i++) {
-      const x = rows === 1 ? panelW / 2 : (i / (rows - 1)) * panelW;
-      const yTop = 15 + g * 6 + Math.sin(i / 7) * 4;
-      positions.push(x, yTop);
-      rowIndex.push(g * rows + i);
-      v++;
-    }
-    for (let i = rows - 1; i >= 0; i--) {
-      const x = rows === 1 ? panelW / 2 : (i / (rows - 1)) * panelW;
-      const yBot = panelH - 10 - g * 2;
-      positions.push(x, yBot);
-      rowIndex.push(g * rows + i);
-      v++;
-    }
-    pathOffsets.push(v);
-    fills.push(null);
-  }
-  const plot = scene();
-  plot.width = panelW;
-  plot.height = panelH;
-  plot.panels = [
-    {
-      id: "panel:all",
-      x: 0,
-      y: 0,
-      width: panelW,
-      height: panelH,
-      strip: "",
-      axisX: [],
-      axisY: [],
-      grid: { x: [], y: [] },
-    },
-  ];
-  plot.batches = [
-    {
-      kind: "paths",
-      layerIndex: 0,
-      panelIndex: 0,
-      positions: new Float32Array(positions),
-      rowIndex: new Uint32Array(rowIndex),
-      pathOffsets: new Uint32Array(pathOffsets),
-      fills,
-      strokes: fills.map(() => null),
-      closed: true,
-      linewidth: 0,
-      alpha: 1,
-      curve: "linear",
-    } satisfies PathsBatch,
-  ];
-  return plot;
-}
+import { oracleNearestX, stackedAreaScene } from "./filled-area-fixtures.ts";
 
 function areaStore(plot: Scene) {
   return buildCandidateStore(plot, {
@@ -79,25 +19,6 @@ function areaStore(plot: Scene) {
       return { xValue: x, yValue: y, autoMode: "x" as const, seriesId: 0 };
     },
   });
-}
-
-/** Independent nearest-x oracle over every candidate (axis distance then orth). */
-function oracleNearestX(plot: Scene, px: number, py: number, maxDistance: number): number | null {
-  const indexes = buildCandidateStoreIndexes(plot, { hitTolerance: 3 });
-  let best = -1;
-  let bestDistance = Infinity;
-  let bestOrth = Infinity;
-  for (let id = 0; id < indexes.n; id++) {
-    const distance = Math.abs(indexes.xs[id]! - px);
-    if (distance > maxDistance) continue;
-    const orth = Math.abs(indexes.ys[id]! - py);
-    if (distance < bestDistance || (distance === bestDistance && orth < bestOrth)) {
-      best = id;
-      bestDistance = distance;
-      bestOrth = orth;
-    }
-  }
-  return best < 0 ? null : best;
 }
 
 describe("CandidateStore.nearest auto — unbounded sentinel", () => {

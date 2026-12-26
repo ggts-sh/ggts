@@ -1,227 +1,181 @@
+import { AUTO_MODES } from "./candidate-auto-mode.js";
 import { canonicalAxisToken } from "./candidate-axis-token.js";
 import { createLazyCandidateAxisGroups } from "./candidate-store-axis-groups.js";
-import { createLazyCandidateOrders } from "./candidate-store-orders.js";
-import {
-  populateCandidateBuffers,
-  type CandidateBufferState,
-} from "./candidate-store-index-build.js";
-import type { CandidateStoreIndexes } from "./candidate-store-index-types.js";
-import { candidatePrimitiveCount } from "./candidate-geometry.js";
+import { populateCandidateColumns } from "./candidate-store-index-build.js";
+import { createLazyCandidateOrders, type CandidateOrders } from "./candidate-store-orders.js";
 import type {
   CandidateFacts,
+  CandidateStore,
   CandidateStoreOptions,
-  ResolvedCandidateInspectMode,
 } from "./candidate-store-types.js";
-import type { Scene } from "./scene.js";
+import type { GeometryBatch, Scene, ScenePanel } from "./scene.js";
 import type { CellValue } from "./table.js";
-
-export type { CandidateStoreIndexes } from "./candidate-store-index-types.js";
 
 const NO_ROW = 0xffffffff;
 
-/** ResolvedCandidateInspectMode → compact code; shared with pipeline candidate resolvers. */
-export const AUTO_MODE_CODE = { exact: 0, x: 1, y: 2, xy: 3 } as const;
-
-export const AUTO_MODES = [
-  "exact",
-  "x",
-  "y",
-  "xy",
-] as const satisfies readonly ResolvedCandidateInspectMode[];
-
 /**
- * Build candidate identity tables. Sorted orders and group() buckets wait for
- * their first use.
+ * Compact candidate identity table owning typed arrays, lazy sorted orders,
+ * and lazy axis-group buckets. Style and lineage metadata stay internal behind
+ * {@link fact}.
  */
+export class CandidateTable {
+  readonly scene: Scene;
+  readonly epoch: number;
+  readonly flip: boolean;
+  readonly hitTolerance: number;
+  readonly n: number;
+  readonly batchIds: Uint32Array;
+  readonly primitiveIds: Uint32Array;
+  readonly panelIds: Uint32Array;
+  readonly lineages: Uint32Array;
+  readonly autoModes: Uint8Array;
+  readonly xs: Float32Array;
+  readonly ys: Float32Array;
+  /** 1 for each mark that has a value on the axis. */
+  readonly hasX: Uint8Array;
+  readonly hasY: Uint8Array;
+  /** Sorted orders, each built at its first use, never at the first hover on points. */
+  readonly orders: CandidateOrders;
+  /** Resolve groups through tables built on first group query, never first hover. */
+  readonly group: CandidateStore["group"];
 
-export function buildCandidateStoreIndexes(
-  scene: Scene,
-  options: CandidateStoreOptions = {},
-): CandidateStoreIndexes {
-  const epoch = options.epoch ?? 0;
-  const flip = options.flip ?? false;
-  const hitTolerance = options.hitTolerance ?? 3;
-  const uninspectable = options.uninspectableLayers;
-  // Capacity-first construction: growable number[] buffers paid a push
-  // (with capacity doubling) plus a full typed-array conversion copy per
-  // candidate column. Upper-bound the candidate count up front and write
-  // the final typed arrays directly; trim to the exact count at the end.
-  let capacity = 0;
-  for (const batch of scene.batches) {
-    if (scene.panels[batch.panelIndex] === undefined) continue;
-    if (uninspectable?.has(batch.layerIndex) === true) continue;
-    // Exact candidate count (not primitiveCount): path batches reserve per
-    // ANCHOR, not per tessellated vertex, and candidates:false batches
-    // reserve nothing — otherwise map/area layers briefly reserve memory
-    // for every vertex and pay 15 slice() copies to shrink it back.
-    capacity += candidatePrimitiveCount(batch);
+  readonly #rows: Uint32Array;
+  readonly #series: Uint32Array;
+  readonly #ranks: Uint32Array;
+  readonly #sources: Uint32Array;
+  readonly #xValues: CellValue[];
+  readonly #yValues: CellValue[];
+  readonly #colorValues: CellValue[];
+  readonly #fillValues: CellValue[];
+  readonly #sizeValues: CellValue[];
+  readonly #linewidthValues: CellValue[];
+  readonly #alphaValues: CellValue[];
+  readonly #shapeValues: CellValue[];
+  readonly #linetypeValues: CellValue[];
+
+  constructor(scene: Scene, options: CandidateStoreOptions = {}) {
+    this.scene = scene;
+    this.epoch = options.epoch ?? 0;
+    this.flip = options.flip ?? false;
+    this.hitTolerance = options.hitTolerance ?? 3;
+    const cols = populateCandidateColumns(scene, options, options.uninspectableLayers);
+    this.n = cols.n;
+    this.batchIds = cols.batchIds;
+    this.primitiveIds = cols.primitiveIds;
+    this.panelIds = cols.panelIds;
+    this.lineages = cols.lineages;
+    this.autoModes = cols.autoModes;
+    this.xs = cols.xs;
+    this.ys = cols.ys;
+    this.hasX = cols.hasX;
+    this.hasY = cols.hasY;
+    this.#rows = cols.rows;
+    this.#series = cols.series;
+    this.#ranks = cols.ranks;
+    this.#sources = cols.sources;
+    this.#xValues = cols.xValues;
+    this.#yValues = cols.yValues;
+    this.#colorValues = cols.colorValues;
+    this.#fillValues = cols.fillValues;
+    this.#sizeValues = cols.sizeValues;
+    this.#linewidthValues = cols.linewidthValues;
+    this.#alphaValues = cols.alphaValues;
+    this.#shapeValues = cols.shapeValues;
+    this.#linetypeValues = cols.linetypeValues;
+
+    this.orders = createLazyCandidateOrders({
+      n: cols.n,
+      panelIds: cols.panelIds,
+      xs: cols.xs,
+      ys: cols.ys,
+      anyNonFiniteAnchor: cols.anyNonFiniteAnchor,
+    });
+    this.group = createLazyCandidateAxisGroups({
+      scene,
+      n: cols.n,
+      flip: this.flip,
+      batchIds: cols.batchIds,
+      panelIds: cols.panelIds,
+      ranks: cols.ranks,
+      series: cols.series,
+      sources: cols.sources,
+      hasX: cols.hasX,
+      hasY: cols.hasY,
+      xs: cols.xs,
+      ys: cols.ys,
+      xValues: cols.xValues,
+      yValues: cols.yValues,
+      logicalValue: (id, axis) => this.#logicalValue(id, axis),
+    });
   }
-  const batchIdsBuf = new Uint32Array(capacity);
-  const primitiveIdsBuf = new Uint32Array(capacity);
-  const panelIdsBuf = new Uint32Array(capacity);
-  const rowsBuf = new Uint32Array(capacity);
-  const seriesBuf = new Uint32Array(capacity);
-  const ranksBuf = new Uint32Array(capacity);
-  const sourcesBuf = new Uint32Array(capacity);
-  const lineagesBuf = new Uint32Array(capacity);
-  const autoModesBuf = new Uint8Array(capacity);
-  const xsBuf = new Float32Array(capacity);
-  const ysBuf = new Float32Array(capacity);
-  const hasXBuf = new Uint8Array(capacity);
-  const hasYBuf = new Uint8Array(capacity);
-  const xValues: CellValue[] = [];
-  const yValues: CellValue[] = [];
-  // NaN / ±Infinity plot-px anchors make the traversal comparator's
-  // subtraction unstable; tracked here so coincident grouping can pick a
-  // finite-only fast path.
-  let anyNonFiniteAnchor = false;
-  const colorValues: CellValue[] = [];
-  const fillValues: CellValue[] = [];
-  const sizeValues: CellValue[] = [];
-  const linewidthValues: CellValue[] = [];
-  const alphaValues: CellValue[] = [];
-  const shapeValues: CellValue[] = [];
-  const linetypeValues: CellValue[] = [];
-  const buildState: CandidateBufferState = {
-    n: 0,
-    anyNonFiniteAnchor: false,
-    batchIds: batchIdsBuf,
-    primitiveIds: primitiveIdsBuf,
-    panelIds: panelIdsBuf,
-    rows: rowsBuf,
-    series: seriesBuf,
-    ranks: ranksBuf,
-    sources: sourcesBuf,
-    lineages: lineagesBuf,
-    autoModes: autoModesBuf,
-    xs: xsBuf,
-    ys: ysBuf,
-    hasX: hasXBuf,
-    hasY: hasYBuf,
-    xValues,
-    yValues,
-    colorValues,
-    fillValues,
-    sizeValues,
-    linewidthValues,
-    alphaValues,
-    shapeValues,
-    linetypeValues,
-  };
-  const n = populateCandidateBuffers(scene, options, uninspectable, buildState);
-  anyNonFiniteAnchor = buildState.anyNonFiniteAnchor;
 
-  // Exact-count trim: when eligibility skipped primitives the capacity was
-  // an upper bound, so slice the tails off (a view when exact — the common
-  // all-candidates case — a copy otherwise).
-  const trim = <T extends { slice(start: number, end: number): T; length: number }>(arr: T): T =>
-    n === arr.length ? arr : arr.slice(0, n);
-  const batchIds = trim(batchIdsBuf);
-  const primitiveIds = trim(primitiveIdsBuf);
-  const panelIds = trim(panelIdsBuf);
-  const rows = trim(rowsBuf);
-  const series = trim(seriesBuf);
-  const ranks = trim(ranksBuf);
-  const sources = trim(sourcesBuf);
-  const lineages = trim(lineagesBuf);
-  const autoModes = trim(autoModesBuf);
-  const xs = trim(xsBuf);
-  const ys = trim(ysBuf);
-  const hasX = trim(hasXBuf);
-  const hasY = trim(hasYBuf);
+  batchAt(id: number): GeometryBatch {
+    return this.scene.batches[this.batchIds[id]!]!;
+  }
 
-  const logicalValue = (id: number, axis: "x" | "y"): CellValue => {
-    const value = (axis === "x" ? xValues : yValues)[id]!;
+  panelAt(id: number): ScenePanel {
+    return this.scene.panels[this.panelIds[id]!]!;
+  }
+
+  outsidePanel(panel: ScenePanel | undefined, px: number, py: number): boolean {
+    return (
+      panel === undefined ||
+      (panel.clip !== false &&
+        (px < panel.x || px > panel.x + panel.width || py < panel.y || py > panel.y + panel.height))
+    );
+  }
+
+  #logicalValue(id: number, axis: "x" | "y"): CellValue {
+    const value = (axis === "x" ? this.#xValues : this.#yValues)[id]!;
     if (value instanceof Date) return new Date(value.getTime());
     return Object.is(value, -0) ? 0 : value;
-  };
+  }
 
-  const fact = (id: number): CandidateFacts | null => {
-    if (!Number.isInteger(id) || id < 0 || id >= n) return null;
-    const batchIndex = batchIds[id]!;
-    const batch = scene.batches[batchIndex]!;
-    const panelIndex = panelIds[id]!;
-    const raw = rows[id]!;
-    const xValue = logicalValue(id, "x");
-    const yValue = logicalValue(id, "y");
+  fact(id: number): CandidateFacts | null {
+    if (!Number.isInteger(id) || id < 0 || id >= this.n) return null;
+    const batchIndex = this.batchIds[id]!;
+    const batch = this.scene.batches[batchIndex]!;
+    const panelIndex = this.panelIds[id]!;
+    const raw = this.#rows[id]!;
+    const xValue = this.#logicalValue(id, "x");
+    const yValue = this.#logicalValue(id, "y");
     return {
       candidateIndex: id,
       id,
-      epoch,
+      epoch: this.epoch,
       batchIndex,
-      primitiveIndex: primitiveIds[id]!,
+      primitiveIndex: this.primitiveIds[id]!,
       layerIndex: batch.layerIndex,
       panelIndex,
-      panelId: scene.panels[panelIndex]!.id,
+      panelId: this.scene.panels[panelIndex]!.id,
       rowIndex: raw === NO_ROW ? null : raw,
       kind: batch.kind,
-      x: xs[id]!,
-      y: ys[id]!,
+      x: this.xs[id]!,
+      y: this.ys[id]!,
       xValue,
       yValue,
-      colorValue: colorValues[id] ?? null,
-      fillValue: fillValues[id] ?? null,
-      sizeValue: sizeValues[id] ?? null,
-      linewidthValue: linewidthValues[id] ?? null,
-      alphaValue: alphaValues[id] ?? null,
-      shapeValue: shapeValues[id] ?? null,
-      linetypeValue: linetypeValues[id] ?? null,
+      colorValue: this.#colorValues[id] ?? null,
+      fillValue: this.#fillValues[id] ?? null,
+      sizeValue: this.#sizeValues[id] ?? null,
+      linewidthValue: this.#linewidthValues[id] ?? null,
+      alphaValue: this.#alphaValues[id] ?? null,
+      shapeValue: this.#shapeValues[id] ?? null,
+      linetypeValue: this.#linetypeValues[id] ?? null,
       xToken: canonicalAxisToken(xValue),
       yToken: canonicalAxisToken(yValue),
-      seriesId: series[id]!,
-      seriesRank: ranks[id]!,
-      sourceOrder: sources[id]!,
-      lineage: lineages[id]!,
-      autoMode: AUTO_MODES[autoModes[id]!]!,
+      seriesId: this.#series[id]!,
+      seriesRank: this.#ranks[id]!,
+      sourceOrder: this.#sources[id]!,
+      lineage: this.lineages[id]!,
+      autoMode: AUTO_MODES[this.autoModes[id]!]!,
     };
-  };
+  }
+}
 
-  const orders = createLazyCandidateOrders({
-    n,
-    panelIds,
-    xs,
-    ys,
-    anyNonFiniteAnchor,
-  });
-  const group = createLazyCandidateAxisGroups({
-    scene,
-    n,
-    flip,
-    batchIds,
-    panelIds,
-    ranks,
-    series,
-    sources,
-    hasX,
-    hasY,
-    xs,
-    ys,
-    xValues,
-    yValues,
-    logicalValue,
-  });
-
-  return {
-    scene,
-    epoch,
-    flip,
-    hitTolerance,
-    n,
-    batchIds,
-    primitiveIds,
-    panelIds,
-    rows,
-    series,
-    ranks,
-    sources,
-    lineages,
-    autoModes,
-    xs,
-    ys,
-    hasX,
-    hasY,
-    orders,
-    group,
-    fact,
-  };
+/** Build candidate identity tables. Sorted orders and group() buckets wait for first use. */
+export function buildCandidateTable(
+  scene: Scene,
+  options: CandidateStoreOptions = {},
+): CandidateTable {
+  return new CandidateTable(scene, options);
 }

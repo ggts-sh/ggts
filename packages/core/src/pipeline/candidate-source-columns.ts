@@ -4,7 +4,7 @@ import type {
   CandidateDatumColumns,
   CandidateStyleColumn,
 } from "../candidate-store.js";
-import { AUTO_MODE_CODE } from "../candidate-store-indexes.js";
+import { AUTO_MODE_CODE } from "../candidate-auto-mode.js";
 import type { LineageStore } from "../identity.js";
 import type { Scene } from "../scene.js";
 import type { CellValue } from "../table.js";

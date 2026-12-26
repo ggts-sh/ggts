@@ -1,15 +1,18 @@
 /**
  * Public candidate-store surface. Implementation is split across:
+ * - candidate-auto-mode.ts — zero-dependency leaf auto-mode code table
  * - candidate-axis-token.ts — logical axis value identity
  * - candidate-store-types.ts — public contracts
  * - candidate-geometry.ts — pure geometry hit helpers
  * - candidate-path-geometry.ts — path AABB / edge helpers for hit shortlists
  * - candidate-hit-geometry.ts — one ops object per mark kind, behind probe handles
  * - candidate-hit-resolve.ts — topmost-hit paint-order + tie-break policy
- * - candidate-store-indexes.ts — typed arrays, group buckets
+ * - candidate-store-indexes.ts — CandidateTable, typed arrays, group buckets
  * - candidate-store-orders.ts — sorted orders, each built at its first use
- * - candidate-store-spatial-index.ts — spatial shortlist trees, built at the first pointer query
- * - candidate-store-build.ts — assembles indexes/spatial into CandidateStore
+ * - candidate-store-filled-spans.ts — FilledSpanIndex (spans, orders, hit/nearest/rect)
+ * - candidate-store-extended-aabb.ts — ExtendedAabbIndex (lazy size-classed AABB trees)
+ * - candidate-store-point-spatial.ts — PointSpatialIndex (quadtrees, axis lookup, radius policy)
+ * - candidate-store-build.ts — assembles CandidateTable and geometry indexes into CandidateStore
  *
  * `buildCandidateStore` is a deferred-construction shell over assembleCandidateStore
  * (indexes are built on first query).

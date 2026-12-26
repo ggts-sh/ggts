@@ -4,12 +4,9 @@
 import { describe, expect, it } from "bun:test";
 import { aes, gg, validate } from "@ggts-sh/spec";
 
-import { createHitGeometry } from "../../src/candidate-hit-geometry.ts";
-import { buildCandidateStoreIndexes } from "../../src/candidate-store-indexes.ts";
 import { runPipeline } from "../../src/pipeline.ts";
 import { renderToSVGString } from "../../src/render-svg-full.ts";
-import type { GlyphsBatch, Scene } from "../../src/scene.ts";
-import { fromPartial } from "@total-typescript/shoehorn";
+import type { GlyphsBatch } from "../../src/scene.ts";
 
 const size = { width: 200, height: 100 };
 
@@ -120,7 +117,7 @@ describe("geom_label geometry (#792)", () => {
   });
 
   it("measures text extents on plain text but does not paint a label box", () => {
-    // boxWidths/Heights are measured for inspect hover/pin chrome + hit AABB;
+    // boxWidths/Heights are measured for inspect hover/pin chrome;
     // visual label chrome (fill/stroke/radius) stays geom_label-only.
     const model = runPipeline(
       gg({ x: [1], y: [1], name: ["a"] }, aes({ x: "x", y: "y", label: "name" }))
@@ -164,38 +161,5 @@ describe("geom_label render + hit (#792)", () => {
     );
     const group = svg.match(/class="gg-batch gg-glyphs"[\s\S]*?<\/g>/)?.[0] ?? "";
     expect(group).not.toContain("<rect");
-  });
-
-  it("hit AABB uses box extents when present", () => {
-    const glyphs: GlyphsBatch = {
-      kind: "glyphs",
-      layerIndex: 0,
-      panelIndex: 0,
-      positions: new Float32Array([100, 50]),
-      rowIndex: new Uint32Array([0]),
-      texts: ["WWWW"],
-      color: "#000",
-      size: 11,
-      anchor: "middle",
-      alpha: 1,
-      boxWidths: new Float32Array([40]),
-      boxHeights: new Float32Array([20]),
-      boxPadding: 3,
-      boxRadius: 3,
-    };
-    const plot = fromPartial<Scene>({
-      width: 200,
-      height: 120,
-      panels: [{ id: "p0", x: 0, y: 0, width: 200, height: 120 }],
-      batches: [glyphs],
-    });
-    const indexes = buildCandidateStoreIndexes(plot, { hitTolerance: 0 });
-    const hit = createHitGeometry(indexes);
-    const [minX, minY, maxX, maxY] = hit.aabb(0);
-    // Box AABB is 40×20 centered at (100,50) — not the 11px font pad.
-    expect(maxX - minX).toBeCloseTo(40, 5);
-    expect(maxY - minY).toBeCloseTo(20, 5);
-    expect(minX).toBeCloseTo(80, 5);
-    expect(minY).toBeCloseTo(40, 5);
   });
 });

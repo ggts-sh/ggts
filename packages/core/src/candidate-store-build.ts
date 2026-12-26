@@ -1,9 +1,11 @@
+import { traverseCandidate } from "./candidate-geometry-nearest.js";
 import { createHitGeometry } from "./candidate-hit-geometry.js";
 import { resolveTopmostHit } from "./candidate-hit-resolve.js";
-import { buildCandidateStoreIndexes } from "./candidate-store-indexes.js";
-import { buildSpatialIndex, type SpatialIndex } from "./candidate-store-spatial-index.js";
-import { traverseCandidate } from "./candidate-geometry-nearest.js";
+import { ExtendedAabbIndex } from "./candidate-store-extended-aabb.js";
+import { FilledSpanIndex } from "./candidate-store-filled-spans.js";
+import { buildCandidateTable } from "./candidate-store-indexes.js";
 import { findNearest } from "./candidate-store-nearest.js";
+import { PointSpatialIndex } from "./candidate-store-point-spatial.js";
 import type {
   CandidateStore,
   CandidateStoreOptions,
@@ -16,100 +18,56 @@ export const EMPTY_FLOAT32 = new Float32Array(0);
 export const EMPTY_UINT32 = new Uint32Array(0);
 
 /**
- * Assembled candidate store: compact indexes + query methods.
+ * Assembled candidate store: compact identity table + lazy geometry indexes.
  * Construction phases:
- * - candidate-store-indexes.ts — typed arrays, group buckets
- * - candidate-store-orders.ts — sorted orders, each built at its first use
- * - candidate-store-spatial-index.ts — spatial shortlist trees, built at the first pointer query
+ * - candidate-auto-mode.ts — zero-dependency leaf auto-mode code table
+ * - candidate-store-index-build.ts — single-pass typed-array column population
+ * - candidate-store-indexes.ts — CandidateTable, lazy orders, group buckets
+ * - candidate-store-filled-spans.ts — FilledSpanIndex (spans, orders, hit/nearest/rect)
+ * - candidate-store-extended-aabb.ts — ExtendedAabbIndex (lazy size-classed AABB trees)
+ * - candidate-store-point-spatial.ts — PointSpatialIndex (quadtrees, axis lookup, radius policy)
  * - candidate-hit-geometry.ts — one ops table per mark kind; probe handles
  * - candidate-hit-resolve.ts — topmost-hit + tie-break policy
- * - candidate-path-geometry.ts — path AABB / edge helpers
  */
 export function assembleCandidateStore(
   scene: Scene,
   options: CandidateStoreOptions = {},
 ): CandidateStore & LineageColumn {
-  const indexes = buildCandidateStoreIndexes(scene, options);
-  const {
-    epoch,
-    n,
-    flip,
-    hitTolerance,
-    batchIds,
-    primitiveIds,
-    panelIds,
-    autoModes,
-    xs,
-    ys,
-    hasX,
-    hasY,
-    orders,
-  } = indexes;
-  const hit = createHitGeometry(indexes);
-  let spatialIndex: SpatialIndex | null = null;
+  const table = buildCandidateTable(scene, options);
+  const { epoch, n, panelIds, xs, ys, orders } = table;
+  const hit = createHitGeometry(table);
+  let spatialIndexes: {
+    readonly filled: FilledSpanIndex;
+    readonly points: PointSpatialIndex;
+    readonly extended: ExtendedAabbIndex;
+  } | null = null;
   // Key resolution reads the marks of each new model; only pointer and brush queries need the trees.
-  const spatialQuery = () => (spatialIndex ??= buildSpatialIndex(indexes, hit));
+  const spatial = () => {
+    if (spatialIndexes === null) {
+      const filled = new FilledSpanIndex(table);
+      const points = new PointSpatialIndex(table, filled);
+      const extended = new ExtendedAabbIndex(table, hit, filled);
+      spatialIndexes = { filled, points, extended };
+    }
+    return spatialIndexes;
+  };
 
   return {
     epoch,
     size: n,
     x: xs,
     y: ys,
-    candidate: (id) => indexes.fact(id),
-    lineagesOf: (ids) => ids.map((id) => indexes.lineages[id]!),
+    candidate: (id) => table.fact(id),
+    lineagesOf: (ids) => ids.map((id) => table.lineages[id]!),
     hitTest(px, py) {
-      const query = spatialQuery();
-      return resolveTopmostHit(
-        {
-          scene,
-          hitTolerance,
-          batchIds,
-          primitiveIds,
-          panelIds,
-          xs,
-          ys,
-          pointBatchIndexes: query.pointBatchIndexes,
-          filledSpanStart: query.filledSpanStart,
-          filledSpanEnd: query.filledSpanEnd,
-          isFilledPath: query.isFilledPath,
-          addExtendedIntersecting: (loX, loY, hiX, hiY, into) => {
-            query.addExtendedIntersecting(loX, loY, hiX, hiY, into);
-          },
-          probePoint: (x, y) => hit.probePoint(x, y),
-          fact: (id) => indexes.fact(id),
-        },
-        px,
-        py,
-      );
+      const { filled, points, extended } = spatial();
+      return resolveTopmostHit(table, hit, points, filled, extended, px, py);
     },
     nearest(px, py, search) {
-      const query = spatialQuery();
-      return findNearest(
-        {
-          flip,
-          autoModes,
-          hasX,
-          hasY,
-          xs,
-          ys,
-          filledSpanStart: query.filledSpanStart,
-          filledSpanEnd: query.filledSpanEnd,
-          probe: hit.probePoint(px, py),
-          panelIds,
-          scene,
-          query,
-          indexesFact: (id) => indexes.fact(id),
-          isFilledPath: query.isFilledPath,
-          batchIds,
-          barLayers: options.barLayers,
-          aabb: (id) => hit.aabb(id),
-        },
-        px,
-        py,
-        search,
-      );
+      const { filled, points, extended } = spatial();
+      return findNearest(table, hit, filled, points, extended, options.barLayers, px, py, search);
     },
-    group: indexes.group,
+    group: table.group,
     traverse(startId, direction = "next", step) {
       return traverseCandidate(startId, direction, step, n, orders, panelIds, xs, ys);
     },
@@ -130,35 +88,21 @@ export function assembleCandidateStore(
       const loY = Math.min(y0, y1);
       const hiY = Math.max(y0, y1);
       if (n === 0) return EMPTY_UINT32;
-      const query = spatialQuery();
-      const { isFilledPath, filledSpanStart, filledSpanEnd } = query;
+      const { filled, points, extended } = spatial();
       // Point anchors: exact rect membership via the tree. Extended geometry
       // (rects/segments/paths) can intersect far from the anchor — always refine.
-      // Collect hits then order by traversal rank (preserves prior contract).
-      const points: number[] = [];
-      query.addPointsIn(loX, loY, hiX, hiY, points);
+      const pointHits: number[] = [];
+      points.addPointsIn(loX, loY, hiX, hiY, pointHits);
       const hits =
         panelId === undefined
-          ? points
-          : points.filter((id) => scene.panels[panelIds[id]!]!.id === panelId);
+          ? pointHits
+          : pointHits.filter((id) => table.panelAt(id).id === panelId);
       const extendedHits: number[] = [];
-      query.addExtendedIntersecting(loX, loY, hiX, hiY, extendedHits);
+      extended.addIntersecting(loX, loY, hiX, hiY, extendedHits);
       const probe = hit.probeRect(loX, loY, hiX, hiY);
       for (const id of extendedHits) {
-        if (panelId !== undefined && scene.panels[panelIds[id]!]!.id !== panelId) continue;
-        // Filled subpath: one AABB shortlist entry, then per-vertex membership
-        // (anchor / adjacent edges / fill-center). Do not expand the whole
-        // span from a rep-only graze — that over-selects and under-selects
-        // mid-band brushes (Devin review on #1342).
-        if (isFilledPath[id] === 1) {
-          const start = filledSpanStart[id]!;
-          const end = filledSpanEnd[id]!;
-          for (let cid = start; cid < end; cid++) {
-            if (probe.intersects(cid)) hits.push(cid);
-          }
-          continue;
-        }
-        if (probe.intersects(id)) hits.push(id);
+        if (panelId !== undefined && table.panelAt(id).id !== panelId) continue;
+        filled.expandRect(id, probe, hits);
       }
       const rank = orders.traversalRank();
       const ranks = new Uint32Array(hits.length);
