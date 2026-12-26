@@ -50,26 +50,22 @@ describe("geom_bin_2d post-stat filtering", () => {
     const binding = prepared.bindings[0]!;
     const table = prepared.layerContexts[0]!.filteredTable;
     const groups = deriveLayerGroups(binding, table);
-    const exclude = buildBin2dFrame(
-      binding,
-      table,
-      groups,
-      [],
-      [],
-      [{ scale: "fill", field: "count", source: "stat", mode: "exclude", values: [2] }],
-    );
+    const exclude = buildBin2dFrame(binding, table, groups, {
+      warnings: [],
+      advisories: [],
+      rowFilters: [{ scale: "fill", field: "count", source: "stat", mode: "exclude", values: [2] }],
+    });
     expect(exclude.n).toBe(2);
     expect(exclude.groups).toEqual([0, 0]);
     expect(exclude.fillValues).toEqual([1, 3]);
 
-    const empty = buildBin2dFrame(
-      binding,
-      table,
-      groups,
-      [],
-      [],
-      [{ scale: "fill", field: "count", source: "stat", mode: "include", values: [99] }],
-    );
+    const empty = buildBin2dFrame(binding, table, groups, {
+      warnings: [],
+      advisories: [],
+      rowFilters: [
+        { scale: "fill", field: "count", source: "stat", mode: "include", values: [99] },
+      ],
+    });
     expect(empty.n).toBe(0);
     expect(empty.groups).toEqual([]);
     expect(empty.fillValues).toEqual([]);

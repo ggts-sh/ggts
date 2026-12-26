@@ -6,7 +6,7 @@
  * @lifecycle experimental
  */
 import { buildSummaryFrame } from "./frame-stats-summary.js";
-import { registerStatFrame } from "./frame-stats-registry.js";
+import { registerInternalStatFrame } from "./frame-stats-registry.js";
 
 let registered = false;
 
@@ -14,7 +14,5 @@ let registered = false;
 export function registerSummary(): void {
   if (registered) return;
   registered = true;
-  registerStatFrame("summary", (binding, table, groups, warnings) =>
-    buildSummaryFrame(binding, table, groups, warnings),
-  );
+  registerInternalStatFrame("summary", buildSummaryFrame);
 }

@@ -1,36 +1,35 @@
 /**
  * bin_2d stat → LayerFrame with rectangular bin edges for edgeRectsBatch.
  */
-import type { RuntimeRowFilterClause } from "../runtime-filter.js";
 import { compileRuntimeRowIndexFilter } from "../runtime-filter.js";
 import type { CellValue, ColumnTable } from "../table.js";
 
 import { statBin2d } from "../stats/bin-2d.js";
 
 import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
-import { colorColumns, makeColumnOf } from "./frame-stats-shared.js";
+import { colorColumns, makeColumnOf, pickDefined } from "./frame-stats-shared.js";
 import { statLayerFrame } from "./layer-frame.js";
+import { cachedStat } from "./stat-cache.js";
 import { positionColumn } from "./temporal-position.js";
-import { sharedStat } from "./shared-stat.js";
-import type { Advisory, LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
+import type { FrameContext, LayerBinding, LayerFrame } from "./types.js";
 
 export function buildBin2dFrame(
   binding: LayerBinding,
   table: ColumnTable,
   groups: readonly number[],
-  warnings: PipelineWarning[],
-  advisories: Advisory[],
-  filters?: readonly RuntimeRowFilterClause[],
+  context: FrameContext,
 ): LayerFrame {
   const { layer, index } = binding;
+  const { warnings, advisories, rowFilters: filters, statCache } = context;
   const carried = carriedColumns(binding, table);
   const columnOf = makeColumnOf(binding);
-  const params = (layer.params ?? {}) as {
+  const rawParams = (layer.params ?? {}) as {
     bins?: number;
     binwidth?: number;
     drop?: boolean;
   };
-  const result = sharedStat(statBin2d, {
+  const params = pickDefined(rawParams, ["bins", "binwidth", "drop"]);
+  const result = cachedStat(statCache, statBin2d, {
     x: positionColumn(table, binding.xField!, binding.xConversion, binding.xTransform),
     y: positionColumn(table, binding.yField!, binding.yConversion, binding.yTransform),
     groups,

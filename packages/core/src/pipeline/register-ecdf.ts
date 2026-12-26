@@ -6,7 +6,7 @@
  * @lifecycle experimental
  */
 import { buildEcdfFrame } from "./frame-stats-ecdf.js";
-import { registerStatFrame } from "./frame-stats-registry.js";
+import { registerInternalStatFrame } from "./frame-stats-registry.js";
 
 let registered = false;
 
@@ -14,7 +14,5 @@ let registered = false;
 export function registerEcdf(): void {
   if (registered) return;
   registered = true;
-  registerStatFrame("ecdf", (binding, table, groups, warnings) =>
-    buildEcdfFrame(binding, table, groups, warnings),
-  );
+  registerInternalStatFrame("ecdf", buildEcdfFrame);
 }

@@ -6,23 +6,18 @@
  * left empty on the lean `@ggts-sh/core/render` entry so identity charts do
  * not pull loess/density/sf modules into the client graph.
  */
-import type { RuntimeRowFilterClause } from "../runtime-filter.js";
 import type { ColumnTable } from "../table.js";
 
 import { getStatFrameBuilder } from "./frame-stats-registry.js";
 import { isBasicRegisterHint, statRegisterHint } from "./register-hints.js";
-import type { Advisory, LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
+import type { FrameContext, LayerBinding, LayerFrame } from "./types.js";
 import { PipelineError } from "./types.js";
 
 export function buildNonIdentityFrame(
   binding: LayerBinding,
   table: ColumnTable,
   groups: readonly number[],
-  warnings: PipelineWarning[],
-  advisories: Advisory[],
-  binRange?: [number, number],
-  functionDomain?: [number, number],
-  rowFilters?: readonly RuntimeRowFilterClause[],
+  context: FrameContext,
 ): LayerFrame | null {
   const stat = binding.layer.stat ?? "identity";
   if (stat === "identity") return null;
@@ -43,5 +38,5 @@ export function buildNonIdentityFrame(
       `Stat "${stat}" is not registered in this build. ${fix}`,
     );
   }
-  return build(binding, table, groups, warnings, advisories, binRange, functionDomain, rowFilters);
+  return build(binding, table, groups, context);
 }

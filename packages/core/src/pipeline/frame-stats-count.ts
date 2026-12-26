@@ -10,9 +10,9 @@ import { binIdColumn } from "./binned-scale.js";
 import { makeColumnOf, shouldAggregateOnSemanticTemporalX } from "./frame-stats-shared.js";
 import { statLayerFrame } from "./layer-frame.js";
 import { forwardMeasureOnce } from "./stat-measure-transform.js";
+import { cachedStat } from "./stat-cache.js";
 import { positionColumn, positionValuesToNumeric } from "./temporal-position.js";
-import { sharedStat } from "./shared-stat.js";
-import type { LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
+import type { FrameContext, LayerBinding, LayerFrame } from "./types.js";
 
 /**
  * Binned count: aggregate by STABLE INTEGER BIN ID (the discrete key), then
@@ -39,9 +39,10 @@ export function buildCountFrame(
   binding: LayerBinding,
   table: ColumnTable,
   groups: readonly number[],
-  warnings: PipelineWarning[],
+  context: FrameContext,
 ): LayerFrame {
   const { index } = binding;
+  const { warnings, statCache } = context;
   const carried = carriedColumns(binding, table);
   const columnOf = makeColumnOf(binding);
   const xField = binding.xField!;
@@ -65,7 +66,7 @@ export function buildCountFrame(
           ? table.column(xField)
           : Array.from(transformedContinuousX, (value) => (Number.isFinite(value) ? value : null))
       : binned.countX;
-  const result = sharedStat(statCount, {
+  const result = cachedStat(statCache, statCount, {
     x: countX,
     groups,
     weights: binding.weightField === null ? null : table.numeric(binding.weightField),

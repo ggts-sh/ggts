@@ -4,7 +4,7 @@
  */
 import { buildCountFrame } from "./frame-stats-count.js";
 import { buildSumFrame } from "./frame-stats-sum.js";
-import { registerStatFrame } from "./frame-stats-registry.js";
+import { registerInternalStatFrame } from "./frame-stats-registry.js";
 
 let registered = false;
 
@@ -12,10 +12,6 @@ let registered = false;
 export function registerBasicStatFrames(): void {
   if (registered) return;
   registered = true;
-  registerStatFrame("count", (binding, table, groups, warnings) =>
-    buildCountFrame(binding, table, groups, warnings),
-  );
-  registerStatFrame("sum", (binding, table, groups, warnings) =>
-    buildSumFrame(binding, table, groups, warnings),
-  );
+  registerInternalStatFrame("count", buildCountFrame);
+  registerInternalStatFrame("sum", buildSumFrame);
 }

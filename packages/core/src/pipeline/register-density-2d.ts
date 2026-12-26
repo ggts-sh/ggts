@@ -9,7 +9,7 @@ import type { GeometryBatch } from "../scene.js";
 import { lineBatch } from "./geometry-paths-line.js";
 import { buildDensity2dFrame } from "./frame-stats-density-2d.js";
 import { registerGeomBatch } from "./geometry-registry.js";
-import { registerStatFrame } from "./frame-stats-registry.js";
+import { registerInternalStatFrame } from "./frame-stats-registry.js";
 
 function single(batch: GeometryBatch | null): GeometryBatch[] {
   return batch === null ? [] : [batch];
@@ -24,7 +24,5 @@ export function registerDensity2d(): void {
   registerGeomBatch("density_2d", (frame, fx, color, _fill, styles, warnings) =>
     single(lineBatch(frame, fx, color, styles, warnings, { sortByX: false })),
   );
-  registerStatFrame("density_2d", (binding, table, groups, warnings) =>
-    buildDensity2dFrame(binding, table, groups, warnings),
-  );
+  registerInternalStatFrame("density_2d", buildDensity2dFrame);
 }

@@ -9,7 +9,7 @@ import type { GeometryBatch } from "../scene.js";
 import { violinBatch } from "./geometry-violin.js";
 import { buildYDensityFrame } from "./frame-stats-ydensity.js";
 import { registerGeomBatch } from "./geometry-registry.js";
-import { registerStatFrame } from "./frame-stats-registry.js";
+import { registerInternalStatFrame } from "./frame-stats-registry.js";
 
 function single(batch: GeometryBatch | null): GeometryBatch[] {
   return batch === null ? [] : [batch];
@@ -24,7 +24,5 @@ export function registerViolin(): void {
   registerGeomBatch("violin", (frame, fx, color, fill, styles, warnings) =>
     single(violinBatch(frame, fx, fill, color, styles, warnings)),
   );
-  registerStatFrame("ydensity", (binding, table, groups, warnings) =>
-    buildYDensityFrame(binding, table, groups, warnings),
-  );
+  registerInternalStatFrame("ydensity", buildYDensityFrame);
 }

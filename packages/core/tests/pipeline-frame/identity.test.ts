@@ -22,7 +22,7 @@ describe("buildFrame — identity", () => {
       table,
       warnings,
     );
-    const frame = buildFrame(binding, table, warnings, advisories);
+    const frame = buildFrame(binding, table, { warnings, advisories });
     expect(frame.n).toBe(2);
     expect([...frame.rowIndex]).toEqual([0, 1]);
     expect(frame.xNumeric?.[0]).toBe(1);

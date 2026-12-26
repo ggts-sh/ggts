@@ -8,24 +8,24 @@ import type { ColumnTable } from "../table.js";
 
 import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
 import { packBinLayerFrame } from "./frame-stats-bin-frame.js";
-import { makeColumnOf } from "./frame-stats-shared.js";
+import { makeColumnOf, pickDefined } from "./frame-stats-shared.js";
+import { cachedStat } from "./stat-cache.js";
 import { positionColumn } from "./temporal-position.js";
-import { sharedStat } from "./shared-stat.js";
-import type { Advisory, LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
+import type { FrameContext, LayerBinding, LayerFrame } from "./types.js";
 
 export function buildBinFrame(
   binding: LayerBinding,
   table: ColumnTable,
   groups: readonly number[],
-  warnings: PipelineWarning[],
-  advisories: Advisory[],
-  binRange?: [number, number],
+  context: FrameContext,
 ): LayerFrame {
   const { layer, index } = binding;
+  const { warnings, advisories, binRange, statCache } = context;
   const carried = carriedColumns(binding, table);
   const columnOf = makeColumnOf(binding);
-  const params = (layer.params ?? {}) as BarParams;
-  const result = sharedStat(statBin, {
+  const rawParams = (layer.params ?? {}) as BarParams;
+  const params = pickDefined(rawParams, ["bins", "binwidth", "boundary", "center", "closed"]);
+  const result = cachedStat(statCache, statBin, {
     x: positionColumn(table, binding.xField!, binding.xConversion, binding.xTransform),
     groups,
     weights: binding.weightField === null ? null : table.numeric(binding.weightField),

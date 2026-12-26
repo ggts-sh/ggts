@@ -10,29 +10,39 @@ import type { ColumnTable } from "../table.js";
 import { statSummaryBin, type SummaryBinParamsInput } from "../stats/summary-bin.js";
 
 import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
-import { makeColumnOf } from "./frame-stats-shared.js";
+import { makeColumnOf, pickDefined } from "./frame-stats-shared.js";
 import { statLayerFrame } from "./layer-frame.js";
+import { cachedStat } from "./stat-cache.js";
 import { positionColumn } from "./temporal-position.js";
-import { sharedStat } from "./shared-stat.js";
-import type { Advisory, LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
+import type { FrameContext, LayerBinding, LayerFrame } from "./types.js";
 
 export function buildSummaryBinFrame(
   binding: LayerBinding,
   table: ColumnTable,
   groups: readonly number[],
-  warnings: PipelineWarning[],
-  advisories: Advisory[],
-  binRange?: [number, number],
+  context: FrameContext,
 ): LayerFrame {
   const { layer, index } = binding;
+  const { warnings, advisories, binRange, statCache } = context;
   const carried = carriedColumns(binding, table);
   const columnOf = makeColumnOf(binding);
-  const result = sharedStat(statSummaryBin, {
+  const rawParams = (layer.params ?? {}) as SummaryBinParamsInput;
+  const params: SummaryBinParamsInput = pickDefined(rawParams, [
+    "bins",
+    "binwidth",
+    "boundary",
+    "center",
+    "closed",
+    "fun",
+    "funMin",
+    "funMax",
+  ]);
+  const result = cachedStat(statCache, statSummaryBin, {
     x: positionColumn(table, binding.xField!, binding.xConversion, binding.xTransform),
     y: positionColumn(table, binding.yField!, binding.yConversion, binding.yTransform),
     groups,
     carried,
-    params: (layer.params ?? {}) as SummaryBinParamsInput,
+    params,
     ...(binRange !== undefined && { range: binRange }),
   });
   removedStatWarning(

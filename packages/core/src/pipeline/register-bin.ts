@@ -6,7 +6,7 @@
  * @lifecycle experimental
  */
 import { buildBinFrame } from "./frame-stats-bin.js";
-import { registerStatFrame } from "./frame-stats-registry.js";
+import { registerInternalStatFrame } from "./frame-stats-registry.js";
 
 let registered = false;
 
@@ -14,7 +14,5 @@ let registered = false;
 export function registerBin(): void {
   if (registered) return;
   registered = true;
-  registerStatFrame("bin", (binding, table, groups, warnings, advisories, binRange) =>
-    buildBinFrame(binding, table, groups, warnings, advisories, binRange),
-  );
+  registerInternalStatFrame("bin", buildBinFrame);
 }

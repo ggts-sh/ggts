@@ -72,7 +72,7 @@ describe("register hints: drift guards", () => {
     for (const file of readdirSync(pipelineDir)) {
       if (!/^register-[a-z0-9-]+\.ts$/.test(file)) continue;
       const src = readFileSync(path.join(pipelineDir, file), "utf8");
-      for (const match of src.matchAll(/registerStatFrame\("([a-z_0-9]+)"/g)) {
+      for (const match of src.matchAll(/register(?:Internal)?StatFrame\("([a-z_0-9]+)"/g)) {
         if (!(match[1] in STAT_REGISTER_HINTS)) missing.push(`${file}: stat "${match[1]}"`);
       }
       for (const match of src.matchAll(/registerGeomBatch\("([a-z_0-9]+)"/g)) {

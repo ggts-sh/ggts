@@ -6,7 +6,7 @@
  * @lifecycle experimental
  */
 import { buildDensityFrame } from "./frame-stats-density.js";
-import { registerStatFrame } from "./frame-stats-registry.js";
+import { registerInternalStatFrame } from "./frame-stats-registry.js";
 
 let registered = false;
 
@@ -14,7 +14,5 @@ let registered = false;
 export function registerDensity(): void {
   if (registered) return;
   registered = true;
-  registerStatFrame("density", (binding, table, groups, warnings) =>
-    buildDensityFrame(binding, table, groups, warnings),
-  );
+  registerInternalStatFrame("density", buildDensityFrame);
 }

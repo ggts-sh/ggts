@@ -9,7 +9,7 @@ import type { GeometryBatch } from "../scene.js";
 import { hexBatch } from "./geometry-hex.js";
 import { buildBinHexFrame } from "./frame-stats-bin-hex.js";
 import { registerGeomBatch } from "./geometry-registry.js";
-import { registerStatFrame } from "./frame-stats-registry.js";
+import { registerInternalStatFrame } from "./frame-stats-registry.js";
 
 function single(batch: GeometryBatch | null): GeometryBatch[] {
   return batch === null ? [] : [batch];
@@ -24,7 +24,5 @@ export function registerHex(): void {
   registerGeomBatch("hex", (frame, fx, color, fill, styles, warnings) =>
     single(hexBatch(frame, fx, fill, color, styles, warnings)),
   );
-  registerStatFrame("bin_hex", (binding, table, groups, warnings, advisories) =>
-    buildBinHexFrame(binding, table, groups, warnings, advisories),
-  );
+  registerInternalStatFrame("bin_hex", buildBinHexFrame);
 }

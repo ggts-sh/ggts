@@ -64,18 +64,28 @@ describe("dispatchGeometryBatch unregistered geom", () => {
 
 describe("buildNonIdentityFrame unregistered stat", () => {
   it("returns null for identity without looking up a builder", () => {
-    expect(buildNonIdentityFrame(fakeBinding("identity"), table, [], [], [])).toBeNull();
+    expect(
+      buildNonIdentityFrame(fakeBinding("identity"), table, [], { warnings: [], advisories: [] }),
+    ).toBeNull();
   });
 
   it("names registerBasic/registerAll for an unknown stat", () => {
-    expect(() => buildNonIdentityFrame(fakeBinding("not_a_real_stat"), table, [], [], [])).toThrow(
+    expect(() =>
+      buildNonIdentityFrame(fakeBinding("not_a_real_stat"), table, [], {
+        warnings: [],
+        advisories: [],
+      }),
+    ).toThrow(
       expect.objectContaining({
         code: "unsupported-param",
         path: "/layers/2/stat",
       } satisfies Partial<PipelineError>),
     );
     try {
-      buildNonIdentityFrame(fakeBinding("not_a_real_stat"), table, [], [], []);
+      buildNonIdentityFrame(fakeBinding("not_a_real_stat"), table, [], {
+        warnings: [],
+        advisories: [],
+      });
     } catch (error) {
       const message = (error as PipelineError).message;
       expect(message).toMatch(/not registered in this build/);

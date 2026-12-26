@@ -8,7 +8,7 @@
 import { smoothBatches } from "./geometry-smooth.js";
 import { buildSmoothFrame } from "./frame-stats-smooth.js";
 import { registerGeomBatch } from "./geometry-registry.js";
-import { registerStatFrame } from "./frame-stats-registry.js";
+import { registerInternalStatFrame } from "./frame-stats-registry.js";
 
 let registered = false;
 
@@ -19,7 +19,5 @@ export function registerSmooth(): void {
   registerGeomBatch("smooth", (frame, fx, color, fill, styles, warnings) =>
     smoothBatches(frame, fx, color, fill, styles, warnings),
   );
-  registerStatFrame("smooth", (binding, table, groups, warnings, advisories) =>
-    buildSmoothFrame(binding, table, groups, warnings, advisories),
-  );
+  registerInternalStatFrame("smooth", buildSmoothFrame);
 }

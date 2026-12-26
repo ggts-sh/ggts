@@ -21,7 +21,7 @@ describe("finalizeFrameSourceRows", () => {
       table,
       [],
     );
-    const frame = buildFrame(binding, table, [], []);
+    const frame = buildFrame(binding, table, { warnings: [], advisories: [] });
     frame.rowIndex[0] = 0;
     frame.rowIndex[1] = NO_ROW;
     finalizeFrameSourceRows(frame, { globalSourceRows: [10, 20] });

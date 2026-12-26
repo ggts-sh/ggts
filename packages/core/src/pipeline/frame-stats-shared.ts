@@ -11,6 +11,18 @@ export type CarriedColumnOf = (
   x: readonly CellValue[] | null,
 ) => (field: string | null) => readonly CellValue[] | null;
 
+/** Copy only defined values for the named keys into a new object for stat cache keys. */
+export function pickDefined<T extends object, K extends keyof T>(
+  source: T,
+  keys: readonly K[],
+): Partial<Pick<T, K>> {
+  const out: Partial<Pick<T, K>> = {};
+  for (const key of keys) {
+    if (source[key] !== undefined) out[key] = source[key];
+  }
+  return out;
+}
+
 export function makeColumnOf(binding: LayerBinding): CarriedColumnOf {
   return (result, x) => (field) =>
     field === null ? null : field === binding.xField ? x : (result.carried[field] ?? null);

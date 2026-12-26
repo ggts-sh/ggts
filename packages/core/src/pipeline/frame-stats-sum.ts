@@ -12,8 +12,8 @@ import {
   positionDiscreteness,
   positionValuesToNumeric,
 } from "./temporal-position.js";
-import { sharedStat } from "./shared-stat.js";
-import type { LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
+import { cachedStat } from "./stat-cache.js";
+import type { FrameContext, LayerBinding, LayerFrame } from "./types.js";
 
 function positionCells(
   binding: LayerBinding,
@@ -46,12 +46,13 @@ export function buildSumFrame(
   binding: LayerBinding,
   table: ColumnTable,
   groups: readonly number[],
-  warnings: PipelineWarning[],
+  context: FrameContext,
 ): LayerFrame {
   const { index } = binding;
+  const { warnings, statCache } = context;
   const carried = carriedColumns(binding, table);
   const columnOf = makeColumnOf(binding);
-  const result = sharedStat(statSum, {
+  const result = cachedStat(statCache, statSum, {
     x: positionCells(binding, table, "x"),
     y: positionCells(binding, table, "y"),
     groups,

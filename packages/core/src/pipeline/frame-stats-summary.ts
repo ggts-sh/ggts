@@ -9,17 +9,18 @@ import type { CellValue, ColumnTable } from "../table.js";
 import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
 import { makeColumnOf, shouldAggregateOnSemanticTemporalX } from "./frame-stats-shared.js";
 import { statLayerFrame } from "./layer-frame.js";
+import { cachedStat } from "./stat-cache.js";
 import { positionColumn, positionValuesToNumeric } from "./temporal-position.js";
-import { sharedStat } from "./shared-stat.js";
-import type { LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
+import type { FrameContext, LayerBinding, LayerFrame } from "./types.js";
 
 export function buildSummaryFrame(
   binding: LayerBinding,
   table: ColumnTable,
   groups: readonly number[],
-  warnings: PipelineWarning[],
+  context: FrameContext,
 ): LayerFrame {
   const { layer, index } = binding;
+  const { warnings, statCache } = context;
   const carried = carriedColumns(binding, table);
   const columnOf = makeColumnOf(binding);
   const params = (layer.params ?? {}) as ErrorbarParams;
@@ -39,7 +40,7 @@ export function buildSummaryFrame(
     : transformedContinuousX === null
       ? table.column(xField)
       : Array.from(transformedContinuousX, (value) => (Number.isFinite(value) ? value : null));
-  const result = sharedStat(statSummary, {
+  const result = cachedStat(statCache, statSummary, {
     x: summaryX,
     y: positionColumn(table, binding.yField!, binding.yConversion, binding.yTransform),
     groups,

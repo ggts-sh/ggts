@@ -23,7 +23,7 @@ describe("buildFrame — pre-stat inputGroups (issue #217)", () => {
       table,
       [],
     );
-    const frame = buildFrame(binding, table, [], []);
+    const frame = buildFrame(binding, table, { warnings: [], advisories: [] });
     const expected = deriveLayerGroups(binding, table);
     // Known first-seen group ids for discrete x × color (decision 0005).
     expect(expected).toEqual([0, 1, 0]);
@@ -49,7 +49,7 @@ describe("buildFrame — pre-stat inputGroups (issue #217)", () => {
       table,
       [],
     );
-    const frame = buildFrame(binding, table, [], []);
+    const frame = buildFrame(binding, table, { warnings: [], advisories: [] });
     // Pre-stat: one id per source row; post-stat: one id per aggregated mark.
     expect(frame.inputGroups).toHaveLength(table.rowCount);
     expect(frame.groups).toHaveLength(frame.n);
