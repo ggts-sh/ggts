@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import { createHitGeometry } from "../../src/candidate-hit-geometry.ts";
-import { buildCandidateStoreIndexes } from "../../src/candidate-store-indexes.ts";
+import { buildCandidateTable } from "../../src/candidate-store-indexes.ts";
 import { scene } from "./fixtures.ts";
 
 describe("Mark hit-geometry table", () => {
@@ -18,8 +18,8 @@ describe("Mark hit-geometry table", () => {
         alpha: 1,
       },
     ];
-    const indexes = buildCandidateStoreIndexes(plot);
-    const hit = createHitGeometry(indexes);
+    const table = buildCandidateTable(plot);
+    const hit = createHitGeometry(table);
 
     const inside = hit.probePoint(20, 20);
     expect(inside.contains(0)).toBe(true);
@@ -63,8 +63,8 @@ describe("Mark hit-geometry table", () => {
         alpha: 1,
       },
     ];
-    const indexes = buildCandidateStoreIndexes(plot, { hitTolerance: 2 });
-    const hit = createHitGeometry(indexes);
+    const table = buildCandidateTable(plot, { hitTolerance: 2 });
+    const hit = createHitGeometry(table);
 
     const center = hit.probePoint(10, 20);
     expect(center.distance(0)).toBe(0);
@@ -95,8 +95,8 @@ describe("Mark hit-geometry table", () => {
         alpha: 1,
       },
     ];
-    const indexes = buildCandidateStoreIndexes(plot, { hitTolerance: 0 });
-    const hit = createHitGeometry(indexes);
+    const table = buildCandidateTable(plot, { hitTolerance: 0 });
+    const hit = createHitGeometry(table);
 
     expect(hit.probePoint(5, 5).distance(0)).toBe(0);
     expect(hit.probePoint(5, 7).distance(0)).toBeNull();
@@ -124,7 +124,7 @@ describe("Mark hit-geometry table", () => {
         curve: "linear",
       },
     ];
-    const filledHit = createHitGeometry(buildCandidateStoreIndexes(filled));
+    const filledHit = createHitGeometry(buildCandidateTable(filled));
     const insideFill = filledHit.probePoint(25, 25);
     expect(insideFill.contains(0)).toBe(true);
     expect(insideFill.distance(0)).not.toBeNull();
@@ -146,7 +146,7 @@ describe("Mark hit-geometry table", () => {
         curve: "linear",
       },
     ];
-    const strokedHit = createHitGeometry(buildCandidateStoreIndexes(stroked, { hitTolerance: 3 }));
+    const strokedHit = createHitGeometry(buildCandidateTable(stroked, { hitTolerance: 3 }));
     // Midpoint of a false cross-subpath edge must not hit.
     expect(strokedHit.probePoint(10, 25).distance(1)).toBeNull();
     expect(strokedHit.probePoint(10, 1).distance(1)).not.toBeNull();
@@ -170,7 +170,7 @@ describe("Mark hit-geometry table", () => {
         curve: "step-hv",
       },
     ];
-    const hit = createHitGeometry(buildCandidateStoreIndexes(stepped, { hitTolerance: 0 }));
+    const hit = createHitGeometry(buildCandidateTable(stepped, { hitTolerance: 0 }));
     // Drawn: (0,0) → (100,0) → (100,100). Both legs are under the pointer.
     expect(hit.probePoint(90, 0).distance(0)).toBe(0);
     expect(hit.probePoint(100, 90).distance(0)).toBe(0);
@@ -197,7 +197,7 @@ describe("Mark hit-geometry table", () => {
       },
     ];
     const batch = filled.batches[0]!;
-    const hit = createHitGeometry(buildCandidateStoreIndexes(filled));
+    const hit = createHitGeometry(buildCandidateTable(filled));
 
     // Rect (40,40)-(60,50): center inside the fill, no anchor or edge in rect.
     const probe = hit.probeRect(40, 40, 60, 50);

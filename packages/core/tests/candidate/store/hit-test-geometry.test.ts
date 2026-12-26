@@ -138,18 +138,33 @@ describe("CandidateStore — hit-test-geometry", () => {
     const glyphs = scene();
     glyphs.batches = [
       {
-        kind: "glyphs",
+        kind: "paths",
         layerIndex: 0,
         panelIndex: 0,
+        positions: new Float32Array([10, 20, 30, 20]),
+        rowIndex: new Uint32Array([0, 1]),
+        pathOffsets: new Uint32Array([0, 2]),
+        strokes: [null],
+        linewidth: 2,
+        alpha: 1,
+        curve: "linear",
+      },
+      {
+        kind: "glyphs",
+        layerIndex: 1,
+        panelIndex: 0,
         positions: new Float32Array([20, 20]),
-        rowIndex: new Uint32Array([0]),
+        rowIndex: new Uint32Array([2]),
         text: ["label"],
         fill: null,
         size: 12,
         alpha: 1,
       },
     ];
-    expect(buildCandidateStore(glyphs).hitTest(20, 20)).toBeNull();
+    expect(buildCandidateStore(glyphs).hitTest(20, 20)?.id).toBe(0);
+    expect(
+      buildCandidateStore({ ...glyphs, batches: [glyphs.batches[1]!] }).hitTest(20, 20),
+    ).toBeNull();
   });
   it("chooses the nearest semantic anchor on a shared tessellated edge", () => {
     const tessellated = scene();

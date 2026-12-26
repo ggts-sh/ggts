@@ -2,75 +2,16 @@
  * #1342 — filled-area shortlist must be O(subpaths), not O(vertices).
  * Id-exact parity with the topmost / nearest-anchor / axis-snap contracts.
  */
-import { describe, expect, it } from "bun:test";
+import { describe, expect, it, spyOn } from "bun:test";
 
-import { pathRange } from "../../../src/candidate-geometry.ts";
 import { createHitGeometry } from "../../../src/candidate-hit-geometry.ts";
 import { buildCandidateStore } from "../../../src/candidate-store.ts";
-import { buildCandidateStoreIndexes } from "../../../src/candidate-store-indexes.ts";
-import { buildSpatialIndex } from "../../../src/candidate-store-spatial-index.ts";
+import { ExtendedAabbIndex } from "../../../src/candidate-store-extended-aabb.ts";
+import { FilledSpanIndex } from "../../../src/candidate-store-filled-spans.ts";
+import { buildCandidateTable } from "../../../src/candidate-store-indexes.ts";
 import type { PathsBatch, Scene } from "../../../src/scene.ts";
 import { scene } from "../fixtures.ts";
-
-/** Closed band: upper ascending, lower descending — same layout as geom_area. */
-function stackedAreaScene(groups: number, rows: number, panelW = 200, panelH = 120): Scene {
-  const pathOffsets = [0];
-  const positions: number[] = [];
-  const rowIndex: number[] = [];
-  const fills: null[] = [];
-  let v = 0;
-  for (let g = 0; g < groups; g++) {
-    for (let i = 0; i < rows; i++) {
-      const x = rows === 1 ? panelW / 2 : (i / (rows - 1)) * panelW;
-      const yTop = 15 + g * 6 + Math.sin(i / 7) * 4;
-      positions.push(x, yTop);
-      rowIndex.push(g * rows + i);
-      v++;
-    }
-    for (let i = rows - 1; i >= 0; i--) {
-      const x = rows === 1 ? panelW / 2 : (i / (rows - 1)) * panelW;
-      const yBot = panelH - 10 - g * 2;
-      positions.push(x, yBot);
-      rowIndex.push(g * rows + i);
-      v++;
-    }
-    pathOffsets.push(v);
-    fills.push(null);
-  }
-  const plot = scene();
-  plot.width = panelW;
-  plot.height = panelH;
-  plot.panels = [
-    {
-      id: "panel:all",
-      x: 0,
-      y: 0,
-      width: panelW,
-      height: panelH,
-      strip: "",
-      axisX: [],
-      axisY: [],
-      grid: { x: [], y: [] },
-    },
-  ];
-  plot.batches = [
-    {
-      kind: "paths",
-      layerIndex: 0,
-      panelIndex: 0,
-      positions: new Float32Array(positions),
-      rowIndex: new Uint32Array(rowIndex),
-      pathOffsets: new Uint32Array(pathOffsets),
-      fills,
-      strokes: fills.map(() => null),
-      closed: true,
-      linewidth: 0,
-      alpha: 1,
-      curve: "linear",
-    } satisfies PathsBatch,
-  ];
-  return plot;
-}
+import { oracleHitId, oracleNearestX, stackedAreaScene } from "./filled-area-fixtures.ts";
 
 function areaStore(plot: Scene, flip = false) {
   return buildCandidateStore(plot, {
@@ -83,63 +24,6 @@ function areaStore(plot: Scene, flip = false) {
       return { xValue: x, yValue: y, autoMode: "x" as const, seriesId: 0 };
     },
   });
-}
-
-/** Independent hitTest oracle: topmost containing subpath, then nearest anchor. */
-function oracleHitId(plot: Scene, px: number, py: number): number | null {
-  const indexes = buildCandidateStoreIndexes(plot, { hitTolerance: 3 });
-  const hit = createHitGeometry(indexes);
-  const probe = hit.probePoint(px, py);
-  let best = -1;
-  let bestBatch = -1;
-  let bestPathStart = -1;
-  let bestDistance = Infinity;
-  let bestPrimitive = Infinity;
-  for (let id = 0; id < indexes.n; id++) {
-    const batchIndex = indexes.batchIds[id]!;
-    const batch = plot.batches[batchIndex]!;
-    if (batch.kind !== "paths" || batch.fills === undefined) continue;
-    const distance = probe.distance(id);
-    if (distance === null) continue;
-    const primitive = indexes.primitiveIds[id]!;
-    const range = pathRange(batch, primitive);
-    const pathStart = range?.[0] ?? -1;
-    const sameBatch = batchIndex === bestBatch;
-    const improves =
-      batchIndex > bestBatch ||
-      (sameBatch &&
-        (pathStart > bestPathStart ||
-          (pathStart === bestPathStart &&
-            (distance < bestDistance ||
-              (distance === bestDistance && primitive < bestPrimitive)))));
-    if (improves) {
-      best = id;
-      bestBatch = batchIndex;
-      bestPathStart = pathStart;
-      bestDistance = distance;
-      bestPrimitive = primitive;
-    }
-  }
-  return best < 0 ? null : best;
-}
-
-/** Independent nearest-x oracle over every candidate (axis distance then orth). */
-function oracleNearestX(plot: Scene, px: number, py: number, maxDistance: number): number | null {
-  const indexes = buildCandidateStoreIndexes(plot, { hitTolerance: 3 });
-  let best = -1;
-  let bestDistance = Infinity;
-  let bestOrth = Infinity;
-  for (let id = 0; id < indexes.n; id++) {
-    const distance = Math.abs(indexes.xs[id]! - px);
-    if (distance > maxDistance) continue;
-    const orth = Math.abs(indexes.ys[id]! - py);
-    if (distance < bestDistance || (distance === bestDistance && orth < bestOrth)) {
-      best = id;
-      bestDistance = distance;
-      bestOrth = orth;
-    }
-  }
-  return best < 0 ? null : best;
 }
 
 describe("filled-area hit shortlist (#1342)", () => {
@@ -277,20 +161,33 @@ describe("filled-area hit shortlist (#1342)", () => {
     expect(auto).toBe(want);
   });
 
-  it("extended index holds one entry per filled subpath, not per vertex", () => {
+  it("extended index holds one entry per filled subpath and builds snapping classes lazily", () => {
     const groups = 4;
     const rows = 80;
     const plot = stackedAreaScene(groups, rows);
-    const indexes = buildCandidateStoreIndexes(plot, { hitTolerance: 3 });
-    const hit = createHitGeometry(indexes);
-    const query = buildSpatialIndex(indexes, hit);
-    // Public structural signal: shortlist for a panel-wide probe must not grow
-    // with V. Count candidates that addExtendedIntersecting returns at the center.
+    const store = areaStore(plot);
+    const log2 = spyOn(Math, "log2");
+    try {
+      expect(store.size).toBe(groups * rows * 2);
+      // hitTest builds extendedClasses (one entry per subpath), not snappingFilledClasses.
+      store.hitTest(100, 60);
+      expect(log2).toHaveBeenCalledTimes(groups);
+      log2.mockClear();
+      // First auto nearest builds snappingFilledClasses lazily (one entry per subpath).
+      expect(store.nearest(100, 60, { mode: "auto", maxDistance: 24 })).not.toBeNull();
+      expect(log2).toHaveBeenCalledTimes(groups);
+    } finally {
+      log2.mockRestore();
+    }
+    const table = buildCandidateTable(plot, {
+      hitTolerance: 3,
+      datum: () => ({ autoMode: "x" as const }),
+    });
+    const hit = createHitGeometry(table);
+    const extended = new ExtendedAabbIndex(table, hit, new FilledSpanIndex(table));
     const shortlist: number[] = [];
-    query.addExtendedIntersecting(100, 60, 100, 60, shortlist);
-    // One representative per filled subpath (groups closed bands).
+    extended.addIntersecting(100, 60, 100, 60, shortlist);
     expect(shortlist.length).toBe(groups);
-    expect(indexes.n).toBe(groups * rows * 2);
   });
 
   it("queryRect still returns every vertex of a hit filled subpath", () => {
