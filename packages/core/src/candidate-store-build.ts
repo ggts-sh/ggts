@@ -61,7 +61,7 @@ export function assembleCandidateStore(
     lineagesOf: (ids) => ids.map((id) => table.lineages[id]!),
     hitTest(px, py) {
       const { filled, points, extended } = spatial();
-      return resolveTopmostHit(table, hit, points, filled, extended, px, py);
+      return resolveTopmostHit(table, hit, filled, points, extended, px, py);
     },
     nearest(px, py, search) {
       const { filled, points, extended } = spatial();

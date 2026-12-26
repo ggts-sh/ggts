@@ -165,30 +165,29 @@ describe("filled-area hit shortlist (#1342)", () => {
     const groups = 4;
     const rows = 80;
     const plot = stackedAreaScene(groups, rows);
+    const store = areaStore(plot);
+    const log2 = spyOn(Math, "log2");
+    try {
+      expect(store.size).toBe(groups * rows * 2);
+      // hitTest builds extendedClasses (one entry per subpath), not snappingFilledClasses.
+      store.hitTest(100, 60);
+      expect(log2).toHaveBeenCalledTimes(groups);
+      log2.mockClear();
+      // First auto nearest builds snappingFilledClasses lazily (one entry per subpath).
+      expect(store.nearest(100, 60, { mode: "auto", maxDistance: 24 })).not.toBeNull();
+      expect(log2).toHaveBeenCalledTimes(groups);
+    } finally {
+      log2.mockRestore();
+    }
     const table = buildCandidateTable(plot, {
       hitTolerance: 3,
       datum: () => ({ autoMode: "x" as const }),
     });
     const hit = createHitGeometry(table);
-    const filled = new FilledSpanIndex(table);
-    const log2 = spyOn(Math, "log2");
-    try {
-      const extended = new ExtendedAabbIndex(table, hit, filled);
-      expect(log2).not.toHaveBeenCalled();
-      // Shortlist for a panel-wide probe must not grow with V.
-      const shortlist: number[] = [];
-      extended.addIntersecting(100, 60, 100, 60, shortlist);
-      expect(shortlist.length).toBe(groups);
-      expect(table.n).toBe(groups * rows * 2);
-      expect(log2).toHaveBeenCalledTimes(groups);
-      log2.mockClear();
-      const snapping: number[] = [];
-      extended.addAxisStrip("x", 100, 24, true, snapping);
-      expect(snapping.length).toBeGreaterThan(0);
-      expect(log2).toHaveBeenCalledTimes(groups);
-    } finally {
-      log2.mockRestore();
-    }
+    const extended = new ExtendedAabbIndex(table, hit, new FilledSpanIndex(table));
+    const shortlist: number[] = [];
+    extended.addIntersecting(100, 60, 100, 60, shortlist);
+    expect(shortlist.length).toBe(groups);
   });
 
   it("queryRect still returns every vertex of a hit filled subpath", () => {

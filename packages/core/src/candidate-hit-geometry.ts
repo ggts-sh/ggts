@@ -67,12 +67,8 @@ type KindOps = {
 };
 
 function localPoint(table: CandidateTable, id: number, px: number, py: number) {
-  const panel = table.scene.panels[table.panelIds[id]!]!;
+  const panel = table.panelAt(id);
   return { x: px - panel.x, y: py - panel.y, panel };
-}
-
-function batchAt(table: CandidateTable, id: number): GeometryBatch {
-  return table.scene.batches[table.batchIds[id]!]!;
 }
 
 function anchorInRect(
@@ -90,25 +86,25 @@ function anchorInRect(
 
 const pointsOps: KindOps = {
   contains: () => false,
-  distance(indexes, id, px, py) {
-    const batch = batchAt(indexes, id);
+  distance(table, id, px, py) {
+    const batch = table.batchAt(id);
     if (batch.kind !== "points") return null;
     return pointHitDistance(
       batch,
-      indexes.primitiveIds[id]!,
-      px - indexes.xs[id]!,
-      py - indexes.ys[id]!,
-      indexes.hitTolerance,
+      table.primitiveIds[id]!,
+      px - table.xs[id]!,
+      py - table.ys[id]!,
+      table.hitTolerance,
     );
   },
   intersects: anchorInRect,
-  aabb(indexes, id) {
-    const batch = batchAt(indexes, id);
+  aabb(table, id) {
+    const batch = table.batchAt(id);
     const size =
-      batch.kind === "points" ? (batch.sizes?.[indexes.primitiveIds[id]!] ?? batch.size) : 0;
-    const pad = size + indexes.hitTolerance;
-    const x = indexes.xs[id]!;
-    const y = indexes.ys[id]!;
+      batch.kind === "points" ? (batch.sizes?.[table.primitiveIds[id]!] ?? batch.size) : 0;
+    const pad = size + table.hitTolerance;
+    const x = table.xs[id]!;
+    const y = table.ys[id]!;
     return [x - pad, y - pad, x + pad, y + pad];
   },
 };
@@ -118,7 +114,7 @@ const glyphsOps: KindOps = {
   distance: () => null,
   intersects: anchorInRect,
   aabb(table, id) {
-    const batch = batchAt(table, id);
+    const batch = table.batchAt(id);
     const x = table.xs[id]!;
     const y = table.ys[id]!;
     const pad = (batch.kind === "glyphs" ? batch.size : 0) + table.hitTolerance;
@@ -127,11 +123,11 @@ const glyphsOps: KindOps = {
 };
 
 const rectsOps: KindOps = {
-  contains(indexes, id, px, py) {
-    const batch = batchAt(indexes, id);
+  contains(table, id, px, py) {
+    const batch = table.batchAt(id);
     if (batch.kind !== "rects") return false;
-    const { x, y } = localPoint(indexes, id, px, py);
-    const i = indexes.primitiveIds[id]!;
+    const { x, y } = localPoint(table, id, px, py);
+    const i = table.primitiveIds[id]!;
     const rx = batch.rects[i * 4]!;
     const ry = batch.rects[i * 4 + 1]!;
     const rw = batch.rects[i * 4 + 2]!;
@@ -143,14 +139,14 @@ const rectsOps: KindOps = {
       y <= Math.max(ry, ry + rh)
     );
   },
-  distance(indexes, id, px, py, pathContainment) {
-    return rectsOps.contains(indexes, id, px, py, pathContainment) ? 0 : null;
+  distance(table, id, px, py, pathContainment) {
+    return rectsOps.contains(table, id, px, py, pathContainment) ? 0 : null;
   },
-  intersects(indexes, id, loX, loY, hiX, hiY) {
-    const batch = batchAt(indexes, id);
+  intersects(table, id, loX, loY, hiX, hiY) {
+    const batch = table.batchAt(id);
     if (batch.kind !== "rects") return false;
-    const panel = indexes.scene.panels[indexes.panelIds[id]!]!;
-    const i = indexes.primitiveIds[id]!;
+    const panel = table.panelAt(id);
+    const i = table.primitiveIds[id]!;
     const x = panel.x + batch.rects[i * 4]!;
     const y = panel.y + batch.rects[i * 4 + 1]!;
     const w = batch.rects[i * 4 + 2]!;
@@ -164,11 +160,11 @@ const rectsOps: KindOps = {
       Math.max(y, otherY) >= loY
     );
   },
-  aabb(indexes, id) {
-    const batch = batchAt(indexes, id);
+  aabb(table, id) {
+    const batch = table.batchAt(id);
     if (batch.kind !== "rects") return [0, 0, 0, 0];
-    const panel = indexes.scene.panels[indexes.panelIds[id]!]!;
-    const i = indexes.primitiveIds[id]!;
+    const panel = table.panelAt(id);
+    const i = table.primitiveIds[id]!;
     const rx = panel.x + batch.rects[i * 4]!;
     const ry = panel.y + batch.rects[i * 4 + 1]!;
     const rw = batch.rects[i * 4 + 2]!;
@@ -184,11 +180,11 @@ const rectsOps: KindOps = {
 
 const segmentsOps: KindOps = {
   contains: () => false,
-  distance(indexes, id, px, py) {
-    const batch = batchAt(indexes, id);
+  distance(table, id, px, py) {
+    const batch = table.batchAt(id);
     if (batch.kind !== "segments") return null;
-    const { x, y } = localPoint(indexes, id, px, py);
-    const i = indexes.primitiveIds[id]!;
+    const { x, y } = localPoint(table, id, px, py);
+    const i = table.primitiveIds[id]!;
     let d = Infinity;
     const renderStart = batch.renderPathOffsets?.[i];
     const renderEnd = batch.renderPathOffsets?.[i + 1];
@@ -220,13 +216,13 @@ const segmentsOps: KindOps = {
         batch.segments[i * 4 + 3]!,
       );
     }
-    return d <= (batch.linewidths?.[i] ?? batch.linewidth) / 2 + indexes.hitTolerance ? d : null;
+    return d <= (batch.linewidths?.[i] ?? batch.linewidth) / 2 + table.hitTolerance ? d : null;
   },
-  intersects(indexes, id, loX, loY, hiX, hiY) {
-    const batch = batchAt(indexes, id);
+  intersects(table, id, loX, loY, hiX, hiY) {
+    const batch = table.batchAt(id);
     if (batch.kind !== "segments") return false;
-    const panel = indexes.scene.panels[indexes.panelIds[id]!]!;
-    const i = indexes.primitiveIds[id]!;
+    const panel = table.panelAt(id);
+    const i = table.primitiveIds[id]!;
     const renderStart = batch.renderPathOffsets?.[i];
     const renderEnd = batch.renderPathOffsets?.[i + 1];
     if (
@@ -249,12 +245,12 @@ const segmentsOps: KindOps = {
     const y2 = panel.y + batch.segments[i * 4 + 3]!;
     return segmentIntersectsRect(x1, y1, x2, y2, loX, loY, hiX, hiY);
   },
-  aabb(indexes, id) {
-    const batch = batchAt(indexes, id);
+  aabb(table, id) {
+    const batch = table.batchAt(id);
     if (batch.kind !== "segments") return [0, 0, 0, 0];
-    const panel = indexes.scene.panels[indexes.panelIds[id]!]!;
-    const i = indexes.primitiveIds[id]!;
-    const pad = (batch.linewidths?.[i] ?? batch.linewidth) / 2 + indexes.hitTolerance;
+    const panel = table.panelAt(id);
+    const i = table.primitiveIds[id]!;
+    const pad = (batch.linewidths?.[i] ?? batch.linewidth) / 2 + table.hitTolerance;
     const renderStart = batch.renderPathOffsets?.[i];
     const renderEnd = batch.renderPathOffsets?.[i + 1];
     if (
@@ -291,13 +287,13 @@ const segmentsOps: KindOps = {
 };
 
 const pathsOps: KindOps = {
-  contains(indexes, id, px, py, pathContainment) {
-    const batch = batchAt(indexes, id);
+  contains(table, id, px, py, pathContainment) {
+    const batch = table.batchAt(id);
     if (batch.kind !== "paths" || batch.fills === undefined) return false;
-    const { x, y } = localPoint(indexes, id, px, py);
-    const range = pathRange(batch, indexes.primitiveIds[id]!);
+    const { x, y } = localPoint(table, id, px, py);
+    const range = pathRange(batch, table.primitiveIds[id]!);
     if (range === null) return false;
-    const containmentKey = `${indexes.batchIds[id]}:${range[0]}:${range[1]}`;
+    const containmentKey = `${table.batchIds[id]}:${range[0]}:${range[1]}`;
     let contained = pathContainment.get(containmentKey);
     if (contained === undefined) {
       contained = insidePath(batch, range[0], range[1], x, y);
@@ -305,15 +301,15 @@ const pathsOps: KindOps = {
     }
     return contained;
   },
-  distance(indexes, id, px, py, pathContainment) {
-    const batch = batchAt(indexes, id);
+  distance(table, id, px, py, pathContainment) {
+    const batch = table.batchAt(id);
     if (batch.kind !== "paths") return null;
-    const { x, y } = localPoint(indexes, id, px, py);
-    const i = indexes.primitiveIds[id]!;
+    const { x, y } = localPoint(table, id, px, py);
+    const i = table.primitiveIds[id]!;
     const range = pathRange(batch, i);
     if (batch.fills !== undefined && range !== null) {
-      return pathsOps.contains(indexes, id, px, py, pathContainment)
-        ? Math.hypot(px - indexes.xs[id]!, py - indexes.ys[id]!)
+      return pathsOps.contains(table, id, px, py, pathContainment)
+        ? Math.hypot(px - table.xs[id]!, py - table.ys[id]!)
         : null;
     }
     let d = Infinity;
@@ -349,14 +345,14 @@ const pathsOps: KindOps = {
     const subpath = pathSubpathIndex(batch.pathOffsets, i);
     const linewidth =
       subpath === null ? batch.linewidth : (batch.linewidths?.[subpath] ?? batch.linewidth);
-    return d <= linewidth / 2 + indexes.hitTolerance ? d : null;
+    return d <= linewidth / 2 + table.hitTolerance ? d : null;
   },
-  intersects(indexes, id, loX, loY, hiX, hiY, rectContainment) {
-    const batch = batchAt(indexes, id);
+  intersects(table, id, loX, loY, hiX, hiY, rectContainment) {
+    const batch = table.batchAt(id);
     if (batch.kind !== "paths") return false;
-    const panel = indexes.scene.panels[indexes.panelIds[id]!]!;
-    const i = indexes.primitiveIds[id]!;
-    if (anchorInRect(indexes, id, loX, loY, hiX, hiY)) return true;
+    const panel = table.panelAt(id);
+    const i = table.primitiveIds[id]!;
+    if (anchorInRect(table, id, loX, loY, hiX, hiY)) return true;
     const range = pathRange(batch, i);
     if (range === null) return false;
     const semanticRange = pathSemanticNeighborRange(batch, i);
@@ -371,7 +367,7 @@ const pathsOps: KindOps = {
       // rectContainment is valid for ONE rect and caches a different
       // predicate than contains' point-containment map — never share the two.
       // A number, because a brush asks for the key of each vertex.
-      const containmentKey = range[0] * indexes.scene.batches.length + indexes.batchIds[id]!;
+      const containmentKey = range[0] * table.scene.batches.length + table.batchIds[id]!;
       let contained = rectContainment.get(containmentKey);
       if (contained === undefined) {
         const centerX = (loX + hiX) / 2 - panel.x;
@@ -383,15 +379,15 @@ const pathsOps: KindOps = {
     }
     return false;
   },
-  aabb(indexes, id, pathAabbCache) {
-    const batch = batchAt(indexes, id);
+  aabb(table, id, pathAabbCache) {
+    const batch = table.batchAt(id);
     if (batch.kind !== "paths") return [0, 0, 0, 0];
-    const panel = indexes.scene.panels[indexes.panelIds[id]!]!;
-    const i = indexes.primitiveIds[id]!;
+    const panel = table.panelAt(id);
+    const i = table.primitiveIds[id]!;
     const range = pathRange(batch, i);
     if (range === null) {
-      const x = indexes.xs[id]!;
-      const y = indexes.ys[id]!;
+      const x = table.xs[id]!;
+      const y = table.ys[id]!;
       return [x, y, x, y];
     }
     if (batch.fills === undefined) {
@@ -402,10 +398,10 @@ const pathsOps: KindOps = {
         i,
         range[0],
         range[1],
-        indexes.hitTolerance,
+        table.hitTolerance,
       );
     }
-    const cacheKey = `${indexes.batchIds[id]}:${range[0]}:${range[1]}`;
+    const cacheKey = `${table.batchIds[id]}:${range[0]}:${range[1]}`;
     let box = pathAabbCache?.get(cacheKey);
     if (box === undefined) {
       box = pathSubpathAabb(
@@ -414,9 +410,9 @@ const pathsOps: KindOps = {
         panel.y,
         range[0],
         range[1],
-        indexes.xs[id]!,
-        indexes.ys[id]!,
-        indexes.hitTolerance,
+        table.xs[id]!,
+        table.ys[id]!,
+        table.hitTolerance,
       );
       pathAabbCache?.set(cacheKey, box);
     }
@@ -435,7 +431,7 @@ const MARK_HIT_GEOMETRY = {
 
 /** Build id-keyed hit geometry that dispatches through {@link MARK_HIT_GEOMETRY}. */
 export function createHitGeometry(table: CandidateTable): HitGeometry {
-  const opsFor = (id: number): KindOps => MARK_HIT_GEOMETRY[batchAt(table, id).kind];
+  const opsFor = (id: number): KindOps => MARK_HIT_GEOMETRY[table.batchAt(id).kind];
   return {
     probePoint(px, py) {
       // Point-containment verdicts are identical for every candidate on a

@@ -149,7 +149,7 @@ export function packGlyphsBatch(input: {
     if (params.haloColor !== undefined) batch.haloColor = params.haloColor;
   }
 
-  // Inspect hover/pin chrome and hit AABB need measured text boxes. Visual
+  // Inspect hover/pin chrome needs measured text boxes. Visual
   // label fill/stroke stays opt-in via withBox (geom_label).
   attachGlyphBoxes({
     batch,

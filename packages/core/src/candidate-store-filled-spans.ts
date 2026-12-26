@@ -33,7 +33,10 @@ export type FilledSpanHit = {
   pathStart: number;
 };
 
-/** Optional query-time coordinate arrays (used to measure read budgets with Proxy). */
+/**
+ * Optional query-time coordinate arrays used by `nearest` evaluation (read-budget
+ * Proxy assertions only; must wrap the same values as `table.xs` / `table.ys`).
+ */
 export type QueryCoords = {
   readonly xs: Float32Array;
   readonly ys: Float32Array;
@@ -209,20 +212,18 @@ export class FilledSpanIndex {
 
   /** Whether any vertex of the span rooted at `repId` can match away from the pointer in auto mode. */
   spanHasSnapMode(repId: number): boolean {
-    return (
-      this.#hasFilled &&
-      this.#table.autoModes
-        .subarray(repId, this.#spanEnd[repId])
-        .some((mode) => mode !== AUTO_MODE_CODE.exact)
-    );
+    if (!this.isSpanRepresentative(repId)) return false;
+    return this.#table.autoModes
+      .subarray(repId, this.#spanEnd[repId]!)
+      .some((mode) => mode !== AUTO_MODE_CODE.exact);
   }
 
-  /** Whether any vertex of the span rooted at `id` matches by containment in auto mode. */
+  /** Whether any vertex of the span containing `id` matches by containment in auto mode. */
   spanIncludesExact(id: number): boolean {
-    return (
-      this.#hasFilled &&
-      this.#table.autoModes.subarray(id, this.#spanEnd[id]).includes(AUTO_MODE_CODE.exact)
-    );
+    if (!this.#hasFilled) return false;
+    const start = this.#spanStart[id]!;
+    if (start < 0) return false;
+    return this.#table.autoModes.subarray(start, this.#spanEnd[id]!).includes(AUTO_MODE_CODE.exact);
   }
 
   /** Resolve a topmost-hit candidate for a filled-path span, picking the closest anchor. */

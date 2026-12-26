@@ -12,7 +12,7 @@ import type { CandidateTable } from "./candidate-store-indexes.js";
 import { StaticQuadtree } from "./dom/quadtree.js";
 
 /** Far-plane strip bounds: StaticQuadtree prunes on the finite axis only. */
-const STRIP = 1e30;
+export const STRIP = 1e30;
 
 type ExtendedClass = {
   readonly eis: readonly number[];
@@ -21,7 +21,7 @@ type ExtendedClass = {
   readonly spatial: StaticQuadtree;
 };
 
-function lazy<T>(make: () => T): () => T {
+export function lazy<T>(make: () => T): () => T {
   let made: { readonly value: T } | undefined;
   return () => (made ??= { value: make() }).value;
 }
@@ -112,35 +112,17 @@ export class ExtendedAabbIndex {
   }
 
   /** Add extended ids whose AABB intersects the axis-aligned query box. */
-  addIntersecting(
-    loX: number,
-    loY: number,
-    hiX: number,
-    hiY: number,
-    into: Set<number> | number[],
-  ): void {
+  addIntersecting(loX: number, loY: number, hiX: number, hiY: number, into: number[]): void {
     this.#addFromClasses(this.#extendedClasses(), loX, loY, hiX, hiY, into);
   }
 
   /** Add filled-subpath representative ids whose AABB intersects the query box. */
-  addFilledIntersecting(
-    loX: number,
-    loY: number,
-    hiX: number,
-    hiY: number,
-    into: Set<number> | number[],
-  ): void {
+  addFilledIntersecting(loX: number, loY: number, hiX: number, hiY: number, into: number[]): void {
     this.#addFromClasses(this.#filledClasses(), loX, loY, hiX, hiY, into);
   }
 
   /** Add extended ids eligible for auto-mode containment hit under the query box. */
-  addAutoHitIntersecting(
-    loX: number,
-    loY: number,
-    hiX: number,
-    hiY: number,
-    into: Set<number> | number[],
-  ): void {
+  addAutoHitIntersecting(loX: number, loY: number, hiX: number, hiY: number, into: number[]): void {
     this.#addFromClasses(this.#autoHitClasses(), loX, loY, hiX, hiY, into);
   }
 
@@ -150,7 +132,7 @@ export class ExtendedAabbIndex {
     at: number,
     reach: number,
     snappingOnly: boolean,
-    into: Set<number> | number[],
+    into: number[],
   ): void {
     const classes = snappingOnly ? this.#snappingFilledClasses() : this.#filledClasses();
     if (screenAxis === "x") {
@@ -210,7 +192,7 @@ export class ExtendedAabbIndex {
     loY: number,
     hiX: number,
     hiY: number,
-    into: Set<number> | number[],
+    into: number[],
   ): void {
     for (const cls of classes) {
       // Intersecting AABBs have centers inside the query expanded by this class's half-extents.
@@ -229,9 +211,7 @@ export class ExtendedAabbIndex {
         ) {
           continue;
         }
-        const id = this.#extendedIds[ei]!;
-        if (Array.isArray(into)) into.push(id);
-        else into.add(id);
+        into.push(this.#extendedIds[ei]!);
       }
     }
   }

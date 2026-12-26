@@ -258,8 +258,8 @@ export interface GlyphsBatch {
   alphas?: Float32Array;
   /**
    * Glyph extents and optional label chrome.
-   * - `boxWidths` / `boxHeights` / `boxPadding`: measured text box for hit AABB
-   *   and inspect hover/pin highlight (always set for text/label glyphs).
+   * - `boxWidths` / `boxHeights` / `boxPadding`: measured text box for inspect
+   *   hover/pin highlight and label chrome (always set for text/label glyphs).
    * - Visual label paint (fill/stroke/radius/strokeWidth): geom_label /
    *   geom_sf_label only. SVG paint requires one of those fields, not extents.
    */

@@ -1,17 +1,30 @@
 import { describe, expect, it } from "bun:test";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { AUTO_MODE_CODE, AUTO_MODES } from "../../src/candidate-auto-mode.ts";
 
 const SRC_DIR = join(import.meta.dir, "../../src");
 
+function hasRuntimeSpecifier(clause: string): boolean {
+  const trimmed = clause.trim();
+  if (trimmed.startsWith("type ")) return false;
+  const braced = /^\{([\s\S]*)\}$/.exec(trimmed);
+  if (braced === null) return true;
+  const items = braced[1]!
+    .split(",")
+    .map((item) => item.trim())
+    .filter((item) => item.length > 0);
+  return items.some((item) => !item.startsWith("type "));
+}
+
 function runtimeImports(relPath: string): string[] {
   const source = readFileSync(join(SRC_DIR, relPath), "utf8");
   const specs: string[] = [];
-  for (const match of source.matchAll(
-    /^(?:import|export)\s+(?!type\s)[\s\S]*?from\s+"([^"]+)"/gm,
-  )) {
+  for (const match of source.matchAll(/^(?:import|export)\s+([\s\S]*?)\s+from\s+"([^"]+)"/gm)) {
+    if (hasRuntimeSpecifier(match[1]!)) specs.push(match[2]!);
+  }
+  for (const match of source.matchAll(/^import\s+"([^"]+)"/gm)) {
     specs.push(match[1]!);
   }
   return specs;
@@ -35,23 +48,11 @@ describe("candidate-auto-mode leaf module", () => {
     expect(specs.some((spec) => spec.includes("candidate-auto-mode"))).toBe(true);
   });
 
-  it("has no runtime import cycles across candidate store internals", () => {
-    const files = [
-      "candidate-auto-mode.ts",
-      "candidate-store.ts",
-      "candidate-store-build.ts",
-      "candidate-store-indexes.ts",
-      "candidate-store-index-build.ts",
-      "candidate-store-orders.ts",
-      "candidate-store-axis-groups.ts",
-      "candidate-store-coincidence.ts",
-      "candidate-store-filled-spans.ts",
-      "candidate-store-extended-aabb.ts",
-      "candidate-store-point-spatial.ts",
-      "candidate-store-nearest.ts",
-      "candidate-hit-geometry.ts",
-      "candidate-hit-resolve.ts",
-    ];
+  it("has no runtime import cycles across candidate modules", () => {
+    const files = readdirSync(SRC_DIR)
+      .filter((name) => name.startsWith("candidate-") && name.endsWith(".ts"))
+      .toSorted();
+    expect(files.length).toBeGreaterThanOrEqual(14);
     const known = new Set(files);
     const graph = new Map<string, string[]>();
     for (const file of files) {

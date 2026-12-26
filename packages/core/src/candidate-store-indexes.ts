@@ -117,7 +117,8 @@ export class CandidateTable {
     return this.scene.panels[this.panelIds[id]!]!;
   }
 
-  outsidePanel(panel: ScenePanel | undefined, px: number, py: number): boolean {
+  outsidePanel(panelIndex: number, px: number, py: number): boolean {
+    const panel = this.scene.panels[panelIndex];
     return (
       panel === undefined ||
       (panel.clip !== false &&

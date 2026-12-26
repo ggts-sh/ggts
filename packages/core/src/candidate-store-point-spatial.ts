@@ -6,7 +6,7 @@
  */
 import { AUTO_MODE_CODE } from "./candidate-auto-mode.js";
 import { pointHitDistance } from "./candidate-geometry.js";
-import type { ExtendedAabbIndex } from "./candidate-store-extended-aabb.js";
+import { lazy, STRIP, type ExtendedAabbIndex } from "./candidate-store-extended-aabb.js";
 import {
   snapDistance,
   type FilledSpanIndex,
@@ -36,14 +36,6 @@ export type PointTopmostHit = {
   primitive: number;
   distance: number;
 };
-
-/** Far-plane strip bounds: StaticQuadtree prunes on the finite axis only. */
-const STRIP = 1e30;
-
-function lazy<T>(make: () => T): () => T {
-  let made: { readonly value: T } | undefined;
-  return () => (made ??= { value: make() }).value;
-}
 
 function addRect(
   tree: StaticQuadtree | null,
@@ -193,11 +185,7 @@ export class PointSpatialIndex {
     for (let index = this.#pointBatchIndexes.length - 1; index >= 0; index--) {
       const entry = this.#pointBatchIndexes[index]!;
       const batch = scene.batches[entry.batchIndex]!;
-      if (
-        batch.kind !== "points" ||
-        this.#table.outsidePanel(scene.panels[batch.panelIndex], px, py)
-      )
-        continue;
+      if (batch.kind !== "points" || this.#table.outsidePanel(batch.panelIndex, px, py)) continue;
       const pad = entry.maxRadius + hitTolerance;
       const localIds = entry.spatial
         .queryRect(px - pad, py - pad, px + pad, py + pad)

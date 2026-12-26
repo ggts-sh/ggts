@@ -97,8 +97,8 @@ function improvesWithinBatch(candidate: HitCandidate, best: HitCandidate | null)
 export function resolveTopmostHit(
   table: CandidateTable,
   hit: HitGeometry,
-  points: PointSpatialIndex,
   filled: FilledSpanIndex,
+  points: PointSpatialIndex,
   extended: ExtendedAabbIndex,
   px: number,
   py: number,
@@ -126,10 +126,11 @@ export function resolveTopmostHit(
     if (best !== null && batchIndex < best.batchIndex) continue;
     const batch = table.scene.batches[batchIndex]!;
     if (batch.kind === "glyphs") continue;
-    const panel = table.scene.panels[table.panelIds[id]!];
-    if (table.outsidePanel(panel, px, py)) continue;
+    const panelIndex = table.panelIds[id]!;
+    if (table.outsidePanel(panelIndex, px, py)) continue;
+    const panel = table.scene.panels[panelIndex];
     let candidate: HitCandidate | null;
-    if (filled.isFilled(id) && batch.kind === "paths" && batch.fills !== undefined) {
+    if (filled.isFilled(id)) {
       const spanHit = filled.resolveHit(id, px, py, probe);
       candidate =
         spanHit === null
