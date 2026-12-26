@@ -113,24 +113,26 @@ describe("a parent render with a new label", () => {
   const titles = (container: HTMLElement) =>
     [...container.querySelectorAll(".gg-svg-host > svg > title")].map((title) => title.textContent);
 
-  it("renames the chart without a new paint", () => {
+  it("renames the chart without a new paint and leaves aria-hidden strata untouched", () => {
     const view = mount({ ariaLabel: "first" });
     view.paints();
     view.show({ ariaLabel: 'Sales & "costs" <now>' });
     expect(view.paints()).toBe(0);
-    expect(labels(view.container)).toEqual(['Sales & "costs" <now>', 'Sales & "costs" <now>']);
-    expect(titles(view.container)).toEqual(labels(view.container));
+    expect(labels(view.container)).toEqual(['Sales & "costs" <now>', "first"]);
+    expect(titles(view.container)).toEqual(['Sales & "costs" <now>', "first"]);
     // The label of the scene comes back, also in a paint after the change.
     view.show({});
     const { scene } = view.onrender.mock.calls[0][0];
-    expect(labels(view.container)).toEqual([sceneLabel(scene), sceneLabel(scene)]);
+    expect(labels(view.container)[0]).toBe(sceneLabel(scene));
+    expect(titles(view.container)[0]).toBe(sceneLabel(scene));
+    expect(labels(view.container)[1]).toBe("first");
     view.show({ ariaLabel: "last", width: 500 });
     expect(view.paints()).toBeGreaterThan(0);
     expect(labels(view.container)).toEqual(["last", "last"]);
     expect(titles(view.container)).toEqual(["last", "last"]);
   });
 
-  it("renames an SVG chart", () => {
+  it("renames an SVG chart and updates its title element", () => {
     const plot = (ariaLabel: string) => (
       <GGPlot data={data} aes={aes} width={480} height={320} ariaLabel={ariaLabel}>
         <GeomPoint render="svg" />
@@ -140,6 +142,7 @@ describe("a parent render with a new label", () => {
     const mark = container.querySelector(".gg-marks circle");
     rerender(plot("second"));
     expect(labels(container)).toEqual(["second"]);
+    expect(titles(container)).toEqual(["second"]);
     expect(container.querySelector(".gg-marks circle")).toBe(mark);
   });
 });

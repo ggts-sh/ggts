@@ -12716,8 +12716,8 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "experimental-5",
-        title: "experimental (5)",
+        id: "experimental-7",
+        title: "experimental (7)",
         level: 3,
       },
       {
@@ -12796,6 +12796,11 @@ export const DOCS_ROUTES = [
         id: "0-60-to-0-61",
         title: "0.60 to 0.61",
         level: 2,
+      },
+      {
+        id: "live-svg-patching-api-and-rectsbatch-field-removal",
+        title: "Live SVG patching API and RectsBatch field removal",
+        level: 3,
       },
       {
         id: "opaque-legendentrykeyindex-and-shared-legend-modules",

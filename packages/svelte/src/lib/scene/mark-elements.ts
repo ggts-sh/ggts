@@ -38,13 +38,6 @@ export interface MarkElement {
   text?: string;
 }
 
-/** Keyboard-focus cap: point marks become focusable tooltip targets only
- *  up to this many marks per batch (a11y pass; beyond it, the canvas-style
- *  data-table strategy is the documented alternative). */
-const FOCUSABLE_LIMIT = 100;
-
-const NO_ROW = 0xffffffff;
-
 const styleNumber = (value: number): number => Math.round(value * 1_000_000) / 1_000_000;
 const dasharray = (dash: readonly number[]): string | undefined =>
   dash.length === 0 ? undefined : dash.join(" ");
@@ -86,12 +79,7 @@ function pointShapeElement(
   return { tag: "path", attributes: { d: pointShapePathD(geometry), ...paint } };
 }
 
-function pointElements(
-  batch: Batch<"points">,
-  theme: ThemeTokens,
-  focusable: boolean,
-  markLabel: ((row: number) => string) | undefined,
-): MarkElement[] {
+function pointElements(batch: Batch<"points">, theme: ThemeTokens): MarkElement[] {
   const ink = themeVar("ink", theme);
   const n = batch.rowIndex.length;
   return Array.from({ length: n }, (_, index) => {
@@ -103,7 +91,6 @@ function pointElements(
       batch.positions[index * 2 + 1]!,
       styleNumber(style.size),
     );
-    const row = batch.rowIndex[index]!;
     const { tag, attributes } = pointShapeElement(geometry, style.fill);
     return {
       index,
@@ -111,15 +98,6 @@ function pointElements(
       attributes: {
         class: `gg-shape-${style.shape}`,
         ...attributes,
-        ...(focusable &&
-          n <= FOCUSABLE_LIMIT &&
-          row !== NO_ROW && {
-            tabindex: 0,
-            role: "img",
-            "aria-label": markLabel?.(row) ?? `data point ${row + 1}`,
-            "data-gg-layer": batch.layerIndex,
-            "data-gg-row": row,
-          }),
       },
       alpha: styleNumber(style.alpha),
     };
@@ -310,15 +288,10 @@ function glyphElements(batch: Batch<"glyphs">, theme: ThemeTokens): MarkElement[
 }
 
 /** The elements of a batch in the order of the data. */
-export function markElements(
-  batch: GeometryBatch,
-  theme: ThemeTokens,
-  focusable: boolean,
-  markLabel: ((row: number) => string) | undefined,
-): MarkElement[] {
+export function markElements(batch: GeometryBatch, theme: ThemeTokens): MarkElement[] {
   switch (batch.kind) {
     case "points":
-      return pointElements(batch, theme, focusable, markLabel);
+      return pointElements(batch, theme);
     case "paths":
       return pathElements(batch, theme);
     case "rects":

@@ -26,7 +26,6 @@
     strata,
     container,
     ariaLabel,
-    markLabel,
     interactionMasks,
     a11yTableOpen,
     onA11yToggle,
@@ -36,7 +35,6 @@
     strata: readonly Stratum[];
     container?: HTMLDivElement | null | undefined;
     ariaLabel?: string | undefined;
-    markLabel: (row: number) => string;
     interactionMasks: readonly (BatchInteractionMask | null)[];
     a11yTableOpen: boolean;
     onA11yToggle: () => void;
@@ -117,8 +115,6 @@
         scene={model.scene}
         mode="marks"
         batches={stratum.batches}
-        focusable={false}
-        {markLabel}
         focusMasks={() =>
           masksFor(
             stratum.batches,
@@ -129,13 +125,7 @@
   {/each}
   <SceneView scene={model.scene} mode="chrome-top" />
 {:else}
-  <SceneView
-    scene={model.scene}
-    {ariaLabel}
-    focusable={false}
-    {markLabel}
-    focusMasks={interactionMasks}
-  />
+  <SceneView scene={model.scene} {ariaLabel} focusMasks={interactionMasks} />
 {/if}
 
 <style>

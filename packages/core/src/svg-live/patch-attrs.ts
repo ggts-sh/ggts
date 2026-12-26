@@ -14,6 +14,8 @@ export interface BatchPatchContext {
   paintMode: "full" | "fallback";
   /** Document id scope of the mounted svg ({@link svgIdScope}, #1902). */
   idScope: string;
+  /** Per-batch clip path when a sibling repel layer is unclipped. */
+  clipPath?: string;
 }
 
 /** Attribute value map: name → serialized value; ABSENT value is "". */

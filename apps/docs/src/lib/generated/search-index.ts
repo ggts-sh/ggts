@@ -21072,14 +21072,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/core (./svg-live)"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-5",
+    id: "heading:guide-lifecycle:experimental-7",
     kind: "heading",
-    title: "experimental (5)",
+    title: "experimental (7)",
     summary:
-      "experimental (5) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-5",
+      "experimental (7) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-7",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (5)"],
+    exact: ["experimental (7)"],
   },
   {
     id: "heading:guide-lifecycle:ggts-sh-compose",
@@ -21209,6 +21209,16 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/upgrading#0-60-to-0-61",
     keywords: ["Upgrade guide", "Release"],
     exact: ["0.60 to 0.61"],
+  },
+  {
+    id: "heading:guide-upgrading:live-svg-patching-api-and-rectsbatch-field-removal",
+    kind: "heading",
+    title: "Live SVG patching API and RectsBatch field removal",
+    summary:
+      "Live SVG patching API and RectsBatch field removal in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+    href: "/guide/upgrading#live-svg-patching-api-and-rectsbatch-field-removal",
+    keywords: ["Upgrade guide", "Release"],
+    exact: ["Live SVG patching API and RectsBatch field removal"],
   },
   {
     id: "heading:guide-upgrading:opaque-legendentrykeyindex-and-shared-legend-modules",
@@ -40472,6 +40482,24 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-core-svg-live",
     keywords: ["@ggts-sh/core", "./svg-live", "type", "experimental"],
     exact: ["LiveSvgOptions"],
+  },
+  {
+    id: "api:ggts-sh-core-svg-live:applyBatchFocusMask",
+    kind: "api",
+    title: "applyBatchFocusMask",
+    summary: "@ggts-sh/core ./svg-live · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core-svg-live",
+    keywords: ["@ggts-sh/core", "./svg-live", "value", "experimental"],
+    exact: ["applyBatchFocusMask"],
+  },
+  {
+    id: "api:ggts-sh-core-svg-live:createElements",
+    kind: "api",
+    title: "createElements",
+    summary: "@ggts-sh/core ./svg-live · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-core-svg-live",
+    keywords: ["@ggts-sh/core", "./svg-live", "value", "experimental"],
+    exact: ["createElements"],
   },
   {
     id: "api:ggts-sh-core-svg-live:mountSceneSvg",

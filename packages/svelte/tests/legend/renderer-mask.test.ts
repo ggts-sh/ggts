@@ -24,16 +24,12 @@ function renderBatch(
   batch: GeometryBatch,
   opts?: {
     focusMask?: BatchInteractionMask | null;
-    focusable?: boolean;
-    markLabel?: (row: number) => string;
   },
 ): SVGElement[] {
   const { container } = render(BatchFocusHarness, {
     batch,
     theme,
     focusMask: opts?.focusMask === undefined ? focusFirst : opts.focusMask,
-    focusable: opts?.focusable ?? false,
-    markLabel: opts?.markLabel,
   });
   return [...container.querySelectorAll<SVGElement>(".gg-batch > *")];
 }
@@ -155,72 +151,6 @@ describe("SVG batch mark variants", () => {
     expect(triangle[0].tagName.toLowerCase()).toBe("path");
     expect(triangle[0].getAttribute("d")).toMatch(/^M/);
     expect(triangle[0].getAttribute("fill")).toBe("#00ff00");
-  });
-
-  it("makes point marks keyboard-focusable with custom or default aria labels", () => {
-    const labeled = renderBatch(
-      {
-        kind: "points",
-        layerIndex: 2,
-        panelIndex: 0,
-        positions: Float32Array.from([1, 2, 3, 4]),
-        rowIndex: Uint32Array.from([3, 7]),
-        size: 3,
-        alpha: 1,
-        shape: "circle",
-        fill: null,
-        colors: ["#aaa", "#bbb"],
-      },
-      {
-        focusMask: null,
-        focusable: true,
-        markLabel: (row) => `row-${row}`,
-      },
-    );
-    expect(labeled).toHaveLength(2);
-    expect(labeled[0].getAttribute("tabindex")).toBe("0");
-    expect(labeled[0].getAttribute("role")).toBe("img");
-    expect(labeled[0].getAttribute("aria-label")).toBe("row-3");
-    expect(labeled[0].dataset["ggLayer"]).toBe("2");
-    expect(labeled[0].dataset["ggRow"]).toBe("3");
-    expect(labeled[1].getAttribute("aria-label")).toBe("row-7");
-
-    const defaultLabel = renderBatch(
-      {
-        kind: "points",
-        layerIndex: 0,
-        panelIndex: 0,
-        positions: Float32Array.from([5, 6]),
-        rowIndex: Uint32Array.from([4]),
-        size: 2,
-        alpha: 1,
-        shape: "circle",
-        fill: "#111",
-      },
-      { focusMask: null, focusable: true },
-    );
-    expect(defaultLabel[0].getAttribute("aria-label")).toBe("data point 5");
-  });
-
-  it("skips focus attrs for synthetic NO_ROW marks even when focusable", () => {
-    const elements = renderBatch(
-      {
-        kind: "points",
-        layerIndex: 0,
-        panelIndex: 0,
-        positions: Float32Array.from([1, 1, 2, 2]),
-        rowIndex: Uint32Array.from([0xffffffff, 1]),
-        size: 2,
-        alpha: 1,
-        shape: "circle",
-        fill: "#111",
-      },
-      { focusMask: null, focusable: true },
-    );
-    expect(elements[0].hasAttribute("tabindex")).toBe(false);
-    expect(elements[0].hasAttribute("aria-label")).toBe(false);
-    expect(elements[1].getAttribute("tabindex")).toBe("0");
-    expect(elements[1].getAttribute("aria-label")).toBe("data point 2");
   });
 
   it("omits empty path subpaths and strokes rects with default stroke width", () => {

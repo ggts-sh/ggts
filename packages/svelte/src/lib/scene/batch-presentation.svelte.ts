@@ -22,8 +22,6 @@ export type BatchPresentationDeps = {
   batch: () => GeometryBatch;
   theme: () => ThemeTokens;
   focusMask: () => BatchInteractionMask | null;
-  focusable: () => boolean;
-  markLabel: () => ((row: number) => string) | undefined;
 };
 
 export type BatchPresentation = {
@@ -79,7 +77,7 @@ const isBefore = (a: MarkElement, b: MarkElement): boolean =>
 
 export function createBatchPresentation(deps: BatchPresentationDeps): BatchPresentation {
   const theme = $derived(deps.theme());
-  const marks = $derived(markElements(deps.batch(), theme, deps.focusable(), deps.markLabel()));
+  const marks = $derived(markElements(deps.batch(), theme));
   const focusMask = $derived(deps.focusMask());
 
   function firstDraw() {

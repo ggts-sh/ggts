@@ -10,6 +10,7 @@
  * Public API is scene-level (`runScene(spec)` → Scene → mountSceneSvg), the
  * same seam the Svelte adapter and the competitive benchmark adapters use.
  */
+export { applyBatchFocusMask } from "./focus-order.js";
 export { mountSceneSvg, sceneSignature } from "./live-plot.js";
 export type { LiveSvgHandle, LiveSvgOptions } from "./live-plot.js";
-export { updateMarkup } from "./patch-markup.js";
+export { createElements, updateMarkup } from "./patch-markup.js";

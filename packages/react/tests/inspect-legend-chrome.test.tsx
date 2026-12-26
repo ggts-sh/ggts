@@ -409,7 +409,9 @@ describe("React legend focus chrome", () => {
     fireEvent.click(target);
     expect(target.getAttribute("aria-pressed")).toBe("true");
     const circles = view.container.querySelectorAll<SVGCircleElement>(".gg-points circle");
-    expect([...circles].some((mark) => mark.style.opacity === "0.36")).toBe(true);
+    expect([...circles].some((mark) => mark.getAttribute("opacity") === "0.36")).toBe(true);
+    expect([...circles].some((mark) => mark.dataset["ggFocused"] === "true")).toBe(true);
+    expect([...circles].some((mark) => mark.dataset["ggFocused"] === "false")).toBe(true);
   });
 
   const tinyRows = [

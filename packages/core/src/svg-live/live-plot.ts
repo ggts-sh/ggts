@@ -18,6 +18,8 @@
  * Defs/legend ids are shared with the string renderer; `idPrefix` namespaces
  * them per plot so two live plots can share one document (#1902).
  */
+import type { BatchInteractionMask } from "../interaction-mask.js";
+import { letterboxGutterRects } from "../letterbox-gutters.js";
 import type { GeometryBatch, Scene, ScenePanel } from "../scene.js";
 import { groupBatchesByPanel } from "../group-batches-by-panel.js";
 import { themeVar } from "../theme.js";
@@ -28,12 +30,14 @@ import { PipelineError } from "../pipeline/public-api.js";
 import { collectPaintResources, sceneLabel, sceneToSVGString } from "../render-svg-scene.js";
 import { sceneHeadingGeometry } from "../scene-heading.js";
 
+import { adoptSvg } from "./adopt.js";
 import { appendCircles, isPlainCircles } from "./clone-circles.js";
+import { applyBatchFocusMask } from "./focus-order.js";
 import { createChromePatcher } from "./patch-chrome.js";
 import { patchBatchGroup } from "./patch-marks.js";
+import { createElements } from "./patch-markup.js";
 import { sceneSignature } from "./signature.js";
 
-const SVG_NS = "http://www.w3.org/2000/svg";
 const DEFAULT_MAX_MARKS = 100_000;
 const NO_ROWS = new Uint32Array(0);
 
@@ -44,6 +48,12 @@ export interface LiveSvgOptions {
   paintMode?: PaintRenderMode;
   /** Document id scope, same contract as renderToSVGString (#1902). */
   idPrefix?: string;
+  /**
+   * Adopt an existing SSR-rendered `<svg class="gg-plot">` instead of
+   * rebuilding DOM on mount (`true` checks `root.firstElementChild`). Falls back
+   * to a fresh mount when absent or structurally incompatible.
+   */
+  adopt?: SVGSVGElement | boolean;
 }
 
 export interface LiveSvgHandle {
@@ -55,8 +65,14 @@ export interface LiveSvgHandle {
    * Patch the mounted DOM to `next`. Structurally identical scenes take the
    * positional fast path; any structural change remounts the affected
    * subtree (batch group, or the whole plot when the skeleton changed).
+   * Pass `masks` to update per-batch focus/mute presentation in the same pass.
    */
-  update(next: Scene): void;
+  update(next: Scene, masks?: readonly (BatchInteractionMask | null)[]): void;
+  /**
+   * Apply per-batch focus masks (`opacity` attributes, `data-gg-focused`, and
+   * minimal-move DOM focus-order raising) without patching mark geometry.
+   */
+  applyMasks(masks: readonly (BatchInteractionMask | null)[]): void;
   /** Remove the plot's <svg> from its parent. */
   destroy(): void;
 }
@@ -92,6 +108,8 @@ function batchClipPath(
   return perBatchClip && !unclipped ? `url(#${idScope}gg-clip-${panelIndex})` : undefined;
 }
 
+const parseFragment = (markup: string): Element[] => Array.from(createElements(markup).children);
+
 /**
  * Mount a computed Scene as live, patchable SVG DOM under `root`.
  * Initial mount reuses the string renderer (markup identical to
@@ -119,28 +137,16 @@ export function mountSceneSvg(
   };
   checkMarks(scene);
 
-  // Detached hosts for fragment parsing (SVG innerHTML is the supported
-  // parse path); reused across updates so no per-patch allocation churn.
-  const fragmentHost = document.createElementNS(SVG_NS, "svg");
-  const mountHost = document.createElement("div");
-
-  const parseFragment = (markup: string): Element[] => {
-    fragmentHost.innerHTML = markup;
-    const nodes = Array.from(fragmentHost.children);
-    for (const n of nodes) n.remove();
-    return nodes;
-  };
-
   const renderToNode = (s: Scene): SVGSVGElement => {
     // Plain circles get an empty group here, and then clones instead of text.
     const batches = s.batches.map((batch) =>
       isPlainCircles(batch) ? { ...batch, rowIndex: NO_ROWS } : batch,
     );
-    mountHost.innerHTML = sceneToSVGString(
+    const markup = sceneToSVGString(
       { ...s, batches },
       { paintMode, ...(idPrefix === undefined ? {} : { idPrefix }) },
     );
-    const fresh = mountHost.firstElementChild;
+    const fresh = createElements(markup).firstElementChild;
     if (fresh === null) {
       throw new PipelineError("renderer-failure", "", "The SVG renderer produced no output.");
     }
@@ -154,8 +160,22 @@ export function mountSceneSvg(
 
   let current = scene;
   let signature = sceneSignature(scene);
-  let svg = renderToNode(scene);
-  root.append(svg);
+  const candidate =
+    options.adopt === true
+      ? root.firstElementChild
+      : options.adopt === false || options.adopt === undefined
+        ? null
+        : options.adopt;
+  const adopted = adoptSvg(candidate, scene, idScope, paintMode);
+  let svg: SVGSVGElement;
+  if (adopted === null) {
+    svg = renderToNode(scene);
+    if (options.adopt === true && root.firstElementChild !== null) root.replaceChildren(svg);
+    else root.append(svg);
+  } else {
+    svg = adopted;
+    if (svg.parentNode !== root) root.append(svg);
+  }
   const chrome = createChromePatcher({ svg: () => svg, idScope, parseFragment });
 
   const remount = (next: Scene): void => {
@@ -164,6 +184,7 @@ export function mountSceneSvg(
     svg = fresh;
     current = next;
     signature = sceneSignature(next);
+    hasActiveMask = false;
   };
 
   const patchRoot = (next: Scene): void => {
@@ -293,29 +314,7 @@ export function mountSceneSvg(
     let k = 0;
     for (const p of next.panels) {
       if (p.allocation === undefined) continue;
-      // Same gutter derivation as letterboxGutterRects (top, bottom, left,
-      // right order) — count stability is signature-guaranteed.
-      const a = p.allocation;
-      const rects: { x: number; y: number; width: number; height: number }[] = [];
-      if (p.y - a.y > 0) rects.push({ x: a.x, y: a.y, width: a.width, height: p.y - a.y });
-      if (a.y + a.height - (p.y + p.height) > 0) {
-        rects.push({
-          x: a.x,
-          y: p.y + p.height,
-          width: a.width,
-          height: a.y + a.height - (p.y + p.height),
-        });
-      }
-      if (p.x - a.x > 0) rects.push({ x: a.x, y: p.y, width: p.x - a.x, height: p.height });
-      if (a.x + a.width - (p.x + p.width) > 0) {
-        rects.push({
-          x: p.x + p.width,
-          y: p.y,
-          width: a.x + a.width - (p.x + p.width),
-          height: p.height,
-        });
-      }
-      for (const g of rects) {
+      for (const g of letterboxGutterRects(p.allocation, p)) {
         const el = gutters[k];
         k++;
         if (el === undefined) return;
@@ -356,13 +355,13 @@ export function mountSceneSvg(
     if (prevBatches === undefined) return false;
     const batchGroups = marks.querySelectorAll(":scope > g.gg-batch");
     if (batchGroups.length !== nextBatches.length) return false;
-    const ctx = { theme, paintMode, idScope };
     for (let b = 0; b < nextBatches.length; b++) {
       const g = batchGroups[b] as SVGGElement;
       const batch = nextBatches[b]!;
       const clipPath = batchClipPath(batch, perBatchClip, idScope, index);
       if (clipPath === undefined) g.removeAttribute("clip-path");
       else writeIfChanged(g, "clip-path", clipPath);
+      const ctx = { theme, paintMode, idScope, ...(clipPath !== undefined && { clipPath }) };
       const ok = patchBatchGroup(g, prevBatches[b]!, batch, ctx);
       if (!ok) {
         const fresh = parseFragment(renderBatch(batch, theme, paintMode, idScope, clipPath));
@@ -378,6 +377,25 @@ export function mountSceneSvg(
     return true;
   };
 
+  let hasActiveMask = false;
+  const applyMasks = (masks: readonly (BatchInteractionMask | null)[] = []): void => {
+    const anyMask = masks.some((mask) => mask !== null);
+    if (!anyMask && !hasActiveMask) return;
+    hasActiveMask = anyMask;
+    const grouped = groupBatchesByPanel(current.panels.length, current.batches, true);
+    for (const [panelIndex, panelBatches] of grouped.byPanel.entries()) {
+      const groups = svg.querySelectorAll(
+        `.gg-panel[data-panel="${panelIndex}"] > .gg-marks > .gg-batch`,
+      );
+      for (const [batchIndex, batch] of panelBatches.entries()) {
+        const group = groups[batchIndex];
+        if (group === undefined) continue;
+        const mask = masks[grouped.indices![panelIndex]![batchIndex]!] ?? null;
+        applyBatchFocusMask(group, batch, mask, current.theme.interactionMuted);
+      }
+    }
+  };
+
   return {
     get svg() {
       return svg;
@@ -385,11 +403,12 @@ export function mountSceneSvg(
     get scene() {
       return current;
     },
-    update(next: Scene): void {
+    update(next: Scene, masks?: readonly (BatchInteractionMask | null)[]): void {
       checkMarks(next);
       try {
         if (sceneSignature(next) !== signature) {
           remount(next);
+          if (masks !== undefined && masks.some((mask) => mask !== null)) applyMasks(masks);
           return;
         }
         patchRoot(next);
@@ -405,6 +424,7 @@ export function mountSceneSvg(
         for (let i = 0; i < next.panels.length; i++) {
           if (!patchPanel(next, i, next.panels[i]!, byPanel[i]!, prevByPanel[i])) {
             remount(next);
+            if (masks !== undefined && masks.some((mask) => mask !== null)) applyMasks(masks);
             return;
           }
         }
@@ -413,6 +433,7 @@ export function mountSceneSvg(
         chrome.patchAxisTitles(current, next);
         chrome.patchLegends(current, next);
         current = next;
+        applyMasks(masks);
       } catch (error) {
         if (error instanceof PipelineError) throw error;
         throw new PipelineError(
@@ -421,6 +442,9 @@ export function mountSceneSvg(
           `The live SVG update failed: ${error instanceof Error ? error.message : String(error)}`,
         );
       }
+    },
+    applyMasks(masks: readonly (BatchInteractionMask | null)[]): void {
+      applyMasks(masks);
     },
     destroy(): void {
       svg.remove();

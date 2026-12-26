@@ -25,7 +25,7 @@ export function collectPaintResources(scene: Scene): {
   const glows: ResolvedGlow[] = [];
   const seen = new Set<string>();
   for (const batch of scene.batches) {
-    if (batch.kind === "paths" || batch.kind === "rects") {
+    if (batch.kind === "paths") {
       if (batch.fillPaint !== undefined && !seen.has(batch.fillPaint.id)) {
         seen.add(batch.fillPaint.id);
         paints.push(batch.fillPaint);

@@ -47,37 +47,63 @@ describe("work of an SVG chart", () => {
     expect(parses).toBe(0);
   });
 
-  it("touches the style of a mark only for a mask and its removal", () => {
+  it("applies opacity and data-gg-focused attributes with minimal focus-order moves only for a mask and its removal", () => {
     const interaction = createPlotInteraction();
-    const style = vi.spyOn(SVGElement.prototype, "style", "get");
-    /** Marks whose style was read since the last call. */
-    const touched = () => {
-      const marks = style.mock.contexts.filter((element) => element.tagName === "circle").length;
-      style.mockClear();
-      return marks;
+    const setAttr = vi.spyOn(Element.prototype, "setAttribute");
+    const moves = vi.spyOn(Node.prototype, "insertBefore");
+    const touchedAttrs = () => {
+      const count = setAttr.mock.calls.filter(
+        ([name]) => name === "opacity" || name === "data-gg-focused",
+      ).length;
+      setAttr.mockClear();
+      return count;
     };
     try {
       const view = render(chart(interaction));
+      const allCircles = circles(view.container);
       view.rerender(chart(interaction, 2));
-      expect(touched()).toBe(0);
+      expect(touchedAttrs()).toBe(0);
 
+      moves.mockClear();
       act(() => {
         interaction.setEmphasis(["r1"], { scope });
       });
-      expect(touched()).toBeGreaterThanOrEqual(N);
-      expect(circles(view.container).filter((mark) => mark.style.opacity !== "")).toHaveLength(
-        N - 1,
-      );
+      expect(touchedAttrs()).toBeGreaterThanOrEqual(N);
+      expect(moves).toHaveBeenCalledTimes(1);
+      expect(circles(view.container).at(-1)).toBe(allCircles[1]);
+      expect(circles(view.container).at(-1)?.dataset["ggFocused"]).toBe("true");
+      expect(
+        circles(view.container).filter((mark) => mark.getAttribute("opacity") !== null),
+      ).toHaveLength(N - 1);
+      expect(circles(view.container).every((mark) => mark.style.opacity === "")).toBe(true);
+
+      moves.mockClear();
+      act(() => {
+        interaction.setEmphasis(["r2"], { scope });
+      });
+      // r1 drops back to data order, r2 moves to the focused tail.
+      expect(moves).toHaveBeenCalledTimes(2);
+      expect(circles(view.container).at(-1)).toBe(allCircles[2]);
+
+      moves.mockClear();
       act(() => {
         interaction.clearEmphasis({ scope });
       });
-      expect(circles(view.container).filter((mark) => mark.style.opacity !== "")).toHaveLength(0);
-      touched();
+      expect(moves).toHaveBeenCalledTimes(1);
+      expect(
+        circles(view.container).filter((mark) => mark.getAttribute("opacity") !== null),
+      ).toHaveLength(0);
+      expect(
+        circles(view.container).every((mark) => !Object.hasOwn(mark.dataset, "ggFocused")),
+      ).toBe(true);
+      expect(circles(view.container)).toEqual(allCircles);
+      touchedAttrs();
 
       view.rerender(chart(interaction, 3));
-      expect(touched()).toBe(0);
+      expect(touchedAttrs()).toBe(0);
     } finally {
-      style.mockRestore();
+      setAttr.mockRestore();
+      moves.mockRestore();
     }
   });
 });

@@ -362,7 +362,7 @@ describe("React runtime parity (#2299)", () => {
     expect(container.querySelectorAll(".gg-selected-ring")).toHaveLength(1);
     expect(
       [...container.querySelectorAll<SVGElement>(".gg-points circle")].every(
-        (mark) => mark.style.opacity === "",
+        (mark) => mark.getAttribute("opacity") === null,
       ),
     ).toBe(true);
 
@@ -381,7 +381,7 @@ describe("React runtime parity (#2299)", () => {
     expect(container.querySelectorAll(".gg-selected-ring")).toHaveLength(1);
     expect(
       [...container.querySelectorAll<SVGElement>(".gg-points circle")].every(
-        (mark) => mark.style.opacity === "",
+        (mark) => mark.getAttribute("opacity") === null,
       ),
     ).toBe(true);
   });
@@ -450,11 +450,15 @@ describe("React runtime parity (#2299)", () => {
         />,
       );
       const marks = () => [...view.container.querySelectorAll<SVGElement>(testCase.selector)];
-      expect(marks()[testCase.hoveredIndex]?.style.opacity).toBe("0.36");
+      const mutedBefore = marks().filter((mark) => mark.dataset["ggFocused"] === "false");
+      expect(mutedBefore).toHaveLength(1);
+      expect(mutedBefore[0]?.getAttribute("opacity")).toBe("0.36");
+      expect(marks().at(-1)?.dataset["ggFocused"]).toBe("true");
       const hoveredCandidate = candidateForRow(model!, testCase.hoveredRowIndex);
       movePointerTo(view.container, hoveredCandidate.x, hoveredCandidate.y);
       await waitFor(() => {
-        expect(marks()[testCase.hoveredIndex]?.style.opacity).toBe("");
+        expect(marks().every((mark) => mark.getAttribute("opacity") === null)).toBe(true);
+        expect(marks().every((mark) => mark.dataset["ggFocused"] === "true")).toBe(true);
       });
       view.unmount();
     }
@@ -487,8 +491,10 @@ describe("React runtime parity (#2299)", () => {
     movePointerTo(container, first.x, first.y);
     const rects = () => [...container.querySelectorAll<SVGElement>(".gg-rects rect")];
     await waitFor(() => {
-      expect(rects()[0]?.style.opacity).toBe("");
-      expect(rects()[1]?.style.opacity).toBe("0.36");
+      const elements = rects();
+      expect(elements.map((el) => el.dataset["ggFocused"])).toEqual(["false", "true"]);
+      expect(elements[0]?.getAttribute("opacity")).toBe("0.36");
+      expect(elements[1]?.getAttribute("opacity")).toBeNull();
     });
   });
 });

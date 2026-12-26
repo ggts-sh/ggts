@@ -84,8 +84,17 @@ function splitElements(markup: string): string[] {
   return elements;
 }
 
+/** Match the HTML parser's handling of carriage returns and null bytes. */
+function normalizeHtmlText(text: string): string {
+  if (!text.includes("\r") && !text.includes("\0")) return text;
+  return text.replaceAll(/\r\n?/g, "\n").replaceAll("\0", "\uFFFD");
+}
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+const XMLNS_NS = "http://www.w3.org/2000/xmlns/";
+
 /** Create the elements of `markup` without the HTML parser, which a page with Trusted Types blocks. */
-function createElements(markup: string): Node {
+export function createElements(markup: string): DocumentFragment {
   const root = document.createDocumentFragment();
   let parent: ParentNode = root;
   for (const token of markup.split("<").slice(1)) {
@@ -96,10 +105,15 @@ function createElements(markup: string): Node {
     const parts = token.split('"');
     const last = parts.at(-1)!;
     const name = /^[^\s/>]+/.exec(token)![0];
-    const el = document.createElementNS("http://www.w3.org/2000/svg", name);
-    for (let k = 1; k < parts.length; k += 2)
-      el.setAttribute(attributeName(parts[k - 1]!), unescapeXML(parts[k]!));
-    el.textContent = unescapeXML(textOf(last));
+    const el = document.createElementNS(SVG_NS, name);
+    for (let k = 1; k < parts.length; k += 2) {
+      const attrName = attributeName(parts[k - 1]!);
+      const attrVal = normalizeHtmlText(unescapeXML(parts[k]!));
+      if (attrName === "xmlns") el.setAttributeNS(XMLNS_NS, "xmlns", attrVal);
+      else el.setAttribute(attrName, attrVal);
+    }
+    const text = textOf(last);
+    if (text !== "") el.textContent = normalizeHtmlText(unescapeXML(text));
     parent.append(el);
     if (!tagEnd(last).endsWith("/>")) parent = el;
   }

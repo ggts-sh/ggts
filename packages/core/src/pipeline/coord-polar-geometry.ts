@@ -107,9 +107,6 @@ function rectsToPolarPaths(
     ...sectorStyles(batch, n),
   };
   if (batch.frameRowIndex !== undefined) pathBatch.frameRowIndex = batch.frameRowIndex;
-  if (batch.fillPaint !== undefined) pathBatch.fillPaint = batch.fillPaint;
-  if (batch.strokePaint !== undefined) pathBatch.strokePaint = batch.strokePaint;
-  if (batch.glow !== undefined) pathBatch.glow = batch.glow;
   return pathBatch;
 }
 
