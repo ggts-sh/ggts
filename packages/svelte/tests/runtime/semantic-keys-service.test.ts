@@ -270,6 +270,7 @@ describe("createSemanticKeyService", () => {
     };
     const candidates = {
       size: 12,
+      lineagesOf: (ids: Uint32Array) => new Uint32Array(ids.length).fill(7),
       candidate(id: number) {
         if (id < 0 || id >= 12) return null;
         return {
