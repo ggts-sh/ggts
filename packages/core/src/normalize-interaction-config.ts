@@ -22,7 +22,7 @@ function resolveInspect<Row, Key, Content>(
   input: InteractionConfigInput<Row, Key, Content>["inspect"],
   diagnostics: InteractionDiagnostic[],
 ): ResolvedInspect<Row, Key, Content> {
-  if (input === undefined || input === false) return null;
+  if (input === undefined || input === null || input === false) return null;
   const value = input === true ? {} : input;
   const mode = value.mode ?? "auto";
   const maxDistance = value.maxDistance ?? 24;
@@ -54,7 +54,7 @@ function resolveSelect(
   hasKey: boolean | undefined,
   diagnostics: InteractionDiagnostic[],
 ): ResolvedSelect {
-  if (input === undefined || input === false) return null;
+  if (input === undefined || input === null || input === false) return null;
   const value = typeof input === "string" ? { type: input } : input;
   const select = Object.freeze({
     type: value.type,
@@ -90,7 +90,7 @@ function availableInteractionTools<Row, Key, Content>(
 }
 
 function resolveZoom(input: ZoomInput | undefined): ResolvedInteractionConfig["zoom"] {
-  if (input === undefined || input === false) return null;
+  if (input === undefined || input === null || input === false) return null;
   const value = input === true ? {} : input;
   return Object.freeze({
     mode: value.mode ?? "xy",
@@ -103,7 +103,7 @@ function resolveLegendFocus(
   hasKey: boolean | undefined,
   diagnostics: InteractionDiagnostic[],
 ): ResolvedInteractionConfig["legendFocus"] {
-  if (input === undefined || input === false) return null;
+  if (input === undefined || input === null || input === false) return null;
   if (hasKey === false) {
     diagnostics.push({
       ...INTERACTION_DIAGNOSTIC_CATALOG.INTERACTION_LEGEND_REQUIRES_KEY,
@@ -143,7 +143,7 @@ export function normalizeInteractionConfig<Row, Key, Content>(
           : "zoom-area";
   const requestedTool = input.tool ?? fallbackTool;
   const initialTool = availableTools.includes(requestedTool) ? requestedTool : fallbackTool;
-  if (input.tool !== undefined && !availableTools.includes(input.tool)) {
+  if (input.tool !== undefined && input.tool !== null && !availableTools.includes(input.tool)) {
     diagnostics.push({
       ...INTERACTION_DIAGNOSTIC_CATALOG.INTERACTION_TOOL_UNAVAILABLE,
       actual: input.tool,

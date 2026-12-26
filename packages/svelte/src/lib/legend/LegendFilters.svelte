@@ -98,7 +98,7 @@
         <input
           type="checkbox"
           checked={target.visible}
-          aria-label={`Show ${target.entry.label}`}
+          aria-label={`Show ${target.entry.fullLabel ?? target.entry.label}`}
           onpointerdown={(event) =>
             controller.setPointerType(event.pointerType)}
           onpointercancel={() => controller.setPointerType(null)}
