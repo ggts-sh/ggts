@@ -8,12 +8,11 @@ import {
   isLegendBinVisible,
   isLegendValueKeyVisible,
   legendFilterValueKeys,
-  keysForLegendEntry,
-  legendIdentityKey,
   nextLegendFilterBins,
   nextLegendFilterValues,
   reconcileLegendFilterBins,
   reconcileLegendFilterValues,
+  sameLegendEntryIdentity,
   samePropertyKeySet,
 } from "@ggts-sh/core/interaction";
 import type { CellValue, RenderModel } from "@ggts-sh/core";
@@ -41,6 +40,7 @@ import {
 } from "./plot-legend-capabilities.js";
 import {
   buildLegendFilterFields,
+  getLegendFilterField,
   isStepsTarget,
   sameLegendFilterClause,
   stepFilterBin,
@@ -151,9 +151,7 @@ export function usePlotLegends(input: {
   const controllerKeys = deferred ? undefined : props.interaction?.emphasized(scope);
   const localKeys = committed?.keys ?? NO_KEYS;
   const previewKeys =
-    selectedEntry === undefined
-      ? null
-      : (keyIndex().get(legendIdentityKey(selectedEntry.identity)) ?? NO_KEYS);
+    selectedEntry === undefined ? null : keyIndex().keysFor(selectedEntry.identity);
   const emphasis = focusEnabled
     ? (previewKeys ?? controllerKeys ?? localKeys)
     : (controllerKeys ?? NO_KEYS);
@@ -174,8 +172,7 @@ export function usePlotLegends(input: {
     });
   }, [pressedKeys, allEntries, indexOf, committed]);
   const isPressed = (entry: InteractiveLegendEntry) =>
-    pressedIdentity !== null &&
-    legendIdentityKey(entry.identity) === legendIdentityKey(pressedIdentity);
+    sameLegendEntryIdentity(entry.identity, pressedIdentity);
   const emit = (event: LegendFocusEvent) => {
     props.onlegendfocus?.(event);
     props.oninteraction?.(event);
@@ -192,7 +189,7 @@ export function usePlotLegends(input: {
       return;
     if (!commit && !legendFocusPreviewAllowed(capability.focus, props.legendFocus)) return;
     const clear = commit && isPressed(entry);
-    const keys = clear ? [] : keysForLegendEntry(keyIndex(), entry.identity);
+    const keys = clear ? [] : keyIndex().keysFor(entry.identity);
     const state = clear
       ? null
       : { scale: entry.legend.scale, value: encodeKey(entry.entry.value), keys };
@@ -228,7 +225,7 @@ export function usePlotLegends(input: {
     emit({ type: "legend-focus", phase: "clear", source });
   };
   const filterEntry = (entry: InteractiveLegendEntry, source: InteractionSource) => {
-    const mapping = filterFields.get(legendIdentityKey(entry.identity)) ?? null;
+    const mapping = getLegendFilterField(filterFields, entry.identity);
     if (mapping === null) return;
     const { field } = mapping;
     const options =
@@ -278,8 +275,7 @@ export function usePlotLegends(input: {
   useEffect(() => {
     if (deferred || committed === null) return;
     const entry = entries.find((item) => same(committed, item));
-    const keys =
-      entry === undefined ? [] : (keyIndex().get(legendIdentityKey(entry.identity)) ?? []);
+    const keys = entry === undefined ? [] : keyIndex().keysFor(entry.identity);
     if (!samePropertyKeySet(keys, committed.keys)) {
       setCommitted(null);
       if (props.interaction === undefined)
@@ -321,13 +317,13 @@ export function usePlotLegends(input: {
         return [clause];
       const entry = filterEntries.find((candidate) => {
         if (candidate.legend.scale !== clause.scale) return false;
-        return filterFields.get(legendIdentityKey(candidate.identity))?.field === clause.field;
+        return getLegendFilterField(filterFields, candidate.identity)?.field === clause.field;
       });
       if (entry === undefined) {
         changed = true;
         return [];
       }
-      const mapping = filterFields.get(legendIdentityKey(entry.identity));
+      const mapping = getLegendFilterField(filterFields, entry.identity);
       if (isStepsTarget(entry)) {
         const bins = reconcileLegendFilterBins(
           clause.bins ?? [],
@@ -415,11 +411,10 @@ export function usePlotLegends(input: {
           style={{ display: "flex", flexWrap: "wrap", gap: 8, lineHeight: 1.4 }}
         >
           {filterEntries.map((entry) => {
-            const identity = legendIdentityKey(entry.identity);
             const scale = entry.legend.scale;
             let control = filterControls.get(scale);
             if (control === undefined) {
-              const mapping = filterFields.get(identity) ?? null;
+              const mapping = getLegendFilterField(filterFields, entry.identity);
               if (mapping === null) {
                 control = null;
               } else {
@@ -452,7 +447,7 @@ export function usePlotLegends(input: {
                   ));
             return (
               <label
-                key={identity}
+                key={`${entry.identity.scale}:${entry.identity.entryIndex}`}
                 style={{ display: "inline-flex", alignItems: "center", minHeight: 44, gap: 6 }}
               >
                 <input

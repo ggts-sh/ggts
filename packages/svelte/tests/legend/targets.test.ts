@@ -1,8 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
-import type { InteractiveLegendEntry } from "../../src/lib/legend/focus.js";
+import { CLEAR_HIDE_DELAY_MS, type InteractiveLegendEntry } from "@ggts-sh/core/interaction";
 import LegendTargets from "../../src/lib/legend/LegendTargets.svelte";
-import { CLEAR_HIDE_DELAY_MS } from "../../src/lib/assembly/layout.js";
 import { render } from "../helpers/render.js";
 
 const webEntry = { value: "web", label: "Web", color: "#123456", y: 18 };
@@ -485,6 +484,6 @@ describe("LegendTargets", () => {
     const first = targets.item(0);
     expect(first).not.toBeNull();
     first?.dispatchEvent(new PointerEvent("pointerenter", { bubbles: true, pointerType: "mouse" }));
-    expect(onPreviewIndex).toHaveBeenCalledWith(0, "pointer");
+    expect(onPreviewIndex).toHaveBeenCalledWith(0);
   });
 });

@@ -366,6 +366,8 @@ describe("legendFocusDiscreteOnlyDiagnostics", () => {
     expect(
       legendFocusDiscreteOnlyDiagnostics(true, [colorRamp, fillDiscrete], new Set(["fill"])),
     ).toEqual([]);
-    expect(legendFocusDiscreteOnlyDiagnostics(true, [colorRamp, fillDiscrete], "all")).toEqual([]);
+    expect(
+      legendFocusDiscreteOnlyDiagnostics(true, [colorRamp, fillDiscrete], "all"),
+    ).toMatchObject([{ code: "INTERACTION_LEGEND_DISCRETE_ONLY", actual: ["ramp"] }]);
   });
 });

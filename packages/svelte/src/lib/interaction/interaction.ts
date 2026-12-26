@@ -1,7 +1,6 @@
 import type { CellValue, PositionTransformName } from "@ggts-sh/core";
+import type { LegendFilterEvent } from "@ggts-sh/core/interaction";
 import type { Snippet } from "svelte";
-
-import type { LegendFilterEvent } from "../legend/filter.js";
 import type { InteractionDiagnostic } from "./interaction-diagnostics.js";
 
 // Diagnostic catalog (codes + frozen messages) lives in interaction-diagnostics.ts.
@@ -53,6 +52,7 @@ export interface PlotDatum<Row, Key> {
   readonly panelId: string | null;
   readonly fields: ReadonlyArray<TooltipField>;
   readonly anchor: Readonly<{ x: number; y: number }>;
+  readonly runId?: number;
 }
 
 export type NonEmptyReadonlyArray<T> = readonly [T, ...T[]];

@@ -19,6 +19,7 @@
  */
 import {
   assemblePortableSpec,
+  filterEntriesByChannels,
   identityFromSelectInput,
   isFacetedPlotIntent,
   pickExplicitDatumKey,
@@ -29,14 +30,25 @@ import {
   splitPlotLook,
   toLayerInput,
 } from "@ggts-sh/compose";
-import type { DatumKey, GrammarLayerKind, Layer, SplitPlot } from "@ggts-sh/compose";
-import { rowIndexDatumKey } from "@ggts-sh/core/interaction";
+import type {
+  DatumKey,
+  GrammarLayerKind,
+  Layer,
+  ResolvedLegendFilterCapability,
+  ResolvedLegendFocusCapability,
+  SplitPlot,
+} from "@ggts-sh/compose";
+import {
+  rowIndexDatumKey,
+  type FilterableLegendEntry,
+  type InteractiveLegendEntry,
+  type LegendEntryIdentity,
+} from "@ggts-sh/core/interaction";
 import type { LayerInput, PortableSpec } from "@ggts-sh/spec";
 
 import type { LayerRegistry } from "./geoms/registry.svelte.js";
 import {
   normalizeInteractionConfig,
-  type InspectInput,
   type PlotInteractionScope,
   type ResolvedInteractionConfig,
 } from "./interaction/interaction.js";
@@ -45,13 +57,8 @@ import {
   type CapabilityResolution,
 } from "./interaction/capability-resolution.svelte.js";
 import type { InspectionState } from "./inspection/inspection-state.svelte.js";
-import type { LegendFilterState, FilterableLegendEntry } from "./legend/filter-state.svelte.js";
-import type { InteractiveLegendEntry, LegendEntryIdentity } from "./legend/focus.js";
+import type { LegendFilterState } from "./legend/filter-state.svelte.js";
 import type { LegendFocusState } from "./legend/focus-state.svelte.js";
-import type { ResolvedLegendFilterCapability } from "./legend/resolve-legend-filter.js";
-import type { ResolvedLegendFocusCapability } from "./legend/resolve-legend-focus.js";
-import { filterFilterableLegendEntries } from "./legend/resolve-legend-filter.js";
-import { filterInteractiveLegendEntries } from "./legend/resolve-legend-focus.js";
 import { isHostPlotLayer } from "./layers/types.js";
 import { readLegacyPlotKey, type EnginePlotProps } from "./plot-props.js";
 import type { PlotRuntime } from "./runtime/runtime.svelte.js";
@@ -219,33 +226,16 @@ export function createPlotEngineDeriveds(
     })(),
   );
 
-  // Colorsteps focus enables exact mark-hover preview without a visible
-  // tooltip or crosshair. Explicit <Inspect>/inspect options always win.
-  const IMPLICIT_COLORSTEPS_INSPECT: InspectInput = Object.freeze({
-    mode: "exact",
-    tooltip: false,
-    crosshair: "none",
-  });
-
   // interactionConfig: inspect from prop + <Inspect> children; legendFocus from
-  // GuideLegend (host registry). SSR hatch matches assembled / inspectResolved.
+  // GuideLegend (host registry). Implicit steps preview activates post-pipeline
+  // in plot-engine.svelte.ts for any focused `steps` legend.
   function interactionConfigCurrent(): ResolvedInteractionConfig {
     const tool = host.props.tool;
     const inspectInput = inspectResolved().input;
     const legendFocus = legendFocusResolved();
-    const focusPreviewEnabled =
-      legendFocus.configInput !== false &&
-      (legendFocus.configInput === true || legendFocus.configInput.preview !== false);
-    const usesImplicitInspect =
-      inspectInput === false &&
-      host.props.inspect !== false &&
-      legendFocus.markPreview === true &&
-      focusPreviewEnabled;
-    // Four fields only — legendFilter is not part of normalizeInteractionConfig.
-    // Reading it via caps() re-delivered config diagnostics on every filter toggle.
     return normalizeInteractionConfig(
       {
-        inspect: usesImplicitInspect ? IMPLICIT_COLORSTEPS_INSPECT : inspectInput,
+        inspect: inspectInput,
         select: host.props.select ?? false,
         zoom: host.props.zoom ?? false,
         legendFocus: legendFocus.configInput,
@@ -253,7 +243,6 @@ export function createPlotEngineDeriveds(
       },
       {
         faceted: facetedPlot,
-        // Defaults always resolve a datum key (id column or row index).
         hasKey: true,
       },
     );
@@ -317,7 +306,7 @@ export function createPlotEngineHostDeriveds(
   // the model read). Channel filter: only aesthetics with GuideLegend focus
   // (merged legends match via aesthetics[], not primary scale alone).
   const interactiveLegendEntries = $derived(
-    filterInteractiveLegendEntries(
+    filterEntriesByChannels(
       input.legendFocusState.computeInteractiveEntries(input.runtime.model),
       input.legendFocusChannels(),
     ),
@@ -347,7 +336,7 @@ export function createPlotEngineHostDeriveds(
   // Channel filter: only aesthetics with GuideLegend filter (merged legends
   // match via aesthetics[], not primary scale alone).
   const filterableLegendEntries = $derived(
-    filterFilterableLegendEntries(
+    filterEntriesByChannels(
       input.legendFilterState.computeEntries(input.runtime.model),
       input.legendFilterChannels(),
     ),

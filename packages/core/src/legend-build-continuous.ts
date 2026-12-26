@@ -4,6 +4,7 @@ import { linearTicks } from "./layout/ticks.js";
 import type { SceneLegend } from "./scene.js";
 import {
   LEGEND_ROW_HEIGHT,
+  LEGEND_STEP_HEIGHT,
   legendTitleHeight,
   PADDING,
   presentedContinuousLabel,
@@ -12,7 +13,7 @@ import {
 import type { RampLegendInput, StepsLegendInput } from "./legend-build-types.js";
 
 const RAMP_STOP_COUNT = 10;
-const STEP_HEIGHT = 24;
+const STEP_HEIGHT = LEGEND_STEP_HEIGHT;
 
 function rampStops(
   input: RampLegendInput,

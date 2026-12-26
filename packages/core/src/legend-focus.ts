@@ -1,17 +1,12 @@
 /**
- * Pure legend-focus identity helpers for GGPlot.
+ * Pure legend-focus identity helpers and opaque structured-identity key index.
  *
- * Owns identity keying, interactive entry listing, key-set equality, source
- * mapping, entry key lookup, and roving-index math.
- *
- * Related pure modules:
- * - `entry-key-index.ts` — entry → semantic-key index builders
- * - `focus-emphasis.ts` — pressed / preview / effective emphasis
- * - `focus-plans.ts` — host `$effect` pure plans
- *
- * Hosts own local/controller emphasis state, DOM handlers, announcements,
- * and event emission (`focus-state.svelte.ts`).
+ * Owns structured entry identity comparison, the nested-Map `LegendEntryKeyIndex`
+ * (no `"${scale}:${entryIndex}"` string keys, no runtime `Object.freeze`),
+ * interactive entry listing, key-set equality, source mapping, pressed-identity
+ * matching, and roving-index math.
  */
+import type { InteractionSource, LegendFocusChange } from "./interaction-types.js";
 import { isInteractiveStepsLegendEntry } from "./scene-legend-steps.js";
 import type {
   SceneDiscreteLegend,
@@ -21,12 +16,57 @@ import type {
   SceneStepsLegend,
 } from "./scene.js";
 
-import type { InteractionSource, LegendFocusChange } from "./interaction-types.js";
-
-/** Stable renderer identity for one entry in one discrete legend. */
+/** Stable renderer identity for one entry in one interactive legend. */
 export interface LegendEntryIdentity {
-  scale: LegendFocusChange["scale"];
-  entryIndex: number;
+  readonly scale: LegendFocusChange["scale"];
+  readonly entryIndex: number;
+}
+
+/** Opaque index mapping structured legend entry identity to semantic keys. */
+export interface LegendEntryKeyIndex {
+  readonly size: number;
+  keysFor(identity: LegendEntryIdentity): readonly PropertyKey[];
+}
+
+const NO_KEYS: readonly PropertyKey[] = [];
+
+export const EMPTY_LEGEND_ENTRY_KEY_INDEX: LegendEntryKeyIndex = {
+  size: 0,
+  keysFor: () => NO_KEYS,
+};
+
+/** Build an opaque structured-identity key index backed by nested Maps. */
+export function createLegendEntryKeyIndex(
+  entries: Iterable<readonly [LegendEntryIdentity, readonly PropertyKey[]]>,
+): LegendEntryKeyIndex {
+  const byScale = new Map<LegendEntryIdentity["scale"], Map<number, readonly PropertyKey[]>>();
+  let size = 0;
+  for (const [identity, keys] of entries) {
+    let byIndex = byScale.get(identity.scale);
+    if (byIndex === undefined) {
+      byIndex = new Map();
+      byScale.set(identity.scale, byIndex);
+    }
+    if (!byIndex.has(identity.entryIndex)) size++;
+    byIndex.set(identity.entryIndex, keys);
+  }
+  if (size === 0) return EMPTY_LEGEND_ENTRY_KEY_INDEX;
+  return {
+    size,
+    keysFor(identity) {
+      return byScale.get(identity.scale)?.get(identity.entryIndex) ?? NO_KEYS;
+    },
+  };
+}
+
+/** Structural equality for two legend entry identities. */
+export function sameLegendEntryIdentity(
+  left: LegendEntryIdentity | null | undefined,
+  right: LegendEntryIdentity | null | undefined,
+): boolean {
+  if (left === right) return true;
+  if (left === null || left === undefined || right === null || right === undefined) return false;
+  return left.scale === right.scale && left.entryIndex === right.entryIndex;
 }
 
 /** Narrow a public scene legend scale string to the interactive aesthetic union. */
@@ -45,9 +85,9 @@ export function isInteractiveLegendScale(scale: string): scale is LegendEntryIde
 export type LegendInteractionSource = "pointer" | "touch" | "focus" | "keyboard";
 
 export interface LegendEntryAction {
-  identity: LegendEntryIdentity;
-  entry: SceneLegendEntry;
-  source: LegendInteractionSource;
+  readonly identity: LegendEntryIdentity;
+  readonly entry: SceneLegendEntry;
+  readonly source: LegendInteractionSource;
 }
 
 /** One interactive legend entry flattened for hit targets / roving focus. */
@@ -62,11 +102,6 @@ export type InteractiveLegendEntry =
       readonly entry: SceneInteractiveStepsLegendEntry;
       readonly identity: LegendEntryIdentity;
     };
-
-/** Map identity to the stable index key used by the entry-key map. */
-export function legendIdentityKey(identity: LegendEntryIdentity): string {
-  return `${identity.scale}:${String(identity.entryIndex)}`;
-}
 
 /**
  * Flatten discrete and fully described stepped scene legends into targets.
@@ -118,32 +153,10 @@ export function legendInteractionSource(source: LegendInteractionSource): Intera
   return "keyboard";
 }
 
-const NO_KEYS: readonly PropertyKey[] = [];
-/** In JavaScriptCore, `Object.freeze` and `Object.isFrozen` walk a list each time. */
-const frozenLists = new WeakSet<readonly PropertyKey[]>();
-
-/** The keys of a legend entry, for a caller that does not give them to other code. */
-export function legendEntryKeys(
-  index: ReadonlyMap<string, readonly PropertyKey[]>,
-  identity: LegendEntryIdentity,
-): readonly PropertyKey[] {
-  return index.get(legendIdentityKey(identity)) ?? NO_KEYS;
-}
-
-/** Look up frozen semantic keys for a legend entry identity. */
-export function keysForLegendEntry(
-  index: ReadonlyMap<string, readonly PropertyKey[]>,
-  identity: LegendEntryIdentity,
-): readonly PropertyKey[] {
-  const keys = legendEntryKeys(index, identity);
-  if (!frozenLists.has(keys)) frozenLists.add(Object.freeze(keys));
-  return keys;
-}
-
 export type FindLegendPressedIdentityInput = {
   readonly keys: readonly PropertyKey[];
   readonly entries: readonly InteractiveLegendEntry[];
-  readonly keyIndex: ReadonlyMap<string, readonly PropertyKey[]>;
+  readonly keyIndex: LegendEntryKeyIndex;
   readonly committed: {
     readonly identity: LegendEntryIdentity;
     readonly keys: readonly PropertyKey[];
@@ -152,9 +165,7 @@ export type FindLegendPressedIdentityInput = {
 
 /**
  * Whether a first-seen-unique key array matches a Set's membership.
- * Used by pressed-identity resolution so entry compares stay O(K) without
- * allocating a Set per legend entry. Entry-key index values and committed
- * keys are unique arrays from `buildLegendEntryKeyIndex`.
+ * Keeps entry comparisons O(K) without allocating a Set per legend entry.
  */
 function uniqueKeysMatchSet(
   keys: readonly PropertyKey[],
@@ -169,24 +180,18 @@ function uniqueKeysMatchSet(
  * Resolve which legend entry should appear pressed.
  * Committed identity wins when its key set still matches (even if multiple
  * entries share the same keys). Otherwise require exactly one matching entry.
- *
- * Complexity: O(K + E) — one Set for the emphasis keys, then per-entry size
- * short-circuit + membership (no Set rebuild per entry). Multi-match returns
- * null as soon as a second hit is found. Empty keys, or empty entries with no
- * committed identity, return before allocating the Set.
  */
 export function findLegendPressedIdentity(
   input: FindLegendPressedIdentityInput,
 ): LegendEntryIdentity | null {
   if (input.keys.length === 0) return null;
-  // Ramp-only / no discrete legends and no commit: nothing to match (issue #209).
   if (input.entries.length === 0 && input.committed === null) return null;
   const inputSet = new Set(input.keys);
   if (input.committed !== null && uniqueKeysMatchSet(input.committed.keys, inputSet))
     return input.committed.identity;
   let match: LegendEntryIdentity | null = null;
   for (const entry of input.entries) {
-    const entryKeys = legendEntryKeys(input.keyIndex, entry.identity);
+    const entryKeys = input.keyIndex.keysFor(entry.identity);
     if (!uniqueKeysMatchSet(entryKeys, inputSet)) continue;
     if (match !== null) return null;
     match = entry.identity;

@@ -6,7 +6,9 @@
  * that render the default field rows should collapse identical *display*
  * payloads so users never see the same period/value block twice.
  */
-import { spaceFieldName, type CellValue } from "./index.js";
+import { spaceFieldName } from "@ggts-sh/spec";
+
+import type { CellValue } from "./table.js";
 
 import type { NonEmptyReadonlyArray, PlotDatum, TooltipField } from "./interaction-types.js";
 

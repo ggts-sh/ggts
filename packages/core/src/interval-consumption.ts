@@ -1,4 +1,5 @@
-import { cellToNumber, encodeKey, type CellValue } from "./index.js";
+import { encodeKey } from "./scales/state.js";
+import { cellToNumber, type CellValue } from "./table.js";
 
 import type {
   PlotInteractionInterval,

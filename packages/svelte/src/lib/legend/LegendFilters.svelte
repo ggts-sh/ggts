@@ -1,23 +1,24 @@
 <script lang="ts">
   /**
-   * Discrete legend-filter fieldset for GGPlot.
-   * Host owns the controller + entries derived; this child owns markup, the
-   * reset-focus microtask, and fieldset-scoped styles (root layout margins
-   * stay on the plot root).
+   * Discrete and stepped legend-filter fieldset for GGPlot.
+   * Rendered in normal document flow outside `.gg-plot-root` with zero z-index
+   * declarations (ADR-0006) and no fixed bottom-margin workaround.
    */
-  import { encodeKey } from "@ggts-sh/core";
+  import {
+    legendValueToken,
+    type FilterableLegendEntry,
+  } from "@ggts-sh/core/interaction";
 
-  import type {
-    FilterableLegendEntry,
-    LegendFilterState,
-  } from "./filter-state.svelte.js";
+  import type { LegendFilterState } from "./filter-state.svelte.js";
 
   const {
     controller,
     entries,
+    themeStyle = "",
   }: {
     controller: LegendFilterState;
     entries: readonly FilterableLegendEntry[];
+    themeStyle?: string;
   } = $props();
 
   let fieldsetEl = $state<HTMLFieldSetElement | null>(null);
@@ -36,22 +37,18 @@
   }
 
   function liveVisible(target: FilterableLegendEntry): boolean | null {
+    const token = legendValueToken(target.entry.value);
     const row = entries.find(
       (candidate) =>
         candidate.legend.scale === target.legend.scale &&
         candidate.field === target.field &&
-        encodeKey(candidate.entry.value) === encodeKey(target.entry.value),
+        legendValueToken(candidate.entry.value) === token,
     );
     return row === undefined ? null : row.visible;
   }
 
   function onReset(event: MouseEvent): void {
-    // Mirror the controller's no-op guard: a reset with no active filters
-    // must not move keyboard focus (original resetLegendFilters early-
-    // returned before capturing the return target).
     if (!controller.hasActiveFilters) return;
-    // Capture first checkbox before reset (which may unmount the button).
-    // Controller retains zero DOM/querySelector behavior.
     const returnTarget = fieldsetEl?.querySelector<HTMLElement>("input");
     controller.reset(event);
     queueMicrotask(() => {
@@ -60,18 +57,12 @@
     });
   }
 
-  /**
-   * Force the controlled checkbox after toggle. Keep checked={target.visible}
-   * for SSR/initial markup. Re-assert the property through microtask + rAF +
-   * short timeouts, always re-reading live visibility so a later catalog or
-   * mode reset cannot be overwritten with a stale click-time value. Needed
-   * because Svelte's set_checked caches the last write and skips DOM updates
-   * when the UA mutates the IDL outside the JS setter after the flush.
-   */
   function onToggle(target: FilterableLegendEntry, event: MouseEvent): void {
     controller.toggle(target, event);
     const input = event.currentTarget;
     if (!(input instanceof HTMLInputElement)) return;
+    // Svelte's set_checked caches the last written value and skips the DOM write
+    // when the browser flips IDL checked state outside the setter, so re-assert.
     const apply = (): void => {
       if (!input.isConnected) return;
       const visible = liveVisible(target);
@@ -88,7 +79,6 @@
     setTimeout(apply, 32);
   }
 
-  // Align DOM whenever entries re-derive (reset, catalog, mode).
   $effect(() => {
     void entries;
     void controller.hasActiveFilters;
@@ -97,9 +87,13 @@
 </script>
 
 {#if entries.length > 0}
-  <fieldset class="gg-legend-filters" bind:this={fieldsetEl}>
+  <fieldset
+    class="gg-legend-filters"
+    bind:this={fieldsetEl}
+    style={themeStyle || undefined}
+  >
     <legend>Filter legend</legend>
-    {#each entries as target (`${target.legend.scale}:${target.field}:${encodeKey(target.entry.value)}`)}
+    {#each entries as target (`${target.legend.scale}:${target.field}:${legendValueToken(target.entry.value)}`)}
       <label>
         <input
           type="checkbox"
@@ -127,14 +121,10 @@
 
 <style>
   .gg-legend-filters {
-    position: absolute;
-    top: calc(100% + 4px);
-    left: 4px;
-    z-index: 5;
     display: flex;
     min-height: 44px;
     max-width: calc(100% - 8px);
-    margin: 0;
+    margin: 4px 0 0 4px;
     padding: 0;
     border: 0;
     gap: 4px;
@@ -192,5 +182,14 @@
   .gg-legend-filters button:focus-visible {
     outline: 2px solid var(--gg-focusRing, var(--gg-theme-focusRing, Highlight));
     outline-offset: 2px;
+  }
+
+  @media (forced-colors: active) {
+    .gg-legend-filters label,
+    .gg-legend-filters button {
+      border-color: ButtonText;
+      background: Canvas;
+      color: CanvasText;
+    }
   }
 </style>

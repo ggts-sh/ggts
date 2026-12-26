@@ -4,7 +4,7 @@
  */
 import { aes, gg, type PortableSpec } from "@ggts-sh/spec";
 
-import type { LegendFilterEvent } from "../../src/lib/legend/filter.js";
+import type { LegendFilterEvent } from "@ggts-sh/core/interaction";
 
 export const filterRows = [
   { x: 1, y: 1, group: "north" },

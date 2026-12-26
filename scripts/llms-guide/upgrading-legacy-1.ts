@@ -1,8 +1,108 @@
 /**
- * Legacy release notes, part 1 (0.26 back to 0.12).
+ * Legacy release notes, part 1 (0.28 back to 0.12).
  */
 
-export const UPGRADING_LEGACY_1_MD = `## 0.26 to 0.27
+export const UPGRADING_LEGACY_1_MD = `## 0.28 to 0.29
+
+### Removed Tableau 10, Summer, Winter, and stone schemes
+
+Six categorical \`scheme\` names (and matching public \`*_PALETTE\` constants)
+are gone:
+
+- \`tableau10\`
+- \`tableau_summer\`, \`tableau_winter\`
+- \`tableau_miller_stone\`, \`tableau_superfishel_stone\`,
+  \`tableau_nuriel_stone\`
+
+Prefer \`observable10\`, \`colorblind\`, \`Dark2\`, \`pander\`, or another
+remaining Tableau scheme (\`tableau20\`, \`tableau_colorblind\`,
+\`tableau_jewel_bright\`, …), or pass an explicit \`range\`.
+
+\`\`\`json fragment
+// Before
+{
+  "scales": { "color": { "type": "ordinal", "scheme": "tableau10" } }
+}
+\`\`\`
+
+\`\`\`json fragment
+// After
+{
+  "scales": { "color": { "type": "ordinal", "scheme": "observable10" } }
+}
+\`\`\`
+
+## 0.27 to 0.28
+
+### Removed spreadsheet, Highcharts, and extra Stata schemes and themes
+
+Nine categorical \`scheme\` names (and the matching public \`*_PALETTE\` constants
+from \`@ggsvelte/core\`) are gone:
+
+- \`stata_s1color\`, \`stata_s1rcolor\`, \`stata_mono\`
+- \`hc\`, \`hc_dark\`
+- \`calc\`, \`excel\`, \`excel_fill\`, \`excel_new\`
+
+A PortableSpec that still names one of those schemes fails validation. Switch
+to a remaining scheme — \`stata\`, \`observable10\`, \`Dark2\`, and \`pander\` are
+the usual replacements — or pass an explicit \`range\` of hex color stops.
+
+Four chart **themes** are also gone: \`stata_mono\`, \`calc\`, \`excel\`, and
+\`excel_new\` (and their Svelte shells \`ThemeStatamono\`, \`ThemeCalc\`,
+\`ThemeExcel\`, \`ThemeExcelnew\`). Prefer \`stata\`, \`stata_s1color\`, \`bw\`,
+\`classic\`, or \`minimal\`.
+
+\`\`\`json fragment
+// Before: scheme / theme names that no longer validate
+{
+  "theme": "excel_new",
+  "scales": { "color": { "type": "ordinal", "scheme": "excel_new" } }
+}
+\`\`\`
+
+\`\`\`json fragment
+// After: pick remaining theme + scheme (or an explicit color range)
+{
+  "theme": "minimal",
+  "scales": { "color": { "type": "ordinal", "scheme": "observable10" } }
+}
+\`\`\`
+
+### Removed Accent, Paired, Grey, Google Docs, and Tableau multi-hue schemes
+
+Eight more categorical \`scheme\` names (and matching public \`*_PALETTE\`
+constants where they existed) are gone:
+
+- \`Accent\`, \`Paired\`
+- \`grey\`, \`gray\`
+- \`gdocs\`
+- \`tableau_green_orange_teal\`, \`tableau_red_blue_brown\`,
+  \`tableau_purple_pink_gray\`
+
+Theme \`gdocs\` (and Svelte shell \`ThemeGdocs\`) is also gone. Prefer
+\`minimal\`, \`classic\`, or \`bw\`.
+
+\`scaleColorGrey()\` / \`<ScaleColorGrey />\` still work: they bake an explicit
+greyscale \`range\` (optional \`start\`/\`end\`). They no longer emit
+\`scheme: "grey"\`.
+
+\`\`\`json fragment
+// Before
+{
+  "theme": "gdocs",
+  "scales": { "color": { "type": "ordinal", "scheme": "Accent" } }
+}
+\`\`\`
+
+\`\`\`json fragment
+// After
+{
+  "theme": "minimal",
+  "scales": { "color": { "type": "ordinal", "scheme": "Dark2" } }
+}
+\`\`\`
+
+## 0.26 to 0.27
 
 ### Explicit registration for spec-driven charts
 

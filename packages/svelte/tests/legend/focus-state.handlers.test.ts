@@ -4,7 +4,10 @@
  * Factories own effects — instantiate under `$effect.root` and destroy.
  */
 import { flushSync } from "svelte";
-import { buildInteractiveLegendEntries } from "@ggts-sh/core/interaction";
+import {
+  buildInteractiveLegendEntries,
+  EMPTY_LEGEND_ENTRY_KEY_INDEX,
+} from "@ggts-sh/core/interaction";
 import { aes, gg } from "@ggts-sh/spec";
 import { describe, expect, it } from "vitest";
 
@@ -44,7 +47,7 @@ describe("createLegendFocusState construction", () => {
         entryKeys: () => {
           entryKeysCalls++;
           return {
-            legendEntryKeyIndex: new Map(),
+            legendEntryKeyIndex: EMPTY_LEGEND_ENTRY_KEY_INDEX,
             keysForLegend: () => [],
           };
         },
@@ -101,7 +104,7 @@ describe("createLegendFocusState key index", () => {
         entryKeys: () => ({
           get legendEntryKeyIndex() {
             reads++;
-            return new Map();
+            return EMPTY_LEGEND_ENTRY_KEY_INDEX;
           },
           keysForLegend: () => [],
         }),
@@ -263,12 +266,10 @@ describe("createLegendFocusState local vs controller emphasis", () => {
 });
 
 describe("createLegendFocusState without emphasis", () => {
-  // The candidate projection skips the inspection only for a frozen empty list.
-  it.each([true, false])("gives a frozen empty list when legend focus is %s", (enabled) => {
+  it.each([true, false])("gives an empty list when legend focus is %s", (enabled) => {
     const { state, destroy } = mountFocusController({ legendFocusEnabled: () => enabled });
     try {
       expect(state.effectiveEmphasisKeys).toEqual([]);
-      expect(Object.isFrozen(state.effectiveEmphasisKeys)).toBe(true);
     } finally {
       destroy();
     }

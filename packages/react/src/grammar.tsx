@@ -125,7 +125,7 @@ export function GuideLegend(
   props: LegendGuideOptions & {
     channel: NonPositionGuideChannel;
     focus?: boolean | { preview?: boolean };
-    filter?: boolean | { mode?: string; multiple?: boolean };
+    filter?: boolean | { mode?: "include" | "exclude"; multiple?: boolean };
   },
 ): ReactNode {
   usePlotLayerValue("guides", () => {
@@ -180,7 +180,7 @@ export function GuideColorsteps(
   props: ColorstepsGuideOptions & {
     channel: NonPositionGuideChannel;
     focus?: boolean | { preview?: boolean };
-    filter?: boolean | { mode?: string; multiple?: boolean };
+    filter?: boolean | { mode?: "include" | "exclude"; multiple?: boolean };
   },
 ): ReactNode {
   usePlotLayerValue("guides", () => {

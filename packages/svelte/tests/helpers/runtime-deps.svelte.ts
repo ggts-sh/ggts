@@ -7,7 +7,7 @@ import { splitPlotLook } from "@ggts-sh/compose";
 import type { RenderModel } from "@ggts-sh/core";
 import type { PortableSpec } from "@ggts-sh/spec";
 
-import type { LegendFilterClause } from "../../src/lib/legend/filter.js";
+import type { LegendFilterClause } from "@ggts-sh/core/interaction";
 import type { PlotRuntimeDeps } from "../../src/lib/runtime/runtime.svelte.js";
 import type { ContinuousZoomDomains } from "../../src/lib/scene/geometry.js";
 

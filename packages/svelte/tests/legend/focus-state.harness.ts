@@ -16,7 +16,7 @@ import type {
 import { createPlotInteraction } from "../../src/lib/interaction/controller.svelte.js";
 import { createLegendEntryKeyIndex } from "../../src/lib/legend/entry-key-index.svelte.js";
 import { createLegendFocusState } from "../../src/lib/legend/focus-state.svelte.js";
-import type { InteractiveLegendEntry, LegendEntryIdentity } from "../../src/lib/legend/focus.js";
+import type { InteractiveLegendEntry, LegendEntryIdentity } from "@ggts-sh/core/interaction";
 import { createSemanticKeyService } from "../../src/lib/runtime/semantic-keys.svelte.js";
 import { withFlushedEffectRoot } from "../helpers/effect-root.svelte.js";
 import { modelFor } from "../helpers/model.js";

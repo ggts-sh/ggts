@@ -1,42 +1,16 @@
 /**
  * Plot engine — controller wiring + host-level deriveds for <GGPlot>.
- *
- * Ownership: GGPlot owns root, captureSurface, a11yTableOpen, plotId (component
- * runes / bind:this / $props.id / markup-only state); context
- * (`provideRegistry`) and `$props()` stay in the component. The engine owns
- * tooltipHovered, all controller construction, and phased effect registration.
- * Pure host derivations (assembled spec, datum key, interaction config,
- * capability enablement, legend entry lists, hover/crosshair geometry) live in
- * plot-engine-deriveds.svelte.ts; diagnostic orchestration (config delivery +
- * once-only advisories) lives in diagnostics/plot-engine-diagnostics.svelte.ts
- * — both invoked from this factory so every `$derived`/`$effect` lands in the
- * component effect tree at the original construction position.
- *
- * Construction / effect-order contract: the five interaction controllers
- * (zoom / selection / interval / surface / inspection) are built by the
- * two-phase interaction assembly (interaction/interaction-states.svelte.ts) —
- * phase 1 builds zoom before the legend-filter / runtime chain; phase 2
- * (`complete`) builds the model-reading controllers after the runtime +
- * semantic-key service, because SSR evaluates $derived eagerly at
- * construction. The assembly owns sibling ports; shared deps flow through one
- * InteractionContext (interaction/interaction-context.svelte.ts). Leaf modules
- * register their own effects at construction; the engine only wires
- * host-held deriveds into catalog reconcile where data is not available at
- * leaf construction time.
- *
- * Residual late bindings (definite-assignment / late hooks only where the
- * cycle is real): `semanticCandidateProjection!` — interval
- * consumptionCandidates close over the projection, which reads the assembled
- * states; `legendFocusState.installHostDerivedEffects()` — host $derived
- * entry lists require this factory's compute* methods (#627). Surface tool
- * enablement (`availableTools`, point-select) is host-derived before the
- * assembly so chrome is not a surface construction-time dep (#1082).
- *
  * Call `createPlotEngine` once during component init so every `$effect`
- * registers in the component effect tree. No `$props`, `$props.id()`, or
- * context calls live here.
+ * registers in the component effect tree.
  */
 import type { BatchInteractionMask } from "@ggts-sh/core";
+import {
+  hasImplicitStepsPreviewLegend,
+  IMPLICIT_STEPS_INSPECT_CONFIG,
+  type FilterableLegendEntry,
+  type InteractiveLegendEntry,
+  type LegendEntryIdentity,
+} from "@ggts-sh/core/interaction";
 import type { PortableSpec } from "@ggts-sh/spec";
 
 import {
@@ -51,8 +25,6 @@ import type { InspectionState } from "./inspection/inspection-state.svelte.js";
 import type { IntervalState } from "./interval/interval-state.svelte.js";
 import { createLegendEntryKeyIndex } from "./legend/entry-key-index.svelte.js";
 import { createLegendFilterState, type LegendFilterState } from "./legend/filter-state.svelte.js";
-import type { FilterableLegendEntry } from "./legend/filter-state.svelte.js";
-import type { InteractiveLegendEntry, LegendEntryIdentity } from "./legend/focus.js";
 import { createLegendFocusState, type LegendFocusState } from "./legend/focus-state.svelte.js";
 import { createPlotChromeState, type PlotChromeState } from "./chrome/chrome-state.svelte.js";
 import type { LayerRegistry } from "./geoms/registry.svelte.js";
@@ -123,6 +95,7 @@ export type PlotEngine = {
   // Engine getter accessors — deriveds markup consumes
   readonly assembled: PortableSpec | null;
   readonly interactionConfig: ResolvedInteractionConfig;
+  readonly inspectConfig: ResolvedInteractionConfig["inspect"];
   readonly interactive: boolean;
   readonly surfaceInteractive: boolean;
   readonly coordFlipped: boolean;
@@ -169,7 +142,6 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
     resolvedDatumKey,
     resolvedInteractionScope,
     interactive,
-    surfaceInteractive,
     inspectEnabled,
     legendFocusEnabled,
     coordFlipped,
@@ -207,7 +179,7 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
     interaction: () => host.props.interaction,
     resolvedInteractionScope,
     selectConfig: () => interactionConfig().select,
-    inspectConfig: () => interactionConfig().inspect,
+    inspectConfig: () => resolvedInspectConfig,
     tooltipHovered: () => tooltipHovered,
     announce: announceSink,
     oninteraction: () => host.props.oninteraction,
@@ -280,9 +252,22 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
     },
     onrender: () => host.props.onrender,
   });
-  // Semantic resolution as soon as the runtime model exists — early
-  // construction keeps interval projection safe with shared controllers (#165).
-  const needsRowKeys = $derived(interactive() || host.props.interaction !== undefined);
+  const usesImplicitStepsPreview = $derived(
+    hasImplicitStepsPreviewLegend(
+      legendFocusEnabled(),
+      interactionConfig().legendFocus?.preview === true,
+      capabilityResolution.inspect().input !== false || host.props.inspect === false,
+      runtime.model?.scene.legends ?? [],
+      capabilityResolution.legendFocus().channels,
+    ),
+  );
+  const resolvedInspectConfig = $derived(
+    interactionConfig().inspect ??
+      (usesImplicitStepsPreview ? IMPLICIT_STEPS_INSPECT_CONFIG : null),
+  );
+  const effectiveInteractive = $derived(interactive() || usesImplicitStepsPreview);
+  const effectiveInspectEnabled = $derived(inspectEnabled() || usesImplicitStepsPreview);
+  const needsRowKeys = $derived(effectiveInteractive || host.props.interaction !== undefined);
   const semanticKeys = createSemanticKeyService({
     model: () => (needsRowKeys ? runtime.model : null),
     prepared: () => (needsRowKeys ? runtime.prepared : null),
@@ -300,22 +285,26 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
     keyAt: (i) => semanticKeys.keyAt(i),
   });
 
-  // source rows/spec -> pipeline/scene + CandidateStore -> semantic resolver
-  // -> tooltip/crosshair/tools/callbacks.
-
-  // Surface tool enablement is host-derived (#1082) — same formulas as chrome.
-  const surfaceAvailableTools = $derived(
-    resolveFilteredAvailableTools(
+  const surfaceAvailableTools = $derived.by(() => {
+    const filtered = resolveFilteredAvailableTools(
       interactionConfig().availableTools,
       interactionConfig().zoom,
       runtime.model?.scales ?? null,
-    ),
+    );
+    return usesImplicitStepsPreview && !filtered.includes("inspect")
+      ? ["inspect" as const, ...filtered]
+      : filtered;
+  });
+  const effectiveSurfaceInteractive = $derived(surfaceAvailableTools.length > 0);
+  const effectiveInitialTool = $derived(
+    usesImplicitStepsPreview &&
+      host.props.tool === "inspect" &&
+      surfaceAvailableTools.includes("inspect")
+      ? ("inspect" as const)
+      : interactionConfig().initialTool,
   );
   const surfacePointSelectEnabled = $derived(canPublishPointSelection(interactionConfig().select));
 
-  // ------------------------------------------------- interaction assembly (phase 2)
-  // selection → interval → surface → inspection; sibling ports wired inside
-  // the assembly. The projection is the one remaining late binding (#165).
   let semanticCandidateProjection!: ReturnType<typeof createSemanticCandidateProjection>;
   const states = interactionAssembly.complete({
     interval: {
@@ -324,13 +313,13 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
     },
     surface: {
       toolProp: () => host.props.tool,
-      initialTool: () => interactionConfig().initialTool,
+      initialTool: () => effectiveInitialTool,
       availableTools: () => surfaceAvailableTools,
       pointSelectEnabled: () => surfacePointSelectEnabled,
-      surfaceInteractive,
+      surfaceInteractive: () => effectiveSurfaceInteractive,
     },
     inspection: {
-      inspectEnabled,
+      inspectEnabled: () => effectiveInspectEnabled,
       dataIdentityEpoch: () => dataIdentityEpoch,
       plotId: () => host.plotId,
       clearTooltipHovered: () => {
@@ -376,7 +365,7 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
     model: () => runtime.model,
     zoomConfig: () => interactionConfig().zoom,
     interactionDiagnostics: () => interactionConfig().diagnostics,
-    interactive,
+    interactive: () => effectiveInteractive,
     effectiveSelectedKeys: () => states.selection.effectiveSelectedKeys,
     effectiveEmphasisKeys: () => legendFocusState.effectiveEmphasisKeys,
     legendFocusEnabled,
@@ -396,6 +385,7 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
   registerInspectDiagnostics({
     assembled,
     model: () => runtime.model,
+    usesImplicitStepsPreview: () => usesImplicitStepsPreview,
   });
 
   // Late host derivations — original position, after the controllers they read.
@@ -430,11 +420,14 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
     get interactionConfig() {
       return interactionConfig();
     },
+    get inspectConfig() {
+      return resolvedInspectConfig;
+    },
     get interactive() {
-      return interactive();
+      return effectiveInteractive;
     },
     get surfaceInteractive() {
-      return surfaceInteractive();
+      return effectiveSurfaceInteractive;
     },
     get coordFlipped() {
       return coordFlipped();

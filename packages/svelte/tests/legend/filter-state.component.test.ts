@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import GGPlot from "../../src/lib/GGPlot.svelte";
 import "../../src/lib/host-init.js";
-import type { LegendFilterEvent } from "../../src/lib/legend/filter.js";
+import type { LegendFilterEvent } from "@ggts-sh/core/interaction";
 import { render } from "../helpers/render.js";
 import { until } from "../helpers/until.js";
 
@@ -28,16 +28,14 @@ describe("LegendFilters component layout and pointer source", () => {
     await until(() => view.container.querySelector(".gg-with-legend-clear") !== null);
 
     const root = view.container.querySelector<HTMLElement>(".gg-plot-root")!;
-    expect(root.classList.contains("gg-with-legend-filters")).toBe(true);
-    // Clear sits to the right of the scene — must not stack a second bottom
-    // row or inflate margin-bottom past the filters-only reservation.
-    expect(getComputedStyle(root).marginBottom).toBe("58px");
+    expect(root.classList.contains("gg-with-legend-filters")).toBe(false);
+    expect(getComputedStyle(root).marginBottom).toBe("0px");
 
     const fieldset = view.container.querySelector<HTMLElement>(".gg-legend-filters")!;
-    // Clear is no longer below the chart, so filters stay on the first control row.
-    expect(fieldset.classList.contains("gg-legend-filters-below-clear")).toBe(false);
-    // Used value of calc(100% + 4px) with scene height 260 → 264px.
-    expect(getComputedStyle(fieldset).top).toBe("264px");
+    // Filters sit outside `.gg-plot-root` in normal document flow with no z-index.
+    expect(root.contains(fieldset)).toBe(false);
+    expect(getComputedStyle(fieldset).position).toBe("static");
+    expect(getComputedStyle(fieldset).zIndex).toBe("auto");
 
     const clear = view.container.querySelector<HTMLElement>(".gg-legend-clear")!;
     expect(clear).not.toBeNull();

@@ -112,58 +112,6 @@ export {
   uniqueKeysFromRowIndexes,
   iterateCandidates,
   anchorsFromCandidateKeys,
-} from "./host-selection.js";
-export { createSharedKeyTest } from "./shared-keys.js";
-export { buildInteractiveLegendEntries, legendIdentityKey } from "./legend-focus.js";
-export { createLegendMarkPreview } from "./legend-mark-preview.js";
-export {
-  legendFocusDiscreteOnlyDiagnostics,
-  type LegendChannelSet,
-  type LegendTypeRef,
-} from "./legend-capability.js";
-export type { InteractiveLegendEntry, LegendEntryIdentity } from "./legend-focus.js";
-export { buildLegendEntryKeyIndexForPlot } from "./legend-entry-key-index.js";
-export {
-  nextLegendFilterValues,
-  isLegendValueVisible,
-  reconcileLegendFilterValues,
-} from "./legend-filter.js";
-export {
-  buildIntervalSelectionFromScene,
-  intervalQuerySceneFromModel,
-  resolveIntervalQueryParts,
-} from "./interval-query.js";
-export {
-  buildIntervalSelection,
-  clearIntervalSelectionEvent,
-  filterDomainBySelectMode,
-} from "./interval-selection.js";
-export { consumeIntervalKeys, recomputePanelIntervalProjection } from "./interval-consumption.js";
-export { semanticAxisFromBounds } from "./precise-bounds.js";
-
-export {
-  applyZoomToSpec,
-  filterZoomDomainsByMode,
-  filterScopeChannelsByZoomMode,
-  stableZoomDomains,
-  sanitizePartialZoomDomains,
-  buildZoomEvent,
-  resolveBrushZoomDomains,
-} from "./host-zoom.js";
-export {
-  nextLocalIntervalRecords,
-  recomputePanelIntervalFromLookup,
-} from "./interval-consumption.js";
-
-export {
-  candidateValueContribution,
-  valueFieldName,
-  contributionIdentity,
-  groupHasAdditivePosition,
-  groupMagnitudeTotal,
-  compositionGroupTotal,
-} from "./inspection-group-total.js";
-export {
   type PresentationChrome,
   type PresentationAnchor,
   type CandidateAnchorKeys,
@@ -180,30 +128,149 @@ export {
   type MergePresentationFocusOptions,
   mergePresentationFocusKeys,
 } from "./host-selection.js";
+export { createSharedKeyTest } from "./shared-keys.js";
 export {
-  type LegendInteractionSource,
-  type LegendEntryAction,
-  samePropertyKeySet,
-  legendInteractionSource,
-  keysForLegendEntry,
-  findLegendPressedIdentity,
-  type FindLegendPressedIdentityInput,
+  buildInteractiveLegendEntries,
   clampLegendRovingIndex,
+  createLegendEntryKeyIndex,
+  EMPTY_LEGEND_ENTRY_KEY_INDEX,
+  findLegendPressedIdentity,
+  isInteractiveLegendScale,
+  legendInteractionSource,
   moveLegendRovingIndex,
+  sameLegendEntryIdentity,
+  samePropertyKeySet,
+} from "./legend-focus.js";
+export type {
+  FindLegendPressedIdentityInput,
+  InteractiveLegendEntry,
+  LegendEntryAction,
+  LegendEntryIdentity,
+  LegendEntryKeyIndex,
+  LegendInteractionSource,
 } from "./legend-focus.js";
 export {
+  hasImplicitStepsPreviewLegend,
+  IMPLICIT_STEPS_INSPECT_CONFIG,
+  legendFocusChangeEvent,
+  NO_EMPHASIS,
+  planLegendCommittedReconcile,
+  planLegendFocusDisabledClear,
+  planLegendRovingFocusSync,
+  reconcileLegendPreview,
+  resolveLegendClearControlSource,
+  resolveLegendClickAction,
+  resolveLegendCommitAction,
+  resolveLegendEmphasisKeys,
+  resolveLegendKeyAction,
+  resolveLegendPointerUpAction,
+  resolveLegendPreviewDismissAction,
+  resolveLegendPreviewKeysDecision,
+  shouldClearLegendPreviewOnBlur,
+  shouldEmitLegendFocusClear,
+  shouldRenderInteractionLiveRegion,
+} from "./legend-focus-machine.js";
+export type {
+  LegendClickAction,
+  LegendCommitAction,
+  LegendCommittedReconcilePlan,
+  LegendCommittedState,
+  LegendFocusDisabledClearPlan,
+  LegendKeyResolution,
+  LegendPointerUpAction,
+  LegendPreviewDismissAction,
+  LegendPreviewState,
+  LegendRovingFocusSyncPlan,
+} from "./legend-focus-machine.js";
+export { createLegendMarkPreview } from "./legend-mark-preview.js";
+export {
+  legendFocusDiscreteOnlyDiagnostics,
+  type LegendChannelSet,
+  type LegendTypeRef,
+} from "./legend-capability.js";
+export {
+  buildLegendEntryKeyIndex,
+  buildLegendEntryKeyIndexForPlot,
   type LegendKeyIndexAdapter,
   type LegendKeyIndexPlotModel,
-  buildLegendEntryKeyIndex,
 } from "./legend-entry-key-index.js";
 export {
-  legendFilterValueKeys,
-  isLegendValueKeyVisible,
-  isLegendBinVisible,
-  nextLegendFilterBins,
-  reconcileLegendFilterBins,
-} from "./legend-filter.js";
+  binnedScaleForSlot,
+  isValueInStepEntry,
+  legendStepOfRow,
+  type LegendMappedField,
+  type LegendScaleSlots,
+  type LegendStepOfRow,
+  type LegendStepPlotModel,
+} from "./legend-step-lookup.js";
 export {
+  filterFieldFor,
+  hasScaledConstantEntry,
+  isLegendBinVisible,
+  isLegendValueKeyVisible,
+  isLegendValueVisible,
+  legendFilterValueKeys,
+  legendValueToken,
+  nextLegendFilterBins,
+  nextLegendFilterValues,
+  reconcileLegendFilterBins,
+  reconcileLegendFilterValues,
+  resolveLegendFilterOptions,
+  stepBin,
+  stepFilterCatalog,
+} from "./legend-filter-entries.js";
+export type {
+  LegendFilterModelPort,
+  ResolvedLegendFilterOptions,
+} from "./legend-filter-entries.js";
+export {
+  activeLegendFilterBindings,
+  collectLegendFilterCatalogs,
+  computeFilterableLegendEntries,
+  reconcileLegendFilterCapabilityAndMode,
+  reconcileLegendFilterCatalogs,
+  reconcileLegendFilterClause,
+  resolveLegendFilterReset,
+  resolveLegendFilterToggle,
+} from "./legend-filter-state.js";
+export type {
+  FilterableLegendEntry,
+  FilterCatalog,
+  LegendFilterBindings,
+} from "./legend-filter-state.js";
+export {
+  CLEAR_CONTROL_GAP_PX,
+  CLEAR_CONTROL_HEIGHT_PX,
+  CLEAR_HIDE_DELAY_MS,
+  LEGEND_MIN_TARGET_SIZE,
+  LEGEND_PADDING,
+  LEGEND_ROW_HEIGHT,
+  LEGEND_STEP_HEIGHT,
+  LEGEND_TITLE_HEIGHT,
+  legendTargetAriaLabel,
+  resolveClearControlLayout,
+  resolveLegendTargetRect,
+  shouldRevealClearControl,
+} from "./legend-target-geometry.js";
+export type {
+  ClearControlLayout,
+  ClearControlLayoutInput,
+  LegendTargetRect,
+} from "./legend-target-geometry.js";
+
+export {
+  buildIntervalSelectionFromScene,
+  intervalQuerySceneFromModel,
+  resolveIntervalQueryParts,
+  type IntervalQueryScene,
+  type IntervalQueryModelPort,
+  type ResolveIntervalQueryPartsInput,
+  type BuildIntervalSelectionFromSceneInput,
+} from "./interval-query.js";
+export {
+  buildIntervalSelection,
+  clearIntervalSelectionEvent,
+  filterDomainBySelectMode,
   BRUSH_MIN_SPAN_PX,
   persistentSelectionOrNull,
   type SelectAreaMode,
@@ -217,12 +284,10 @@ export {
   intervalSelectionFromRows,
 } from "./interval-selection.js";
 export {
-  type IntervalQueryScene,
-  type IntervalQueryModelPort,
-  type ResolveIntervalQueryPartsInput,
-  type BuildIntervalSelectionFromSceneInput,
-} from "./interval-query.js";
-export {
+  consumeIntervalKeys,
+  recomputePanelIntervalProjection,
+  nextLocalIntervalRecords,
+  recomputePanelIntervalFromLookup,
   type IntervalConsumptionCandidate,
   type ConsumeIntervalKeysInput,
   type RecomputePanelIntervalProjectionInput,
@@ -230,8 +295,19 @@ export {
   type PanelIntervalLookupCandidate,
   type RecomputePanelIntervalFromLookupInput,
 } from "./interval-consumption.js";
-export { type BoundsScale, type BoundsCategoryValue } from "./precise-bounds.js";
 export {
+  semanticAxisFromBounds,
+  type BoundsScale,
+  type BoundsCategoryValue,
+} from "./precise-bounds.js";
+export {
+  applyZoomToSpec,
+  filterZoomDomainsByMode,
+  filterScopeChannelsByZoomMode,
+  stableZoomDomains,
+  sanitizePartialZoomDomains,
+  buildZoomEvent,
+  resolveBrushZoomDomains,
   type ZoomMode,
   type ScopedZoomChannel,
   continuousZoomDomainsFromScopes,
@@ -239,6 +315,14 @@ export {
   type BrushZoomModel,
   resolveBrushZoomFromModel,
 } from "./host-zoom.js";
+export {
+  candidateValueContribution,
+  valueFieldName,
+  contributionIdentity,
+  groupHasAdditivePosition,
+  groupMagnitudeTotal,
+  compositionGroupTotal,
+} from "./inspection-group-total.js";
 export {
   type PanelBounds,
   panelBoundsFrom,
@@ -265,16 +349,10 @@ export {
 export {
   type InspectGuideAxes,
   inspectGuideAxes,
-  CLEAR_CONTROL_GAP_PX,
-  CLEAR_CONTROL_HEIGHT_PX,
-  type ClearControlLayoutInput,
-  type ClearControlLayout,
-  resolveClearControlLayout,
   type PlotThemeCssTokens,
   themeTokensToCssVars,
   themeTokensToCss,
 } from "./host-chrome.js";
-
 export {
   advanceSemanticKeys,
   createSemanticKeysEpoch,

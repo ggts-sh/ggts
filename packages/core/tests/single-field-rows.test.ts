@@ -57,7 +57,9 @@ describe("reads of one field for each source row", () => {
       const column = spyOn(ColumnTable.prototype, "column");
       try {
         const index = buildLegendEntryKeyIndexForPlot({ model, semanticKey: (row) => row });
-        expect([...index.values()].map((keys) => keys.length)).toEqual([20, 20, 20]);
+        expect(
+          [0, 1, 2].map((entryIndex) => index.keysFor({ scale: "color", entryIndex }).length),
+        ).toEqual([20, 20, 20]);
         expect(column.mock.calls.length).toBeLessThanOrEqual(ROWS);
       } finally {
         column.mockRestore();

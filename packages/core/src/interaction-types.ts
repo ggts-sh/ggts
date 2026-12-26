@@ -46,6 +46,8 @@ export interface PlotDatum<Row, Key> {
   readonly panelId: string | null;
   readonly fields: ReadonlyArray<TooltipField>;
   readonly anchor: Readonly<{ x: number; y: number }>;
+  /** Pipeline run provenance for fast mark-to-legend preview checks. */
+  readonly runId?: number;
 }
 
 export type NonEmptyReadonlyArray<T> = readonly [T, ...T[]];

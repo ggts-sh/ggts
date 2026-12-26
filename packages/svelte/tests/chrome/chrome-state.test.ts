@@ -164,7 +164,7 @@ describe("createPlotChromeState legend advisory wiring", () => {
     destroy();
   });
 
-  it("unions active focus/filter channels so an unrelated discrete channel does not suppress it", () => {
+  it("evaluates focus and filter channels independently so a discrete channel does not suppress a ramp advisory", () => {
     const model = modelFor(rampAndDiscreteSpec());
     const focusOnly = mountChrome({
       model: () => model,
@@ -175,15 +175,17 @@ describe("createPlotChromeState legend advisory wiring", () => {
     expect(focusOnly.state.legendDiagnostics[0]?.actual).toEqual(["ramp"]);
     focusOnly.destroy();
 
-    const unioned = mountChrome({
+    const both = mountChrome({
       model: () => model,
       legendFocusEnabled: () => true,
       legendFocusChannels: () => new Set(["color"]),
       legendFilterEnabled: () => true,
       legendFilterChannels: () => new Set(["fill"]),
     });
-    expect(unioned.state.legendDiagnostics).toEqual([]);
-    unioned.destroy();
+    expect(both.state.legendDiagnostics).toHaveLength(1);
+    expect(both.state.legendDiagnostics[0]?.code).toBe("INTERACTION_LEGEND_DISCRETE_ONLY");
+    expect(both.state.legendDiagnostics[0]?.actual).toEqual(["ramp"]);
+    both.destroy();
     model.dispose();
   });
 });

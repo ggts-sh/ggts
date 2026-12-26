@@ -321,7 +321,7 @@ describe("R0 pointer-inspect evidence", () => {
       let model: RenderModel | null = null;
       const changes: Array<{
         mode: string;
-        focus: { key: PropertyKey | null };
+        focus: { key: PropertyKey | null; runId?: number };
       }> = [];
       const view = render(GGPlot, {
         data: rows,
@@ -333,7 +333,7 @@ describe("R0 pointer-inspect evidence", () => {
         oninspect: (event: {
           phase: string;
           mode?: string;
-          focus?: { key: PropertyKey | null };
+          focus?: { key: PropertyKey | null; runId?: number };
         }) => {
           if (event.phase === "change" && event.mode !== undefined && event.focus !== undefined)
             changes.push({ mode: event.mode, focus: event.focus });
@@ -347,7 +347,16 @@ describe("R0 pointer-inspect evidence", () => {
       view.unmount();
       return result;
     };
-    expect(await inspect("canvas")).toEqual(await inspect("svg"));
+    const canvasInspect = await inspect("canvas");
+    const svgInspect = await inspect("svg");
+    expect(typeof canvasInspect.focus.runId).toBe("number");
+    expect(typeof svgInspect.focus.runId).toBe("number");
+    const { runId: _canvasRunId, ...canvasFocus } = canvasInspect.focus;
+    const { runId: _svgRunId, ...svgFocus } = svgInspect.focus;
+    expect({ mode: canvasInspect.mode, focus: canvasFocus }).toEqual({
+      mode: svgInspect.mode,
+      focus: svgFocus,
+    });
 
     let mixedModel: RenderModel | null = null;
     const modes: string[] = [];

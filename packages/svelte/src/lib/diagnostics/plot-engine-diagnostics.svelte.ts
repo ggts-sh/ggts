@@ -66,9 +66,11 @@ export function createPlotEngineDiagnostics(input: PlotEngineDiagnosticsInput): 
   registerInspectDiagnostics: (opts: {
     assembled: () => PortableSpec | null;
     model: () => PlotRuntime["model"];
+    usesImplicitStepsPreview?: () => boolean;
   }) => void;
 } {
   const capabilityResolution = input.capabilityResolution;
+  let isImplicitStepsPreview: (() => boolean) | null = null;
 
   function deliverDiagnostic(diagnostic: PlotDiagnostic): void {
     const ondiagnostic = input.props.ondiagnostic;
@@ -80,7 +82,16 @@ export function createPlotEngineDiagnostics(input: PlotEngineDiagnosticsInput): 
   }
 
   $effect(() => {
-    for (const diagnostic of input.interactionConfig().diagnostics) deliverDiagnostic(diagnostic);
+    const suppressInspectUnavailable = isImplicitStepsPreview?.() === true;
+    for (const diagnostic of input.interactionConfig().diagnostics) {
+      if (
+        suppressInspectUnavailable &&
+        diagnostic.code === "INTERACTION_TOOL_UNAVAILABLE" &&
+        diagnostic.actual === "inspect"
+      )
+        continue;
+      deliverDiagnostic(diagnostic);
+    }
   });
 
   // Wiring advisories (ADR 0013 audit): prop combinations that silently do
@@ -235,7 +246,11 @@ export function createPlotEngineDiagnostics(input: PlotEngineDiagnosticsInput): 
   function registerInspectDiagnostics(opts: {
     assembled: () => PortableSpec | null;
     model: () => PlotRuntime["model"];
+    usesImplicitStepsPreview?: () => boolean;
   }): void {
+    if (opts.usesImplicitStepsPreview !== undefined) {
+      isImplicitStepsPreview = opts.usesImplicitStepsPreview;
+    }
     // Inspect axis guides that fight bar/col geometry (or bisect on-bar labels)
     // and freescrolling guides through distribution/interval band geoms (#1528).
     // After runtime so trained scales gate interval-geom advisories (continuous

@@ -14,15 +14,13 @@
  * `caps()` (legendFilter is not a normalizeInteractionConfig input; reading
  * it there re-delivered config diagnostics on every filter toggle).
  */
-import type { LayerRegistry } from "../geoms/registry.svelte.js";
 import {
   resolveLegendFilterCapability,
-  type ResolvedLegendFilterCapability,
-} from "../legend/resolve-legend-filter.js";
-import {
   resolveLegendFocusCapability,
+  type ResolvedLegendFilterCapability,
   type ResolvedLegendFocusCapability,
-} from "../legend/resolve-legend-focus.js";
+} from "@ggts-sh/compose";
+import type { LayerRegistry } from "../geoms/registry.svelte.js";
 import {
   readLegacyPlotLegendFilter,
   readLegacyPlotLegendFocus,

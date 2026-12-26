@@ -11,9 +11,10 @@ import {
 export { disambiguatedLabels } from "./domain-labels.js";
 
 const FONT_SIZE = 11;
-const TITLE_HEIGHT = 18;
+export const LEGEND_TITLE_HEIGHT = 18;
 const TITLE_DESCENDER_GAP = 7;
 export const LEGEND_ROW_HEIGHT = 24;
+export const LEGEND_STEP_HEIGHT = 24;
 const SWATCH_SIZE = 10;
 const SWATCH_GAP = 6;
 const ITEM_GAP = 16;
@@ -126,7 +127,7 @@ export function presentedDiscreteLabel(
 }
 
 export function legendTitleHeight(title: string, titleSize: number): number {
-  return title === "" ? 0 : Math.max(TITLE_HEIGHT, titleSize + TITLE_DESCENDER_GAP);
+  return title === "" ? 0 : Math.max(LEGEND_TITLE_HEIGHT, titleSize + TITLE_DESCENDER_GAP);
 }
 
 /** Display title for side slots; `title` stays the full semantic string. */

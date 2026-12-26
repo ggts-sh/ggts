@@ -7,7 +7,9 @@ import { uniqueKeysFromRowIndexes } from "./host-selection.js";
  * `./coordinator.ts` and is re-exported below for the stable `resolver.js`
  * import path used by production + tests.
  */
-import type { CandidateFacts, CandidateGroup, CellValue, RenderModel } from "./index.js";
+import type { CandidateFacts, CandidateGroup } from "./candidate-store.js";
+import type { RenderModel } from "./pipeline/types.js";
+import type { CellValue } from "./table.js";
 
 import type {
   InteractionSource,
@@ -169,13 +171,6 @@ export function createSourceKeysCache<Key extends PropertyKey>(
   };
 }
 
-const runIds = new WeakMap<object, number>();
-
-/** Whether a datum was read from this model, and not from an earlier drawing. */
-export function isDatumOf(value: object, model: { readonly runId: number }): boolean {
-  return runIds.get(value) === model.runId;
-}
-
 function datum<Row extends Record<string, CellValue>, Key extends PropertyKey>(
   model: RenderModel,
   candidate: CandidateFacts,
@@ -289,7 +284,7 @@ function datum<Row extends Record<string, CellValue>, Key extends PropertyKey>(
     if (fromCandidate !== undefined) return withFieldValue(field, fromCandidate);
     return withFieldValue(field, lineageFieldValue(field.channel, field.field));
   });
-  const result = Object.freeze({
+  return Object.freeze({
     key,
     row,
     sourceKeys: sourceKeysOf(model.lineage.keys(candidate.lineage)),
@@ -298,9 +293,8 @@ function datum<Row extends Record<string, CellValue>, Key extends PropertyKey>(
     panelId: candidate.panelId,
     fields: Object.freeze(fields),
     anchor: Object.freeze({ x: candidate.x, y: candidate.y }),
+    runId: model.runId,
   });
-  runIds.set(result, model.runId);
-  return result;
 }
 
 function axisLabel(model: RenderModel, mode: "x" | "y", value: CellValue): string {

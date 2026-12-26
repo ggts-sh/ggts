@@ -1,5 +1,5 @@
 /**
- * Current-era upgrade guidance (latest releases, 0.26 onward).
+ * Current-era upgrade guidance (latest releases, 0.38 onward).
  */
 
 export const UPGRADING_CURRENT_MD = `# Upgrade guide
@@ -22,6 +22,79 @@ The accepted lifecycle and deprecation policy remains in
 rather than creating a second policy.
 
 ## 0.60 to 0.61
+
+### Opaque LegendEntryKeyIndex and shared legend modules
+
+The following experimental legend interaction surfaces changed:
+
+- \`@ggts-sh/compose\` now exports \`resolveLegendCapabilities\`,
+  \`resolveLegendFocusCapability\`, \`resolveLegendFilterCapability\`,
+  \`filterEntriesByChannels\`, \`legendMatchesChannels\`,
+  \`isLegendFocusPropEnabled\`, and \`isLegendFilterPropEnabled\`.
+  \`LegendFilterLayerValue\` and React \`GuideLegend\` / \`GuideColorsteps\`
+  \`filter.mode\` types narrow from \`string\` to \`"include" | "exclude"\`, and
+  invalid runtime filter modes throw \`TypeError\`.
+- \`@ggts-sh/core/interaction\` replaces string-keyed legend index helpers
+  (\`legendIdentityKey\` and \`keysForLegendEntry\`; internal \`legendEntryKeys\` in
+  \`legend-focus.ts\` is also removed) with an opaque \`LegendEntryKeyIndex\`
+  returned by \`buildLegendEntryKeyIndex\` and \`buildLegendEntryKeyIndexForPlot\`. Use \`index.keysFor(identity)\` and
+  \`sameLegendEntryIdentity(left, right)\` instead of \`"\${scale}:\${entryIndex}"\`
+  strings.
+- \`@ggts-sh/core/interaction\` adds shared legend target geometry
+  (\`resolveLegendTargetRect\`, \`legendTargetAriaLabel\`,
+  \`shouldRevealClearControl\`, \`CLEAR_HIDE_DELAY_MS\`, \`LEGEND_PADDING\`,
+  \`LEGEND_TITLE_HEIGHT\`, \`LEGEND_ROW_HEIGHT\`, \`LEGEND_STEP_HEIGHT\`,
+  \`LEGEND_MIN_TARGET_SIZE\`), legend filter transitions
+  (\`legendValueToken\`, \`hasScaledConstantEntry\`, \`filterFieldFor\`,
+  \`activeLegendFilterBindings\`, \`computeFilterableLegendEntries\`,
+  \`resolveLegendFilterOptions\`, \`resolveLegendFilterToggle\`,
+  \`resolveLegendFilterReset\`, \`reconcileLegendFilterCapabilityAndMode\`,
+  \`reconcileLegendFilterCatalogs\`, \`reconcileLegendFilterClause\`,
+  \`collectLegendFilterCatalogs\`, \`stepBin\`, \`stepFilterCatalog\`), legend
+  focus transitions and routing (\`legendFocusChangeEvent\`,
+  \`hasImplicitStepsPreviewLegend\`, \`IMPLICIT_STEPS_INSPECT_CONFIG\`,
+  \`NO_EMPHASIS\`, \`reconcileLegendPreview\`, \`resolveLegendEmphasisKeys\`,
+  \`resolveLegendPreviewKeysDecision\`, \`planLegendCommittedReconcile\`,
+  \`planLegendFocusDisabledClear\`, \`planLegendRovingFocusSync\`,
+  \`resolveLegendKeyAction\`, \`resolveLegendPointerUpAction\`,
+  \`resolveLegendClickAction\`, \`resolveLegendClearControlSource\`,
+  \`shouldClearLegendPreviewOnBlur\`, \`shouldRenderInteractionLiveRegion\`,
+  \`resolveLegendCommitAction\`, \`resolveLegendPreviewDismissAction\`,
+  \`shouldEmitLegendFocusClear\`), and \`legendStepOfRow\` /
+  \`binnedScaleForSlot\` / \`isValueInStepEntry\`.
+- \`PlotDatum\` now carries explicit optional \`runId?: number\` provenance,
+  replacing the hidden module-global \`runIds\` WeakMap.
+- \`@ggts-sh/svelte\` removes all legend and status-chrome \`z-index\`
+  declarations, renders \`<LegendTargets>\` after \`<CaptureSurface>\`, and
+  places \`<fieldset class="gg-legend-filters">\` in normal document flow
+  outside \`.gg-plot-root\` without a fixed bottom margin.
+
+Before:
+
+\`\`\`ts fragment
+import {
+  buildLegendEntryKeyIndexForPlot,
+  keysForLegendEntry,
+  legendIdentityKey,
+} from "@ggts-sh/core/interaction";
+
+const index = buildLegendEntryKeyIndexForPlot({ model, semanticKey });
+const keys = keysForLegendEntry(index, entry.identity);
+const raw = index.get(legendIdentityKey(entry.identity));
+\`\`\`
+
+After:
+
+\`\`\`ts fragment
+import {
+  buildLegendEntryKeyIndexForPlot,
+  sameLegendEntryIdentity,
+} from "@ggts-sh/core/interaction";
+
+const index = buildLegendEntryKeyIndexForPlot({ model, semanticKey });
+const keys = index.keysFor(entry.identity);
+const same = sameLegendEntryIdentity(pressedIdentity, entry.identity);
+\`\`\`
 
 ### CandidateStore contract and StaticQuadtree move
 
@@ -369,106 +442,6 @@ guide planning. \`registerAll()\` includes the same install.
 </script>
 
 <GGPlot spec={temporalSpec} width={480} height={320} />
-\`\`\`
-
-## 0.28 to 0.29
-
-### Removed Tableau 10, Summer, Winter, and stone schemes
-
-Six categorical \`scheme\` names (and matching public \`*_PALETTE\` constants)
-are gone:
-
-- \`tableau10\`
-- \`tableau_summer\`, \`tableau_winter\`
-- \`tableau_miller_stone\`, \`tableau_superfishel_stone\`,
-  \`tableau_nuriel_stone\`
-
-Prefer \`observable10\`, \`colorblind\`, \`Dark2\`, \`pander\`, or another
-remaining Tableau scheme (\`tableau20\`, \`tableau_colorblind\`,
-\`tableau_jewel_bright\`, …), or pass an explicit \`range\`.
-
-\`\`\`json fragment
-// Before
-{
-  "scales": { "color": { "type": "ordinal", "scheme": "tableau10" } }
-}
-\`\`\`
-
-\`\`\`json fragment
-// After
-{
-  "scales": { "color": { "type": "ordinal", "scheme": "observable10" } }
-}
-\`\`\`
-
-## 0.27 to 0.28
-
-### Removed spreadsheet, Highcharts, and extra Stata schemes and themes
-
-Nine categorical \`scheme\` names (and the matching public \`*_PALETTE\` constants
-from \`@ggsvelte/core\`) are gone:
-
-- \`stata_s1color\`, \`stata_s1rcolor\`, \`stata_mono\`
-- \`hc\`, \`hc_dark\`
-- \`calc\`, \`excel\`, \`excel_fill\`, \`excel_new\`
-
-A PortableSpec that still names one of those schemes fails validation. Switch
-to a remaining scheme — \`stata\`, \`observable10\`, \`Dark2\`, and \`pander\` are
-the usual replacements — or pass an explicit \`range\` of hex color stops.
-
-Four chart **themes** are also gone: \`stata_mono\`, \`calc\`, \`excel\`, and
-\`excel_new\` (and their Svelte shells \`ThemeStatamono\`, \`ThemeCalc\`,
-\`ThemeExcel\`, \`ThemeExcelnew\`). Prefer \`stata\`, \`stata_s1color\`, \`bw\`,
-\`classic\`, or \`minimal\`.
-
-\`\`\`json fragment
-// Before: scheme / theme names that no longer validate
-{
-  "theme": "excel_new",
-  "scales": { "color": { "type": "ordinal", "scheme": "excel_new" } }
-}
-\`\`\`
-
-\`\`\`json fragment
-// After: pick remaining theme + scheme (or an explicit color range)
-{
-  "theme": "minimal",
-  "scales": { "color": { "type": "ordinal", "scheme": "observable10" } }
-}
-\`\`\`
-
-### Removed Accent, Paired, Grey, Google Docs, and Tableau multi-hue schemes
-
-Eight more categorical \`scheme\` names (and matching public \`*_PALETTE\`
-constants where they existed) are gone:
-
-- \`Accent\`, \`Paired\`
-- \`grey\`, \`gray\`
-- \`gdocs\`
-- \`tableau_green_orange_teal\`, \`tableau_red_blue_brown\`,
-  \`tableau_purple_pink_gray\`
-
-Theme \`gdocs\` (and Svelte shell \`ThemeGdocs\`) is also gone. Prefer
-\`minimal\`, \`classic\`, or \`bw\`.
-
-\`scaleColorGrey()\` / \`<ScaleColorGrey />\` still work: they bake an explicit
-greyscale \`range\` (optional \`start\`/\`end\`). They no longer emit
-\`scheme: "grey"\`.
-
-\`\`\`json fragment
-// Before
-{
-  "theme": "gdocs",
-  "scales": { "color": { "type": "ordinal", "scheme": "Accent" } }
-}
-\`\`\`
-
-\`\`\`json fragment
-// After
-{
-  "theme": "minimal",
-  "scales": { "color": { "type": "ordinal", "scheme": "Dark2" } }
-}
 \`\`\`
 
 `;

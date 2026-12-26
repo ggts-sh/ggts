@@ -45,7 +45,7 @@
   import type { ZoomDomains } from "./interaction/interaction.js";
   import { provideRegistry } from "./geoms/registry.svelte.js";
   import { createTooltipPresenceState } from "./inspection/tooltip-presence.svelte.js";
-  import { shouldRenderInteractionLiveRegion } from "./legend/surface.js";
+  import { shouldRenderInteractionLiveRegion } from "@ggts-sh/core/interaction";
   import { resolveInteractionLiveText } from "./assembly/labels.js";
   import {
     isTooltipDocked,
@@ -118,9 +118,7 @@
       ) ?? null;
   }
   // `tooltip={false}` keeps crosshair guides and readouts but mounts no card.
-  const tooltipEnabled = $derived(
-    engine.interactionConfig.inspect?.tooltip !== false,
-  );
+  const tooltipEnabled = $derived(engine.inspectConfig?.tooltip !== false);
 
   /**
    * Clear committed grow-mode scale state and any brush zoom so the next
@@ -179,7 +177,6 @@
   class="gg-plot-root"
   class:gg-container-width={isContainerWidthProp(props.width)}
   class:gg-with-legend-clear={engine.legendClearActive}
-  class:gg-with-legend-filters={engine.filterableLegendEntries.length > 0}
   class:gg-with-docked-tooltip={tooltipEnabled &&
     isTooltipDocked({
       inspectionState: inspectionState.inspection?.state,
@@ -206,37 +203,6 @@
       onA11yToggle={() => (a11yTableOpen = !a11yTableOpen)}
       onPainted={runtime.notifyPainted}
     />
-    <LegendTargets
-      entries={engine.interactiveLegendEntries}
-      previewIdentity={engine.legendPreviewIdentity}
-      pressedIdentity={engine.effectiveLegendPressed}
-      rovingIndex={legendFocusState.rovingIndex}
-      sceneWidth={currentModel.scene.width}
-      sceneHeight={currentModel.scene.height}
-      clearLayout={resolveClearControlLayout({
-        legendFocusEnabled: engine.legendFocusEnabled,
-        pressedScale: engine.effectiveLegendPressed?.scale ?? null,
-        legends: currentModel.scene.legends,
-        sceneWidth: currentModel.scene.width,
-        sceneHeight: currentModel.scene.height,
-      })}
-      onPreviewIndex={legendFocusState.onPreviewIndex}
-      onPreviewClear={legendFocusState.onPreviewClear}
-      onPointerDown={legendFocusState.onLegendPointerDown}
-      onPointerUp={legendFocusState.onLegendPointerUp}
-      onPointerCancel={legendFocusState.setTouchIndexCleared}
-      onFocus={legendFocusState.onLegendFocus}
-      onBlur={legendFocusState.onLegendBlur}
-      onClick={legendFocusState.onLegendClick}
-      onKeyDown={legendFocusState.onLegendKeydown}
-      onClearPointerDown={legendFocusState.setClearPointerType}
-      onClearPointerCancel={() => legendFocusState.setClearPointerType(null)}
-      onClearClick={legendFocusState.clearLegendFromControl}
-    />
-    <LegendFilters
-      controller={legendFilterState}
-      entries={engine.filterableLegendEntries}
-    />
     <SceneOverlays
       width={currentModel.scene.width}
       height={currentModel.scene.height}
@@ -245,7 +211,7 @@
       inspection={inspectionState.inspection}
       inspectionPanel={inspectionState.inspectionPanel}
       coordFlipped={engine.coordFlipped}
-      crosshair={engine.interactionConfig.inspect?.crosshair}
+      crosshair={engine.inspectConfig?.crosshair}
       hoverChrome={engine.hoverChrome}
       hoverBoxWidth={engine.hoverBoxWidth}
       hoverBoxHeight={engine.hoverBoxHeight}
@@ -259,8 +225,8 @@
       committedInterval={intervalState.committedInterval}
     />
     {#if engine.surfaceInteractive}
-      <!-- Order (document = paint): overlay → capture → status chrome. The floating
-           Tooltip is in the browser top layer (decision 0006). -->
+      <!-- Order (document = paint): overlay → capture → legend targets → status chrome.
+           The floating Tooltip is in the browser top layer (decision 0006). -->
       <CaptureSurface
         bind:element={captureSurface}
         {plotId}
@@ -269,7 +235,7 @@
         ariaControls={tooltipEnabled
           ? resolveCaptureAriaControls({
               inspectionState: inspectionState.inspection?.state,
-              contentMode: engine.interactionConfig.inspect?.contentMode,
+              contentMode: engine.inspectConfig?.contentMode,
               plotId,
             })
           : undefined}
@@ -329,9 +295,8 @@
           width={currentModel.scene.width}
           height={currentModel.scene.height}
           {pointer}
-          content={engine.interactionConfig.inspect?.content}
-          interactive={engine.interactionConfig.inspect?.contentMode ===
-            "interactive"}
+          content={engine.inspectConfig?.content}
+          interactive={engine.inspectConfig?.contentMode === "interactive"}
           docked={isTooltipDocked({
             inspectionState: currentInspection.state,
             widthPx: runtime.resolvedWidth,
@@ -342,8 +307,7 @@
           labs={engine.assembled?.labs ?? null}
           fontSizePx={currentModel.scene.theme.fontSize}
           axisFormatters={currentModel.axisFormatters}
-          tooltipTotal={engine.interactionConfig.inspect?.tooltipTotal ??
-            "auto"}
+          tooltipTotal={engine.inspectConfig?.tooltipTotal ?? "auto"}
           onenter={() => (engine.tooltipHovered = true)}
           onleave={() => {
             engine.tooltipHovered = false;
@@ -365,7 +329,7 @@
           width={currentModel.scene.width}
           height={currentModel.scene.height}
           {pointer}
-          content={engine.interactionConfig.inspect?.content}
+          content={engine.inspectConfig?.content}
           docked={isTooltipDocked({
             inspectionState: presence.ghost.state,
             widthPx: runtime.resolvedWidth,
@@ -374,13 +338,39 @@
           labs={engine.assembled?.labs ?? null}
           fontSizePx={currentModel.scene.theme.fontSize}
           axisFormatters={currentModel.axisFormatters}
-          tooltipTotal={engine.interactionConfig.inspect?.tooltipTotal ??
-            "auto"}
+          tooltipTotal={engine.inspectConfig?.tooltipTotal ?? "auto"}
           onexited={() => presence.clearGhost(ghostGenerationAtMount)}
         />
       {/if}
     {/if}
-    <!-- Status chrome after capture/tooltip; ids stay plot-scoped for
+    <LegendTargets
+      entries={engine.interactiveLegendEntries}
+      previewIdentity={engine.legendPreviewIdentity}
+      pressedIdentity={engine.effectiveLegendPressed}
+      rovingIndex={legendFocusState.rovingIndex}
+      sceneWidth={currentModel.scene.width}
+      sceneHeight={currentModel.scene.height}
+      clearLayout={resolveClearControlLayout({
+        legendFocusEnabled: engine.legendFocusEnabled,
+        pressedScale: engine.effectiveLegendPressed?.scale ?? null,
+        legends: currentModel.scene.legends,
+        sceneWidth: currentModel.scene.width,
+        sceneHeight: currentModel.scene.height,
+      })}
+      onPreviewIndex={legendFocusState.onPreviewIndex}
+      onPreviewClear={legendFocusState.onPreviewClear}
+      onPointerDown={legendFocusState.onLegendPointerDown}
+      onPointerUp={legendFocusState.onLegendPointerUp}
+      onPointerCancel={legendFocusState.setTouchIndexCleared}
+      onFocus={legendFocusState.onLegendFocus}
+      onBlur={legendFocusState.onLegendBlur}
+      onClick={legendFocusState.onLegendClick}
+      onKeyDown={legendFocusState.onLegendKeydown}
+      onClearPointerDown={legendFocusState.setClearPointerType}
+      onClearPointerCancel={() => legendFocusState.setClearPointerType(null)}
+      onClearClick={legendFocusState.clearLegendFromControl}
+    />
+    <!-- Status chrome after capture/tooltip/legend targets; ids stay plot-scoped for
          aria-describedby. Parent reduced-motion rule does not match child
          nodes (chrome has no transitions — intentional no-op). -->
     <StatusChrome
@@ -392,11 +382,11 @@
       )}
       showAreaInstruction={engine.surfaceInteractive &&
         surfaceState.areaAwaitingSecond}
-      showLiveRegion={shouldRenderInteractionLiveRegion({
-        surfaceInteractive: engine.surfaceInteractive,
-        legendFocusEnabled: engine.legendFocusEnabled,
-        legendFilterEnabled: legendFilterState.options !== null,
-      })}
+      showLiveRegion={shouldRenderInteractionLiveRegion(
+        engine.surfaceInteractive,
+        engine.legendFocusEnabled,
+        legendFilterState.options !== null,
+      )}
       liveText={resolveInteractionLiveText({
         announcement: announcer.text,
         model: currentModel,
@@ -407,6 +397,13 @@
     />
   {/if}
 </div>
+{#if runtime.model !== null}
+  <LegendFilters
+    controller={legendFilterState}
+    entries={engine.filterableLegendEntries}
+    themeStyle={chromeState.themeStyle}
+  />
+{/if}
 
 <style>
   .gg-plot-root {
@@ -422,12 +419,8 @@
     width: 100%;
   }
 
-  /* Clear sits top-right inside the scene (absolute) — no layout margin.
-     Filters still need a bottom row when present. */
-  .gg-with-legend-filters {
-    margin-bottom: 58px;
-  }
-
+  /* Clear sits inside the scene (absolute); legend filters sit in normal flow
+     outside .gg-plot-root — no fixed bottom margin needed. */
   .gg-with-docked-tooltip {
     margin-bottom: 260px;
   }

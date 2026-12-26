@@ -1,4 +1,5 @@
-import type { RenderModel, SemanticViewport } from "./index.js";
+import type { RenderModel } from "./pipeline/types.js";
+import type { SemanticViewport } from "./semantic-viewport.js";
 
 import type { InteractionSource, IntervalSelection } from "./interaction-types.js";
 import type { PlotRect } from "./semantic-viewport.js";
