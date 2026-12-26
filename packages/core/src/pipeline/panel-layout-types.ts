@@ -78,7 +78,6 @@ export interface PanelLayoutResult {
   stripBand: number;
 }
 
-export type DisplayScalesFn = (p: number) => { h: PositionScale; v: PositionScale };
 export type DisplayTemporalFn = (p: number) => {
   h?: TemporalLayoutDomainContext;
   v?: TemporalLayoutDomainContext;

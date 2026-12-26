@@ -79,15 +79,35 @@ export interface Tick {
    * Multi-line label: mode "wrapped" (horizontal) or wrap-then-rotate
    * (mode "rotated" + angle + lines).
    */
-  lines?: string[];
+  lines?: readonly string[];
   /** Rotation in degrees (band axis, mode "rotated"): 0 | -45 | -90. */
   angle?: number;
   /** Inward anchor for a flush domain-edge tick label. */
   labelAnchor?: "start" | "end";
 }
 
+/** @internal Panel-independent monotonic hints carried between layout passes. */
+export interface AxisGuidePlanHint {
+  readonly scaleType: AxisGuidePlan["scaleType"];
+  readonly bandLabelMode?: AxisGuidePlan["bandLabelMode"];
+  readonly interval?: AxisGuidePlan["interval"];
+}
+
+/** @internal Typed key for sharing band-axis ticks across facet panels. */
+interface BandAxisShareKey {
+  readonly aesthetic: "x" | "y";
+  readonly rawCategories: readonly unknown[] | undefined;
+  readonly extentPx: number;
+  readonly marginCapPx: number;
+  readonly orthogonalMarginCapPx: number | undefined;
+  readonly previousBandLabelMode: AxisGuidePlan["bandLabelMode"] | undefined;
+}
+
+/** @internal Computes and caches band-axis ticks once per distinct key. */
+export type ShareBandAxis = (key: BandAxisShareKey, compute: () => AxisTicks) => AxisTicks;
+
 export interface AxisResult {
-  ticks: Tick[];
+  ticks: readonly Tick[];
   guidePlan?: AxisGuidePlan;
   /** band thinning: only every n-th tick keeps its label. 1 = all. */
   labelEvery: number;
@@ -155,13 +175,11 @@ export interface LayoutInput {
    * (fixes the M0c follow-up in decision 0007).
    */
   reserve?: Partial<Margins>;
-  /** @internal Pass-A temporal plans used as monotonic Pass-B hints. */
-  previousGuidePlans?: Readonly<{ x?: AxisGuidePlan; y?: AxisGuidePlan }>;
-  /** @internal Computes an axis once for each distinct key, when facet panels share scales. */
-  shareAxis?: ShareAxis;
+  /** @internal Pass-A hints used as monotonic Pass-B inputs. */
+  previousGuidePlans?: Readonly<{ x?: AxisGuidePlanHint; y?: AxisGuidePlanHint }>;
+  /** @internal Computes a band axis once per distinct key when facet panels share scales. */
+  shareBandAxis?: ShareBandAxis;
 }
-
-export type ShareAxis = (key: readonly unknown[], compute: () => AxisTicks) => AxisTicks;
 
 export interface PassResult {
   margins: Margins;

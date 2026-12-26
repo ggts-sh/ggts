@@ -2,16 +2,9 @@
  * Facet-grid geometry: outer chrome, shared margins, panel sizes (facet_grid
  * `space`), col/row origins.
  */
-import type {
-  LayoutAxisPresentation,
-  LayoutTheme,
-  Margins,
-  ShareAxis,
-  TickFormatter,
-} from "../layout/layout.js";
+import type { LayoutAxisPresentation, Margins } from "../layout/layout.js";
 import { layout } from "../layout/layout.js";
 import type { TextMeasurer } from "../layout/measure.js";
-import type { AxisGuidePlan } from "../layout/temporal-guide.js";
 import { PANEL_SPACING } from "../scene.js";
 import type { PositionScale } from "../scales/train.js";
 
@@ -19,22 +12,39 @@ import type { FacetPanelDef } from "./facets.js";
 import { DEFAULT_FACET_STRIP, type FacetStripConfig } from "./facets-types.js";
 import { isVerticalStrip } from "./facets-strip.js";
 import {
+  type AxisGuidePlanHints,
+  type FacetAxisSharing,
+  unstampedGuidePlanHints,
+} from "./facet-axis-sharing.js";
+import {
   elementwiseMaxMargins,
   LEGEND_EDGE_PAD,
   LEGEND_GAP,
   layoutDomain,
   legendGapFor,
 } from "./layout-helpers.js";
-import type { FacetGridLayoutInput } from "./panel-layout-facet-types.js";
-import type { DisplayBandFn, DisplayScalesFn, DisplayTemporalFn } from "./panel-layout-types.js";
+import type { PanelLayoutChrome } from "./panel-layout-chrome.js";
+import type { FacetSpaceFlags } from "./panel-layout-types.js";
+import type { RunOptions } from "./types.js";
+
+export interface FacetPlacementInput {
+  readonly nrow: number;
+  readonly ncol: number;
+  readonly facetPanels: readonly FacetPanelDef[];
+  readonly strip: FacetStripConfig;
+  readonly stripBand: number;
+  readonly chrome: PanelLayoutChrome;
+  readonly space: FacetSpaceFlags;
+  readonly axis: Readonly<{ x: LayoutAxisPresentation; y: LayoutAxisPresentation }>;
+  readonly options: Pick<RunOptions, "width">;
+  readonly rightLabelMargin?: number;
+}
 
 interface FacetOuterChrome {
   spacing: number;
   strip: number;
   stripConfig: FacetStripConfig;
   outerLeft: number;
-  outerBottom: number;
-  outerRight: number;
   gridW: number;
   gridH: number;
   approxW: number;
@@ -43,7 +53,7 @@ interface FacetOuterChrome {
 
 interface FacetSharedMarginsResult {
   margins: Margins;
-  previousGuidePlans: readonly Readonly<{ x?: AxisGuidePlan; y?: AxisGuidePlan }>[];
+  previousGuidePlanHints: readonly AxisGuidePlanHints[];
 }
 
 interface FacetCellGeometry {
@@ -54,14 +64,9 @@ interface FacetCellGeometry {
   bottomMostRow: number[];
 }
 
-export interface FacetGridGeometry {
+export interface FacetGridGeometry extends FacetCellGeometry {
   mMax: Margins;
-  previousGuidePlans: readonly Readonly<{ x?: AxisGuidePlan; y?: AxisGuidePlan }>[];
-  colW: number[];
-  rowH: number[];
-  colX: number[];
-  rowY: number[];
-  bottomMostRow: number[];
+  previousGuidePlanHints: readonly AxisGuidePlanHints[];
 }
 
 /** Display-axis length of a panel scale: band category count, or the expanded continuous span. */
@@ -96,46 +101,24 @@ function spaceShares(input: {
   return lengths.map((length) => (length * input.count) / total);
 }
 
-function computeFacetOuterChrome(input: {
-  nrow: number;
-  ncol: number;
-  outerLeftTitle: string;
-  outerBottomTitle: string;
-  axisTitleBand: number;
-  legendWidth: number;
-  legendBottomHeight: number;
-  optionsWidth: number;
-  layoutHeight: number;
-  stripBand: number;
-  stripConfig: FacetStripConfig;
-  rightLabelMargin: number;
-}): FacetOuterChrome {
-  const {
-    nrow,
-    ncol,
-    outerLeftTitle,
-    outerBottomTitle,
-    axisTitleBand,
-    legendWidth,
-    legendBottomHeight,
-    optionsWidth,
-    layoutHeight,
-    stripBand,
-    stripConfig,
-    rightLabelMargin,
-  } = input;
+function computeFacetOuterChrome(input: FacetPlacementInput): FacetOuterChrome {
+  const { nrow, ncol, stripBand, strip, chrome, options } = input;
+  const rightLabelMargin = input.rightLabelMargin ?? 0;
+  const outerLeftTitle = chrome.vTitlePosition === "top" ? "" : chrome.vTitle;
+  const legendWidth = chrome.legendBlock.width;
+  const legendBottomHeight = chrome.legendBlock.bottomHeight;
 
   const spacing = PANEL_SPACING;
-  const outerLeft = outerLeftTitle === "" ? 0 : axisTitleBand;
+  const outerLeft = outerLeftTitle === "" ? 0 : chrome.axisTitleBand;
   const outerBottom =
-    (outerBottomTitle === "" ? 0 : axisTitleBand) +
+    (chrome.hTitle === "" ? 0 : chrome.axisTitleBand) +
     (legendBottomHeight > 0
-      ? legendBottomHeight + legendGapFor(layoutHeight) + LEGEND_EDGE_PAD
+      ? legendBottomHeight + legendGapFor(chrome.layoutHeight) + LEGEND_EDGE_PAD
       : 0);
   const outerRight = legendWidth > 0 ? legendWidth + LEGEND_GAP + LEGEND_EDGE_PAD : 0;
-  const gridW = Math.max(40, optionsWidth - outerLeft - outerRight);
-  const gridH = Math.max(40, layoutHeight - outerBottom);
-  const vertical = isVerticalStrip(stripConfig.position);
+  const gridW = Math.max(40, options.width - outerLeft - outerRight);
+  const gridH = Math.max(40, chrome.layoutHeight - outerBottom);
+  const vertical = isVerticalStrip(strip.position);
   const stripH = vertical ? nrow * stripBand : 0;
   const stripW = vertical ? 0 : ncol * stripBand;
   const approxW = Math.max(
@@ -147,10 +130,8 @@ function computeFacetOuterChrome(input: {
   return {
     spacing,
     strip: stripBand,
-    stripConfig,
+    stripConfig: strip,
     outerLeft,
-    outerBottom,
-    outerRight,
     gridW,
     gridH,
     approxW,
@@ -158,101 +139,49 @@ function computeFacetOuterChrome(input: {
   };
 }
 
-/**
- * Computes a value once for each distinct list of key parts, compared by identity.
- * Panels with the same display scales and size have the same layout, apart from the
- * panel that the guide plans name.
- */
-export function memoByParts<T>(): (parts: readonly unknown[], compute: () => T) => T {
-  const ids = new Map<unknown, number>();
-  const values = new Map<string, T>();
-  return (parts, compute) => {
-    let key = "";
-    for (const part of parts) {
-      let id = ids.get(part);
-      if (id === undefined) ids.set(part, (id = ids.size));
-      key += `${id},`;
-    }
-    let value = values.get(key);
-    if (value === undefined) values.set(key, (value = compute()));
-    return value;
-  };
-}
-
 function computeFacetSharedMargins(input: {
   facetPanels: readonly FacetPanelDef[];
-  sizeOf: (def: FacetPanelDef) => { width: number; height: number };
-  displayScales: DisplayScalesFn;
-  displayTemporal: DisplayTemporalFn;
-  displayBand: DisplayBandFn;
-  hBreaks: readonly (number | string)[] | undefined;
-  vBreaks: readonly (number | string)[] | undefined;
-  formatH: TickFormatter | undefined;
-  formatV: TickFormatter | undefined;
+  chrome: PanelLayoutChrome;
   measurer: TextMeasurer;
-  layoutTheme: LayoutTheme;
   axis: Readonly<{ x: LayoutAxisPresentation; y: LayoutAxisPresentation }>;
-  shareAxis: ShareAxis;
+  sizeOf: (def: FacetPanelDef) => { width: number; height: number };
+  sharing: FacetAxisSharing;
 }): FacetSharedMarginsResult {
-  const {
-    facetPanels,
-    sizeOf,
-    displayScales,
-    displayTemporal,
-    displayBand,
-    hBreaks,
-    vBreaks,
-    formatH,
-    formatV,
-    measurer,
-    layoutTheme,
-    axis,
-    shareAxis,
-  } = input;
-
+  const { facetPanels, chrome, measurer, axis, sizeOf, sharing } = input;
   let mMax: Margins = { top: 0, right: 0, bottom: 0, left: 0 };
-  // Panels that share a layout share this object too, and placement keys on it. The next
-  // pass reads only the label mode and interval, so the plans may name another panel.
-  const previousGuidePlans: Readonly<{ x?: AxisGuidePlan; y?: AxisGuidePlan }>[] = [];
-  const layoutOnce = memoByParts<{
-    margins: Margins;
-    guidePlans: Readonly<{ x?: AxisGuidePlan; y?: AxisGuidePlan }>;
-  }>();
+  const previousGuidePlanHints: AxisGuidePlanHints[] = [];
   for (let p = 0; p < facetPanels.length; p++) {
-    const { h, v } = displayScales(p);
+    const { h, v } = chrome.displayScales(p);
     const size = sizeOf(facetPanels[p]!);
-    const { margins, guidePlans } = layoutOnce([h, v, size.width, size.height], () => {
-      const temporal = displayTemporal(p);
-      const band = displayBand(p);
-      const run = layout({
-        ...size,
-        x: layoutDomain(h, hBreaks, temporal.h, band.h),
-        y: layoutDomain(v, vBreaks, temporal.v, band.v),
-        ...(formatH !== undefined && { formatX: formatH }),
-        ...(formatV !== undefined && { formatY: formatV }),
-        measurer,
-        axis,
-        theme: layoutTheme,
-        shareAxis,
-      });
-      return {
-        margins: run.margins,
-        guidePlans: Object.freeze({
-          ...(run.x.guidePlan !== undefined && { x: run.x.guidePlan }),
-          ...(run.y.guidePlan !== undefined && { y: run.y.guidePlan }),
-        }),
-      };
-    });
+    const { margins, guidePlanHints } = sharing.memoLayoutMargins(
+      h,
+      v,
+      size.width,
+      size.height,
+      () => {
+        const temporal = chrome.displayTemporal(p);
+        const band = chrome.displayBand(p);
+        const run = layout({
+          ...size,
+          x: layoutDomain(h, chrome.hBreaks, temporal.h, band.h),
+          y: layoutDomain(v, chrome.vBreaks, temporal.v, band.v),
+          ...(chrome.formatH !== undefined && { formatX: chrome.formatH }),
+          ...(chrome.formatV !== undefined && { formatY: chrome.formatV }),
+          measurer,
+          axis,
+          theme: chrome.layoutTheme,
+          shareBandAxis: sharing.shareBandAxis,
+        });
+        return { margins: run.margins, guidePlanHints: unstampedGuidePlanHints(run) };
+      },
+    );
     mMax = elementwiseMaxMargins(mMax, margins);
-    previousGuidePlans.push(guidePlans);
+    previousGuidePlanHints.push(guidePlanHints);
   }
-  return {
-    margins: mMax,
-    previousGuidePlans: Object.freeze(previousGuidePlans),
-  };
+  return { margins: mMax, previousGuidePlanHints: Object.freeze(previousGuidePlanHints) };
 }
 
-export function computeFacetPanelSize(input: {
+function computeFacetPanelSize(input: {
   nrow: number;
   ncol: number;
   freeH: boolean;
@@ -377,6 +306,7 @@ function computeFacetCellGeometry(input: {
   stripConfig: FacetStripConfig;
   gridW: number;
   gridH: number;
+  rightLabelMargin: number;
   colShare: readonly number[];
   rowShare: readonly number[];
 }): FacetCellGeometry {
@@ -388,68 +318,45 @@ function computeFacetCellGeometry(input: {
 }
 
 function hasBandPlan(shared: FacetSharedMarginsResult): boolean {
-  return shared.previousGuidePlans.some(
+  return shared.previousGuidePlanHints.some(
     (g) => g.x?.scaleType === "band" || g.y?.scaleType === "band",
   );
 }
 
 export function computeFacetGridGeometry(
-  input: FacetGridLayoutInput,
-  shareAxis: ShareAxis,
+  input: FacetPlacementInput,
+  measurer: TextMeasurer,
+  sharing: FacetAxisSharing,
 ): FacetGridGeometry {
-  const outer = computeFacetOuterChrome({
-    nrow: input.nrow,
-    ncol: input.ncol,
-    outerLeftTitle: input.outerLeftTitle,
-    outerBottomTitle: input.outerBottomTitle,
-    axisTitleBand: input.axisTitleBand,
-    legendWidth: input.legendWidth,
-    legendBottomHeight: input.legendBottomHeight,
-    optionsWidth: input.optionsWidth,
-    layoutHeight: input.layoutHeight,
-    stripBand: input.stripBand,
-    stripConfig: input.stripConfig,
-    rightLabelMargin: input.rightLabelMargin ?? 0,
-  });
-
-  const sharedInput = {
-    facetPanels: input.facetPanels,
-    displayScales: input.displayScales,
-    displayTemporal: input.displayTemporal,
-    displayBand: input.displayBand,
-    hBreaks: input.hBreaks,
-    vBreaks: input.vBreaks,
-    formatH: input.formatH,
-    formatV: input.formatV,
-    measurer: input.measurer,
-    layoutTheme: input.layoutTheme,
-    axis: input.axis,
-    shareAxis,
-  };
+  const { chrome, facetPanels, nrow, ncol, space, axis } = input;
+  const outer = computeFacetOuterChrome(input);
+  const sharedInput = { facetPanels, chrome, measurer, axis, sharing };
+  const spaceH = chrome.flip ? space.y : space.x;
+  const spaceV = chrome.flip ? space.x : space.y;
 
   const colShare = spaceShares({
-    free: input.spaceH,
-    count: input.ncol,
-    facetPanels: input.facetPanels,
+    free: spaceH,
+    count: ncol,
+    facetPanels,
     slotOf: (def) => def.col,
-    lengthOf: (p) => scaleLength(input.displayScales(p).h),
+    lengthOf: (p) => scaleLength(chrome.displayScales(p).h),
   });
   const rowShare = spaceShares({
-    free: input.spaceV,
-    count: input.nrow,
-    facetPanels: input.facetPanels,
+    free: spaceV,
+    count: nrow,
+    facetPanels,
     slotOf: (def) => def.row,
-    lengthOf: (p) => scaleLength(input.displayScales(p).v),
+    lengthOf: (p) => scaleLength(chrome.displayScales(p).v),
   });
 
   const cellInput = {
-    facetPanels: input.facetPanels,
-    nrow: input.nrow,
-    ncol: input.ncol,
-    freeH: input.freeH,
-    freeV: input.freeV,
+    facetPanels,
+    nrow,
+    ncol,
+    freeH: chrome.freeH,
+    freeV: chrome.freeV,
     outerLeft: outer.outerLeft,
-    topBand: input.topBand,
+    topBand: chrome.topBand,
     spacing: outer.spacing,
     strip: outer.strip,
     stripConfig: outer.stripConfig,
@@ -481,14 +388,14 @@ export function computeFacetGridGeometry(
     const cells2 = computeFacetCellGeometry({ ...cellInput, mMax });
     return {
       mMax,
-      previousGuidePlans: shared2.previousGuidePlans,
+      previousGuidePlanHints: shared2.previousGuidePlanHints,
       ...cells2,
     };
   }
 
   return {
     mMax: shared.margins,
-    previousGuidePlans: shared.previousGuidePlans,
+    previousGuidePlanHints: shared.previousGuidePlanHints,
     ...cells,
   };
 }

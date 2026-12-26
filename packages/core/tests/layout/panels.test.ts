@@ -8,13 +8,14 @@ import { describe, expect, it, spyOn } from "bun:test";
 import { aes, gg } from "@ggts-sh/spec";
 import type { PortableSpec } from "@ggts-sh/spec";
 
+import { createFacetPanelIdentity } from "../../src/facet-identity.ts";
 import {
   layoutPanels,
   type FacetScaleFreedom,
-  type PanelLayout,
   type PanelLayoutInput,
+  type PanelLayoutResult,
   type PanelPlacement,
-} from "../../src/layout/panels.ts";
+} from "../../src/pipeline/panel-layout.ts";
 import * as guideConfig from "../../src/pipeline/guide-config.ts";
 import type { AxisGuideAppearance } from "../../src/pipeline/guide-config.ts";
 import { runPipeline } from "../../src/pipeline.ts";
@@ -74,7 +75,7 @@ function baseInput(over: Partial<PanelLayoutInput> = {}): PanelLayoutInput {
 describe("layoutPanels", () => {
   it("is callable with a hand-built input (no runPipeline, no scene)", () => {
     const freedom: FacetScaleFreedom = { freeX: false, freeY: false };
-    const result: PanelLayout = layoutPanels(baseInput({ freedom }));
+    const result: PanelLayoutResult = layoutPanels(baseInput({ freedom }));
     const panel: PanelPlacement = result.placements[0]!;
     expect(result.placements).toHaveLength(1);
     expect(panel.width).toBeGreaterThan(200);
@@ -165,6 +166,81 @@ describe("layoutPanels", () => {
     );
     expect(result.degraded).toBe(true);
     expect(warnings.some((w) => w.code === "coord-fixed-degraded")).toBe(true);
+  });
+
+  it("places a 1x2 fixed facet grid with shared y-axis on col 0 only and immutable shared ticks", () => {
+    const xScale = linearScale(0, 10);
+    const yScale = linearScale(0, 100);
+    const panel = (id: string, col: number) => {
+      const identity = createFacetPanelIdentity([{ role: "wrap", field: "g", value: id }]);
+      return {
+        identity,
+        id: identity.key,
+        label: id,
+        row: 0,
+        col,
+      };
+    };
+    const result = layoutPanels(
+      baseInput({
+        faceted: true,
+        nrow: 1,
+        ncol: 2,
+        facetPanels: [panel("a", 0), panel("b", 1)],
+        panelScales: [
+          { x: xScale, y: yScale },
+          { x: xScale, y: yScale },
+        ],
+        xScale,
+        yScale,
+        options: { width: 400, height: 200 },
+      }),
+    );
+    expect(result.placements).toHaveLength(2);
+    const [first, second] = result.placements;
+    expect(first!.showAxisY).toBe(true);
+    expect(second!.showAxisY).toBe(false);
+    expect(first!.showAxisX).toBe(true);
+    expect(second!.showAxisX).toBe(true);
+    expect(first!.width).toBeGreaterThan(0);
+    expect(second!.width).toBeCloseTo(first!.width, 10);
+    expect(second!.x).toBeGreaterThan(first!.x + first!.width);
+    expect(second!.ticksH).toBe(first!.ticksH);
+    expect(second!.ticksV).toBe(first!.ticksV);
+    expect(Object.isFrozen(first!.ticksH)).toBe(true);
+    expect(Object.isFrozen(first!.ticksH[0])).toBe(true);
+    expect(Object.isFrozen(first!.ticksV)).toBe(true);
+    expect(() => {
+      (first!.ticksH as unknown[]).push({ value: 99, label: "99", labeled: true });
+    }).toThrow(TypeError);
+
+    // Fixed scales reserve the shared left margin once; free_y reserves it per column.
+    const freeY = layoutPanels(
+      baseInput({
+        faceted: true,
+        freedom: { freeX: false, freeY: true },
+        nrow: 1,
+        ncol: 2,
+        facetPanels: [panel("a", 0), panel("b", 1)],
+        panelScales: [
+          { x: xScale, y: yScale },
+          { x: xScale, y: yScale },
+        ],
+        xScale,
+        yScale,
+        options: { width: 400, height: 200 },
+      }),
+    );
+    const [freeFirst, freeSecond] = freeY.placements;
+    expect(freeFirst!.showAxisY).toBe(true);
+    expect(freeSecond!.showAxisY).toBe(true);
+    expect(first!.x).toBeCloseTo(freeFirst!.x, 10);
+    expect(first!.width - freeFirst!.width).toBeGreaterThan(0);
+    // Reserving left margin per column instead of once shrinks each of the 2 columns by mMax.left / 2.
+    expect((first!.width - freeFirst!.width) * 2).toBeCloseTo(
+      freeSecond!.x - freeFirst!.x - (second!.x - first!.x) + (first!.width - freeFirst!.width),
+      10,
+    );
   });
 
   it("resolveAxisGuide is called once per axis per runPipeline (not again in scene assembly)", () => {
