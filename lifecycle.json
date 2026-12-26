@@ -3954,6 +3954,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "isoEpochMs": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "kindReducesFullValue": {
           "kind": "value",
           "lifecycle": "experimental"

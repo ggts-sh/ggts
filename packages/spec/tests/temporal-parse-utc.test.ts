@@ -11,7 +11,7 @@ import {
   kindReducesFullValue,
   timezoneValidationFailure,
 } from "../src/temporal-parse-core.ts";
-import { parseIsoUtc } from "../src/temporal-parse.ts";
+import { isoEpochMs, parseIsoUtc } from "../src/temporal-parse.ts";
 
 describe("timezoneValidationFailure (implementation swap invalidation)", () => {
   it("invalidates cached zone validity when globalThis.Temporal swaps", () => {
@@ -65,11 +65,29 @@ describe("parseIsoUtc (polyfill-free fast-reject ISO/UTC parser)", () => {
       kind: "datetime",
       precision: "minute",
     });
+    expect(parseIsoUtc("2024-03-05T06:07+02:00")).toEqual({
+      ok: true,
+      epochMs: Date.UTC(2024, 2, 5, 6, 7) - 2 * 3_600_000,
+      kind: "datetime",
+      precision: "minute",
+    });
     expect(parseIsoUtc("2024-03-05T06:07:08")).toEqual({
       ok: true,
       epochMs: Date.UTC(2024, 2, 5, 6, 7, 8),
       kind: "datetime",
       precision: "second",
+    });
+    expect(parseIsoUtc("2024-03-05T06:07:08.5")).toEqual({
+      ok: true,
+      epochMs: Date.UTC(2024, 2, 5, 6, 7, 8, 500),
+      kind: "datetime",
+      precision: "millisecond",
+    });
+    expect(parseIsoUtc("2024-03-05T06:07:08.12")).toEqual({
+      ok: true,
+      epochMs: Date.UTC(2024, 2, 5, 6, 7, 8, 120),
+      kind: "datetime",
+      precision: "millisecond",
     });
     expect(parseIsoUtc("2024-03-05T06:07:08.123456789")).toEqual({
       ok: true,
@@ -110,6 +128,10 @@ describe("parseIsoUtc (polyfill-free fast-reject ISO/UTC parser)", () => {
       "2024-03-05T24:00",
       "2024-03-05T06:60",
       "2024-03-05T06:07:08+25:00",
+      "2024-03-05T06:07:08+02:60",
+      "2024-03-05T06:07:08.",
+      "2024-03-05T06:07:08.1234567890",
+      "2024-03-05x06:07",
       "not a date",
       "2024/03/05",
       "1900-02-29",
@@ -117,7 +139,13 @@ describe("parseIsoUtc (polyfill-free fast-reject ISO/UTC parser)", () => {
       "2024-04-31",
     ]) {
       expect(parseIsoUtc(invalid).ok, invalid).toBe(false);
+      expect(isoEpochMs(invalid), invalid).toBeUndefined();
     }
+    expect(parseIsoUtc("2024-02-29T12:34+25:00")).toEqual({
+      ok: false,
+      reason: "invalid UTC offset",
+    });
+    expect(isoEpochMs("2024-03-05T06:07:08.123456789")).toBe(Date.UTC(2024, 2, 5, 6, 7, 8, 123));
     expect(parseIsoUtc("0000-02-29")).toEqual({
       ok: true,
       epochMs: new Date(0).setUTCFullYear(0, 1, 29),

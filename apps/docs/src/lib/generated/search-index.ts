@@ -20882,14 +20882,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/spec (./temporal-core)"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-31",
+    id: "heading:guide-lifecycle:experimental-32",
     kind: "heading",
-    title: "experimental (31)",
+    title: "experimental (32)",
     summary:
-      "experimental (31) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-31",
+      "experimental (32) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-32",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (31)"],
+    exact: ["experimental (32)"],
   },
   {
     id: "heading:guide-lifecycle:ggts-sh-core",
@@ -32251,6 +32251,15 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-spec-temporal-core",
     keywords: ["@ggts-sh/spec", "./temporal-core", "value", "experimental"],
     exact: ["isLeapYear"],
+  },
+  {
+    id: "api:ggts-sh-spec-temporal-core:isoEpochMs",
+    kind: "api",
+    title: "isoEpochMs",
+    summary: "@ggts-sh/spec ./temporal-core · value · experimental.",
+    href: "/guide/lifecycle#ggts-sh-spec-temporal-core",
+    keywords: ["@ggts-sh/spec", "./temporal-core", "value", "experimental"],
+    exact: ["isoEpochMs"],
   },
   {
     id: "api:ggts-sh-spec-temporal-core:kindReducesFullValue",

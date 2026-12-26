@@ -33,6 +33,7 @@ export type {
 
 export {
   canonicalTemporalParserKey,
+  isoEpochMs,
   parseIsoUtc,
   parseTemporal,
   temporalParserConfigurationError,

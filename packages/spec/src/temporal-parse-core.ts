@@ -121,6 +121,7 @@ export function finestPrecision(
 export function kindReducesFullValue(kind?: TemporalScaleKind): boolean {
   return kind === "time" || kind === "monthDay";
 }
+
 export type TemporalDisambiguation = "compatible" | "earlier" | "later" | "reject";
 
 export interface TemporalParseOptions {
@@ -180,7 +181,8 @@ export function isLeapYear(year: number): boolean {
   return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
 }
 
-function daysInMonth(year: number, month: number): number {
+/** @internal Integer days in a Gregorian calendar month without Date allocations. */
+export function daysInMonth(year: number, month: number): number {
   if (month === 2) return isLeapYear(year) ? 29 : 28;
   return month === 4 || month === 6 || month === 9 || month === 11 ? 30 : 31;
 }
@@ -218,10 +220,30 @@ function integerInRange(value: number, min: number, max: number): boolean {
 /** The calendar repeats after 400 years. */
 const YEARS_400_MS = 146_097 * 86_400_000;
 
-function utcEpoch(parts: DateParts): number {
-  const { year, month, day, hour, minute, second, millisecond } = parts;
+/** @internal Convert calendar field scalars to UTC epoch ms (`Date.UTC` safe for years 0–99). */
+export function utcEpochFields(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number,
+  millisecond: number,
+): number {
   // `Date.UTC` reads the years 0 to 99 as 1900 to 1999.
   return Date.UTC(year + 400, month - 1, day, hour, minute, second, millisecond) - YEARS_400_MS;
+}
+
+function utcEpoch(parts: DateParts): number {
+  return utcEpochFields(
+    parts.year,
+    parts.month,
+    parts.day,
+    parts.hour,
+    parts.minute,
+    parts.second,
+    parts.millisecond,
+  );
 }
 
 function parseOffset(offset: string): number | null {

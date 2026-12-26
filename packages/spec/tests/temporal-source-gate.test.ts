@@ -51,10 +51,18 @@ describe("temporal source gate", () => {
       "remember-repeats.ts",
     ];
     for (const file of files) {
-      const text = readFileSync(join(specSrc, file), "utf8");
-      expect(text, file).not.toMatch(/from\s+["']typebox(?:\/[^"']*)?["']/);
-      expect(text, file).not.toMatch(/from\s+["']\.\/temporal-parse-schema\.js["']/);
-      expect(text, file).not.toMatch(/from\s+["']\.\/schema\.js["']/);
+      const stripped = readFileSync(join(specSrc, file), "utf8")
+        .replaceAll(/\/\*[\s\S]*?\*\//g, "")
+        .replaceAll(/(^|[^:])\/\/.*$/gm, "$1");
+      expect(stripped, file).not.toMatch(/from\s+["']typebox(?:\/[^"']*)?["']/);
+      expect(stripped, file).not.toMatch(/from\s+["']\.\/temporal-parse-schema\.js["']/);
+      const schemaFromRe = /from\s+["']\.\/schema\.js["']/g;
+      let match: RegExpExecArray | null;
+      while ((match = schemaFromRe.exec(stripped)) !== null) {
+        const importAt = stripped.slice(0, match.index).lastIndexOf("import");
+        const clause = importAt < 0 ? "" : stripped.slice(importAt, match.index);
+        expect(/^import\s+type\b/.test(clause.trimStart()), file).toBe(true);
+      }
     }
   });
 

@@ -12,7 +12,7 @@ import {
   type TemporalKind,
   type TemporalPrecision,
 } from "./temporal-parse-core.js";
-import { parseIsoUtc } from "./temporal-parse.js";
+import { isoEpochMs } from "./temporal-parse.js";
 
 export type LeanFieldType = "quantitative" | "temporal" | "nominal";
 export type LeanNominalShape = "numbers" | "labels" | "mixed";
@@ -28,13 +28,9 @@ export interface LeanTemporalColumn extends LeanTemporalClassification {
   valid: Uint8Array;
 }
 
-interface LeanStringInfo {
-  isIso: boolean;
-  looksNumeric: boolean;
-  kind: TemporalKind | null;
-  precision: TemporalPrecision | null;
-  num: number;
-  isValid: 0 | 1;
+interface LeanBuffers {
+  semantic: Float64Array;
+  valid: Uint8Array;
 }
 
 /**
@@ -53,37 +49,10 @@ function stringLooksNumeric(value: string): boolean {
   return (c0 >= 48 && c0 <= 57) || c0 === 43 || c0 === 45 || c0 === 46;
 }
 
-function inspectLeanString(value: string): LeanStringInfo {
-  const iso = parseIsoUtc(value);
-  if (iso.ok) {
-    return {
-      isIso: true,
-      looksNumeric: false,
-      kind: iso.kind,
-      precision: iso.precision,
-      num: iso.epochMs,
-      isValid: 1,
-    };
-  }
-  if (stringLooksNumeric(value)) {
-    const num = Number(value);
-    return {
-      isIso: false,
-      looksNumeric: true,
-      kind: null,
-      precision: null,
-      num,
-      isValid: Number.isFinite(num) ? 1 : 0,
-    };
-  }
-  return {
-    isIso: false,
-    looksNumeric: false,
-    kind: null,
-    precision: null,
-    num: Number.NaN,
-    isValid: 0,
-  };
+function isoPrecisionOf(value: string): TemporalPrecision {
+  if (value.length === 10) return "date";
+  if (value[16] !== ":") return "minute";
+  return value[19] === "." ? "millisecond" : "second";
 }
 
 interface ScanState {
@@ -97,8 +66,13 @@ interface ScanState {
   kind: TemporalKind | null;
   precision: TemporalPrecision | null;
   evidence: (string | number | boolean | null)[];
-  previousString: string | undefined;
-  previousInfo: LeanStringInfo | undefined;
+  prevString: string | undefined;
+  prevIsIso: boolean;
+  prevLooksNumeric: boolean;
+  prevKind: TemporalKind | null;
+  prevPrecision: TemporalPrecision | null;
+  prevNum: number;
+  prevValid: boolean;
 }
 
 function createScanState(): ScanState {
@@ -113,8 +87,13 @@ function createScanState(): ScanState {
     kind: null,
     precision: null,
     evidence: [],
-    previousString: undefined,
-    previousInfo: undefined,
+    prevString: undefined,
+    prevIsIso: false,
+    prevLooksNumeric: false,
+    prevKind: null,
+    prevPrecision: null,
+    prevNum: Number.NaN,
+    prevValid: false,
   };
 }
 
@@ -138,22 +117,44 @@ function pushTemporalEvidence(state: ScanState, value: string | Date): void {
   }
 }
 
-function scanStringCell(state: ScanState, value: string): LeanStringInfo {
-  let info = state.previousInfo;
-  if (value !== state.previousString || info === undefined) {
-    info = inspectLeanString(value);
-    state.previousString = value;
-    state.previousInfo = info;
+function cacheStringClassification(state: ScanState, value: string): void {
+  state.prevString = value;
+  const epochMs = isoEpochMs(value);
+  if (epochMs !== undefined) {
+    const precision = isoPrecisionOf(value);
+    state.prevIsIso = true;
+    state.prevLooksNumeric = false;
+    state.prevKind = precision === "date" ? "date" : "datetime";
+    state.prevPrecision = precision;
+    state.prevNum = epochMs;
+    state.prevValid = true;
+    return;
   }
-  if (info.isIso && info.kind !== null && info.precision !== null) {
+  state.prevIsIso = false;
+  state.prevKind = null;
+  state.prevPrecision = null;
+  if (stringLooksNumeric(value)) {
+    const num = Number(value);
+    state.prevLooksNumeric = true;
+    state.prevNum = num;
+    state.prevValid = Number.isFinite(num);
+    return;
+  }
+  state.prevLooksNumeric = false;
+  state.prevNum = Number.NaN;
+  state.prevValid = false;
+}
+
+function scanStringCell(state: ScanState, value: string): void {
+  if (value !== state.prevString) cacheStringClassification(state, value);
+  if (state.prevIsIso && state.prevKind !== null && state.prevPrecision !== null) {
     state.sawIso = true;
-    recordTemporalMeta(state, info.kind, info.precision);
+    recordTemporalMeta(state, state.prevKind, state.prevPrecision);
     pushTemporalEvidence(state, value);
-  } else {
-    state.sawLabel = true;
-    if (info.looksNumeric) state.sawNumericString = true;
+    return;
   }
-  return info;
+  state.sawLabel = true;
+  if (state.prevLooksNumeric) state.sawNumericString = true;
 }
 
 function nominalDecision(parserKey: string, nonNullCount: number): TemporalDecision {
@@ -233,33 +234,32 @@ function buildClassification(state: ScanState): LeanTemporalClassification {
   };
 }
 
+function writeCell(buffers: LeanBuffers | undefined, index: number, value: number, ok: boolean) {
+  if (buffers === undefined) return;
+  buffers.semantic[index] = value;
+  if (ok) buffers.valid[index] = 1;
+}
+
 function scanLeanColumn(
   values: readonly unknown[],
-  semantic?: Float64Array,
-  valid?: Uint8Array,
+  buffers?: LeanBuffers,
 ): LeanTemporalClassification {
   const state = createScanState();
   for (let index = 0; index < values.length; index++) {
     const value = values[index];
     if (value === null || value === undefined) {
-      if (semantic !== undefined) semantic[index] = Number.NaN;
+      if (buffers !== undefined) buffers.semantic[index] = Number.NaN;
       continue;
     }
     state.nonNullCount++;
     if (typeof value === "number") {
       state.sawNumber = true;
-      if (semantic !== undefined) {
-        semantic[index] = value;
-        if (Number.isFinite(value)) valid![index] = 1;
-      }
+      writeCell(buffers, index, value, Number.isFinite(value));
       continue;
     }
     if (typeof value === "string") {
-      const info = scanStringCell(state, value);
-      if (semantic !== undefined) {
-        semantic[index] = info.num;
-        if (info.isValid === 1) valid![index] = 1;
-      }
+      scanStringCell(state, value);
+      writeCell(buffers, index, state.prevNum, state.prevValid);
       continue;
     }
     if (value instanceof Date) {
@@ -268,29 +268,23 @@ function scanLeanColumn(
         state.sawDate = true;
         recordTemporalMeta(state, "datetime", "millisecond");
         pushTemporalEvidence(state, value);
-        if (semantic !== undefined) {
-          semantic[index] = epochMs;
-          valid![index] = 1;
-        }
+        writeCell(buffers, index, epochMs, true);
       } else {
         state.blockingNonTemporal = true;
-        if (semantic !== undefined) semantic[index] = Number.NaN;
+        writeCell(buffers, index, Number.NaN, false);
       }
       continue;
     }
     state.blockingNonTemporal = true;
-    if (semantic !== undefined) {
-      semantic[index] = typeof value === "boolean" ? (value ? 1 : 0) : Number.NaN;
-      if (typeof value === "boolean") valid![index] = 1;
-    }
+    const isBool = typeof value === "boolean";
+    writeCell(buffers, index, isBool ? (value ? 1 : 0) : Number.NaN, isBool);
   }
   return buildClassification(state);
 }
 
 /**
- * Single-pass, non-allocating lean temporal classification.
- * Returns decision, proven field type, and nominal shape without allocating
- * typed arrays.
+ * Single-pass lean temporal classification that skips typed-array allocations.
+ * Returns decision, proven field type, and nominal shape.
  */
 export function classifyLeanTemporalColumn(values: readonly unknown[]): LeanTemporalClassification {
   return scanLeanColumn(values);
@@ -303,6 +297,6 @@ export function classifyLeanTemporalColumn(values: readonly unknown[]): LeanTemp
 export function parseLeanTemporalColumn(values: readonly unknown[]): LeanTemporalColumn {
   const semantic = new Float64Array(values.length);
   const valid = new Uint8Array(values.length);
-  const classification = scanLeanColumn(values, semantic, valid);
+  const classification = scanLeanColumn(values, { semantic, valid });
   return { ...classification, semantic, valid };
 }

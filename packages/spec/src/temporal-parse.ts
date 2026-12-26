@@ -10,9 +10,11 @@
 import {
   DEFAULT_PARTS,
   MONTH_DAY_REFERENCE_YEAR,
+  daysInMonth,
   partsToEpoch,
   temporalParseFailure,
   timezoneValidationFailure,
+  utcEpochFields,
   withMetadata,
   type DateParts,
   type TemporalParseOptions,
@@ -69,6 +71,95 @@ const ISO_FORMAT_FAILURE: TemporalParseResult = Object.freeze({
 });
 const UTC_OPTIONS: TemporalParseOptions = Object.freeze({});
 
+function hasIsoDatePrefix(value: string): boolean {
+  const len = value.length;
+  if (len < 10 || (len > 10 && len < 16)) return false;
+  const c0 = value.codePointAt(0);
+  return c0 !== undefined && c0 >= 48 && c0 <= 57 && value[4] === "-" && value[7] === "-";
+}
+
+function parseIsoFractionEnd(value: string): number {
+  let end = 20;
+  while (end < 29 && digits(value, end, end + 1) >= 0) end++;
+  return end;
+}
+
+function parseIsoOffsetMs(value: string, start: number): number {
+  const rem = value.length - start;
+  if (rem === 0) return 0;
+  if (rem === 1) return value[start] === "Z" ? 0 : Number.NaN;
+  const sign = value[start] === "+" ? 1 : value[start] === "-" ? -1 : 0;
+  if (sign === 0) return Number.NaN;
+  let offH = Number.NaN;
+  let offM = Number.NaN;
+  if (rem === 5) {
+    offH = digits(value, start + 1, start + 3);
+    offM = digits(value, start + 3, start + 5);
+  } else if (rem === 6 && value[start + 3] === ":") {
+    offH = digits(value, start + 1, start + 3);
+    offM = digits(value, start + 4, start + 6);
+  }
+  if (Number.isNaN(offH + offM) || offH > 23 || offM > 59) return Number.NaN;
+  return sign * (offH * 60 + offM) * 60_000;
+}
+
+function parseIsoPrecision(value: string): TemporalPrecision {
+  if (value.length === 10) return "date";
+  if (value[16] !== ":") return "minute";
+  return value[19] === "." ? "millisecond" : "second";
+}
+
+function isValidIsoCalendar(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  second: number,
+  millisecond: number,
+): boolean {
+  if (Number.isNaN(year + month + day + hour + minute + second + millisecond)) return false;
+  if (month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) return false;
+  return hour <= 23 && minute <= 59 && second <= 59 && millisecond <= 999;
+}
+
+/**
+ * Allocation-free strict ISO-8601 UTC epoch parser for lean hot paths.
+ * Returns epoch milliseconds, or `undefined` when invalid or non-ISO.
+ */
+export function isoEpochMs(value: string): number | undefined {
+  if (!hasIsoDatePrefix(value)) return undefined;
+  const year = digits(value, 0, 4);
+  const month = digits(value, 5, 7);
+  const day = digits(value, 8, 10);
+  let hour = 0;
+  let minute = 0;
+  let second = 0;
+  let millisecond = 0;
+  let end = 10;
+  if (value.length > 10) {
+    if ((value[10] !== "T" && value[10] !== " ") || value[13] !== ":") return undefined;
+    hour = digits(value, 11, 13);
+    minute = digits(value, 14, 16);
+    end = 16;
+    if (value[16] === ":") {
+      second = digits(value, 17, 19);
+      end = 19;
+      if (value[19] === ".") {
+        end = parseIsoFractionEnd(value);
+        if (end === 20) return undefined;
+        const used = Math.min(end, 23);
+        millisecond = digits(value, 20, used) * 10 ** (23 - used);
+      }
+    }
+  }
+  const offsetMs = parseIsoOffsetMs(value, end);
+  if (Number.isNaN(offsetMs)) return undefined;
+  if (!isValidIsoCalendar(year, month, day, hour, minute, second, millisecond)) return undefined;
+  const epochMs = utcEpochFields(year, month, day, hour, minute, second, millisecond) - offsetMs;
+  return Number.isFinite(epochMs) ? epochMs : undefined;
+}
+
 function parseIsoTime(
   value: string,
   parts: DateParts,
@@ -79,8 +170,7 @@ function parseIsoTime(
   if (value[16] !== ":") return { end: 16, precision: "minute" };
   parts.second = digits(value, 17, 19);
   if (value[19] !== ".") return { end: 19, precision: "second" };
-  let end = 20;
-  while (end < 29 && digits(value, end, end + 1) >= 0) end++;
+  const end = parseIsoFractionEnd(value);
   // One digit counts tenths, two count hundredths, and more than three are cut.
   const used = Math.min(end, 23);
   parts.millisecond = end === 20 ? NaN : digits(value, 20, used) * 10 ** (23 - used);
@@ -93,13 +183,8 @@ function parseIsoTime(
  * a regular expression takes three times as long.
  */
 function parseISO(value: string, options: TemporalParseOptions): TemporalParseResult {
-  // Fast reject before reading fields: YYYY-MM-DD is 10 chars, time adds at least
-  // 6 (`THH:MM`), and the year must start with an ASCII digit.
+  if (!hasIsoDatePrefix(value)) return ISO_FORMAT_FAILURE;
   const len = value.length;
-  if (len < 10 || (len > 10 && len < 16)) return ISO_FORMAT_FAILURE;
-  const c0 = value.codePointAt(0);
-  if (c0 === undefined || c0 < 48 || c0 > 57) return ISO_FORMAT_FAILURE;
-  if (value[4] !== "-" || value[7] !== "-") return ISO_FORMAT_FAILURE;
   const parts: DateParts = {
     year: digits(value, 0, 4),
     month: digits(value, 5, 7),
@@ -134,7 +219,16 @@ function parseISO(value: string, options: TemporalParseOptions): TemporalParseRe
  * millisecond precision reporting.
  */
 export function parseIsoUtc(value: string): TemporalParseResult {
-  return parseISO(value, UTC_OPTIONS);
+  if (!hasIsoDatePrefix(value)) return ISO_FORMAT_FAILURE;
+  const epochMs = isoEpochMs(value);
+  if (epochMs === undefined) return parseISO(value, UTC_OPTIONS);
+  const precision = parseIsoPrecision(value);
+  return {
+    ok: true,
+    epochMs,
+    kind: precision === "date" ? "date" : "datetime",
+    precision,
+  };
 }
 
 function parsePeriod(
