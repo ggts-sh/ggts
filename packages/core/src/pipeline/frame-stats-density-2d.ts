@@ -13,7 +13,7 @@ import {
 import type { ColumnTable } from "../table.js";
 
 import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
-import { makeColumnOf } from "./frame-stats-shared.js";
+import { makeColumnOf, pickDefined } from "./frame-stats-shared.js";
 import { statLayerFrame } from "./layer-frame.js";
 import { cachedStat } from "./stat-cache.js";
 import { positionColumn } from "./temporal-position.js";
@@ -38,18 +38,28 @@ export function buildDensity2dFrame(
     x: positionColumn(table, binding.xField!, binding.xConversion, binding.xTransform),
     y: positionColumn(table, binding.yField!, binding.yConversion, binding.yTransform),
     groups,
-    ...(baseParams.h !== undefined && { h: baseParams.h }),
-    ...(baseParams.adjust !== undefined && { adjust: baseParams.adjust }),
-    ...(baseParams.n !== undefined && { n: baseParams.n }),
+    ...pickDefined(baseParams, ["h", "adjust", "n"]),
   };
   const surfaces = cachedStat(statCache, computeDensity2dSurfaces, surfaceInput);
-  const result = extractDensity2dContours(surfaces, {
+  const extracted = extractDensity2dContours(surfaces, {
     carried,
     bins: baseParams.bins,
     breaks: baseParams.breaks,
     binwidth: baseParams.binwidth,
     filled,
   });
+  const result =
+    statCache === undefined
+      ? extracted
+      : {
+          ...extracted,
+          carried: Object.fromEntries(
+            Object.entries(extracted.carried).map(([name, cells]) => [
+              name,
+              cells.map((cell) => (cell instanceof Date ? new Date(cell.getTime()) : cell)),
+            ]),
+          ),
+        };
   removedStatWarning(
     result.dropped,
     index,

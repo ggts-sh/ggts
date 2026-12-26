@@ -5,7 +5,7 @@ import { statEcdf } from "../stats/ecdf.js";
 import type { ColumnTable } from "../table.js";
 
 import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
-import { makeColumnOf } from "./frame-stats-shared.js";
+import { makeColumnOf, pickDefined } from "./frame-stats-shared.js";
 import { statLayerFrame } from "./layer-frame.js";
 import { cachedStat } from "./stat-cache.js";
 import { positionColumn } from "./temporal-position.js";
@@ -22,10 +22,7 @@ export function buildEcdfFrame(
   const carried = carriedColumns(binding, table);
   const columnOf = makeColumnOf(binding);
   const rawParams = (layer.params ?? {}) as { pad?: boolean; n?: number };
-  const params = {
-    ...(rawParams.pad !== undefined && { pad: rawParams.pad }),
-    ...(rawParams.n !== undefined && { n: rawParams.n }),
-  };
+  const params = pickDefined(rawParams, ["pad", "n"]);
   const result = cachedStat(statCache, statEcdf, {
     x: positionColumn(table, binding.xField!, binding.xConversion, binding.xTransform),
     groups,

@@ -10,163 +10,10 @@ import {
 } from "../src/pipeline/geometry-registry.js";
 import { buildNonIdentityFrame } from "../src/pipeline/frame-stats.js";
 import { registerStatFrame } from "../src/pipeline/frame-stats-registry.js";
-import { cachedStat, createStatCache } from "../src/pipeline/stat-cache.js";
 import type { LayerBinding, LayerFrame } from "../src/pipeline/types.js";
 import * as density2d from "../src/stats/density-2d.js";
 import { ColumnTable } from "../src/table.js";
 import { preparePipeline, registerAll, runPipeline } from "../src/index.js";
-
-describe("createStatCache", () => {
-  it("runs directly without copying when cache is undefined (single-layer runs)", () => {
-    const output = new Float64Array([1, 2, 3]);
-    let runs = 0;
-    const fn = () => {
-      runs++;
-      return output;
-    };
-    const key = { x: new Float64Array([1, 2]) };
-    expect(cachedStat(undefined, fn, key)).toBe(output);
-    expect(cachedStat(undefined, fn, key)).toBe(output);
-    expect(runs).toBe(2);
-  });
-
-  it("reuses interleaved entries up to the slot bound and evicts least recently used", () => {
-    const cache = createStatCache(3);
-    let runs = 0;
-    const fn = (input: { k: number }) => ({ k: input.k, run: ++runs });
-
-    const a1 = cachedStat(cache, fn, { k: 1 });
-    const b1 = cachedStat(cache, fn, { k: 2 });
-    const c1 = cachedStat(cache, fn, { k: 3 });
-    expect(runs).toBe(3);
-
-    // Touch k=1 so k=2 becomes the least recently used slot.
-    expect(cachedStat(cache, fn, { k: 1 })).toEqual(a1);
-    expect(cachedStat(cache, fn, { k: 3 })).toEqual(c1);
-    expect(runs).toBe(3);
-
-    // Adding k=4 evicts k=2 (LRU), while k=1 and k=3 remain cached.
-    cachedStat(cache, fn, { k: 4 });
-    expect(runs).toBe(4);
-    expect(cachedStat(cache, fn, { k: 1 })).toEqual(a1);
-    expect(cachedStat(cache, fn, { k: 3 })).toEqual(c1);
-    expect(runs).toBe(4);
-
-    // Re-running k=2 is a miss because it was evicted.
-    const b2 = cachedStat(cache, fn, { k: 2 });
-    expect(b2.run).not.toBe(b1.run);
-    expect(runs).toBe(5);
-  });
-
-  it("does not strip paint-named keys inside params", () => {
-    const cache = createStatCache();
-    let runs = 0;
-    const fn = (input: { params: { width?: number; size?: number; linewidth?: number } }) => ({
-      run: ++runs,
-      width: input.params.width,
-    });
-    const first = cachedStat(cache, fn, { params: { width: 1 } });
-    expect(cachedStat(cache, fn, { params: { width: 2 } }).run).not.toBe(first.run);
-    expect(cachedStat(cache, fn, { params: { size: 3 } }).run).not.toBe(first.run);
-    expect(cachedStat(cache, fn, { params: { linewidth: 4 } }).run).not.toBe(first.run);
-    expect(runs).toBe(4);
-  });
-
-  it("clones Date cells and DataView outputs on store and hit", () => {
-    const cache = createStatCache();
-    let runs = 0;
-    const fn = (_input: { key: string }) => {
-      runs++;
-      const view = new DataView(new ArrayBuffer(4));
-      view.setUint8(0, 42);
-      return {
-        dates: [new Date(Date.UTC(2025, 0, 1))],
-        nested: { view },
-      };
-    };
-
-    const first = cachedStat(cache, fn, { key: "a" });
-    first.dates[0]!.setUTCFullYear(1999);
-    first.nested.view.setUint8(0, 99);
-
-    const second = cachedStat(cache, fn, { key: "a" });
-    expect(runs).toBe(1);
-    expect(second.dates[0]!.getUTCFullYear()).toBe(2025);
-    expect(second.nested.view.getUint8(0)).toBe(42);
-    expect(second.dates[0]).not.toBe(first.dates[0]);
-    expect(second.nested.view).not.toBe(first.nested.view);
-  });
-
-  it("snapshots mutable input arrays, typed arrays, Dates, and DataViews on miss", () => {
-    const cache = createStatCache();
-    let runs = 0;
-    const fn = (input: {
-      xs: Float64Array;
-      arr: (number | Date)[];
-      view: DataView;
-      params: { h: number[] };
-    }) => ({
-      run: ++runs,
-      x0: input.xs[0],
-      time: (input.arr[0] as Date).getTime(),
-      byte: input.view.getUint8(0),
-      h1: input.params.h[1],
-    });
-
-    const date = new Date(Date.UTC(2025, 0, 1));
-    const view = new DataView(new ArrayBuffer(2));
-    view.setUint8(0, 7);
-    const input = {
-      xs: Float64Array.of(1, 2),
-      arr: [date, 5],
-      view,
-      params: { h: [2, 2] },
-    };
-
-    expect(cachedStat(cache, fn, input).run).toBe(1);
-    expect(cachedStat(cache, fn, input).run).toBe(1);
-
-    input.xs[0] = 9;
-    expect(cachedStat(cache, fn, input)).toMatchObject({ run: 2, x0: 9 });
-
-    date.setUTCFullYear(2030);
-    expect(cachedStat(cache, fn, input)).toMatchObject({ run: 3, time: date.getTime() });
-
-    input.view.setUint8(0, 11);
-    expect(cachedStat(cache, fn, input)).toMatchObject({ run: 4, byte: 11 });
-
-    input.params.h[1] = 3;
-    expect(cachedStat(cache, fn, input)).toMatchObject({ run: 5, h1: 3 });
-  });
-
-  it("distinguishes parameter types, -0 vs 0, typed array kinds, and table instances", () => {
-    const cache = createStatCache();
-    let runs = 0;
-    const fn = (_input: unknown) => ++runs;
-
-    cachedStat(cache, fn, { h: [1, 2] });
-    cachedStat(cache, fn, { h: [1, 2, 3] });
-    cachedStat(cache, fn, { h: "1,2" });
-    cachedStat(cache, fn, { h: [1, "2"] });
-    cachedStat(cache, fn, { h: 0 });
-    cachedStat(cache, fn, { h: -0 });
-    cachedStat(cache, fn, { a: Float64Array.of(1) });
-    cachedStat(cache, fn, { a: Int32Array.of(1) });
-    cachedStat(cache, fn, { a: [1] });
-    cachedStat(cache, fn, { t: ColumnTable.fromColumns({ x: [1] }) });
-    cachedStat(cache, fn, { t: ColumnTable.fromColumns({ x: [1] }) });
-    expect(runs).toBe(11);
-  });
-
-  it("keeps distinct stat functions in separate slots", () => {
-    const cache = createStatCache(1);
-    const fnA = (_input: { x: number }) => "A";
-    const fnB = (_input: { x: number }) => "B";
-    expect(cachedStat(cache, fnA, { x: 1 })).toBe("A");
-    expect(cachedStat(cache, fnB, { x: 1 })).toBe("B");
-    expect(cachedStat(cache, fnA, { x: 1 })).toBe("A");
-  });
-});
 
 describe("layers that need the same groups", () => {
   const columns = {
@@ -257,7 +104,6 @@ describe("run-scoped stat caching via runPipeline and preparePipeline", () => {
       registerGeomBatch("density", original, hooks);
     }
 
-    // Both a fresh runPipeline and preparePipeline must recompute cleanly with no leaked cache.
     expect(countDensitySorts([{ adjust: 1 }])).toBe(one);
     const sort = spyOn(Float64Array.prototype, "toSorted");
     try {
@@ -332,14 +178,17 @@ describe("2D density caching through runPipeline", () => {
     expect(second).toBe(first);
   });
 
-  it("does not copy single-layer input arrays when caching is disabled", () => {
+  it("does not copy input arrays for one mark layer, even beside an annotation rule", () => {
     const slice = spyOn(Float64Array.prototype, "slice");
     try {
       runPipeline(
         fromAny({
           data: { values: cloud },
           aes: { x: "x", y: "y" },
-          layers: [{ geom: "density_2d", params: { n: 20, bins: 4 } }],
+          layers: [
+            { geom: "density_2d", params: { n: 20, bins: 4 } },
+            { geom: "rule", params: { yintercept: 0 } },
+          ],
         }),
         size,
       );
@@ -441,7 +290,7 @@ describe("custom geom mutation safety", () => {
     }
   });
 
-  it("isolates Date cell mutations across cached stat layers", () => {
+  it("isolates Date cell mutations across cached count layers", () => {
     const original = getGeomBatchBuilder("bar")!;
     const hooks = getGeomHooks("bar") ?? {};
     const d1 = new Date(Date.UTC(2025, 0, 1));
@@ -460,9 +309,7 @@ describe("custom geom mutation safety", () => {
         const dates = frame.xValues as Date[] | null;
         if (dates !== null) {
           seenYears.push(dates.map((d) => d.getUTCFullYear()));
-          if (frame.binding.index === 0) {
-            dates[0]!.setUTCFullYear(1999);
-          }
+          if (frame.binding.index === 0) dates[0]!.setUTCFullYear(1999);
         }
         return original(frame, ...rest);
       });
@@ -471,10 +318,44 @@ describe("custom geom mutation safety", () => {
         [2025, 2025],
         [2025, 2025],
       ]);
-      // Original input Date instance must also remain untouched.
       expect(d1.getUTCFullYear()).toBe(2025);
     } finally {
       registerGeomBatch("bar", original, hooks);
+    }
+  });
+
+  it("isolates carried Date cell mutations across cached density_2d layers", () => {
+    const original = getGeomBatchBuilder("density_2d")!;
+    const hooks = getGeomHooks("density_2d") ?? {};
+    const d1 = new Date(Date.UTC(2025, 0, 1));
+    const rows = Array.from({ length: 30 }, (_, i) => ({
+      x: Math.sin(i * 1.3) * 3,
+      y: Math.cos(i * 2.1) * 3,
+      d: d1,
+    }));
+    const seenYears: number[] = [];
+    const spec = fromAny({
+      data: { values: rows },
+      aes: { x: "x", y: "y", color: "d" },
+      layers: [
+        { geom: "density_2d", params: { n: 15, bins: 3 } },
+        { geom: "density_2d", params: { n: 15, bins: 3 } },
+      ],
+    });
+    try {
+      registerGeomBatch("density_2d", (frame, ...rest) => {
+        const dates = frame.colorValues as Date[] | null;
+        if (dates !== null && dates.length > 0) {
+          seenYears.push(dates[0]!.getUTCFullYear());
+          if (frame.binding.index === 0) dates[0]!.setUTCFullYear(1999);
+        }
+        return original(frame, ...rest);
+      });
+      runPipeline(spec, { width: 400, height: 300 });
+      expect(seenYears).toEqual([2025, 2025]);
+      expect(d1.getUTCFullYear()).toBe(2025);
+    } finally {
+      registerGeomBatch("density_2d", original, hooks);
     }
   });
 

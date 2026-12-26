@@ -409,7 +409,10 @@ function buildPanelFrameGrid(input: {
   // Panels that show the same rows of a layer share its frame. Nothing writes to a
   // finalized frame, and the render model keeps only the first of equal diagnostics.
   const frameBySlice = new Map<LayerPanelSlice, FinalizedLayerFrame>();
-  const statCache = bindings.length > 1 ? createStatCache() : undefined;
+  const markLayers = bindings.filter(
+    (binding) => binding.ruleForm !== "annotation" && binding.layer.geom !== "abline",
+  ).length;
+  const statCache = markLayers > 1 ? createStatCache() : undefined;
   for (let p = 0; p < facetPanels.length; p++) {
     for (let index = 0; index < bindings.length; index++) {
       const slice = layerSlicers[index]!(facetPanels[p]!);

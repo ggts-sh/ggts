@@ -8,7 +8,7 @@ import type { ColumnTable } from "../table.js";
 
 import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
 import { packSmoothLayerFrame } from "./frame-stats-smooth-frame.js";
-import { makeColumnOf } from "./frame-stats-shared.js";
+import { makeColumnOf, pickDefined } from "./frame-stats-shared.js";
 import { cachedStat } from "./stat-cache.js";
 import { positionColumn } from "./temporal-position.js";
 import type { FrameContext, LayerBinding, LayerFrame } from "./types.js";
@@ -24,14 +24,7 @@ export function buildSmoothFrame(
   const carried = carriedColumns(binding, table);
   const columnOf = makeColumnOf(binding);
   const rawParams = (layer.params ?? {}) as SmoothParams;
-  const params = {
-    ...(rawParams.method !== undefined && { method: rawParams.method }),
-    ...(rawParams.se !== undefined && { se: rawParams.se }),
-    ...(rawParams.level !== undefined && { level: rawParams.level }),
-    ...(rawParams.span !== undefined && { span: rawParams.span }),
-    ...(rawParams.degree !== undefined && { degree: rawParams.degree }),
-    ...(rawParams.n !== undefined && { n: rawParams.n }),
-  };
+  const params = pickDefined(rawParams, ["method", "se", "level", "span", "degree", "n"]);
   const result = cachedStat(statCache, statSmooth, {
     x: positionColumn(table, binding.xField!, binding.xConversion, binding.xTransform),
     y: positionColumn(table, binding.yField!, binding.yConversion, binding.yTransform),

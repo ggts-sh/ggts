@@ -19,7 +19,6 @@ interface CacheSlot {
 }
 
 export interface StatCache {
-  readonly maxSlots: number;
   getOrCompute<Input extends object, Result>(stat: (input: Input) => Result, input: Input): Result;
 }
 
@@ -77,10 +76,6 @@ function sameRecord(a: object, b: object): boolean {
   return true;
 }
 
-function isPlainObject(value: unknown): value is object {
-  return typeof value === "object" && value !== null;
-}
-
 function sameObject(a: object, b: object): boolean {
   if (a instanceof Date || b instanceof Date) {
     return a instanceof Date && b instanceof Date && Object.is(a.getTime(), b.getTime());
@@ -98,9 +93,8 @@ function sameObject(a: object, b: object): boolean {
 }
 
 function sameInput(a: unknown, b: unknown): boolean {
-  if (a instanceof Date && b instanceof Date) return Object.is(a.getTime(), b.getTime());
   if (Object.is(a, b)) return true;
-  if (!isPlainObject(a) || !isPlainObject(b)) return false;
+  if (typeof a !== "object" || a === null || typeof b !== "object" || b === null) return false;
   return sameObject(a, b);
 }
 
@@ -131,10 +125,9 @@ function cloneValue(value: unknown): unknown {
 /** Create a bounded LRU stat cache scoped to one panel-frame grid build. */
 export function createStatCache(maxSlots = DEFAULT_MAX_SLOTS): StatCache {
   const byStat = new Map<unknown, CacheSlot[]>();
-  const bound = Math.max(1, maxSlots);
+  const bound = Number.isFinite(maxSlots) ? Math.max(1, Math.trunc(maxSlots)) : DEFAULT_MAX_SLOTS;
 
   return {
-    maxSlots: bound,
     getOrCompute<Input extends object, Result>(
       stat: (input: Input) => Result,
       input: Input,
@@ -143,7 +136,7 @@ export function createStatCache(maxSlots = DEFAULT_MAX_SLOTS): StatCache {
       if (slots !== undefined) {
         for (let i = slots.length - 1; i >= 0; i--) {
           const slot = slots[i]!;
-          if (sameRecord(slot.input, input)) {
+          if (sameObject(slot.input, input)) {
             if (i !== slots.length - 1) {
               slots.splice(i, 1);
               slots.push(slot);
@@ -160,7 +153,7 @@ export function createStatCache(maxSlots = DEFAULT_MAX_SLOTS): StatCache {
       } else if (slots.length >= bound) {
         slots.shift();
       }
-      slots.push({ input: snapshot, result: cloneValue(result) });
+      slots.push({ input: snapshot, result });
       return cloneValue(result) as Result;
     },
   };

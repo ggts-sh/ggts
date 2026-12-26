@@ -5,7 +5,7 @@ import { statDensity } from "../stats/density.js";
 import type { ColumnTable } from "../table.js";
 
 import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
-import { makeColumnOf } from "./frame-stats-shared.js";
+import { makeColumnOf, pickDefined } from "./frame-stats-shared.js";
 import { statLayerFrame } from "./layer-frame.js";
 import { TRANSFORMED_ZERO_BASELINE } from "./position-baseline.js";
 import { forwardMeasureOnce } from "./stat-measure-transform.js";
@@ -29,12 +29,7 @@ export function buildDensityFrame(
     n?: number;
     cut?: number;
   };
-  const params = {
-    ...(rawParams.bw !== undefined && { bw: rawParams.bw }),
-    ...(rawParams.adjust !== undefined && { adjust: rawParams.adjust }),
-    ...(rawParams.n !== undefined && { n: rawParams.n }),
-    ...(rawParams.cut !== undefined && { cut: rawParams.cut }),
-  };
+  const params = pickDefined(rawParams, ["bw", "adjust", "n", "cut"]);
   const result = cachedStat(statCache, statDensity, {
     x: positionColumn(table, binding.xField!, binding.xConversion, binding.xTransform),
     groups,

@@ -8,7 +8,7 @@ import type { ColumnTable } from "../table.js";
 
 import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
 import { packBinLayerFrame } from "./frame-stats-bin-frame.js";
-import { makeColumnOf } from "./frame-stats-shared.js";
+import { makeColumnOf, pickDefined } from "./frame-stats-shared.js";
 import { cachedStat } from "./stat-cache.js";
 import { positionColumn } from "./temporal-position.js";
 import type { FrameContext, LayerBinding, LayerFrame } from "./types.js";
@@ -24,13 +24,7 @@ export function buildBinFrame(
   const carried = carriedColumns(binding, table);
   const columnOf = makeColumnOf(binding);
   const rawParams = (layer.params ?? {}) as BarParams;
-  const params = {
-    ...(rawParams.bins !== undefined && { bins: rawParams.bins }),
-    ...(rawParams.binwidth !== undefined && { binwidth: rawParams.binwidth }),
-    ...(rawParams.boundary !== undefined && { boundary: rawParams.boundary }),
-    ...(rawParams.center !== undefined && { center: rawParams.center }),
-    ...(rawParams.closed !== undefined && { closed: rawParams.closed }),
-  };
+  const params = pickDefined(rawParams, ["bins", "binwidth", "boundary", "center", "closed"]);
   const result = cachedStat(statCache, statBin, {
     x: positionColumn(table, binding.xField!, binding.xConversion, binding.xTransform),
     groups,

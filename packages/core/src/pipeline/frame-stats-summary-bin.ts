@@ -10,7 +10,7 @@ import type { ColumnTable } from "../table.js";
 import { statSummaryBin, type SummaryBinParamsInput } from "../stats/summary-bin.js";
 
 import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
-import { makeColumnOf } from "./frame-stats-shared.js";
+import { makeColumnOf, pickDefined } from "./frame-stats-shared.js";
 import { statLayerFrame } from "./layer-frame.js";
 import { cachedStat } from "./stat-cache.js";
 import { positionColumn } from "./temporal-position.js";
@@ -27,16 +27,16 @@ export function buildSummaryBinFrame(
   const carried = carriedColumns(binding, table);
   const columnOf = makeColumnOf(binding);
   const rawParams = (layer.params ?? {}) as SummaryBinParamsInput;
-  const params: SummaryBinParamsInput = {
-    ...(rawParams.bins !== undefined && { bins: rawParams.bins }),
-    ...(rawParams.binwidth !== undefined && { binwidth: rawParams.binwidth }),
-    ...(rawParams.boundary !== undefined && { boundary: rawParams.boundary }),
-    ...(rawParams.center !== undefined && { center: rawParams.center }),
-    ...(rawParams.closed !== undefined && { closed: rawParams.closed }),
-    ...(rawParams.fun !== undefined && { fun: rawParams.fun }),
-    ...(rawParams.funMin !== undefined && { funMin: rawParams.funMin }),
-    ...(rawParams.funMax !== undefined && { funMax: rawParams.funMax }),
-  };
+  const params: SummaryBinParamsInput = pickDefined(rawParams, [
+    "bins",
+    "binwidth",
+    "boundary",
+    "center",
+    "closed",
+    "fun",
+    "funMin",
+    "funMax",
+  ]);
   const result = cachedStat(statCache, statSummaryBin, {
     x: positionColumn(table, binding.xField!, binding.xConversion, binding.xTransform),
     y: positionColumn(table, binding.yField!, binding.yConversion, binding.yTransform),

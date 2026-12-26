@@ -6,7 +6,7 @@ import type { ColumnTable } from "../table.js";
 import { statBinHex } from "../stats/bin-hex.js";
 
 import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
-import { makeColumnOf } from "./frame-stats-shared.js";
+import { makeColumnOf, pickDefined } from "./frame-stats-shared.js";
 import { statLayerFrame } from "./layer-frame.js";
 import { cachedStat } from "./stat-cache.js";
 import { positionColumn } from "./temporal-position.js";
@@ -23,10 +23,7 @@ export function buildBinHexFrame(
   const carried = carriedColumns(binding, table);
   const columnOf = makeColumnOf(binding);
   const rawParams = (layer.params ?? {}) as { bins?: number; drop?: boolean };
-  const params = {
-    ...(rawParams.bins !== undefined && { bins: rawParams.bins }),
-    ...(rawParams.drop !== undefined && { drop: rawParams.drop }),
-  };
+  const params = pickDefined(rawParams, ["bins", "drop"]);
   const result = cachedStat(statCache, statBinHex, {
     x: positionColumn(table, binding.xField!, binding.xConversion, binding.xTransform),
     y: positionColumn(table, binding.yField!, binding.yConversion, binding.yTransform),

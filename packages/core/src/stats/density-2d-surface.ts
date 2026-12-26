@@ -297,15 +297,14 @@ function groupValues(input: Pick<Density2dSurfaceInput, "x" | "y">, rows: number
 }
 
 function densitySurface(
-  input: Pick<Density2dSurfaceInput, "x" | "y">,
+  input: Pick<Density2dSurfaceInput, "x" | "y" | "h" | "adjust">,
   rows: number[],
-  params: Pick<Density2dSurfaceInput, "h" | "adjust">,
   gridN: number,
 ): Density2dSurface | null {
   const values = groupValues(input, rows);
   let bandwidth: [number, number];
   try {
-    bandwidth = resolveH(values.x, values.y, params);
+    bandwidth = resolveH(values.x, values.y, input);
   } catch {
     return null;
   }
@@ -336,7 +335,7 @@ export function computeDensity2dSurfaces(input: Density2dSurfaceInput): Density2
   for (const group of groupOrder) {
     const rows = rowsByGroup.get(group)!;
     sampleRows.push(rows[0]!);
-    byGroup.push(rows.length < 2 ? null : densitySurface(input, rows, input, gridN));
+    byGroup.push(rows.length < 2 ? null : densitySurface(input, rows, gridN));
   }
   return { groupOrder, sampleRows, byGroup, dropped };
 }

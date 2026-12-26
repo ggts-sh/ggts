@@ -7,7 +7,7 @@ import type { CellValue, ColumnTable } from "../table.js";
 import { statBin2d } from "../stats/bin-2d.js";
 
 import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
-import { colorColumns, makeColumnOf } from "./frame-stats-shared.js";
+import { colorColumns, makeColumnOf, pickDefined } from "./frame-stats-shared.js";
 import { statLayerFrame } from "./layer-frame.js";
 import { cachedStat } from "./stat-cache.js";
 import { positionColumn } from "./temporal-position.js";
@@ -28,11 +28,7 @@ export function buildBin2dFrame(
     binwidth?: number;
     drop?: boolean;
   };
-  const params = {
-    ...(rawParams.bins !== undefined && { bins: rawParams.bins }),
-    ...(rawParams.binwidth !== undefined && { binwidth: rawParams.binwidth }),
-    ...(rawParams.drop !== undefined && { drop: rawParams.drop }),
-  };
+  const params = pickDefined(rawParams, ["bins", "binwidth", "drop"]);
   const result = cachedStat(statCache, statBin2d, {
     x: positionColumn(table, binding.xField!, binding.xConversion, binding.xTransform),
     y: positionColumn(table, binding.yField!, binding.yConversion, binding.yTransform),
