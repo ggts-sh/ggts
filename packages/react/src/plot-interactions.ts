@@ -4,7 +4,6 @@ import type { KeyboardEvent, PointerEvent, RefObject } from "react";
 import {
   buildIntervalSelectionFromScene,
   buildPointSelectionEvent,
-  consumeIntervalKeys,
   createSharedKeyTest,
   intervalQuerySceneFromModel,
   materializeInspection,
@@ -29,6 +28,7 @@ import type { ResolvedInteractionConfig } from "./interaction.js";
 import {
   ARROW_DIRECTIONS,
   activeInteractionTool,
+  consumeModelIntervalKeys,
   interactionBrushRect,
   locateInteractionPoint,
   nearestInteractionCandidate,
@@ -90,11 +90,10 @@ export function usePlotInteractions(input: {
     () => interaction?.intervals(scope) ?? localIntervals,
     [interaction, interaction?.revision, scope, localIntervals],
   );
-  const intervalKeys = useMemo(() => {
-    if (model === null || intervals.length === 0) return [];
-    const { panels } = model.viewport;
-    return consumeIntervalKeys({ records: intervals, panels, candidates: marks(model) });
-  }, [model === null, intervals, marks]);
+  const intervalKeys = useMemo(
+    () => consumeModelIntervalKeys(model, intervals, marks),
+    [model === null, intervals, marks],
+  );
 
   const publishInspection = (next: Inspection | null, source: InteractionSource) => {
     inspectionRef.current = next;

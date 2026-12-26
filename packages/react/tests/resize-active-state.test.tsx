@@ -93,7 +93,8 @@ it("reads the row keys of the marks one time for all sizes", () => {
   } finally {
     get.mockRestore();
   }
-  expect(view.container.querySelectorAll(".gg-selected-ring")).toHaveLength(1);
+  // The selected row and the row of the stored interval.
+  expect(view.container.querySelectorAll(".gg-selected-ring")).toHaveLength(2);
 });
 
 it("keeps a pinned tooltip at its mark for a new size", () => {

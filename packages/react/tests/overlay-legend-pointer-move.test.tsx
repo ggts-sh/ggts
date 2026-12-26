@@ -279,21 +279,19 @@ describe("pressed legend entry", () => {
   });
 });
 
-/** Rows of the marks that the interaction does not mute. */
-function plainRows(container: HTMLElement): number[] {
-  return [...container.querySelectorAll<SVGElement>(".gg-points circle")].flatMap((mark, row) =>
-    mark.style.opacity === "" ? [row] : [],
-  );
+function expectUnmuted(container: HTMLElement): void {
+  const marks = [...container.querySelectorAll<SVGElement>(".gg-points circle")];
+  expect(marks.every((mark) => mark.style.opacity === "")).toBe(true);
 }
 
-describe("marks outside a stored interval", () => {
+describe("selection rings for a stored interval", () => {
   const interval = (keys: string[], low: number, high: number) => ({
     panelId: "panel:all",
     preset: "independent" as const,
     domains: { x: { kind: "linear" as const, domain: [low, high] as [number, number] } },
     keys,
   });
-  it("follow the controller through set, replace, and clear", () => {
+  it("follow the controller through set, replace, and clear without muting", () => {
     const interaction = createPlotInteraction();
     const view = render(
       <GGPlot
@@ -309,25 +307,26 @@ describe("marks outside a stored interval", () => {
         <GeomPoint />
       </GGPlot>,
     );
-    const expectPlain = (marks: number[]) => {
-      expect(plainRows(view.container)).toEqual(marks);
+    const expectSelected = (marks: number[]) => {
+      expectRingsOnRows(view.container, "gg-selected-ring", marks);
+      expectUnmuted(view.container);
     };
-    expectPlain([0, 1, 2, 3, 4, 5]);
+    expectSelected([]);
     act(() => {
       interaction.setInterval(interval(["r1", "r2"], 1, 2), { scope });
     });
-    expectPlain([1, 2]);
+    expectSelected([1, 2]);
     act(() => {
       interaction.setInterval(interval(["r4"], 4, 4), { scope });
     });
-    expectPlain([4]);
+    expectSelected([4]);
     act(() => {
       interaction.clearIntervals({ scope });
     });
-    expectPlain([0, 1, 2, 3, 4, 5]);
+    expectSelected([]);
   });
 
-  it("follow a brush without a controller", () => {
+  it("follow a brush without a controller or muting", () => {
     const view = render(
       <GGPlot
         data={rowsOf(6)}
@@ -355,9 +354,11 @@ describe("marks outside a stored interval", () => {
       fireEvent.pointerUp(capture, end);
     };
     brush(1);
-    expect(plainRows(view.container)).toEqual([1]);
+    expectRingsOnRows(view.container, "gg-selected-ring", [1]);
+    expectUnmuted(view.container);
     brush(3);
-    expect(plainRows(view.container)).toEqual([3]);
+    expectRingsOnRows(view.container, "gg-selected-ring", [3]);
+    expectUnmuted(view.container);
   });
 });
 
@@ -453,7 +454,8 @@ describe("work on a pointer move", () => {
         { scope },
       );
     });
-    expect(plainRows(view.container)).toHaveLength(KEYS);
+    expect(ringCount(view.container, "gg-selected-ring")).toBe(KEYS);
+    expectUnmuted(view.container);
     const adds = vi.spyOn(Set.prototype, "add");
     const hits = hoverAcross(view.container, MOVES);
     const addsPerMove = adds.mock.calls.length / MOVES;

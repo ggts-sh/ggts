@@ -24,7 +24,8 @@ export function PlotSurfaceView({ state }: { state: PlotSurfaceState }) {
     model,
     height,
     initialHTML,
-    semanticMarks,
+    selectedAnchors,
+    emphasizedAnchors,
     rectangles,
     assembled,
     interactive,
@@ -58,9 +59,8 @@ export function PlotSurfaceView({ state }: { state: PlotSurfaceState }) {
             model={model}
             inspection={interactions.inspection}
             seed={interactions.seed}
-            marks={semanticMarks}
-            selected={interactions.selected}
-            emphasized={legends.emphasis}
+            selectedAnchors={selectedAnchors}
+            emphasizedAnchors={emphasizedAnchors}
             rectangles={rectangles}
             flipped={assembled?.coord?.type === "flip"}
             crosshair={config.inspect?.crosshair}

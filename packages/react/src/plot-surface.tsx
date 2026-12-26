@@ -5,23 +5,34 @@ import {
   useSemanticMarks,
   useInteractionRevision,
   plotOverlayRectangles,
-  inspectionKeys,
   type SurfaceProps,
 } from "./plot-inputs.js";
 import { firstCapturedError, useThrowSettledError } from "./render-error.js";
 import type { ReactElement } from "react";
 import { useCallback, useId, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { hasPlotLegendIntent, isContainerWidthProp, plotLabel } from "@ggts-sh/compose";
-import { buildInteractionMasks, sceneLabel } from "@ggts-sh/core";
+import { sceneLabel } from "@ggts-sh/core";
 import {
   buildZoomEvent,
+  createSourceKeysCache,
+  EMPTY_INTERACTION_MASKS,
   filterScopeChannelsByZoomMode,
+  presentationFocusFromInspection,
+  projectEmphasizedAnchors,
+  projectInteractionMasks,
+  projectSelectedAnchors,
+  resolvePresentationFocusKeys,
+  resolveRectFocusPrimitives,
   sameOrderedPropertyKeys,
   sanitizePartialZoomDomains,
-  createSourceKeysCache,
 } from "@ggts-sh/core/interaction";
-import type { BatchInteractionMask, RenderModel } from "@ggts-sh/core";
-import type { InteractionSource, LegendFilterClause, ZoomDomains } from "@ggts-sh/core/interaction";
+import type { RenderModel } from "@ggts-sh/core";
+import type {
+  InteractionSource,
+  LegendFilterClause,
+  PresentationAnchor,
+  ZoomDomains,
+} from "@ggts-sh/core/interaction";
 import { createPaintLedger, exportPlotPng, exportPlotSvg, isPlotReady } from "@ggts-sh/core/dom";
 import type { LiveSvgHandle } from "@ggts-sh/core/svg-live";
 import { inspectionLabel } from "./plot-accessibility.js";
@@ -49,7 +60,7 @@ import {
 
 const EMPTY_FILTERS: readonly LegendFilterClause[] = [];
 const EMPTY_LAYERS: Parameters<typeof usePlotSemanticKeys>[0]["layers"] = [];
-const NO_MASKS: readonly (BatchInteractionMask | null)[] = [];
+const NO_ANCHORS: readonly PresentationAnchor[] = [];
 
 function resolveSurfaceReady(input: {
   readonly clientFlush: boolean;
@@ -193,7 +204,6 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     deferred: preLegendError !== null,
     focusPreviewInspect,
   });
-  const inspectedKeys = inspectionKeys(config, interactions);
   const legends = usePlotLegends({
     model,
     marks,
@@ -212,25 +222,81 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
   const deferredError = firstCapturedError(preLegendError, legends.error);
   const deferred = deferredError !== null;
   useThrowSettledError(registry, revision, deferredError);
-  // Memoized so a pointer move does not copy and compare every selected key (#1919).
-  const focusKeys = useMemo(
-    () => [
-      ...legends.emphasis,
-      ...interactions.selected,
-      ...interactions.intervalKeys,
-      ...inspectedKeys,
-    ],
-    [legends.emphasis, interactions.selected, interactions.intervalKeys, inspectedKeys],
+  // Stabilize equal emphasis arrays so inline-identity rerenders do not rebuild Sets or masks (#1919).
+  const emphasisToken = useRef<readonly PropertyKey[]>(legends.emphasis);
+  if (
+    emphasisToken.current !== legends.emphasis &&
+    !sameOrderedPropertyKeys(emphasisToken.current, legends.emphasis)
+  )
+    emphasisToken.current = legends.emphasis;
+  const emphasisKeys = emphasisToken.current;
+  const emphasisKeySet = useMemo(
+    () => (emphasisKeys.length > 0 ? new Set(emphasisKeys) : undefined),
+    [emphasisKeys],
   );
-  const focusToken = useRef<readonly PropertyKey[]>(focusKeys);
-  if (focusToken.current !== focusKeys && !sameOrderedPropertyKeys(focusToken.current, focusKeys))
-    focusToken.current = focusKeys;
+  const muteSiblingsOnInspect = config.inspect?.muteSiblings === true;
+  const focusActive = muteSiblingsOnInspect || emphasisKeys.length > 0;
+  const inspectionFocus = useMemo(
+    () =>
+      focusActive
+        ? presentationFocusFromInspection(interactions.inspection, interactions.seed)
+        : null,
+    [focusActive, interactions.inspection, interactions.seed],
+  );
+  const presentationFocusKeys = useMemo(
+    () =>
+      resolvePresentationFocusKeys({
+        emphasisKeys,
+        ...(emphasisKeySet !== undefined && { emphasisKeySet }),
+        inspectionFocus,
+        muteSiblingsOnInspect,
+      }),
+    [emphasisKeys, emphasisKeySet, inspectionFocus, muteSiblingsOnInspect],
+  );
+  const rectPrimitives = useMemo(
+    () =>
+      resolveRectFocusPrimitives({
+        emphasisKeyCount: emphasisKeys.length,
+        muteSiblingsOnInspect,
+        inspectionFocus,
+      }),
+    [emphasisKeys.length, muteSiblingsOnInspect, inspectionFocus],
+  );
+  const selectedAnchors = useMemo(
+    () =>
+      model === null
+        ? NO_ANCHORS
+        : projectSelectedAnchors(
+            model.scene,
+            semanticMarks(model),
+            interactions.selected,
+            interactions.intervalKeys,
+          ),
+    [model, semanticMarks, interactions.selected, interactions.intervalKeys],
+  );
+  const emphasizedAnchors = useMemo(
+    () =>
+      model === null
+        ? NO_ANCHORS
+        : projectEmphasizedAnchors(model.scene, semanticMarks(model), emphasisKeys),
+    [model, semanticMarks, emphasisKeys],
+  );
+  const baseEmphasis = useMemo(
+    () => (emphasisKeySet === undefined ? undefined : { keys: emphasisKeys, set: emphasisKeySet }),
+    [emphasisKeys, emphasisKeySet],
+  );
   const masks = useMemo(
     () =>
-      model === null || focusToken.current.length === 0
-        ? NO_MASKS
-        : buildInteractionMasks(model.scene.batches, focusToken.current, semanticMarks(model)),
-    [model === null, semanticMarks, focusToken.current],
+      model === null
+        ? EMPTY_INTERACTION_MASKS
+        : projectInteractionMasks(
+            model.scene.batches,
+            semanticMarks(model),
+            presentationFocusKeys,
+            rectPrimitives,
+            baseEmphasis,
+          ),
+    [model === null, semanticMarks, presentationFocusKeys, rectPrimitives, baseEmphasis],
   );
   // Server render and hydration only. On a client mount the layout effect paints before the browser does.
   const firstMarkup = useRef<string | null>(null);
@@ -364,7 +430,8 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     model,
     height,
     initialHTML,
-    semanticMarks,
+    selectedAnchors,
+    emphasizedAnchors,
     rectangles,
     assembled,
     interactive,

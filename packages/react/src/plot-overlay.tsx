@@ -1,8 +1,6 @@
 import { useMemo } from "react";
 import type { CandidateFacts, CellValue, PlotRect, RenderModel } from "@ggts-sh/core";
 import {
-  anchorsOfMarks,
-  applyEmphasisRingDensityGate,
   crosshairGapForBox,
   crosshairGlyphObstacles,
   glyphExtentsFromBatch,
@@ -13,7 +11,6 @@ import {
   panelBoundsFrom,
   HOVER_CROSSHAIR_GAP_RADIUS,
 } from "@ggts-sh/core/interaction";
-import type { SemanticMarks } from "./plot-interactions-state.js";
 import type {
   InspectCrosshair,
   InspectGuideAxes,
@@ -119,9 +116,8 @@ export function PlotOverlay({
   model,
   inspection,
   seed,
-  marks,
-  selected,
-  emphasized,
+  selectedAnchors,
+  emphasizedAnchors,
   rectangles,
   flipped,
   crosshair,
@@ -129,28 +125,21 @@ export function PlotOverlay({
   model: RenderModel;
   inspection: PlotInspectionChange<Record<string, CellValue>, PropertyKey> | null;
   seed: CandidateFacts | null;
-  marks: SemanticMarks;
-  selected: readonly PropertyKey[];
-  emphasized: readonly PropertyKey[];
+  selectedAnchors: readonly PresentationAnchor[];
+  emphasizedAnchors: readonly PresentationAnchor[];
   rectangles: readonly PlotRect[];
   flipped: boolean;
   /** Guides to paint; unset follows `inspection.mode`. */
   crosshair?: InspectCrosshair | undefined;
 }) {
-  const { scene } = model;
-  const anchors = useMemo(
-    () => (selected.length === 0 ? [] : anchorsOfMarks(scene, marks(model), selected)),
-    [model, marks, selected],
+  const selectedMarks = useMemo(
+    () => anchorMarks(selectedAnchors, "gg-selected-ring", 8),
+    [selectedAnchors],
   );
-  const emphasis = useMemo(
-    () =>
-      emphasized.length === 0
-        ? []
-        : applyEmphasisRingDensityGate(anchorsOfMarks(scene, marks(model), emphasized)),
-    [model, marks, emphasized],
+  const emphasisMarks = useMemo(
+    () => anchorMarks(emphasizedAnchors, "gg-emphasis-ring", 7),
+    [emphasizedAnchors],
   );
-  const selectedMarks = useMemo(() => anchorMarks(anchors, "gg-selected-ring", 8), [anchors]);
-  const emphasisMarks = useMemo(() => anchorMarks(emphasis, "gg-emphasis-ring", 7), [emphasis]);
   const { hover, lines, guides, panel, readouts } = hoverGuides(
     model,
     inspection,
@@ -160,8 +149,8 @@ export function PlotOverlay({
   );
   if (
     inspection === null &&
-    anchors.length === 0 &&
-    emphasis.length === 0 &&
+    selectedAnchors.length === 0 &&
+    emphasizedAnchors.length === 0 &&
     rectangles.length === 0
   )
     return null;

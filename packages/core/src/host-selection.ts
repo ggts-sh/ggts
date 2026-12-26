@@ -304,6 +304,8 @@ export type MergePresentationFocusOptions = {
    * sibling marks can mute. Default false (#633); legend emphasis still unions.
    */
   readonly muteSiblings?: boolean;
+  /** Optional prebuilt membership set for `emphasisKeys` to avoid rebuilding a Set per hover. */
+  readonly emphasisKeySet?: ReadonlySet<PropertyKey>;
 };
 
 /**
@@ -326,6 +328,17 @@ export function mergePresentationFocusKeys(
     const keys = [...inspection.sourceKeys, ...(inspection.key === null ? [] : [inspection.key])];
     if (keys.length === 0) return emphasisKeys;
     return Object.freeze([...new Set(keys)]);
+  }
+  if (options.emphasisKeySet !== undefined) {
+    const base = options.emphasisKeySet;
+    const extra: PropertyKey[] = [];
+    for (const key of inspection.sourceKeys) {
+      if (!base.has(key) && !extra.includes(key)) extra.push(key);
+    }
+    if (inspection.key !== null && !base.has(inspection.key) && !extra.includes(inspection.key)) {
+      extra.push(inspection.key);
+    }
+    return extra.length === 0 ? emphasisKeys : Object.freeze([...emphasisKeys, ...extra]);
   }
   return Object.freeze([
     ...new Set([

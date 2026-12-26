@@ -64,7 +64,8 @@ describe("copyable React gallery examples", () => {
       const plots = view.container.querySelectorAll(".gg-plot-root");
       for (const plot of plots) {
         const marks = plot.querySelectorAll<SVGElement>(".gg-points circle");
-        expect([...marks].filter((mark) => mark.style.opacity !== "")).toHaveLength(10);
+        expect(plot.querySelectorAll(".gg-selected-ring")).toHaveLength(5);
+        expect([...marks].every((mark) => mark.style.opacity === "")).toBe(true);
       }
     });
     fireEvent.click(view.getByRole("button", { name: "Remove Chinstrap rows" }));

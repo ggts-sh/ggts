@@ -234,4 +234,173 @@ describe("Svelte runtime parity (#2299)", () => {
     );
     expect(container.querySelectorAll("canvas").length).toBe(2);
   });
+
+  it("draws selection rings for both point and interval selections without muting unselected marks (#2208)", () => {
+    const interaction = createPlotInteraction();
+    const scope = { keys: "rows", x: "x", y: "y" };
+    const threeRows = [
+      { id: "a", x: 1, y: 10 },
+      { id: "b", x: 2, y: 20 },
+      { id: "c", x: 3, y: 30 },
+    ];
+    const { container } = render(GGPlot, {
+      data: threeRows,
+      aes: { x: "x", y: "y" },
+      layers: [{ geom: "point" as const }],
+      width: 480,
+      height: 320,
+      select: "interval" as const,
+      interaction,
+      interactionScope: scope,
+    });
+    flushSync();
+
+    interaction.setSelection(["a"], { scope });
+    flushSync();
+    expect(container.querySelectorAll(".gg-selected-ring")).toHaveLength(1);
+    expect(
+      [...container.querySelectorAll<SVGElement>(".gg-points circle")].every(
+        (mark) => mark.style.opacity === "" && mark.dataset["ggFocused"] !== "false",
+      ),
+    ).toBe(true);
+
+    interaction.clearSelection({ scope });
+    interaction.setInterval(
+      {
+        panelId: "panel:all",
+        preset: "independent",
+        domains: { x: { kind: "linear", domain: [2, 2] } },
+        keys: ["b"],
+      },
+      { scope },
+    );
+    flushSync();
+    expect(container.querySelectorAll(".gg-selected-ring")).toHaveLength(1);
+    expect(
+      [...container.querySelectorAll<SVGElement>(".gg-points circle")].every(
+        (mark) => mark.style.opacity === "" && mark.dataset["ggFocused"] !== "false",
+      ),
+    ).toBe(true);
+  });
+
+  it.each([
+    {
+      name: "points",
+      data: rows,
+      aes: { x: "x", y: "y", color: "g" },
+      layer: { geom: "point" as const },
+      selector: ".gg-points circle",
+      emphasized: ["a"],
+      hoveredRowIndex: 1,
+    },
+    {
+      name: "lines",
+      data: [
+        { id: "a1", x: 1, y: 10, g: "A" },
+        { id: "a2", x: 2, y: 20, g: "A" },
+        { id: "b1", x: 1, y: 30, g: "B" },
+        { id: "b2", x: 2, y: 40, g: "B" },
+      ],
+      aes: { x: "x", y: "y", color: "g" },
+      layer: { geom: "line" as const },
+      selector: ".gg-paths path",
+      emphasized: ["a1", "a2"],
+      hoveredRowIndex: 2,
+    },
+    {
+      name: "rects",
+      data: [
+        { id: "r1", cat: "A", v: 10, g: "A" },
+        { id: "r2", cat: "B", v: 20, g: "B" },
+      ],
+      aes: { x: "cat", y: "v", fill: "g" },
+      layer: { geom: "col" as const },
+      selector: ".gg-rects rect",
+      emphasized: ["r1"],
+      hoveredRowIndex: 1,
+    },
+  ])("lifts hovered $name out of active legend mute", async (testCase) => {
+    const interaction = createPlotInteraction();
+    const scope = { keys: `lift-${testCase.name}` };
+    let model: RenderModel | undefined;
+    interaction.setEmphasis(testCase.emphasized, { scope });
+    const view = render(GGPlot, {
+      data: testCase.data,
+      aes: testCase.aes,
+      layers: [testCase.layer],
+      width: 320,
+      height: 240,
+      inspect: { mode: "exact" as const, identity: "id" },
+      interaction,
+      interactionScope: scope,
+      onrender: (next: RenderModel) => {
+        model = next;
+      },
+    });
+    flushSync();
+    const marks = () => [...view.container.querySelectorAll<SVGElement>(testCase.selector)];
+    const mutedCount = () =>
+      marks().filter((mark) => mark.getAttribute("opacity") === "0.36").length;
+    const focusedCount = () =>
+      marks().filter((mark) => mark.dataset["ggFocused"] === "true").length;
+    await until(() => mutedCount() === 1 && focusedCount() === 1);
+    let hoveredCandidate = null;
+    for (let id = 0; id < model!.candidates.size; id++) {
+      const candidate = model!.candidates.candidate(id);
+      if (candidate?.rowIndex === testCase.hoveredRowIndex) {
+        hoveredCandidate = candidate;
+        break;
+      }
+    }
+    expect(hoveredCandidate).not.toBeNull();
+    const capture = view.container.querySelector(".gg-capture")!;
+    const box = capture.getBoundingClientRect();
+    capture.dispatchEvent(
+      new PointerEvent("pointermove", {
+        clientX: box.left + hoveredCandidate.x,
+        clientY: box.top + hoveredCandidate.y,
+        pointerType: "mouse",
+        isPrimary: true,
+        bubbles: true,
+      }),
+    );
+    await expect
+      .poll(() => ({ focused: focusedCount(), muted: mutedCount() }))
+      .toEqual({ focused: 2, muted: 0 });
+  });
+
+  it("mutes sibling keyless rects when muteSiblings is enabled", async () => {
+    const rectRows = [
+      { cat: "A", v: 10 },
+      { cat: "B", v: 20 },
+    ];
+    let model: RenderModel | undefined;
+    const { container } = render(GGPlot, {
+      data: rectRows,
+      aes: { x: "cat", y: "v" },
+      layers: [{ geom: "col" as const }],
+      width: 480,
+      height: 320,
+      inspect: { mode: "exact" as const, muteSiblings: true, identity: () => null },
+      onrender: (next: RenderModel) => {
+        model = next;
+      },
+    });
+    flushSync();
+    const first = model!.candidates.candidate(0)!;
+    const capture = container.querySelector(".gg-capture")!;
+    const box = capture.getBoundingClientRect();
+    capture.dispatchEvent(
+      new PointerEvent("pointermove", {
+        clientX: box.left + first.x,
+        clientY: box.top + first.y,
+        pointerType: "mouse",
+        bubbles: true,
+      }),
+    );
+    const rects = () => [...container.querySelectorAll<SVGElement>(".gg-rects rect")];
+    await until(() => rects().some((rect) => rect.getAttribute("opacity") === "0.36"));
+    expect(rects().filter((rect) => rect.dataset["ggFocused"] === "true")).toHaveLength(1);
+    expect(rects().filter((rect) => rect.getAttribute("opacity") === "0.36")).toHaveLength(1);
+  });
 });

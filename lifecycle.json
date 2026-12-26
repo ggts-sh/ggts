@@ -5784,6 +5784,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "EMPTY_INTERACTION_MASKS": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "FacetIntervalPreset": {
           "kind": "type",
           "lifecycle": "experimental"
@@ -6144,6 +6148,14 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
+        "SemanticPresentation": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "SemanticPresentationInput": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
         "SourceKeysOf": {
           "kind": "type",
           "lifecycle": "experimental"
@@ -6476,6 +6488,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "needsIntervalConsumptionWalk": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "nextLegendFilterBins": {
           "kind": "value",
           "lifecycle": "experimental"
@@ -6516,6 +6532,22 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "projectEmphasizedAnchors": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "projectInteractionMasks": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "projectSelectedAnchors": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "projectSemanticPresentation": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "recomputePanelIntervalFromLookup": {
           "kind": "value",
           "lifecycle": "experimental"
@@ -6549,6 +6581,14 @@
           "lifecycle": "experimental"
         },
         "resolveIntervalQueryParts": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "resolvePresentationFocusKeys": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "resolveRectFocusPrimitives": {
           "kind": "value",
           "lifecycle": "experimental"
         },

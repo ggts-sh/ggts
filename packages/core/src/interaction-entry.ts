@@ -292,3 +292,15 @@ export {
 } from "./wiring-advisories.js";
 export type { WiringDiagnosticInput } from "./wiring-advisories.js";
 export { anchorsOfMarks, collectSemanticMarks, type SemanticMark } from "./semantic-marks.js";
+export {
+  EMPTY_INTERACTION_MASKS,
+  needsIntervalConsumptionWalk,
+  projectEmphasizedAnchors,
+  projectInteractionMasks,
+  projectSelectedAnchors,
+  projectSemanticPresentation,
+  resolvePresentationFocusKeys,
+  resolveRectFocusPrimitives,
+  type SemanticPresentation,
+  type SemanticPresentationInput,
+} from "./semantic-projection.js";
