@@ -12,27 +12,37 @@ import { statSummaryBin, type SummaryBinParamsInput } from "../stats/summary-bin
 import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
 import { makeColumnOf } from "./frame-stats-shared.js";
 import { statLayerFrame } from "./layer-frame.js";
+import { cachedStat } from "./stat-cache.js";
 import { positionColumn } from "./temporal-position.js";
-import { sharedStat } from "./shared-stat.js";
-import type { Advisory, LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
+import type { FrameContext, LayerBinding, LayerFrame } from "./types.js";
 
 export function buildSummaryBinFrame(
   binding: LayerBinding,
   table: ColumnTable,
   groups: readonly number[],
-  warnings: PipelineWarning[],
-  advisories: Advisory[],
-  binRange?: [number, number],
+  context: FrameContext,
 ): LayerFrame {
   const { layer, index } = binding;
+  const { warnings, advisories, binRange, statCache } = context;
   const carried = carriedColumns(binding, table);
   const columnOf = makeColumnOf(binding);
-  const result = sharedStat(statSummaryBin, {
+  const rawParams = (layer.params ?? {}) as SummaryBinParamsInput;
+  const params: SummaryBinParamsInput = {
+    ...(rawParams.bins !== undefined && { bins: rawParams.bins }),
+    ...(rawParams.binwidth !== undefined && { binwidth: rawParams.binwidth }),
+    ...(rawParams.boundary !== undefined && { boundary: rawParams.boundary }),
+    ...(rawParams.center !== undefined && { center: rawParams.center }),
+    ...(rawParams.closed !== undefined && { closed: rawParams.closed }),
+    ...(rawParams.fun !== undefined && { fun: rawParams.fun }),
+    ...(rawParams.funMin !== undefined && { funMin: rawParams.funMin }),
+    ...(rawParams.funMax !== undefined && { funMax: rawParams.funMax }),
+  };
+  const result = cachedStat(statCache, statSummaryBin, {
     x: positionColumn(table, binding.xField!, binding.xConversion, binding.xTransform),
     y: positionColumn(table, binding.yField!, binding.yConversion, binding.yTransform),
     groups,
     carried,
-    params: (layer.params ?? {}) as SummaryBinParamsInput,
+    params,
     ...(binRange !== undefined && { range: binRange }),
   });
   removedStatWarning(

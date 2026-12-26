@@ -41,7 +41,7 @@ function registerMaps(): {
     const source = readFileSync(join(REGISTER_DIR, entry), "utf8");
     const fn = /export function (register\w+)\(\)/.exec(source)?.[1];
     if (fn === undefined) continue;
-    for (const match of source.matchAll(/registerStatFrame\(\s*"([a-z0-9_]+)"/g)) {
+    for (const match of source.matchAll(/register(?:Internal)?StatFrame\(\s*"([a-z0-9_]+)"/g)) {
       const statName = match[1];
       if (statName !== undefined) stats.set(statName, fn);
     }
@@ -67,7 +67,7 @@ function geomRegisterMap(): Map<string, string> {
 function basicStats(): Set<string> {
   const source = readFileSync(join(REGISTER_DIR, "frame-stats-register-basic.ts"), "utf8");
   const stats = new Set<string>(["identity"]);
-  for (const match of source.matchAll(/registerStatFrame\(\s*"([a-z0-9_]+)"/g)) {
+  for (const match of source.matchAll(/register(?:Internal)?StatFrame\(\s*"([a-z0-9_]+)"/g)) {
     const statName = match[1];
     if (statName !== undefined) stats.add(statName);
   }

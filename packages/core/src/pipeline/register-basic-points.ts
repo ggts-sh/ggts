@@ -1,7 +1,7 @@
 import type { GeometryBatch } from "../scene.js";
 
 import { buildCountFrame } from "./frame-stats-count.js";
-import { registerStatFrame } from "./frame-stats-registry.js";
+import { registerInternalStatFrame } from "./frame-stats-registry.js";
 import { registerGeomBatch, type GeometryBatchBuilder } from "./geometry-registry.js";
 import { pointsBatch } from "./geometry-points.js";
 
@@ -20,7 +20,5 @@ export function registerBasicPoints(): void {
   registered = true;
   registerGeomBatch("point", points);
   registerGeomBatch("count", points);
-  registerStatFrame("count", (binding, table, groups, warnings) =>
-    buildCountFrame(binding, table, groups, warnings),
-  );
+  registerInternalStatFrame("count", buildCountFrame);
 }

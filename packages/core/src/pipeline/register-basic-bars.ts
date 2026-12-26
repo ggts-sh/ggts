@@ -3,7 +3,7 @@ import type { GeometryBatch } from "../scene.js";
 import { buildCountFrame } from "./frame-stats-count.js";
 import { buildSumFrame } from "./frame-stats-sum.js";
 import { registerBandGuide } from "../layout/register-band-guide.js";
-import { registerStatFrame } from "./frame-stats-registry.js";
+import { registerInternalStatFrame } from "./frame-stats-registry.js";
 import { registerGeomBatch, type GeometryBatchBuilder } from "./geometry-registry.js";
 import { rectsBatch } from "./geometry-rects.js";
 import { collectStackBandWarnings } from "./stack-band-diagnostics.js";
@@ -24,10 +24,6 @@ export function registerBasicBars(): void {
   registerBandGuide();
   registerGeomBatch("col", rects, { checkLayout: collectStackBandWarnings });
   registerGeomBatch("bar", rects, { checkLayout: collectStackBandWarnings });
-  registerStatFrame("count", (binding, table, groups, warnings) =>
-    buildCountFrame(binding, table, groups, warnings),
-  );
-  registerStatFrame("sum", (binding, table, groups, warnings) =>
-    buildSumFrame(binding, table, groups, warnings),
-  );
+  registerInternalStatFrame("count", buildCountFrame);
+  registerInternalStatFrame("sum", buildSumFrame);
 }

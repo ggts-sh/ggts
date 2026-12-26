@@ -2,10 +2,9 @@
  * Layer-frame construction: run per-panel stats to produce LayerFrames,
  * remap facet-local rows to source indices, and re-export candidate helpers.
  */
-import type { RuntimeRowFilterClause } from "../runtime-filter.js";
 import type { ColumnTable } from "../table.js";
 
-import type { Advisory, LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
+import type { FrameContext, LayerBinding, LayerFrame } from "./types.js";
 import { buildAnnotationFrame } from "./frame-annotation.js";
 import { sharedLayerGroups } from "./frame-group-columns.js";
 import { deriveLayerGroups } from "./frame-helpers.js";
@@ -48,13 +47,7 @@ function attachDeferredGroups(
 export function buildFrame(
   binding: LayerBinding,
   table: ColumnTable,
-  warnings: PipelineWarning[],
-  advisories: Advisory[],
-  binRange?: [number, number],
-  functionDomain?: [number, number],
-  datasets?: import("@ggts-sh/spec").PortableSpec["datasets"],
-  xDiscreteRisk = false,
-  rowFilters?: readonly RuntimeRowFilterClause[],
+  context: FrameContext,
 ): LayerFrame {
   // Annotation frames are rowless (n=0, empty inputGroups). Do not derive or
   // overwrite pre-stat groups — identity index would otherwise retain O(n)
@@ -68,29 +61,20 @@ export function buildFrame(
   }
 
   // Derive once per frame; identity index + bin lineage consume frame.inputGroups.
-  const inputGroups = sharedLayerGroups(binding, table);
+  const inputGroups = sharedLayerGroups(binding, table, context.statCache);
 
   const hooks = getGeomHooks(binding.layer.geom);
-  const custom = hooks?.frame?.(binding, table, inputGroups, warnings, advisories, {
-    datasets,
-    xDiscreteRisk,
+  const custom = hooks?.frame?.(binding, table, inputGroups, context.warnings, context.advisories, {
+    datasets: context.datasets,
+    xDiscreteRisk: context.xDiscreteRisk ?? false,
   });
   if (custom) return { ...custom, inputGroups };
 
   // geom_sf default stat is "sf" (geometry expand via buildNonIdentityFrame).
-  const nonIdentity = buildNonIdentityFrame(
-    binding,
-    table,
-    inputGroups,
-    warnings,
-    advisories,
-    binRange,
-    functionDomain,
-    rowFilters,
-  );
+  const nonIdentity = buildNonIdentityFrame(binding, table, inputGroups, context);
   if (nonIdentity !== null) return { ...nonIdentity, inputGroups };
 
   const frame = { ...buildIdentityFrame(binding, table, inputGroups), inputGroups };
-  hooks?.expand?.(frame, warnings);
+  hooks?.expand?.(frame, context.warnings);
   return frame;
 }

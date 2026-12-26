@@ -57,7 +57,7 @@ describe("applyPosition — stack/fill/dodge on bars", () => {
       table,
       [],
     );
-    const frame = buildFrame(binding, table, [], []);
+    const frame = buildFrame(binding, table, { warnings: [], advisories: [] });
     applyPosition(frame, [], table);
     expect(frame.ymin).not.toBeNull();
     expect(frame.ymax).not.toBeNull();
@@ -84,7 +84,7 @@ describe("applyPosition — stack/fill/dodge on bars", () => {
       table,
       [],
     );
-    const frame = buildFrame(binding, table, [], []);
+    const frame = buildFrame(binding, table, { warnings: [], advisories: [] });
     // Force a non-finite measure so positionStack zero-heights it; rewrite
     // must not publish a hard 0 for tooltips.
     frame.yNumeric![1] = Number.NaN;
@@ -112,7 +112,7 @@ describe("applyPosition — stack/fill/dodge on bars", () => {
       table,
       [],
     );
-    const frame = buildFrame(binding, table, [], []);
+    const frame = buildFrame(binding, table, { warnings: [], advisories: [] });
     applyPosition(frame, [], table);
     expect(frame.dodge).not.toBeNull();
     expect(frame.dodge!.slotCounts).toBeDefined();
@@ -137,7 +137,7 @@ describe("applyPosition — jitter", () => {
       table,
       [],
     );
-    const frame = buildFrame(binding, table, [], []);
+    const frame = buildFrame(binding, table, { warnings: [], advisories: [] });
     const advisories: Advisory[] = [];
     applyPosition(frame, advisories, table);
     expect(frame.offsetX).not.toBeNull();

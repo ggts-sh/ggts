@@ -8,22 +8,26 @@ import { statBinHex } from "../stats/bin-hex.js";
 import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
 import { makeColumnOf } from "./frame-stats-shared.js";
 import { statLayerFrame } from "./layer-frame.js";
+import { cachedStat } from "./stat-cache.js";
 import { positionColumn } from "./temporal-position.js";
-import { sharedStat } from "./shared-stat.js";
-import type { Advisory, LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
+import type { FrameContext, LayerBinding, LayerFrame } from "./types.js";
 
 export function buildBinHexFrame(
   binding: LayerBinding,
   table: ColumnTable,
   groups: readonly number[],
-  warnings: PipelineWarning[],
-  advisories: Advisory[],
+  context: FrameContext,
 ): LayerFrame {
   const { layer, index } = binding;
+  const { warnings, advisories, statCache } = context;
   const carried = carriedColumns(binding, table);
   const columnOf = makeColumnOf(binding);
-  const params = (layer.params ?? {}) as { bins?: number; drop?: boolean };
-  const result = sharedStat(statBinHex, {
+  const rawParams = (layer.params ?? {}) as { bins?: number; drop?: boolean };
+  const params = {
+    ...(rawParams.bins !== undefined && { bins: rawParams.bins }),
+    ...(rawParams.drop !== undefined && { drop: rawParams.drop }),
+  };
+  const result = cachedStat(statCache, statBinHex, {
     x: positionColumn(table, binding.xField!, binding.xConversion, binding.xTransform),
     y: positionColumn(table, binding.yField!, binding.yConversion, binding.yTransform),
     groups,

@@ -6,7 +6,7 @@
  * @lifecycle experimental
  */
 import { buildSummaryRollingFrame } from "./frame-stats-summary-rolling.js";
-import { registerStatFrame } from "./frame-stats-registry.js";
+import { registerInternalStatFrame } from "./frame-stats-registry.js";
 
 let registered = false;
 
@@ -14,7 +14,5 @@ let registered = false;
 export function registerSummaryRolling(): void {
   if (registered) return;
   registered = true;
-  registerStatFrame("summary_rolling", (binding, table, groups, warnings, advisories) =>
-    buildSummaryRollingFrame(binding, table, groups, warnings, advisories),
-  );
+  registerInternalStatFrame("summary_rolling", buildSummaryRollingFrame);
 }

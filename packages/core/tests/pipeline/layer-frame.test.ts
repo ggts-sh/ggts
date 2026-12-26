@@ -292,7 +292,7 @@ describe("converted frame-stats adapters smoke (#1077)", () => {
       weightField: null,
     });
     const warnings: { code: string; message: string }[] = [];
-    const frame = buildEcdfFrame(b, data, groups, warnings);
+    const frame = buildEcdfFrame(b, data, groups, { warnings, advisories: [] });
     expect(frame.n).toBe(frame.xNumeric!.length);
     expect(frame.n).toBe(frame.groups.length);
     expect(frame.inputGroups).toEqual(groups);
@@ -327,7 +327,7 @@ describe("converted frame-stats adapters smoke (#1077)", () => {
       labelField: null,
       weightField: null,
     });
-    const frame = buildDensityFrame(b, data, groups, []);
+    const frame = buildDensityFrame(b, data, groups, { warnings: [], advisories: [] });
     expect(frame.n).toBe(frame.xNumeric!.length);
     expect(frame.n).toBe(frame.groups.length);
     expect(frame.rowIndex.every((r) => r === NO_ROW)).toBe(true);

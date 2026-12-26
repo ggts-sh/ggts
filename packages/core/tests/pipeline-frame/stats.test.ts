@@ -19,7 +19,7 @@ describe("buildFrame — density / smooth / boxplot / summary", () => {
       table,
       [],
     );
-    const frame = buildFrame(binding, table, [], []);
+    const frame = buildFrame(binding, table, { warnings: [], advisories: [] });
     expect(frame.n).toBeGreaterThan(0);
     expect(frame.xNumeric).not.toBeNull();
     expect(frame.yNumeric).not.toBeNull();
@@ -45,7 +45,7 @@ describe("buildFrame — density / smooth / boxplot / summary", () => {
       table,
       warnings,
     );
-    buildFrame(binding, table, warnings, []);
+    buildFrame(binding, table, { warnings, advisories: [] });
     expect(warnings.some((w) => w.code === "density-group-dropped")).toBe(true);
   });
 
@@ -64,7 +64,7 @@ describe("buildFrame — density / smooth / boxplot / summary", () => {
       table,
       [],
     );
-    const frame = buildFrame(binding, table, [], advisories);
+    const frame = buildFrame(binding, table, { warnings: [], advisories });
     expect(frame.n).toBeGreaterThan(0);
     expect(frame.xNumeric).not.toBeNull();
     expect(frame.yNumeric).not.toBeNull();
@@ -92,7 +92,7 @@ describe("buildFrame — density / smooth / boxplot / summary", () => {
       table,
       [],
     );
-    const frame = buildFrame(binding, table, [], []);
+    const frame = buildFrame(binding, table, { warnings: [], advisories: [] });
     expect(frame.n).toBe(1);
     expect(frame.box).not.toBeNull();
     expect(frame.box!.lower.length).toBe(1);
@@ -123,7 +123,7 @@ describe("buildFrame — density / smooth / boxplot / summary", () => {
       table,
       [],
     );
-    const frame = buildFrame(binding, table, [], []);
+    const frame = buildFrame(binding, table, { warnings: [], advisories: [] });
     expect(frame.n).toBe(2);
     expect(frame.yNumeric).not.toBeNull();
     // Group a: mean 2 ± se 1 → [1, 3]; group b: mean 6 ± se 1 → [5, 7].

@@ -16,7 +16,7 @@ describe("buildFrame — annotation rules", () => {
       table,
       [],
     );
-    const frame = buildFrame(binding, table, [], []);
+    const frame = buildFrame(binding, table, { warnings: [], advisories: [] });
     expect(frame.n).toBe(0);
     expect(frame.yIntercepts).toEqual([1, 2]);
     expect(frame.xIntercepts).toEqual([0.5]);
@@ -37,7 +37,7 @@ describe("buildFrame — annotation rules", () => {
       [],
     );
     expect(binding.ruleForm).toBe("annotation");
-    const frame = buildFrame(binding, table, [], []);
+    const frame = buildFrame(binding, table, { warnings: [], advisories: [] });
     expect(frame.n).toBe(0);
     expect(frame.inputGroups).toEqual([]);
   });

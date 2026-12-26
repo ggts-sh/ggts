@@ -23,7 +23,7 @@ describe("buildFrame — count stat", () => {
       table,
       warnings,
     );
-    const frame = buildFrame(binding, table, warnings, []);
+    const frame = buildFrame(binding, table, { warnings, advisories: [] });
     expect(frame.n).toBe(2);
     expect([...frame.rowIndex].every((r) => r === NO_ROW)).toBe(true);
     // counts: a=2, b=1 (order is first-seen)

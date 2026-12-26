@@ -34,7 +34,7 @@ describe("buildFrame — defer groups on identity scatter", () => {
 
   it("does not intern group ids until groups are read", () => {
     const binding = pointBinding(table);
-    const frame = buildFrame(binding, table, [], []);
+    const frame = buildFrame(binding, table, { warnings: [], advisories: [] });
     expect(isDeferredGroups(frame)).toBe(true);
     expect(typeof Object.getOwnPropertyDescriptor(frame, "inputGroups")?.get).toBe("function");
   });
@@ -49,14 +49,14 @@ describe("buildFrame — defer groups on identity scatter", () => {
       table,
       [],
     );
-    const frame = buildFrame(binding, table, [], []);
+    const frame = buildFrame(binding, table, { warnings: [], advisories: [] });
     expect(isDeferredGroups(frame)).toBe(false);
     expect(frame.groups).toEqual([0, 1, 0]);
   });
 
   it("resolves the same first-seen ids as eager deriveLayerGroups", () => {
     const binding = pointBinding(table);
-    const frame = buildFrame(binding, table, [], []);
+    const frame = buildFrame(binding, table, { warnings: [], advisories: [] });
     expect([...frame.inputGroups]).toEqual([0, 1, 0]);
     expect([...frame.groups]).toEqual(deriveLayerGroups(binding, table));
   });

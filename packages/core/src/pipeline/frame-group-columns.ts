@@ -11,7 +11,7 @@ import {
 import type { ColumnTable } from "../table.js";
 import { getTemporalRuntime } from "../temporal-runtime.js";
 
-import { sharedStat } from "./shared-stat.js";
+import { cachedStat, type StatCache } from "./stat-cache.js";
 import { styleBinIndex } from "./style-bin-index.js";
 import { positionDiscreteness } from "./temporal-position.js";
 import type { LayerBinding, StyleBinding } from "./types.js";
@@ -160,8 +160,12 @@ export function deriveLayerGroups(binding: LayerBinding, table: ColumnTable): nu
 }
 
 /** `deriveLayerGroups` during a pipeline run: layers with equal mappings share the result. */
-export function sharedLayerGroups(binding: LayerBinding, table: ColumnTable): number[] {
-  return sharedStat(groupRows, rowGrouping(binding, table));
+export function sharedLayerGroups(
+  binding: LayerBinding,
+  table: ColumnTable,
+  statCache?: StatCache,
+): number[] {
+  return cachedStat(statCache, groupRows, rowGrouping(binding, table));
 }
 
 function groupingInputs(

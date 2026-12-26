@@ -9,7 +9,7 @@ import type { GeometryBatch } from "../scene.js";
 import { lineBatch } from "./geometry-paths-line.js";
 import { buildQuantileFrame } from "./frame-stats-quantile.js";
 import { registerGeomBatch } from "./geometry-registry.js";
-import { registerStatFrame } from "./frame-stats-registry.js";
+import { registerInternalStatFrame } from "./frame-stats-registry.js";
 
 function single(batch: GeometryBatch | null): GeometryBatch[] {
   return batch === null ? [] : [batch];
@@ -24,7 +24,5 @@ export function registerQuantile(): void {
   registerGeomBatch("quantile", (frame, fx, color, _fill, styles, warnings) =>
     single(lineBatch(frame, fx, color, styles, warnings)),
   );
-  registerStatFrame("quantile", (binding, table, groups, warnings) =>
-    buildQuantileFrame(binding, table, groups, warnings),
-  );
+  registerInternalStatFrame("quantile", buildQuantileFrame);
 }

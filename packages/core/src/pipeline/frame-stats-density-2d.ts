@@ -5,23 +5,28 @@
  */
 import type { Density2dParams } from "@ggts-sh/spec";
 
-import { statDensity2d } from "../stats/density-2d.js";
+import {
+  computeDensity2dSurfaces,
+  extractDensity2dContours,
+  type Density2dSurfaceInput,
+} from "../stats/density-2d.js";
 import type { ColumnTable } from "../table.js";
 
 import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
 import { makeColumnOf } from "./frame-stats-shared.js";
 import { statLayerFrame } from "./layer-frame.js";
+import { cachedStat } from "./stat-cache.js";
 import { positionColumn } from "./temporal-position.js";
-import { sharedStat } from "./shared-stat.js";
-import type { LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
+import type { FrameContext, LayerBinding, LayerFrame } from "./types.js";
 
 export function buildDensity2dFrame(
   binding: LayerBinding,
   table: ColumnTable,
   groups: readonly number[],
-  warnings: PipelineWarning[],
+  context: FrameContext,
 ): LayerFrame {
   const { layer, index } = binding;
+  const { warnings, statCache } = context;
   const filled =
     layer.geom === "density_2d_filled" ||
     // stat may be density_2d_filled after normalize (hand LayerSpec union).
@@ -29,12 +34,21 @@ export function buildDensity2dFrame(
   const carried = carriedColumns(binding, table);
   const columnOf = makeColumnOf(binding);
   const baseParams = (layer.params ?? {}) as Density2dParams;
-  const result = sharedStat(statDensity2d, {
+  const surfaceInput: Density2dSurfaceInput = {
     x: positionColumn(table, binding.xField!, binding.xConversion, binding.xTransform),
     y: positionColumn(table, binding.yField!, binding.yConversion, binding.yTransform),
     groups,
+    ...(baseParams.h !== undefined && { h: baseParams.h }),
+    ...(baseParams.adjust !== undefined && { adjust: baseParams.adjust }),
+    ...(baseParams.n !== undefined && { n: baseParams.n }),
+  };
+  const surfaces = cachedStat(statCache, computeDensity2dSurfaces, surfaceInput);
+  const result = extractDensity2dContours(surfaces, {
     carried,
-    params: { ...baseParams, filled },
+    bins: baseParams.bins,
+    breaks: baseParams.breaks,
+    binwidth: baseParams.binwidth,
+    filled,
   });
   removedStatWarning(
     result.dropped,

@@ -26,6 +26,7 @@ export { CANVAS_AUTO_THRESHOLD, PipelineError } from "./types-public.js";
 export type {
   ColorBinding,
   FinalizedLayerFrame,
+  FrameContext,
   LayerBinding,
   LayerFrame,
   RuleForm,

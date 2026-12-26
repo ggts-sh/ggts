@@ -9,7 +9,7 @@ import type { GeometryBatch } from "../scene.js";
 import { edgeRectsBatch } from "./geometry-edge-rects.js";
 import { buildBin2dFrame } from "./frame-stats-bin-2d.js";
 import { registerGeomBatch } from "./geometry-registry.js";
-import { registerStatFrame } from "./frame-stats-registry.js";
+import { registerInternalStatFrame } from "./frame-stats-registry.js";
 
 function single(batch: GeometryBatch | null): GeometryBatch[] {
   return batch === null ? [] : [batch];
@@ -24,9 +24,5 @@ export function registerBin2d(): void {
   registerGeomBatch("bin_2d", (frame, fx, color, fill, styles, warnings) =>
     single(edgeRectsBatch(frame, fx, fill, color, styles, warnings)),
   );
-  registerStatFrame(
-    "bin_2d",
-    (binding, table, groups, warnings, advisories, _binRange, _functionDomain, filters) =>
-      buildBin2dFrame(binding, table, groups, warnings, advisories, filters),
-  );
+  registerInternalStatFrame("bin_2d", buildBin2dFrame);
 }

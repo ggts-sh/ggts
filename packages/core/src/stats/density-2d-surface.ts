@@ -1,0 +1,342 @@
+/**
+ * Pure bivariate product-Gaussian KDE surface computation for stat_density_2d (#802).
+ *
+ * Bandwidth: MASS::bandwidth.nrd then kde2d's h/4 scaling (fixture-oriented).
+ * Grid: n×n over data range expanded by 5% each side (approx ggplot expand).
+ * KDE surface: sorted-x sliding window plus a per-row y gather (same ±8σ
+ * product kernel as a full G²·n scan; visits only the pairs inside both
+ * windows, and computes each sample's x and y factors once per grid line).
+ */
+import { sortRowsByKey } from "../sort-rows.js";
+import { quantile7, sampleSD } from "./numeric.js";
+
+export interface Density2dSurfaceInput {
+  x: Float64Array;
+  y: Float64Array;
+  groups: readonly number[];
+  h?: number | readonly number[] | undefined;
+  adjust?: number | undefined;
+  n?: number | undefined;
+}
+
+export interface Density2dSurface {
+  gx: Float64Array;
+  gy: Float64Array;
+  z: number[][];
+  zmin: number;
+  zmax: number;
+}
+
+export interface Density2dSurfaces {
+  groupOrder: number[];
+  sampleRows: number[];
+  byGroup: (Density2dSurface | null)[];
+  dropped: number;
+}
+
+/**
+ * MASS::bandwidth.nrd — 4 * 1.06 * min(sd, IQR/1.34) * n^(-1/5).
+ * kde2d then divides by 4 → effective 1.06 * s * n^(-1/5).
+ */
+export function bandwidthNRD(sorted: Float64Array): number {
+  const n = sorted.length;
+  if (n < 2) return 1;
+  const hi = sampleSD(sorted);
+  const iqr = quantile7(sorted, 0.75) - quantile7(sorted, 0.25);
+  let lo = Math.min(hi, iqr / 1.34);
+  if (!(lo > 0)) {
+    lo = hi > 0 ? hi : Math.abs(sorted[0]!) || 1;
+  }
+  return 4 * 1.06 * lo * Math.pow(n, -0.2);
+}
+
+const INV_SQRT_2PI = 1 / Math.sqrt(2 * Math.PI);
+
+function dnorm(u: number): number {
+  return INV_SQRT_2PI * Math.exp(-0.5 * u * u);
+}
+
+export type ProductKdeGridOptions = {
+  /**
+   * When true, also return how many (grid-cell, sample) pairs the inner loop
+   * examined — those inside both the x and the y window. Complexity tests only.
+   */
+  countExaminations?: boolean;
+};
+
+export type ProductKdeGridResult = number[][] & {
+  examinations?: number;
+};
+
+function sortedPairs(xs: Float64Array, ys: Float64Array) {
+  const order = Array.from({ length: xs.length }, (_, i) => i);
+  sortRowsByKey(order, xs);
+  const x = new Float64Array(xs.length);
+  const y = new Float64Array(xs.length);
+  for (let i = 0; i < xs.length; i++) {
+    x[i] = xs[order[i]!]!;
+    y[i] = ys[order[i]!]!;
+  }
+  return { x, y };
+}
+
+/** Samples per block: bounds the table of x factors to grid columns x this. */
+const KDE_BLOCK = 4096;
+
+/**
+ * Fill each grid column's x window [lo, hi) over a block of ascending x, and
+ * the block's x factors inside it (one row of `size` per column).
+ */
+function fillXFactors(
+  blockX: Float64Array,
+  gx: Float64Array,
+  hx: number,
+  size: number,
+  lo: Int32Array,
+  hi: Int32Array,
+  xFactor: Float64Array,
+): void {
+  const wx = 8 * hx;
+  let from = 0;
+  let to = 0;
+  for (let i = 0; i < gx.length; i++) {
+    const xi = gx[i]!;
+    while (from < blockX.length && blockX[from]! < xi - wx) from++;
+    while (to < blockX.length && !(blockX[to]! > xi + wx)) to++;
+    lo[i] = from;
+    hi[i] = to;
+    for (let k = from; k < to; k++) xFactor[i * size + k] = dnorm((xi - blockX[k]!) / hx);
+  }
+}
+
+/** Gather a grid row's samples between from and to: block index and y factor. */
+function packRow(
+  y: number,
+  hy: number,
+  blockY: Float64Array,
+  from: number,
+  to: number,
+  rowSample: Int32Array,
+  rowFactor: Float64Array,
+): number {
+  const wy = 8 * hy;
+  let count = 0;
+  for (let k = from; k < to; k++) {
+    const dy = y - blockY[k]!;
+    if (Math.abs(dy) > wy) continue;
+    rowSample[count] = k;
+    rowFactor[count] = dnorm(dy / hy);
+    count++;
+  }
+  return count;
+}
+
+/**
+ * Product-Gaussian KDE on a regular grid.
+ *
+ * The kernel is a product, so a sample's x factor depends only on the grid
+ * column and its y factor only on the grid row. Each is computed once: O(G·n)
+ * exponentials, then one multiply-add per sample-cell pair inside both windows.
+ * Samples are sorted once by x, so a column's x window is an index range, and
+ * each row gathers the samples inside its y window once.
+ *
+ * `gx` must ascend (the x windows only move forward). Same ±8σ truncation and
+ * invN scaling as the historical direct product (MASS::kde2d-shaped), and the
+ * same ascending-x addend order, so the surface is unchanged bit for bit.
+ */
+export function productKdeGrid(
+  xs: Float64Array,
+  ys: Float64Array,
+  gx: Float64Array,
+  gy: Float64Array,
+  hx: number,
+  hy: number,
+  options: ProductKdeGridOptions = {},
+): ProductKdeGridResult {
+  const nx = xs.length;
+  const gridNX = gx.length;
+  const gridNY = gy.length;
+  const z: ProductKdeGridResult = Array.from({ length: gridNY }, () =>
+    Array.from({ length: gridNX }, () => 0),
+  );
+  if (nx === 0 || gridNX === 0 || gridNY === 0 || !(hx > 0) || !(hy > 0)) {
+    if (options.countExaminations === true) z.examinations = 0;
+    return z;
+  }
+
+  const { x: sortedX, y: sortedY } = sortedPairs(xs, ys);
+
+  const invN = 1 / (nx * hx * hy);
+  let examinations = 0;
+
+  const size = Math.min(KDE_BLOCK, nx);
+  const lo = new Int32Array(gridNX);
+  const hi = new Int32Array(gridNX);
+  const xFactor = new Float64Array(gridNX * size);
+  const rowSample = new Int32Array(size);
+  const rowFactor = new Float64Array(size);
+
+  for (let start = 0; start < nx; start += size) {
+    const end = start + size;
+    fillXFactors(sortedX.subarray(start, end), gx, hx, size, lo, hi, xFactor);
+    const blockY = sortedY.subarray(start, end);
+
+    for (let j = 0; j < gridNY; j++) {
+      const count = packRow(gy[j]!, hy, blockY, lo[0]!, hi.at(-1)!, rowSample, rowFactor);
+      const row = z[j]!;
+      let first = 0;
+      for (let i = 0; i < gridNX; i++) {
+        while (first < count && rowSample[first]! < lo[i]!) first++;
+        let s = row[i]!;
+        let m = first;
+        for (; m < count && rowSample[m]! < hi[i]!; m++) {
+          s += xFactor[i * size + rowSample[m]!]! * rowFactor[m]!;
+        }
+        examinations += m - first;
+        row[i] = s;
+      }
+    }
+  }
+
+  for (const row of z) for (let i = 0; i < gridNX; i++) row[i] = row[i]! * invN;
+  if (options.countExaminations === true) z.examinations = examinations;
+  return z;
+}
+
+function expandRange(min: number, max: number, mul = 0.05): [number, number] {
+  if (!(max > min)) {
+    const pad = Math.abs(min) || 1;
+    return [min - pad * mul, max + pad * mul];
+  }
+  const mid = (min + max) / 2;
+  const half = ((max - min) / 2) * (1 + mul);
+  return [mid - half, mid + half];
+}
+
+function linspace(from: number, to: number, n: number): Float64Array {
+  const out = new Float64Array(n);
+  if (n === 1) {
+    out[0] = from;
+    return out;
+  }
+  const step = (to - from) / (n - 1);
+  for (let i = 0; i < n; i++) out[i] = from + i * step;
+  return out;
+}
+
+function resolveH(
+  xs: Float64Array,
+  ys: Float64Array,
+  params: Pick<Density2dSurfaceInput, "h" | "adjust">,
+): [number, number] {
+  const adjust = params.adjust ?? 1;
+  const h = params.h;
+  let hx: number;
+  let hy: number;
+  if (h === undefined) {
+    const sx = xs.toSorted();
+    const sy = ys.toSorted();
+    hx = bandwidthNRD(sx);
+    hy = bandwidthNRD(sy);
+  } else if (typeof h === "number") {
+    if (!(h > 0)) throw new Error("density_2d: params.h must be > 0");
+    hx = h;
+    hy = h;
+  } else if (h.length >= 2) {
+    const hx0 = h[0]!;
+    const hy0 = h[1]!;
+    if (!(hx0 > 0) || !(hy0 > 0)) {
+      throw new Error("density_2d: params.h entries must be > 0");
+    }
+    hx = hx0;
+    hy = hy0;
+  } else {
+    throw new Error("density_2d: params.h must be a number or [hx, hy]");
+  }
+  // MASS::kde2d scales bandwidth.nrd by 1/4
+  return [(hx * adjust) / 4, (hy * adjust) / 4];
+}
+
+function collectFiniteRows(input: Pick<Density2dSurfaceInput, "x" | "y" | "groups">) {
+  const order: number[] = [];
+  const rowsByGroup = new Map<number, number[]>();
+  let dropped = 0;
+  for (let i = 0; i < input.x.length; i++) {
+    if (!Number.isFinite(input.x[i]!) || !Number.isFinite(input.y[i]!)) {
+      dropped++;
+      continue;
+    }
+    const group = input.groups[i]!;
+    let rows = rowsByGroup.get(group);
+    if (rows === undefined) {
+      rows = [];
+      rowsByGroup.set(group, rows);
+      order.push(group);
+    }
+    rows.push(i);
+  }
+  return { order, rowsByGroup, dropped };
+}
+
+function groupValues(input: Pick<Density2dSurfaceInput, "x" | "y">, rows: number[]) {
+  const x = new Float64Array(rows.length);
+  const y = new Float64Array(rows.length);
+  let xmin = Infinity;
+  let xmax = -Infinity;
+  let ymin = Infinity;
+  let ymax = -Infinity;
+  for (let i = 0; i < rows.length; i++) {
+    x[i] = input.x[rows[i]!]!;
+    y[i] = input.y[rows[i]!]!;
+    if (x[i]! < xmin) xmin = x[i]!;
+    if (x[i]! > xmax) xmax = x[i]!;
+    if (y[i]! < ymin) ymin = y[i]!;
+    if (y[i]! > ymax) ymax = y[i]!;
+  }
+  return { x, y, xmin, xmax, ymin, ymax };
+}
+
+function densitySurface(
+  input: Pick<Density2dSurfaceInput, "x" | "y">,
+  rows: number[],
+  params: Pick<Density2dSurfaceInput, "h" | "adjust">,
+  gridN: number,
+): Density2dSurface | null {
+  const values = groupValues(input, rows);
+  let bandwidth: [number, number];
+  try {
+    bandwidth = resolveH(values.x, values.y, params);
+  } catch {
+    return null;
+  }
+  const [hx, hy] = bandwidth;
+  if (!(hx > 0) || !(hy > 0)) return null;
+  const [x0, x1] = expandRange(values.xmin, values.xmax, 0.05);
+  const [y0, y1] = expandRange(values.ymin, values.ymax, 0.05);
+  const gx = linspace(x0, x1, gridN);
+  const gy = linspace(y0, y1, gridN);
+  const z = productKdeGrid(values.x, values.y, gx, gy, hx, hy);
+  let zmin = Infinity;
+  let zmax = -Infinity;
+  for (const row of z) {
+    for (const value of row) {
+      if (value < zmin) zmin = value;
+      if (value > zmax) zmax = value;
+    }
+  }
+  return { gx, gy, z, zmin, zmax };
+}
+
+/** Pure per-group 2D KDE surface computation with no module-global cache. */
+export function computeDensity2dSurfaces(input: Density2dSurfaceInput): Density2dSurfaces {
+  const gridN = input.n ?? 100;
+  const { order: groupOrder, rowsByGroup, dropped } = collectFiniteRows(input);
+  const sampleRows: number[] = [];
+  const byGroup: (Density2dSurface | null)[] = [];
+  for (const group of groupOrder) {
+    const rows = rowsByGroup.get(group)!;
+    sampleRows.push(rows[0]!);
+    byGroup.push(rows.length < 2 ? null : densitySurface(input, rows, input, gridN));
+  }
+  return { groupOrder, sampleRows, byGroup, dropped };
+}

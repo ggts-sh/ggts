@@ -23,7 +23,7 @@ describe("buildFrame — bin default advisory", () => {
       table,
       warnings,
     );
-    buildFrame(binding, table, warnings, advisories);
+    buildFrame(binding, table, { warnings, advisories });
     expect(advisories.some((a) => a.code === "bin-default-bins")).toBe(true);
   });
 });

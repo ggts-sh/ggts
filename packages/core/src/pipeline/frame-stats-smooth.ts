@@ -9,22 +9,30 @@ import type { ColumnTable } from "../table.js";
 import { carriedColumns, removedStatWarning } from "./frame-helpers.js";
 import { packSmoothLayerFrame } from "./frame-stats-smooth-frame.js";
 import { makeColumnOf } from "./frame-stats-shared.js";
+import { cachedStat } from "./stat-cache.js";
 import { positionColumn } from "./temporal-position.js";
-import { sharedStat } from "./shared-stat.js";
-import type { Advisory, LayerBinding, LayerFrame, PipelineWarning } from "./types.js";
+import type { FrameContext, LayerBinding, LayerFrame } from "./types.js";
 
 export function buildSmoothFrame(
   binding: LayerBinding,
   table: ColumnTable,
   groups: readonly number[],
-  warnings: PipelineWarning[],
-  advisories: Advisory[],
+  context: FrameContext,
 ): LayerFrame {
   const { layer, index } = binding;
+  const { warnings, advisories, statCache } = context;
   const carried = carriedColumns(binding, table);
   const columnOf = makeColumnOf(binding);
-  const params = (layer.params ?? {}) as SmoothParams;
-  const result = sharedStat(statSmooth, {
+  const rawParams = (layer.params ?? {}) as SmoothParams;
+  const params = {
+    ...(rawParams.method !== undefined && { method: rawParams.method }),
+    ...(rawParams.se !== undefined && { se: rawParams.se }),
+    ...(rawParams.level !== undefined && { level: rawParams.level }),
+    ...(rawParams.span !== undefined && { span: rawParams.span }),
+    ...(rawParams.degree !== undefined && { degree: rawParams.degree }),
+    ...(rawParams.n !== undefined && { n: rawParams.n }),
+  };
+  const result = cachedStat(statCache, statSmooth, {
     x: positionColumn(table, binding.xField!, binding.xConversion, binding.xTransform),
     y: positionColumn(table, binding.yField!, binding.yConversion, binding.yTransform),
     groups,
