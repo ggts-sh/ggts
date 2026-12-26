@@ -58,11 +58,7 @@ export function installLegendFocusReconcileEffects(ports: LegendFocusReconcilePo
         ? Number(active.dataset["index"])
         : null;
     const currentRoving = ports.rovingIndex();
-    const plan = planLegendRovingFocusSync({
-      currentRoving,
-      entryCount: count,
-      focusedIndex,
-    });
+    const plan = planLegendRovingFocusSync(currentRoving, count, focusedIndex);
     if (plan.nextIndex !== currentRoving) ports.setRovingIndex(plan.nextIndex);
     if (plan.type !== "refocus") return;
     const returnIndex = plan.returnIndex;
@@ -78,13 +74,13 @@ export function installLegendFocusReconcileEffects(ports: LegendFocusReconcilePo
     const committed = ports.committed();
     if (committed === null) return;
     const usesLocalEmphasis = ports.interaction() === undefined;
-    const plan = planLegendCommittedReconcile({
+    const plan = planLegendCommittedReconcile(
       committed,
-      entries: ports.entries(),
-      keyIndex: ports.entryKeys().legendEntryKeyIndex,
+      ports.entries(),
+      ports.entryKeys().legendEntryKeyIndex,
       usesLocalEmphasis,
-      localEmphasisCount: usesLocalEmphasis ? ports.emphasisKeys.value.length : 0,
-    });
+      usesLocalEmphasis ? ports.emphasisKeys.value.length : 0,
+    );
     switch (plan.type) {
       case "noop":
         return;
@@ -106,11 +102,11 @@ export function installLegendFocusReconcileEffects(ports: LegendFocusReconcilePo
   $effect(() => {
     const preview = ports.preview();
     if (preview === null) return;
-    const next = reconcileLegendPreview({
-      preview: { identity: preview.action.identity, keys: preview.keys },
-      entries: ports.entries(),
-      keyIndex: ports.entryKeys().legendEntryKeyIndex,
-    });
+    const next = reconcileLegendPreview(
+      { identity: preview.action.identity, keys: preview.keys },
+      ports.entries(),
+      ports.entryKeys().legendEntryKeyIndex,
+    );
     if (next === null) {
       ports.previewLegend(null);
       return;
@@ -124,13 +120,13 @@ export function installLegendFocusReconcileEffects(ports: LegendFocusReconcilePo
 
   $effect(() => {
     const usesLocalEmphasis = ports.interaction() === undefined;
-    const plan = planLegendFocusDisabledClear({
-      legendFocusEnabled: ports.legendFocusEnabled(),
-      hasPreview: ports.preview() !== null,
-      hasCommitted: ports.committed() !== null,
-      hasLocalEmphasis: usesLocalEmphasis && ports.emphasisKeys.value.length > 0,
+    const plan = planLegendFocusDisabledClear(
+      ports.legendFocusEnabled(),
+      ports.preview() !== null,
+      ports.committed() !== null,
+      usesLocalEmphasis && ports.emphasisKeys.value.length > 0,
       usesLocalEmphasis,
-    });
+    );
     switch (plan.type) {
       case "noop":
         return;

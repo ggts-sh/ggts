@@ -5,6 +5,7 @@ import {
   activeLegendFilterBindings,
   buildInteractiveLegendEntries,
   computeFilterableLegendEntries,
+  filterFieldFor,
   hasScaledConstantEntry,
   isLegendValueKeyVisible,
   isLegendValueVisible,
@@ -15,6 +16,7 @@ import {
   reconcileLegendFilterCatalogs,
   reconcileLegendFilterClause,
   reconcileLegendFilterValues,
+  resolveLegendFilterOptions,
   resolveLegendFilterReset,
   resolveLegendFilterToggle,
 } from "../src/interaction-entry.js";
@@ -148,12 +150,12 @@ describe("legend filter state transitions", () => {
       field: "group",
       visible: true,
     };
-    const toggled = resolveLegendFilterToggle({
-      options: { mode: "exclude", multiple: true },
-      clauses: [],
+    const toggled = resolveLegendFilterToggle(
+      { mode: "exclude", multiple: true },
+      [],
       target,
-      source: "pointer",
-    });
+      "pointer",
+    );
     expect(toggled).toEqual({
       clauses: [{ scale: "color", field: "group", values: ["north"], mode: "exclude" }],
       visible: false,
@@ -166,7 +168,7 @@ describe("legend filter state transitions", () => {
       announcement: "North region hidden.",
     });
     expect(Object.isFrozen(toggled!.clauses)).toBe(false);
-    expect(resolveLegendFilterReset({ clauses: toggled!.clauses, source: "keyboard" })).toEqual({
+    expect(resolveLegendFilterReset(toggled!.clauses, "keyboard")).toEqual({
       clauses: [],
       event: { type: "legend-filter", phase: "clear", source: "keyboard", clause: null },
     });
@@ -179,24 +181,24 @@ describe("legend filter state transitions", () => {
     const remappedSpec = gg([{ x: 1, y: 1, other: "a" }], aes({ x: "x", y: "y", color: "other" }))
       .geomPoint()
       .spec();
-    const remapResult = reconcileLegendFilterCapabilityAndMode({
+    const remapResult = reconcileLegendFilterCapabilityAndMode(
       clauses,
-      appliedMode: "exclude",
-      options: { mode: "exclude", multiple: true },
-      bindings: activeLegendFilterBindings(remappedSpec),
-    });
+      "exclude",
+      { mode: "exclude", multiple: true },
+      activeLegendFilterBindings(remappedSpec),
+    );
     expect(remapResult.clauses).toEqual([]);
     expect(remapResult.events).toEqual([
       { type: "legend-filter", phase: "clear", source: "programmatic", clause: null },
     ]);
 
     const sameBindings = new Map([["color", new Set(["group"])]]);
-    const modeResult = reconcileLegendFilterCapabilityAndMode({
+    const modeResult = reconcileLegendFilterCapabilityAndMode(
       clauses,
-      appliedMode: "exclude",
-      options: { mode: "include", multiple: true },
-      bindings: sameBindings,
-    });
+      "exclude",
+      { mode: "include", multiple: true },
+      sameBindings,
+    );
     expect(modeResult.clauses).toEqual([]);
     expect(modeResult.appliedMode).toBe("include");
     expect(modeResult.events).toEqual([
@@ -228,24 +230,22 @@ describe("legend filter state transitions", () => {
       { legend: discreteLegend, entry: discreteLegend.entries[0]!, field: "group", visible: true },
       { legend: discreteLegend, entry: discreteLegend.entries[1]!, field: "group", visible: true },
     ];
-    const seeded = reconcileLegendFilterCatalogs({
-      clauses: [{ scale: "color", field: "group", values: ["north", "south"], mode: "exclude" }],
-      modelLoaded: true,
-      optionsActive: true,
+    const seeded = reconcileLegendFilterCatalogs(
+      [{ scale: "color", field: "group", values: ["north", "south"], mode: "exclude" }],
+      true,
       bindings,
-      entries: initialEntries,
-      priorFingerprints: new Map(),
-    });
+      initialEntries,
+      new Map(),
+    );
     expect(seeded.events).toEqual([]);
 
-    const shrunk = reconcileLegendFilterCatalogs({
-      clauses: seeded.clauses,
-      modelLoaded: true,
-      optionsActive: true,
+    const shrunk = reconcileLegendFilterCatalogs(
+      seeded.clauses,
+      true,
       bindings,
-      entries: [initialEntries[1]!],
-      priorFingerprints: seeded.fingerprints,
-    });
+      [initialEntries[1]!],
+      seeded.fingerprints,
+    );
     expect(shrunk.events).toEqual([
       {
         type: "legend-filter",
@@ -255,14 +255,13 @@ describe("legend filter state transitions", () => {
       },
     ]);
 
-    const removed = reconcileLegendFilterCatalogs({
-      clauses: shrunk.clauses,
-      modelLoaded: true,
-      optionsActive: true,
+    const removed = reconcileLegendFilterCatalogs(
+      shrunk.clauses,
+      true,
       bindings,
-      entries: [],
-      priorFingerprints: shrunk.fingerprints,
-    });
+      [],
+      shrunk.fingerprints,
+    );
     expect(removed.events).toEqual([
       {
         type: "legend-filter",
@@ -271,5 +270,32 @@ describe("legend filter state transitions", () => {
         clause: { scale: "color", field: "group", values: ["south"], mode: "exclude" },
       },
     ]);
+  });
+
+  it("validates runtime mode in resolveLegendFilterOptions and inspects secondary aesthetics", () => {
+    const invalidMode = "toggle" as unknown as "include" | "exclude";
+    expect(() => resolveLegendFilterOptions({ mode: invalidMode })).toThrow(TypeError);
+    expect(resolveLegendFilterOptions(null as unknown as boolean)).toBeNull();
+
+    const mergedLegend: SceneDiscreteLegend = {
+      ...discreteLegend,
+      aesthetics: ["color", "shape"],
+    };
+    expect(
+      filterFieldFor(
+        {
+          layerFields: [
+            [
+              { channel: "color", field: "group" },
+              { channel: "shape", field: "other" },
+            ],
+          ],
+        },
+        mergedLegend.aesthetics ?? mergedLegend.scale,
+      ),
+    ).toBeNull();
+    expect(
+      hasScaledConstantEntry({ layerScaledConstants: [{ shape: "north" }] }, mergedLegend),
+    ).toBe(true);
   });
 });

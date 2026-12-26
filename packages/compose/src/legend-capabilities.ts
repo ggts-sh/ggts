@@ -31,7 +31,7 @@ export type ResolvedLegendCapabilities = {
 type LayerLike = { readonly kind: string; readonly value?: unknown };
 
 function isEnabled(input: unknown): boolean {
-  return input !== undefined && input !== false;
+  return input !== undefined && input !== null && input !== false;
 }
 
 function assertValidFilterMode(mode: unknown): asserts mode is LegendFilterMode | undefined {
@@ -98,8 +98,15 @@ export function resolveLegendFocusCapability(input: {
   );
   return resolveCapability(input.plotProp, children, () => {
     const preview =
-      !(typeof input.plotProp === "object" && input.plotProp.preview === false) &&
-      !children.some((child) => typeof child.input === "object" && child.input.preview === false);
+      !(
+        typeof input.plotProp === "object" &&
+        input.plotProp !== null &&
+        input.plotProp.preview === false
+      ) &&
+      !children.some(
+        (child) =>
+          typeof child.input === "object" && child.input !== null && child.input.preview === false,
+      );
     return preview ? true : { preview: false };
   });
 }
@@ -113,13 +120,17 @@ export function resolveLegendFilterCapability(input: {
   readonly plotProp: FilterInput | undefined;
   readonly layers: readonly LayerLike[];
 }): ResolvedLegendFilterCapability {
-  if (typeof input.plotProp === "object") assertValidFilterMode(input.plotProp.mode);
+  if (typeof input.plotProp === "object" && input.plotProp !== null) {
+    assertValidFilterMode(input.plotProp.mode);
+  }
   const children = readEnabledLayers<Exclude<LegendFilterLayerValue, null>>(
     input.layers,
     "legendFilter",
   );
   for (const child of children) {
-    if (typeof child.input === "object") assertValidFilterMode(child.input.mode);
+    if (typeof child.input === "object" && child.input !== null) {
+      assertValidFilterMode(child.input.mode);
+    }
   }
   return resolveCapability(input.plotProp, children, () => {
     let mode: LegendFilterMode | undefined;

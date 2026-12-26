@@ -117,12 +117,12 @@ export function createLegendFocusState(deps: LegendFocusStateDeps): LegendFocusS
 
   const effectiveEmphasisKeys: readonly PropertyKey[] = $derived.by(() => {
     const baseKeys = emphasisKeys.value;
-    return resolveLegendEmphasisKeys({
-      legendFocusEnabled: deps.legendFocusEnabled(),
-      previewKeys: legendPreview?.keys ?? null,
-      controllerKeys: deps.interaction() === undefined ? null : baseKeys,
-      localKeys: baseKeys,
-    });
+    return resolveLegendEmphasisKeys(
+      deps.legendFocusEnabled(),
+      legendPreview?.keys ?? null,
+      deps.interaction() === undefined ? null : baseKeys,
+      baseKeys,
+    );
   });
 
   function emitLegendFocus(event: LegendFocusEvent): void {
@@ -220,12 +220,12 @@ export function createLegendFocusState(deps: LegendFocusStateDeps): LegendFocusS
 
   function commitLegend(action: LegendEntryAction): void {
     const keys = deps.entryKeys().keysForLegend(action);
-    const commit = resolveLegendCommitAction({
-      pressed: deps.pressed(),
-      identity: action.identity,
-      keyCount: keys.length,
-      entrySource: action.source,
-    });
+    const commit = resolveLegendCommitAction(
+      deps.pressed(),
+      action.identity,
+      keys.length,
+      action.source,
+    );
     switch (commit.type) {
       case "toggle-clear":
         clearLegendFocus(commit.source);

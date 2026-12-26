@@ -44,18 +44,16 @@ export const IMPLICIT_STEPS_INSPECT_CONFIG: Omit<
  * True when any focused `steps` legend matching `channels` should enable
  * implicit exact mark-to-legend hover preview (no tooltip or crosshair).
  */
-export function hasImplicitStepsPreviewLegend(input: {
-  readonly legendFocusEnabled: boolean;
-  readonly legendFocusPreviewEnabled: boolean;
-  readonly hasExplicitInspect: boolean;
-  readonly legends: readonly SceneLegend[];
-  readonly channels: LegendChannelSet;
-}): boolean {
-  const { channels } = input;
-  if (input.hasExplicitInspect || !input.legendFocusEnabled || !input.legendFocusPreviewEnabled)
-    return false;
+export function hasImplicitStepsPreviewLegend(
+  legendFocusEnabled: boolean,
+  legendFocusPreviewEnabled: boolean,
+  hasExplicitInspect: boolean,
+  legends: readonly SceneLegend[],
+  channels: LegendChannelSet,
+): boolean {
+  if (hasExplicitInspect || !legendFocusEnabled || !legendFocusPreviewEnabled) return false;
   if (channels !== "all" && channels.size === 0) return false;
-  return buildInteractiveLegendEntries(input.legends).some((entry) => {
+  return buildInteractiveLegendEntries(legends).some((entry) => {
     if (entry.legend.type !== "steps") return false;
     if (channels === "all") return true;
     const aesthetics = entry.legend.aesthetics ?? [entry.legend.scale];
@@ -106,14 +104,14 @@ export function resolveLegendPreviewKeysDecision(
  * Emphasis keys shown while legend focus is enabled vs disabled.
  * Controller emphasis still flows through when local focus controls are off.
  */
-export function resolveLegendEmphasisKeys(input: {
-  readonly legendFocusEnabled: boolean;
-  readonly previewKeys: readonly PropertyKey[] | null;
-  readonly controllerKeys: readonly PropertyKey[] | null;
-  readonly localKeys: readonly PropertyKey[];
-}): readonly PropertyKey[] {
-  if (!input.legendFocusEnabled) return input.controllerKeys ?? NO_EMPHASIS;
-  return input.previewKeys ?? input.controllerKeys ?? input.localKeys;
+export function resolveLegendEmphasisKeys(
+  legendFocusEnabled: boolean,
+  previewKeys: readonly PropertyKey[] | null,
+  controllerKeys: readonly PropertyKey[] | null,
+  localKeys: readonly PropertyKey[],
+): readonly PropertyKey[] {
+  if (!legendFocusEnabled) return controllerKeys ?? NO_EMPHASIS;
+  return previewKeys ?? controllerKeys ?? localKeys;
 }
 
 export type LegendPreviewState = {
@@ -125,19 +123,19 @@ export type LegendPreviewState = {
  * Reconcile a transient preview against the current entry list / key index.
  * Clears when the identity disappears or its keys empty; refreshes when membership changes.
  */
-export function reconcileLegendPreview(input: {
-  readonly preview: LegendPreviewState | null;
-  readonly entries: readonly InteractiveLegendEntry[];
-  readonly keyIndex: LegendEntryKeyIndex;
-}): LegendPreviewState | null {
-  if (input.preview === null) return null;
-  const current = input.entries.find(({ identity }) =>
-    sameLegendEntryIdentity(identity, input.preview!.identity),
+export function reconcileLegendPreview(
+  preview: LegendPreviewState | null,
+  entries: readonly InteractiveLegendEntry[],
+  keyIndex: LegendEntryKeyIndex,
+): LegendPreviewState | null {
+  if (preview === null) return null;
+  const current = entries.find(({ identity }) =>
+    sameLegendEntryIdentity(identity, preview.identity),
   );
   if (current === undefined) return null;
-  const keys = input.keyIndex.keysFor(current.identity);
+  const keys = keyIndex.keysFor(current.identity);
   if (keys.length === 0) return null;
-  if (samePropertyKeySet(keys, input.preview.keys)) return input.preview;
+  if (samePropertyKeySet(keys, preview.keys)) return preview;
   return { identity: current.identity, keys };
 }
 
@@ -152,20 +150,20 @@ export type LegendCommittedReconcilePlan =
   | { readonly type: "clear-committed-local-emit" };
 
 /** Pure plan for committed-legend reconciliation after data/domain reshuffle. */
-export function planLegendCommittedReconcile(input: {
-  readonly committed: LegendCommittedState | null;
-  readonly entries: readonly InteractiveLegendEntry[];
-  readonly keyIndex: LegendEntryKeyIndex;
-  readonly usesLocalEmphasis: boolean;
-  readonly localEmphasisCount: number;
-}): LegendCommittedReconcilePlan {
-  if (input.committed === null) return { type: "noop" };
-  const current = input.entries.find(({ identity }) =>
-    sameLegendEntryIdentity(identity, input.committed!.identity),
+export function planLegendCommittedReconcile(
+  committed: LegendCommittedState | null,
+  entries: readonly InteractiveLegendEntry[],
+  keyIndex: LegendEntryKeyIndex,
+  usesLocalEmphasis: boolean,
+  localEmphasisCount: number,
+): LegendCommittedReconcilePlan {
+  if (committed === null) return { type: "noop" };
+  const current = entries.find(({ identity }) =>
+    sameLegendEntryIdentity(identity, committed.identity),
   );
-  const currentKeys = current === undefined ? NO_KEYS : input.keyIndex.keysFor(current.identity);
-  if (samePropertyKeySet(currentKeys, input.committed.keys)) return { type: "noop" };
-  if (input.usesLocalEmphasis && input.localEmphasisCount > 0) {
+  const currentKeys = current === undefined ? NO_KEYS : keyIndex.keysFor(current.identity);
+  if (samePropertyKeySet(currentKeys, committed.keys)) return { type: "noop" };
+  if (usesLocalEmphasis && localEmphasisCount > 0) {
     return { type: "clear-committed-local-emit" };
   }
   return { type: "clear-committed" };
@@ -179,18 +177,17 @@ export type LegendFocusDisabledClearPlan =
   | { readonly type: "clear-host-local" };
 
 /** Pure plan when legend focus is turned off at runtime. */
-export function planLegendFocusDisabledClear(input: {
-  readonly legendFocusEnabled: boolean;
-  readonly hasPreview: boolean;
-  readonly hasCommitted: boolean;
-  readonly hasLocalEmphasis: boolean;
-  readonly usesLocalEmphasis: boolean;
-}): LegendFocusDisabledClearPlan {
-  if (input.legendFocusEnabled) return { type: "noop" };
-  if (!input.hasPreview && !input.hasCommitted && !input.hasLocalEmphasis) {
+export function planLegendFocusDisabledClear(
+  legendFocusEnabled: boolean,
+  hasPreview: boolean,
+  hasCommitted: boolean,
+  hasLocalEmphasis: boolean,
+  usesLocalEmphasis: boolean,
+): LegendFocusDisabledClearPlan {
+  if (legendFocusEnabled || (!hasPreview && !hasCommitted && !hasLocalEmphasis)) {
     return { type: "noop" };
   }
-  return input.usesLocalEmphasis ? { type: "clear-host-local" } : { type: "clear-host" };
+  return usesLocalEmphasis ? { type: "clear-host-local" } : { type: "clear-host" };
 }
 
 export type LegendRovingFocusSyncPlan =
@@ -199,21 +196,21 @@ export type LegendRovingFocusSyncPlan =
   | { readonly type: "refocus"; readonly nextIndex: number; readonly returnIndex: number };
 
 /** Pure plan for legend roving-index clamping and DOM refocus after entry changes. */
-export function planLegendRovingFocusSync(input: {
-  readonly currentRoving: number;
-  readonly entryCount: number;
-  readonly focusedIndex: number | null;
-}): LegendRovingFocusSyncPlan {
-  const nextIndex = clampLegendRovingIndex(input.currentRoving, input.entryCount);
-  if (input.focusedIndex === null || input.entryCount === 0) {
-    return nextIndex === input.currentRoving
+export function planLegendRovingFocusSync(
+  currentRoving: number,
+  entryCount: number,
+  focusedIndex: number | null,
+): LegendRovingFocusSyncPlan {
+  const nextIndex = clampLegendRovingIndex(currentRoving, entryCount);
+  if (focusedIndex === null || entryCount === 0) {
+    return nextIndex === currentRoving
       ? { type: "noop", nextIndex }
       : { type: "clamp-roving", nextIndex };
   }
   return {
     type: "refocus",
     nextIndex,
-    returnIndex: clampLegendRovingIndex(input.focusedIndex, input.entryCount),
+    returnIndex: clampLegendRovingIndex(focusedIndex, entryCount),
   };
 }
 
@@ -309,16 +306,15 @@ export type LegendCommitAction =
  * Pure routing for legend commits.
  * Priority: toggle-clear when pressed matches → ignore when keys are empty → commit.
  */
-export function resolveLegendCommitAction(input: {
-  readonly pressed: LegendEntryIdentity | null;
-  readonly identity: LegendEntryIdentity;
-  readonly keyCount: number;
-  readonly entrySource: LegendInteractionSource;
-}): LegendCommitAction {
-  const source = legendInteractionSource(input.entrySource);
-  if (sameLegendEntryIdentity(input.pressed, input.identity))
-    return { type: "toggle-clear", source };
-  if (input.keyCount === 0) return { type: "ignore" };
+export function resolveLegendCommitAction(
+  pressed: LegendEntryIdentity | null,
+  identity: LegendEntryIdentity,
+  keyCount: number,
+  entrySource: LegendInteractionSource,
+): LegendCommitAction {
+  const source = legendInteractionSource(entrySource);
+  if (sameLegendEntryIdentity(pressed, identity)) return { type: "toggle-clear", source };
+  if (keyCount === 0) return { type: "ignore" };
   return { type: "commit", source };
 }
 

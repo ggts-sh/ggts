@@ -43,7 +43,7 @@
     sceneWidth: number;
     sceneHeight: number;
     clearLayout?: ClearControlLayout | null;
-    onPreviewIndex: (index: number, source: "pointer") => void;
+    onPreviewIndex: (index: number) => void;
     onPreviewClear: () => void;
     onPointerDown: (event: PointerEvent, index: number) => void;
     onPointerUp: (event: PointerEvent, index: number) => void;
@@ -115,6 +115,8 @@
     scheduleHide();
   }
 
+  // Derive boolean so the hide-timer $effect only re-runs on pressed transitions,
+  // not on every clearLayout coordinate update.
   const clearPressed = $derived(clearLayout !== null);
 
   $effect(() => {
@@ -164,8 +166,7 @@
             style:height={`${rect.height}px`}
             onpointerenter={(event) => {
               pinChrome();
-              if (event.pointerType !== "touch")
-                onPreviewIndex(index, "pointer");
+              if (event.pointerType !== "touch") onPreviewIndex(index);
             }}
             onpointerleave={(event) => {
               onPreviewClear();

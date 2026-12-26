@@ -1,5 +1,5 @@
 /**
- * Current-era upgrade guidance (latest releases, 0.26 onward).
+ * Current-era upgrade guidance (latest releases, 0.38 onward).
  */
 
 export const UPGRADING_CURRENT_MD = `# Upgrade guide
@@ -34,10 +34,10 @@ The following experimental legend interaction surfaces changed:
   \`LegendFilterLayerValue\` and React \`GuideLegend\` / \`GuideColorsteps\`
   \`filter.mode\` types narrow from \`string\` to \`"include" | "exclude"\`, and
   invalid runtime filter modes throw \`TypeError\`.
-- \`@ggts-sh/core/interaction\` replaces string-keyed legend index maps
-  (\`legendIdentityKey\`, \`legendEntryKeys\`, and \`keysForLegendEntry\`) with
-  an opaque \`LegendEntryKeyIndex\` returned by \`buildLegendEntryKeyIndex\` and
-  \`buildLegendEntryKeyIndexForPlot\`. Use \`index.keysFor(identity)\` and
+- \`@ggts-sh/core/interaction\` replaces string-keyed legend index helpers
+  (\`legendIdentityKey\` and \`keysForLegendEntry\`; internal \`legendEntryKeys\` in
+  \`legend-focus.ts\` is also removed) with an opaque \`LegendEntryKeyIndex\`
+  returned by \`buildLegendEntryKeyIndex\` and \`buildLegendEntryKeyIndexForPlot\`. Use \`index.keysFor(identity)\` and
   \`sameLegendEntryIdentity(left, right)\` instead of \`"\${scale}:\${entryIndex}"\`
   strings.
 - \`@ggts-sh/core/interaction\` adds shared legend target geometry

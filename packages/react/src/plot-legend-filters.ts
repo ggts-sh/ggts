@@ -6,8 +6,16 @@ import type {
   LegendFilterClause,
 } from "@ggts-sh/core/interaction";
 
-export function legendFilterIdentityKey(identity: LegendEntryIdentity): string {
-  return `${identity.scale}:${String(identity.entryIndex)}`;
+export type LegendFilterFieldMap = ReadonlyMap<
+  LegendEntryIdentity["scale"],
+  ReadonlyMap<number, LegendFilterField | null>
+>;
+
+export function getLegendFilterField(
+  fields: LegendFilterFieldMap,
+  identity: LegendEntryIdentity,
+): LegendFilterField | null {
+  return fields.get(identity.scale)?.get(identity.entryIndex) ?? null;
 }
 
 export type LegendFilterBin = NonNullable<LegendFilterClause["bins"]>[number];
@@ -65,12 +73,18 @@ function legendFilterField(
 export function buildLegendFilterFields(
   model: RenderModel | null,
   entries: readonly InteractiveLegendEntry[],
-): ReadonlyMap<string, LegendFilterField | null> {
-  const fields = new Map<string, LegendFilterField | null>();
+): LegendFilterFieldMap {
+  const fields = new Map<LegendEntryIdentity["scale"], Map<number, LegendFilterField | null>>();
   if (model === null || entries.length === 0) return fields;
   const mappings = model.layerFields.flat();
-  for (const entry of entries)
-    fields.set(legendFilterIdentityKey(entry.identity), legendFilterField(mappings, entry));
+  for (const entry of entries) {
+    let byIndex = fields.get(entry.identity.scale);
+    if (byIndex === undefined) {
+      byIndex = new Map();
+      fields.set(entry.identity.scale, byIndex);
+    }
+    byIndex.set(entry.identity.entryIndex, legendFilterField(mappings, entry));
+  }
   return fields;
 }
 

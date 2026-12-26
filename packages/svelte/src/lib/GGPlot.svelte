@@ -295,9 +295,8 @@
           width={currentModel.scene.width}
           height={currentModel.scene.height}
           {pointer}
-          content={engine.interactionConfig.inspect?.content}
-          interactive={engine.interactionConfig.inspect?.contentMode ===
-            "interactive"}
+          content={engine.inspectConfig?.content}
+          interactive={engine.inspectConfig?.contentMode === "interactive"}
           docked={isTooltipDocked({
             inspectionState: currentInspection.state,
             widthPx: runtime.resolvedWidth,
@@ -308,8 +307,7 @@
           labs={engine.assembled?.labs ?? null}
           fontSizePx={currentModel.scene.theme.fontSize}
           axisFormatters={currentModel.axisFormatters}
-          tooltipTotal={engine.interactionConfig.inspect?.tooltipTotal ??
-            "auto"}
+          tooltipTotal={engine.inspectConfig?.tooltipTotal ?? "auto"}
           onenter={() => (engine.tooltipHovered = true)}
           onleave={() => {
             engine.tooltipHovered = false;
@@ -331,7 +329,7 @@
           width={currentModel.scene.width}
           height={currentModel.scene.height}
           {pointer}
-          content={engine.interactionConfig.inspect?.content}
+          content={engine.inspectConfig?.content}
           docked={isTooltipDocked({
             inspectionState: presence.ghost.state,
             widthPx: runtime.resolvedWidth,
@@ -340,8 +338,7 @@
           labs={engine.assembled?.labs ?? null}
           fontSizePx={currentModel.scene.theme.fontSize}
           axisFormatters={currentModel.axisFormatters}
-          tooltipTotal={engine.interactionConfig.inspect?.tooltipTotal ??
-            "auto"}
+          tooltipTotal={engine.inspectConfig?.tooltipTotal ?? "auto"}
           onexited={() => presence.clearGhost(ghostGenerationAtMount)}
         />
       {/if}

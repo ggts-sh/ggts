@@ -130,6 +130,40 @@ describe("resolveLegendFilterCapability", () => {
       }),
     ).toThrow(TypeError);
   });
+
+  it("treats null plotProp and child input as disabled without throwing", () => {
+    const nullInput = null as unknown as boolean;
+    expect(resolveLegendFocusCapability({ plotProp: nullInput, layers: [] })).toEqual({
+      requested: false,
+      configInput: false,
+      channels: new Set(),
+    });
+    expect(
+      resolveLegendFocusCapability({
+        plotProp: nullInput,
+        layers: [focusLayer({ channel: "color", input: nullInput })],
+      }),
+    ).toEqual({
+      requested: false,
+      configInput: false,
+      channels: new Set(),
+    });
+    expect(resolveLegendFilterCapability({ plotProp: nullInput, layers: [] })).toEqual({
+      requested: false,
+      configInput: false,
+      channels: new Set(),
+    });
+    expect(
+      resolveLegendFilterCapability({
+        plotProp: nullInput,
+        layers: [filterLayer({ channel: "color", input: nullInput })],
+      }),
+    ).toEqual({
+      requested: false,
+      configInput: false,
+      channels: new Set(),
+    });
+  });
 });
 
 describe("resolveLegendCapabilities", () => {

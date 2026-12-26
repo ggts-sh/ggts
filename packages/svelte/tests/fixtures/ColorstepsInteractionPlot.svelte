@@ -19,6 +19,9 @@
     filterMode = "exclude",
     filterMultiple = true,
     showInspect = true,
+    select,
+    tool,
+    ondiagnostic,
   }: {
     guidePosition?: "auto" | "right" | "bottom";
     guideDirection?: "auto" | "vertical" | "horizontal";
@@ -29,6 +32,9 @@
     filterMode?: "exclude" | "include";
     filterMultiple?: boolean;
     showInspect?: boolean;
+    select?: "area";
+    tool?: "inspect";
+    ondiagnostic?: (diagnostic: { code: string }) => void;
   } = $props();
 
   const rows = [
@@ -63,6 +69,9 @@
     width={420}
     height={320}
     ariaLabel="Binned colorsteps interaction plot"
+    {select}
+    {tool}
+    {ondiagnostic}
     onlegendfocus={guideFocus
       ? (event) => {
           focusEvents = [...focusEvents, event];

@@ -61,6 +61,8 @@
     controller.toggle(target, event);
     const input = event.currentTarget;
     if (!(input instanceof HTMLInputElement)) return;
+    // Svelte's set_checked caches the last written value and skips the DOM write
+    // when the browser flips IDL checked state outside the setter, so re-assert.
     const apply = (): void => {
       if (!input.isConnected) return;
       const visible = liveVisible(target);
@@ -180,5 +182,14 @@
   .gg-legend-filters button:focus-visible {
     outline: 2px solid var(--gg-focusRing, var(--gg-theme-focusRing, Highlight));
     outline-offset: 2px;
+  }
+
+  @media (forced-colors: active) {
+    .gg-legend-filters label,
+    .gg-legend-filters button {
+      border-color: ButtonText;
+      background: Canvas;
+      color: CanvasText;
+    }
   }
 </style>

@@ -484,6 +484,6 @@ describe("LegendTargets", () => {
     const first = targets.item(0);
     expect(first).not.toBeNull();
     first?.dispatchEvent(new PointerEvent("pointerenter", { bubbles: true, pointerType: "mouse" }));
-    expect(onPreviewIndex).toHaveBeenCalledWith(0, "pointer");
+    expect(onPreviewIndex).toHaveBeenCalledWith(0);
   });
 });

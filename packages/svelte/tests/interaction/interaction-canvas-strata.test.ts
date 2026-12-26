@@ -67,8 +67,9 @@ describe("canvas strata (decision 0006 graduated)", () => {
       expect(getComputedStyle(el).zIndex).toBe("auto");
       expect(getComputedStyle(el).pointerEvents).toBe("none");
     }
+    expect(container.querySelectorAll(".gg-legend-target").length).toBeGreaterThan(0);
     for (const el of container.querySelectorAll(
-      ".gg-legend-chrome, .gg-legend-targets, .gg-legend-clear, .gg-legend-filters, .gg-area-instruction, .gg-empty-state, .gg-capability-status",
+      ".gg-legend-chrome, .gg-legend-targets, .gg-legend-target, .gg-legend-clear, .gg-legend-filters, .gg-area-instruction, .gg-empty-state, .gg-capability-status",
     )) {
       expect(getComputedStyle(el).zIndex).toBe("auto");
     }

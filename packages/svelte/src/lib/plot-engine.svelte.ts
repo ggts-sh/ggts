@@ -253,14 +253,13 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
     onrender: () => host.props.onrender,
   });
   const usesImplicitStepsPreview = $derived(
-    hasImplicitStepsPreviewLegend({
-      legendFocusEnabled: legendFocusEnabled(),
-      legendFocusPreviewEnabled: interactionConfig().legendFocus?.preview === true,
-      hasExplicitInspect:
-        capabilityResolution.inspect().input !== false || host.props.inspect === false,
-      legends: runtime.model?.scene.legends ?? [],
-      channels: capabilityResolution.legendFocus().channels,
-    }),
+    hasImplicitStepsPreviewLegend(
+      legendFocusEnabled(),
+      interactionConfig().legendFocus?.preview === true,
+      capabilityResolution.inspect().input !== false || host.props.inspect === false,
+      runtime.model?.scene.legends ?? [],
+      capabilityResolution.legendFocus().channels,
+    ),
   );
   const resolvedInspectConfig = $derived(
     interactionConfig().inspect ??
@@ -297,6 +296,13 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
       : filtered;
   });
   const effectiveSurfaceInteractive = $derived(surfaceAvailableTools.length > 0);
+  const effectiveInitialTool = $derived(
+    usesImplicitStepsPreview &&
+      host.props.tool === "inspect" &&
+      surfaceAvailableTools.includes("inspect")
+      ? ("inspect" as const)
+      : interactionConfig().initialTool,
+  );
   const surfacePointSelectEnabled = $derived(canPublishPointSelection(interactionConfig().select));
 
   let semanticCandidateProjection!: ReturnType<typeof createSemanticCandidateProjection>;
@@ -307,7 +313,7 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
     },
     surface: {
       toolProp: () => host.props.tool,
-      initialTool: () => interactionConfig().initialTool,
+      initialTool: () => effectiveInitialTool,
       availableTools: () => surfaceAvailableTools,
       pointSelectEnabled: () => surfacePointSelectEnabled,
       surfaceInteractive: () => effectiveSurfaceInteractive,
@@ -379,6 +385,7 @@ export function createPlotEngine(host: PlotEngineHost): PlotEngine {
   registerInspectDiagnostics({
     assembled,
     model: () => runtime.model,
+    usesImplicitStepsPreview: () => usesImplicitStepsPreview,
   });
 
   // Late host derivations — original position, after the controllers they read.

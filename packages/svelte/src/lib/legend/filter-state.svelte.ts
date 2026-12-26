@@ -73,12 +73,12 @@ export function createLegendFilterState(deps: LegendFilterStateDeps): LegendFilt
   }
 
   $effect(() => {
-    const result = reconcileLegendFilterCapabilityAndMode({
-      clauses: localLegendFilters,
-      appliedMode: appliedLegendFilterMode,
-      options: legendFilterOptions,
+    const result = reconcileLegendFilterCapabilityAndMode(
+      localLegendFilters,
+      appliedLegendFilterMode,
+      legendFilterOptions,
       bindings,
-    });
+    );
     if (result.appliedMode !== appliedLegendFilterMode) {
       appliedLegendFilterMode = result.appliedMode;
     }
@@ -101,12 +101,12 @@ export function createLegendFilterState(deps: LegendFilterStateDeps): LegendFilt
     if (legendFilterOptions === null) return target.visible;
     event.preventDefault();
     const source = legendFilterSource(event);
-    const result = resolveLegendFilterToggle({
-      options: legendFilterOptions,
-      clauses: localLegendFilters,
+    const result = resolveLegendFilterToggle(
+      legendFilterOptions,
+      localLegendFilters,
       target,
       source,
-    });
+    );
     if (result === null) return target.visible;
     localLegendFilters = result.clauses;
     legendFilterPointerType = null;
@@ -116,10 +116,7 @@ export function createLegendFilterState(deps: LegendFilterStateDeps): LegendFilt
   }
 
   function reset(event: MouseEvent): void {
-    const result = resolveLegendFilterReset({
-      clauses: localLegendFilters,
-      source: legendFilterSource(event),
-    });
+    const result = resolveLegendFilterReset(localLegendFilters, legendFilterSource(event));
     if (result === null) return;
     localLegendFilters = result.clauses;
     legendFilterPointerType = null;
@@ -131,14 +128,13 @@ export function createLegendFilterState(deps: LegendFilterStateDeps): LegendFilt
   }
 
   $effect(() => {
-    const result = reconcileLegendFilterCatalogs({
-      clauses: localLegendFilters,
-      modelLoaded: deps.model() !== null,
-      optionsActive: legendFilterOptions !== null,
+    const result = reconcileLegendFilterCatalogs(
+      localLegendFilters,
+      deps.model() !== null && legendFilterOptions !== null,
       bindings,
-      entries: deps.catalogEntries(),
-      priorFingerprints: legendCatalogFingerprints,
-    });
+      deps.catalogEntries(),
+      legendCatalogFingerprints,
+    );
     legendCatalogFingerprints = result.fingerprints;
     if (result.events.length === 0) return;
     localLegendFilters = result.clauses;

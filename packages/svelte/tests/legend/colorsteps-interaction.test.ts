@@ -405,4 +405,20 @@ describe("GuideColorsteps focus and filter", () => {
       .click();
     await until(() => interactionDataset(empty.container).candidates === "4");
   });
+
+  it("accepts tool='inspect' with select='area' on a focused colorsteps legend without explicit inspect", async () => {
+    const diagnostics: { code: string }[] = [];
+    const { container } = render(ColorstepsInteractionPlot, {
+      showInspect: false,
+      guideFilter: false,
+      select: "area",
+      tool: "inspect",
+      ondiagnostic: (diagnostic: { code: string }) => diagnostics.push(diagnostic),
+    });
+    await until(() => container.querySelector(".gg-capture") !== null);
+    expect(
+      diagnostics.filter((diagnostic) => diagnostic.code === "INTERACTION_TOOL_UNAVAILABLE"),
+    ).toEqual([]);
+    expect(container.querySelector(".gg-capture")?.classList.contains("gg-area-tool")).toBe(false);
+  });
 });

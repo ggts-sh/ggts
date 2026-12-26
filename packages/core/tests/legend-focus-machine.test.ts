@@ -121,66 +121,28 @@ describe("legendFocusChangeEvent and implicit steps preview", () => {
   });
 
   it("enables implicit mark preview for any focused steps legend matching enabled channels", () => {
-    expect(
-      hasImplicitStepsPreviewLegend({
-        legendFocusEnabled: true,
-        legendFocusPreviewEnabled: true,
-        hasExplicitInspect: false,
-        legends: [steps],
-        channels: "all",
-      }),
-    ).toBe(true);
-    expect(
-      hasImplicitStepsPreviewLegend({
-        legendFocusEnabled: true,
-        legendFocusPreviewEnabled: true,
-        hasExplicitInspect: false,
-        legends: [steps],
-        channels: new Set(["color"]),
-      }),
-    ).toBe(true);
-    expect(
-      hasImplicitStepsPreviewLegend({
-        legendFocusEnabled: true,
-        legendFocusPreviewEnabled: true,
-        hasExplicitInspect: false,
-        legends: [steps],
-        channels: new Set(["shape"]),
-      }),
-    ).toBe(false);
-    expect(
-      hasImplicitStepsPreviewLegend({
-        legendFocusEnabled: true,
-        legendFocusPreviewEnabled: false,
-        hasExplicitInspect: false,
-        legends: [steps],
-        channels: "all",
-      }),
-    ).toBe(false);
-    expect(
-      hasImplicitStepsPreviewLegend({
-        legendFocusEnabled: true,
-        legendFocusPreviewEnabled: true,
-        hasExplicitInspect: false,
-        legends: [ramp],
-        channels: "all",
-      }),
-    ).toBe(false);
+    expect(hasImplicitStepsPreviewLegend(true, true, false, [steps], "all")).toBe(true);
+    expect(hasImplicitStepsPreviewLegend(true, true, false, [steps], new Set(["color"]))).toBe(
+      true,
+    );
+    expect(hasImplicitStepsPreviewLegend(true, true, false, [steps], new Set(["shape"]))).toBe(
+      false,
+    );
+    expect(hasImplicitStepsPreviewLegend(true, false, false, [steps], "all")).toBe(false);
+    expect(hasImplicitStepsPreviewLegend(true, true, false, [ramp], "all")).toBe(false);
   });
 });
 
 describe("legendFocusDiscreteOnlyDiagnostics", () => {
-  it("evaluates each enabled channel independently so discrete shape does not hide color ramp", () => {
-    const diagnostics = legendFocusDiscreteOnlyDiagnostics(
-      true,
-      [discreteFill, ramp],
-      new Set(["fill", "color"]),
-    );
-    expect(diagnostics).toHaveLength(1);
-    expect(diagnostics[0]).toMatchObject({
-      code: "INTERACTION_LEGEND_DISCRETE_ONLY",
-      actual: ["ramp"],
-    });
+  it("evaluates each enabled channel independently so discrete fill does not hide color ramp", () => {
+    for (const channels of [new Set(["fill", "color"]), "all" as const]) {
+      const diagnostics = legendFocusDiscreteOnlyDiagnostics(true, [discreteFill, ramp], channels);
+      expect(diagnostics).toHaveLength(1);
+      expect(diagnostics[0]).toMatchObject({
+        code: "INTERACTION_LEGEND_DISCRETE_ONLY",
+        actual: ["ramp"],
+      });
+    }
   });
 });
 
@@ -236,14 +198,7 @@ describe("identity, roving, emphasis, and reconcile", () => {
       type: "clear-and-emit",
       source: "keyboard",
     });
-    expect(
-      resolveLegendEmphasisKeys({
-        legendFocusEnabled: false,
-        previewKeys: ["p"],
-        controllerKeys: ["c"],
-        localKeys: ["l"],
-      }),
-    ).toEqual(["c"]);
+    expect(resolveLegendEmphasisKeys(false, ["p"], ["c"], ["l"])).toEqual(["c"]);
     expect(clampLegendRovingIndex(Number.NaN, 4)).toBe(0);
     expect(moveLegendRovingIndex(0, "End", 3)).toBe(2);
     expect(moveLegendRovingIndex(2, "ArrowRight", 3)).toBe(2);
@@ -251,35 +206,31 @@ describe("identity, roving, emphasis, and reconcile", () => {
 
   it("plans preview, committed, disabled-clear, and roving-focus reconciliation", () => {
     const preview = { identity: { scale: "fill" as const, entryIndex: 0 }, keys: ["a", "c"] };
-    expect(reconcileLegendPreview({ preview, entries, keyIndex })).toBe(preview);
+    expect(reconcileLegendPreview(preview, entries, keyIndex)).toBe(preview);
     expect(
-      reconcileLegendPreview({
-        preview: { identity: { scale: "fill", entryIndex: 9 }, keys: ["x"] },
+      reconcileLegendPreview(
+        { identity: { scale: "fill", entryIndex: 9 }, keys: ["x"] },
         entries,
         keyIndex,
-      }),
+      ),
     ).toBeNull();
     expect(
-      planLegendCommittedReconcile({
-        committed: { identity: { scale: "fill", entryIndex: 0 }, keys: ["stale"] },
+      planLegendCommittedReconcile(
+        { identity: { scale: "fill", entryIndex: 0 }, keys: ["stale"] },
         entries,
         keyIndex,
-        usesLocalEmphasis: true,
-        localEmphasisCount: 1,
-      }),
+        true,
+        1,
+      ),
     ).toEqual({ type: "clear-committed-local-emit" });
-    expect(
-      planLegendFocusDisabledClear({
-        legendFocusEnabled: false,
-        hasPreview: true,
-        hasCommitted: false,
-        hasLocalEmphasis: false,
-        usesLocalEmphasis: false,
-      }),
-    ).toEqual({ type: "clear-host" });
-    expect(
-      planLegendRovingFocusSync({ currentRoving: 5, entryCount: 2, focusedIndex: Number.NaN }),
-    ).toEqual({ type: "refocus", nextIndex: 1, returnIndex: 0 });
+    expect(planLegendFocusDisabledClear(false, true, false, false, false)).toEqual({
+      type: "clear-host",
+    });
+    expect(planLegendRovingFocusSync(5, 2, Number.NaN)).toEqual({
+      type: "refocus",
+      nextIndex: 1,
+      returnIndex: 0,
+    });
   });
 
   it("routes keyboard, touch, click, clear, commit, and live-region decisions", () => {
@@ -297,20 +248,15 @@ describe("identity, roving, emphasis, and reconcile", () => {
     });
     expect(resolveLegendClearControlSource(1, "touch")).toBe("touch");
     expect(
-      resolveLegendCommitAction({
-        pressed: null,
-        identity: { scale: "fill", entryIndex: 0 },
-        keyCount: 0,
-        entrySource: "keyboard",
-      }),
+      resolveLegendCommitAction(null, { scale: "fill", entryIndex: 0 }, 0, "keyboard"),
     ).toEqual({ type: "ignore" });
     expect(
-      resolveLegendCommitAction({
-        pressed: { scale: "fill", entryIndex: 0 },
-        identity: { scale: "fill", entryIndex: 0 },
-        keyCount: 0,
-        entrySource: "pointer",
-      }),
+      resolveLegendCommitAction(
+        { scale: "fill", entryIndex: 0 },
+        { scale: "fill", entryIndex: 0 },
+        0,
+        "pointer",
+      ),
     ).toEqual({ type: "toggle-clear", source: "pointer" });
     expect(shouldEmitLegendFocusClear(false, false, 0)).toBe(false);
     expect(shouldRenderInteractionLiveRegion(false, false, true)).toBe(true);

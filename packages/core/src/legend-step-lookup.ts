@@ -2,7 +2,8 @@
  * Stepped (binned) legend bin lookup and single-row step resolution.
  *
  * Shared between `legend-entry-key-index.ts`, `legend-mark-preview.ts`,
- * and `legend-filter-entries.ts` without barrel or pipeline imports.
+ * and `legend-filter-entries.ts` without barrel imports. Imports the
+ * type-only-dependency `scale-color-binned-core.ts` helper for sorted bin lookup.
  */
 import { isInteractiveLegendScale, type LegendEntryIdentity } from "./legend-focus.js";
 import { findSortedBinIndex, type BinBounds } from "./pipeline/scale-color-binned-core.js";

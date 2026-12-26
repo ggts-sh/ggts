@@ -127,7 +127,11 @@ export function computeFilterableLegendEntries(
   return model.scene.legends.flatMap((legend): FilterableLegendEntry[] => {
     if (legend.type === "ramp" || !isInteractiveLegendScale(legend.scale)) return [];
     if (legend.type === "discrete" && legend.interactive === false) return [];
-    const mapping = filterFieldFor(model, legend.scale, legend.type === "steps");
+    const mapping = filterFieldFor(
+      model,
+      legend.aesthetics ?? legend.scale,
+      legend.type === "steps",
+    );
     if (mapping === null || hasScaledConstantEntry(model, legend)) return [];
     const current = clauses[findClause(clauses, legend.scale, mapping.field)];
     if (legend.type === "discrete") {
@@ -210,18 +214,17 @@ export function reconcileLegendFilterClause(
 }
 
 /** Apply one accessible filter toggle and produce the next clause list and event. */
-export function resolveLegendFilterToggle(input: {
-  readonly options: ResolvedLegendFilterOptions;
-  readonly clauses: readonly LegendFilterClause[];
-  readonly target: FilterableLegendEntry;
-  readonly source: LegendFilterEvent["source"];
-}): {
+export function resolveLegendFilterToggle(
+  options: ResolvedLegendFilterOptions,
+  clauses: readonly LegendFilterClause[],
+  target: FilterableLegendEntry,
+  source: LegendFilterEvent["source"],
+): {
   readonly clauses: readonly LegendFilterClause[];
   readonly event: LegendFilterEvent;
   readonly visible: boolean;
   readonly announcement: string;
 } | null {
-  const { options, clauses, target, source } = input;
   const { mode, multiple } = options;
   const index = findClause(clauses, target.legend.scale, target.field);
   const current = clauses[index];
@@ -262,34 +265,31 @@ export function resolveLegendFilterToggle(input: {
 }
 
 /** Clear all active filter clauses atomically when non-empty. */
-export function resolveLegendFilterReset(input: {
-  readonly clauses: readonly LegendFilterClause[];
-  readonly source: LegendFilterEvent["source"];
-}): { readonly clauses: readonly LegendFilterClause[]; readonly event: LegendFilterEvent } | null {
-  return input.clauses.length === 0
-    ? null
-    : { clauses: [], event: filterEvent("clear", input.source, null) };
+export function resolveLegendFilterReset(
+  clauses: readonly LegendFilterClause[],
+  source: LegendFilterEvent["source"],
+): { readonly clauses: readonly LegendFilterClause[]; readonly event: LegendFilterEvent } | null {
+  return clauses.length === 0 ? null : { clauses: [], event: filterEvent("clear", source, null) };
 }
 
 /** Atomic reset on capability disable, field remap, or controlled mode flip. */
-export function reconcileLegendFilterCapabilityAndMode(input: {
-  readonly clauses: readonly LegendFilterClause[];
-  readonly appliedMode: "exclude" | "include" | null;
-  readonly options: ResolvedLegendFilterOptions | null;
-  readonly bindings: LegendFilterBindings;
-}): {
+export function reconcileLegendFilterCapabilityAndMode(
+  clauses: readonly LegendFilterClause[],
+  appliedMode: "exclude" | "include" | null,
+  options: ResolvedLegendFilterOptions | null,
+  bindings: LegendFilterBindings,
+): {
   readonly clauses: readonly LegendFilterClause[];
   readonly appliedMode: "exclude" | "include" | null;
   readonly events: readonly LegendFilterEvent[];
   readonly announcement: string | null;
 } {
-  const nextMode = input.options?.mode ?? null;
+  const nextMode = options?.mode ?? null;
   const lostBinding =
-    input.options === null
-      ? input.clauses.length > 0
-      : input.clauses.some((clause) => !hasBinding(input.bindings, clause.scale, clause.field));
-  const modeFlipped =
-    input.appliedMode !== null && nextMode !== input.appliedMode && input.clauses.length > 0;
+    options === null
+      ? clauses.length > 0
+      : clauses.some((clause) => !hasBinding(bindings, clause.scale, clause.field));
+  const modeFlipped = appliedMode !== null && nextMode !== appliedMode && clauses.length > 0;
   if (lostBinding || modeFlipped) {
     return {
       clauses: [],
@@ -300,7 +300,7 @@ export function reconcileLegendFilterCapabilityAndMode(input: {
         : "Legend filters reset after the filter mode changed.",
     };
   }
-  return { clauses: input.clauses, appliedMode: nextMode, events: [], announcement: null };
+  return { clauses, appliedMode: nextMode, events: [], announcement: null };
 }
 
 function catalogFingerprint(catalog: FilterCatalog): string {
@@ -310,28 +310,27 @@ function catalogFingerprint(catalog: FilterCatalog): string {
 }
 
 /** Reconcile active filter clauses against current legend catalogs and emit events. */
-export function reconcileLegendFilterCatalogs(input: {
-  readonly clauses: readonly LegendFilterClause[];
-  readonly modelLoaded: boolean;
-  readonly optionsActive: boolean;
-  readonly bindings: LegendFilterBindings;
-  readonly entries: readonly FilterableLegendEntry[];
-  readonly priorFingerprints: ReadonlyMap<string, string>;
-}): {
+export function reconcileLegendFilterCatalogs(
+  clauses: readonly LegendFilterClause[],
+  active: boolean,
+  bindings: LegendFilterBindings,
+  entries: readonly FilterableLegendEntry[],
+  priorFingerprints: ReadonlyMap<string, string>,
+): {
   readonly clauses: readonly LegendFilterClause[];
   readonly fingerprints: Map<string, string>;
   readonly events: readonly LegendFilterEvent[];
   readonly announcement: string | null;
 } {
-  const catalogs = collectLegendFilterCatalogs(input.entries);
+  const catalogs = collectLegendFilterCatalogs(entries);
   const fingerprints = new Map<string, string>();
-  let next = input.clauses;
+  let next = clauses;
   const events: LegendFilterEvent[] = [];
 
-  if (input.modelLoaded && input.optionsActive) {
-    for (const clause of input.clauses) {
+  if (active) {
+    for (const clause of clauses) {
       if (
-        hasBinding(input.bindings, clause.scale, clause.field) &&
+        hasBinding(bindings, clause.scale, clause.field) &&
         !catalogs.has(catalogKey(clause.scale, clause.field))
       ) {
         next = next.filter((item) => item !== clause);
@@ -342,7 +341,7 @@ export function reconcileLegendFilterCatalogs(input: {
   for (const [key, catalog] of catalogs) {
     const fingerprint = catalogFingerprint(catalog);
     fingerprints.set(key, fingerprint);
-    const prior = input.priorFingerprints.get(key);
+    const prior = priorFingerprints.get(key);
     if (prior === undefined || prior === fingerprint) continue;
     const index = next.findIndex((clause) => catalogKey(clause.scale, clause.field) === key);
     if (index < 0) continue;
