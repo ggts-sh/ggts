@@ -250,3 +250,21 @@ panel-clipped geometry, while `nearest()`, `queryRect()`, grouping, and traversa
 share the same lazy typed-array and spatial indexes. The decision's plot-pixel,
 DOM-independent, stratum-independent seam is unchanged; only its implementation
 ownership moved from `@ggsvelte/core/dom` into the core CandidateStore.
+
+## Amendment (2026-12-26): CandidateStore contract and pure-math quadtree
+
+- `lineagesOf(ids: Uint32Array): Uint32Array` is a required member of
+  `CandidateStore` and `RELEASED_CANDIDATE_STORE` (and `queryLineages` is a
+  required member of `SemanticViewportPanel`), replacing the internal
+  `LineageColumn` and `LineageQuery` shims and optional-method fallbacks.
+- `CandidateStore.dispose()` leaves identical empty released state before and
+  after first build (`epoch: -1`, `size: 0`, empty `x`/`y`, empty `lineagesOf`,
+  empty `queryRect`, and `null` query results), matching
+  `RELEASED_CANDIDATE_STORE`.
+- Unbounded auto-x nearest lookup uses the explicit `unboundedAutoX?: boolean`
+  option across `ResolvedInteractionConfig.inspect`, `CandidateStore.nearest`,
+  `SemanticViewportPanel.nearest`, and spatial lookup instead of the
+  `maxDistance: -Infinity` sentinel.
+- `StaticQuadtree` moved from `@ggts-sh/core/dom` (`dom/quadtree.ts`) to
+  `packages/core/src/quadtree.ts` and was removed from `@ggts-sh/core/dom`
+  exports and `lifecycle.json`, eliminating the core-to-DOM import.

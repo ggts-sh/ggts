@@ -6,11 +6,7 @@ import { FilledSpanIndex } from "./candidate-store-filled-spans.js";
 import { buildCandidateTable } from "./candidate-store-indexes.js";
 import { findNearest } from "./candidate-store-nearest.js";
 import { PointSpatialIndex } from "./candidate-store-point-spatial.js";
-import type {
-  CandidateStore,
-  CandidateStoreOptions,
-  LineageColumn,
-} from "./candidate-store-types.js";
+import type { CandidateStore, CandidateStoreOptions } from "./candidate-store-types.js";
 import type { Scene } from "./scene.js";
 
 /** Shared empty anchors returned by disposed / uninitialized stores. */
@@ -32,7 +28,7 @@ export const EMPTY_UINT32 = new Uint32Array(0);
 export function assembleCandidateStore(
   scene: Scene,
   options: CandidateStoreOptions = {},
-): CandidateStore & LineageColumn {
+): CandidateStore {
   const table = buildCandidateTable(scene, options);
   const { epoch, n, panelIds, xs, ys, orders } = table;
   const hit = createHitGeometry(table);

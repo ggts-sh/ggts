@@ -75,6 +75,7 @@ export function resolvePointerDownAction(input: SurfacePointerDownInput): Surfac
 type SurfaceInspectConfig = {
   readonly mode: "auto" | "exact" | "x" | "y" | "xy";
   readonly maxDistance: number;
+  readonly unboundedAutoX?: boolean;
   readonly pin: boolean;
 } | null;
 
@@ -112,6 +113,7 @@ export type SurfacePointerUpAction =
       /** Nearest-query params from inspect snapshot at decision time. */
       readonly mode: "auto" | "exact" | "x" | "y" | "xy";
       readonly maxDistance: number;
+      readonly unboundedAutoX?: boolean;
     }
   | { readonly type: "touch-inspect-drag-ignore" }
   | {
@@ -158,6 +160,7 @@ export function resolvePointerUpAction(input: SurfacePointerUpInput): SurfacePoi
       state: inspect.pin ? "pinned" : "transient",
       mode: inspect.mode,
       maxDistance: inspect.maxDistance,
+      ...(inspect.unboundedAutoX === true && { unboundedAutoX: true }),
     };
   }
 
@@ -268,6 +271,7 @@ export type SurfacePointerMoveAction =
       /** Nearest-query params from inspect snapshot at decision time. */
       readonly mode: "auto" | "exact" | "x" | "y" | "xy";
       readonly maxDistance: number;
+      readonly unboundedAutoX?: boolean;
     }
   | { readonly type: "none" };
 
@@ -327,6 +331,7 @@ export function resolvePointerMoveAction(input: SurfacePointerMoveInput): Surfac
       source: pointerSource(pointerType),
       mode: inspect.mode,
       maxDistance: inspect.maxDistance,
+      ...(inspect.unboundedAutoX === true && { unboundedAutoX: true }),
     };
   }
 

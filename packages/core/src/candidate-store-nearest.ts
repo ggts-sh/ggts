@@ -18,6 +18,7 @@ type NearestSearch = {
   readonly mode: CandidateInspectMode;
   readonly maxDistance: number;
   readonly panelId?: string;
+  readonly unboundedAutoX?: boolean;
 };
 
 /** Distance from a coordinate to an interval; 0 inside it. */
@@ -252,7 +253,7 @@ export function findNearest(
   const { mode, maxDistance } = search;
   if (mode === "auto" && Number.isNaN(maxDistance)) return null;
   const probe = hit.probePoint(px, py);
-  const unboundedAutoX = mode === "auto" && maxDistance === -Infinity;
+  const unboundedAutoX = mode === "auto" && search.unboundedAutoX === true;
   const boundedSearch = unboundedAutoX ? { ...search, maxDistance: 24 } : search;
   let best =
     mode === "x" || mode === "y"

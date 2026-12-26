@@ -26,7 +26,6 @@ import type {
   CandidateMatch,
   CandidateStore,
   CandidateStoreOptions,
-  LineageColumn,
   TraversalDirection,
 } from "./candidate-store-types.js";
 import type { Scene } from "./scene.js";
@@ -61,17 +60,17 @@ export function buildCandidateStore(
   return new DeferredCandidateStore(scene, options);
 }
 
-class DeferredCandidateStore implements CandidateStore, LineageColumn {
-  readonly epoch: number;
+class DeferredCandidateStore implements CandidateStore {
+  #epoch: number;
   #size: number;
   #scene: Scene | null;
   #options: CandidateStoreOptions | null;
-  #initialized: (CandidateStore & LineageColumn) | null = null;
+  #initialized: CandidateStore | null = null;
 
   constructor(scene: Scene, options: CandidateStoreOptions) {
     this.#scene = scene;
     this.#options = options;
-    this.epoch = options.epoch ?? 0;
+    this.#epoch = options.epoch ?? 0;
     let size = 0;
     for (const batch of scene.batches) {
       if (scene.panels[batch.panelIndex] !== undefined) size += candidatePrimitiveCount(batch);
@@ -79,11 +78,15 @@ class DeferredCandidateStore implements CandidateStore, LineageColumn {
     this.#size = size;
   }
 
+  get epoch(): number {
+    return this.#epoch;
+  }
+
   get size(): number {
     return this.#size;
   }
 
-  #ready(): (CandidateStore & LineageColumn) | null {
+  #ready(): CandidateStore | null {
     if (this.#scene === null || this.#options === null) return null;
     this.#initialized ??= assembleCandidateStore(this.#scene, this.#options);
     return this.#initialized;
@@ -116,6 +119,7 @@ class DeferredCandidateStore implements CandidateStore, LineageColumn {
       mode: CandidateInspectMode;
       maxDistance: number;
       panelId?: string;
+      unboundedAutoX?: boolean;
     },
   ): CandidateMatch | null {
     return this.#ready()?.nearest(x, y, options) ?? null;
@@ -143,5 +147,6 @@ class DeferredCandidateStore implements CandidateStore, LineageColumn {
     this.#scene = null;
     this.#options = null;
     this.#size = 0;
+    this.#epoch = -1;
   }
 }

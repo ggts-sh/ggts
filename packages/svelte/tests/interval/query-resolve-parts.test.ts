@@ -1,7 +1,7 @@
 import { fromPartial } from "@total-typescript/shoehorn";
 import { describe, expect, it, vi } from "vitest";
 
-import type { CandidateFacts, SemanticViewportPanel } from "@ggts-sh/core";
+import type { SemanticViewportPanel } from "@ggts-sh/core";
 
 import { resolveIntervalQueryParts } from "../../src/lib/interval/query.js";
 import { scene } from "./query-fixtures.js";
@@ -17,14 +17,14 @@ describe("resolveIntervalQueryParts", () => {
     ).toEqual({ rowIndexes: new Set(), panelId: null, invertedDomain: {} });
   });
 
-  it("delegates query and inversion to the viewport panel", () => {
+  it("delegates queryLineages and inversion to the viewport panel", () => {
     const rect = { x0: 10, y0: 10, x1: 40, y1: 40 };
-    const query = vi.fn(() => [fromPartial<CandidateFacts>({ lineage: 1 })]);
+    const queryLineages = vi.fn(() => Uint32Array.from([1]));
     const invert = vi.fn(() => ({ x: [1, 4] as const }));
     const panel = fromPartial<SemanticViewportPanel>({
       id: "p0",
       bounds: { x0: 0, y0: 0, x1: 100, y1: 100 },
-      query,
+      queryLineages,
       invert,
     });
     const parts = resolveIntervalQueryParts({
@@ -33,7 +33,7 @@ describe("resolveIntervalQueryParts", () => {
       scene: scene({ panel, lineage: { 1: [10, 11] } }),
     });
 
-    expect(query).toHaveBeenCalledWith(rect, "x");
+    expect(queryLineages).toHaveBeenCalledWith(rect, "x");
     expect(invert).toHaveBeenCalledWith(rect);
     expect([...parts.rowIndexes]).toEqual([10, 11]);
     expect(parts.invertedDomain).toEqual({ x: [1, 4] });
@@ -42,12 +42,12 @@ describe("resolveIntervalQueryParts", () => {
   it("uses a requested facet and suppresses ambiguous inversion without one", () => {
     const west = fromPartial<SemanticViewportPanel>({
       id: "west",
-      query: () => [],
+      queryLineages: () => new Uint32Array(0),
       invert: () => ({ x: [0, 1] }),
     });
     const east = fromPartial<SemanticViewportPanel>({
       id: "east",
-      query: () => [],
+      queryLineages: () => new Uint32Array(0),
       invert: () => ({ x: [100, 200] }),
     });
     const viewportScene = scene({ panels: [west, east] });

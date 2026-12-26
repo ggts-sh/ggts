@@ -7210,10 +7210,6 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
-        "StaticQuadtree": {
-          "kind": "value",
-          "lifecycle": "experimental"
-        },
         "TooltipCard": {
           "kind": "type",
           "lifecycle": "experimental"

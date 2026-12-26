@@ -23,6 +23,7 @@ describe("resolveSemanticKeysForPlot", () => {
         candidates: {
           size: candidates.length,
           candidate: (id) => candidates[id] ?? null,
+          lineagesOf: (ids) => ids.map((id) => candidates[id]?.lineage ?? 0),
         },
         lineage: { keys: (lineageId) => (lineageId === 0 ? [0] : []) },
         row: (rowIndex) => (rowIndex === 0 ? { id: "row-a" } : null),

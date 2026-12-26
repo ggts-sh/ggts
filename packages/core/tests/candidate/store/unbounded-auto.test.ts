@@ -1,6 +1,7 @@
 /**
- * Omitted inspect auto uses the internal -Infinity sentinel to lift only the
- * x-axis distance limit; direct +Infinity lifts both axes (legacy behavior).
+ * Omitted inspect auto sets `unboundedAutoX: true` to lift only the x-axis
+ * distance limit; direct +Infinity lifts both axes, and -Infinity is no longer
+ * a sentinel.
  */
 import { describe, expect, it } from "bun:test";
 
@@ -21,7 +22,7 @@ function areaStore(plot: Scene) {
   });
 }
 
-describe("CandidateStore.nearest auto — unbounded sentinel", () => {
+describe("CandidateStore.nearest auto — unboundedAutoX option", () => {
   it("prefers an exact point hit over path x-snap when the pointer is on the point", () => {
     const plot = scene();
     plot.batches = [
@@ -63,14 +64,14 @@ describe("CandidateStore.nearest auto — unbounded sentinel", () => {
     // Probe slightly off the point center but still inside the ring (size 5 + tol 3).
     // Path vertex at x=50 has axis distance 2; point exact distance is ~2.8.
     // Pure distance ranking therefore prefers the path (the #770 bug).
-    const hit = store.nearest(52, 32, { mode: "auto", maxDistance: -Infinity });
+    const hit = store.nearest(52, 32, { mode: "auto", maxDistance: 24, unboundedAutoX: true });
     expect(hit).not.toBeNull();
     expect(hit!.id).toBe(0);
     expect(hit!.mode).toBe("exact");
     expect(hit!.rowIndex).toBe(0);
   });
 
-  it("lifts only the x-axis limit for the omitted-distance sentinel", () => {
+  it("lifts only the x-axis limit for unboundedAutoX and ignores -Infinity sentinel", () => {
     const plot = scene();
     plot.batches = [
       {
@@ -90,9 +91,12 @@ describe("CandidateStore.nearest auto — unbounded sentinel", () => {
         yValue: primitiveIndex === 1 ? 40 : null,
       }),
     });
-    // The omitted-distance sentinel lifts only x's limit. Direct positive
-    // infinity retains its existing meaning and lifts both axis limits.
-    expect(store.nearest(90, 70, { mode: "auto", maxDistance: -Infinity })).toMatchObject({
+    // unboundedAutoX lifts only x's limit. Direct positive infinity retains
+    // its existing meaning and lifts both axis limits. -Infinity is no longer
+    // treated as a sentinel.
+    expect(
+      store.nearest(90, 70, { mode: "auto", maxDistance: 24, unboundedAutoX: true }),
+    ).toMatchObject({
       id: 0,
       mode: "x",
     });
@@ -100,6 +104,7 @@ describe("CandidateStore.nearest auto — unbounded sentinel", () => {
       id: 1,
       mode: "y",
     });
+    expect(store.nearest(90, 70, { mode: "auto", maxDistance: -Infinity })).toBeNull();
   });
 
   it("nearest auto on a filled-only area x-snaps to the oracle vertex", () => {
@@ -108,7 +113,8 @@ describe("CandidateStore.nearest auto — unbounded sentinel", () => {
     for (let i = 0; i < 8; i++) {
       const px = 20 + i * 20;
       const py = 55;
-      const got = store.nearest(px, py, { mode: "auto", maxDistance: -Infinity })?.id ?? null;
+      const got =
+        store.nearest(px, py, { mode: "auto", maxDistance: 24, unboundedAutoX: true })?.id ?? null;
       const want = oracleNearestX(plot, px, py, Infinity);
       expect(got).toBe(want);
     }
@@ -130,7 +136,9 @@ describe("CandidateStore.nearest auto — unbounded sentinel", () => {
             primitiveIndex === 0 ? representativeMode : representativeMode === "x" ? "y" : "x",
         }),
       });
-      expect(store.nearest(x, 60, { mode: "auto", maxDistance: -Infinity })).toMatchObject({
+      expect(
+        store.nearest(x, 60, { mode: "auto", maxDistance: 24, unboundedAutoX: true }),
+      ).toMatchObject({
         id,
         mode: "x",
       });

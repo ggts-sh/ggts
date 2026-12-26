@@ -12706,8 +12706,8 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "experimental-18",
-        title: "experimental (18)",
+        id: "experimental-17",
+        title: "experimental (17)",
         level: 3,
       },
       {
@@ -12791,6 +12791,16 @@ export const DOCS_ROUTES = [
         id: "five-minute-path",
         title: "Five-minute path",
         level: 2,
+      },
+      {
+        id: "0-60-to-0-61",
+        title: "0.60 to 0.61",
+        level: 2,
+      },
+      {
+        id: "candidatestore-contract-and-staticquadtree-move",
+        title: "CandidateStore contract and StaticQuadtree move",
+        level: 3,
       },
       {
         id: "0-59-to-0-60",

@@ -265,7 +265,10 @@ export interface ResolvedInteractionConfig<Row = Record<string, CellValue>, Key 
   readonly interactive: boolean;
   readonly inspect: Readonly<
     Required<Omit<InspectOptions<Row, Key>, "content" | "identity" | "crosshair">> &
-      Pick<InspectOptions<Row, Key>, "content" | "crosshair">
+      Pick<InspectOptions<Row, Key>, "content" | "crosshair"> & {
+        /** True when `mode` is `"auto"` and `maxDistance` was omitted, lifting only the x-axis distance limit inside the panel. */
+        readonly unboundedAutoX?: boolean;
+      }
   > | null;
   /** Select config without `identity` (identity is resolved separately for row keys). */
   readonly select: Readonly<Required<Omit<SelectOptions, "identity">>> | null;

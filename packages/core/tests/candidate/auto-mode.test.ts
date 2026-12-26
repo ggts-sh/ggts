@@ -76,4 +76,26 @@ describe("candidate-auto-mode leaf module", () => {
     };
     for (const file of files) visit(file, []);
   });
+
+  it("keeps non-DOM core source modules off dom/ runtime imports", () => {
+    const violations: string[] = [];
+    const walk = (dir: string, prefix: string): void => {
+      for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const rel = prefix === "" ? entry.name : `${prefix}/${entry.name}`;
+        if (entry.isDirectory()) {
+          if (rel === "dom") continue;
+          walk(join(dir, entry.name), rel);
+          continue;
+        }
+        if (!entry.name.endsWith(".ts")) continue;
+        for (const spec of runtimeImports(rel)) {
+          if (spec.startsWith("./dom/") || spec.startsWith("../dom/")) {
+            violations.push(`${rel} -> ${spec}`);
+          }
+        }
+      }
+    };
+    walk(SRC_DIR, "");
+    expect(violations).toEqual([]);
+  });
 });

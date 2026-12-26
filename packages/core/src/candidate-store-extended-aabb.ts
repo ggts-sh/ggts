@@ -9,7 +9,7 @@ import { AUTO_MODE_CODE } from "./candidate-auto-mode.js";
 import type { HitGeometry } from "./candidate-hit-geometry.js";
 import type { FilledSpanIndex } from "./candidate-store-filled-spans.js";
 import type { CandidateTable } from "./candidate-store-indexes.js";
-import { StaticQuadtree } from "./dom/quadtree.js";
+import { StaticQuadtree } from "./quadtree.js";
 
 /** Far-plane strip bounds: StaticQuadtree prunes on the finite axis only. */
 export const STRIP = 1e30;

@@ -1,6 +1,6 @@
 import { describe, expect, it, spyOn } from "bun:test";
 
-import { StaticQuadtree } from "../src/dom/quadtree.ts";
+import { StaticQuadtree } from "../src/quadtree.ts";
 
 describe("StaticQuadtree", () => {
   it("nearestWithin finds the closest point inside the radius, exactly", () => {

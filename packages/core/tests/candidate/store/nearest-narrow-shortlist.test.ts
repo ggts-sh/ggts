@@ -132,7 +132,12 @@ function searchWith(plotScene: Scene, storeOptions: CandidateStoreOptions) {
   const search = (
     px: number,
     py: number,
-    request: { mode: CandidateInspectMode; maxDistance: number; panelId?: string },
+    request: {
+      mode: CandidateInspectMode;
+      maxDistance: number;
+      panelId?: string;
+      unboundedAutoX?: boolean;
+    },
   ) => findNearest(table, hit, filled, pointIndex, extended, undefined, px, py, request);
   return { search, reads: () => reads };
 }
@@ -195,7 +200,7 @@ describe("nearest shortlist", () => {
   }
 
   // An omitted distance: the closest mark along x wins at any distance.
-  const unlimited = { mode: "auto", maxDistance: -Infinity } as const;
+  const unlimited = { mode: "auto", maxDistance: 24, unboundedAutoX: true } as const;
   const farther = [
     { mode: "auto", maxDistance: Infinity },
     { mode: "auto", maxDistance: 1e6 },

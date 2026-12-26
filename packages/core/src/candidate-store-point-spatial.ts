@@ -17,7 +17,7 @@ import type {
   CandidateInspectMode,
   ResolvedCandidateInspectMode,
 } from "./candidate-store-types.js";
-import { StaticQuadtree } from "./dom/quadtree.js";
+import { StaticQuadtree } from "./quadtree.js";
 
 /** `anchorsAround` and axis strips serve the remaining two modes. */
 export type RadiusMode = Exclude<CandidateInspectMode, "x" | "y">;

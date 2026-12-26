@@ -18,11 +18,20 @@ const model = runPipeline(
   { width: 600, height: 400 },
 );
 
-function nearestRow(plot: RenderModel, x: number, maxDistance: number) {
+function nearestRow(
+  plot: RenderModel,
+  x: number,
+  inspect: { maxDistance: number; unboundedAutoX?: boolean },
+) {
   const panel = plot.scene.panels[0]!;
-  return plot.viewport
-    .panelAtOrOnly({ x, y: panel.y + panel.height / 2 })
-    ?.nearest({ x, y: panel.y + panel.height / 2 }, { mode: "auto", maxDistance })?.rowIndex;
+  return plot.viewport.panelAtOrOnly({ x, y: panel.y + panel.height / 2 })?.nearest(
+    { x, y: panel.y + panel.height / 2 },
+    {
+      mode: "auto",
+      maxDistance: inspect.maxDistance,
+      ...(inspect.unboundedAutoX === true && { unboundedAutoX: true }),
+    },
+  )?.rowIndex;
 }
 
 describe("sparse line inspection", () => {
@@ -31,21 +40,21 @@ describe("sparse line inspection", () => {
     const xs = Array.from(model.candidates.x);
     const missing: number[] = [];
     for (let x = Math.ceil(xs[0]!); x <= xs.at(-1)!; x++) {
-      if (nearestRow(model, x, inspect.maxDistance) === undefined) missing.push(x);
+      if (nearestRow(model, x, inspect) === undefined) missing.push(x);
     }
     expect(missing).toEqual([]);
   });
 
   it("does not keep a target outside the panel", () => {
     const inspect = normalizeInteractionConfig({ inspect: true }).inspect!;
-    expect(nearestRow(model, model.scene.panels[0]!.x - 100, inspect.maxDistance)).toBeUndefined();
+    expect(nearestRow(model, model.scene.panels[0]!.x - 100, inspect)).toBeUndefined();
   });
 
   it("keeps gaps when maxDistance is explicit", () => {
     const inspect = normalizeInteractionConfig({ inspect: { maxDistance: 1 } }).inspect!;
     const xs = Array.from(model.candidates.x);
     const middle = (xs[0]! + xs[1]!) / 2;
-    expect(nearestRow(model, xs[1]!, inspect.maxDistance)).toBe(1);
-    expect(nearestRow(model, middle, inspect.maxDistance)).toBeUndefined();
+    expect(nearestRow(model, xs[1]!, inspect)).toBe(1);
+    expect(nearestRow(model, middle, inspect)).toBeUndefined();
   });
 });

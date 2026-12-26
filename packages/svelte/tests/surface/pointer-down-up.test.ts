@@ -145,7 +145,7 @@ describe("resolvePointerUpAction", () => {
         up({
           activeTool: "inspect",
           pointerType: "touch",
-          inspect: { mode: "auto", maxDistance: 24, pin: false },
+          inspect: { mode: "auto", maxDistance: 24, unboundedAutoX: true, pin: false },
           hasTouchInspectStart: true,
           touchInspectMoved: false,
         }),
@@ -155,6 +155,7 @@ describe("resolvePointerUpAction", () => {
       state: "transient",
       mode: "auto",
       maxDistance: 24,
+      unboundedAutoX: true,
     });
   });
 

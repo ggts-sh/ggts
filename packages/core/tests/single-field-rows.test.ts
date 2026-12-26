@@ -89,6 +89,7 @@ describe("reads of one field for each source row", () => {
         candidates: {
           size: 2,
           candidate: (id) => ({ id, rowIndex: id, layerIndex: 0, lineage: id }),
+          lineagesOf: (ids) => ids,
         },
         lineage: { keys: (id) => [id] },
         row: (rowIndex, field) => {
