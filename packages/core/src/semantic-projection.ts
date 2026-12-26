@@ -130,6 +130,7 @@ function focusLookupForBase(
   if (presentationFocusKeys === baseEmphasis.keys) return baseEmphasis.set;
   const baseKeys = baseEmphasis.keys;
   if (
+    baseKeys.length !== baseEmphasis.set.size ||
     presentationFocusKeys.length <= baseKeys.length ||
     !baseKeys.every((key, index) => Object.is(presentationFocusKeys[index], key))
   ) {

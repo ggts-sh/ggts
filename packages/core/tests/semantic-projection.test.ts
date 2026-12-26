@@ -202,7 +202,7 @@ describe("projectSemanticPresentation", () => {
 
   it("skips interval consumption candidates for union intervals and empty scenes", () => {
     const marks = pointMarks(2);
-    const projection = projectSemanticPresentation({
+    const unionProjection = projectSemanticPresentation({
       scene: null,
       marks,
       selectedKeys: ["k0"],
@@ -211,10 +211,39 @@ describe("projectSemanticPresentation", () => {
       emphasisKeys: ["k1"],
       inspectionFocus: null,
     });
-    expect(projection.selectedAnchors).toEqual([]);
-    expect(projection.emphasizedAnchors).toEqual([]);
-    expect(projection.interactionMasks).toBe(EMPTY_INTERACTION_MASKS);
-    expect(projection.intervalConsumptionCandidates).toEqual([]);
+    expect(unionProjection.selectedAnchors).toEqual([]);
+    expect(unionProjection.emphasizedAnchors).toEqual([]);
+    expect(unionProjection.interactionMasks).toBe(EMPTY_INTERACTION_MASKS);
+    expect(unionProjection.intervalConsumptionCandidates).toEqual([]);
+
+    const nonUnionProjection = projectSemanticPresentation({
+      scene: null,
+      marks,
+      selectedKeys: ["k0"],
+      intervalKeys: [],
+      intervals: [{ panelId: "panel:0", preset: "independent", domains: {}, keys: ["k0"] }],
+      emphasisKeys: ["k1"],
+      inspectionFocus: null,
+    });
+    expect(nonUnionProjection.selectedAnchors).toEqual([]);
+    expect(nonUnionProjection.emphasizedAnchors).toEqual([]);
+    expect(nonUnionProjection.interactionMasks).toBe(EMPTY_INTERACTION_MASKS);
+    expect(nonUnionProjection.intervalConsumptionCandidates).toBe(marks);
+  });
+
+  it("handles duplicate emphasisKeys identically with or without emphasisKeySet", () => {
+    const emphasisKeys: readonly PropertyKey[] = ["k0", "k0"];
+    const withSet = resolvePresentationFocusKeys({
+      emphasisKeys,
+      emphasisKeySet: new Set(emphasisKeys),
+      inspectionFocus: { sourceKeys: ["k1"], key: "k1", kind: "points" },
+    });
+    const withoutSet = resolvePresentationFocusKeys({
+      emphasisKeys,
+      inspectionFocus: { sourceKeys: ["k1"], key: "k1", kind: "points" },
+    });
+    expect(withSet).toEqual(["k0", "k1"]);
+    expect(withSet).toEqual(withoutSet);
   });
 
   it("exposes matching focused projection helpers", () => {

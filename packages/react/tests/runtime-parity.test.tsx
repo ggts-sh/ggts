@@ -20,6 +20,30 @@ const rows = [
   { id: "b", x: 2, y: 20, g: "B" },
 ];
 
+function candidateForRow(model: RenderModel, rowIndex: number) {
+  for (let id = 0; id < model.candidates.size; id++) {
+    const candidate = model.candidates.candidate(id);
+    if (candidate?.rowIndex === rowIndex) return candidate;
+  }
+  throw new Error(`missing candidate for row ${String(rowIndex)}`);
+}
+
+function movePointerTo(container: HTMLElement, x: number, y: number): void {
+  const capture = container.querySelector(".gg-capture")!;
+  const box = capture.getBoundingClientRect();
+  act(() => {
+    capture.dispatchEvent(
+      new PointerEvent("pointermove", {
+        clientX: box.left + x,
+        clientY: box.top + y,
+        pointerType: "mouse",
+        isPrimary: true,
+        bubbles: true,
+      }),
+    );
+  });
+}
+
 describe("React runtime parity (#2299)", () => {
   it("respects embedded spec width and height as fallback size", async () => {
     const spec = {
@@ -427,27 +451,8 @@ describe("React runtime parity (#2299)", () => {
       );
       const marks = () => [...view.container.querySelectorAll<SVGElement>(testCase.selector)];
       expect(marks()[testCase.hoveredIndex]?.style.opacity).toBe("0.36");
-      let hoveredCandidate = null;
-      for (let id = 0; id < model!.candidates.size; id++) {
-        const candidate = model!.candidates.candidate(id);
-        if (candidate?.rowIndex === testCase.hoveredRowIndex) {
-          hoveredCandidate = candidate;
-          break;
-        }
-      }
-      expect(hoveredCandidate).not.toBeNull();
-      const capture = view.container.querySelector(".gg-capture")!;
-      const box = capture.getBoundingClientRect();
-      act(() => {
-        capture.dispatchEvent(
-          new PointerEvent("pointermove", {
-            clientX: box.left + hoveredCandidate.x,
-            clientY: box.top + hoveredCandidate.y,
-            pointerType: "mouse",
-            bubbles: true,
-          }),
-        );
-      });
+      const hoveredCandidate = candidateForRow(model!, testCase.hoveredRowIndex);
+      movePointerTo(view.container, hoveredCandidate.x, hoveredCandidate.y);
       await waitFor(() => {
         expect(marks()[testCase.hoveredIndex]?.style.opacity).toBe("");
       });
@@ -479,18 +484,7 @@ describe("React runtime parity (#2299)", () => {
       />,
     );
     const first = model!.candidates.candidate(0)!;
-    const capture = container.querySelector(".gg-capture")!;
-    const box = capture.getBoundingClientRect();
-    act(() => {
-      capture.dispatchEvent(
-        new PointerEvent("pointermove", {
-          clientX: box.left + first.x,
-          clientY: box.top + first.y,
-          pointerType: "mouse",
-          bubbles: true,
-        }),
-      );
-    });
+    movePointerTo(container, first.x, first.y);
     const rects = () => [...container.querySelectorAll<SVGElement>(".gg-rects rect")];
     await waitFor(() => {
       expect(rects()[0]?.style.opacity).toBe("");

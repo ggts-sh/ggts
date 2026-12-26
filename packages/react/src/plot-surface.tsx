@@ -264,7 +264,8 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
   );
   const selectedAnchors = useMemo(
     () =>
-      model === null
+      model === null ||
+      (interactions.selected.length === 0 && interactions.intervalKeys.length === 0)
         ? NO_ANCHORS
         : projectSelectedAnchors(
             model.scene,
@@ -276,7 +277,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
   );
   const emphasizedAnchors = useMemo(
     () =>
-      model === null
+      model === null || emphasisKeys.length === 0
         ? NO_ANCHORS
         : projectEmphasizedAnchors(model.scene, semanticMarks(model), emphasisKeys),
     [model, semanticMarks, emphasisKeys],
@@ -287,7 +288,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
   );
   const masks = useMemo(
     () =>
-      model === null
+      model === null || (presentationFocusKeys.length === 0 && rectPrimitives === null)
         ? EMPTY_INTERACTION_MASKS
         : projectInteractionMasks(
             model.scene.batches,

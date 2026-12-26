@@ -14,6 +14,28 @@ const rows = [
   { id: "b", alt: "y", x: 2, y: 20, g: "B" },
 ];
 
+function candidateForRow(model: RenderModel, rowIndex: number) {
+  for (let id = 0; id < model.candidates.size; id++) {
+    const candidate = model.candidates.candidate(id);
+    if (candidate?.rowIndex === rowIndex) return candidate;
+  }
+  throw new Error(`missing candidate for row ${String(rowIndex)}`);
+}
+
+function movePointerTo(container: HTMLElement, x: number, y: number): void {
+  const capture = container.querySelector(".gg-capture")!;
+  const box = capture.getBoundingClientRect();
+  capture.dispatchEvent(
+    new PointerEvent("pointermove", {
+      clientX: box.left + x,
+      clientY: box.top + y,
+      pointerType: "mouse",
+      isPrimary: true,
+      bubbles: true,
+    }),
+  );
+}
+
 describe("Svelte runtime parity (#2299)", () => {
   it("respects embedded spec width and height as fallback size", () => {
     const spec = {
@@ -260,7 +282,7 @@ describe("Svelte runtime parity (#2299)", () => {
     expect(container.querySelectorAll(".gg-selected-ring")).toHaveLength(1);
     expect(
       [...container.querySelectorAll<SVGElement>(".gg-points circle")].every(
-        (mark) => mark.style.opacity === "" && mark.dataset["ggFocused"] !== "false",
+        (mark) => mark.getAttribute("opacity") === null && mark.dataset["ggFocused"] !== "false",
       ),
     ).toBe(true);
 
@@ -278,7 +300,7 @@ describe("Svelte runtime parity (#2299)", () => {
     expect(container.querySelectorAll(".gg-selected-ring")).toHaveLength(1);
     expect(
       [...container.querySelectorAll<SVGElement>(".gg-points circle")].every(
-        (mark) => mark.style.opacity === "" && mark.dataset["ggFocused"] !== "false",
+        (mark) => mark.getAttribute("opacity") === null && mark.dataset["ggFocused"] !== "false",
       ),
     ).toBe(true);
   });
@@ -344,26 +366,8 @@ describe("Svelte runtime parity (#2299)", () => {
     const focusedCount = () =>
       marks().filter((mark) => mark.dataset["ggFocused"] === "true").length;
     await until(() => mutedCount() === 1 && focusedCount() === 1);
-    let hoveredCandidate = null;
-    for (let id = 0; id < model!.candidates.size; id++) {
-      const candidate = model!.candidates.candidate(id);
-      if (candidate?.rowIndex === testCase.hoveredRowIndex) {
-        hoveredCandidate = candidate;
-        break;
-      }
-    }
-    expect(hoveredCandidate).not.toBeNull();
-    const capture = view.container.querySelector(".gg-capture")!;
-    const box = capture.getBoundingClientRect();
-    capture.dispatchEvent(
-      new PointerEvent("pointermove", {
-        clientX: box.left + hoveredCandidate.x,
-        clientY: box.top + hoveredCandidate.y,
-        pointerType: "mouse",
-        isPrimary: true,
-        bubbles: true,
-      }),
-    );
+    const hoveredCandidate = candidateForRow(model!, testCase.hoveredRowIndex);
+    movePointerTo(view.container, hoveredCandidate.x, hoveredCandidate.y);
     await expect
       .poll(() => ({ focused: focusedCount(), muted: mutedCount() }))
       .toEqual({ focused: 2, muted: 0 });
@@ -388,16 +392,7 @@ describe("Svelte runtime parity (#2299)", () => {
     });
     flushSync();
     const first = model!.candidates.candidate(0)!;
-    const capture = container.querySelector(".gg-capture")!;
-    const box = capture.getBoundingClientRect();
-    capture.dispatchEvent(
-      new PointerEvent("pointermove", {
-        clientX: box.left + first.x,
-        clientY: box.top + first.y,
-        pointerType: "mouse",
-        bubbles: true,
-      }),
-    );
+    movePointerTo(container, first.x, first.y);
     const rects = () => [...container.querySelectorAll<SVGElement>(".gg-rects rect")];
     await until(() => rects().some((rect) => rect.getAttribute("opacity") === "0.36"));
     expect(rects().filter((rect) => rect.dataset["ggFocused"] === "true")).toHaveLength(1);

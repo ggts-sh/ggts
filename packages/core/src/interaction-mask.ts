@@ -137,7 +137,7 @@ export function buildInteractionMasksWithLookup<Key extends PropertyKey>(
   }
 
   const focused = new Map<number, Uint8Array>();
-  const isEmphasized = createSharedKeyTest(emphasis as ReadonlySet<Key>);
+  const isEmphasized = createSharedKeyTest(emphasis);
   for (const candidate of candidates) {
     markFocusedCandidate(focused, batches, candidate, isEmphasized);
   }
