@@ -1,5 +1,87 @@
 # @ggts-sh/svelte
 
+## 0.61.0
+
+### Minor Changes
+
+- 95dd2d2: Consolidate pre-pipeline legend capability merging into `@ggts-sh/compose` (`resolveLegendCapabilities`, `resolveLegendFocusCapability`, `resolveLegendFilterCapability`, `filterEntriesByChannels`, `legendMatchesChannels`, `isLegendFocusPropEnabled`, `isLegendFilterPropEnabled`), narrowing `filter.mode` on `LegendFilterLayerValue` and React `GuideLegend` / `GuideColorsteps` to `"include" | "exclude"` with runtime `TypeError` validation on invalid modes.
+
+  Consolidate post-pipeline legend target geometry, filter transitions, focus transitions, and split key/step lookup into `@ggts-sh/core/interaction`:
+
+  - Add `legend-target-geometry` with swatch-only vertical and horizontal colorsteps hit width (`Math.max(24, stepWidth)`), shared legend builder constants (`LEGEND_PADDING`, `LEGEND_TITLE_HEIGHT`, `LEGEND_ROW_HEIGHT`, `LEGEND_STEP_HEIGHT`), `legendTargetAriaLabel`, `resolveClearControlLayout`, and `shouldRevealClearControl`.
+  - Split `legend-filter-entries` and `legend-filter-state` with shared `-0`/`0` `legendValueToken` normalization, `hasScaledConstantEntry`, atomic mode/remap clears, and programmatic reconcile events.
+  - Add `legend-focus-machine` with implicit `markPreview` for any focused `steps` legend, `fullLabel ?? label` focus event labels, empty-key suppression, controller-emphasis preview guard, and per-channel discrete-only diagnostics.
+  - Split `legend-entry-key-index` and `legend-step-lookup` behind an opaque structured-identity `LegendEntryKeyIndex` (removing `legendIdentityKey`, `keysForLegendEntry`, barrel back-imports inside interaction modules, duplicate `isInteractiveStepsLegend`, hidden `runIds` WeakMap coupling in favor of `PlotDatum.runId`, and runtime `Object.freeze` / `frozenLists`).
+  - Migrate `@ggts-sh/svelte` onto the shared compose and core legend modules, delete its four pure legend re-export shims and duplicated pure modules, render `<LegendTargets>` after `<CaptureSurface>` with zero `z-index` declarations (also removing `z-index` from status chrome), and place `<fieldset class="gg-legend-filters">` in normal document flow outside `.gg-plot-root` without fixed bottom-margin workarounds.
+
+  Migration: <https://ggts.sh/guide/upgrading#opaque-legendentrykeyindex-and-shared-legend-modules>
+
+- 5bd4296: Require `lineagesOf` on `CandidateStore` and `RELEASED_CANDIDATE_STORE` (and `queryLineages` on `SemanticViewportPanel`), unify pre-build and post-build `CandidateStore.dispose()` state (`epoch: -1`, `size: 0`, empty `lineagesOf`), replace the `maxDistance: -Infinity` sentinel with `unboundedAutoX?: boolean` across normalization, core nearest lookup, Svelte, and React (including the re-exported `normalizeInteractionConfig` and `ResolvedInteractionConfig`), and remove `StaticQuadtree` from `@ggts-sh/core/dom` exports.
+
+  Migration: <https://ggts.sh/guide/upgrading#candidatestore-contract-and-staticquadtree-move>
+
+### Patch Changes
+
+- 0dafdf3: Consolidate shared plot sizing (`resolvePlotSize`, `isContainerWidthProp`), accessible labeling (`plotLabel`), unified datum-key and inspect-identity resolution (`resolveDatumKey`, `pickExplicitDatumKey`, `identityFromSelectInput`, `identityFromInspectInput`, `resolveInspectIdentity`), and `hasPlotLegendIntent` into `@ggts-sh/compose`; add `advanceSemanticKeys`, `createSemanticKeysEpoch`, `collectWiringDiagnostics`, `droppedInspectIdentityDiagnostics`, and `duplicateInspectCapabilityDiagnostics` to `@ggts-sh/core/interaction`; add `observeContainerWidth`, `observeThemeChanges`, `createPaintLedger`, and `isPlotReady` to `@ggts-sh/core/dom`.
+
+  Adapt `@ggts-sh/react` and `@ggts-sh/svelte` onto those helpers:
+
+  - Both hosts respect embedded spec dimensions as fallback size, keep `resetScales()` silent without emitting zoom events, skip row-key resolution on `legendFilter`-only plots, fall back `ariaLabel` to `labs.title`, track canvas readiness through `createPaintLedger`, debounce container resize via `requestAnimationFrame` while retaining the last positive width on zero, deliver once-only deduplicated interaction diagnostics (including wiring, high-cardinality inspect, and dropped inspect identity), and repaint canvas strata on `documentElement` `class`/`data-theme`/`style` plus local container `class`/`style` changes.
+  - Fix Svelte's false `INTERACTION_UNSTABLE_KEY` diagnostic when `datumKey` changes on unchanged data by resetting `priorKeys` on `(rows, datumKey)` changes.
+
+  Migration: none — additive.
+
+- 0615ac9: Add pure semantic presentation projection (`projectSemanticPresentation`, `resolvePresentationFocusKeys`, `resolveRectFocusPrimitives`, `projectSelectedAnchors`, `projectEmphasizedAnchors`, `projectInteractionMasks`, `needsIntervalConsumptionWalk`, `EMPTY_INTERACTION_MASKS`, `SemanticPresentation`, and `SemanticPresentationInput`) to `@ggts-sh/core/interaction`, plus optional `MergePresentationFocusOptions.emphasisKeySet` for prebuilt membership checks.
+
+  Unify `@ggts-sh/react` and `@ggts-sh/svelte` onto that projection seam:
+
+  - Both hosts draw selection rings for both `selectedKeys` and `intervalKeys` without muting unselected marks on selection (resolving #2208).
+  - Hovering any mark kind lifts it out of active legend mute via `mergePresentationFocusKeys` in both hosts.
+  - React passes keyless rect primitives into interaction mask building (`buildPrimitiveInteractionMasks` when focus keys are empty, `buildInteractionMasksWithLookup` when emphasis is active) so keyless rect `muteSiblings` matches Svelte.
+  - Treat emphasis arrays as immutable by contract and remove the four `Object.isFrozen` mutation-guard branches from Svelte's internal semantic projection wrapper (callers must replace array references rather than mutating in place).
+
+  Migration: none — additive `@ggts-sh/core/interaction` exports; host alignment changes selection muting, hover un-muting, and keyless rect `muteSiblings` to match the canonical contract recorded in ADR 0025.
+
+- 59edc89: Fix static-versus-live SVG patching drift, add Trusted Types safety, SSR hydration adoption, and minimal-move focus-order raising in `@ggts-sh/core/svg-live`, migrate `@ggts-sh/react` onto those guarantees, and delete dead `RectsBatch` paint/glow fields and dormant Svelte per-mark `focusable` plumbing.
+
+  - Reuse `letterboxGutterRects` in live plot patching, forward `paintMode`, `idScope`, and `clipPath` in boxed/repel glyph patching while toggling group `alpha` without discarding `<text>` DOM nodes, and skip redundant `pathData` formatting when tessellated segment positions are unchanged.
+  - Replace raw `innerHTML` in live SVG patching and React SVG strata with Trusted-Types-safe `createElements`, add `LiveSvgOptions.adopt` for SSR hydration adoption, and add `applyBatchFocusMask` / `LiveSvgHandle.applyMasks` (plus optional `masks` on `update`) for `opacity` attributes, `data-gg-focused`, and minimal-move DOM focus-order raising.
+  - Remove unused `fillPaint`, `strokePaint`, and `glow` fields from `RectsBatch`, `collectPaintResources`, and polar rect conversion; remove dormant per-mark `focusable` props (and scene `markLabel` forwarding) plus the stale capture-surface comment from Svelte.
+  - Update React to adopt `opacity` attributes, `data-gg-focused`, minimal-move focus-order raising, SSR `<svg>` adoption, and client-side Trusted Types safety (omitting `dangerouslySetInnerHTML` on client mounts); update `labelStrata` to leave `aria-hidden="true"` strata untouched and update `<title>` on live SVG renames.
+
+  Migration: <https://ggts.sh/guide/upgrading#live-svg-patching-api-and-rectsbatch-field-removal>
+
+- f32f0d2: Extract shared pure SVG mark-attribute rules (`batchGlowFilter`, `batchKindClass`, `dashString`, `formatFocusOpacity`, plus re-exports of `collectPaintResources`, `escapeXML`, `labelBoxOrigin`, `paintDefsSvg`, `paintFill`, `paintStroke`, `paintsGlyphBoxes`, and `px`) into `@ggts-sh/core` and shared minimal-move DOM focus reordering (`reorderFocusItems`, `FocusReorderItem`) into `@ggts-sh/core/dom`.
+
+  Wire `@ggts-sh/svelte` scene rendering onto those shared helpers (applying the pre-agreed bundle-cap fallback for #2304 because direct `patchBatchGroup` unification exceeded the `1_135_000` raw-byte scatter ceiling):
+
+  - Emit namespaced within-mark gradient and glow `<defs>` via `paintDefsSvg` (synced without `innerHTML` under Trusted Types) and apply `url(#...)` paint and glow filter references in `SceneView` and `Batch`.
+  - Format Svelte SVG numeric attributes with core `px()` (two decimals), round `alpha * interactionMuted` through `formatFocusOpacity` (keeping raw `0.997` emitted as `"1"`), omit redundant `<text font-size>` when `batch.sizes` is absent, restrict `fill-rule` to filled paths, and match core `escapeXML` escaping (including `>`).
+  - Reuse `reorderFocusItems` in both `@ggts-sh/core/svg-live` and `@ggts-sh/svelte`.
+
+  Migration: none — additive.
+
+- 4c3b8a6: Guard runtime `null` interaction inputs in `normalizeInteractionConfig` and `resolveInteractionScope`, and use `entry.fullLabel ?? entry.label` for Svelte legend-filter checkbox accessible names.
+- Updated dependencies [0dafdf3]
+- Updated dependencies [0615ac9]
+- Updated dependencies [95dd2d2]
+- Updated dependencies [59edc89]
+- Updated dependencies [f32f0d2]
+- Updated dependencies [5bd4296]
+- Updated dependencies [1685fba]
+- Updated dependencies [e25d6d6]
+- Updated dependencies [220f6e6]
+- Updated dependencies [4c3b8a6]
+- Updated dependencies [05b7ee8]
+- Updated dependencies [8995c3f]
+- Updated dependencies [7e3fd41]
+- Updated dependencies [fe9f955]
+- Updated dependencies [1f7a6c3]
+- Updated dependencies [6b17c63]
+  - @ggts-sh/compose@0.61.0
+  - @ggts-sh/core@0.61.0
+  - @ggts-sh/spec@0.61.0
+
 ## 0.60.0
 
 ### Minor Changes
