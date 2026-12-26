@@ -291,6 +291,9 @@ describe("release.yml concurrent-merge race recovery", () => {
       "github-token": "${{ secrets.GITHUB_TOKEN }}",
     });
     expect(step.env).toBeUndefined();
+
+    const pkg = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
+    expect(pkg.scripts["version"]).toBe("changeset version");
   });
 
   it("pins @changesets/cli 3 so action v2 can run", () => {

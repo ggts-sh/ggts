@@ -25,9 +25,7 @@
 #      commit is still missing from npm — no silent skips.
 #   6. changesets/action opens/updates the "Version Packages" PR when
 #      .changeset/*.md files are present (version-only — no publish script).
-#      Custom `version-script: bun run version` runs `changeset version` then
-#      sync-comparison-versions so README + docs homepage API-stability
-#      cells land at the same lockstep version as package.json.
+#      `version-script: bun run version` runs `changeset version`.
 #      The action leaves the workspace on changeset-release/main; that is fine
 #      because publish/assert already finished against the main tip.
 #
@@ -171,11 +169,8 @@ jobs:
       # cannot suppress shipping already-bumped versions (the concurrent-merge
       # race).
       #
-      # `version-script: bun run version` replaces the default `changeset version`.
-      # Root package.json's version script runs changeset version, then
-      # sync-comparison-versions so the Version Packages PR also rewrites the
-      # README + docs homepage API-stability cells to the just-bumped lockstep
-      # version (otherwise those tables lag every release).
+      # `version-script: bun run version` delegates to root package.json's
+      # `version` script (`changeset version`).
       #
       # Action v2 requires @changesets/cli v3, the version-script input name,
       # and github-token (env.GITHUB_TOKEN is ignored).

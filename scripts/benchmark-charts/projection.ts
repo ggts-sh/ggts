@@ -40,28 +40,14 @@ export const BENCHMARK_CHART_CARDS = ${JSON.stringify(entries)} as const;
 export async function readmeSource(
   source: string,
   gridLabel: string,
-  bundles: {
-    coreKb: number;
-    svelteKb: number;
-    tanstackKb: number;
-    svelteplotKb: number;
-    unovisKb: number;
-    layercakeKb: number;
-  },
   path: string,
 ): Promise<string> {
   const block =
     /<!-- framework-benchmark-charts:start -->[\s\S]*?<!-- framework-benchmark-charts:end -->/;
   if (!block.test(source)) throw new Error("README is missing framework benchmark markers");
-  const body = source.replace(
+  const updated = source.replace(
     block,
     `<!-- framework-benchmark-charts:start -->\n\n![${gridLabel}](apps/docs/static/benchmarks/${BENCHMARK_GRID.filename})\n\n<!-- framework-benchmark-charts:end -->`,
-  );
-  const row = /^\|\s*\*\*Bundle size\*\*[^\n]*$/m;
-  if (!row.test(body)) throw new Error("README is missing its bundle-size comparison row");
-  const updated = body.replace(
-    row,
-    `| **Bundle size** (min+gzip, scatter import graph) | ${Math.round(bundles.coreKb)} KB core SVG / ${Math.round(bundles.svelteKb)} KB Svelte | ✅ ${Math.round(bundles.tanstackKb)} KB | ⚠️ ${Math.round(bundles.svelteplotKb)} KB | ✅ ${Math.round(bundles.unovisKb)} KB | ✅ ${Math.round(bundles.layercakeKb)} KB |`,
   );
   return format(updated, { ...(await resolveConfig(path)), filepath: path });
 }

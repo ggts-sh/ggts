@@ -19,7 +19,6 @@ import { buildCards } from "./cards.ts";
 import { projectionSource, readmeSource, type ShellFile } from "./projection.ts";
 import {
   BENCHMARK_LIBRARIES,
-  bundleGzipKb,
   readJson,
   readSnapshot,
   ROOT,
@@ -31,7 +30,7 @@ import {
 } from "./results.ts";
 
 function build(snapshot: PublishedSnapshot) {
-  const { browser, bundles } = snapshot;
+  const { browser } = snapshot;
   const cards = buildCards(snapshot.renderer ?? browser);
   const files: ShellFile[] = cards.flatMap((card) => {
     const light = benchmarkChartSvg(card.chart, { width: card.width, height: card.height });
@@ -53,17 +52,9 @@ function build(snapshot: PublishedSnapshot) {
       BENCHMARK_GRID,
     ),
   });
-  const bundleKb = {
-    coreKb: bundleGzipKb(bundles, "ggsvelte-svg", "scatter-color"),
-    svelteKb: bundleGzipKb(bundles, "ggsvelte-ggplot", "scatter-color"),
-    svelteplotKb: bundleGzipKb(bundles, "svelteplot", "scatter-color"),
-    layercakeKb: bundleGzipKb(bundles, "layercake", "scatter-color"),
-    unovisKb: bundleGzipKb(bundles, "unovis", "scatter-color"),
-    tanstackKb: bundleGzipKb(bundles, "tanstack-svelte", "scatter-color"),
-  };
   const renderer = snapshot.renderer ?? browser;
   const generatedAt = `${renderer.generatedAt}; commit ${renderer.provenance.commit}`;
-  return { files, cards, bundleKb, generatedAt, gridLabel };
+  return { files, cards, generatedAt, gridLabel };
 }
 
 /** Prepare every output before allowing the artifact group to mutate files. */
@@ -80,7 +71,7 @@ export async function benchmarkChartArtifacts(
         ssr: readJson("ssr.json", root) as SsrResults,
       })
     : committed;
-  const { files, cards, bundleKb, generatedAt, gridLabel } = build(snapshot);
+  const { files, cards, generatedAt, gridLabel } = build(snapshot);
   const output = join(root, "apps/docs/static/benchmarks");
   const readmePath = join(root, "README.md");
   const outputs: [string, string][] = files.map((file) => [join(output, file.filename), file.body]);
@@ -89,10 +80,7 @@ export async function benchmarkChartArtifacts(
       join(root, "apps/docs/src/lib/generated/benchmark-charts.ts"),
       await projectionSource(files, cards, generatedAt),
     ],
-    [
-      readmePath,
-      await readmeSource(readFileSync(readmePath, "utf8"), gridLabel, bundleKb, readmePath),
-    ],
+    [readmePath, await readmeSource(readFileSync(readmePath, "utf8"), gridLabel, readmePath)],
   );
   if (publish) {
     const { renderer: _renderer, ...fullSnapshot } = snapshot;

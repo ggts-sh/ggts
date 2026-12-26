@@ -207,36 +207,22 @@ describe("benchmark claim integrity", () => {
     expect(cards).toHaveLength(4);
     for (const card of cards) expect(card.chart.bars.at(-1)?.kind).toBe("ggsvelte");
   });
-  it("leads the README with core SVG without relabeling full-host measurements", async () => {
+  it("updates only the benchmark chart block in README without requiring a bundle-size row", async () => {
     const source =
-      "# Intro\n\n<!-- framework-benchmark-charts:start -->\nold charts\n<!-- framework-benchmark-charts:end -->\n\n| **Bundle size** (old) | 999 KB |\n";
-    const bundles = {
-      ggsvelteKb: 12,
-      svelteKb: 12,
-      coreKb: 8,
-      reactKb: 14,
-      tanstackReactKb: 7,
-      tanstackKb: 6,
-      svelteplotKb: 9,
-      unovisKb: 10,
-      layercakeKb: 5,
-    };
+      "# Intro\n\n<!-- framework-benchmark-charts:start -->\nold charts\n<!-- framework-benchmark-charts:end -->\n\n## Why ggts?\n";
     const rendered = await readmeSource(
       source,
       benchmarkGridLabel(buildCards(browser)),
-      bundles,
       join(import.meta.dir, "../README.md"),
     );
     expect(rendered).toContain("# Intro");
+    expect(rendered).toContain("## Why ggts?");
     expect(rendered).toContain(BENCHMARK_GRID.filename);
     expect(rendered).toContain("30,000-point line · Data update");
     expect(rendered.match(/!\[/g)).toHaveLength(1);
     expect(rendered).not.toContain("SveltePlot");
     expect(rendered).not.toContain("bench-react");
     expect(rendered).not.toContain("bench-svelte");
-    expect(rendered).not.toContain("999 KB");
-    expect(rendered).toContain("8 KB core SVG / 12 KB Svelte");
-    expect(rendered).toContain("scatter import graph");
   });
 
   it("keeps the SVG cohort fixed and uses its own run without mixing framework timings", () => {
