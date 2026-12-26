@@ -1,5 +1,113 @@
 # @ggts-sh/core
 
+## 0.61.0
+
+### Minor Changes
+
+- 0dafdf3: Consolidate shared plot sizing (`resolvePlotSize`, `isContainerWidthProp`), accessible labeling (`plotLabel`), unified datum-key and inspect-identity resolution (`resolveDatumKey`, `pickExplicitDatumKey`, `identityFromSelectInput`, `identityFromInspectInput`, `resolveInspectIdentity`), and `hasPlotLegendIntent` into `@ggts-sh/compose`; add `advanceSemanticKeys`, `createSemanticKeysEpoch`, `collectWiringDiagnostics`, `droppedInspectIdentityDiagnostics`, and `duplicateInspectCapabilityDiagnostics` to `@ggts-sh/core/interaction`; add `observeContainerWidth`, `observeThemeChanges`, `createPaintLedger`, and `isPlotReady` to `@ggts-sh/core/dom`.
+
+  Adapt `@ggts-sh/react` and `@ggts-sh/svelte` onto those helpers:
+
+  - Both hosts respect embedded spec dimensions as fallback size, keep `resetScales()` silent without emitting zoom events, skip row-key resolution on `legendFilter`-only plots, fall back `ariaLabel` to `labs.title`, track canvas readiness through `createPaintLedger`, debounce container resize via `requestAnimationFrame` while retaining the last positive width on zero, deliver once-only deduplicated interaction diagnostics (including wiring, high-cardinality inspect, and dropped inspect identity), and repaint canvas strata on `documentElement` `class`/`data-theme`/`style` plus local container `class`/`style` changes.
+  - Fix Svelte's false `INTERACTION_UNSTABLE_KEY` diagnostic when `datumKey` changes on unchanged data by resetting `priorKeys` on `(rows, datumKey)` changes.
+
+  Migration: none — additive.
+
+- 0615ac9: Add pure semantic presentation projection (`projectSemanticPresentation`, `resolvePresentationFocusKeys`, `resolveRectFocusPrimitives`, `projectSelectedAnchors`, `projectEmphasizedAnchors`, `projectInteractionMasks`, `needsIntervalConsumptionWalk`, `EMPTY_INTERACTION_MASKS`, `SemanticPresentation`, and `SemanticPresentationInput`) to `@ggts-sh/core/interaction`, plus optional `MergePresentationFocusOptions.emphasisKeySet` for prebuilt membership checks.
+
+  Unify `@ggts-sh/react` and `@ggts-sh/svelte` onto that projection seam:
+
+  - Both hosts draw selection rings for both `selectedKeys` and `intervalKeys` without muting unselected marks on selection (resolving #2208).
+  - Hovering any mark kind lifts it out of active legend mute via `mergePresentationFocusKeys` in both hosts.
+  - React passes keyless rect primitives into interaction mask building (`buildPrimitiveInteractionMasks` when focus keys are empty, `buildInteractionMasksWithLookup` when emphasis is active) so keyless rect `muteSiblings` matches Svelte.
+  - Treat emphasis arrays as immutable by contract and remove the four `Object.isFrozen` mutation-guard branches from Svelte's internal semantic projection wrapper (callers must replace array references rather than mutating in place).
+
+  Migration: none — additive `@ggts-sh/core/interaction` exports; host alignment changes selection muting, hover un-muting, and keyless rect `muteSiblings` to match the canonical contract recorded in ADR 0025.
+
+- 95dd2d2: Consolidate pre-pipeline legend capability merging into `@ggts-sh/compose` (`resolveLegendCapabilities`, `resolveLegendFocusCapability`, `resolveLegendFilterCapability`, `filterEntriesByChannels`, `legendMatchesChannels`, `isLegendFocusPropEnabled`, `isLegendFilterPropEnabled`), narrowing `filter.mode` on `LegendFilterLayerValue` and React `GuideLegend` / `GuideColorsteps` to `"include" | "exclude"` with runtime `TypeError` validation on invalid modes.
+
+  Consolidate post-pipeline legend target geometry, filter transitions, focus transitions, and split key/step lookup into `@ggts-sh/core/interaction`:
+
+  - Add `legend-target-geometry` with swatch-only vertical and horizontal colorsteps hit width (`Math.max(24, stepWidth)`), shared legend builder constants (`LEGEND_PADDING`, `LEGEND_TITLE_HEIGHT`, `LEGEND_ROW_HEIGHT`, `LEGEND_STEP_HEIGHT`), `legendTargetAriaLabel`, `resolveClearControlLayout`, and `shouldRevealClearControl`.
+  - Split `legend-filter-entries` and `legend-filter-state` with shared `-0`/`0` `legendValueToken` normalization, `hasScaledConstantEntry`, atomic mode/remap clears, and programmatic reconcile events.
+  - Add `legend-focus-machine` with implicit `markPreview` for any focused `steps` legend, `fullLabel ?? label` focus event labels, empty-key suppression, controller-emphasis preview guard, and per-channel discrete-only diagnostics.
+  - Split `legend-entry-key-index` and `legend-step-lookup` behind an opaque structured-identity `LegendEntryKeyIndex` (removing `legendIdentityKey`, `keysForLegendEntry`, barrel back-imports inside interaction modules, duplicate `isInteractiveStepsLegend`, hidden `runIds` WeakMap coupling in favor of `PlotDatum.runId`, and runtime `Object.freeze` / `frozenLists`).
+  - Migrate `@ggts-sh/svelte` onto the shared compose and core legend modules, delete its four pure legend re-export shims and duplicated pure modules, render `<LegendTargets>` after `<CaptureSurface>` with zero `z-index` declarations (also removing `z-index` from status chrome), and place `<fieldset class="gg-legend-filters">` in normal document flow outside `.gg-plot-root` without fixed bottom-margin workarounds.
+
+  Migration: <https://ggts.sh/guide/upgrading#opaque-legendentrykeyindex-and-shared-legend-modules>
+
+- 59edc89: Fix static-versus-live SVG patching drift, add Trusted Types safety, SSR hydration adoption, and minimal-move focus-order raising in `@ggts-sh/core/svg-live`, migrate `@ggts-sh/react` onto those guarantees, and delete dead `RectsBatch` paint/glow fields and dormant Svelte per-mark `focusable` plumbing.
+
+  - Reuse `letterboxGutterRects` in live plot patching, forward `paintMode`, `idScope`, and `clipPath` in boxed/repel glyph patching while toggling group `alpha` without discarding `<text>` DOM nodes, and skip redundant `pathData` formatting when tessellated segment positions are unchanged.
+  - Replace raw `innerHTML` in live SVG patching and React SVG strata with Trusted-Types-safe `createElements`, add `LiveSvgOptions.adopt` for SSR hydration adoption, and add `applyBatchFocusMask` / `LiveSvgHandle.applyMasks` (plus optional `masks` on `update`) for `opacity` attributes, `data-gg-focused`, and minimal-move DOM focus-order raising.
+  - Remove unused `fillPaint`, `strokePaint`, and `glow` fields from `RectsBatch`, `collectPaintResources`, and polar rect conversion; remove dormant per-mark `focusable` props (and scene `markLabel` forwarding) plus the stale capture-surface comment from Svelte.
+  - Update React to adopt `opacity` attributes, `data-gg-focused`, minimal-move focus-order raising, SSR `<svg>` adoption, and client-side Trusted Types safety (omitting `dangerouslySetInnerHTML` on client mounts); update `labelStrata` to leave `aria-hidden="true"` strata untouched and update `<title>` on live SVG renames.
+
+  Migration: <https://ggts.sh/guide/upgrading#live-svg-patching-api-and-rectsbatch-field-removal>
+
+- f32f0d2: Extract shared pure SVG mark-attribute rules (`batchGlowFilter`, `batchKindClass`, `dashString`, `formatFocusOpacity`, plus re-exports of `collectPaintResources`, `escapeXML`, `labelBoxOrigin`, `paintDefsSvg`, `paintFill`, `paintStroke`, `paintsGlyphBoxes`, and `px`) into `@ggts-sh/core` and shared minimal-move DOM focus reordering (`reorderFocusItems`, `FocusReorderItem`) into `@ggts-sh/core/dom`.
+
+  Wire `@ggts-sh/svelte` scene rendering onto those shared helpers (applying the pre-agreed bundle-cap fallback for #2304 because direct `patchBatchGroup` unification exceeded the `1_135_000` raw-byte scatter ceiling):
+
+  - Emit namespaced within-mark gradient and glow `<defs>` via `paintDefsSvg` (synced without `innerHTML` under Trusted Types) and apply `url(#...)` paint and glow filter references in `SceneView` and `Batch`.
+  - Format Svelte SVG numeric attributes with core `px()` (two decimals), round `alpha * interactionMuted` through `formatFocusOpacity` (keeping raw `0.997` emitted as `"1"`), omit redundant `<text font-size>` when `batch.sizes` is absent, restrict `fill-rule` to filled paths, and match core `escapeXML` escaping (including `>`).
+  - Reuse `reorderFocusItems` in both `@ggts-sh/core/svg-live` and `@ggts-sh/svelte`.
+
+  Migration: none — additive.
+
+- 5bd4296: Require `lineagesOf` on `CandidateStore` and `RELEASED_CANDIDATE_STORE` (and `queryLineages` on `SemanticViewportPanel`), unify pre-build and post-build `CandidateStore.dispose()` state (`epoch: -1`, `size: 0`, empty `lineagesOf`), replace the `maxDistance: -Infinity` sentinel with `unboundedAutoX?: boolean` across normalization, core nearest lookup, Svelte, and React (including the re-exported `normalizeInteractionConfig` and `ResolvedInteractionConfig`), and remove `StaticQuadtree` from `@ggts-sh/core/dom` exports.
+
+  Migration: <https://ggts.sh/guide/upgrading#candidatestore-contract-and-staticquadtree-move>
+
+- 220f6e6: Export `cellToNumber`, `encodeKey`, `STAT_Y_COLUMNS`, and `STAT_COLOR_COLUMNS` from `@ggts-sh/spec` and re-export `STAT_Y_COLUMNS` and `STAT_COLOR_COLUMNS` from `@ggts-sh/core` (alongside existing `cellToNumber` and `encodeKey` re-exports), removing duplicate implementations across both packages. Own per-pass temporal parse and decision caches directly on `FieldEvidenceEntry`, tag `ChannelFieldUse` with explicit `layerIndex` (removing `unionFieldEvidence` and path-regex extraction), move `temporalGuideTypeMismatchError` into `structural-gate.ts`, and guard circular object references in `jsonDepth` and temporal evidence formatting.
+
+  Migration: none — additive.
+
+- 05b7ee8: Move legend titles, guide overrides, and forced-identity legend domain computation downstream of scale training into `PlotLook`. Expand `PlotLook` and `SplitPlot.look` to `{ labs, theme, guides }`, remove `LAYOUT_LABELS` from `splitPlotLook`, enforce strict replace semantics in `withLook`, resolve legend titles once (`guide.title ?? labs[aesthetic] ?? humanizedField`) onto both legends and `RenderModel.guidePlans`, and cache the last resolved `(themeSpec, ThemeTokens)` pair on a prepared plot run across resizes.
+
+  Migration: none — additive (`PlotLook` and `SplitPlot.look` gain `guides`; experimental `splitPlotLook` now moves all `labs` into `look`, and `withLook` strictly replaces `labs`, `theme`, and `guides` instead of keeping omitted `guides` from the base spec).
+
+- 7e3fd41: Move key-order-independent `ScaleState` equality helpers and latched one-time warning reporting into the scale-state module. `TrainResult` now includes required `hasLatchedWarning: boolean`, and `ColorScale` includes optional `hasLatchedWarning?: boolean`.
+
+  In `prepareZoomPipeline`, avoid false re-prepares on pinned-mode and data-mode `palette-exhausted` runs, and cache clean post-warning runs so zoom resets #2 and later reuse them.
+
+  Widen `prepareZoomPipeline` (and its returned `zoomed` callback argument) to accept `SpecInput | PortableSpec` and all `RunOptions` except `width`, `height`, `baselineDomains`, and `baselineScales`. The size function returned by both `preparePipeline` and `prepareZoomPipeline` now accepts optional per-call `measureText` and `canvasThreshold` overrides.
+
+  Remove the unused experimental `trainZoomBaseline` export.
+
+  Migration: <https://ggts.sh/guide/upgrading#replace-trainzoombaseline-with-preparezoompipeline>
+
+### Patch Changes
+
+- 1685fba: Extract `AUTO_MODE_CODE` and `AUTO_MODES` into a zero-dependency leaf module (`candidate-auto-mode.ts`), replace six wide internal Candidate Store context bags with `FilledSpanIndex`, `PointSpatialIndex`, and `ExtendedAabbIndex` (making `snappingFilledClasses` lazy), and remove dead `boxWidths`/`boxHeights` glyph AABB sizing. Migration: none — internal Candidate Store refactor.
+- e25d6d6: Fix radial facet scale remapping so panels sharing one axis retain that axis's scale identity when the other axis differs, freeze shared facet tick arrays (`readonly Tick[]` on `AxisResult`), and consolidate facet axis sharing into one internal `FacetAxisSharing` module with downward-only dependencies. Remove internal shallow facet pass-through modules, the internal `layout/panels` re-export shim, and the untyped `ShareAxis` re-export from the layout facade.
+
+  Migration: none — internal facet layout consolidation, radial scale-sharing fix, and immutable shared tick arrays.
+
+- 4c3b8a6: Guard runtime `null` interaction inputs in `normalizeInteractionConfig` and `resolveInteractionScope`, and use `entry.fullLabel ?? entry.label` for Svelte legend-filter checkbox accessible names.
+- 8995c3f: Replace the module-global shared-stat state and 2D density `WeakRef` surface cache with a run-scoped, bounded multi-slot `StatCache` behind an internal `FrameContext` seam. Split 2D density into pure surface computation and contour extraction, pass explicit stat parameters into cache keys instead of filtering hardcoded paint parameter names, and clone `Date` cells, `DataView` values, and cached inputs across multi-layer runs.
+
+  Migration: none — internal refactor and cross-run cache leak fix; the exported `registerStatFrame` contract is unchanged.
+
+- fe9f955: Unify scale-temporal validation rules behind a single polyfill-free, TypeBox-free module in `@ggts-sh/spec` (removing `validate-data-checks-temporal.ts` and `validate-data-checks-color-temporal.ts`), align core style-scale partial-invalid censored `temporalKind` checks and tier-2 validator parity across position, color, and numeric-style scales, avoid duplicating `scale-type-mismatch` on malformed temporal binned breaks, and pass resolved CLI `--data` named datasets into `lintSpec`.
+
+  Migration: none — internal consolidation and validation/CLI parity fixes.
+
+- 1f7a6c3: Publish the polyfill-free, TypeBox-free `@ggts-sh/spec/temporal-core` subpath owning fast-reject ISO/UTC parsing (`parseIsoUtc`), shared temporal constants and rules (`MONTH_DAY_REFERENCE_YEAR`, `UTC_TIMEZONE_ALIASES`, `isLeapYear`, `kindReducesFullValue`), timezone validity cache invalidation on `Temporal` implementation swaps, and single-pass lean column classification (`classifyLeanTemporalColumn`, `parseLeanTemporalColumn`). Remove `@ggts-sh/core`'s duplicate ISO epoch parser and consume `@ggts-sh/spec/temporal-core`.
+
+  Migration: none — additive.
+
+- 6b17c63: Unify table lean parsing, detached position parsing, lean color/style column parsing, and lean `inferFieldType` onto the shared `@ggts-sh/spec/temporal-core` single-pass classifier. Pure ISO, pure `Date`, and mixed `Date`/ISO columns now classify as temporal with exact clock precision, numeric strings and mixed invalid strings stay non-temporal, censored non-temporal lean color/style columns stay NaN, non-UTC timezones fail consistently without the runtime, and explicit non-auto parsers still fail without the full runtime.
+
+  Also eliminate double coercion on detached non-temporal position arrays, stop `ColumnTable.parsed()` from mutating `#typeCache`, avoid discarded typed-array allocations in `inferFieldType`, increment `runtimeGeneration` on every distinct temporal runtime installation, remove unused `layerTables` from temporal preflight, and replace JSON-stringified preflight cache keys with canonical parser request keys.
+
+  Migration: none — internal lean temporal unification, `ColumnTable` caching fix, runtime-generation invalidation fix, and preflight key cleanup.
+
+- Updated dependencies [220f6e6]
+- Updated dependencies [fe9f955]
+- Updated dependencies [1f7a6c3]
+  - @ggts-sh/spec@0.61.0
+
 ## 0.60.0
 
 ### Minor Changes

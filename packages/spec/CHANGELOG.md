@@ -1,5 +1,23 @@
 # @ggts-sh/spec
 
+## 0.61.0
+
+### Minor Changes
+
+- 220f6e6: Export `cellToNumber`, `encodeKey`, `STAT_Y_COLUMNS`, and `STAT_COLOR_COLUMNS` from `@ggts-sh/spec` and re-export `STAT_Y_COLUMNS` and `STAT_COLOR_COLUMNS` from `@ggts-sh/core` (alongside existing `cellToNumber` and `encodeKey` re-exports), removing duplicate implementations across both packages. Own per-pass temporal parse and decision caches directly on `FieldEvidenceEntry`, tag `ChannelFieldUse` with explicit `layerIndex` (removing `unionFieldEvidence` and path-regex extraction), move `temporalGuideTypeMismatchError` into `structural-gate.ts`, and guard circular object references in `jsonDepth` and temporal evidence formatting.
+
+  Migration: none — additive.
+
+- 1f7a6c3: Publish the polyfill-free, TypeBox-free `@ggts-sh/spec/temporal-core` subpath owning fast-reject ISO/UTC parsing (`parseIsoUtc`), shared temporal constants and rules (`MONTH_DAY_REFERENCE_YEAR`, `UTC_TIMEZONE_ALIASES`, `isLeapYear`, `kindReducesFullValue`), timezone validity cache invalidation on `Temporal` implementation swaps, and single-pass lean column classification (`classifyLeanTemporalColumn`, `parseLeanTemporalColumn`). Remove `@ggts-sh/core`'s duplicate ISO epoch parser and consume `@ggts-sh/spec/temporal-core`.
+
+  Migration: none — additive.
+
+### Patch Changes
+
+- fe9f955: Unify scale-temporal validation rules behind a single polyfill-free, TypeBox-free module in `@ggts-sh/spec` (removing `validate-data-checks-temporal.ts` and `validate-data-checks-color-temporal.ts`), align core style-scale partial-invalid censored `temporalKind` checks and tier-2 validator parity across position, color, and numeric-style scales, avoid duplicating `scale-type-mismatch` on malformed temporal binned breaks, and pass resolved CLI `--data` named datasets into `lintSpec`.
+
+  Migration: none — internal consolidation and validation/CLI parity fixes.
+
 ## 0.60.0
 
 ### Patch Changes
