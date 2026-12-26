@@ -6,7 +6,9 @@ describe("R0 release wiring — CI lanes", () => {
     const ci = readCiSurface();
     // CI collects lcov for Codecov. Package tests are CI-only — pre-push was
     // nuked so agents can push without re-running the full unit suite locally.
-    expect(ci).toContain("packages/spec packages/core packages/cli benchmarks scripts tests/evals");
+    expect(ci).toContain(
+      "packages/spec packages/core packages/compose packages/cli benchmarks scripts tests/evals",
+    );
     expect(ci).toContain("--coverage-reporter=lcov");
     expect(ci).toContain("coverage/unit");
     expect(ci).toContain("codecov/codecov-action@");
@@ -27,6 +29,7 @@ describe("R0 release wiring — CI lanes", () => {
     const pkg = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
     const rootSuites = suiteArgs(pkg.scripts["test"] ?? "");
     expect(rootSuites).toContain("packages/spec");
+    expect(rootSuites).toContain("packages/compose");
     expect(rootSuites).toContain("scripts");
     expect(rootSuites).not.toContain("workers/playground-api");
 

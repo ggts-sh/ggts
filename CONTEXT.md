@@ -29,3 +29,21 @@ Facet/Legend. Prefer “grammar layers” or “non-mark layers.”
 ## Semantic viewport
 
 The plot-owned mapping between panel pixels and semantic axis values. It owns panel identity, coordinate transforms, axis reversal, coordinate flipping, and panel-local scale selection so interaction callers do not reconstruct that mapping from rendering details.
+
+## Prepared plot run
+
+A plot whose data has been bound, statistics computed, and scales trained once, ready to lay out and render at any container size or visual look without re-running data binding, statistics, or scale training.
+
+_Avoid_: cached pipeline, compiled plot, prepared spec, trained scene.
+
+## Semantic projection
+
+The mapping from active interaction state (hover, point selection, interval selection, and legend emphasis) to mark-level visual presentation across rendered marks.
+
+_Avoid_: highlight mask, overlay state, presentation cache, visual state.
+
+## Datum key
+
+The stable identity assigned to a data row so hover, selection, and legend emphasis match the same logical datum across renders, **Layer** marks, and linked plots.
+
+_Avoid_: row ID, mark ID, element key, candidate index.

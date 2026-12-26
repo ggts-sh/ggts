@@ -232,6 +232,13 @@ describe("planJobs", () => {
     expect(plan.packages_dist).toBe(true);
   });
 
+  test("compose test changes route to unit and build static analysis", () => {
+    const plan = planJobs(classifyChangedPaths(["packages/compose/tests/assemble.test.ts"]));
+    expect(plan.unit).toBe(true);
+    expect(plan.build).toBe(true);
+    expect(plan.checks).toBe(true);
+  });
+
   test("packages_dist follows component/consumer/interaction_perf consumers, not unit-only", () => {
     expect(planJobs(classifyChangedPaths(["scripts/gen-lifecycle.ts"])).packages_dist).toBe(false);
     expect(planJobs(classifyChangedPaths(["packages/core/src/x.ts"])).packages_dist).toBe(true);
