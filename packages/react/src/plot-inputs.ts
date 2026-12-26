@@ -34,10 +34,9 @@ import { assembleFromProps } from "./plot-assemble.js";
 import { resolveHostIdentity } from "./plot-host-identity.js";
 import { useHostLayoutEffect } from "./host-effect.js";
 import { captureRenderError, firstCapturedError, type CaptureResult } from "./render-error.js";
-import type { PlotInteractionsState } from "./plot-interactions.js";
 import type { SemanticMarks } from "./plot-interactions-state.js";
 import type { GGPlotProps, GGPlotHandle } from "./plot-props.js";
-import type { InspectOptions, ResolvedInteractionConfig } from "./interaction.js";
+import type { InspectOptions } from "./interaction.js";
 import { useEquivalent, type LayerRegistry, type RenderPass } from "./registry.js";
 
 export function useContainerWidthObserver(
@@ -169,22 +168,6 @@ export function plotOverlayRectangles(
 }
 
 export const NO_KEYS: readonly PropertyKey[] = [];
-
-/**
- * `muteSiblings` de-emphasizes sibling rect marks only, the rule `mergePresentationFocusKeys`
- * gives the Svelte host without legend emphasis (#633). Other kinds keep tooltip and hover
- * chrome, because a mask change repaints every canvas mark (#1919). This host does not add a
- * hovered mark to a non-empty legend emphasis, so it does not call that helper.
- */
-export function inspectionKeys(
-  config: ResolvedInteractionConfig,
-  interactions: PlotInteractionsState,
-): readonly PropertyKey[] {
-  const { inspection, seed } = interactions;
-  if (config.inspect?.muteSiblings !== true || inspection === null || seed?.kind !== "rects")
-    return NO_KEYS;
-  return inspection.focus.sourceKeys;
-}
 
 export type SurfaceProps = Omit<GGPlotProps, "key" | "children"> & {
   registry: LayerRegistry;

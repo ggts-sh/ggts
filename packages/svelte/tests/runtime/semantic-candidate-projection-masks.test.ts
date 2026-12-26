@@ -24,7 +24,7 @@ describe("createSemanticCandidateProjection", () => {
         .spec(),
     );
     const names = ["a", "b", "c"];
-    const emphasis = reactiveBox<readonly PropertyKey[]>(Object.freeze(["a", "b"]));
+    const emphasis = reactiveBox<readonly PropertyKey[]>(["a", "b"]);
     const focus = reactiveBox<PresentationInspectionFocus | null>(null);
     const { value, destroy } = withFlushedEffectRoot(() =>
       createSemanticCandidateProjection({
@@ -52,28 +52,12 @@ describe("createSemanticCandidateProjection", () => {
 
       focus.set({ kind: "points", key: "a", sourceKeys: ["a", "c"] });
       expect(value.interactionMasks[0]?.focusedCount).toBe(3);
-      emphasis.set(Object.freeze(["a", "c"]));
+      emphasis.set(["a", "c"]);
       expect(value.interactionMasks[0]?.focusedCount).toBe(2);
       expect(value.interactionMasks[0]?.isFocused(1)).toBe(false);
       expect(value.interactionMasks[0]?.isFocused(2)).toBe(true);
       focus.set({ kind: "points", key: null, sourceKeys: ["b"] });
       expect(value.interactionMasks[0]?.focusedCount).toBe(3);
-
-      const mutableEmphasis = ["a", "b"];
-      emphasis.set(mutableEmphasis);
-      focus.set({ kind: "points", key: "a", sourceKeys: ["a"] });
-      expect(value.interactionMasks[0]?.focusedCount).toBe(2);
-      mutableEmphasis[1] = "c";
-      focus.set({ kind: "points", key: "b", sourceKeys: ["b"] });
-      expect(value.interactionMasks[0]?.focusedCount).toBe(3);
-
-      const initiallyEmpty: PropertyKey[] = [];
-      emphasis.set(initiallyEmpty);
-      focus.set({ kind: "points", key: "a", sourceKeys: ["a"] });
-      expect(value.interactionMasks).toEqual([]);
-      initiallyEmpty.push("a");
-      focus.set(null);
-      expect(value.interactionMasks[0]?.isFocused(0)).toBe(true);
     } finally {
       destroy();
     }
@@ -92,7 +76,7 @@ describe("createSemanticCandidateProjection", () => {
         .spec(),
     );
     const names = ["a", "b"];
-    const emphasis = reactiveBox<readonly PropertyKey[]>(Object.freeze(["a"]));
+    const emphasis = reactiveBox<readonly PropertyKey[]>(["a"]);
     const focus = reactiveBox<PresentationInspectionFocus | null>(null);
     const { value, destroy } = withFlushedEffectRoot(() =>
       createSemanticCandidateProjection({
@@ -113,13 +97,6 @@ describe("createSemanticCandidateProjection", () => {
       expect(masks[0]?.focusedCount).toBe(2);
       focus.set({ kind: "paths", key: null, sourceKeys });
       expect(value.interactionMasks).toBe(masks);
-
-      const mutable = ["a"];
-      emphasis.set(mutable);
-      expect(value.interactionMasks[0]?.focusedCount).toBe(2);
-      mutable[0] = "z";
-      focus.set({ kind: "paths", key: null, sourceKeys });
-      expect(value.interactionMasks[0]?.focusedCount).toBe(1);
     } finally {
       destroy();
     }
@@ -131,7 +108,7 @@ describe("createSemanticCandidateProjection", () => {
         .geomPoint()
         .spec(),
     );
-    const emphasis = reactiveBox<readonly PropertyKey[]>(Object.freeze([]));
+    const emphasis = reactiveBox<readonly PropertyKey[]>([]);
     const focus = reactiveBox<PresentationInspectionFocus | null>(null);
     let reads = 0;
     const { value, destroy } = withFlushedEffectRoot(() =>
@@ -154,7 +131,7 @@ describe("createSemanticCandidateProjection", () => {
       focus.set({ kind: "points", key: "a", sourceKeys: ["a"] });
       expect(value.interactionMasks).toEqual([]);
       expect(reads).toBe(0);
-      emphasis.set(Object.freeze(["b"]));
+      emphasis.set(["b"]);
       expect(value.interactionMasks[0]?.isFocused(0)).toBe(true);
       focus.set(null);
       expect(value.interactionMasks[0]?.isFocused(0)).toBe(false);

@@ -4,9 +4,9 @@
  */
 
 /** Tells whether a list holds at least one of `wanted`. */
-export function createSharedKeyTest<Key>(
-  wanted: ReadonlySet<Key>,
-): (keys: readonly Key[]) => boolean {
+export function createSharedKeyTest<Key>(wanted: {
+  has(key: Key): boolean;
+}): (keys: readonly Key[]) => boolean {
   let last: readonly Key[] | null = null;
   let isMatch = false;
   return (keys) => {

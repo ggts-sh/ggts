@@ -332,7 +332,7 @@ describe("source keys of a stat line", () => {
     expect(events.at(-1)?.phase).toBe("clear");
   });
 
-  it("mutes the marks outside a brushed interval", () => {
+  it("draws a selection ring for a brushed interval without muting unselected marks (#2208)", () => {
     const controller = createPlotInteraction();
     const { container } = render(
       <GGPlot
@@ -356,20 +356,15 @@ describe("source keys of a stat line", () => {
     fireEvent.pointerDown(capture, start);
     fireEvent.pointerMove(capture, end);
     fireEvent.pointerUp(capture, end);
-    // The brush also selects. With the selection gone, only the interval can mute a mark.
+    // The brush also selects. With the selection gone, the interval keeps its ring without muting.
     act(() => {
       controller.clearSelection({ scope: { keys: "plot" } });
     });
     expect(controller.intervals({ keys: "plot", x: "x", y: "y" })).toHaveLength(1);
-    const opacities = [...container.querySelectorAll<SVGElement>(".gg-points circle")].map(
-      (circle) => circle.style.opacity,
-    );
-    expect(opacities[0]).toBe("");
-    expect(opacities).toHaveLength(3);
-    for (const opacity of opacities.slice(1)) {
-      expect(opacity).not.toBe("");
-      expect(Number(opacity)).toBeLessThan(1);
-    }
+    const circles = [...container.querySelectorAll<SVGElement>(".gg-points circle")];
+    expect(circles).toHaveLength(3);
+    expect(circles.every((circle) => circle.style.opacity === "")).toBe(true);
+    expect(container.querySelectorAll(".gg-selected-ring")).toHaveLength(1);
   });
 
   it("does not walk the rows once per vertex when the selection changes", () => {

@@ -127,8 +127,8 @@ export type PlotEngine = {
   readonly surfaceInteractive: boolean;
   readonly coordFlipped: boolean;
   readonly legendFocusEnabled: boolean;
-  readonly selectedAnchors: PresentationAnchor[];
-  readonly emphasizedAnchors: PresentationAnchor[];
+  readonly selectedAnchors: readonly PresentationAnchor[];
+  readonly emphasizedAnchors: readonly PresentationAnchor[];
   readonly hoverChrome: PresentationChrome;
   /** Measured glyph box when hoverChrome is `"box"`. */
   readonly hoverBoxWidth: number | undefined;

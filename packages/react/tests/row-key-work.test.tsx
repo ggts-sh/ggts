@@ -129,10 +129,10 @@ it("reports equal keys one time for all sizes and again for new data", () => {
   expect(reports()).toBe(2);
 });
 
-it("keeps the selected marks in focus for a new size", () => {
+it("keeps the emphasized marks in focus for a new size", () => {
   const scope = { keys: "rows" };
   const interaction = createPlotInteraction();
-  interaction.setSelection(["row 3"], { scope });
+  interaction.setEmphasis(["row 3"], { scope });
   const chart = (width: number) => (
     <GGPlot
       data={rows}

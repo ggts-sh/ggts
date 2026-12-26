@@ -100,6 +100,12 @@ export interface FocusedPrimitive {
   readonly primitiveIndex: number;
 }
 
+/** Read-only membership surface for pre-indexed interaction focus keys. */
+export interface FocusKeyLookup<Key extends PropertyKey = PropertyKey> {
+  readonly size: number;
+  has(key: Key): boolean;
+}
+
 /**
  * Project semantic emphasis keys onto renderer primitives without exposing a
  * mutable backing array. Batches without semantic candidates remain `null`,
@@ -114,7 +120,16 @@ export function buildInteractionMasks<Key extends PropertyKey>(
   candidates: Iterable<SemanticCandidateKeys<Key>>,
   primitives?: Iterable<FocusedPrimitive>,
 ): ReadonlyArray<BatchInteractionMask | null> {
-  const emphasis = new Set(emphasisKeys);
+  return buildInteractionMasksWithLookup(batches, new Set(emphasisKeys), candidates, primitives);
+}
+
+/** Internal fast path allowing callers with a prebuilt emphasis set to avoid rebuilding it per hover. */
+export function buildInteractionMasksWithLookup<Key extends PropertyKey>(
+  batches: readonly GeometryBatch[],
+  emphasis: FocusKeyLookup<Key>,
+  candidates: Iterable<SemanticCandidateKeys<Key>>,
+  primitives?: Iterable<FocusedPrimitive>,
+): ReadonlyArray<BatchInteractionMask | null> {
   if (emphasis.size === 0) {
     return primitives === undefined
       ? Object.freeze(Array.from<null>({ length: batches.length }).fill(null))

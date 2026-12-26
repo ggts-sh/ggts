@@ -94,12 +94,12 @@ describe("a parent render with inline functions", () => {
     });
     const view = mount(props(), nearest);
     act(() => {
-      interaction.setSelection(["r1", "r2"], { scope });
+      interaction.setEmphasis(["r1", "r2"], { scope });
     });
     expect(view.paints()).toBeGreaterThan(0);
     view.show(props(), nearest);
     expect(view.paints()).toBe(0);
-    // Other keys no longer match the selection, so the marks change.
+    // Other keys no longer match the emphasis, so the marks change.
     view.show(props("!"), nearest);
     expect(view.paints()).toBeGreaterThan(0);
   });

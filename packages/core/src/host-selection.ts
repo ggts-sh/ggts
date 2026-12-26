@@ -304,12 +304,17 @@ export type MergePresentationFocusOptions = {
    * sibling marks can mute. Default false (#633); legend emphasis still unions.
    */
   readonly muteSiblings?: boolean;
+  /** Optional prebuilt membership set for `emphasisKeys` to avoid rebuilding a Set per hover. */
+  readonly emphasisKeySet?: ReadonlySet<PropertyKey>;
 };
 
 /**
  * Keys used for interaction mask presentation.
  * - Legend emphasis alone: return emphasis (same reference when inspection null).
- * - Legend emphasis + inspection: freeze Set-union (emphasis → sourceKeys → key).
+ * - Legend emphasis + inspection: return Set-union (emphasis → sourceKeys → key),
+ *   frozen when creating a new array; when `emphasisKeySet` is provided and
+ *   matches a deduplicated `emphasisKeys` with all inspection keys already
+ *   present, returns `emphasisKeys` unchanged.
  * - Inspection of rect marks with empty emphasis: only when `muteSiblings` is
  *   true — freeze inspection keys so bar/col hover can de-emphasize siblings
  *   without a point ring (#386 opt-in; #633 default off).
@@ -326,6 +331,26 @@ export function mergePresentationFocusKeys(
     const keys = [...inspection.sourceKeys, ...(inspection.key === null ? [] : [inspection.key])];
     if (keys.length === 0) return emphasisKeys;
     return Object.freeze([...new Set(keys)]);
+  }
+  if (options.emphasisKeySet !== undefined && options.emphasisKeySet.size === emphasisKeys.length) {
+    const base = options.emphasisKeySet;
+    const extra: PropertyKey[] = [];
+    let extraSet: Set<PropertyKey> | null = null;
+    const addExtra = (key: PropertyKey): void => {
+      if (base.has(key)) return;
+      if (extraSet !== null) {
+        if (extraSet.has(key)) return;
+        extraSet.add(key);
+        extra.push(key);
+        return;
+      }
+      if (extra.includes(key)) return;
+      extra.push(key);
+      if (extra.length > 4) extraSet = new Set(extra);
+    };
+    for (const key of inspection.sourceKeys) addExtra(key);
+    if (inspection.key !== null) addExtra(inspection.key);
+    return extra.length === 0 ? emphasisKeys : Object.freeze([...emphasisKeys, ...extra]);
   }
   return Object.freeze([
     ...new Set([

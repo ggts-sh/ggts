@@ -1,7 +1,12 @@
 import { useEffect, useState } from "react";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { expandBrushRect, rectangle } from "./plot-gesture.js";
-import { materializeInspection, resolvedTarget } from "@ggts-sh/core/interaction";
+import {
+  consumeIntervalKeys,
+  materializeInspection,
+  needsIntervalConsumptionWalk,
+  resolvedTarget,
+} from "@ggts-sh/core/interaction";
 import type { CandidateFacts, CellValue, PlotRect, RenderModel } from "@ggts-sh/core";
 import type {
   InteractionSource,
@@ -65,6 +70,20 @@ export type PlotInteractionsState = {
   readonly onTooltipEnter: () => void;
   readonly onTooltipLeave: () => void;
 };
+
+export function consumeModelIntervalKeys(
+  model: RenderModel | null,
+  intervals: readonly PlotInteractionInterval<PropertyKey>[],
+  marks: SemanticMarks,
+): readonly PropertyKey[] {
+  if (model === null || intervals.length === 0) return [];
+  const { panels } = model.viewport;
+  return consumeIntervalKeys({
+    records: intervals,
+    panels,
+    candidates: needsIntervalConsumptionWalk(intervals) ? marks(model) : [],
+  });
+}
 
 export function activeInteractionTool(
   tool: InteractionTool | undefined,
