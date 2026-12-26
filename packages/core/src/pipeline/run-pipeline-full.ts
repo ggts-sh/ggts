@@ -12,16 +12,19 @@ import { scaleStatesEqual, type ScaleState } from "../scales/state.js";
 import { buildRenderModelScaleState } from "./assemble-render-model-scales.js";
 import { drawnDomains, finalize } from "./finalize.js";
 import { preparePipelineRun, runAtSize, type PreparedRun } from "./prepare-run.js";
-import type { PlotLook, PlotSize, RenderModel, RunOptions, UnsizedRunOptions } from "./types.js";
+import type {
+  PlotLook,
+  PlotSizeOptions,
+  RenderModel,
+  RunOptions,
+  UnsizedRunOptions,
+} from "./types.js";
 
 function prepare(spec: SpecInput | PortableSpec, options: UnsizedRunOptions): PreparedRun {
   return preparePipelineRun(spec, { ...options, editions: options.editions ?? EDITION_DEFAULTS });
 }
 
-type PlotAtSize = (
-  size: PlotSize & Pick<RunOptions, "measureText" | "canvasThreshold">,
-  look?: PlotLook,
-) => RenderModel;
+type PlotAtSize = (size: PlotSizeOptions, look?: PlotLook) => RenderModel;
 
 type ZoomPipelineOptions = Omit<UnsizedRunOptions, "baselineDomains" | "baselineScales">;
 
@@ -32,8 +35,9 @@ function toPlotAtSize(run: PreparedRun): PlotAtSize {
 /**
  * Bind the data, compute the stats, and train the scales one time for all plot sizes and looks.
  *
- * The result builds the chart at one size, as `runPipeline` does. A `look` replaces the
- * theme, labels, and guides of `spec`.
+ * The returned function builds the chart at one size (with optional per-call `measureText` and
+ * `canvasThreshold` overrides), as `runPipeline` does. A `look` replaces the theme, labels, and
+ * guides of `spec`.
  */
 export function preparePipeline(
   spec: SpecInput | PortableSpec,
@@ -83,8 +87,9 @@ function zoomOptionsOf(
  * Prepare an unzoomed plot and all zooms into it. A zoom needs the domains of the unzoomed
  * plot, and a zoom reset shows this plot again, so both use the same run.
  *
- * The result takes the zoomed spec (`null` without a zoom) and the committed scale state. It
- * gives what `preparePipeline` gives.
+ * The result takes the zoomed spec (`null` without a zoom) and the committed scale state, and
+ * returns the same size function as `preparePipeline` (including optional per-call `measureText`
+ * and `canvasThreshold` overrides).
  */
 export function prepareZoomPipeline(
   spec: SpecInput | PortableSpec,

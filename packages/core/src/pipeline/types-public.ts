@@ -24,7 +24,7 @@ export type {
 export type {
   NamedData,
   PlotLook,
-  PlotSize,
+  PlotSizeOptions,
   RunOptions,
   UnsizedRunOptions,
 } from "./types-options.js";

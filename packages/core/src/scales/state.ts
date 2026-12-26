@@ -155,7 +155,7 @@ export function scaleStateEqual(a: ScaleState, b: ScaleState): boolean {
   if (
     a.version !== b.version ||
     a.fingerprint !== b.fingerprint ||
-    a.nextIndex !== b.nextIndex ||
+    !Object.is(a.nextIndex, b.nextIndex) ||
     a.exhaustWarned !== b.exhaustWarned ||
     a.assignments.length !== b.assignments.length
   ) {
@@ -179,9 +179,10 @@ export function scaleStatesEqual(
   const keysA = Object.keys(a);
   if (keysA.length !== Object.keys(b).length) return false;
   for (const key of keysA) {
-    if (!Object.prototype.hasOwnProperty.call(b, key)) return false;
+    if (!Object.hasOwn(b, key)) return false;
     const stateA = a[key];
     const stateB = b[key];
+    if (stateA === stateB) continue;
     if (stateA === undefined || stateB === undefined || !scaleStateEqual(stateA, stateB)) {
       return false;
     }

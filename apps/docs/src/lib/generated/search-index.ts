@@ -20902,14 +20902,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["@ggts-sh/core"],
   },
   {
-    id: "heading:guide-lifecycle:experimental-416",
+    id: "heading:guide-lifecycle:experimental-415",
     kind: "heading",
-    title: "experimental (416)",
+    title: "experimental (415)",
     summary:
-      "experimental (416) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
-    href: "/guide/lifecycle#experimental-416",
+      "experimental (415) in Lifecycle & editions. API stability tags per export, and the defaults-edition mechanism.",
+    href: "/guide/lifecycle#experimental-415",
     keywords: ["Lifecycle & editions", "Reference"],
-    exact: ["experimental (416)"],
+    exact: ["experimental (415)"],
   },
   {
     id: "heading:guide-lifecycle:stable-intent-2",
@@ -21219,6 +21219,16 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/upgrading#candidatestore-contract-and-staticquadtree-move",
     keywords: ["Upgrade guide", "Release"],
     exact: ["CandidateStore contract and StaticQuadtree move"],
+  },
+  {
+    id: "heading:guide-upgrading:replace-trainzoombaseline-with-preparezoompipeline",
+    kind: "heading",
+    title: "Replace trainZoomBaseline with prepareZoomPipeline",
+    summary:
+      "Replace trainZoomBaseline with prepareZoomPipeline in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+    href: "/guide/upgrading#replace-trainzoombaseline-with-preparezoompipeline",
+    keywords: ["Upgrade guide", "Release"],
+    exact: ["Replace trainZoomBaseline with prepareZoomPipeline"],
   },
   {
     id: "heading:guide-upgrading:0-59-to-0-60",
@@ -36141,15 +36151,6 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/lifecycle#ggts-sh-core",
     keywords: ["@ggts-sh/core", ".", "value", "experimental"],
     exact: ["trainSequential"],
-  },
-  {
-    id: "api:ggts-sh-core:trainZoomBaseline",
-    kind: "api",
-    title: "trainZoomBaseline",
-    summary: "@ggts-sh/core · value · experimental.",
-    href: "/guide/lifecycle#ggts-sh-core",
-    keywords: ["@ggts-sh/core", ".", "value", "experimental"],
-    exact: ["trainZoomBaseline"],
   },
   {
     id: "api:ggts-sh-core-interaction:A11Y_TABLE_CAP",

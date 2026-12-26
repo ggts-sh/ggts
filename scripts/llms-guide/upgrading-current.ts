@@ -51,10 +51,16 @@ The following experimental \`@ggts-sh/core\` contracts changed:
 
 \`trainZoomBaseline\` is removed from \`@ggts-sh/core\`. Use
 \`prepareZoomPipeline(spec, options)\` to reuse the unzoomed run across zoom
-steps and resets. \`prepareZoomPipeline\` accepts \`SpecInput | PortableSpec\`
-and all \`UnsizedRunOptions\` except \`baselineDomains\` and
-\`baselineScales\`. The returned \`PlotAtSize\` callback also accepts optional
-\`measureText\` and \`canvasThreshold\` overrides per call.
+steps and resets. \`prepareZoomPipeline\` and its returned \`zoomed\` argument
+accept \`SpecInput | PortableSpec\`, and \`options\` accepts all \`RunOptions\`
+except \`width\`, \`height\`, \`baselineDomains\`, and \`baselineScales\`. The
+size function returned by both \`preparePipeline\` and \`prepareZoomPipeline\`
+also accepts optional \`measureText\` and \`canvasThreshold\` overrides per
+call.
+
+\`TrainResult\` from \`trainDiscrete\` now includes required
+\`hasLatchedWarning: boolean\`, and \`ColorScale\` includes optional
+\`hasLatchedWarning?: boolean\`.
 
 Before:
 

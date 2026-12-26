@@ -12631,8 +12631,8 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "experimental-416",
-        title: "experimental (416)",
+        id: "experimental-415",
+        title: "experimental (415)",
         level: 3,
       },
       {
@@ -12800,6 +12800,11 @@ export const DOCS_ROUTES = [
       {
         id: "candidatestore-contract-and-staticquadtree-move",
         title: "CandidateStore contract and StaticQuadtree move",
+        level: 3,
+      },
+      {
+        id: "replace-trainzoombaseline-with-preparezoompipeline",
+        title: "Replace trainZoomBaseline with prepareZoomPipeline",
         level: 3,
       },
       {

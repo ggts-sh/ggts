@@ -16,8 +16,7 @@ import type {
   Advisory,
   PipelineWarning,
   PlotLook,
-  PlotSize,
-  RunOptions,
+  PlotSizeOptions,
   UnsizedRunOptions,
 } from "./types.js";
 import { perfNow, perfStage } from "../perf.js";
@@ -68,15 +67,10 @@ function withLook(run: PreparedRun, look: PlotLook): Pick<PreparedRun, "normaliz
   };
 }
 
-/** One run of the shared part: layout adds its own messages to the lists. */
+/** One run of the shared part with optional per-call layout overrides; layout adds its own messages. */
 export function runAtSize(
   run: PreparedRun,
-  {
-    width,
-    height,
-    measureText,
-    canvasThreshold,
-  }: PlotSize & Pick<RunOptions, "measureText" | "canvasThreshold">,
+  { width, height, measureText, canvasThreshold }: PlotSizeOptions,
   look?: PlotLook,
 ): PipelineRunState {
   return {
