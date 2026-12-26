@@ -2,8 +2,7 @@
  * Stable `./table.js` import path for the columnar data container.
  *
  * Free helpers live in table-coerce.ts; public types in table-types.ts; the
- * ColumnTable class in table-column.ts. This barrel re-exports all three —
- * the export list below must stay byte-identical (same names, same kinds).
+ * ColumnTable class in table-column.ts.
  */
 
 export type {
@@ -25,7 +24,6 @@ export type { TransformedColumnView } from "./table-types.js";
 export {
   cellToNumber,
   cellsToNumeric,
-  cellsToQuantitative,
   discretenessOf,
   inferFieldType,
   isISODateString,

@@ -7,7 +7,7 @@
  * the optional temporal runtime (`installTemporal`).
  */
 import { cellToNumber } from "@ggts-sh/spec";
-import { isoEpochMs } from "@ggts-sh/spec/temporal-core";
+import { classifyLeanTemporalColumn, isoEpochMs } from "@ggts-sh/spec/temporal-core";
 import { getTemporalRuntime } from "./temporal-runtime.js";
 import type { CellValue, Discreteness, FieldType } from "./table-types.js";
 
@@ -41,49 +41,22 @@ export function nonTemporalFieldType(column: readonly CellValue[]): FieldType {
   return "quantitative";
 }
 
-function inferLeanFieldType(column: readonly CellValue[]): FieldType {
-  let sawIso = false;
-  let sawNonIsoString = false;
-  let sawNumber = false;
-  let sawDate = false;
-  for (const value of column) {
-    if (value === null) continue;
-    if (typeof value === "string") {
-      if (isoEpochMs(value) === undefined) sawNonIsoString = true;
-      else sawIso = true;
-      continue;
-    }
-    if (typeof value === "boolean") return "nominal";
-    if (typeof value === "number") {
-      sawNumber = true;
-      continue;
-    }
-    if (value instanceof Date && Number.isFinite(value.getTime())) {
-      sawDate = true;
-      continue;
-    }
-    return "nominal";
-  }
-  if (sawNonIsoString) return "nominal";
-  if (sawIso && !sawNumber) return "temporal";
-  if (sawDate && !sawNumber && !sawIso) return "temporal";
-  if (sawIso && sawNumber) return "nominal";
-  if (sawDate && sawNumber) return "nominal";
-  return "quantitative";
-}
-
 /**
- * Deterministic field type inference. With the temporal runtime installed
- * (full package / tests), uses the shared strict registry. On the lean
- * render path, only ISO-like strings and Date values count as temporal.
+ * Deterministic field type inference without allocating discarded typed arrays.
+ * With the temporal runtime installed (full package / tests), uses the shared
+ * strict registry. On the lean render path, delegates to the shared single-pass
+ * lean classifier from `@ggts-sh/spec/temporal-core`.
  */
 export function inferFieldType(column: readonly CellValue[]): FieldType {
   const runtime = getTemporalRuntime();
   if (runtime !== null) {
-    const decision = runtime.parseColumn(column, "auto", {}).decision;
+    const decision =
+      runtime.inferColumn === undefined
+        ? runtime.parseColumn(column, "auto", {}).decision
+        : runtime.inferColumn(column, {});
     return decision.status === "temporal" ? "temporal" : nonTemporalFieldType(column);
   }
-  return inferLeanFieldType(column);
+  return classifyLeanTemporalColumn(column).fieldType;
 }
 
 export function discretenessOf(type: FieldType): Discreteness {
@@ -99,19 +72,18 @@ export function cellsToNumeric(column: readonly CellValue[]): Float64Array {
   return out;
 }
 
+/** Strict quantitative coercion for one cell (numbers, Dates, numeric strings). */
+export function quantitativeCellValue(value: CellValue): number {
+  if (typeof value === "number") return value;
+  if (value instanceof Date) return value.getTime();
+  return typeof value === "string" && value.trim() !== "" ? Number(value) : Number.NaN;
+}
+
 /** Strict quantitative coercion for explicit linear/log scales. */
 export function cellsToQuantitative(column: readonly CellValue[]): Float64Array {
   const out = new Float64Array(column.length);
   for (let index = 0; index < column.length; index++) {
-    const value = column[index]!;
-    out[index] =
-      typeof value === "number"
-        ? value
-        : value instanceof Date
-          ? value.getTime()
-          : typeof value === "string" && value.trim() !== ""
-            ? Number(value)
-            : Number.NaN;
+    out[index] = quantitativeCellValue(column[index]!);
   }
   return out;
 }

@@ -140,14 +140,45 @@ describe("resolveNumericStyleValueView (lean: no temporal runtime)", () => {
     expect(getTemporalRuntime()).not.toBeNull();
   });
 
-  it("treats temporal requests as non-temporal parse failures without the polyfill", () => {
-    // Lean runtimeParseColumn always reports nominal; explicit temporal
-    // request must still fail loudly instead of inventing epochs.
+  it("treats explicit non-auto temporal requests (including iso) as failures without the polyfill", () => {
+    for (const parse of ["ymd", "iso"] as const) {
+      expect(() =>
+        resolveNumericStyleValueView({
+          aesthetic: "size",
+          values: ["2024-01-01", "2024-01-02"],
+          config: { temporalKind: "date", parse },
+          warnings: [],
+        }),
+      ).toThrow(
+        expect.objectContaining({ code: "style-temporal-parse" } satisfies Partial<PipelineError>),
+      );
+    }
+  });
+
+  it("accepts pure ISO, pure Date, and mixed Date/ISO on auto lean style scales", () => {
+    const iso = resolveNumericStyleValueView({
+      aesthetic: "size",
+      values: ["2024-01-01", "2024-01-02"],
+      config: { temporalKind: "date" },
+      warnings: [],
+    });
+    expect(iso.temporalKind).toBe("date");
+    expect(iso.semanticOf("2024-01-03")).toBe(Date.UTC(2024, 0, 3));
+    expect(iso.semanticOf("123")).toBeUndefined();
+
+    const mixed = resolveNumericStyleValueView({
+      aesthetic: "size",
+      values: [new Date("2024-01-01T00:00:00.250Z"), "2024-01-02"],
+      config: { temporalKind: "datetime" },
+      warnings: [],
+    });
+    expect(mixed.temporalKind).toBe("datetime");
+
     expect(() =>
       resolveNumericStyleValueView({
         aesthetic: "size",
         values: ["2024-01-01", "2024-01-02"],
-        config: { temporalKind: "date", parse: "ymd" },
+        config: { timezone: "America/New_York" },
         warnings: [],
       }),
     ).toThrow(
@@ -155,14 +186,40 @@ describe("resolveNumericStyleValueView (lean: no temporal runtime)", () => {
     );
   });
 
-  it("censors under lean when parseFailure is censor", () => {
-    const warnings: PipelineWarning[] = [];
-    resolveNumericStyleValueView({
-      aesthetic: "alpha",
-      values: [1, 2, 3],
-      config: { timezone: "UTC", parseFailure: "censor" },
-      warnings,
-    });
-    expect(warnings.some((w) => w.code === "style-temporal-censored")).toBe(true);
+  it("rejects numeric strings and mixed invalid strings as temporal on lean style scales", () => {
+    for (const values of [
+      ["1", "2", "3"],
+      ["2024-01-01", "bad"],
+    ]) {
+      expect(() =>
+        resolveNumericStyleValueView({
+          aesthetic: "size",
+          values,
+          config: { timezone: "UTC" },
+          warnings: [],
+        }),
+      ).toThrow(
+        expect.objectContaining({ code: "style-temporal-parse" } satisfies Partial<PipelineError>),
+      );
+    }
+  });
+
+  it("censors under lean when parseFailure is censor without leaking non-temporal values", () => {
+    for (const values of [
+      [1, 2, 3],
+      ["1", "2", "3"],
+      ["2024-01-01", "bad"],
+    ]) {
+      const warnings: PipelineWarning[] = [];
+      const view = resolveNumericStyleValueView({
+        aesthetic: "alpha",
+        values,
+        config: { timezone: "UTC", parseFailure: "censor" },
+        warnings,
+      });
+      expect(warnings.some((w) => w.code === "style-temporal-censored")).toBe(true);
+      expect(view.semantic.every(Number.isNaN)).toBe(true);
+      expect(view.semanticOf(values[0])).toBeUndefined();
+    }
   });
 });

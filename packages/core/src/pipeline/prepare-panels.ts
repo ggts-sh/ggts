@@ -254,7 +254,6 @@ function buildEmptyDataBindings(
     warnings,
     advisories,
     conversions,
-    layerTables: layerContexts.map((c) => c.sourceTable),
   });
   return {
     bindings,

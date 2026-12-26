@@ -3,7 +3,7 @@
  * cellsToQuantitative edge cases. ColumnTable has its own lite parsed() path;
  * this locks the public free helpers used by hosts that import them directly.
  */
-import { afterAll, beforeAll, describe, expect, it } from "bun:test";
+import { afterAll, beforeAll, describe, expect, it, spyOn } from "bun:test";
 
 import { installTemporal } from "../src/install-temporal.ts";
 import { cellsToQuantitative, inferFieldType, nonTemporalFieldType } from "../src/table-coerce.ts";
@@ -50,6 +50,33 @@ describe("inferFieldType lean path (no temporal runtime)", () => {
 
   it("returns nominal for unknown object cells", () => {
     expect(inferFieldType([{ x: 1 } as unknown as never])).toBe("nominal");
+  });
+
+  it("classifies mixed Date and ISO columns as temporal", () => {
+    expect(inferFieldType([new Date("2024-01-01T00:00:00Z"), "2024-01-02"])).toBe("temporal");
+  });
+
+  it("allocates no typed arrays in lean or full inferFieldType", () => {
+    const float64 = spyOn(globalThis, "Float64Array");
+    const uint8 = spyOn(globalThis, "Uint8Array");
+    try {
+      expect(inferFieldType(["2024-01-01", "2024-01-02"])).toBe("temporal");
+      expect(inferFieldType(["s0", "s1"])).toBe("nominal");
+      expect(inferFieldType([1, 2, 3])).toBe("quantitative");
+      expect(float64).not.toHaveBeenCalled();
+      expect(uint8).not.toHaveBeenCalled();
+
+      installTemporal();
+      expect(inferFieldType(["2024-01-01", "2024-01-02"])).toBe("temporal");
+      expect(inferFieldType(["s0", "s1"])).toBe("nominal");
+      expect(inferFieldType([1, 2, 3])).toBe("quantitative");
+      expect(float64).not.toHaveBeenCalled();
+      expect(uint8).not.toHaveBeenCalled();
+    } finally {
+      resetTemporalRuntimeForTests();
+      float64.mockRestore();
+      uint8.mockRestore();
+    }
   });
 
   it("matches nonTemporalFieldType when the lean scan is non-temporal", () => {

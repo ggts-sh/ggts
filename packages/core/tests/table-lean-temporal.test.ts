@@ -4,7 +4,7 @@ import { aes, gg } from "@ggts-sh/spec";
 
 import { installTemporal } from "../src/install-temporal.ts";
 import { runPipeline } from "../src/pipeline.ts";
-import { ColumnTable } from "../src/table.ts";
+import { ColumnTable, type FieldType } from "../src/table.ts";
 import { getTemporalRuntime, resetTemporalRuntimeForTests } from "../src/temporal-runtime.ts";
 
 /**
@@ -87,14 +87,88 @@ describe("lean ColumnTable temporal detection (no runtime)", () => {
     expect(labels.discreteness("g")).toBe("discrete");
   });
 
-  it("fieldType still classifies pure Date columns as temporal on the lean path", () => {
-    // Devin #1477: first-cell probe would have returned nominal; nonTemporalFieldType
-    // must still run for lite:auto / Date-only columns.
+  it("fieldType classifies pure Date columns as temporal with millisecond precision on the lean path", () => {
     const table = ColumnTable.fromColumns({
       when: [new Date("2024-01-01T00:00:00Z"), new Date("2024-01-02T00:00:00Z")],
     });
-    expect(table.parsed("when").decision.parserKey).toBe("lite:auto");
+    const parsed = table.parsed("when");
+    expect(parsed.decision.status).toBe("temporal");
+    expect(parsed.decision.parser).toBe("native-date");
+    expect(parsed.decision.parserKey).toBe("lite:native-date");
+    expect(parsed.decision.kind).toBe("datetime");
+    expect(parsed.decision.precision).toBe("millisecond");
+    expect(parsed.temporalKind).toBe("datetime");
+    expect(parsed.temporalPrecision).toBe("millisecond");
     expect(table.fieldType("when")).toBe("temporal");
+  });
+
+  it("classifies mixed Date + ISO and ISO clock precisions accurately on the lean path", () => {
+    const mixed = ColumnTable.fromColumns({
+      at: [new Date("2024-01-01T00:00:00.250Z"), "2024-01-02"],
+    });
+    expect(mixed.parsed("at").decision).toMatchObject({
+      status: "temporal",
+      parser: "iso",
+      parserKey: "lite:iso",
+      kind: "datetime",
+      precision: "millisecond",
+      evidence: ["2024-01-01T00:00:00.250Z", "2024-01-02"],
+    });
+    expect(mixed.fieldType("at")).toBe("temporal");
+
+    const minute = ColumnTable.fromColumns({
+      at: ["2024-01-01", "2024-01-02T12:30"],
+    });
+    expect(minute.parsed("at").decision).toMatchObject({
+      status: "temporal",
+      kind: "datetime",
+      precision: "minute",
+    });
+
+    const ms = ColumnTable.fromColumns({
+      at: ["2024-01-01T12:30:45", "2024-01-02T12:30:45.12"],
+    });
+    expect(ms.parsed("at").decision).toMatchObject({
+      status: "temporal",
+      kind: "datetime",
+      precision: "millisecond",
+    });
+  });
+
+  it("reads column elements in a single pass across parsed() and fieldType()", () => {
+    function countingProxy<T extends unknown[]>(raw: T): { proxy: T; reads: () => number } {
+      let reads = 0;
+      const proxy = new Proxy(raw, {
+        get(target, prop, receiver) {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) reads++;
+          return Reflect.get(target, prop, receiver) as unknown;
+        },
+      });
+      return { proxy, reads: () => reads };
+    }
+
+    const cases: { name: string; raw: (string | number | Date | null)[]; expected: FieldType }[] = [
+      { name: "iso", raw: ["2024-01-01", "2024-01-02", null], expected: "temporal" },
+      { name: "numeric text", raw: ["1", "2.5", "3"], expected: "nominal" },
+      { name: "mixed", raw: ["2024-01-01", "bad", 5], expected: "nominal" },
+      { name: "numbers", raw: [1, 2, null, 3], expected: "quantitative" },
+      { name: "labels", raw: ["s0", "s1", "s2"], expected: "nominal" },
+    ];
+    for (const { name, raw, expected } of cases) {
+      const { proxy, reads } = countingProxy(raw);
+      const table = ColumnTable.fromColumns({ c: proxy });
+      table.parsed("c");
+      expect(reads(), `${name} parsed()`).toBe(raw.length);
+      expect(table.fieldType("c"), `${name} fieldType()`).toBe(expected);
+      expect(reads(), `${name} parsed() + fieldType()`).toBe(raw.length);
+    }
+
+    const numericRaw = ["10", 5, null];
+    const numeric = countingProxy(numericRaw);
+    const numericTable = ColumnTable.fromColumns({ n: numeric.proxy });
+    numericTable.parsed("n", "auto", { inferTemporal: false });
+    expect(numericTable.fieldType("n", "auto", { inferTemporal: false })).toBe("quantitative");
+    expect(numeric.reads()).toBe(numericRaw.length);
   });
 
   it("fieldType still classifies mixed number/text as nominal on the lean path", () => {

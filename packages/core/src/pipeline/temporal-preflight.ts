@@ -1,7 +1,7 @@
 /**
  * Temporal preflight orchestration: field columns, common conversion, annotations.
  *
- * - temporal-preflight-shared.ts — docs + assertTemporalConfiguration
+ * - temporal-preflight-shared.ts — docs, assertTemporalConfiguration, positionConversionKey
  * - temporal-preflight-fields.ts — mapped field parse/inference
  * - temporal-preflight-annotations.ts — annotation intercepts
  */
@@ -10,6 +10,7 @@ import type { ColumnTable } from "../table.js";
 import type { PositionConversionContext } from "./temporal-position.js";
 import { preflightTemporalAnnotations } from "./temporal-preflight-annotations.js";
 import { preflightTemporalFields } from "./temporal-preflight-fields.js";
+import { positionConversionKey } from "./temporal-preflight-shared.js";
 export { assertTemporalConfiguration } from "./temporal-preflight-shared.js";
 import type {
   Advisory,
@@ -32,11 +33,8 @@ export function preflightTemporalBindings(input: {
   warnings: PipelineWarning[];
   advisories: Advisory[];
   conversions: Readonly<{ x: PositionConversionContext; y: PositionConversionContext }>;
-  /** Optional multi-table sources; field preflight prefers binding.sourceTable. */
-  layerTables?: readonly ColumnTable[];
 }): TemporalPreflightResult {
   const { table, bindings, warnings, advisories, conversions } = input;
-  void input.layerTables;
   const { decisions, diagnostics } = preflightTemporalFields({
     table,
     bindings,
@@ -68,7 +66,7 @@ export function preflightTemporalBindings(input: {
             ];
       const conversion = axis === "x" ? binding.xConversion : binding.yConversion;
       if (fields.some((field) => field !== null) && conversion.parser !== "auto") {
-        concrete.set(JSON.stringify(conversion), conversion);
+        concrete.set(positionConversionKey(conversion), conversion);
       }
     }
     return concrete.size === 1 ? concrete.values().next().value! : fallback;

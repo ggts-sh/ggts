@@ -1,6 +1,7 @@
-/** Shared temporal preflight helpers (docs + config assert). */
-import { temporalParserConfigurationError } from "@ggts-sh/spec";
+/** Shared temporal preflight helpers (docs, config assert, canonical keys). */
+import { temporalParserConfigurationError } from "@ggts-sh/spec/temporal-core";
 
+import { parsedRequestKey, parserKeyPart } from "../table-parse-lite.js";
 import { getTemporalRuntime } from "../temporal-runtime.js";
 
 import type { PositionConversionContext } from "./temporal-position.js";
@@ -8,6 +9,17 @@ import { PipelineError } from "./types.js";
 
 export function temporalPreflightDocs(code: string): string {
   return `https://ggts.sh/guide/errors#${code}`;
+}
+
+export function positionConversionKey(conversion: PositionConversionContext): string {
+  return [
+    parsedRequestKey(conversion.parser, conversion.options),
+    parserKeyPart(conversion.sourceParser),
+    conversion.requestedTime ? "t" : "f",
+    conversion.requestedKind ?? "",
+    conversion.forcedDiscrete ? "d" : "f",
+    conversion.forcedNonTemporal ? "n" : "f",
+  ].join("|");
 }
 
 export function assertTemporalConfiguration(

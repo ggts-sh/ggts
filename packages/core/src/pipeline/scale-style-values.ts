@@ -119,7 +119,12 @@ function temporalNumericView(input: {
   return {
     semantic: parsed.semantic,
     temporalKind: parsed.decision.kind ?? config?.temporalKind ?? null,
-    semanticOf: temporalLookup(column, parsed, parser, options),
+    semanticOf: temporalLookup(
+      column,
+      parsed,
+      { parser, explicit: config?.parse !== undefined },
+      options,
+    ),
   };
 }
 

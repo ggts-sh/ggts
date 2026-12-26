@@ -10,7 +10,11 @@ import { kindReducesFullValue } from "@ggts-sh/spec/temporal-core";
 import type { ColumnTable } from "../table.js";
 
 import type { PositionConversionContext } from "./temporal-position.js";
-import { assertTemporalConfiguration, temporalPreflightDocs } from "./temporal-preflight-shared.js";
+import {
+  assertTemporalConfiguration,
+  positionConversionKey,
+  temporalPreflightDocs,
+} from "./temporal-preflight-shared.js";
 import type {
   Advisory,
   LayerBinding,
@@ -363,8 +367,7 @@ function resolutionKey(
   field: string,
   conversion: PositionConversionContext,
 ): string {
-  const parser = conversion.parser === "auto" ? "auto" : JSON.stringify(conversion.parser);
-  return `${binding.sourceId}|${axis}|${field}|${parser}|${JSON.stringify(conversion.options)}`;
+  return `${binding.sourceId}|${axis}|${field}|${positionConversionKey(conversion)}`;
 }
 
 function processTemporalAxis(input: {
@@ -424,7 +427,7 @@ function processTemporalAxis(input: {
     fieldResolutions.push(resolution);
   }
   const uniqueResolutions = new Map(
-    fieldResolutions.map((resolution) => [JSON.stringify(resolution), resolution]),
+    fieldResolutions.map((resolution) => [positionConversionKey(resolution), resolution]),
   );
   const resolvedAxisConversion =
     uniqueResolutions.size === 1 ? uniqueResolutions.values().next().value! : axisConversion;
