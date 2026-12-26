@@ -26,6 +26,7 @@ import type {
   RectsBatch,
   SegmentsBatch,
 } from "../scene.js";
+import { batchGlowFilter } from "../mark-svg-rules.js";
 import { px } from "../render-svg-format.js";
 import { writeAttrs } from "./patch-attrs.js";
 import type { BatchPatchContext } from "./patch-attrs.js";
@@ -55,14 +56,11 @@ function patchGroupAttrs(
     return;
   }
   writeAttrs(group, { opacity: alpha }, { opacity: prevAlpha });
-  const glowOf = (b: GeometryBatch): string => {
-    if (b.kind !== "paths" && b.kind !== "segments") return "";
-    const glow = b.glow;
-    return glow === undefined || ctx.paintMode === "fallback"
-      ? ""
-      : `url(#${ctx.idScope}${glow.id})`;
-  };
-  writeAttrs(group, { filter: glowOf(next) }, { filter: glowOf(prev) });
+  writeAttrs(
+    group,
+    { filter: batchGlowFilter(next, ctx.paintMode, ctx.idScope) ?? "" },
+    { filter: batchGlowFilter(prev, ctx.paintMode, ctx.idScope) ?? "" },
+  );
 }
 
 /**

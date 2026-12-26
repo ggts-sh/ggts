@@ -84,7 +84,8 @@ describe("candidate-auto-mode leaf module", () => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
         const rel = prefix === "" ? entry.name : `${prefix}/${entry.name}`;
         if (entry.isDirectory()) {
-          if (rel === "dom") continue;
+          // dom and svg-live are browser-DOM entrypoints.
+          if (rel === "dom" || rel === "svg-live") continue;
           walk(join(dir, entry.name), rel);
           continue;
         }

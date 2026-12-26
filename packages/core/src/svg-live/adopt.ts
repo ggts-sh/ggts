@@ -8,6 +8,7 @@ import { POINT_SHAPE_NAMES } from "@ggts-sh/spec";
 import { groupBatchesByPanel } from "../group-batches-by-panel.js";
 import { letterboxGutterRects } from "../letterbox-gutters.js";
 import { pointShapeGeometry } from "../mark-style.js";
+import { batchKindClass } from "../mark-svg-rules.js";
 import { px } from "../render-svg-format.js";
 import { paintsGlyphBoxes, type PaintRenderMode } from "../render-svg-marks.js";
 import { collectPaintResources } from "../render-svg-scene.js";
@@ -16,10 +17,6 @@ import { sceneHeadingGeometry } from "../scene-heading.js";
 import { themeVar } from "../theme.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
-
-function batchKindClass(batch: GeometryBatch): string {
-  return batch.kind === "paths" && batch.fills !== undefined ? "areas" : batch.kind;
-}
 
 function pointTag(batch: PointsBatch, index: number): string {
   const shape =

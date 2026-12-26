@@ -13,18 +13,23 @@
    * canvas strata. Ids are namespaced by Svelte's $props.id() so several plots
    * on a page never collide.
    */
+  import { untrack } from "svelte";
   import type {
     BatchInteractionMask,
     GeometryBatch,
     Scene,
   } from "@ggts-sh/core";
   import {
+    collectPaintResources,
     groupBatchesByPanel,
+    paintDefsSvg,
+    px,
     sceneChromeSVG,
     sceneLabel,
   } from "@ggts-sh/core";
 
   import Batch from "./Batch.svelte";
+  import { syncPaintDefs, trusted } from "./batch-presentation.svelte.js";
   import ChromeSlice from "./ChromeSlice.svelte";
   import { resolveBatchFocusMasks } from "./stratum-paint.js";
 
@@ -49,9 +54,10 @@
   } = $props();
 
   const uid = $props.id();
+  const idScope = `${uid}-`;
 
   const label = $derived(ariaLabel ?? sceneLabel(scene));
-  const chrome = $derived(sceneChromeSVG(scene, mode, `${uid}-`));
+  const chrome = $derived(sceneChromeSVG(scene, mode, idScope));
   const named = $derived(mode === "full" || mode === "chrome-bottom");
   const drawMarks = $derived(mode === "full" || mode === "marks");
   const markBatches = $derived(batches ?? scene.batches);
@@ -74,20 +80,30 @@
   const panelBatches = $derived(
     groupBatchesByPanel(scene.panels.length, markBatches, true),
   );
+  const paintDefs = $derived.by(() => {
+    if (!drawMarks) return "";
+    const { paints, glows } = collectPaintResources({
+      ...scene,
+      batches: panelBatches.byPanel.flat(),
+    });
+    return paintDefsSvg(paints, glows, idScope);
+  });
+  const firstPaintDefs = trusted(untrack(() => paintDefs));
+  const initialPaintMarkup = `${firstPaintDefs}`;
 </script>
 
 <svg
   xmlns="http://www.w3.org/2000/svg"
-  width={scene.width}
-  height={scene.height}
-  viewBox={`0 0 ${scene.width} ${scene.height}`}
+  width={px(scene.width)}
+  height={px(scene.height)}
+  viewBox={`0 0 ${px(scene.width)} ${px(scene.height)}`}
   role={named ? "img" : "presentation"}
   aria-label={named ? label : undefined}
   aria-hidden={named ? undefined : "true"}
   class={mode === "full" ? "gg-plot" : `gg-plot gg-stratum gg-svg-${mode}`}
   data-gg-layout={scene.layout}
   font-family={scene.theme.fontFamily}
-  font-size={scene.theme.fontSize}
+  font-size={px(scene.theme.fontSize)}
   font-weight={scene.theme.fontWeight}
   style:font-variant-numeric="tabular-nums"
   text-rendering="optimizeLegibility"
@@ -98,14 +114,18 @@
   {/if}
   <ChromeSlice markup={chrome.head} />
   {#if drawMarks}
-    <defs>
+    <defs
+      {@attach (defs: Element) =>
+        syncPaintDefs(defs, paintDefs, initialPaintMarkup)}
+    >
       {#each scene.panels as panel, i (i)}
         {#if panel.clip !== false}
           <clipPath id={`${uid}-clip-${i}`}>
-            <rect width={panel.width} height={panel.height} />
+            <rect width={px(panel.width)} height={px(panel.height)} />
           </clipPath>
         {/if}
       {/each}
+      {@html firstPaintDefs}
     </defs>
   {/if}
   <ChromeSlice markup={chrome.letterboxes} />
@@ -118,7 +138,7 @@
     <g
       class="gg-panel"
       data-panel={i}
-      transform={`translate(${panel.x},${panel.y})`}
+      transform={`translate(${px(panel.x)},${px(panel.y)})`}
     >
       <ChromeSlice markup={chrome.panels[i]!.below} />
       {#if drawMarks}
@@ -132,6 +152,7 @@
             <Batch
               {batch}
               theme={scene.theme}
+              {idScope}
               focusMask={markFocusMasks[panelBatches.indices?.[i]?.[k] ?? -1] ??
                 null}
               clipPath={perBatchClip &&

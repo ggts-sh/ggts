@@ -12,6 +12,7 @@
 //   canvas-dom.ts   — cssColorResolver / sizeCanvasForDpr / drawClippedToPanel
 //   canvas-marks*.ts — mark drawers by kind + drawBatch + focus mask helpers
 //   canvas.ts       — groupBatchesByPanel + drawStratum
+//   focus-order.ts  — reorderFocusItems
 //   observe.ts      — observeContainerWidth / observeThemeChanges
 //   paint-ledger.ts — createPaintLedger / isPlotReady
 //   tooltip-card.ts — tooltip card placement in the top layer
@@ -28,6 +29,9 @@ export type { CanvasFocusPresentation, PrimitiveFocusMask } from "./canvas-marks
 export { paintStratum } from "./canvas-paint.js";
 
 export { drawStratum } from "./canvas.js";
+
+export { reorderFocusItems } from "./focus-order.js";
+export type { FocusReorderItem } from "./focus-order.js";
 
 export { observeContainerWidth, observeThemeChanges } from "./observe.js";
 

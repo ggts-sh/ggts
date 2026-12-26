@@ -1,9 +1,16 @@
 /**
  * Mark/batch SVG emitters for the pure renderer.
- * Public: countMarks, pathData. Internal: renderBatch.
+ * Public: countMarks, pathData, labelBoxOrigin, paintFill, paintStroke, paintsGlyphBoxes.
+ * Internal: renderBatch.
  */
 import { renderPrimitiveCount } from "./candidate-geometry.js";
-import { type ResolvedGlow, type ResolvedGradientPaint } from "./mark-paint.js";
+import { type ResolvedGradientPaint } from "./mark-paint.js";
+import {
+  batchGlowFilter,
+  batchKindClass,
+  dashString,
+  type PaintRenderMode,
+} from "./mark-svg-rules.js";
 import {
   pointFillAt,
   pointShapeGeometry,
@@ -31,8 +38,8 @@ import { stepCorners } from "./path-step.js";
 import { ringCuts } from "./ring-cuts.js";
 import { escapeXML, pathText, px, startPath, themeAttr, writePoint } from "./render-svg-format.js";
 
-/** When true, use solid paint fallbacks and skip glow filters. */
-export type PaintRenderMode = "full" | "fallback";
+/** When `"fallback"`, use solid paint fallbacks and skip glow filters. */
+export type { PaintRenderMode };
 
 export function paintFill(
   solid: string,
@@ -54,9 +61,9 @@ export function paintStroke(
   return `url(#${scope}${paint.id})`;
 }
 
-function glowAttr(glow: ResolvedGlow | undefined, mode: PaintRenderMode, scope = ""): string {
-  if (glow === undefined || mode === "fallback") return "";
-  return ` filter="url(#${scope}${glow.id})"`;
+function glowAttr(batch: GeometryBatch, mode: PaintRenderMode, scope = ""): string {
+  const filter = batchGlowFilter(batch, mode, scope);
+  return filter === undefined ? "" : ` filter="${filter}"`;
 }
 
 export function countMarks(scene: Scene): number {
@@ -199,7 +206,8 @@ export function pathData(
 }
 
 function dashAttrFromDash(dash: readonly number[]): string {
-  return dash.length === 0 ? "" : ` stroke-dasharray="${dash.join(" ")}"`;
+  const value = dashString(dash);
+  return value === undefined ? "" : ` stroke-dasharray="${value}"`;
 }
 
 function renderPaths(
@@ -210,7 +218,7 @@ function renderPaths(
 ): string {
   const isArea = batch.fills !== undefined;
   const parts: string[] = [
-    `<g class="gg-batch ${isArea ? "gg-areas" : "gg-paths"}" data-layer="${batch.layerIndex}"${alphaAttr(batch.alpha)}${glowAttr(batch.glow, mode, scope)}>`,
+    `<g class="gg-batch gg-${batchKindClass(batch)}" data-layer="${batch.layerIndex}"${alphaAttr(batch.alpha)}${glowAttr(batch, mode, scope)}>`,
   ];
   const themeColors = { ink: themeAttr("ink", theme), accent: themeAttr("accent", theme) };
   const subpaths = batch.pathOffsets.length - 1;
@@ -297,7 +305,7 @@ function renderSegments(
   const themeInk = themeAttr("ink", theme);
   const linecap =
     batch.linecap === undefined ? "" : ` stroke-linecap="${escapeXML(batch.linecap)}"`;
-  let out = `<g class="gg-batch gg-segments" data-layer="${batch.layerIndex}"${alphaAttr(batch.alpha)}${glowAttr(batch.glow, mode, scope)}>`;
+  let out = `<g class="gg-batch gg-segments" data-layer="${batch.layerIndex}"${alphaAttr(batch.alpha)}${glowAttr(batch, mode, scope)}>`;
   for (let j = 0; j < n; j++) {
     const mark = resolveSegmentMark(batch, j, themeInk);
     const stroke = paintStroke(mark.stroke, batch.strokePaint, mode, scope);

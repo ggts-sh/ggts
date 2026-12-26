@@ -5,6 +5,7 @@
  * always safe, a wrong patch never is.
  */
 import { resolveRectMark } from "../mark-style.js";
+import { dashString } from "../mark-svg-rules.js";
 import type { RectsBatch } from "../scene.js";
 import { themeVar } from "../theme.js";
 import { px } from "../render-svg-format.js";
@@ -24,7 +25,8 @@ function rectStyle(
   if (style.stroke !== undefined) {
     attrs["stroke"] = style.stroke;
     attrs["stroke-width"] = px(style.strokeWidth);
-    if (style.dash.length > 0) attrs["stroke-dasharray"] = style.dash.join(" ");
+    const dash = dashString(style.dash);
+    if (dash !== undefined) attrs["stroke-dasharray"] = dash;
   }
   if (batch.alphas !== undefined && style.alpha !== 1) attrs["opacity"] = px(style.alpha);
   return attrs;

@@ -1,5 +1,7 @@
 /**
- * Draws the marks of one batch into the group of Batch.svelte.
+ * Draws the marks of one batch into the group of Batch.svelte, and hosts the
+ * shared SVG Trusted Types helper (`trusted`) and `<defs>` paint sync
+ * (`syncPaintDefs`) used by SceneView.svelte and ChromeSlice.svelte.
  *
  * The first draw is one text, the same on the server and in the browser. After that, the
  * attachment `draw` keeps the element of each mark, changes only the attributes that differ, and
@@ -7,6 +9,8 @@
  * the attachment runs again when the host's props change.
  */
 import type { BatchInteractionMask, GeometryBatch, ThemeTokens } from "@ggts-sh/core";
+import { reorderFocusItems, type FocusReorderItem } from "@ggts-sh/core/dom";
+import { createElements } from "@ggts-sh/core/svg-live";
 
 import {
   type Attributes,
@@ -22,6 +26,7 @@ export type BatchPresentationDeps = {
   batch: () => GeometryBatch;
   theme: () => ThemeTokens;
   focusMask: () => BatchInteractionMask | null;
+  idScope?: () => string;
 };
 
 export type BatchPresentation = {
@@ -31,7 +36,7 @@ export type BatchPresentation = {
   draw(group: Element): void;
 };
 
-interface Drawn {
+interface Drawn extends FocusReorderItem {
   mark: MarkElement;
   focus: Attributes;
   element: Element;
@@ -75,9 +80,32 @@ function writeAttributes(element: Element, next: Attributes, previous: Attribute
 const isBefore = (a: MarkElement, b: MarkElement): boolean =>
   a.index < b.index || (a.index === b.index && a.tag < b.tag);
 
+const defsMarkup = new WeakMap<Element, string>();
+
+/** Sync non-clipPath children of `<defs>` (gradients + glow filters) without innerHTML. */
+export function syncPaintDefs(defs: Element, markup: string, initialMarkup: string): void {
+  const known = defsMarkup.get(defs);
+  if (known === markup) return;
+  const nonClips = Array.from(defs.children).filter((child) => child.tagName !== "clipPath");
+  if (known === undefined && initialMarkup === markup) {
+    const expected = markup === "" ? [] : Array.from(createElements(markup).children);
+    if (
+      nonClips.length === expected.length &&
+      nonClips.every((node, i) => node.isEqualNode(expected[i]!))
+    ) {
+      defsMarkup.set(defs, markup);
+      return;
+    }
+  }
+  for (const child of nonClips) child.remove();
+  if (markup !== "") defs.append(createElements(markup));
+  defsMarkup.set(defs, markup);
+}
+
 export function createBatchPresentation(deps: BatchPresentationDeps): BatchPresentation {
   const theme = $derived(deps.theme());
-  const marks = $derived(markElements(deps.batch(), theme));
+  const idScope = $derived(deps.idScope?.() ?? "");
+  const marks = $derived(markElements(deps.batch(), theme, idScope));
   const focusMask = $derived(deps.focusMask());
 
   function firstDraw() {
@@ -156,19 +184,7 @@ export function createBatchPresentation(deps: BatchPresentationDeps): BatchPrese
     });
     for (; old < previous.length; old++) previous[old]!.element.remove();
     if (moved.size === 0) return;
-    let last: Element | null = null;
-    for (const item of drawn) {
-      if (item.raised) continue;
-      if (moved.has(item))
-        group.insertBefore(item.element, last === null ? group.firstChild : last.nextSibling);
-      last = item.element;
-    }
-    let following: Element | null = null;
-    for (const item of drawn.toReversed()) {
-      if (!item.raised) continue;
-      if (moved.has(item)) group.insertBefore(item.element, following);
-      following = item.element;
-    }
+    reorderFocusItems(group, drawn, moved);
   }
 
   return { firstMarks, draw };

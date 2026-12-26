@@ -12631,8 +12631,8 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "experimental-415",
-        title: "experimental (415)",
+        id: "experimental-427",
+        title: "experimental (427)",
         level: 3,
       },
       {
@@ -12706,8 +12706,8 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "experimental-23",
-        title: "experimental (23)",
+        id: "experimental-25",
+        title: "experimental (25)",
         level: 3,
       },
       {

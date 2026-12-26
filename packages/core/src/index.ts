@@ -1,32 +1,20 @@
-// @ggts-sh/core — PURE entrypoint: pipeline + SVG-string renderer +
-// metrics-table measurer. Importable in Node/edge/workers with no DOM
-// globals (enforced by the Node smoke test). Dependency direction (plan):
-// spec <- core <- svelte. The DOM half (canvas renderer, browser measurer)
-// lives behind "@ggts-sh/core/dom".
-//
-// Lean identity-chart surface (no heavy stats / specialty geoms):
-// `@ggts-sh/core/render`.
-//
-// Lifecycle (Hadley lesson 13; meanings in CONTRIBUTING.md): tags collected
-// into lifecycle.json by scripts/gen-lifecycle.ts.
+// @ggts-sh/core — PURE entrypoint (Node/edge/workers; no DOM globals).
+// Lean entry: `@ggts-sh/core/render`. DOM half: `@ggts-sh/core/dom`.
+// Dependency direction: spec <- core <- svelte.
 // @lifecycle-default experimental
 
 // Panel routing shared by every renderer (SVG string, canvas, Svelte scene).
 export { groupBatchesByPanel } from "./group-batches-by-panel.js";
 
-// Registration is explicit (#1420): no module-scope side effects here. Call
-// `registerAll()` for the full grammar, `registerBasic()` for identity charts,
-// or per-family `register<Family>()` functions. `@ggts-sh/core/render` keeps
-// basic auto-registration on import. Interaction candidates install via
-// `installCandidates()` (#1421) — GGPlot calls it; headless renderers do not.
+// Explicit registration (#1420): no module-scope side effects. Call registerAll(),
+// registerBasic(), per-family register*(), or installCandidates() (#1421).
 export { registerAll, registerBasic } from "./register.js";
 export { registerAllStatFrames } from "./pipeline/frame-stats-register-all.js";
 export { registerAllGeomBatches } from "./pipeline/geometry-register-all.js";
 export { installTemporal, installTemporalWithoutPolyfill } from "./install-temporal.js";
 export { installCandidates } from "./install-candidates.js";
 
-// Per-family registration: granular opt-in for spec-driven apps, and the
-// mechanism <Geom*> components use to self-register (#1422-generated shells).
+// Per-family registration (<Geom*> self-registration, #1422).
 export { registerContinuousLegend } from "./legend-register-continuous.js";
 export { registerDiscreteLegend } from "./legend-register-discrete.js";
 export { registerBandGuide } from "./layout/register-band-guide.js";
@@ -435,15 +423,31 @@ export type {
 export { planStrata, type Stratum } from "./strata.js";
 
 // SVG renderer (pure)
-export { countMarks, pathData, sceneChromeSVG, sceneLabel } from "./render-svg.js";
-export { sceneToSVGString } from "./render-svg.js";
+export {
+  countMarks,
+  pathData,
+  sceneChromeSVG,
+  sceneLabel,
+  sceneToSVGString,
+} from "./render-svg.js";
 export {
   renderToSVGString, // @lifecycle stable-intent
 } from "./render-svg-full.js";
 /** @lifecycle stable-intent */
 export type { RenderSVGOptions } from "./render-svg.js";
 
-// Renderer-neutral mark style (shapes, dash, stroke-null) for SVG/canvas/Svelte
+// Shared SVG mark-attribute rules (static SVG, svg-live, Svelte)
+export { escapeXML, px } from "./render-svg-format.js";
+export { labelBoxOrigin, paintFill, paintStroke, paintsGlyphBoxes } from "./render-svg-marks.js";
+export { collectPaintResources } from "./render-svg-scene.js";
+export {
+  batchGlowFilter,
+  batchKindClass,
+  dashString,
+  formatFocusOpacity,
+} from "./mark-svg-rules.js";
+
+// Renderer-neutral mark style (shapes, dash, stroke-null) and paint (#591)
 export {
   areaOutlineActive,
   linetypeDash,
@@ -466,16 +470,13 @@ export type {
   ResolvedRectMark,
   ResolvedSegmentMark,
 } from "./mark-style.js";
-
-// Within-mark paint (#591) — resource ids and resolved gradient/glow
-export { paintResourceId } from "./mark-paint.js";
+export { paintDefsSvg, paintResourceId } from "./mark-paint.js";
 export type { ResolvedGlow, ResolvedGradientPaint } from "./mark-paint.js";
 
-// CLI implementation (the `ggts render` bin on @ggts-sh/cli wraps this)
+// CLI (wrapped by @ggts-sh/cli)
 export { runCLI } from "./cli.js";
 export type { CLIIO } from "./cli.js";
-
-// Inspect×geom pure collectors (host ondiagnostic + CLI --inspect, #1531)
+// Inspect×geom pure collectors (#1531)
 export {
   collectInspectIntentDiagnostics,
   discreteColorFillDomainSizes,
