@@ -128,6 +128,7 @@ export function createSurfaceHandlers(ports: SurfaceHandlersPorts) {
           source: action.source,
           mode: action.mode,
           maxDistance: action.maxDistance,
+          ...(action.unboundedAutoX === true && { unboundedAutoX: true }),
         });
         break;
       case "none":
@@ -308,7 +309,11 @@ export function createSurfaceHandlers(ports: SurfaceHandlersPorts) {
                 model,
                 point: endPoint,
                 intent: "tap",
-                inspect: { mode: action.mode, maxDistance: action.maxDistance },
+                inspect: {
+                  mode: action.mode,
+                  maxDistance: action.maxDistance,
+                  ...(action.unboundedAutoX === true && { unboundedAutoX: true }),
+                },
               });
         if (target !== null) {
           const { inspection, inspectionSeed } = ports.inspection();

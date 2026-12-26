@@ -169,6 +169,7 @@ describe("bar hit areas", () => {
     const hit = model.viewport.panelAtOrOnly(at)!.nearest(at, {
       mode: "auto",
       maxDistance: inspect.maxDistance,
+      ...(inspect.unboundedAutoX === true && { unboundedAutoX: true }),
     });
     expect(hit).toMatchObject({ layerIndex: 0, mode: "exact" });
   });

@@ -12,7 +12,6 @@ import type {
   CandidateMatch,
   CandidateStore,
 } from "./candidate-store.js";
-import type { LineageColumn } from "./candidate-store-types.js";
 import { encodeKey } from "./scales/state.js";
 
 export interface PlotRect {
@@ -56,11 +55,6 @@ export type AxisEditModel =
       slice(bounds: readonly [unknown, unknown]): readonly CellValue[] | undefined;
     };
 
-/** Internal: `query` for a caller that needs the lineages only. Undefined: use `query`. */
-export interface LineageQuery {
-  queryLineages(rect: PlotRect, mode: "x" | "y" | "xy"): Uint32Array | undefined;
-}
-
 export interface SemanticViewportPanel {
   readonly id: string;
   readonly bounds: PlotRect;
@@ -72,6 +66,8 @@ export interface SemanticViewportPanel {
   project(selection: SemanticViewportSelection): PlotRect;
   resolve(selection: SemanticViewportSelection): SemanticViewportDomains;
   query(rect: PlotRect, mode: "x" | "y" | "xy"): readonly CandidateFacts[];
+  /** Lineage ids for candidates matching {@link query} without materializing {@link CandidateFacts}. */
+  queryLineages(rect: PlotRect, mode: "x" | "y" | "xy"): Uint32Array;
   /**
    * Nearest candidate in this panel only. Soft targeting (does not enforce
    * panel clip); contrast `CandidateStore.hitTest`, which is clip-gated.
@@ -80,7 +76,11 @@ export interface SemanticViewportPanel {
    */
   nearest(
     point: Readonly<{ x: number; y: number }>,
-    options: { mode: CandidateInspectMode; maxDistance: number },
+    options: {
+      mode: CandidateInspectMode;
+      maxDistance: number;
+      unboundedAutoX?: boolean;
+    },
   ): CandidateMatch | null;
 }
 
@@ -301,7 +301,7 @@ function createPanel(
   flipped: boolean,
   candidates: () => CandidateStore,
   indexFor: (scale: PositionScale) => ReadonlyMap<string, BandKeyEntry>,
-): SemanticViewportPanel & LineageQuery {
+): SemanticViewportPanel {
   const xBandValuesByKey = indexFor(scales.x);
   const yBandValuesByKey = indexFor(scales.y);
   const idsInRect = (store: CandidateStore, rect: PlotRect, mode: "x" | "y" | "xy") => {
@@ -397,14 +397,15 @@ function createPanel(
       return matches;
     },
     queryLineages(rect, mode) {
-      const store: CandidateStore & Partial<LineageColumn> = candidates();
-      return store.lineagesOf?.(idsInRect(store, rect, mode));
+      const store = candidates();
+      return store.lineagesOf(idsInRect(store, rect, mode));
     },
     nearest(point, options) {
       return candidates().nearest(point.x, point.y, {
         mode: options.mode,
         maxDistance: options.maxDistance,
         panelId: panel.id,
+        ...(options.unboundedAutoX === true && { unboundedAutoX: true }),
       });
     },
   };

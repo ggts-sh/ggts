@@ -109,6 +109,7 @@ export function nearestInteractionCandidate(
     model?.viewport.panelAtOrOnly(point)?.nearest(point, {
       mode: inspect?.mode ?? "auto",
       maxDistance: inspect?.maxDistance ?? 24,
+      ...(inspect?.unboundedAutoX === true && { unboundedAutoX: true }),
     }) ?? null
   );
 }

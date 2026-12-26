@@ -34,6 +34,7 @@ export type TargetIntent = "hover" | "tap" | "point-select";
 export type TargetInspectPolicy = {
   readonly mode: CandidateInspectMode;
   readonly maxDistance: number;
+  readonly unboundedAutoX?: boolean;
 } | null;
 
 /** Fallback nearest-candidate radius (plot px) when inspect is disabled. */
@@ -43,6 +44,7 @@ export const POINT_SELECT_NEAREST_MAX_DISTANCE_PX = 24;
 export type TargetSearch = {
   readonly mode: CandidateInspectMode;
   readonly maxDistance: number;
+  readonly unboundedAutoX?: boolean;
 };
 
 /**
@@ -68,6 +70,7 @@ export function targetSearch(
   return {
     mode: inspect.mode,
     maxDistance: inspect.maxDistance,
+    ...(inspect.unboundedAutoX === true && { unboundedAutoX: true }),
   };
 }
 

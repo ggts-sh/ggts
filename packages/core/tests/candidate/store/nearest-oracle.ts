@@ -154,13 +154,18 @@ export function scanEveryCandidate(plotScene: Scene, storeOptions: CandidateStor
   return (
     px: number,
     py: number,
-    request: { mode: CandidateInspectMode; maxDistance: number; panelId?: string },
+    request: {
+      mode: CandidateInspectMode;
+      maxDistance: number;
+      panelId?: string;
+      unboundedAutoX?: boolean;
+    },
   ) => {
     const { mode, maxDistance, panelId } = request;
     if (mode === "auto" && Number.isNaN(maxDistance)) return null;
     const isAuto = mode === "auto";
     const explicitMode: ResolvedCandidateInspectMode = isAuto ? "exact" : mode;
-    const unboundedAutoX = isAuto && maxDistance === -Infinity;
+    const unboundedAutoX = isAuto && request.unboundedAutoX === true;
     const probe = hit.probePoint(px, py);
 
     const evaluate = (limit: number): MatchSummary | null => {

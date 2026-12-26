@@ -5,7 +5,10 @@ import { aes, gg, type GGBuilder } from "@ggts-sh/spec";
 
 import { runPipeline, type RenderModel } from "../src/index.ts";
 import { resolveSemanticKeysForPlot } from "../src/interaction-entry.ts";
-import type { SemanticKeysPlotModel } from "../src/semantic-keys-resolve.ts";
+import {
+  INTERACTION_DIAGNOSTIC_CATALOG,
+  type InteractionDiagnostic,
+} from "../src/interaction-diagnostics.ts";
 
 const N = 60;
 const data = {
@@ -30,7 +33,7 @@ const charts: Record<string, { plot: GGBuilder; facts: number }> = {
   },
 };
 
-const resolve = (model: SemanticKeysPlotModel, layers: { geom: string }[]) => {
+const resolve = (model: RenderModel, layers: { geom: string }[]) => {
   const { keys, diagnostics } = resolveSemanticKeysForPlot({
     model,
     layers,
@@ -39,17 +42,65 @@ const resolve = (model: SemanticKeysPlotModel, layers: { geom: string }[]) => {
   });
   return { keys: [...keys], diagnostics };
 };
-const withFacts = (model: RenderModel): SemanticKeysPlotModel => ({
-  candidates: { size: model.candidates.size, candidate: (id) => model.candidates.candidate(id) },
-  lineage: model.lineage,
-  row: (index, field) => model.row(index, field),
-});
+
+/** Reference resolver that reads full candidate facts for every mark. */
+function resolveViaFacts(model: RenderModel) {
+  const sourceRows = new Set<number>();
+  const diagnostics: InteractionDiagnostic[] = [];
+  const lineageEmpty = new Map<number, boolean>();
+  for (let id = 0; id < model.candidates.size; id++) {
+    const candidate = model.candidates.candidate(id);
+    if (candidate === null) continue;
+    if (candidate.rowIndex !== null) sourceRows.add(candidate.rowIndex);
+    let empty = lineageEmpty.get(candidate.lineage);
+    if (empty === undefined) {
+      empty = true;
+      for (const rowIndex of model.lineage.keys(candidate.lineage)) {
+        empty = false;
+        sourceRows.add(rowIndex);
+      }
+      lineageEmpty.set(candidate.lineage, empty);
+    }
+    if (candidate.rowIndex === null && empty) {
+      diagnostics.push({
+        ...INTERACTION_DIAGNOSTIC_CATALOG.INTERACTION_MISSING_LINEAGE,
+        actual: { layerIndex: candidate.layerIndex, candidateId: candidate.id },
+      });
+    }
+  }
+  const keys = new Map<number, PropertyKey | null>();
+  const owners = new Map<PropertyKey, number>();
+  for (const rowIndex of sourceRows) {
+    const value = model.row(rowIndex, "id")?.["id"];
+    if (typeof value !== "string" && typeof value !== "number" && typeof value !== "symbol") {
+      keys.set(rowIndex, null);
+      diagnostics.push({
+        ...INTERACTION_DIAGNOSTIC_CATALOG.INTERACTION_INVALID_KEY,
+        actual: value,
+      });
+      continue;
+    }
+    const prior = owners.get(value);
+    if (prior !== undefined && prior !== rowIndex) {
+      keys.set(prior, null);
+      keys.set(rowIndex, null);
+      diagnostics.push({
+        ...INTERACTION_DIAGNOSTIC_CATALOG.INTERACTION_DUPLICATE_KEY,
+        actual: value,
+      });
+    } else {
+      owners.set(value, rowIndex);
+      keys.set(rowIndex, value);
+    }
+  }
+  return { keys: [...keys], diagnostics };
+}
 
 for (const [name, { plot, facts }] of Object.entries(charts)) {
   it(`resolves the keys of ${name}`, () => {
     const spec = plot.spec();
     const model = runPipeline(spec, { width: 400, height: 300 });
-    const expected = resolve(withFacts(model), spec.layers);
+    const expected = resolveViaFacts(model);
     expect(expected.keys).toHaveLength(N);
     const candidate = spyOn(model.candidates, "candidate");
     expect(resolve(model, spec.layers)).toEqual(expected);

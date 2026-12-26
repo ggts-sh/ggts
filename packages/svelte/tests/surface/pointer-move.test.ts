@@ -72,7 +72,7 @@ describe("resolvePointerMoveAction", () => {
           pointerType: "touch",
           hasTouchInspectStart: true,
           touchInspectMoved: false,
-          inspect: { mode: "auto", maxDistance: 24, pin: false },
+          inspect: { mode: "auto", maxDistance: 24, unboundedAutoX: true, pin: false },
         }),
       ),
     ).toEqual({
@@ -80,6 +80,7 @@ describe("resolvePointerMoveAction", () => {
       source: "touch",
       mode: "auto",
       maxDistance: 24,
+      unboundedAutoX: true,
     });
   });
 

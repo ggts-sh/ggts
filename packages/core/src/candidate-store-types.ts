@@ -174,18 +174,18 @@ export interface CandidateGroup {
   readonly memberIds: Uint32Array;
   readonly range: CandidateRange;
 }
-/**
- * Internal. A brush can hold every mark, and all facts of a mark cost much more than its lineage.
- */
-export interface LineageColumn {
-  lineagesOf(ids: Uint32Array): Uint32Array;
-}
 export interface CandidateStore {
   readonly epoch: number;
   readonly size: number;
   readonly x: Float32Array;
   readonly y: Float32Array;
   candidate(id: number): CandidateFacts | null;
+  /**
+   * Return lineage ids for the given candidate ids without materializing
+   * {@link CandidateFacts} objects. Out-of-range ids map to the empty lineage
+   * id `0`; disposed stores return an empty `Uint32Array`.
+   */
+  lineagesOf(ids: Uint32Array): Uint32Array;
   /**
    * Topmost painted candidate at a plot-pixel position, or null.
    * Enforces panel clip (skips panels with clip !== false when the point is
@@ -204,7 +204,13 @@ export interface CandidateStore {
   nearest(
     x: number,
     y: number,
-    options: { mode: CandidateInspectMode; maxDistance: number; panelId?: string },
+    options: {
+      mode: CandidateInspectMode;
+      maxDistance: number;
+      panelId?: string;
+      /** When true with `mode: "auto"`, lifts only the x-axis distance limit inside the panel and caps other modes at 24px (overriding `maxDistance`, except `NaN` still returns `null`). */
+      unboundedAutoX?: boolean;
+    },
   ): CandidateMatch | null;
   group(seedId: number, axis: "x" | "y"): CandidateGroup | null;
   /** Navigate traversal order; sequential directions apply step in O(1). */

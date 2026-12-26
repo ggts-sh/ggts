@@ -47,23 +47,36 @@ describe("CandidateStore — lazy-lifecycle", () => {
   it("releases lazy resolvers and initialized candidate arrays on dispose", () => {
     let resolutions = 0;
     const lazy = buildCandidateStore(scene(), {
+      epoch: 11,
       datum: () => {
         resolutions++;
         return {};
       },
     });
     lazy.dispose();
+    expect(lazy.epoch).toBe(-1);
     expect(lazy.size).toBe(0);
     expect(lazy.candidate(0)).toBeNull();
+    expect(lazy.lineagesOf(new Uint32Array([0]))).toHaveLength(0);
+    expect(lazy.queryRect(0, 0, 100, 100)).toHaveLength(0);
     expect(lazy.x).toHaveLength(0);
+    expect(lazy.y).toHaveLength(0);
     expect(resolutions).toBe(0);
 
-    const initialized = buildCandidateStore(scene());
+    const initialized = buildCandidateStore(scene(), { epoch: 11 });
     expect(initialized.candidate(0)).not.toBeNull();
+    expect(initialized.lineagesOf(new Uint32Array([0]))).toHaveLength(1);
+    expect(initialized.lineagesOf(new Uint32Array([initialized.size]))).toEqual(
+      new Uint32Array([0]),
+    );
     initialized.dispose();
+    expect(initialized.epoch).toBe(-1);
     expect(initialized.size).toBe(0);
     expect(initialized.candidate(0)).toBeNull();
+    expect(initialized.lineagesOf(new Uint32Array([0]))).toHaveLength(0);
+    expect(initialized.queryRect(0, 0, 100, 100)).toHaveLength(0);
     expect(initialized.x).toHaveLength(0);
+    expect(initialized.y).toHaveLength(0);
   });
   it("owns typed anchors and exposes stable candidate facts", () => {
     expect(store.x).toBeInstanceOf(Float32Array);

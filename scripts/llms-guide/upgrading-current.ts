@@ -21,6 +21,32 @@ The accepted lifecycle and deprecation policy remains in
 [Lifecycle and editions](/guide/lifecycle#lifecycle-tags); this page applies it
 rather than creating a second policy.
 
+## 0.60 to 0.61
+
+### CandidateStore contract and StaticQuadtree move
+
+The following experimental \`@ggts-sh/core\` contracts changed:
+
+- \`StaticQuadtree\` is no longer exported from \`@ggts-sh/core/dom\`. It moved
+  to an internal pure-math module in \`@ggts-sh/core\`.
+- \`lineagesOf(ids: Uint32Array): Uint32Array\` is now required on
+  \`CandidateStore\` (including \`RELEASED_CANDIDATE_STORE\`), and
+  \`queryLineages(rect, mode): Uint32Array\` is now required on
+  \`SemanticViewportPanel\`.
+- \`CandidateStore.dispose()\` now sets \`epoch\` to \`-1\` (matching
+  \`RELEASED_CANDIDATE_STORE\`) whether called before or after first build.
+- \`normalizeInteractionConfig()\` (also re-exported by \`@ggts-sh/svelte\`) no
+  longer emits \`maxDistance: -Infinity\` when \`mode: "auto"\` omits
+  \`maxDistance\`. It returns \`maxDistance: 24\` and \`unboundedAutoX: true\`.
+  \`ResolvedInteractionConfig\` in \`@ggts-sh/core/interaction\`,
+  \`@ggts-sh/svelte\`, and \`@ggts-sh/react\` includes the optional
+  \`unboundedAutoX\` field. Pass \`unboundedAutoX: true\` directly to
+  \`CandidateStore.nearest()\` or \`SemanticViewportPanel.nearest()\` when
+  calling them without \`normalizeInteractionConfig()\`; with \`mode: "auto"\`,
+  \`unboundedAutoX: true\` lifts only the x-axis limit inside the panel and
+  caps other modes at \`24\` px (overriding \`maxDistance\`, except \`NaN\`
+  still returns \`null\`).
+
 ## 0.59 to 0.60
 
 ### Time zones without a date scale component in React

@@ -23,6 +23,8 @@ describe("interaction capability normalization", () => {
       interactive: true,
       inspect: {
         mode: "auto",
+        maxDistance: 24,
+        unboundedAutoX: true,
         pin: true,
         contentMode: "informational",
         muteSiblings: false,

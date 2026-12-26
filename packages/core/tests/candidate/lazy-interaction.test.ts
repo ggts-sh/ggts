@@ -111,7 +111,11 @@ describe("lazy interaction candidates", () => {
       expect(counter.builds()).toBe(0);
       const store = model.candidates;
       expect(counter.builds()).toBe(0);
+      expect(store.epoch).toBe(-1);
       expect(store.size).toBe(0);
+      expect(store.x).toHaveLength(0);
+      expect(store.y).toHaveLength(0);
+      expect(store.lineagesOf(new Uint32Array([0]))).toHaveLength(0);
       expect(store.nearest(10, 10, { mode: "exact", maxDistance: 20 })).toBeNull();
       expect(store.candidate(0)).toBeNull();
       expect(model.candidates).toBe(store);
@@ -120,7 +124,7 @@ describe("lazy interaction candidates", () => {
     }
   });
 
-  it("dispose after a build still returns the built store (pre-change semantics)", () => {
+  it("dispose after a build still returns the same store with unified released state", () => {
     const counter = countBuilds();
     try {
       const model = runPipeline(spec, size);
@@ -128,6 +132,13 @@ describe("lazy interaction candidates", () => {
       expect(counter.builds()).toBe(1);
       model.dispose();
       expect(model.candidates).toBe(store);
+      expect(store.epoch).toBe(-1);
+      expect(store.size).toBe(0);
+      expect(store.x).toHaveLength(0);
+      expect(store.y).toHaveLength(0);
+      expect(store.lineagesOf(new Uint32Array([0]))).toHaveLength(0);
+      expect(store.nearest(10, 10, { mode: "exact", maxDistance: 20 })).toBeNull();
+      expect(store.candidate(0)).toBeNull();
     } finally {
       installCandidates();
     }

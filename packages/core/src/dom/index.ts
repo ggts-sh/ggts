@@ -27,7 +27,5 @@ export { paintStratum } from "./canvas-paint.js";
 
 export { drawStratum } from "./canvas.js";
 
-export { StaticQuadtree } from "./quadtree.js";
-
 export { attachTooltipCard } from "./tooltip-card.js";
 export type { TooltipCard, TooltipCardTarget } from "./tooltip-card.js";

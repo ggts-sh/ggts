@@ -32,6 +32,7 @@ export type SchedulePointerInspectInput = {
   readonly source: InteractionSource;
   readonly mode: "auto" | "exact" | "x" | "y" | "xy";
   readonly maxDistance: number;
+  readonly unboundedAutoX?: boolean;
 };
 
 /**
@@ -127,7 +128,11 @@ export function createPointerInspectQueue(deps: PointerInspectQueueDeps): Pointe
             model,
             point: input.point,
             intent: "hover",
-            inspect: { mode: input.mode, maxDistance: input.maxDistance },
+            inspect: {
+              mode: input.mode,
+              maxDistance: input.maxDistance,
+              ...(input.unboundedAutoX === true && { unboundedAutoX: true }),
+            },
           });
     const match = target?.match ?? null;
     const frame = buildQueuedInspectFrame({

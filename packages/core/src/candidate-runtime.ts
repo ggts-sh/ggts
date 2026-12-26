@@ -66,6 +66,7 @@ export const RELEASED_CANDIDATE_STORE: CandidateStore = {
   x: EMPTY_F32,
   y: EMPTY_F32,
   candidate: () => null,
+  lineagesOf: () => EMPTY_U32,
   hitTest: () => null,
   nearest: () => null,
   group: () => null,

@@ -64,11 +64,16 @@ describe("targetSearch distance policy table", () => {
     expect(POINT_SELECT_NEAREST_MAX_DISTANCE_PX).toBe(24);
   });
 
-  it("maps every intent to the inspect snapshot mode and maxDistance", () => {
+  it("maps every intent to the inspect snapshot mode, maxDistance, and unboundedAutoX", () => {
     const inspect = { mode: "x" as const, maxDistance: 16 };
     expect(targetSearch("hover", inspect)).toEqual({ mode: "x", maxDistance: 16 });
     expect(targetSearch("tap", inspect)).toEqual({ mode: "x", maxDistance: 16 });
     expect(targetSearch("point-select", inspect)).toEqual({ mode: "x", maxDistance: 16 });
+
+    const autoDefault = { mode: "auto" as const, maxDistance: 24, unboundedAutoX: true };
+    expect(targetSearch("hover", autoDefault)).toEqual(autoDefault);
+    expect(targetSearch("tap", autoDefault)).toEqual(autoDefault);
+    expect(targetSearch("point-select", autoDefault)).toEqual(autoDefault);
   });
 
   it("returns null for hover/tap when inspect is absent", () => {

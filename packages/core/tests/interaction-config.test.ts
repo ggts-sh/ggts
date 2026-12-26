@@ -50,6 +50,19 @@ describe("normalizeInteractionConfig defaults without a tool rail", () => {
     });
     expect(explicitInspect.initialTool).toBe("inspect");
   });
+
+  it("marks omitted auto inspect distance with unboundedAutoX instead of -Infinity", () => {
+    const autoDefault = normalizeInteractionConfig({ inspect: true }).inspect;
+    expect(autoDefault).toMatchObject({ mode: "auto", maxDistance: 24, unboundedAutoX: true });
+
+    const autoExplicit = normalizeInteractionConfig({ inspect: { maxDistance: 24 } }).inspect;
+    expect(autoExplicit).toMatchObject({ mode: "auto", maxDistance: 24 });
+    expect(autoExplicit?.unboundedAutoX).toBeUndefined();
+
+    const axisDefault = normalizeInteractionConfig({ inspect: { mode: "x" } }).inspect;
+    expect(axisDefault).toMatchObject({ mode: "x", maxDistance: 24 });
+    expect(axisDefault?.unboundedAutoX).toBeUndefined();
+  });
 });
 
 describe("interaction-entry tool-rail purge", () => {

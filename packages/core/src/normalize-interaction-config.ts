@@ -33,12 +33,12 @@ function resolveInspect<Row, Key, Content>(
     });
     return null;
   }
+  const unboundedAutoX = value.maxDistance === undefined && mode === "auto";
   return Object.freeze({
     mode,
     pin: value.pin ?? true,
-    // Negative infinity marks an omitted auto distance; candidate search removes
-    // the limit only for auto-to-x snapping and retains 24px for the other modes.
-    maxDistance: value.maxDistance === undefined && mode === "auto" ? -Infinity : maxDistance,
+    maxDistance,
+    ...(unboundedAutoX && { unboundedAutoX: true }),
     contentMode: value.contentMode ?? "informational",
     muteSiblings: value.muteSiblings ?? false,
     tooltipTotal: value.tooltipTotal ?? "auto",

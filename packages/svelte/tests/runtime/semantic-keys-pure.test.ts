@@ -30,6 +30,9 @@ function modelView(options: {
     candidate(id: number) {
       return candidates[id] ?? null;
     },
+    lineagesOf(ids: Uint32Array) {
+      return ids.map((id) => candidates[id]?.lineage ?? 0);
+    },
     lineageKeys(lineageId: number) {
       return lineage.get(lineageId) ?? [];
     },
