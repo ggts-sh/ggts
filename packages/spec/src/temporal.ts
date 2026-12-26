@@ -22,7 +22,6 @@ ensureTemporalPolyfill();
 
 export {
   TEMPORAL_PARSER_NAMES,
-  TemporalParserSpecSchema,
   TemporalParseError,
   canonicalTemporalParserKey,
   parseTemporal,
@@ -38,6 +37,7 @@ export {
   type TemporalParserSpec,
   type TemporalPrecision,
 } from "./temporal-parse.js";
+export { TemporalParserSpecSchema } from "./temporal-parse-schema.js";
 
 export {
   inferTemporalColumn,

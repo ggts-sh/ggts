@@ -93,6 +93,34 @@ export type TemporalPrecision =
   | "minute"
   | "second"
   | "millisecond";
+
+const PRECISION_RANK: Readonly<Record<TemporalPrecision, number>> = {
+  year: 0,
+  quarter: 1,
+  month: 2,
+  date: 3,
+  minute: 4,
+  second: 5,
+  millisecond: 6,
+};
+
+/** @internal Return the finer of two temporal precisions. */
+export function finestPrecision(
+  current: TemporalPrecision | null,
+  candidate: TemporalPrecision,
+): TemporalPrecision {
+  return current === null || PRECISION_RANK[candidate] > PRECISION_RANK[current]
+    ? candidate
+    : current;
+}
+
+/**
+ * True when the requested scale kind keeps a slice of a fuller temporal value
+ * (`time` keeps the clock; `monthDay` keeps the month and day).
+ */
+export function kindReducesFullValue(kind?: TemporalScaleKind): boolean {
+  return kind === "time" || kind === "monthDay";
+}
 export type TemporalDisambiguation = "compatible" | "earlier" | "later" | "reject";
 
 export interface TemporalParseOptions {
@@ -148,7 +176,7 @@ export function temporalParseFailure(reason: string): TemporalParseResult {
   return { ok: false, reason };
 }
 
-function isLeapYear(year: number): boolean {
+export function isLeapYear(year: number): boolean {
   return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
 }
 
@@ -231,15 +259,18 @@ function hasTemporalImplementation(): boolean {
   return registeredPolyfill !== null;
 }
 
-/** Allocation-free UTC aliases — same three names as partsToEpoch. */
-const UTC_TIMEZONE_ALIASES = new Set(["UTC", "Etc/UTC", "Z"]);
+/** Allocation-free UTC aliases — shared across spec and core. */
+export const UTC_TIMEZONE_ALIASES: ReadonlySet<string> = new Set(["UTC", "Etc/UTC", "Z"]);
 
 /**
  * null = valid zone; TemporalParseResult = memoized failure for invalid zones.
- * Avoids per-row array allocation on the alias check and per-row failure objects
- * when the same invalid zone is checked across a column parse.
+ * Keyed on the active Temporal implementation identity (matching zoneOffsets) so
+ * implementation swaps invalidate stale entries.
  */
-const TIMEZONE_VALIDITY_CACHE = new Map<string, TemporalParseResult | null>();
+let timezoneValidityCache: {
+  temporal?: TemporalNamespace;
+  byZone: Map<string, TemporalParseResult | null>;
+} = { byZone: new Map() };
 
 export function timezoneValidationFailure(
   timezone: string | undefined,
@@ -252,12 +283,16 @@ export function timezoneValidationFailure(
       `timezone ${JSON.stringify(timezone)} requires Temporal: call installTemporal() before the chart renders`,
     );
   }
-  const cached = TIMEZONE_VALIDITY_CACHE.get(timezone);
+  const Temporal = temporalImplementation();
+  if (timezoneValidityCache.temporal !== Temporal) {
+    timezoneValidityCache = { temporal: Temporal, byZone: new Map() };
+  }
+  const { byZone } = timezoneValidityCache;
+  const cached = byZone.get(timezone);
   if (cached !== undefined) return cached;
 
   let valid = true;
   try {
-    const Temporal = temporalImplementation();
     Temporal.ZonedDateTime.from({
       timeZone: timezone,
       year: 2000,
@@ -268,14 +303,14 @@ export function timezoneValidationFailure(
   } catch {
     valid = false;
   }
-  if (TIMEZONE_VALIDITY_CACHE.size >= 64) {
-    const oldest = TIMEZONE_VALIDITY_CACHE.keys().next().value;
-    if (oldest !== undefined) TIMEZONE_VALIDITY_CACHE.delete(oldest);
+  if (byZone.size >= 64) {
+    const oldest = byZone.keys().next().value;
+    if (oldest !== undefined) byZone.delete(oldest);
   }
   const result = valid
     ? null
     : temporalParseFailure(`invalid or unsupported timezone ${JSON.stringify(timezone)}`);
-  TIMEZONE_VALIDITY_CACHE.set(timezone, result);
+  byZone.set(timezone, result);
   return result;
 }
 

@@ -3858,6 +3858,137 @@
       }
     },
     {
+      "package": "@ggts-sh/spec",
+      "entry": "./temporal-core",
+      "source": "packages/spec/src/temporal-core-entry.ts",
+      "exports": {
+        "LeanFieldType": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "LeanNominalShape": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "LeanTemporalClassification": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "LeanTemporalColumn": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "MONTH_DAY_REFERENCE_YEAR": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "ParsedTemporalColumn": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "TEMPORAL_PARSER_NAMES": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "TemporalDecision": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "TemporalDisambiguation": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "TemporalFailure": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "TemporalKind": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "TemporalParseError": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "TemporalParseOptions": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "TemporalParseResult": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "TemporalParserName": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "TemporalParserSpec": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "TemporalPrecision": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "TemporalScaleKind": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "UTC_TIMEZONE_ALIASES": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "canonicalTemporalParserKey": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "classifyLeanTemporalColumn": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "inferTemporalColumn": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "isLeapYear": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "kindReducesFullValue": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "parseIsoUtc": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "parseLeanTemporalColumn": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "parseTemporal": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "parseTemporalColumn": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "temporalImplementation": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "temporalParserConfigurationError": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "timezoneValidationFailure": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        }
+      }
+    },
+    {
       "package": "@ggts-sh/core",
       "entry": ".",
       "source": "packages/core/src/index.ts",

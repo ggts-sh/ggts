@@ -3,6 +3,7 @@
  */
 import type { TemporalInterval, TemporalScaleKind } from "@ggts-sh/spec";
 import { temporalLabelConfigurationError } from "@ggts-sh/spec";
+import { UTC_TIMEZONE_ALIASES } from "@ggts-sh/spec/temporal-core";
 
 import { MONTHS_LONG, MONTHS_SHORT, pad2, pad3 } from "./format-time.js";
 
@@ -132,8 +133,7 @@ function displayParts(ms: number, options: TemporalLabelFormatOptions): Temporal
     options.kind === "date" || options.kind === "time" || options.kind === "monthDay"
       ? "UTC"
       : (options.timezone ?? "UTC");
-  const timezone =
-    configuredTimezone === "Z" || configuredTimezone === "Etc/UTC" ? "UTC" : configuredTimezone;
+  const timezone = UTC_TIMEZONE_ALIASES.has(configuredTimezone) ? "UTC" : configuredTimezone;
   const d = new Date(ms);
   if (locale === "en-US" && timezone === "UTC") {
     const hour = d.getUTCHours();

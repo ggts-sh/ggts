@@ -24,6 +24,8 @@ import {
 import { exactFormatConfigurationError, parseExactFormat } from "./temporal-parse-format.js";
 
 // Stable public import path: re-export foundation surface from this module.
+// TemporalParserSpecSchema lives in temporal-parse-schema.ts so this module
+// carries no TypeBox runtime dependency.
 export {
   MONTH_DAY_REFERENCE_YEAR,
   TEMPORAL_PARSER_NAMES,
@@ -39,7 +41,6 @@ export {
   type TemporalParserSpec,
   type TemporalPrecision,
 } from "./temporal-parse-core.js";
-export { TemporalParserSpecSchema } from "./temporal-parse-schema.js";
 
 const OFFSET_RE = /^[+-]\d{2}:?\d{2}$/;
 const YEAR_RE = /^\d{4}$/;
@@ -62,12 +63,43 @@ function digits(text: string, start: number, end: number): number {
   return number;
 }
 
+const ISO_FORMAT_FAILURE: TemporalParseResult = Object.freeze({
+  ok: false,
+  reason: "expected strict ISO YYYY-MM-DD with an optional time and offset",
+});
+const UTC_OPTIONS: TemporalParseOptions = Object.freeze({});
+
+function parseIsoTime(
+  value: string,
+  parts: DateParts,
+): { end: number; precision: TemporalPrecision } | null {
+  if ((value[10] !== "T" && value[10] !== " ") || value[13] !== ":") return null;
+  parts.hour = digits(value, 11, 13);
+  parts.minute = digits(value, 14, 16);
+  if (value[16] !== ":") return { end: 16, precision: "minute" };
+  parts.second = digits(value, 17, 19);
+  if (value[19] !== ".") return { end: 19, precision: "second" };
+  let end = 20;
+  while (end < 29 && digits(value, end, end + 1) >= 0) end++;
+  // One digit counts tenths, two count hundredths, and more than three are cut.
+  const used = Math.min(end, 23);
+  parts.millisecond = end === 20 ? NaN : digits(value, 20, used) * 10 ** (23 - used);
+  return { end, precision: "millisecond" };
+}
+
 /**
  * YYYY-MM-DD, then an optional time: `T` or a space, HH:MM, `:SS`, a fraction of 1 to 9 digits,
  * and an offset. It reads the text by position: a time axis can have a new text in each row, and
  * a regular expression takes three times as long.
  */
 function parseISO(value: string, options: TemporalParseOptions): TemporalParseResult {
+  // Fast reject before reading fields: YYYY-MM-DD is 10 chars, time adds at least
+  // 6 (`THH:MM`), and the year must start with an ASCII digit.
+  const len = value.length;
+  if (len < 10 || (len > 10 && len < 16)) return ISO_FORMAT_FAILURE;
+  const c0 = value.codePointAt(0);
+  if (c0 === undefined || c0 < 48 || c0 > 57) return ISO_FORMAT_FAILURE;
+  if (value[4] !== "-" || value[7] !== "-") return ISO_FORMAT_FAILURE;
   const parts: DateParts = {
     year: digits(value, 0, 4),
     month: digits(value, 5, 7),
@@ -77,39 +109,32 @@ function parseISO(value: string, options: TemporalParseOptions): TemporalParseRe
     second: 0,
     millisecond: 0,
   };
-  let separators = value[4] === "-" && value[7] === "-";
   let precision: TemporalPrecision = "date";
   let end = 10;
-  if (value.length > 10) {
-    separators &&= (value[10] === "T" || value[10] === " ") && value[13] === ":";
-    parts.hour = digits(value, 11, 13);
-    parts.minute = digits(value, 14, 16);
-    precision = "minute";
-    end = 16;
-    if (value[16] === ":") {
-      parts.second = digits(value, 17, 19);
-      precision = "second";
-      end = 19;
-      if (value[19] === ".") {
-        end = 20;
-        while (end < 29 && digits(value, end, end + 1) >= 0) end++;
-        // One digit counts tenths, two count hundredths, and more than three are cut.
-        const used = Math.min(end, 23);
-        parts.millisecond = end === 20 ? NaN : digits(value, 20, used) * 10 ** (23 - used);
-        precision = "millisecond";
-      }
-    }
+  if (len > 10) {
+    const time = parseIsoTime(value, parts);
+    if (time === null) return ISO_FORMAT_FAILURE;
+    end = time.end;
+    precision = time.precision;
   }
-  const offset = end < value.length ? value.slice(end) : undefined;
+  const offset = end < len ? value.slice(end) : undefined;
   const { year, month, day, hour, minute, second, millisecond } = parts;
   if (
-    !separators ||
     Number.isNaN(year + month + day + hour + minute + second + millisecond) ||
     (offset !== undefined && offset !== "Z" && !OFFSET_RE.test(offset))
   )
-    return temporalParseFailure("expected strict ISO YYYY-MM-DD with an optional time and offset");
-  const kind = value.length > 10 ? "datetime" : "date";
+    return ISO_FORMAT_FAILURE;
+  const kind = len > 10 ? "datetime" : "date";
   return withMetadata(partsToEpoch(parts, options, offset, kind), kind, precision);
+}
+
+/**
+ * Polyfill-free strict ISO-8601 UTC parse with fast length/first-digit
+ * rejection, integer calendar validation, and exact date/minute/second/
+ * millisecond precision reporting.
+ */
+export function parseIsoUtc(value: string): TemporalParseResult {
+  return parseISO(value, UTC_OPTIONS);
 }
 
 function parsePeriod(

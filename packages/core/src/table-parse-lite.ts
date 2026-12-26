@@ -7,8 +7,9 @@
  */
 import type { TemporalParserSpec } from "@ggts-sh/spec";
 
+import { parseIsoUtc } from "@ggts-sh/spec/temporal-core";
+
 import { cellsToNumeric, cellsToQuantitative } from "./table-coerce.js";
-import { isIsoLikeString, isoHasClock } from "./iso-epoch.js";
 import { getTemporalRuntime, temporalRuntimeGeneration } from "./temporal-runtime.js";
 import type { CellValue, FieldType, ParsedColumnOptions, ParsedColumnView } from "./table-types.js";
 
@@ -221,9 +222,10 @@ function classifyLiteColumn(raw: readonly CellValue[]): LiteColumnClassification
     if (typeof value === "string") {
       if (value === previous) continue;
       previous = value;
-      if (isIsoLikeString(value)) {
+      const iso = parseIsoUtc(value);
+      if (iso.ok) {
         sawIso = true;
-        if (isoHasClock(value)) sawClock = true;
+        if (iso.kind === "datetime") sawClock = true;
       } else {
         sawLabel = true;
         if (stringLooksNumeric(value)) sawNumericLookingString = true;
@@ -305,7 +307,7 @@ function nominalColumnSemantic(raw: readonly CellValue[]): {
       continue;
     }
     allNumbers = false;
-    if (typeof value !== "string" || isIsoLikeString(value) || stringLooksNumeric(value)) {
+    if (typeof value !== "string" || parseIsoUtc(value).ok || stringLooksNumeric(value)) {
       allLabelStrings = false;
     }
   }

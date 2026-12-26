@@ -2,17 +2,17 @@
  * Field-type inference and numeric coercion helpers (no table instance).
  *
  * Free of `temporal-polyfill` and free of the global date-string parser
- * (temporal-source-gate). ISO-like strings use {@link isoEpochMs}; full
- * temporal registry parsing lives behind the optional temporal runtime
- * (`installTemporal`).
+ * (temporal-source-gate). ISO-like strings use {@link parseIsoUtc} from
+ * `@ggts-sh/spec/temporal-core`; full temporal registry parsing lives behind
+ * the optional temporal runtime (`installTemporal`).
  */
-import { isIsoLikeString, isoEpochMs } from "./iso-epoch.js";
+import { parseIsoUtc } from "@ggts-sh/spec/temporal-core";
 import { getTemporalRuntime } from "./temporal-runtime.js";
 import type { CellValue, Discreteness, FieldType } from "./table-types.js";
 
 /** Strict-enough ISO predicate retained for public import compatibility. */
 export function isISODateString(value: string): boolean {
-  return isIsoLikeString(value);
+  return parseIsoUtc(value).ok;
 }
 
 export function nonTemporalFieldType(column: readonly CellValue[]): FieldType {
@@ -48,7 +48,7 @@ function inferLeanFieldType(column: readonly CellValue[]): FieldType {
   for (const value of column) {
     if (value === null) continue;
     if (typeof value === "string") {
-      if (isIsoLikeString(value)) sawIso = true;
+      if (parseIsoUtc(value).ok) sawIso = true;
       else sawNonIsoString = true;
       continue;
     }
@@ -95,8 +95,8 @@ export function cellToNumber(value: CellValue): number {
   if (value instanceof Date) return value.getTime();
   if (typeof value === "boolean") return value ? 1 : 0;
   if (typeof value === "string") {
-    const epoch = isoEpochMs(value);
-    if (epoch !== undefined) return epoch;
+    const parsed = parseIsoUtc(value);
+    if (parsed.ok) return parsed.epochMs;
     const numeric = Number(value);
     return value.trim() === "" ? Number.NaN : numeric;
   }
