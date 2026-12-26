@@ -8,7 +8,7 @@ import { resolveSemanticKeysForPlot } from "../src/interaction-entry.ts";
 import {
   INTERACTION_DIAGNOSTIC_CATALOG,
   type InteractionDiagnostic,
-} from "../src/interaction-diagnostics.js";
+} from "../src/interaction-diagnostics.ts";
 
 const N = 60;
 const data = {

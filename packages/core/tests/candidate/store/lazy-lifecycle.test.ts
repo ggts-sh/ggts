@@ -66,6 +66,9 @@ describe("CandidateStore — lazy-lifecycle", () => {
     const initialized = buildCandidateStore(scene(), { epoch: 11 });
     expect(initialized.candidate(0)).not.toBeNull();
     expect(initialized.lineagesOf(new Uint32Array([0]))).toHaveLength(1);
+    expect(initialized.lineagesOf(new Uint32Array([initialized.size]))).toEqual(
+      new Uint32Array([0]),
+    );
     initialized.dispose();
     expect(initialized.epoch).toBe(-1);
     expect(initialized.size).toBe(0);

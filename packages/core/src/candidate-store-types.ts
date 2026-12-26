@@ -182,7 +182,8 @@ export interface CandidateStore {
   candidate(id: number): CandidateFacts | null;
   /**
    * Return lineage ids for the given candidate ids without materializing
-   * {@link CandidateFacts} objects.
+   * {@link CandidateFacts} objects. Out-of-range ids map to the empty lineage
+   * id `0`; disposed stores return an empty `Uint32Array`.
    */
   lineagesOf(ids: Uint32Array): Uint32Array;
   /**
@@ -207,7 +208,7 @@ export interface CandidateStore {
       mode: CandidateInspectMode;
       maxDistance: number;
       panelId?: string;
-      /** When true with `mode: "auto"`, lifts only the x-axis distance limit inside the panel (other modes keep 24px). */
+      /** When true with `mode: "auto"`, lifts only the x-axis distance limit inside the panel and caps other modes at 24px (overriding `maxDistance`, except `NaN` still returns `null`). */
       unboundedAutoX?: boolean;
     },
   ): CandidateMatch | null;

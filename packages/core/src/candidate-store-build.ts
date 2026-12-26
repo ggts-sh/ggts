@@ -54,7 +54,7 @@ export function assembleCandidateStore(
     x: xs,
     y: ys,
     candidate: (id) => table.fact(id),
-    lineagesOf: (ids) => ids.map((id) => table.lineages[id]!),
+    lineagesOf: (ids) => ids.map((id) => table.lineages[id] ?? 0),
     hitTest(px, py) {
       const { filled, points, extended } = spatial();
       return resolveTopmostHit(table, hit, filled, points, extended, px, py);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 import { AUTO_MODE_CODE, AUTO_MODES } from "../../src/candidate-auto-mode.ts";
 
@@ -78,6 +78,7 @@ describe("candidate-auto-mode leaf module", () => {
   });
 
   it("keeps non-DOM core source modules off dom/ runtime imports", () => {
+    const domDir = join(SRC_DIR, "dom");
     const violations: string[] = [];
     const walk = (dir: string, prefix: string): void => {
       for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -89,7 +90,9 @@ describe("candidate-auto-mode leaf module", () => {
         }
         if (!entry.name.endsWith(".ts")) continue;
         for (const spec of runtimeImports(rel)) {
-          if (spec.startsWith("./dom/") || spec.startsWith("../dom/")) {
+          if (!spec.startsWith(".")) continue;
+          const target = resolve(dirname(join(SRC_DIR, rel)), spec);
+          if (target === domDir || target.startsWith(`${domDir}/`)) {
             violations.push(`${rel} -> ${spec}`);
           }
         }

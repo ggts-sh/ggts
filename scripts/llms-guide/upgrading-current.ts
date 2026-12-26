@@ -35,11 +35,17 @@ The following experimental \`@ggts-sh/core\` contracts changed:
   \`SemanticViewportPanel\`.
 - \`CandidateStore.dispose()\` now sets \`epoch\` to \`-1\` (matching
   \`RELEASED_CANDIDATE_STORE\`) whether called before or after first build.
-- \`normalizeInteractionConfig()\` no longer emits \`maxDistance: -Infinity\`
-  when \`mode: "auto"\` omits \`maxDistance\`. It returns \`maxDistance: 24\`
-  and \`unboundedAutoX: true\`. Pass \`unboundedAutoX: true\` directly to
+- \`normalizeInteractionConfig()\` (also re-exported by \`@ggts-sh/svelte\`) no
+  longer emits \`maxDistance: -Infinity\` when \`mode: "auto"\` omits
+  \`maxDistance\`. It returns \`maxDistance: 24\` and \`unboundedAutoX: true\`.
+  \`ResolvedInteractionConfig\` in \`@ggts-sh/core/interaction\`,
+  \`@ggts-sh/svelte\`, and \`@ggts-sh/react\` includes the optional
+  \`unboundedAutoX\` field. Pass \`unboundedAutoX: true\` directly to
   \`CandidateStore.nearest()\` or \`SemanticViewportPanel.nearest()\` when
-  calling them without \`normalizeInteractionConfig()\`.
+  calling them without \`normalizeInteractionConfig()\`; with \`mode: "auto"\`,
+  \`unboundedAutoX: true\` lifts only the x-axis limit inside the panel and
+  caps other modes at \`24\` px (overriding \`maxDistance\`, except \`NaN\`
+  still returns \`null\`).
 
 ## 0.59 to 0.60
 
