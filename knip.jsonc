@@ -43,7 +43,8 @@
       "project": ["src/**", "tests/**"],
     },
     "packages/compose": {
-      "project": ["src/**"],
+      "entry": ["tests/**/*.test.ts"],
+      "project": ["src/**", "tests/**"],
     },
     "packages/react": {
       "entry": ["tests/**/*.test.ts", "tests/**/*.test.tsx"],

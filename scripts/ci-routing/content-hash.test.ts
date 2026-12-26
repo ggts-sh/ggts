@@ -26,6 +26,15 @@ describe("JOB_CONTENT_INPUTS (split build hashes)", () => {
     }
   });
 
+  test("unit and build hash packages/compose tests so compose test edits miss the cache", () => {
+    const composeTestPath = "packages/compose/tests/assemble.test.ts";
+    for (const execution of ["unit", "build"] as const) {
+      expect(listJobContentPaths(execution, [composeTestPath]), execution).toEqual([
+        composeTestPath,
+      ]);
+    }
+  });
+
   test("svelte_check and docs_site hash docs generators and $scripts imports", () => {
     for (const execution of ["svelte_check", "docs_site"] as const) {
       const inputs = JOB_CONTENT_INPUTS[execution];

@@ -21,7 +21,7 @@ env:
 
 jobs:
   unit:
-    name: unit (bun test spec + core + cli)
+    name: unit (bun test spec + core + compose + cli)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -52,7 +52,7 @@ jobs:
         run: >
           bun test --coverage --coverage-reporter=lcov
           --coverage-dir=coverage/unit
-          packages/spec packages/core packages/cli benchmarks scripts tests/evals
+          packages/spec packages/core packages/compose packages/cli benchmarks scripts tests/evals
       - name: Upload unit coverage to Codecov
         # Keep the success gate; Dependabot and forks have no token, so skip
         # upload there rather than failing an otherwise green test job.

@@ -230,7 +230,7 @@ jobs:
       contents: read
 
   unit:
-    name: unit (bun test spec + core + cli)
+    name: unit (bun test spec + core + compose + cli)
     needs: detect-changes
     if: needs.detect-changes.outputs.unit == 'true'
     uses: ./.github/workflows/ci-unit.yml

@@ -47,6 +47,7 @@ ignore:
   - "packages/svelte/bin/**"
   - "packages/cli/bin/**"
   - "packages/cli/tests/**"
+  - "packages/compose/tests/**"
   - "packages/core/tests/**"
   - "packages/spec/tests/**"
   - "packages/spec/scripts/**"
@@ -59,6 +60,7 @@ flag_management:
       paths:
         - packages/spec/**
         - packages/core/**
+        - packages/compose/**
         - packages/cli/**
       carryforward: true
     - name: svelte
