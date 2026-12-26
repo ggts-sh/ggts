@@ -5,10 +5,11 @@ import {
   type TemporalDecision,
   type TemporalParserName,
 } from "@ggts-sh/spec";
+import { kindReducesFullValue } from "@ggts-sh/spec/temporal-core";
 
 import type { ColumnTable } from "../table.js";
 
-import { kindReducesFullValue, type PositionConversionContext } from "./temporal-position.js";
+import type { PositionConversionContext } from "./temporal-position.js";
 import { assertTemporalConfiguration, temporalPreflightDocs } from "./temporal-preflight-shared.js";
 import type {
   Advisory,
@@ -138,8 +139,7 @@ function assertRequestedTemporal(input: {
 }): void {
   const { table, axis, field, conversion, decision } = input;
   const acceptsCyclicalValue =
-    (conversion.requestedKind === "time" || conversion.requestedKind === "monthDay") &&
-    columnAcceptsTimeOfDay(table, field);
+    kindReducesFullValue(conversion.requestedKind) && columnAcceptsTimeOfDay(table, field);
   if (!conversion.requestedTime || decision.status === "temporal" || acceptsCyclicalValue) return;
   const candidates =
     decision.candidates.length > 0 ? ` Candidates: ${decision.candidates.join(", ")}.` : "";
@@ -172,7 +172,7 @@ function assertTemporalKind(input: {
   decision: TemporalDecision;
 }): void {
   const { axis, field, conversion, decision } = input;
-  const reducesFullValue = kindReducesFullValue(conversion);
+  const reducesFullValue = kindReducesFullValue(conversion.requestedKind);
   const compatibleReduction =
     reducesFullValue && (decision.kind === "date" || decision.kind === "datetime");
   if (

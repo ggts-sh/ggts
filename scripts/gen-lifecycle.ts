@@ -34,6 +34,11 @@ export type LifecycleTag = (typeof LIFECYCLE_TAGS)[number];
 export const SURFACES: readonly { pkg: string; entry: string; file: string }[] = [
   { pkg: "@ggts-sh/spec", entry: ".", file: "packages/spec/src/index.ts" },
   { pkg: "@ggts-sh/spec", entry: "./portable", file: "packages/spec/src/portable-entry.ts" },
+  {
+    pkg: "@ggts-sh/spec",
+    entry: "./temporal-core",
+    file: "packages/spec/src/temporal-core-entry.ts",
+  },
   { pkg: "@ggts-sh/core", entry: ".", file: "packages/core/src/index.ts" },
   { pkg: "@ggts-sh/core", entry: "./interaction", file: "packages/core/src/interaction-entry.ts" },
   { pkg: "@ggts-sh/core", entry: "./data", file: "packages/core/src/data/index.ts" },

@@ -5,6 +5,7 @@
  */
 import type { SpecError } from "./errors.js";
 import type { TemporalDecision } from "./temporal-column.js";
+import { kindReducesFullValue } from "./temporal-parse-core.js";
 import type {
   TemporalParseOptions,
   TemporalParserSpec,
@@ -65,11 +66,8 @@ export function appendTemporalKindMismatch(
 ): void {
   const { axis, path, field, expected, actual } = input;
   if (expected === undefined || actual === null || actual === expected) return;
-  // scale_*_time reduces date/datetime to UTC clock portion (#831); not a mismatch.
-  if (expected === "time" && (actual === "date" || actual === "datetime")) return;
-  // monthDay takes the month-day off a full date and drops the rest, so a field
-  // parsing as date or datetime is exactly what it expects to be given.
-  if (expected === "monthDay" && (actual === "date" || actual === "datetime")) return;
+  // time and monthDay reduce date/datetime to a slice of the value; not a mismatch.
+  if (kindReducesFullValue(expected) && (actual === "date" || actual === "datetime")) return;
   errors.push({
     code: "scale-type-mismatch",
     path,

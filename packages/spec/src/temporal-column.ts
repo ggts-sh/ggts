@@ -6,6 +6,7 @@
  */
 
 import { rememberRepeats } from "./remember-repeats.js";
+import { finestPrecision } from "./temporal-parse-core.js";
 import {
   DATE_ORDERS,
   TEMPORAL_PARSER_NAMES,
@@ -44,25 +45,6 @@ export interface ParsedTemporalColumn {
   decision: TemporalDecision;
   semantic: Float64Array;
   valid: Uint8Array;
-}
-
-const PRECISION_RANK: Readonly<Record<TemporalPrecision, number>> = {
-  year: 0,
-  quarter: 1,
-  month: 2,
-  date: 3,
-  minute: 4,
-  second: 5,
-  millisecond: 6,
-};
-
-function finestPrecision(
-  current: TemporalPrecision | null,
-  candidate: TemporalPrecision,
-): TemporalPrecision {
-  return current === null || PRECISION_RANK[candidate] > PRECISION_RANK[current]
-    ? candidate
-    : current;
 }
 
 function evidenceValue(value: unknown): string | number | boolean | null {

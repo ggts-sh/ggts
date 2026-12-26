@@ -94,7 +94,11 @@ describe("spec render path isolation", () => {
   it("keeps schema-names and temporal runtime free of typebox imports", () => {
     for (const rel of [
       "packages/spec/src/schema-names.ts",
+      "packages/spec/src/temporal-core-entry.ts",
       "packages/spec/src/temporal-parse-core.ts",
+      "packages/spec/src/temporal-parse.ts",
+      "packages/spec/src/temporal-column.ts",
+      "packages/spec/src/temporal-lean.ts",
       "packages/spec/src/temporal-interval.ts",
       "packages/spec/src/normalize.ts",
     ] as const) {

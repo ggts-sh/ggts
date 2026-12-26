@@ -1,11 +1,12 @@
 /** Temporal preflight for rowless annotation intercepts. */
 import type { TemporalDecision } from "@ggts-sh/spec";
+import { kindReducesFullValue } from "@ggts-sh/spec/temporal-core";
 
 import { getTemporalRuntime } from "../temporal-runtime.js";
 
 import type { CellValue } from "../table.js";
 
-import { kindReducesFullValue, type PositionConversionContext } from "./temporal-position.js";
+import type { PositionConversionContext } from "./temporal-position.js";
 import { temporalPreflightDocs } from "./temporal-preflight-shared.js";
 import type { LayerBinding, PipelineWarning, ScaleDiagnostic } from "./types.js";
 import { PipelineError } from "./types.js";
@@ -46,7 +47,7 @@ function assertAnnotationKind(
     decision.kind === null ||
     conversion.requestedKind === undefined ||
     decision.kind === conversion.requestedKind ||
-    (kindReducesFullValue(conversion) && decision.kind !== "time")
+    (kindReducesFullValue(conversion.requestedKind) && decision.kind !== "time")
   )
     return;
   throw new PipelineError(

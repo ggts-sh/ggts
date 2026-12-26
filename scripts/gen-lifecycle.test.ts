@@ -108,6 +108,7 @@ describe("lifecycle.json", () => {
       { package: "@ggts-sh/react", entry: "." },
       { package: "@ggts-sh/core", entry: "./temporal" },
       { package: "@ggts-sh/spec", entry: "./portable" },
+      { package: "@ggts-sh/spec", entry: "./temporal-core" },
     ] as const) {
       expect(doc.surfaces.some((s) => s.package === entry.package && s.entry === entry.entry)).toBe(
         true,

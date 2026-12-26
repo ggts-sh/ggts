@@ -12616,6 +12616,16 @@ export const DOCS_ROUTES = [
         level: 3,
       },
       {
+        id: "ggts-sh-spec-temporal-core",
+        title: "@ggts-sh/spec (./temporal-core)",
+        level: 2,
+      },
+      {
+        id: "experimental-32",
+        title: "experimental (32)",
+        level: 3,
+      },
+      {
         id: "ggts-sh-core",
         title: "@ggts-sh/core",
         level: 2,

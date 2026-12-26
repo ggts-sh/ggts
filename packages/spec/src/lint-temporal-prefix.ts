@@ -9,6 +9,7 @@
 import type { SpecAdvisory } from "./lint.js";
 import type { Aes, CellValue, PositionScaleSpec } from "./schema.js";
 import { parseTemporalColumn, type ParsedTemporalColumn } from "./temporal-column.js";
+import { UTC_TIMEZONE_ALIASES, isLeapYear } from "./temporal-parse-core.js";
 import {
   parseTemporal,
   type TemporalKind,
@@ -31,7 +32,6 @@ const MAX_PREFIX_ROW_SHARE_DENOM = 10;
 const DAY_MS = 86_400_000;
 const GREGORIAN_YEAR_DAYS = 365.2425;
 const GREGORIAN_MONTH_DAYS = 30.436875;
-const UTC_TIMEZONE_ALIASES = new Set(["UTC", "Etc/UTC", "Z"]);
 
 interface PinnedDomain {
   bounds: readonly [number, number];
@@ -55,10 +55,6 @@ interface PrefixHit {
   rawX0: string | number;
   rawX1: string | number;
   rawXLast: string | number;
-}
-
-function isLeapYear(year: number): boolean {
-  return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
 }
 
 function addFiveUtcYears(epochMs: number): number {

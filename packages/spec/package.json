@@ -39,6 +39,10 @@
       "types": "./dist/portable-entry.d.ts",
       "default": "./dist/portable-entry.js"
     },
+    "./temporal-core": {
+      "types": "./dist/temporal-core-entry.d.ts",
+      "default": "./dist/temporal-core-entry.js"
+    },
     "./schema/v0.json": "./schema/v0.json"
   },
   "publishConfig": {

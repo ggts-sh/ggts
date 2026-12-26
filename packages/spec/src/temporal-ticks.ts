@@ -3,6 +3,7 @@
  * Interval parse/schemas: temporal-interval.ts. Facade: temporal-guides.ts.
  */
 
+import { UTC_TIMEZONE_ALIASES } from "./temporal-parse-core.js";
 import {
   temporalImplementation,
   type TemporalDisambiguation,
@@ -155,7 +156,7 @@ export function temporalIntervalTicks(
   const timezone =
     options.kind === "date" || options.kind === "time" ? "UTC" : (options.timezone ?? "UTC");
   const weekStart = WEEKDAY_NUMBER[options.weekStart ?? "monday"];
-  if (timezone === "UTC" || timezone === "Etc/UTC" || timezone === "Z") {
+  if (UTC_TIMEZONE_ALIASES.has(timezone)) {
     return utcCalendarTicks(min, max, interval, weekStart, limit);
   }
   return zonedCalendarTicks(min, max, interval, timezone, weekStart, limit);

@@ -5,6 +5,8 @@ import type {
   TemporalScaleKind,
 } from "@ggts-sh/spec";
 
+import { MONTH_DAY_REFERENCE_YEAR, kindReducesFullValue } from "@ggts-sh/spec/temporal-core";
+
 import {
   cellsToNumeric,
   cellsToQuantitative,
@@ -16,9 +18,6 @@ import {
 } from "../table.js";
 import type { ColumnTransformConfig } from "../scales/transform.js";
 import { getTemporalRuntime } from "../temporal-runtime.js";
-
-/** Leap reference year for month-day projection (matches @ggts-sh/spec). */
-const MONTH_DAY_REFERENCE_YEAR = 2000;
 
 export interface PositionConversionContext {
   /** Effective parser for detached/post-stat values and author scalars. */
@@ -50,20 +49,6 @@ const DISCRETE_POSITION_CONVERSION: PositionConversionContext = Object.freeze({
   forcedDiscrete: true,
   forcedNonTemporal: false,
 });
-
-/**
- * Does the requested kind take a slice of a fuller value and discard the rest?
- *
- * `time` keeps the clock, `monthDay` keeps the month and day. Either way a
- * field or annotation parsing as `date` or `datetime` is exactly what the axis
- * expects to be handed, so the kinds differing is not a contradiction. Every
- * gate that compares a parse result against a requested kind needs this, and
- * they must agree — a spec the pipeline accepts and `validate()` rejects (or
- * the reverse) is worse than either verdict alone.
- */
-export function kindReducesFullValue(conversion: PositionConversionContext): boolean {
-  return conversion.requestedKind === "time" || conversion.requestedKind === "monthDay";
-}
 
 export function xConversionOf(binding: {
   xConversion?: PositionConversionContext | undefined;
@@ -275,8 +260,7 @@ export function positionValuesToNumeric(
     !conversion.forcedNonTemporal &&
     (conversion.parser !== "auto" ||
       parsed.decision.status === "temporal" ||
-      conversion.requestedKind === "time" ||
-      conversion.requestedKind === "monthDay");
+      kindReducesFullValue(conversion.requestedKind));
   let numeric = conversion.forcedNonTemporal
     ? cellsToQuantitative(values)
     : temporal
