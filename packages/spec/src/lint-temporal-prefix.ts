@@ -8,7 +8,12 @@
  */
 import type { SpecAdvisory } from "./lint.js";
 import type { Aes, CellValue, PositionScaleSpec } from "./schema.js";
-import { parseTemporalColumn, type ParsedTemporalColumn } from "./temporal-column.js";
+import type { ParsedTemporalColumn } from "./temporal-column.js";
+import {
+  parseTemporalBound,
+  scaleRequestsTime,
+  temporalParserUsable,
+} from "./scale-temporal-rules.js";
 import { UTC_TIMEZONE_ALIASES, isLeapYear } from "./temporal-parse-core.js";
 import {
   parseTemporal,
@@ -16,8 +21,6 @@ import {
   type TemporalParseOptions,
   type TemporalParserSpec,
 } from "./temporal-parse.js";
-import { scaleRequestsTime } from "./validate-data-checks-position.js";
-import { temporalParserUsable } from "./validate-data-checks-temporal.js";
 import {
   effectiveChannel,
   type FieldEvidenceEntry,
@@ -195,8 +198,8 @@ function parseDomainBound(
     const result = parseTemporal(bound, parser, options);
     return result.ok ? result.epochMs : Number.NaN;
   }
-  const column = parseTemporalColumn([bound], "auto", options);
-  return column.valid[0] === 1 ? column.semantic[0]! : Number.NaN;
+  const parsed = parseTemporalBound(bound, "auto", options);
+  return parsed === null ? Number.NaN : parsed.epochMs;
 }
 
 function resolvePinnedDomain(

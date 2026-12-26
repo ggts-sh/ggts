@@ -7,6 +7,7 @@
 import { fromAny } from "@total-typescript/shoehorn";
 import { describe, expect, it } from "bun:test";
 
+import { binnedStyleScaleStructuralErrors } from "../src/validate-structure-style-bins.ts";
 import { validate } from "../src/validate.ts";
 
 const rows = [
@@ -194,8 +195,8 @@ describe("tier 2 — data-aware checks (inline data)", () => {
   it("rejects a censored binned temporal style whose breaks do not parse", () => {
     // Authored binned breaks only rescue a censored all-invalid column if they parse
     // under the configured parser; unparseable breaks still throw style-binned-breaks
-    // at runtime. Validation emits scale-binned-breaks for the malformed bounds and
-    // still scale-type-mismatch because they are not a usable recovery bound.
+    // at runtime. Validation emits a single scale-binned-breaks error without
+    // duplicating scale-type-mismatch.
     const errors = errorsOf({
       ...base,
       aes: { ...base.aes, size: { field: "temp" } },
@@ -209,7 +210,19 @@ describe("tier 2 — data-aware checks (inline data)", () => {
       },
       layers: [{ geom: "point" }],
     });
-    expect(errors.map((e) => e.code)).toEqual(["scale-binned-breaks", "scale-type-mismatch"]);
+    expect(errors.map((e) => e.code)).toEqual(["scale-binned-breaks"]);
+  });
+
+  it("emits scale-binned-breaks directly for a null temporal binned break", () => {
+    const errors = binnedStyleScaleStructuralErrors({
+      size: {
+        type: "binned",
+        parse: "iso",
+        parseFailure: "censor",
+        breaks: ["2024-01-01", null, "2024-02-01"],
+      },
+    });
+    expect(errors.map((e) => e.code)).toEqual(["scale-binned-breaks"]);
   });
 
   it("does not throw formatting a BigInt scaled constant in a diagnostic", () => {

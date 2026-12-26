@@ -2,26 +2,29 @@
  * Color/fill data-aware scale checks (manual domain/range, sequential, temporal).
  * Looks up per-layer evidence via `evidenceOf` and `ChannelFieldUse.layerIndex`
  * so multi-table same-name fields keep independent types (#609 / #844).
- * Shared temporal memoization: validate-data-checks-temporal.ts.
- * Temporal censor recovery: validate-data-checks-color-temporal.ts.
+ * Shared temporal rules: scale-temporal-rules.ts.
  * Position: validate-data-checks-position.ts. Style: validate-data-checks-style.ts (finite + numeric).
  * Orchestrator: validate-data-checks.ts.
  */
 import type { SpecError } from "./errors.js";
-import { encodeKey } from "./primitives.js";
+import { cellToNumber, encodeKey } from "./primitives.js";
 import { configuredColorScaleType } from "./scale-helpers.js";
 import type { ColorScaleSpec } from "./schema.js";
 import { SEQUENTIAL_SCHEME_NAMES } from "./schema-names.js";
 import type { FieldEvidenceEntry } from "./validate-data-evidence.js";
 import {
-  temporalDecisionForField,
-  temporalParserUsable,
+  censoredTemporalRecovers,
+  evaluateTemporalCensorRecovery,
+  extractScaleTemporalConfig,
+  isPartialInvalidKindConflict,
+  parseExplicitDomainBounds,
+  parseMonotonicBinnedBounds,
+  parseTemporalBoundForConfig,
+  temporalKindMismatch,
   type ChannelFieldUse,
-} from "./validate-data-checks-temporal.js";
-import {
-  censoredTemporalColorRecovers,
-  colorTemporalCensorRecovery,
-} from "./validate-data-checks-color-temporal.js";
+  type ExtractedScaleTemporalConfig,
+  type TemporalCensorRecovery,
+} from "./scale-temporal-rules.js";
 
 const COLOR_CHANNELS = ["color", "fill"] as const;
 const SEQUENTIAL_SCHEMES = new Set<string>(SEQUENTIAL_SCHEME_NAMES);
@@ -113,25 +116,29 @@ type ColorFieldInput = {
   config: ColorScaleSpec | undefined;
   effectiveType: string | undefined;
   inferredFromSequentialScheme: boolean;
-  requestsTemporal: boolean;
-  recovery: ReturnType<typeof colorTemporalCensorRecovery>;
+  setup: ExtractedScaleTemporalConfig;
+  recovery: TemporalCensorRecovery;
   use: ChannelFieldUse;
   evidenceOf: (use: ChannelFieldUse) => FieldEvidenceEntry | undefined;
-  typeOf: (use: ChannelFieldUse) => string | null;
 };
 
 function colorFieldErrors(input: ColorFieldInput): SpecError[] {
-  const type = input.typeOf(input.use);
+  const info = input.evidenceOf(input.use);
+  const type = info?.type ?? null;
   const transformError = temporalColorTransformError(input, type);
   if (transformError !== null) return [transformError];
-  if (type === "quantitative" && input.requestsTemporal) {
-    return quantitativeTemporalColorErrors(input);
+  if (!input.setup.requestsTemporal) {
+    return type === "nominal" || type === "ordinal"
+      ? [discreteSequentialColorError(input, type)]
+      : [];
   }
-  if (type !== "nominal" && type !== "ordinal") return [];
-  if (input.requestsTemporal && !temporalParserUsable(input.config?.parse)) return [];
-  return input.requestsTemporal
-    ? discreteTemporalColorErrors(input, type)
-    : [discreteSequentialColorError(input, type)];
+  if (!input.setup.inputsUsable) return [];
+  if (type === "temporal" && info?.values === null) return [];
+  if (type === "quantitative") return quantitativeTemporalColorErrors(input, info);
+  if (type === "nominal" || type === "ordinal" || type === "temporal") {
+    return temporalColorFieldErrors(input, info, type);
+  }
+  return [];
 }
 
 function temporalColorTransformError(
@@ -150,56 +157,69 @@ function temporalColorTransformError(
   };
 }
 
-function colorTemporalDecision(input: ColorFieldInput) {
-  return temporalDecisionForField(input.evidenceOf(input.use), input.config?.parse ?? "auto", {
-    ...(input.config?.timezone !== undefined && { timezone: input.config.timezone }),
-    ...(input.config?.disambiguation !== undefined && {
-      disambiguation: input.config.disambiguation,
-    }),
-  });
-}
-
-function quantitativeTemporalColorErrors(input: ColorFieldInput): SpecError[] {
-  if (!temporalParserUsable(input.config?.parse)) return [];
-  const decision = colorTemporalDecision(input);
-  const recovers = censoredTemporalColorRecovers({
-    config: input.config,
+function quantitativeTemporalColorErrors(
+  input: ColorFieldInput,
+  info: FieldEvidenceEntry | undefined,
+): SpecError[] {
+  const decision = info?.decision(input.setup.parser, input.setup.options) ?? null;
+  const recovers = censoredTemporalRecovers({
+    setup: input.setup,
     decision,
     field: input.use.field,
     recovery: input.recovery,
   });
+  if (decision === null && info?.values === null) {
+    if (input.setup.hasEpochParser) {
+      if (temporalKindMismatch(input.setup.temporalKind, "datetime")) {
+        return [
+          {
+            code: "scale-type-mismatch",
+            path: input.use.path,
+            message: `scales.${input.channel} requests temporal kind "${input.setup.temporalKind}" but an epoch parser yields "datetime".`,
+            fix: {
+              description: `Set scales.${input.channel}.temporalKind to "datetime", or use a parser that yields ${input.setup.temporalKind} values.`,
+            },
+          },
+        ];
+      }
+      return [];
+    }
+    return recovers ? [] : [quantitativeColorMismatch(input)];
+  }
   if (decision?.status !== "temporal" && !recovers) {
-    return [
-      {
-        code: "scale-type-mismatch",
-        path: input.use.path,
-        message: `scales.${input.channel} requests temporal colors but field "${input.use.field}" is quantitative (numbers are not treated as temporal without a successful epoch parse).`,
-        fix: {
-          description: `Map a temporal field, use a working parse: { epoch: "ms" | "s" }, or remove temporal color options.`,
-        },
-      },
-    ];
+    return [quantitativeColorMismatch(input)];
   }
   const kindError = temporalColorKindError(input, decision?.kind);
   return kindError === null ? [] : [kindError];
 }
 
-function temporalColorKindError(
-  input: ColorFieldInput,
-  actualKind: string | null | undefined,
-): SpecError | null {
-  const expectedKind = input.config?.temporalKind;
-  if (
-    expectedKind === undefined ||
-    actualKind === null ||
-    actualKind === undefined ||
-    actualKind === expectedKind
-  )
-    return null;
+function quantitativeColorMismatch(input: ColorFieldInput): SpecError {
   return {
     code: "scale-type-mismatch",
     path: input.use.path,
-    message: `scales.${input.channel} requests temporal kind "${expectedKind}" but field "${input.use.field}" parses as "${actualKind}".`,
+    message: `scales.${input.channel} requests temporal colors but field "${input.use.field}" is quantitative (numbers are not treated as temporal without a successful epoch parse).`,
+    fix: {
+      description: `Map a temporal field, use a working parse: { epoch: "ms" | "s" }, or remove temporal color options.`,
+    },
+  };
+}
+
+function temporalColorKindError(
+  input: ColorFieldInput,
+  actualKind: "date" | "datetime" | "time" | null | undefined,
+): SpecError | null {
+  if (!temporalKindMismatch(input.setup.temporalKind, actualKind)) return null;
+  if (
+    actualKind !== null &&
+    actualKind !== undefined &&
+    input.recovery.conflictingKinds.has(actualKind)
+  ) {
+    return null;
+  }
+  return {
+    code: "scale-type-mismatch",
+    path: input.use.path,
+    message: `scales.${input.channel} requests temporal kind "${input.setup.temporalKind}" but field "${input.use.field}" parses as "${actualKind}".`,
     fix: {
       description: `Use the ${actualKind} color helper or correct the source precision.`,
     },
@@ -226,13 +246,14 @@ function discreteSequentialColorError(
   };
 }
 
-function discreteTemporalColorErrors(
+function temporalColorFieldErrors(
   input: ColorFieldInput,
-  type: "nominal" | "ordinal",
+  info: FieldEvidenceEntry | undefined,
+  type: "nominal" | "ordinal" | "temporal",
 ): SpecError[] {
-  const decision = colorTemporalDecision(input);
-  const recovers = censoredTemporalColorRecovers({
-    config: input.config,
+  const decision = info?.decision(input.setup.parser, input.setup.options) ?? null;
+  const recovers = censoredTemporalRecovers({
+    setup: input.setup,
     decision,
     field: input.use.field,
     recovery: input.recovery,
@@ -241,6 +262,7 @@ function discreteTemporalColorErrors(
     const kindError = temporalColorKindError(input, decision?.kind);
     return kindError === null ? [] : [kindError];
   }
+  if (isPartialInvalidKindConflict(input.recovery, decision)) return [];
   const detail = colorTemporalDecisionDetail(decision);
   return [
     {
@@ -248,16 +270,15 @@ function discreteTemporalColorErrors(
       path: input.use.path,
       message: `scales.${input.channel} requests temporal colors but field "${input.use.field}" is ${type}.${detail}`,
       fix: {
-        description:
-          input.config?.parse === undefined
-            ? `Set scales.${input.channel}.parse to the exact temporal order, or use type: "ordinal".`
-            : `Correct the rejected values, choose the matching parser, or set parseFailure: "censor" explicitly.`,
+        description: input.setup.hasExplicitParser
+          ? `Correct the rejected values, choose the matching parser, or set parseFailure: "censor" explicitly.`
+          : `Set scales.${input.channel}.parse to the exact temporal order, or use type: "ordinal".`,
       },
     },
   ];
 }
 
-function colorTemporalDecisionDetail(decision: ReturnType<typeof colorTemporalDecision>): string {
+function colorTemporalDecisionDetail(decision: ReturnType<FieldEvidenceEntry["decision"]>): string {
   if (decision?.status === "ambiguous") {
     return ` Automatic temporal inference was ambiguous between: ${decision.candidates.join(", ")}.`;
   }
@@ -265,6 +286,57 @@ function colorTemporalDecisionDetail(decision: ReturnType<typeof colorTemporalDe
     return ` Temporal parsing rejected ${String(decision.failedCount)} value(s).`;
   }
   return "";
+}
+
+function colorBinnedBoundsErrors(input: {
+  channel: "color" | "fill";
+  config: ColorScaleSpec | undefined;
+  effectiveType: string | undefined;
+  setup: ExtractedScaleTemporalConfig;
+  recovery: TemporalCensorRecovery;
+  uses: readonly ChannelFieldUse[];
+}): SpecError[] {
+  const { channel, config, effectiveType, setup, recovery, uses } = input;
+  if (effectiveType !== "binned" || !Array.isArray(config?.breaks)) return [];
+  if (setup.requestsTemporal && !setup.inputsUsable) return [];
+  const channelHasValidValues =
+    recovery.trainingFields.size > 0 ||
+    recovery.constantTrains ||
+    (!setup.requestsTemporal && uses.length > 0);
+  if (!channelHasValidValues) return [];
+  const parseEpoch = setup.requestsTemporal
+    ? (value: unknown): number | null => parseTemporalBoundForConfig(value, setup)?.epochMs ?? null
+    : (value: unknown): number | null => {
+        const n = cellToNumber(value);
+        return Number.isFinite(n) ? n : null;
+      };
+  const breakSemantics = parseMonotonicBinnedBounds(config.breaks, parseEpoch);
+  if (breakSemantics === null) {
+    return [
+      {
+        code: "scale-binned-breaks",
+        path: `/scales/${channel}/breaks`,
+        message: `The ${channel} boundaries must be finite and strictly increasing.`,
+        fix: {
+          description:
+            "Provide 2+ strictly increasing boundaries that parse under the scale's parser.",
+        },
+      },
+    ];
+  }
+  const domainSemantics = parseExplicitDomainBounds(config.domain, parseEpoch).bounds;
+  if (domainSemantics === null) return [];
+  const first = breakSemantics[0]!;
+  const last = breakSemantics.at(-1)!;
+  if (domainSemantics[0] === first && domainSemantics[1] === last) return [];
+  return [
+    {
+      code: "scale-binned-domain",
+      path: `/scales/${channel}/domain`,
+      message: `The ${channel} binned domain must match its first and last boundaries.`,
+      fix: { description: "Set domain to the first and last break values, or omit domain." },
+    },
+  ];
 }
 
 /** Post-layer color/fill scale type compatibility against collected field uses. */
@@ -278,7 +350,6 @@ export function checkColorScaleDataCompatibility(input: {
   const { scales, evidenceOf, colorFields } = input;
   const colorScaledConstants = input.colorScaledConstants ?? { color: [], fill: [] };
   const errors: SpecError[] = [];
-  const typeOf = (use: ChannelFieldUse) => evidenceOf(use)?.type ?? null;
 
   for (const channel of COLOR_CHANNELS) {
     const config = scales?.[channel] as ColorScaleSpec | undefined;
@@ -302,23 +373,29 @@ export function checkColorScaleDataCompatibility(input: {
       SEQUENTIAL_SCHEMES.has(config.scheme);
     if (effectiveType !== "sequential" && effectiveType !== "binned") continue;
 
-    const requestsTemporal = [
-      config?.temporalKind,
-      config?.parse,
-      config?.timezone,
-      config?.disambiguation,
-    ].some((value) => value !== undefined);
-    const recovery = colorTemporalCensorRecovery({
+    const setup = extractScaleTemporalConfig(config);
+    const recovery = evaluateTemporalCensorRecovery({
       config,
-      colorFields: colorFields[channel],
-      colorScaledConstants: colorScaledConstants[channel],
+      setup,
+      uses: colorFields[channel],
+      constants: colorScaledConstants[channel],
       evidenceOf,
-      typeOf,
     });
     // Runtime collects all channel values into one temporal column; a kind
     // conflict (sibling field or scaled constant) throws color-temporal-kind.
-    const conflictError = colorChannelKindConflictError(channel, config, recovery);
+    const conflictError = colorChannelKindConflictError(channel, setup, recovery);
     if (conflictError !== null) errors.push(conflictError);
+
+    errors.push(
+      ...colorBinnedBoundsErrors({
+        channel,
+        config,
+        effectiveType,
+        setup,
+        recovery,
+        uses: colorFields[channel],
+      }),
+    );
 
     for (const use of colorFields[channel]) {
       errors.push(
@@ -327,11 +404,10 @@ export function checkColorScaleDataCompatibility(input: {
           config,
           effectiveType,
           inferredFromSequentialScheme,
-          requestsTemporal,
+          setup,
           recovery,
           use,
           evidenceOf,
-          typeOf,
         }),
       );
     }
@@ -341,21 +417,22 @@ export function checkColorScaleDataCompatibility(input: {
 
 function colorChannelKindConflictError(
   channel: "color" | "fill",
-  config: ColorScaleSpec | undefined,
-  recovery: ReturnType<typeof colorTemporalCensorRecovery>,
+  setup: ExtractedScaleTemporalConfig,
+  recovery: TemporalCensorRecovery,
 ): SpecError | null {
   if (
     !recovery.kindConflicts ||
-    typeof config?.temporalKind !== "string" ||
+    setup.temporalKind === undefined ||
     recovery.conflictingKind === null
-  )
+  ) {
     return null;
+  }
   return {
     code: "scale-type-mismatch",
     path: `/scales/${channel}`,
-    message: `scales.${channel} requests temporal kind "${config.temporalKind}" but a channel value parses as "${recovery.conflictingKind}".`,
+    message: `scales.${channel} requests temporal kind "${setup.temporalKind}" but a channel value parses as "${recovery.conflictingKind}".`,
     fix: {
-      description: `Use ${config.temporalKind} values for every color mapping and scaled constant, or set temporalKind to "${recovery.conflictingKind}".`,
+      description: `Use ${setup.temporalKind} values for every color mapping and scaled constant, or set temporalKind to "${recovery.conflictingKind}".`,
     },
   };
 }

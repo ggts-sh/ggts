@@ -5,7 +5,7 @@
  *  - validateTemporalAxisConfiguration — pre-evidence config errors + invalidPositionAxes
  *  - checkPositionScaleDataCompatibility — post-layer scale/type vs field evidence
  *
- * Shared temporal memoization: validate-data-checks-temporal.ts.
+ * Shared temporal rules: scale-temporal-rules.ts.
  * Color: validate-data-checks-color.ts. Style: validate-data-checks-style.ts (finite + numeric).
  * Orchestrator: validate-data-checks.ts.
  */
@@ -19,42 +19,23 @@ import {
 } from "./temporal-interval.js";
 import type { FieldEvidenceEntry } from "./validate-data-evidence.js";
 import { temporalGuideTypeMismatchError } from "./structural-gate.js";
+import { kindReducesFullValue } from "./temporal-parse-core.js";
 import {
-  appendTemporalKindMismatch,
-  temporalDecisionForField,
+  censoredTemporalRecovers,
+  evaluateTemporalCensorRecovery,
+  extractScaleTemporalConfig,
+  scaleRequestsTime,
+  temporalKindMismatch,
   type ChannelFieldUse,
-} from "./validate-data-checks-temporal.js";
+  type ExtractedScaleTemporalConfig,
+  type TemporalCensorRecovery,
+} from "./scale-temporal-rules.js";
 
 const AXIS_CHANNELS = ["x", "y"] as const;
 
-/** True when the axis scale config requests temporal semantics (not band). */
-export function scaleRequestsTime(
-  scales: Record<string, unknown> | undefined,
-  axis: "x" | "y",
-): boolean {
-  const config = scales?.[axis] as PositionScaleSpec | undefined;
-  if (config?.type === "band") return false;
-  if (config?.type === "time") return true;
-  return [
-    config?.parse,
-    config?.temporalKind,
-    config?.timezone,
-    config?.disambiguation,
-    config?.parseFailure,
-    config?.dateBreaks,
-    config?.dateMinorBreaks,
-    config?.dateLabels,
-    config?.type === undefined ? config?.locale : undefined,
-    config?.weekStart,
-  ].some((value) => value !== undefined);
-}
-
 function temporalAxisConfigurationError(config: PositionScaleSpec | undefined): string | null {
-  const effectiveParser = config?.parse ?? (config?.temporalKind === "monthDay" ? "md" : "auto");
-  const parserError = temporalParserConfigurationError(effectiveParser, {
-    ...(config?.timezone !== undefined && { timezone: config.timezone }),
-    ...(config?.disambiguation !== undefined && { disambiguation: config.disambiguation }),
-  });
+  const setup = extractScaleTemporalConfig(config, { position: true });
+  const parserError = temporalParserConfigurationError(setup.parser, setup.options);
   if (parserError !== null) return parserError;
   const intervalError = temporalIntervalConfigurationError(config);
   if (intervalError !== null) return intervalError;
@@ -142,15 +123,25 @@ export function checkPositionScaleDataCompatibility(input: {
 
   for (const axis of AXIS_CHANNELS) {
     const config = scales?.[axis] as PositionScaleSpec | undefined;
+    const setup = extractScaleTemporalConfig(config, { position: true });
     const declared =
-      config?.type === "band" ? "band" : scaleRequestsTime(scales, axis) ? "time" : config?.type;
+      config?.type === "band" ? "band" : setup.requestsTemporal ? "time" : config?.type;
     if (declared === undefined || declared === "band" || invalidPositionAxes.has(axis)) continue;
+    const recovery =
+      declared === "time"
+        ? evaluateTemporalCensorRecovery({
+            config,
+            setup,
+            uses: axisFields[axis],
+            evidenceOf,
+          })
+        : null;
     for (const use of axisFields[axis]) {
       const info = evidenceOf(use);
       if (info === undefined || info.type === null) continue;
       const type = info.type;
-      if (declared === "time") {
-        errors.push(...timePositionErrors(axis, use, info, config));
+      if (declared === "time" && recovery !== null) {
+        errors.push(...timePositionErrors(axis, use, info, setup, recovery));
       } else if (
         (declared === "log" || declared === "linear") &&
         (type === "nominal" || type === "ordinal")
@@ -162,69 +153,82 @@ export function checkPositionScaleDataCompatibility(input: {
   return errors;
 }
 
+function columnAcceptsTimeOfDay(values: readonly unknown[] | null): boolean {
+  if (values === null) return false;
+  let saw = false;
+  for (const value of values) {
+    if (value === null || value === undefined) continue;
+    if (typeof value === "number" && Number.isFinite(value)) {
+      saw = true;
+      continue;
+    }
+    if (value instanceof Date && !Number.isNaN(value.getTime())) {
+      saw = true;
+      continue;
+    }
+    return false;
+  }
+  return saw;
+}
+
 function timePositionErrors(
   axis: "x" | "y",
   use: ChannelFieldUse,
   info: FieldEvidenceEntry,
-  config: PositionScaleSpec | undefined,
+  setup: ExtractedScaleTemporalConfig,
+  recovery: TemporalCensorRecovery,
 ): SpecError[] {
-  const effectiveParser = config?.parse ?? (config?.temporalKind === "monthDay" ? "md" : "auto");
-  const options = temporalPositionOptions(config);
-  const decision = temporalDecisionForField(info, effectiveParser, options);
+  const decision = info.decision(setup.parser, setup.options);
   const profileTemporal = info.values === null && info.type === "temporal";
-  if (timePositionResolves(config, decision, profileTemporal)) {
-    const errors: SpecError[] = [];
-    appendTemporalKindMismatch(errors, {
-      axis,
-      path: use.path,
-      field: use.field,
-      expected: config?.temporalKind,
-      actual: decision?.kind ?? null,
-    });
-    return errors;
+  const acceptsCyclicalValue =
+    (setup.temporalKind === "time" || setup.temporalKind === "monthDay") &&
+    kindReducesFullValue(setup.temporalKind) &&
+    columnAcceptsTimeOfDay(info.values);
+  const recovers = censoredTemporalRecovers({
+    setup,
+    decision,
+    field: use.field,
+    recovery,
+  });
+  if (decision?.status === "temporal" || profileTemporal || acceptsCyclicalValue || recovers) {
+    const actualKind = decision?.kind ?? null;
+    if (
+      actualKind !== null &&
+      temporalKindMismatch(setup.temporalKind, actualKind, { position: true })
+    ) {
+      return [
+        {
+          code: "scale-type-mismatch",
+          path: use.path,
+          message: `scales.${axis}.temporalKind is "${setup.temporalKind}" but field "${use.field}" parses as ${actualKind}.`,
+          fix: {
+            description: `Use temporalKind "${actualKind}" or choose a parser that produces ${setup.temporalKind} values.`,
+          },
+        },
+      ];
+    }
+    return [];
   }
   const firstFailure = decision?.failures?.[0];
   const detail =
     firstFailure === undefined
       ? temporalDecisionDetail(decision)
-      : ` Parser ${JSON.stringify(effectiveParser)} rejected ${decision?.failedCount ?? 0} value(s), including row ${firstFailure.index}: ${JSON.stringify(firstFailure.value)}.`;
+      : ` Parser ${JSON.stringify(setup.parser)} rejected ${decision?.failedCount ?? 0} value(s), including row ${firstFailure.index}: ${JSON.stringify(firstFailure.value)}.`;
   return [
     {
       code: "scale-type-mismatch",
       path: use.path,
       message: `scales.${axis} requests time but field "${use.field}" is ${info.type}.${detail}`,
       fix: {
-        description:
-          config?.parse === undefined
-            ? `Set scales.${axis}.parse to an explicit temporal order, or set scales.${axis}.type to "band" to keep categories.`
-            : `Correct the rejected values, choose the matching scales.${axis}.parse value, or use parseFailure: "censor" explicitly.`,
+        description: setup.hasExplicitParser
+          ? `Correct the rejected values, choose the matching scales.${axis}.parse value, or use parseFailure: "censor" explicitly.`
+          : `Set scales.${axis}.parse to an explicit temporal order, or set scales.${axis}.type to "band" to keep categories.`,
       },
     },
   ];
 }
 
-function temporalPositionOptions(config: PositionScaleSpec | undefined) {
-  return {
-    ...(config?.timezone !== undefined && { timezone: config.timezone }),
-    ...(config?.disambiguation !== undefined && { disambiguation: config.disambiguation }),
-  };
-}
-
-function timePositionResolves(
-  config: PositionScaleSpec | undefined,
-  decision: ReturnType<typeof temporalDecisionForField>,
-  profileTemporal: boolean,
-): boolean {
-  return (
-    decision?.status === "temporal" ||
-    profileTemporal ||
-    (config?.parse !== undefined &&
-      config.parseFailure === "censor" &&
-      decision?.status === "invalid")
-  );
-}
-
-function temporalDecisionDetail(decision: ReturnType<typeof temporalDecisionForField>): string {
+function temporalDecisionDetail(decision: ReturnType<FieldEvidenceEntry["decision"]>): string {
   if (decision?.status === "ambiguous") {
     return ` Automatic temporal inference was ambiguous between: ${decision.candidates.join(", ")}.`;
   }

@@ -36,6 +36,7 @@ import {
   isInspectIntentMode,
   type InspectIntentMode,
 } from "./inspect-geom-advisories.js";
+import { normalizeNamedData } from "./pipeline/bind-data.js";
 import type { NamedData } from "./pipeline.js";
 import { PipelineError, runPipeline } from "./pipeline.js";
 import { registerAll } from "./register.js";
@@ -315,6 +316,26 @@ function readNamedData(args: ParsedArgs, io: CLIIO): Record<string, NamedData> |
   return parsed as Record<string, NamedData>;
 }
 
+function specWithNamedData(spec: unknown, data: Record<string, NamedData> | undefined): unknown {
+  if (data === undefined || typeof spec !== "object" || spec === null || Array.isArray(spec)) {
+    return spec;
+  }
+  const specRecord = spec as Record<string, unknown>;
+  const existing =
+    typeof specRecord["datasets"] === "object" &&
+    specRecord["datasets"] !== null &&
+    !Array.isArray(specRecord["datasets"])
+      ? (specRecord["datasets"] as Record<string, unknown>)
+      : {};
+  const merged = Object.create(null) as Record<string, unknown>;
+  for (const [name, entry] of Object.entries(data)) {
+    const normalized = normalizeNamedData(entry);
+    if (normalized !== undefined) merged[name] = normalized;
+  }
+  Object.assign(merged, existing);
+  return { ...specRecord, datasets: merged };
+}
+
 function renderCLI(
   spec: unknown,
   args: ParsedArgs,
@@ -339,7 +360,7 @@ function renderCLI(
         source: "scale",
         ...diagnostic,
       });
-    for (const advisory of lintSpec(spec))
+    for (const advisory of lintSpec(specWithNamedData(spec, data)))
       errLine(io, { kind: "advisory", source: "spec-lint", ...advisory });
     if (args.inspectMode !== null) {
       const layers =

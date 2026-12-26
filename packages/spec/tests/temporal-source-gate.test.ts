@@ -42,6 +42,8 @@ describe("temporal source gate", () => {
   it("keeps temporal-core modules free of runtime typebox and schema imports", () => {
     const specSrc = join(import.meta.dir, "..", "src");
     const files = [
+      "scale-temporal-rules.ts",
+      "validate-structure-style-bins.ts",
       "temporal-core-entry.ts",
       "temporal-parse-core.ts",
       "temporal-parse-format.ts",

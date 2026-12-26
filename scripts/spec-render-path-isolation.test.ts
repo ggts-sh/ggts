@@ -91,11 +91,20 @@ describe("spec render path isolation", () => {
     expect(fold).not.toMatch(/from\s*["']@ggts-sh\/spec["'][^;\n]*\bgg\b/);
   });
 
-  it("keeps structural-gate off validate-data-checks-position and the validate-structure barrel", () => {
+  it("keeps structural-gate off validate-data-checks-position, temporal-column, and the validate-structure barrel", () => {
     const gate = read("packages/spec/src/structural-gate.ts");
     expect(gate).toMatch(/export function temporalGuideTypeMismatchError/);
     expect(gate).not.toMatch(/validate-data-checks-position/);
     expect(gate).not.toMatch(/from\s+["']\.\/validate-structure\.js["']/);
+
+    const bins = read("packages/spec/src/validate-structure-style-bins.ts");
+    expect(bins).not.toMatch(/temporal-column/);
+    expect(bins).not.toMatch(/validate-data-checks-temporal/);
+
+    const scaleTemporalRules = read("packages/spec/src/scale-temporal-rules.ts");
+    expect(scaleTemporalRules).not.toMatch(
+      /^\s*import\s+(?!type\b)[^;]*["']\.\/temporal-column\.js["']/m,
+    );
 
     const specIndex = read("packages/spec/src/index.ts");
     expect(specIndex).not.toMatch(/validate-data-checks-position/);
@@ -107,6 +116,7 @@ describe("spec render path isolation", () => {
   it("keeps schema-names and temporal runtime free of typebox imports", () => {
     for (const rel of [
       "packages/spec/src/schema-names.ts",
+      "packages/spec/src/scale-temporal-rules.ts",
       "packages/spec/src/temporal-core-entry.ts",
       "packages/spec/src/temporal-parse-core.ts",
       "packages/spec/src/temporal-parse.ts",

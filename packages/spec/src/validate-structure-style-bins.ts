@@ -9,8 +9,12 @@
  */
 import type { SpecError } from "./errors.js";
 import { cellToNumber } from "./primitives.js";
-import { parseTemporalColumn } from "./temporal-column.js";
-import { temporalParserUsable } from "./validate-data-checks-temporal.js";
+import {
+  extractScaleTemporalConfig,
+  parseExplicitDomainBounds,
+  parseMonotonicBinnedBounds,
+  parseTemporalBoundForConfig,
+} from "./scale-temporal-rules.js";
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -18,64 +22,20 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 
 const BINNED_STYLE_AESTHETICS = ["size", "linewidth", "alpha", "shape", "linetype"] as const;
 
-function nonTemporalSemantic(value: unknown): number | undefined {
+function nonTemporalSemantic(value: unknown): number | null {
   const numeric = cellToNumber(value);
-  return Number.isFinite(numeric) ? numeric : undefined;
+  return Number.isFinite(numeric) ? numeric : null;
 }
 
-function resolveBoundarySemantics(
-  values: readonly unknown[],
+function boundaryParserFor(
   config: Record<string, unknown>,
-): number[] | null {
-  const requestsTemporal =
-    config["temporalKind"] !== undefined ||
-    config["parse"] !== undefined ||
-    config["timezone"] !== undefined ||
-    config["disambiguation"] !== undefined;
-
-  if (!requestsTemporal) {
-    const mapped: number[] = [];
-    for (const value of values) {
-      const semantic = nonTemporalSemantic(value);
-      if (semantic === undefined) return null;
-      mapped.push(semantic);
-    }
-    return mapped;
-  }
-
+): ((value: unknown) => number | null) | null {
+  const setup = extractScaleTemporalConfig(config);
+  if (!setup.requestsTemporal) return nonTemporalSemantic;
   // Schema-invalid temporal inputs still reach structure checks; defer rather
   // than throw inside the temporal helpers (same gate as data-aware checks).
-  if (!temporalParserUsable(config["parse"])) return null;
-  if (config["timezone"] !== undefined && typeof config["timezone"] !== "string") return null;
-  if (config["disambiguation"] !== undefined && typeof config["disambiguation"] !== "string") {
-    return null;
-  }
-
-  const options = {
-    ...(typeof config["timezone"] === "string" && { timezone: config["timezone"] }),
-    ...(typeof config["disambiguation"] === "string" && {
-      disambiguation: config["disambiguation"] as "compatible" | "earlier" | "later" | "reject",
-    }),
-  };
-  const parser = (config["parse"] ?? "auto") as Parameters<typeof parseTemporalColumn>[1];
-  const column = parseTemporalColumn(values, parser, options);
-  const mapped: number[] = [];
-  for (let index = 0; index < values.length; index++) {
-    if (column.valid[index] !== 1) return null;
-    const epochMs = column.semantic[index];
-    if (epochMs === undefined || !Number.isFinite(epochMs)) return null;
-    mapped.push(epochMs);
-  }
-  return mapped;
-}
-
-function isStrictlyIncreasing(boundaries: readonly number[]): boolean {
-  for (let index = 1; index < boundaries.length; index++) {
-    const prev = boundaries[index - 1];
-    const current = boundaries[index];
-    if (prev === undefined || current === undefined || current <= prev) return false;
-  }
-  return true;
+  if (!setup.inputsUsable) return null;
+  return (value) => parseTemporalBoundForConfig(value, setup)?.epochMs ?? null;
 }
 
 /**
@@ -106,8 +66,10 @@ export function binnedStyleScaleStructuralErrors(scales: Record<string, unknown>
       continue;
     }
 
-    const breakSemantics = resolveBoundarySemantics(authoredBreaks, config);
-    if (breakSemantics === null || !isStrictlyIncreasing(breakSemantics)) {
+    const parseBound = boundaryParserFor(config);
+    const breakSemantics =
+      parseBound === null ? null : parseMonotonicBinnedBounds(authoredBreaks, parseBound);
+    if (breakSemantics === null) {
       errors.push({
         code: "scale-binned-breaks",
         path: `/scales/${aesthetic}/breaks`,
@@ -126,10 +88,10 @@ export function binnedStyleScaleStructuralErrors(scales: Record<string, unknown>
     }
 
     const domain = Array.isArray(config["domain"]) ? config["domain"] : undefined;
-    if (domain === undefined || domain.length !== 2) continue;
+    if (domain === undefined || domain.length !== 2 || parseBound === null) continue;
 
-    const domainSemantics = resolveBoundarySemantics(domain, config);
-    if (domainSemantics === null || domainSemantics.length !== 2) {
+    const domainSemantics = parseExplicitDomainBounds(domain, parseBound).bounds;
+    if (domainSemantics === null) {
       // Unparseable domain is a separate runtime style-domain-invalid path; the
       // censor-recovery check covers type-mismatch. Only emit agreement here when
       // both sides fully resolve.

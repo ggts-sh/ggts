@@ -2,7 +2,7 @@
  * Tier-2 temporal decision reuse characterization (cache keys, multi-consumer paths).
  * Position scale data checks: validate-tier2-temporal-position.test.ts.
  * Other data-aware checks: validate-tier2-data.test.ts.
- * Production: validate-data-checks-temporal.ts temporalDecisionForField.
+ * Production: validate-data-evidence.ts FieldEvidenceEntry.decision + scale-temporal-rules.ts.
  */
 import { describe, expect, it } from "bun:test";
 
@@ -149,7 +149,7 @@ describe("tier 2 — temporal decision reuse (characterization)", () => {
     expect(errors.every((e) => e.message.includes('field "city" is nominal'))).toBe(true);
   });
 
-  // #1339 — temporalDecisionForField must not share a decision across layers that
+  // #1339 — FieldEvidenceEntry.decision must not share a decision across layers that
   // read different datasets under the same field name.
   it("rejects a non-temporal layer after a temporal layer when both map the same field name", () => {
     const errors = errorsOf({

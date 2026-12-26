@@ -8,10 +8,9 @@
  *  - validate-data-evidence.ts — FieldEvidenceMap construction + effectiveChannel
  *  - validate-data-checks.ts — dataChecks orchestrator (evidence → walk → checkers)
  *  - validate-data-checks-layer.ts — geom/stat rules + field walk + channel collection
- *  - validate-data-checks-temporal.ts — shared temporalDecisionForField memoization
+ *  - scale-temporal-rules.ts — shared scale temporal config, bound parsing, and censor recovery
  *  - validate-data-checks-position.ts — pre-evidence temporal config + x/y scale types
  *  - validate-data-checks-color.ts — color/fill scale types + manual domain/range
- *  - validate-data-checks-color-temporal.ts — temporal censor recovery lattice
  *  - validate-data-checks-style.ts — shape/linetype + size/linewidth/alpha (finite + numeric modules)
  *
  * Style, position, and color scale checks look up per-layer evidence directly

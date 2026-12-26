@@ -168,6 +168,64 @@ describe("runCLI", () => {
     expect(out.join("")).toContain("<circle");
   });
 
+  it("passes --data named datasets into lintSpec across supported NamedData shapes", async () => {
+    const months: number[] = [];
+    for (let i = 0; i < 24; i++) {
+      const monthIndex = 3 + i;
+      months.push(1854 + Math.floor(monthIndex / 12) + (monthIndex % 12) / 12);
+    }
+    const rates = months.map((_, i) => i + 1);
+    const rows = months.map((year, i) => ({ year, rate: rates[i]! }));
+    const columns = { year: months, rate: rates };
+    const shapes: ReadonlyArray<{ label: string; dataset: unknown }> = [
+      { label: "bare rows", dataset: rows },
+      { label: "bare columns", dataset: columns },
+      { label: "{ values }", dataset: { values: rows } },
+      { label: "{ columns }", dataset: { columns } },
+    ];
+    const spec = {
+      data: { name: "series" },
+      aes: { x: { field: "year" }, y: { field: "rate" } },
+      layers: [{ geom: "area" }],
+      labs: { title: "external fractional years" },
+    };
+    for (const { label, dataset } of shapes) {
+      const { io, out, err } = makeIO("", {
+        "spec.json": JSON.stringify(spec),
+        "data.json": JSON.stringify({ series: dataset }),
+      });
+      const code = await runCLI(["spec.json", "--data", "data.json"], io);
+      expect(code, label).toBe(0);
+      expect(out.join(""), label).toStartWith("<svg ");
+      const lines = err.map((l) => JSON.parse(l) as Record<string, unknown>);
+      expect(
+        lines.some(
+          (l) =>
+            l["kind"] === "advisory" &&
+            l["source"] === "spec-lint" &&
+            l["code"] === "fractional-calendar-years",
+        ),
+        label,
+      ).toBe(true);
+    }
+  });
+
+  it("preserves tier-1 exit behavior when --data has a tier-2-only spec issue", async () => {
+    const spec = {
+      data: { name: "pts" },
+      aes: { x: { field: "x" }, y: { field: "y" } },
+      layers: [{ geom: "point" }],
+      scales: { x: { type: "log" } },
+    };
+    const { io, out, err } = makeIO("", {
+      "spec.json": JSON.stringify(spec),
+      "data.json": JSON.stringify({ pts: { values: [{ x: "a", y: 2 }] } }),
+    });
+    const code = await runCLI(["spec.json", "--data", "data.json"], io);
+    expect(code).not.toBe(3);
+    expect(out.join("") + err.join("")).not.toBe("");
+  });
+
   it("exit 3 for invalid specs, with the agent error contract on stderr", async () => {
     const { io, out, err } = makeIO(JSON.stringify({ layers: [{ geom: "poit" }] }));
     const code = await runCLI([], io);
