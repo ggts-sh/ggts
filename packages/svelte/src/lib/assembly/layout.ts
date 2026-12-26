@@ -5,55 +5,6 @@
  */
 
 const DOCKED_TOOLTIP_MAX_WIDTH_PX = 480;
-/**
- * Pre-measure fallback for container-width plots (SSR and collapsed hosts).
- * 52rem at the common 16px root — matches docs `.plot-panel` max width so a
- * typical laptop does not paint a skinny chart and then jump wider after
- * ResizeObserver. Not a phone-first size; phones are not the design target.
- */
-const DEFAULT_PLOT_WIDTH_PX = 832;
-const DEFAULT_PLOT_HEIGHT_PX = 400;
-
-export type ResolvePlotSizeInput = {
-  /** Host width prop: fixed px, `"container"`, or omitted (container mode). */
-  readonly width: number | "container" | undefined;
-  readonly height: number | undefined;
-  /** ResizeObserver content width when in container mode; null before first measure. */
-  readonly containerWidth: number | null;
-  /** Assembled spec width fallback. */
-  readonly assembledWidth: number | undefined;
-  /** Assembled spec height fallback. */
-  readonly assembledHeight: number | undefined;
-};
-
-/**
- * True when the width prop is omitted or `"container"` (responsive layout).
- * Shared by resolvePlotSize, paint readiness widthMode, root class, ResizeObserver
- * install, and plotRootInlineStyle containerWidth flag.
- * Type predicate so fixed-mode branches narrow to `number`.
- */
-export function isContainerWidthProp(
-  width: number | "container" | undefined,
-): width is "container" | undefined {
-  return width === undefined || width === "container";
-}
-
-/**
- * Resolved plot pixel size for the pipeline and root style.
- * Container mode: measured container width, then assembled, then
- * DEFAULT_PLOT_WIDTH_PX (832). Fixed mode: the numeric width prop (assembled
- * fallback is unused once fixed). Height: height prop, then assembled, then 400.
- */
-export function resolvePlotSize(input: ResolvePlotSizeInput): {
-  readonly width: number;
-  readonly height: number;
-} {
-  const width = isContainerWidthProp(input.width)
-    ? (input.containerWidth ?? input.assembledWidth ?? DEFAULT_PLOT_WIDTH_PX)
-    : input.width;
-  const height = input.height ?? input.assembledHeight ?? DEFAULT_PLOT_HEIGHT_PX;
-  return { width, height };
-}
 
 /**
  * True when a pinned tooltip should dock (width < 480).

@@ -4,8 +4,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  droppedInspectIdentityDiagnostics,
-  duplicateInspectCapabilityDiagnostics,
   resolveInspectCapability,
   type InspectCapabilityChild,
 } from "../../src/lib/interaction/resolve-inspect-capability.js";
@@ -137,23 +135,5 @@ describe("resolveInspectCapability row identity", () => {
     expect(resolveInspectCapability({ prop: { identity: "year" } }).droppedPropIdentity).toBe(
       false,
     );
-  });
-});
-
-describe("droppedInspectIdentityDiagnostics", () => {
-  it("emits only when a prop identity was dropped", () => {
-    expect(droppedInspectIdentityDiagnostics(false)).toEqual([]);
-    const list = droppedInspectIdentityDiagnostics(true);
-    expect(list).toHaveLength(1);
-    expect(list.at(0)?.code).toBe("INTERACTION_INSPECT_IDENTITY_DROPPED");
-  });
-});
-
-describe("duplicateInspectCapabilityDiagnostics", () => {
-  it("emits only when multiChild", () => {
-    expect(duplicateInspectCapabilityDiagnostics(false)).toEqual([]);
-    const list = duplicateInspectCapabilityDiagnostics(true);
-    expect(list).toHaveLength(1);
-    expect(list.at(0)?.code).toBe("INTERACTION_DUPLICATE_INSPECT_CAPABILITY");
   });
 });

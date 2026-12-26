@@ -3,6 +3,7 @@ import { fromPartial } from "@total-typescript/shoehorn";
 
 import {
   assemblePortableSpec,
+  hasPlotLegendIntent,
   isFacetedPlotIntent,
   mappedChannelField,
   resolveInteractionScope,
@@ -240,5 +241,29 @@ describe("resolveInteractionScope", () => {
         assembled: null,
       }),
     ).toEqual({ keys: "k", x: "date", y: "val", intervals: "brush" });
+  });
+});
+
+describe("hasPlotLegendIntent", () => {
+  it("returns true for legendFocus prop or layer and false for legendFilter-only plots", () => {
+    expect(hasPlotLegendIntent({})).toBe(false);
+    expect(hasPlotLegendIntent({ legendFocus: false })).toBe(false);
+    expect(hasPlotLegendIntent({ legendFocus: true })).toBe(true);
+    expect(hasPlotLegendIntent({ legendFocus: { preview: false } })).toBe(true);
+    expect(
+      hasPlotLegendIntent({
+        plotLayers: [{ kind: "legendFocus", value: null }],
+      }),
+    ).toBe(false);
+    expect(
+      hasPlotLegendIntent({
+        plotLayers: [{ kind: "legendFocus", value: { channel: "color", input: true } }],
+      }),
+    ).toBe(true);
+    expect(
+      hasPlotLegendIntent({
+        plotLayers: [{ kind: "legendFilter", value: { channel: "color", input: true } }],
+      }),
+    ).toBe(false);
   });
 });

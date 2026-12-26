@@ -6136,6 +6136,10 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
+        "SemanticKeysEpoch": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
         "SemanticMark": {
           "kind": "type",
           "lifecycle": "experimental"
@@ -6168,6 +6172,10 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
+        "WiringDiagnosticInput": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
         "ZoomDomains": {
           "kind": "type",
           "lifecycle": "experimental"
@@ -6193,6 +6201,10 @@
           "lifecycle": "experimental"
         },
         "a11yRows": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "advanceSemanticKeys": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -6272,6 +6284,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "collectWiringDiagnostics": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "compositionGroupTotal": {
           "kind": "value",
           "lifecycle": "experimental"
@@ -6296,6 +6312,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "createSemanticKeysEpoch": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "createSharedKeyTest": {
           "kind": "value",
           "lifecycle": "experimental"
@@ -6313,6 +6333,14 @@
           "lifecycle": "experimental"
         },
         "defaultTooltipRows": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "droppedInspectIdentityDiagnostics": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "duplicateInspectCapabilityDiagnostics": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -7222,7 +7250,15 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
+        "PaintLedger": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
         "PlotExportInput": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "PlotReadyInput": {
           "kind": "type",
           "lifecycle": "experimental"
         },
@@ -7239,6 +7275,10 @@
           "lifecycle": "experimental"
         },
         "attachTooltipCard": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "createPaintLedger": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -7263,6 +7303,18 @@
           "lifecycle": "experimental"
         },
         "exportPlotSvg": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "isPlotReady": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "observeContainerWidth": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "observeThemeChanges": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -7328,6 +7380,10 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
+        "DatumKey": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
         "DuplicateMergeKeyDiagnostic": {
           "kind": "type",
           "lifecycle": "experimental"
@@ -7345,6 +7401,10 @@
           "lifecycle": "experimental"
         },
         "DuplicateScaleChannelDiagnostic": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "ExplicitDatumKeySources": {
           "kind": "type",
           "lifecycle": "experimental"
         },
@@ -7424,7 +7484,15 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
+        "ResolveDatumKeyInput": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
         "ResolveInteractionScopeInput": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "ResolvePlotSizeInput": {
           "kind": "type",
           "lifecycle": "experimental"
         },
@@ -7480,7 +7548,23 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "hasPlotLegendIntent": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "identityFromInspectInput": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "identityFromSelectInput": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "isCompositionDiagnostic": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "isContainerWidthProp": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -7508,7 +7592,27 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "pickExplicitDatumKey": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "plotLabel": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "resolveDatumKey": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "resolveInspectIdentity": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "resolveInteractionScope": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "resolvePlotSize": {
           "kind": "value",
           "lifecycle": "experimental"
         },

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import type { DataInput, LayerInput, PortableSpec, Scales } from "@ggts-sh/spec";
 
-import { assemblePortableSpec } from "../../src/lib/assembly/assemble.js";
+import { assemblePortableSpec } from "@ggts-sh/compose";
 
 const day = (i: number) => new Date(Date.UTC(2024, 0, 1 + i));
 const rows = () => Array.from({ length: 5 }, (_, i) => ({ x: day(i), y: i, g: `g${i}` }));

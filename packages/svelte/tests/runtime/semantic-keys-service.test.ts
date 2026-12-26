@@ -449,4 +449,38 @@ describe("createSemanticKeyService", () => {
     destroy();
     model.dispose();
   });
+
+  it("resets priorKeys when datumKey changes on unchanged data and emits no unstable-key diagnostic", () => {
+    const unchangedRows = [
+      { id: "a", alt: "x", x: 1, y: 10 },
+      { id: "b", alt: "y", x: 2, y: 20 },
+    ];
+    const model = buildPointModel(unchangedRows);
+    const datumKey = reactiveBox<"id" | "alt">("id");
+    const diagnostics: string[] = [];
+
+    const { value: service, destroy } = withFlushedEffectRoot(() =>
+      createService({
+        model: () => model,
+        assembled: () => null,
+        datumKey: () => datumKey.value,
+        data: () => unchangedRows,
+        spec: () => null,
+        deliverDiagnostic: (d) => {
+          diagnostics.push(d.code);
+        },
+      }),
+    );
+
+    expect([service.keyAt(0), service.keyAt(1)]).toEqual(["a", "b"]);
+    expect(diagnostics).toEqual([]);
+
+    datumKey.set("alt");
+    flushSync();
+    expect([service.keyAt(0), service.keyAt(1)]).toEqual(["x", "y"]);
+    expect(diagnostics).toEqual([]);
+
+    destroy();
+    model.dispose();
+  });
 });

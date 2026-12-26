@@ -288,3 +288,65 @@ export function sameMarks(a: Scene["batches"], b: Scene["batches"]): boolean {
     ),
   );
 }
+
+/**
+ * Pure epoch state tracking `(rows, datumKey)` `priorKeys` ownership and a
+ * defensive `scene.batches` snapshot (ADR-0011 `RenderModel.dispose()` clears
+ * `scene.batches` in place).
+ */
+export type SemanticKeysEpoch = {
+  readonly rows: unknown;
+  readonly datumKey: ResolveSemanticKeysInput["datumKey"];
+  readonly priorKeys: Map<number, PropertyKey>;
+  readonly prepared: unknown;
+  readonly batches: Scene["batches"];
+  readonly rowsEpoch: object;
+  readonly marksEpoch: object;
+};
+
+/** Initial empty semantic-key epoch state. */
+export function createSemanticKeysEpoch(): SemanticKeysEpoch {
+  return {
+    rows: undefined,
+    datumKey: undefined,
+    priorKeys: new Map<number, PropertyKey>(),
+    prepared: null,
+    batches: [],
+    rowsEpoch: {},
+    marksEpoch: {},
+  };
+}
+
+/**
+ * Advance semantic-key epoch state for a new render or resize.
+ * Resets `priorKeys` whenever `rows` or `datumKey` changes (preventing false
+ * `INTERACTION_UNSTABLE_KEY` diagnostics on strategy changes) and snapshots
+ * `batches` internally so in-place `dispose()` clearing never corrupts later
+ * comparisons.
+ */
+export function advanceSemanticKeys(
+  prev: SemanticKeysEpoch,
+  input: {
+    readonly rows: unknown;
+    readonly datumKey: ResolveSemanticKeysInput["datumKey"];
+    readonly prepared: unknown;
+    readonly batches: Scene["batches"] | undefined;
+  },
+): SemanticKeysEpoch {
+  const { rows, datumKey, prepared } = input;
+  const resetPrior = !Object.is(prev.rows, rows) || !Object.is(prev.datumKey, datumKey);
+  const batches = input.batches === undefined ? [] : [...input.batches];
+  const rowsSame = sameSourceRows(prev.batches, batches);
+  const samePrepared = prev.prepared === prepared;
+  const marksSame = samePrepared && sameMarks(prev.batches, batches);
+  if (!resetPrior && samePrepared && rowsSame && marksSame) return prev;
+  return {
+    rows,
+    datumKey,
+    priorKeys: resetPrior ? new Map<number, PropertyKey>() : prev.priorKeys,
+    prepared,
+    batches,
+    rowsEpoch: rowsSame ? prev.rowsEpoch : {},
+    marksEpoch: marksSame ? prev.marksEpoch : {},
+  };
+}

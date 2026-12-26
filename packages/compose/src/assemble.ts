@@ -125,6 +125,28 @@ export function isFacetedPlotIntent(input: {
 }
 
 /**
+ * True when legend-focus intent requires row semantic keys (via either a
+ * `<GuideLegend focus>` child layer or the plot-level `legendFocus` prop).
+ * `legendFilter`-only plots filter by column value and return `false`.
+ */
+export function hasPlotLegendIntent(input: {
+  readonly plotLayers?: readonly { readonly kind: string; readonly value?: unknown }[] | undefined;
+  readonly legendFocus?: unknown;
+}): boolean {
+  return (
+    input.plotLayers?.some((layer) => {
+      if (layer.kind !== "legendFocus" || layer.value === null || layer.value === undefined) {
+        return false;
+      }
+      if (typeof layer.value === "object" && "input" in layer.value) {
+        return (layer.value as { readonly input?: unknown }).input !== false;
+      }
+      return true;
+    }) === true || Boolean(input.legendFocus)
+  );
+}
+
+/**
  * Copies the caller's rows, so that a later change of them cannot reach the plot.
  * Layers that use the same rows share one copy, and rows that are equal to the
  * drawn rows keep the drawn copy.

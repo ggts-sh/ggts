@@ -1,10 +1,6 @@
 /**
- * Ambiguous-wiring advisories (ADR 0013 audit): prop combinations that
- * silently do nothing.
- *
- * Pure collection — assembly reads current prop snapshots into
- * {@link collectWiringDiagnostics} from a `$derived`. Delivery (once per
- * code:prop per plot instance) stays in assembly.
+ * Ambiguous-wiring and inspect-capability advisories (ADR 0013 audit): prop
+ * combinations that silently do nothing or drop identity.
  */
 import {
   INTERACTION_DIAGNOSTIC_CATALOG,
@@ -25,8 +21,7 @@ type WiringCapabilityName = (typeof HANDLER_CAPABILITY_PAIRS)[number][1];
 
 /**
  * Full handler/capability bags (not Partial): missing keys would silently
- * drop advisories when the pair table grows. Call sites must list every
- * entry from HANDLER_CAPABILITY_PAIRS.
+ * drop advisories when the pair table grows.
  */
 export type WiringDiagnosticInput = {
   readonly interactionScope: unknown;
@@ -39,8 +34,7 @@ export type WiringDiagnosticInput = {
 
 /**
  * Collect scope-without-controller and handler-without-capability advisories
- * from a plain snapshot. Re-run on every prop recompute so late-bound handlers
- * still advise (assembly's once-per-code:prop Set handles dedup).
+ * from a plain snapshot. Hosts deduplicate once per `code:prop`.
  */
 export function collectWiringDiagnostics(input: WiringDiagnosticInput): InteractionDiagnostic[] {
   const list: InteractionDiagnostic[] = [];
@@ -48,12 +42,7 @@ export function collectWiringDiagnostics(input: WiringDiagnosticInput): Interact
     list.push({ ...INTERACTION_DIAGNOSTIC_CATALOG.INTERACTION_SCOPE_WITHOUT_CONTROLLER });
   }
   for (const [handler, capability] of HANDLER_CAPABILITY_PAIRS) {
-    const handlerValue = input.handlers[handler];
-    if (handlerValue === undefined) continue;
-    // Capability "requested" (any value but undefined/false) is enough:
-    // requested-but-degraded configs already get their own diagnostics
-    // (requires-key, faceted zoom, ...) — never advise twice for one
-    // mistake.
+    if (input.handlers[handler] === undefined) continue;
     const capabilityValue = input.capabilities[capability];
     if (capabilityValue !== undefined && capabilityValue !== false) continue;
     list.push({
@@ -63,4 +52,20 @@ export function collectWiringDiagnostics(input: WiringDiagnosticInput): Interact
     });
   }
   return list;
+}
+
+/** Zero or one multi-Inspect advisory. */
+export function duplicateInspectCapabilityDiagnostics(
+  multiChild: boolean,
+): InteractionDiagnostic[] {
+  if (!multiChild) return [];
+  return [{ ...INTERACTION_DIAGNOSTIC_CATALOG.INTERACTION_DUPLICATE_INSPECT_CAPABILITY }];
+}
+
+/** Zero or one advisory for a prop identity replaced away by an `<Inspect>` child. */
+export function droppedInspectIdentityDiagnostics(
+  droppedPropIdentity: boolean,
+): InteractionDiagnostic[] {
+  if (!droppedPropIdentity) return [];
+  return [{ ...INTERACTION_DIAGNOSTIC_CATALOG.INTERACTION_INSPECT_IDENTITY_DROPPED }];
 }

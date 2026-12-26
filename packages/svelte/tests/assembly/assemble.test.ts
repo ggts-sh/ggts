@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { assemblePortableSpec } from "../../src/lib/assembly/assemble.js";
+import { assemblePortableSpec } from "@ggts-sh/compose";
 
 describe("assemblePortableSpec", () => {
   const rows = [

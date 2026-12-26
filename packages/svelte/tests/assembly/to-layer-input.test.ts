@@ -1,7 +1,7 @@
 import { fromAny } from "@total-typescript/shoehorn";
 import { describe, expect, it } from "vitest";
 
-import { toLayerInput } from "../../src/lib/assembly/assemble.js";
+import { toLayerInput } from "@ggts-sh/compose";
 
 describe("toLayerInput", () => {
   it("copies geom and omits undefined optional fields", () => {

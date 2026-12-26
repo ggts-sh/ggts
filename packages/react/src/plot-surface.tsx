@@ -1,51 +1,31 @@
 import {
-  hasPlotLegendIntent,
-  isPlotReady,
   useContainerWidthObserver,
   usePlotInputs,
   usePlotSemanticKeys,
   useSemanticMarks,
   useInteractionRevision,
   plotOverlayRectangles,
-  plotLabel,
   inspectionKeys,
   type SurfaceProps,
 } from "./plot-inputs.js";
 import { firstCapturedError, useThrowSettledError } from "./render-error.js";
 import type { ReactElement } from "react";
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useImperativeHandle,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
-import { collectCompositionDiagnostics } from "@ggts-sh/compose";
-import { buildInteractionMasks, collectInspectIntentDiagnostics } from "@ggts-sh/core";
+import { useCallback, useId, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { hasPlotLegendIntent, isContainerWidthProp, plotLabel } from "@ggts-sh/compose";
+import { buildInteractionMasks, sceneLabel } from "@ggts-sh/core";
 import {
   buildZoomEvent,
   filterScopeChannelsByZoomMode,
-  INTERACTION_DIAGNOSTIC_CATALOG,
   sameOrderedPropertyKeys,
   sanitizePartialZoomDomains,
-  themeTokensToCssVars,
   createSourceKeysCache,
 } from "@ggts-sh/core/interaction";
 import type { BatchInteractionMask, RenderModel } from "@ggts-sh/core";
 import type { InteractionSource, LegendFilterClause, ZoomDomains } from "@ggts-sh/core/interaction";
-import { exportPlotPng, exportPlotSvg } from "@ggts-sh/core/dom";
+import { createPaintLedger, exportPlotPng, exportPlotSvg, isPlotReady } from "@ggts-sh/core/dom";
 import type { LiveSvgHandle } from "@ggts-sh/core/svg-live";
-import {
-  CanvasAccessibility,
-  InspectTooltip,
-  inspectionLabel,
-  tooltipOptions,
-  visuallyHidden,
-} from "./plot-accessibility.js";
-import { PlotOverlay } from "./plot-overlay.js";
-import { ReactLegendChrome } from "./plot-legend-chrome.js";
+import { inspectionLabel } from "./plot-accessibility.js";
+import { usePlotDiagnostics } from "./plot-diagnostics.js";
 import { usePlotInteractions } from "./plot-interactions.js";
 import { usePlotLegends } from "./plot-legends.js";
 import {
@@ -55,6 +35,7 @@ import {
   surfaceInteractive,
   type PlotSurfaceState,
 } from "./plot-surface-state.js";
+import { PlotSurfaceView } from "./plot-surface-view.js";
 import { usePlotModel } from "./plot-runtime.js";
 import { useHostLayoutEffect } from "./host-effect.js";
 import { useRegistryCommit, useRegistryRevisions } from "./registry.js";
@@ -67,7 +48,45 @@ import {
 } from "./strata-sync.js";
 
 const EMPTY_FILTERS: readonly LegendFilterClause[] = [];
+const EMPTY_LAYERS: readonly {
+  readonly geom: string;
+  readonly params?: Record<string, unknown>;
+}[] = [];
 const NO_MASKS: readonly (BatchInteractionMask | null)[] = [];
+
+function resolveSurfaceReady(input: {
+  readonly clientFlush: boolean;
+  readonly model: RenderModel | null;
+  readonly widthProp: SurfaceProps["width"];
+  readonly containerPositive: boolean;
+  readonly hasCanvas: boolean;
+  readonly paintState: { readonly runId: number; readonly count: number };
+  readonly canvasCount: number;
+}): boolean {
+  if (!input.clientFlush) return false;
+  return isPlotReady({
+    hasModel: input.model !== null,
+    widthMode: isContainerWidthProp(input.widthProp) ? "container" : "fixed",
+    containerHasPositiveWidth: input.containerPositive,
+    hasCanvas: input.hasCanvas,
+    paintComplete:
+      input.model !== null &&
+      input.paintState.runId === input.model.runId &&
+      input.paintState.count >= input.canvasCount,
+  });
+}
+
+function resolvePlotLabelForModel(
+  props: SurfaceProps,
+  assembled: PlotSurfaceState["assembled"],
+  model: RenderModel | null,
+): string {
+  return plotLabel({
+    ariaLabel: props.ariaLabel,
+    labsTitle: assembled?.labs?.title,
+    fallbackLabel: model === null ? undefined : sceneLabel(model.scene),
+  });
+}
 
 function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSurfaceState {
   const { registry } = props;
@@ -78,16 +97,23 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
   const capture = useRef<HTMLDivElement | null>(null);
   const stack = useRef<HTMLDivElement | null>(null);
   const lives = useRef(new Map<number, LiveSvgHandle>());
+  const paintLedger = useRef(createPaintLedger());
   const plotId = `gg-${useId().replaceAll(/[^a-zA-Z0-9_-]/g, "")}`;
-  const [containerWidth, setContainerWidth] = useState(0);
+  const [containerSize, setContainerSize] = useState({ width: 0, positive: false });
+  const onContainerMeasure = useCallback((width: number, positive: boolean) => {
+    setContainerSize((prev) =>
+      prev.width === width && prev.positive === positive ? prev : { width, positive },
+    );
+  }, []);
   const [localZoom, setLocalZoom] = useState<ZoomDomains | null>(null);
   const [filters, setFilters] = useState<readonly LegendFilterClause[]>(EMPTY_FILTERS);
-  const [paintedModel, setPaintedModel] = useState<RenderModel | null>(null);
+  const [paintState, setPaintState] = useState({ runId: -1, count: 0 });
+  const [clientFlush, setClientFlush] = useState(false);
   const inputs = usePlotInputs(
     props,
     revision,
     layerRevision,
-    containerWidth,
+    containerSize.width,
     localZoom,
     deferErrors,
   );
@@ -113,17 +139,18 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     rowFilters: filters,
   });
   const { model, strata } = runtime;
-  const label = plotLabel(props, model);
-  const priorKeys = useMemo(() => new Map<number, PropertyKey>(), [inputs.rows, datumKey]);
-  const hasLegendIntent = inputs.error === null && hasPlotLegendIntent(registry, props);
+  const label = resolvePlotLabelForModel(props, assembled, model);
+  const hasLegendIntent =
+    inputs.error === null &&
+    hasPlotLegendIntent({ plotLayers: registry.layers, legendFocus: props.legendFocus });
   const { resolution: keyResolutionResult, marks } = usePlotSemanticKeys({
     enabled: config.interactive || props.interaction !== undefined || hasLegendIntent,
     deferErrors,
     model,
     prepared: runtime.prepared,
-    layers: inputs.plot?.layers ?? [],
+    rows: inputs.rows,
+    layers: inputs.plot?.layers ?? EMPTY_LAYERS,
     datumKey,
-    priorKeys,
   });
   const keyResolution = keyResolutionResult.value;
   const preLegendError = firstCapturedError(inputs.error, runtime.error, keyResolutionResult.error);
@@ -218,7 +245,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
   const repaint = useRef(() => {});
   const callbacks = useRef(props);
   callbacks.current = props;
-  useContainerWidthObserver(root, props.width, !deferred || hasCommittedView, setContainerWidth);
+  useContainerWidthObserver(root, props.width, !deferred || hasCommittedView, onContainerMeasure);
   useHostLayoutEffect(() => {
     const element = stack.current;
     if (element === null || deferred) return () => {};
@@ -227,10 +254,12 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     if (model === null) {
       destroyAllLives(lives.current);
       element.replaceChildren();
-      setPaintedModel(null);
       return () => {};
     }
     const paint = (changedTheme = false) => {
+      const ledger = paintLedger.current;
+      const beforeRun = ledger.paintedRunId;
+      const beforeCount = ledger.paintedCount;
       const complete = syncStrata(
         element,
         model.scene,
@@ -240,8 +269,14 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
         label,
         masks,
         changedTheme,
+        (stratumKey) => {
+          ledger.notify(model.runId, stratumKey);
+        },
       );
-      setPaintedModel(complete ? model : null);
+      setClientFlush(true);
+      if (ledger.paintedRunId !== beforeRun || ledger.paintedCount !== beforeCount) {
+        setPaintState({ runId: ledger.paintedRunId, count: ledger.paintedCount });
+      }
       if (complete && lastPainted.current !== model) {
         lastPainted.current = model;
         if (effectiveSpec !== null) callbacks.current.onrender?.(model, effectiveSpec);
@@ -253,8 +288,9 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     };
     return () => {};
   }, [model, strata, plotId, masks, effectiveSpec, registry, layerRevision, deferred]);
-  const hasCanvas = strata.some((stratum) => stratum.backend === "canvas");
-  useThemeRepaint(stack, !deferred && hasCanvas, repaint);
+  const canvasCount = strata.filter((stratum) => stratum.backend === "canvas").length;
+  const hasCanvas = canvasCount > 0;
+  useThemeRepaint(root, !deferred && hasCanvas, repaint);
   useHostLayoutEffect(() => {
     if (stack.current !== null && !deferred) labelStrata(stack.current, lives.current, label);
   }, [label, deferred]);
@@ -265,33 +301,27 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     },
     [],
   );
-  useEffect(() => {
-    if (deferred || registry.getSnapshot() !== revision) return;
-    const diagnostics = [
-      ...config.diagnostics,
-      ...keyResolution.diagnostics,
-      ...collectCompositionDiagnostics(registry.layers),
-      ...legends.diagnostics,
-    ];
-    if (inspectChildren.length > 1)
-      diagnostics.push(INTERACTION_DIAGNOSTIC_CATALOG.INTERACTION_DUPLICATE_INSPECT_CAPABILITY);
-    for (const diagnostic of diagnostics) callbacks.current.ondiagnostic?.(diagnostic);
-    if (config.inspect !== null && assembled !== null) {
-      for (const diagnostic of collectInspectIntentDiagnostics(
-        assembled.layers,
-        config.inspect.mode,
-        {
-          crosshair: config.inspect.crosshair ?? null,
-          discreteBandAxis: model?.scales.x.type === "band" || model?.scales.y.type === "band",
-        },
-      ))
-        callbacks.current.ondiagnostic?.(diagnostic);
-    }
-  }, [config, keyResolution, runtime.prepared, registry, revision, deferred, legends.diagnostics]);
+  usePlotDiagnostics({
+    props,
+    registry,
+    revision,
+    deferred,
+    assembled,
+    model,
+    config,
+    keyResolution,
+    legendDiagnostics: legends.diagnostics,
+    inspectRequested: inputs.inspectRequested,
+    inspectChildCount: inspectChildren.length,
+    droppedPropIdentity: inputs.droppedPropIdentity,
+    prepared: runtime.prepared,
+  });
   useImperativeHandle(props.plotRef, () => ({
     resetScales() {
       runtime.resetScales();
-      onZoom(null, "programmatic");
+      setLocalZoom(null);
+      const zoomScope = filterScopeChannelsByZoomMode(scope, config.zoom?.mode ?? null);
+      props.interaction?.resetZoom({ scope: zoomScope, source: "programmatic" });
     },
     setZoom(domains) {
       onZoom({ ...zoom, ...domains }, "programmatic");
@@ -315,9 +345,18 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     (interactions.selected.length > 0 ? `${interactions.selected.length} selected` : "");
   const interactive = surfaceInteractive(config, focusPreviewInspect);
   const rectangles = plotOverlayRectangles(model, interactions.intervals, interactions.brush);
+  const ready = resolveSurfaceReady({
+    clientFlush,
+    model,
+    widthProp: props.width,
+    containerPositive: containerSize.positive,
+    hasCanvas,
+    paintState,
+    canvasCount,
+  });
   return {
     deferred,
-    ready: isPlotReady(props.width, containerWidth, model, paintedModel),
+    ready,
     props,
     config,
     interactions,
@@ -360,138 +399,4 @@ export function PlotSurface(props: SurfaceProps) {
   } finally {
     props.registry.endRead();
   }
-}
-
-function PlotSurfaceView({ state }: { state: PlotSurfaceState }) {
-  const {
-    ready,
-    props,
-    config,
-    interactions,
-    legends,
-    onZoom,
-    root,
-    capture,
-    stack,
-    model,
-    height,
-    initialHTML,
-    semanticMarks,
-    rectangles,
-    assembled,
-    interactive,
-    plotId,
-    label,
-    liveText,
-    canvasBatches,
-  } = state;
-  return (
-    <div>
-      <div
-        ref={root}
-        className={`gg-plot-root${typeof props.width === "number" ? "" : " gg-container-width"}`}
-        data-gg-ready={ready ? "true" : "false"}
-        style={{
-          position: "relative",
-          width: typeof props.width === "number" ? props.width : "100%",
-          height,
-          ...(model === null ? {} : themeTokensToCssVars(model.scene.theme)),
-        }}
-      >
-        <div
-          ref={stack}
-          className="gg-stratum-stack"
-          style={{ position: "absolute", inset: 0, pointerEvents: "none" }}
-          dangerouslySetInnerHTML={initialHTML}
-        />
-        {model !== null && (
-          <PlotOverlay
-            model={model}
-            inspection={interactions.inspection}
-            seed={interactions.seed}
-            marks={semanticMarks}
-            selected={interactions.selected}
-            emphasized={legends.emphasis}
-            rectangles={rectangles}
-            flipped={assembled?.coord?.type === "flip"}
-            crosshair={config.inspect?.crosshair}
-          />
-        )}
-        {interactive && (
-          <div
-            ref={capture}
-            className="gg-capture"
-            role="group"
-            tabIndex={0}
-            aria-label={label}
-            aria-describedby={`${plotId}-description ${plotId}-active`}
-            aria-controls={
-              tooltipOptions(config.inspect) !== null && interactions.inspection !== null
-                ? `${plotId}-tooltip`
-                : undefined
-            }
-            style={{
-              position: "absolute",
-              inset: 0,
-              touchAction: interactions.activeTool.endsWith("-area") ? "none" : "pan-y pinch-zoom",
-              cursor: interactions.activeTool.endsWith("-area") ? "crosshair" : "auto",
-            }}
-            onPointerDown={interactions.onPointerDown}
-            onPointerMove={interactions.onPointerMove}
-            onPointerUp={interactions.onPointerUp}
-            onPointerCancel={interactions.onPointerCancel}
-            onLostPointerCapture={interactions.onLostPointerCapture}
-            onPointerLeave={interactions.onPointerLeave}
-            onFocus={interactions.onFocus}
-            onBlur={interactions.onBlur}
-            onKeyDown={interactions.onKeyDown}
-            onDoubleClick={() => {
-              if (config.zoom !== null) onZoom(null, "pointer");
-            }}
-          />
-        )}
-        {legends.focusEntries.length > 0 && (
-          <ReactLegendChrome
-            model={model!}
-            entries={legends.focusEntries}
-            previewIdentity={legends.previewIdentity}
-            pressedIdentity={legends.pressedIdentity}
-            focusEntry={legends.focusEntry}
-            clearPreview={legends.clearPreview}
-            clearFocus={legends.clearFocus}
-          />
-        )}
-        <InspectTooltip
-          model={model}
-          assembled={assembled}
-          inspect={config.inspect}
-          inspection={interactions.inspection}
-          pointer={interactions.pointer}
-          plotId={plotId}
-          onClose={interactions.closeInspection}
-          onEnter={interactions.onTooltipEnter}
-          onLeave={interactions.onTooltipLeave}
-        />
-        {interactive && (
-          <>
-            <p id={`${plotId}-description`} style={visuallyHidden}>
-              Use arrow keys to explore data. Enter pins inspection or selects a point. For area
-              tools, Enter starts and finishes a selection; arrow keys move its boundary. Escape
-              cancels. Delete clears selection.
-            </p>
-            <p id={`${plotId}-active`} style={visuallyHidden}>
-              {liveText}
-            </p>
-            <div role="status" aria-live="polite" aria-atomic="true" style={visuallyHidden}>
-              {liveText}
-            </div>
-          </>
-        )}
-      </div>
-      {legends.controls}
-      {model !== null && canvasBatches.length > 0 && (
-        <CanvasAccessibility model={model} batches={canvasBatches} label={label} />
-      )}
-    </div>
-  );
 }

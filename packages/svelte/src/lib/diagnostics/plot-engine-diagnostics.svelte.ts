@@ -36,10 +36,10 @@ import {
 } from "../interaction/interaction.js";
 import type { CapabilityResolution } from "../interaction/capability-resolution.svelte.js";
 import {
+  collectWiringDiagnostics,
   droppedInspectIdentityDiagnostics,
   duplicateInspectCapabilityDiagnostics,
-} from "../interaction/resolve-inspect-capability.js";
-import { collectWiringDiagnostics } from "../interaction/wiring-advisories.js";
+} from "@ggts-sh/core/interaction";
 import {
   readLegacyPlotKey,
   readLegacyPlotLegendFilter,

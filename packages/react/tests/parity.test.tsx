@@ -356,6 +356,11 @@ describe("React host parity", () => {
       // Await the native event, then flush React before checking the public signal.
       await act(async () => {
         await resized;
+        await new Promise<void>((resolve) => {
+          requestAnimationFrame(() => {
+            resolve();
+          });
+        });
       });
       expect(root.dataset["ggReady"]).toBe(visible ? "true" : "false");
       expect(root.getBoundingClientRect().width).toBe(expectedWidth);

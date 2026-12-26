@@ -27,5 +27,10 @@ export { paintStratum } from "./canvas-paint.js";
 
 export { drawStratum } from "./canvas.js";
 
+export { observeContainerWidth, observeThemeChanges } from "./observe.js";
+
+export { createPaintLedger, isPlotReady } from "./paint-ledger.js";
+export type { PaintLedger, PlotReadyInput } from "./paint-ledger.js";
+
 export { attachTooltipCard } from "./tooltip-card.js";
 export type { TooltipCard, TooltipCardTarget } from "./tooltip-card.js";

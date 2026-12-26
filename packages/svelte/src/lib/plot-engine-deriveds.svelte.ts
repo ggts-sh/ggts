@@ -17,16 +17,22 @@
  *
  * All inputs are lazy getters over live engine references — never snapshots.
  */
-import { sameValue, snapshotValue, splitPlotLook } from "@ggts-sh/compose";
-import type { GrammarLayerKind, Layer, SplitPlot } from "@ggts-sh/compose";
-import type { LayerInput, PortableSpec } from "@ggts-sh/spec";
-
 import {
   assemblePortableSpec,
+  identityFromSelectInput,
   isFacetedPlotIntent,
+  pickExplicitDatumKey,
+  resolveDatumKey,
   resolveInteractionScope,
+  sameValue,
+  snapshotValue,
+  splitPlotLook,
   toLayerInput,
-} from "./assembly/assemble.js";
+} from "@ggts-sh/compose";
+import type { DatumKey, GrammarLayerKind, Layer, SplitPlot } from "@ggts-sh/compose";
+import { rowIndexDatumKey } from "@ggts-sh/core/interaction";
+import type { LayerInput, PortableSpec } from "@ggts-sh/spec";
+
 import type { LayerRegistry } from "./geoms/registry.svelte.js";
 import {
   normalizeInteractionConfig,
@@ -49,12 +55,6 @@ import { filterInteractiveLegendEntries } from "./legend/resolve-legend-focus.js
 import { isHostPlotLayer } from "./layers/types.js";
 import { readLegacyPlotKey, type EnginePlotProps } from "./plot-props.js";
 import type { PlotRuntime } from "./runtime/runtime.svelte.js";
-import type { DatumKey } from "./runtime/resolve-datum-key.js";
-import {
-  identityFromSelectInput,
-  pickExplicitDatumKey,
-  resolveDatumKey,
-} from "./runtime/resolve-datum-key.js";
 import {
   crosshairGlyphObstacles,
   glyphExtentsFromBatch,
@@ -188,24 +188,16 @@ export function createPlotEngineDeriveds(
    * Always defined — ordinary charts need no custom identity.
    */
   function resolvedDatumKeyNow(): DatumKey {
-    const data = host.props.data;
-    const embedded = assembled()?.data;
-    // The capability seam resolves this — do not re-read it off `input`, which
-    // cannot tell a dropped prop identity from one that was never set.
-    const inspectIdentity = inspectResolved().identity;
-    const selectIdentity = identityFromSelectInput(host.props.select);
-    const controllerIdentity = host.props.interaction?.identity;
-    const legacyKey = readLegacyPlotKey(host.props);
-    // exactOptionalPropertyTypes: omit keys rather than pass `undefined`.
     const explicit = pickExplicitDatumKey({
-      ...(inspectIdentity !== undefined && { inspect: inspectIdentity }),
-      ...(selectIdentity !== undefined && { select: selectIdentity }),
-      ...(controllerIdentity !== undefined && { controller: controllerIdentity }),
-      ...(legacyKey !== undefined && { legacy: legacyKey }),
+      inspect: inspectResolved().identity,
+      select: identityFromSelectInput(host.props.select),
+      controller: host.props.interaction?.identity,
+      legacy: readLegacyPlotKey(host.props),
     });
     return resolveDatumKey({
-      ...(explicit !== undefined && { explicit }),
-      data: data ?? embedded,
+      explicit,
+      data: host.props.data ?? assembled()?.data,
+      indexKey: rowIndexDatumKey,
     });
   }
   const resolvedDatumKey: () => DatumKey = ssrSafeDerived(resolvedDatumKeyNow);

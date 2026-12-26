@@ -135,12 +135,15 @@ describe("MarkStrata", () => {
     }
   });
 
-  it("repaints canvas when document theme attributes flip", async () => {
+  it("repaints canvas when document or local container theme attributes flip", async () => {
     const onPainted = vi.fn<(runId: number, stratumKey: string) => void>();
+    const container = document.createElement("div");
+    document.body.append(container);
     try {
       render(MarkStrata, {
         model: model({ runId: 1 }),
         strata: [emptyCanvasStratum],
+        container,
         markLabel: () => "m",
         interactionMasks: [],
         a11yTableOpen: false,
@@ -150,17 +153,40 @@ describe("MarkStrata", () => {
       await Promise.resolve();
       const afterMount = onPainted.mock.calls.length;
       expect(afterMount).toBeGreaterThan(0);
-      document.documentElement.dataset["theme"] = "dark";
-      await new Promise<void>((resolve) => {
-        requestAnimationFrame(() => {
-          resolve();
+
+      const waitFrame = () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => {
+            resolve();
+          });
         });
-      });
+
+      document.documentElement.dataset["theme"] = "dark";
+      await waitFrame();
       await Promise.resolve();
-      // Theme observer bumps themeEpoch → attachment re-runs → successful paint notifies.
-      expect(onPainted.mock.calls.length).toBeGreaterThan(afterMount);
+      const afterDocTheme = onPainted.mock.calls.length;
+      expect(afterDocTheme).toBeGreaterThan(afterMount);
+
+      document.documentElement.style.setProperty("--gg-paper", "#111");
+      await waitFrame();
+      await Promise.resolve();
+      const afterDocStyle = onPainted.mock.calls.length;
+      expect(afterDocStyle).toBeGreaterThan(afterDocTheme);
+
+      container.classList.add("dark");
+      await waitFrame();
+      await Promise.resolve();
+      const afterLocalClass = onPainted.mock.calls.length;
+      expect(afterLocalClass).toBeGreaterThan(afterDocStyle);
+
+      container.style.setProperty("--gg-paper", "#222");
+      await waitFrame();
+      await Promise.resolve();
+      expect(onPainted.mock.calls.length).toBeGreaterThan(afterLocalClass);
     } finally {
       delete document.documentElement.dataset["theme"];
+      document.documentElement.style.removeProperty("--gg-paper");
+      container.remove();
     }
   });
 });
