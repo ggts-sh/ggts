@@ -45,7 +45,8 @@ function pathAttrs(
       ctx.idScope,
     );
     attrs["stroke-width"] = px(style.width);
-    if (style.dash.length > 0) attrs["stroke-dasharray"] = dashString(style.dash)!;
+    const dash = dashString(style.dash);
+    if (dash !== undefined) attrs["stroke-dasharray"] = dash;
     attrs["stroke-linejoin"] = style.linejoin;
     attrs["stroke-linecap"] = style.linecap;
   } else {
@@ -61,7 +62,8 @@ function pathAttrs(
     } else {
       attrs["stroke"] = paintStroke(style.stroke, batch.strokePaint, ctx.paintMode, ctx.idScope);
       attrs["stroke-width"] = px(style.width);
-      if (style.dash.length > 0) attrs["stroke-dasharray"] = dashString(style.dash)!;
+      const dash = dashString(style.dash);
+      if (dash !== undefined) attrs["stroke-dasharray"] = dash;
       attrs["stroke-linejoin"] = style.linejoin;
       attrs["stroke-linecap"] = style.linecap;
     }
@@ -215,7 +217,12 @@ function patchPath(
     el.setAttribute("d", d);
   }
   writePathStyle(el, prev, next, styleP, styleN, branch, themeColors, ctx);
-  writeOrRemove(el, "fill-rule", next.fillRule ?? "", prev.fillRule ?? "");
+  writeOrRemove(
+    el,
+    "fill-rule",
+    next.fills === undefined ? "" : (next.fillRule ?? ""),
+    prev.fills === undefined ? "" : (prev.fillRule ?? ""),
+  );
   const alphaN = next.alphas?.[s] ?? 1;
   if (alphaN !== (prev.alphas?.[s] ?? 1)) writeAlpha(el, alphaN);
   return true;

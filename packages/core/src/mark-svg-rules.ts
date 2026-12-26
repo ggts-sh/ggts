@@ -6,6 +6,8 @@
 import type { GeometryBatch } from "./scene.js";
 import { px } from "./render-svg-format.js";
 
+export type PaintRenderMode = "full" | "fallback";
+
 /** Batch CSS class suffix distinguishing filled paths (`areas`) from stroked lines (`paths`). */
 export function batchKindClass(batch: GeometryBatch): string {
   return batch.kind === "paths" && batch.fills !== undefined ? "areas" : batch.kind;
@@ -14,7 +16,7 @@ export function batchKindClass(batch: GeometryBatch): string {
 /** Glow filter `url(#...)` for paths/segments when `mode` is `"full"`, else `undefined`. */
 export function batchGlowFilter(
   batch: GeometryBatch,
-  mode: "full" | "fallback" = "full",
+  mode: PaintRenderMode = "full",
   scope = "",
 ): string | undefined {
   if (mode === "fallback" || (batch.kind !== "paths" && batch.kind !== "segments")) {

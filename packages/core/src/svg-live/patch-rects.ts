@@ -25,7 +25,8 @@ function rectStyle(
   if (style.stroke !== undefined) {
     attrs["stroke"] = style.stroke;
     attrs["stroke-width"] = px(style.strokeWidth);
-    if (style.dash.length > 0) attrs["stroke-dasharray"] = dashString(style.dash)!;
+    const dash = dashString(style.dash);
+    if (dash !== undefined) attrs["stroke-dasharray"] = dash;
   }
   if (batch.alphas !== undefined && style.alpha !== 1) attrs["opacity"] = px(style.alpha);
   return attrs;

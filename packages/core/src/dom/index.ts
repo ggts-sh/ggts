@@ -12,6 +12,7 @@
 //   canvas-dom.ts   — cssColorResolver / sizeCanvasForDpr / drawClippedToPanel
 //   canvas-marks*.ts — mark drawers by kind + drawBatch + focus mask helpers
 //   canvas.ts       — groupBatchesByPanel + drawStratum
+//   focus-order.ts  — reorderFocusItems
 //   observe.ts      — observeContainerWidth / observeThemeChanges
 //   paint-ledger.ts — createPaintLedger / isPlotReady
 //   tooltip-card.ts — tooltip card placement in the top layer

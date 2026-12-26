@@ -1,6 +1,6 @@
 /** Pure SVG mark-attribute rules shared by static SVG, svg-live, and Svelte. */
 import { describe, expect, it } from "bun:test";
-import { fromAny } from "@total-typescript/shoehorn";
+import { fromPartial } from "@total-typescript/shoehorn";
 
 import {
   batchGlowFilter,
@@ -15,31 +15,35 @@ import {
   paintStroke,
   paintsGlyphBoxes,
   px,
-  type GeometryBatch,
+  type GlyphsBatch,
+  type PathsBatch,
+  type PointsBatch,
+  type RectsBatch,
+  type SegmentsBatch,
 } from "../src/index.js";
 
 describe("mark SVG attribute rules", () => {
   it("computes batchKindClass distinguishing paths from areas", () => {
-    expect(batchKindClass(fromAny<GeometryBatch>({ kind: "points" }))).toBe("points");
-    expect(batchKindClass(fromAny<GeometryBatch>({ kind: "paths" }))).toBe("paths");
-    expect(batchKindClass(fromAny<GeometryBatch>({ kind: "paths", fills: ["#111"] }))).toBe(
+    expect(batchKindClass(fromPartial<PointsBatch>({ kind: "points" }))).toBe("points");
+    expect(batchKindClass(fromPartial<PathsBatch>({ kind: "paths" }))).toBe("paths");
+    expect(batchKindClass(fromPartial<PathsBatch>({ kind: "paths", fills: ["#111"] }))).toBe(
       "areas",
     );
-    expect(batchKindClass(fromAny<GeometryBatch>({ kind: "rects" }))).toBe("rects");
-    expect(batchKindClass(fromAny<GeometryBatch>({ kind: "segments" }))).toBe("segments");
-    expect(batchKindClass(fromAny<GeometryBatch>({ kind: "glyphs" }))).toBe("glyphs");
+    expect(batchKindClass(fromPartial<RectsBatch>({ kind: "rects" }))).toBe("rects");
+    expect(batchKindClass(fromPartial<SegmentsBatch>({ kind: "segments" }))).toBe("segments");
+    expect(batchKindClass(fromPartial<GlyphsBatch>({ kind: "glyphs" }))).toBe("glyphs");
   });
 
   it("formats glow filter URLs for paths and segments only in full paint mode", () => {
     const glow = { id: "gg-paint-l0-p0-glow", color: "#00aaff", radius: 4, opacity: 0.5 };
-    const paths = fromAny<GeometryBatch>({ kind: "paths", glow });
-    const segments = fromAny<GeometryBatch>({ kind: "segments", glow });
-    const points = fromAny<GeometryBatch>({ kind: "points", glow });
+    const paths = fromPartial<PathsBatch>({ kind: "paths", glow });
+    const segments = fromPartial<SegmentsBatch>({ kind: "segments", glow });
+    const points = fromPartial<PointsBatch>({ kind: "points" });
     expect(batchGlowFilter(paths, "full", "plot-")).toBe("url(#plot-gg-paint-l0-p0-glow)");
     expect(batchGlowFilter(segments, "full", "")).toBe("url(#gg-paint-l0-p0-glow)");
     expect(batchGlowFilter(paths, "fallback", "plot-")).toBeUndefined();
     expect(batchGlowFilter(points, "full", "")).toBeUndefined();
-    expect(batchGlowFilter(fromAny<GeometryBatch>({ kind: "paths" }), "full", "")).toBeUndefined();
+    expect(batchGlowFilter(fromPartial<PathsBatch>({ kind: "paths" }), "full", "")).toBeUndefined();
   });
 
   it("formats dash arrays and omits empty solid dashes", () => {
@@ -64,7 +68,7 @@ describe("mark SVG attribute rules", () => {
     expect(labelBoxOrigin(10, 20, 8, 4, "middle", 2)).toEqual({ x: 6, y: 18 });
     expect(
       paintsGlyphBoxes(
-        fromAny({
+        fromPartial<GlyphsBatch>({
           kind: "glyphs",
           boxWidths: new Float32Array([10]),
           boxHeights: new Float32Array([8]),

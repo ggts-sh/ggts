@@ -1,5 +1,7 @@
 /**
- * Draws the marks of one batch into the group of Batch.svelte.
+ * Draws the marks of one batch into the group of Batch.svelte, and hosts the
+ * shared SVG Trusted Types helper (`trusted`) and `<defs>` paint sync
+ * (`syncPaintDefs`) used by SceneView.svelte and ChromeSlice.svelte.
  *
  * The first draw is one text, the same on the server and in the browser. After that, the
  * attachment `draw` keeps the element of each mark, changes only the attributes that differ, and
@@ -82,14 +84,20 @@ const defsMarkup = new WeakMap<Element, string>();
 
 /** Sync non-clipPath children of `<defs>` (gradients + glow filters) without innerHTML. */
 export function syncPaintDefs(defs: Element, markup: string, initialMarkup: string): void {
-  const shown = defsMarkup.get(defs) ?? initialMarkup;
-  if (shown === markup) {
-    defsMarkup.set(defs, shown);
-    return;
+  const known = defsMarkup.get(defs);
+  if (known === markup) return;
+  const nonClips = Array.from(defs.children).filter((child) => child.tagName !== "clipPath");
+  if (known === undefined && initialMarkup === markup) {
+    const expected = markup === "" ? [] : Array.from(createElements(markup).children);
+    if (
+      nonClips.length === expected.length &&
+      nonClips.every((node, i) => node.isEqualNode(expected[i]!))
+    ) {
+      defsMarkup.set(defs, markup);
+      return;
+    }
   }
-  for (const child of Array.from(defs.children)) {
-    if (child.tagName !== "clipPath") child.remove();
-  }
+  for (const child of nonClips) child.remove();
   if (markup !== "") defs.append(createElements(markup));
   defsMarkup.set(defs, markup);
 }

@@ -237,14 +237,15 @@ function leaderAttributes(
   };
 }
 
-/** The box behind a label; undefined for plain text. */
+/** The box behind a label; undefined for plain text or short extent vectors. */
 function labelBoxAttributes(
   batch: Batch<"glyphs">,
   index: number,
   theme: ThemeTokens,
 ): Attributes | undefined {
-  const width = batch.boxWidths![index]!;
-  const height = batch.boxHeights![index]!;
+  const width = batch.boxWidths?.[index];
+  const height = batch.boxHeights?.[index];
+  if (width === undefined || height === undefined) return undefined;
   const origin = labelBoxOrigin(
     batch.positions[index * 2]!,
     batch.positions[index * 2 + 1]!,
@@ -278,12 +279,8 @@ function glyphElements(batch: Batch<"glyphs">, theme: ThemeTokens): MarkElement[
     const leader = leaderAttributes(batch, index, mark.fill);
     if (leader !== undefined) parts.push({ index, tag: "line", attributes: leader, alpha });
     if (hasBox) {
-      parts.push({
-        index,
-        tag: "rect",
-        attributes: labelBoxAttributes(batch, index, theme)!,
-        alpha,
-      });
+      const box = labelBoxAttributes(batch, index, theme);
+      if (box !== undefined) parts.push({ index, tag: "rect", attributes: box, alpha });
     }
     const attributes: Attributes = {
       x: px(batch.positions[index * 2]!),

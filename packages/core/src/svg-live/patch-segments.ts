@@ -59,7 +59,8 @@ function segmentAttrs(
   }
   attrs["stroke"] = stroke;
   attrs["stroke-width"] = px(mark.width);
-  if (mark.dash.length > 0) attrs["stroke-dasharray"] = dashString(mark.dash)!;
+  const dash = dashString(mark.dash);
+  if (dash !== undefined) attrs["stroke-dasharray"] = dash;
   if (batch.alphas !== undefined && mark.alpha !== 1) attrs["opacity"] = px(mark.alpha);
   if (mark.linecap !== undefined) attrs["stroke-linecap"] = mark.linecap;
   return attrs;

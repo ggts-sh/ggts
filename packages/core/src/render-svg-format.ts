@@ -1,6 +1,6 @@
 /**
  * Deterministic SVG number, path text, and XML escaping for the pure renderer.
- * Internal helpers — not part of the package public API.
+ * Public via @ggts-sh/core: px, escapeXML. Path buffer helpers stay internal.
  */
 
 import { themeVar, type ThemeRole, type ThemeTokens } from "./theme-resolve.js";
