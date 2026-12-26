@@ -10,6 +10,7 @@ import {
   censoredTemporalRecovers,
   evaluateTemporalCensorRecovery,
   extractScaleTemporalConfig,
+  isPartialInvalidKindConflict,
   parseTemporalBoundForConfig,
   temporalKindMismatch,
   type ChannelFieldUse,
@@ -42,12 +43,9 @@ function suppressForMalformedBinnedBreaks(
   setup: ExtractedScaleTemporalConfig,
   recovery: TemporalCensorRecovery,
 ): boolean {
-  return (
-    setup.hasExplicitParser &&
-    setup.censorsFailures &&
-    recovery.binnedBreaksMalformed &&
-    !recovery.kindConflicts
-  );
+  // Structural gate already emits `scale-binned-breaks` before scale training
+  // regardless of `parseFailure`, `parse`, or `kindConflicts`.
+  return setup.requestsTemporal && recovery.binnedBreaksMalformed;
 }
 
 function styleKindMismatchError(input: {
@@ -94,6 +92,27 @@ function styleFieldTemporalMismatch(
   };
 }
 
+function profileQuantitativeStyleError(input: {
+  aesthetic: StyleAesthetic;
+  field: string;
+  setup: ExtractedScaleTemporalConfig;
+  recovers: boolean;
+}): SpecError | null {
+  const { aesthetic, field, setup, recovers } = input;
+  if (setup.hasEpochParser) {
+    if (!temporalKindMismatch(setup.temporalKind, "datetime")) return null;
+    return {
+      code: "scale-type-mismatch",
+      path: `/scales/${aesthetic}`,
+      message: `scales.${aesthetic} requests temporal kind "${setup.temporalKind}" but an epoch parser yields "datetime".`,
+      fix: {
+        description: `Set scales.${aesthetic}.temporalKind to "datetime", or use a parser that yields ${setup.temporalKind} values.`,
+      },
+    };
+  }
+  return recovers ? null : styleFieldTemporalMismatch(aesthetic, field, "quantitative", setup);
+}
+
 function numericStyleFieldTemporalError(input: {
   aesthetic: StyleAesthetic;
   use: ChannelFieldUse;
@@ -113,32 +132,23 @@ function numericStyleFieldTemporalError(input: {
     recovery,
   });
   if (decision === null && info.values === null && type === "quantitative") {
-    if (setup.hasEpochParser) {
-      if (temporalKindMismatch(setup.temporalKind, "datetime")) {
-        return {
-          code: "scale-type-mismatch",
-          path: `/scales/${aesthetic}`,
-          message: `scales.${aesthetic} requests temporal kind "${setup.temporalKind}" but an epoch parser yields "datetime".`,
-          fix: {
-            description: `Set scales.${aesthetic}.temporalKind to "datetime", or use a parser that yields ${setup.temporalKind} values.`,
-          },
-        };
-      }
-      return null;
-    }
-    if (recovers || suppressForMalformedBinnedBreaks(setup, recovery)) return null;
-    return styleFieldTemporalMismatch(aesthetic, use.field, type, setup);
+    return profileQuantitativeStyleError({ aesthetic, field: use.field, setup, recovers });
   }
   if (decision?.status !== "temporal" && !recovers) {
-    if (suppressForMalformedBinnedBreaks(setup, recovery)) return null;
+    if (isPartialInvalidKindConflict(recovery, decision)) return null;
     return styleFieldTemporalMismatch(aesthetic, use.field, type, setup);
   }
-  if (temporalKindMismatch(setup.temporalKind, decision?.kind)) {
-    if (recovery.kindConflicts && recovery.conflictingKind === decision!.kind) return null;
+  const actualKind = decision?.kind ?? null;
+  if (
+    actualKind !== null &&
+    setup.temporalKind !== undefined &&
+    temporalKindMismatch(setup.temporalKind, actualKind) &&
+    !recovery.conflictingKinds.has(actualKind)
+  ) {
     return styleKindMismatchError({
       aesthetic,
-      expectedKind: setup.temporalKind!,
-      actualKind: decision!.kind!,
+      expectedKind: setup.temporalKind,
+      actualKind,
       subject: `field "${use.field}"`,
     });
   }
@@ -176,7 +186,7 @@ function numericStyleConstantError(input: {
       field: null,
       recovery,
     });
-    if (recovers || suppressForMalformedBinnedBreaks(setup, recovery)) return null;
+    if (recovers) return null;
     return {
       code: "scale-type-mismatch",
       path: `/scales/${aesthetic}`,
@@ -186,11 +196,11 @@ function numericStyleConstantError(input: {
       },
     };
   }
-  if (temporalKindMismatch(setup.temporalKind, parsed.kind)) {
-    if (recovery.kindConflicts && recovery.conflictingKind === parsed.kind) return null;
+  if (setup.temporalKind !== undefined && temporalKindMismatch(setup.temporalKind, parsed.kind)) {
+    if (recovery.conflictingKinds.has(parsed.kind)) return null;
     return styleKindMismatchError({
       aesthetic,
-      expectedKind: setup.temporalKind!,
+      expectedKind: setup.temporalKind,
       actualKind: parsed.kind,
       subject: `the scaled constant ${safeFormatConstant(value)}`,
     });
@@ -231,7 +241,6 @@ export function checkNumericStyleScaleDataCompatibility(input: {
 }): SpecError[] {
   const { scales, evidenceOf, numericStyleFields, numericStyleScaledConstants } = input;
   const errors: SpecError[] = [];
-  const typeOf = (use: ChannelFieldUse) => evidenceOf(use)?.type ?? null;
   for (const aesthetic of ["size", "linewidth", "alpha"] as const) {
     const config = scales?.[aesthetic] as ScaleTemporalConfigInput | undefined;
     if (config?.type !== "sequential" && config?.type !== "binned") continue;
@@ -242,8 +251,8 @@ export function checkNumericStyleScaleDataCompatibility(input: {
       uses: numericStyleFields[aesthetic],
       constants: numericStyleScaledConstants[aesthetic],
       evidenceOf,
-      typeOf,
     });
+    if (suppressForMalformedBinnedBreaks(setup, recovery)) continue;
     const conflictError = numericStyleChannelKindConflictError(aesthetic, setup, recovery);
     if (conflictError !== null) errors.push(conflictError);
 

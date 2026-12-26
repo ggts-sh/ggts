@@ -36,6 +36,7 @@ import {
   isInspectIntentMode,
   type InspectIntentMode,
 } from "./inspect-geom-advisories.js";
+import { normalizeNamedData } from "./pipeline/bind-data.js";
 import type { NamedData } from "./pipeline.js";
 import { PipelineError, runPipeline } from "./pipeline.js";
 import { registerAll } from "./register.js";
@@ -315,25 +316,6 @@ function readNamedData(args: ParsedArgs, io: CLIIO): Record<string, NamedData> |
   return parsed as Record<string, NamedData>;
 }
 
-function normalizeNamedDatasetForLint(
-  entry: NamedData,
-): { values: unknown[] } | { columns: Record<string, unknown> } | undefined {
-  if (Array.isArray(entry)) return { values: entry };
-  if (typeof entry !== "object" || entry === null) return undefined;
-  if ("values" in entry && Array.isArray((entry as { values: unknown }).values)) {
-    return entry as { values: unknown[] };
-  }
-  if (
-    "columns" in entry &&
-    typeof (entry as { columns: unknown }).columns === "object" &&
-    (entry as { columns: unknown }).columns !== null &&
-    !Array.isArray((entry as { columns: unknown }).columns)
-  ) {
-    return entry as { columns: Record<string, unknown> };
-  }
-  return { columns: entry as Record<string, unknown> };
-}
-
 function specWithNamedData(spec: unknown, data: Record<string, NamedData> | undefined): unknown {
   if (data === undefined || typeof spec !== "object" || spec === null || Array.isArray(spec)) {
     return spec;
@@ -347,7 +329,7 @@ function specWithNamedData(spec: unknown, data: Record<string, NamedData> | unde
       : {};
   const merged = Object.create(null) as Record<string, unknown>;
   for (const [name, entry] of Object.entries(data)) {
-    const normalized = normalizeNamedDatasetForLint(entry);
+    const normalized = normalizeNamedData(entry);
     if (normalized !== undefined) merged[name] = normalized;
   }
   Object.assign(merged, existing);

@@ -10,15 +10,35 @@ import { ColumnTable } from "../table.js";
 import type { NamedData, UnsizedRunOptions } from "./types.js";
 import { PipelineError } from "./types.js";
 
+/**
+ * Normalize any of the four `NamedData` forms into `{ values }` or `{ columns }`.
+ * Returns `undefined` for non-object values (e.g. unused JSON entries in `--data`).
+ */
+export function normalizeNamedData(
+  data: unknown,
+): { values: Rows } | { columns: Columns } | undefined {
+  if (Array.isArray(data)) return { values: data as Rows };
+  if (typeof data !== "object" || data === null) return undefined;
+  if ("values" in data && Array.isArray(data.values)) {
+    return { values: data.values as Rows };
+  }
+  if (
+    "columns" in data &&
+    typeof data.columns === "object" &&
+    data.columns !== null &&
+    !Array.isArray(data.columns)
+  ) {
+    return { columns: data.columns as Columns };
+  }
+  return { columns: data as Columns };
+}
+
 function tableFromNamed(data: NamedData): ColumnTable {
-  if (Array.isArray(data)) return ColumnTable.fromRows(data);
-  if ("values" in data && Array.isArray((data as { values: unknown }).values)) {
-    return ColumnTable.fromRows((data as { values: Rows }).values);
-  }
-  if ("columns" in data && typeof (data as { columns: unknown }).columns === "object") {
-    return ColumnTable.fromColumns((data as { columns: Columns }).columns);
-  }
-  return ColumnTable.fromColumns(data as Columns);
+  const normalized = normalizeNamedData(data);
+  if (normalized === undefined) return ColumnTable.fromColumns(data as Columns);
+  return "values" in normalized
+    ? ColumnTable.fromRows(normalized.values)
+    : ColumnTable.fromColumns(normalized.columns);
 }
 
 /**

@@ -19,6 +19,7 @@ import {
 } from "./temporal-interval.js";
 import type { FieldEvidenceEntry } from "./validate-data-evidence.js";
 import { temporalGuideTypeMismatchError } from "./structural-gate.js";
+import { kindReducesFullValue } from "./temporal-parse-core.js";
 import {
   censoredTemporalRecovers,
   evaluateTemporalCensorRecovery,
@@ -31,8 +32,6 @@ import {
 } from "./scale-temporal-rules.js";
 
 const AXIS_CHANNELS = ["x", "y"] as const;
-
-export { scaleRequestsTime };
 
 function temporalAxisConfigurationError(config: PositionScaleSpec | undefined): string | null {
   const setup = extractScaleTemporalConfig(config, { position: true });
@@ -120,7 +119,6 @@ export function checkPositionScaleDataCompatibility(input: {
   invalidPositionAxes: ReadonlySet<"x" | "y">;
 }): SpecError[] {
   const { scales, evidenceOf, axisFields, invalidPositionAxes } = input;
-  const typeOf = (use: ChannelFieldUse) => evidenceOf(use)?.type ?? null;
   const errors: SpecError[] = [];
 
   for (const axis of AXIS_CHANNELS) {
@@ -136,7 +134,6 @@ export function checkPositionScaleDataCompatibility(input: {
             setup,
             uses: axisFields[axis],
             evidenceOf,
-            typeOf,
           })
         : null;
     for (const use of axisFields[axis]) {
@@ -156,6 +153,24 @@ export function checkPositionScaleDataCompatibility(input: {
   return errors;
 }
 
+function columnAcceptsTimeOfDay(values: readonly unknown[] | null): boolean {
+  if (values === null) return false;
+  let saw = false;
+  for (const value of values) {
+    if (value === null || value === undefined) continue;
+    if (typeof value === "number" && Number.isFinite(value)) {
+      saw = true;
+      continue;
+    }
+    if (value instanceof Date && !Number.isNaN(value.getTime())) {
+      saw = true;
+      continue;
+    }
+    return false;
+  }
+  return saw;
+}
+
 function timePositionErrors(
   axis: "x" | "y",
   use: ChannelFieldUse,
@@ -165,21 +180,29 @@ function timePositionErrors(
 ): SpecError[] {
   const decision = info.decision(setup.parser, setup.options);
   const profileTemporal = info.values === null && info.type === "temporal";
+  const acceptsCyclicalValue =
+    (setup.temporalKind === "time" || setup.temporalKind === "monthDay") &&
+    kindReducesFullValue(setup.temporalKind) &&
+    columnAcceptsTimeOfDay(info.values);
   const recovers = censoredTemporalRecovers({
     setup,
     decision,
     field: use.field,
     recovery,
   });
-  if (decision?.status === "temporal" || profileTemporal || recovers) {
-    if (temporalKindMismatch(setup.temporalKind, decision?.kind, { position: true })) {
+  if (decision?.status === "temporal" || profileTemporal || acceptsCyclicalValue || recovers) {
+    const actualKind = decision?.kind ?? null;
+    if (
+      actualKind !== null &&
+      temporalKindMismatch(setup.temporalKind, actualKind, { position: true })
+    ) {
       return [
         {
           code: "scale-type-mismatch",
           path: use.path,
-          message: `scales.${axis}.temporalKind is "${setup.temporalKind}" but field "${use.field}" parses as ${decision!.kind}.`,
+          message: `scales.${axis}.temporalKind is "${setup.temporalKind}" but field "${use.field}" parses as ${actualKind}.`,
           fix: {
-            description: `Use temporalKind "${decision!.kind}" or choose a parser that produces ${setup.temporalKind} values.`,
+            description: `Use temporalKind "${actualKind}" or choose a parser that produces ${setup.temporalKind} values.`,
           },
         },
       ];

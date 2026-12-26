@@ -130,6 +130,7 @@ function collectLayerDataChecksForLayer(
     }),
   );
   collectLayerChannels({
+    geom,
     plotAes: input.plotAes,
     layerAes,
     fields,
@@ -334,6 +335,7 @@ function tileTypeErrors(context: LayerTypeContext): SpecError[] {
 }
 
 function collectLayerChannels(input: {
+  geom: string;
   plotAes: Aes | undefined;
   layerAes: Aes | undefined;
   fields: FieldEvidenceMap;
@@ -364,7 +366,11 @@ function collectLayerChannels(input: {
           message: `Field "${field}" contains only null values; the "${channel}" channel cannot be drawn from it.`,
         });
       } else {
-        collectFieldUse(input.collections, channel, { field, path, layerIndex: input.index });
+        collectFieldUse(input.collections, input.geom, channel, {
+          field,
+          path,
+          layerIndex: input.index,
+        });
       }
     }
   }
@@ -433,11 +439,27 @@ function unknownFieldError(
 
 function collectFieldUse(
   collections: LayerWalkCollections,
+  geom: string,
   channel: ChannelName,
   use: ChannelFieldUse,
 ): void {
-  if (["x", "xmin", "xmax", "xend"].includes(channel)) collections.axisFields.x.push(use);
-  if (["y", "ymin", "ymax", "yend"].includes(channel)) collections.axisFields.y.push(use);
+  const isSegment = geom === "segment";
+  const consumesXBounds = geom === "rect" || geom === "ribbon";
+  if (
+    channel === "x" ||
+    (consumesXBounds && (channel === "xmin" || channel === "xmax")) ||
+    (isSegment && channel === "xend")
+  ) {
+    collections.axisFields.x.push(use);
+  }
+  if (
+    channel === "y" ||
+    channel === "ymin" ||
+    channel === "ymax" ||
+    (isSegment && channel === "yend")
+  ) {
+    collections.axisFields.y.push(use);
+  }
   if (channel === "color" || channel === "fill") collections.colorFields[channel].push(use);
   if (channel === "shape" || channel === "linetype")
     collections.finiteStyleFields[channel].push(use);

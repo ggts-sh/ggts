@@ -29,14 +29,13 @@ import { checkColorScaleDataCompatibility } from "./validate-data-checks-color.j
 import { collectLayerDataChecks, STAT_COLUMNS } from "./validate-data-checks-layer.js";
 import {
   checkPositionScaleDataCompatibility,
-  scaleRequestsTime,
   validateTemporalAxisConfiguration,
 } from "./validate-data-checks-position.js";
 import {
   checkFiniteStyleScaleDataCompatibility,
   checkNumericStyleScaleDataCompatibility,
 } from "./validate-data-checks-style.js";
-import type { ChannelFieldUse } from "./scale-temporal-rules.js";
+import { scaleRequestsTime, type ChannelFieldUse } from "./scale-temporal-rules.js";
 
 export { STAT_COLUMNS };
 

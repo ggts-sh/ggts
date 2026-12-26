@@ -11,6 +11,7 @@ import type { SpecError } from "./errors.js";
 import { cellToNumber } from "./primitives.js";
 import {
   extractScaleTemporalConfig,
+  parseExplicitDomainBounds,
   parseMonotonicBinnedBounds,
   parseTemporalBoundForConfig,
 } from "./scale-temporal-rules.js";
@@ -35,19 +36,6 @@ function boundaryParserFor(
   // than throw inside the temporal helpers (same gate as data-aware checks).
   if (!setup.inputsUsable) return null;
   return (value) => parseTemporalBoundForConfig(value, setup)?.epochMs ?? null;
-}
-
-function parseDomainPair(
-  domain: readonly unknown[],
-  parseBound: (value: unknown) => number | null,
-): readonly [number, number] | null {
-  if (domain.length !== 2 || domain[0] === null || domain[1] === null) return null;
-  const first = parseBound(domain[0]);
-  const last = parseBound(domain[1]);
-  if (first === null || last === null || !Number.isFinite(first) || !Number.isFinite(last)) {
-    return null;
-  }
-  return [first, last];
 }
 
 /**
@@ -102,7 +90,7 @@ export function binnedStyleScaleStructuralErrors(scales: Record<string, unknown>
     const domain = Array.isArray(config["domain"]) ? config["domain"] : undefined;
     if (domain === undefined || domain.length !== 2 || parseBound === null) continue;
 
-    const domainSemantics = parseDomainPair(domain, parseBound);
+    const domainSemantics = parseExplicitDomainBounds(domain, parseBound).bounds;
     if (domainSemantics === null) {
       // Unparseable domain is a separate runtime style-domain-invalid path; the
       // censor-recovery check covers type-mismatch. Only emit agreement here when

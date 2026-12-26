@@ -13,7 +13,9 @@ import {
   type TemporalDisambiguation,
   type TemporalKind,
   type TemporalParseOptions,
+  type TemporalParseResult,
   type TemporalParserSpec,
+  type TemporalScaleKind,
 } from "./temporal-parse-core.js";
 import {
   AUTO_ORDERED_PARSERS,
@@ -82,12 +84,19 @@ export interface TemporalCensorRecovery {
   readonly trainingFields: ReadonlySet<string>;
   readonly constantTrains: boolean;
   /**
-   * A channel value (scaled constant or sibling field) parses under the
-   * configured/auto parser but conflicts with temporalKind — runtime includes
-   * it in the channel column and throws color-temporal-kind / style-temporal-kind.
+   * Channel values (scaled constants or sibling fields) that parse under the
+   * configured/auto parser but conflict with temporalKind — runtime includes
+   * them in the channel column and throws color-temporal-kind / style-temporal-kind.
    */
   readonly kindConflicts: boolean;
   readonly conflictingKind: TemporalKind | null;
+  readonly conflictingKinds: ReadonlySet<TemporalKind>;
+}
+
+const TEMPORAL_SCALE_KINDS: ReadonlySet<string> = new Set(["date", "datetime", "time", "monthDay"]);
+
+function isTemporalScaleKind(value: string): value is TemporalScaleKind {
+  return TEMPORAL_SCALE_KINDS.has(value);
 }
 
 /**
@@ -104,28 +113,6 @@ export function temporalParserUsable(parse: unknown): boolean {
     typeof (parse as { epoch?: unknown }).epoch === "string" ||
     typeof (parse as { format?: unknown }).format === "string"
   );
-}
-
-/** True when a position axis scale config requests temporal semantics (not band). */
-export function scaleRequestsTime(
-  scales: Record<string, unknown> | undefined,
-  axis: "x" | "y",
-): boolean {
-  const config = scales?.[axis] as ScaleTemporalConfigInput | undefined;
-  if (config?.type === "band") return false;
-  if (config?.type === "time") return true;
-  return [
-    config?.parse,
-    config?.temporalKind,
-    config?.timezone,
-    config?.disambiguation,
-    config?.parseFailure,
-    config?.dateBreaks,
-    config?.dateMinorBreaks,
-    config?.dateLabels,
-    config?.type === undefined ? config?.locale : undefined,
-    config?.weekStart,
-  ].some((value) => value !== undefined);
 }
 
 function nonPositionRequestsTemporal(config: ScaleTemporalConfigInput | undefined): boolean {
@@ -149,6 +136,14 @@ function positionRequestsTemporal(config: ScaleTemporalConfigInput | undefined):
     config?.type === undefined ? config?.locale : undefined,
     config?.weekStart,
   ].some((value) => value !== undefined);
+}
+
+/** True when a position axis scale config requests temporal semantics (not band). */
+export function scaleRequestsTime(
+  scales: Record<string, unknown> | undefined,
+  axis: "x" | "y",
+): boolean {
+  return positionRequestsTemporal(scales?.[axis] as ScaleTemporalConfigInput | undefined);
 }
 
 function isOptionalString(value: unknown): boolean {
@@ -203,19 +198,21 @@ export function extractScaleTemporalConfig(
   };
 }
 
+function toBound(result: TemporalParseResult): ParsedTemporalBound | null {
+  return result.ok && Number.isFinite(result.epochMs)
+    ? { epochMs: result.epochMs, kind: result.kind }
+    : null;
+}
+
 function matchSingleAutoTemporal(
   value: string,
   options: TemporalParseOptions,
 ): ParsedTemporalBound | null {
-  const iso = parseTemporal(value, "iso", options);
-  if (iso.ok && Number.isFinite(iso.epochMs)) {
-    return { epochMs: iso.epochMs, kind: iso.kind };
-  }
+  const iso = toBound(parseTemporal(value, "iso", options));
+  if (iso !== null) return iso;
   for (const parser of PERIOD_PARSERS) {
-    const parsed = parseTemporal(value, parser, options);
-    if (parsed.ok && Number.isFinite(parsed.epochMs)) {
-      return { epochMs: parsed.epochMs, kind: parsed.kind };
-    }
+    const period = toBound(parseTemporal(value, parser, options));
+    if (period !== null) return period;
   }
   if (!hasFourDigitYearToken(value) || hasDashYmdPrefix(value)) return null;
   let matchCount = 0;
@@ -225,9 +222,7 @@ function matchSingleAutoTemporal(
     if (!parsed.ok) continue;
     matchCount++;
     if (matchCount > 1) return null;
-    if (Number.isFinite(parsed.epochMs)) {
-      matched = { epochMs: parsed.epochMs, kind: parsed.kind };
-    }
+    matched = toBound(parsed);
   }
   return matched;
 }
@@ -245,18 +240,8 @@ export function parseTemporalBound(
   if (!(value instanceof Date) && typeof value !== "string" && typeof value !== "number") {
     return null;
   }
-  if (parser !== "auto") {
-    const result = parseTemporal(value, parser, options);
-    return result.ok && Number.isFinite(result.epochMs)
-      ? { epochMs: result.epochMs, kind: result.kind }
-      : null;
-  }
-  if (value instanceof Date) {
-    const result = parseTemporal(value, "iso", options);
-    return result.ok && Number.isFinite(result.epochMs)
-      ? { epochMs: result.epochMs, kind: result.kind }
-      : null;
-  }
+  if (parser !== "auto") return toBound(parseTemporal(value, parser, options));
+  if (value instanceof Date) return toBound(parseTemporal(value, "iso", options));
   if (typeof value !== "string") return null;
   return matchSingleAutoTemporal(value, options);
 }
@@ -268,6 +253,31 @@ export function parseTemporalBoundForConfig(
 ): ParsedTemporalBound | null {
   if (!setup.inputsUsable) return null;
   return parseTemporalBound(value, setup.parser, setup.options);
+}
+
+function parsePositionDomainBound(
+  value: unknown,
+  setup: ExtractedScaleTemporalConfig,
+): number | null {
+  const parsed = parseTemporalBoundForConfig(value, setup);
+  if (parsed !== null) return parsed.epochMs;
+  // Core `positionValuesToNumeric` passes finite numbers through as epoch ms
+  // when a position scale has a concrete parser or reducing temporalKind
+  // (epoch parsers already converted via `parseTemporal` above).
+  const reduces =
+    setup.temporalKind !== undefined &&
+    isTemporalScaleKind(setup.temporalKind) &&
+    kindReducesFullValue(setup.temporalKind);
+  if (
+    setup.inputsUsable &&
+    !setup.hasEpochParser &&
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    (setup.parser !== "auto" || reduces)
+  ) {
+    return value;
+  }
+  return null;
 }
 
 /**
@@ -324,7 +334,7 @@ export function temporalKindMismatch(
 ): boolean {
   if (typeof expected !== "string" || actual === null || actual === undefined) return false;
   if (actual === expected) return false;
-  if (opts?.position === true && kindReducesFullValue(expected as never)) {
+  if (opts?.position === true && isTemporalScaleKind(expected) && kindReducesFullValue(expected)) {
     return actual !== "date" && actual !== "datetime";
   }
   return true;
@@ -338,21 +348,26 @@ function evaluateTrainingFields(input: {
   setup: ExtractedScaleTemporalConfig;
   uses: readonly ChannelFieldUse[];
   evidenceOf: (use: ChannelFieldUse) => FieldEvidenceEntry | undefined;
-  typeOf: (use: ChannelFieldUse) => string | null;
+  conflictingKinds: Set<TemporalKind>;
 }): { trainingFields: ReadonlySet<string>; conflictingKind: TemporalKind | null } {
-  const { setup, uses, evidenceOf, typeOf } = input;
+  const { setup, uses, evidenceOf, conflictingKinds } = input;
   const trainingFields = new Set<string>();
   let conflictingKind: TemporalKind | null = null;
   if (!setup.inputsUsable || !setup.requestsTemporal) {
     return { trainingFields, conflictingKind };
   }
   for (const use of uses) {
-    if (!fieldCanTrainTemporal(typeOf(use))) continue;
-    const decision = evidenceOf(use)?.decision(setup.parser, setup.options) ?? null;
+    const info = evidenceOf(use);
+    if (!fieldCanTrainTemporal(info?.type ?? null)) continue;
+    const decision = info?.decision(setup.parser, setup.options) ?? null;
     if (decision === null) continue;
     if (decision.status !== "temporal" && (decision.validatedCount ?? 0) === 0) continue;
-    if (temporalKindMismatch(setup.temporalKind, decision.kind, { position: setup.position })) {
+    if (
+      decision.kind !== null &&
+      temporalKindMismatch(setup.temporalKind, decision.kind, { position: setup.position })
+    ) {
       conflictingKind = decision.kind;
+      conflictingKinds.add(decision.kind);
       continue;
     }
     trainingFields.add(use.field);
@@ -363,6 +378,7 @@ function evaluateTrainingFields(input: {
 function evaluateTrainingConstants(
   constants: readonly unknown[],
   setup: ExtractedScaleTemporalConfig,
+  conflictingKinds: Set<TemporalKind>,
 ): { constantTrains: boolean; conflictingKind: TemporalKind | null } {
   let constantTrains = false;
   let conflictingKind: TemporalKind | null = null;
@@ -374,6 +390,7 @@ function evaluateTrainingConstants(
     if (parsed === null) continue;
     if (temporalKindMismatch(setup.temporalKind, parsed.kind, { position: setup.position })) {
       conflictingKind = parsed.kind;
+      conflictingKinds.add(parsed.kind);
     } else {
       constantTrains = true;
     }
@@ -391,18 +408,22 @@ export function evaluateTemporalCensorRecovery(input: {
   uses: readonly ChannelFieldUse[];
   constants?: readonly unknown[];
   evidenceOf: (use: ChannelFieldUse) => FieldEvidenceEntry | undefined;
-  typeOf: (use: ChannelFieldUse) => string | null;
 }): TemporalCensorRecovery {
-  const { config, setup, uses, constants = [], evidenceOf, typeOf } = input;
-  const parseEpoch = (value: unknown): number | null =>
+  const { config, setup, uses, constants = [], evidenceOf } = input;
+  const parseDomainEpoch = (value: unknown): number | null =>
+    setup.position
+      ? parsePositionDomainBound(value, setup)
+      : (parseTemporalBoundForConfig(value, setup)?.epochMs ?? null);
+  const parseBreakEpoch = (value: unknown): number | null =>
     parseTemporalBoundForConfig(value, setup)?.epochMs ?? null;
-  const domain = parseExplicitDomainBounds(config?.domain, parseEpoch);
+  const domain = parseExplicitDomainBounds(config?.domain, parseDomainEpoch);
   const isBinnedWithBreaks = config?.type === "binned" && Array.isArray(config.breaks);
   const hasBinnedBreaks =
     isBinnedWithBreaks &&
-    parseMonotonicBinnedBounds(config.breaks as readonly unknown[], parseEpoch) !== null;
-  const fieldResult = evaluateTrainingFields({ setup, uses, evidenceOf, typeOf });
-  const constantResult = evaluateTrainingConstants(constants, setup);
+    parseMonotonicBinnedBounds(config.breaks as readonly unknown[], parseBreakEpoch) !== null;
+  const conflictingKinds = new Set<TemporalKind>();
+  const fieldResult = evaluateTrainingFields({ setup, uses, evidenceOf, conflictingKinds });
+  const constantResult = evaluateTrainingConstants(constants, setup, conflictingKinds);
   const conflictingKind = constantResult.conflictingKind ?? fieldResult.conflictingKind;
   return {
     hasExplicitDomain: domain.hasExplicitDomain,
@@ -411,15 +432,17 @@ export function evaluateTemporalCensorRecovery(input: {
     binnedBreaksMalformed: isBinnedWithBreaks && !hasBinnedBreaks,
     trainingFields: fieldResult.trainingFields,
     constantTrains: constantResult.constantTrains,
-    kindConflicts: conflictingKind !== null,
+    kindConflicts: conflictingKinds.size > 0,
     conflictingKind,
+    conflictingKinds,
   };
 }
 
 /**
  * True when a failing/unverified field or constant recovers under `parseFailure: "censor"`.
- * Requires an explicit parser, no blocking domain, no channel kind conflict, and
- * at least one valid parsed value, sibling training field, constant, or valid bound.
+ * Requires a concrete parser (explicit or position `monthDay` default `"md"`),
+ * no blocking domain, no channel kind conflict, and at least one valid parsed
+ * value, sibling training field, constant, or valid bound.
  */
 export function censoredTemporalRecovers(input: {
   setup: ExtractedScaleTemporalConfig;
@@ -428,7 +451,7 @@ export function censoredTemporalRecovers(input: {
   recovery: TemporalCensorRecovery;
 }): boolean {
   const { setup, decision, field, recovery } = input;
-  if (!setup.hasExplicitParser || !setup.censorsFailures) return false;
+  if (setup.parser === "auto" || !setup.censorsFailures) return false;
   if (decision !== null && decision !== undefined && decision.status !== "invalid") return false;
   if (recovery.domainBlocksRecovery || recovery.kindConflicts) return false;
   if ((decision?.validatedCount ?? 0) > 0) return true;
@@ -439,4 +462,21 @@ export function censoredTemporalRecovers(input: {
     if (trainingField !== field) return true;
   }
   return false;
+}
+
+/**
+ * True when a partial-invalid censored column failed recovery only because of
+ * a channel-level `temporalKind` conflict already recorded in `recovery`.
+ */
+export function isPartialInvalidKindConflict(
+  recovery: TemporalCensorRecovery,
+  decision: Pick<TemporalDecision, "status" | "validatedCount" | "kind"> | null | undefined,
+): boolean {
+  return (
+    recovery.kindConflicts &&
+    decision?.status === "invalid" &&
+    decision.validatedCount > 0 &&
+    decision.kind !== null &&
+    recovery.conflictingKinds.has(decision.kind)
+  );
 }

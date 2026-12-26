@@ -7,7 +7,7 @@
  * Orchestrator: validate-data-checks.ts.
  */
 import type { SpecError } from "./errors.js";
-import { encodeKey } from "./primitives.js";
+import { cellToNumber, encodeKey } from "./primitives.js";
 import { configuredColorScaleType } from "./scale-helpers.js";
 import type { ColorScaleSpec } from "./schema.js";
 import { SEQUENTIAL_SCHEME_NAMES } from "./schema-names.js";
@@ -16,6 +16,10 @@ import {
   censoredTemporalRecovers,
   evaluateTemporalCensorRecovery,
   extractScaleTemporalConfig,
+  isPartialInvalidKindConflict,
+  parseExplicitDomainBounds,
+  parseMonotonicBinnedBounds,
+  parseTemporalBoundForConfig,
   temporalKindMismatch,
   type ChannelFieldUse,
   type ExtractedScaleTemporalConfig,
@@ -116,7 +120,6 @@ type ColorFieldInput = {
   recovery: TemporalCensorRecovery;
   use: ChannelFieldUse;
   evidenceOf: (use: ChannelFieldUse) => FieldEvidenceEntry | undefined;
-  typeOf: (use: ChannelFieldUse) => string | null;
 };
 
 function colorFieldErrors(input: ColorFieldInput): SpecError[] {
@@ -206,7 +209,13 @@ function temporalColorKindError(
   actualKind: "date" | "datetime" | "time" | null | undefined,
 ): SpecError | null {
   if (!temporalKindMismatch(input.setup.temporalKind, actualKind)) return null;
-  if (input.recovery.kindConflicts && input.recovery.conflictingKind === actualKind) return null;
+  if (
+    actualKind !== null &&
+    actualKind !== undefined &&
+    input.recovery.conflictingKinds.has(actualKind)
+  ) {
+    return null;
+  }
   return {
     code: "scale-type-mismatch",
     path: input.use.path,
@@ -253,6 +262,7 @@ function temporalColorFieldErrors(
     const kindError = temporalColorKindError(input, decision?.kind);
     return kindError === null ? [] : [kindError];
   }
+  if (isPartialInvalidKindConflict(input.recovery, decision)) return [];
   const detail = colorTemporalDecisionDetail(decision);
   return [
     {
@@ -278,6 +288,57 @@ function colorTemporalDecisionDetail(decision: ReturnType<FieldEvidenceEntry["de
   return "";
 }
 
+function colorBinnedBoundsErrors(input: {
+  channel: "color" | "fill";
+  config: ColorScaleSpec | undefined;
+  effectiveType: string | undefined;
+  setup: ExtractedScaleTemporalConfig;
+  recovery: TemporalCensorRecovery;
+  uses: readonly ChannelFieldUse[];
+}): SpecError[] {
+  const { channel, config, effectiveType, setup, recovery, uses } = input;
+  if (effectiveType !== "binned" || !Array.isArray(config?.breaks)) return [];
+  if (setup.requestsTemporal && !setup.inputsUsable) return [];
+  const channelHasValidValues =
+    recovery.trainingFields.size > 0 ||
+    recovery.constantTrains ||
+    (!setup.requestsTemporal && uses.length > 0);
+  if (!channelHasValidValues) return [];
+  const parseEpoch = setup.requestsTemporal
+    ? (value: unknown): number | null => parseTemporalBoundForConfig(value, setup)?.epochMs ?? null
+    : (value: unknown): number | null => {
+        const n = cellToNumber(value);
+        return Number.isFinite(n) ? n : null;
+      };
+  const breakSemantics = parseMonotonicBinnedBounds(config.breaks, parseEpoch);
+  if (breakSemantics === null) {
+    return [
+      {
+        code: "scale-binned-breaks",
+        path: `/scales/${channel}/breaks`,
+        message: `The ${channel} boundaries must be finite and strictly increasing.`,
+        fix: {
+          description:
+            "Provide 2+ strictly increasing boundaries that parse under the scale's parser.",
+        },
+      },
+    ];
+  }
+  const domainSemantics = parseExplicitDomainBounds(config.domain, parseEpoch).bounds;
+  if (domainSemantics === null) return [];
+  const first = breakSemantics[0]!;
+  const last = breakSemantics.at(-1)!;
+  if (domainSemantics[0] === first && domainSemantics[1] === last) return [];
+  return [
+    {
+      code: "scale-binned-domain",
+      path: `/scales/${channel}/domain`,
+      message: `The ${channel} binned domain must match its first and last boundaries.`,
+      fix: { description: "Set domain to the first and last break values, or omit domain." },
+    },
+  ];
+}
+
 /** Post-layer color/fill scale type compatibility against collected field uses. */
 export function checkColorScaleDataCompatibility(input: {
   scales: Record<string, unknown> | undefined;
@@ -289,7 +350,6 @@ export function checkColorScaleDataCompatibility(input: {
   const { scales, evidenceOf, colorFields } = input;
   const colorScaledConstants = input.colorScaledConstants ?? { color: [], fill: [] };
   const errors: SpecError[] = [];
-  const typeOf = (use: ChannelFieldUse) => evidenceOf(use)?.type ?? null;
 
   for (const channel of COLOR_CHANNELS) {
     const config = scales?.[channel] as ColorScaleSpec | undefined;
@@ -320,12 +380,22 @@ export function checkColorScaleDataCompatibility(input: {
       uses: colorFields[channel],
       constants: colorScaledConstants[channel],
       evidenceOf,
-      typeOf,
     });
     // Runtime collects all channel values into one temporal column; a kind
     // conflict (sibling field or scaled constant) throws color-temporal-kind.
     const conflictError = colorChannelKindConflictError(channel, setup, recovery);
     if (conflictError !== null) errors.push(conflictError);
+
+    errors.push(
+      ...colorBinnedBoundsErrors({
+        channel,
+        config,
+        effectiveType,
+        setup,
+        recovery,
+        uses: colorFields[channel],
+      }),
+    );
 
     for (const use of colorFields[channel]) {
       errors.push(
@@ -338,7 +408,6 @@ export function checkColorScaleDataCompatibility(input: {
           recovery,
           use,
           evidenceOf,
-          typeOf,
         }),
       );
     }

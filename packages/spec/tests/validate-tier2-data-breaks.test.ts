@@ -7,6 +7,7 @@
 import { fromAny } from "@total-typescript/shoehorn";
 import { describe, expect, it } from "bun:test";
 
+import { binnedStyleScaleStructuralErrors } from "../src/validate-structure-style-bins.ts";
 import { validate } from "../src/validate.ts";
 
 const rows = [
@@ -208,6 +209,18 @@ describe("tier 2 — data-aware checks (inline data)", () => {
         },
       },
       layers: [{ geom: "point" }],
+    });
+    expect(errors.map((e) => e.code)).toEqual(["scale-binned-breaks"]);
+  });
+
+  it("emits scale-binned-breaks directly for a null temporal binned break", () => {
+    const errors = binnedStyleScaleStructuralErrors({
+      size: {
+        type: "binned",
+        parse: "iso",
+        parseFailure: "censor",
+        breaks: ["2024-01-01", null, "2024-02-01"],
+      },
     });
     expect(errors.map((e) => e.code)).toEqual(["scale-binned-breaks"]);
   });
