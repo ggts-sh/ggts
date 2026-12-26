@@ -17,11 +17,13 @@ describe("splitPlotLook", () => {
         y: "Y Axis",
         color: "Class",
       },
-    })!;
+    });
+    expect(spec).not.toBeNull();
+    expect(spec!.labs).toBeDefined();
 
-    const split = splitPlotLook(spec, null);
+    const split = splitPlotLook(spec!, null);
     expect(split.look).toEqual({
-      labs: spec.labs!,
+      labs: spec!.labs!,
       theme: "dark",
     });
     expect(split.plot.theme).toBeUndefined();
@@ -36,8 +38,9 @@ describe("splitPlotLook", () => {
       layers: [{ geom: "point" }],
       theme: "default",
       labs: { title: "First" },
-    })!;
-    const first = splitPlotLook(firstSpec, null);
+    });
+    expect(firstSpec).not.toBeNull();
+    const first = splitPlotLook(firstSpec!, null);
 
     const secondSpec = assemblePortableSpec({
       data: rows,
@@ -46,8 +49,9 @@ describe("splitPlotLook", () => {
       theme: "dark",
       labs: { title: "Second", x: "Horizontal" },
       drawn: firstSpec,
-    })!;
-    const second = splitPlotLook(secondSpec, first.plot);
+    });
+    expect(secondSpec).not.toBeNull();
+    const second = splitPlotLook(secondSpec!, first.plot);
 
     expect(second.plot).toBe(first.plot);
     expect(second.look).toEqual({
@@ -62,18 +66,20 @@ describe("splitPlotLook", () => {
       data: rows,
       aes: { x: "x", y: "y" },
       layers: [{ geom: "point" }],
-    })!;
-    const first = splitPlotLook(firstSpec, null);
+    });
+    expect(firstSpec).not.toBeNull();
+    const first = splitPlotLook(firstSpec!, null);
 
     const secondSpec = assemblePortableSpec({
       data: rows,
       aes: { x: "x", y: "y" },
       layers: [{ geom: "line" }],
       drawn: firstSpec,
-    })!;
-    const second = splitPlotLook(secondSpec, first.plot);
+    });
+    expect(secondSpec).not.toBeNull();
+    const second = splitPlotLook(secondSpec!, first.plot);
 
     expect(second.plot).not.toBe(first.plot);
-    expect(second.plot.layers[0]!.geom).toBe("line");
+    expect(second.plot.layers[0]?.geom).toBe("line");
   });
 });

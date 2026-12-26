@@ -32,13 +32,13 @@ The plot-owned mapping between panel pixels and semantic axis values. It owns pa
 
 ## Prepared plot run
 
-A plot whose data has been bound, statistics computed, and scales trained once, ready to lay out and render at any container size or visual look without re-running data binding or scale training.
+A plot whose data has been bound, statistics computed, and scales trained once, ready to lay out and render at any container size or visual look without re-running data binding, statistics, or scale training.
 
 _Avoid_: cached pipeline, compiled plot, prepared spec, trained scene.
 
 ## Semantic projection
 
-The mapping from active interaction state (hover, selection, interval, legend focus, and legend filter) to the mark-level visual presentation applied across SVG and canvas strata.
+The mapping from active interaction state (hover, point selection, interval selection, and legend emphasis) to mark-level visual presentation across rendered marks.
 
 _Avoid_: highlight mask, overlay state, presentation cache, visual state.
 

@@ -138,6 +138,7 @@ describe("assemblePortableSpec", () => {
       layers: [{ geom: "point" }],
       drawn: first,
     });
+    expect(second).not.toBeNull();
     expect(second!.data).toBe(first!.data);
   });
 });
