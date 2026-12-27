@@ -1,5 +1,14 @@
 # @ggts-sh/svelte
 
+## 0.62.0
+
+### Patch Changes
+
+- Updated dependencies [4c64c57]
+  - @ggts-sh/core@0.62.0
+  - @ggts-sh/compose@0.62.0
+  - @ggts-sh/spec@0.62.0
+
 ## 0.61.0
 
 ### Minor Changes

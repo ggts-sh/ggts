@@ -1,5 +1,11 @@
 # @ggts-sh/compose
 
+## 0.62.0
+
+### Patch Changes
+
+- @ggts-sh/spec@0.62.0
+
 ## 0.61.0
 
 ### Minor Changes
