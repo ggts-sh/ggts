@@ -72,6 +72,7 @@ describe("@ggts-sh/cli surface (src/index.ts)", () => {
   it("check runs render validation and diagnostics without writing SVG", async () => {
     for (const [input, flags, expected] of [
       [JSON.stringify(SPEC), [], 0],
+      [JSON.stringify(SPEC), ["--id-prefix", "chart-a"], 0],
       [JSON.stringify(SPEC), ["--max-marks", "1"], 1],
       ["{", [], 2],
       [JSON.stringify({ layers: [] }), [], 3],
@@ -83,6 +84,10 @@ describe("@ggts-sh/cli surface (src/index.ts)", () => {
       expect(check.out).toEqual([]);
       expect(check.err).toEqual(render.err);
       if (expected === 0) expect(render.out.join("")).toStartWith("<svg ");
+      if (flags.includes("--id-prefix")) {
+        expect(render.out.join("")).toContain('id="chart-a-gg-clip-0"');
+        expect(render.out.join("")).toContain('clip-path="url(#chart-a-gg-clip-0)"');
+      }
     }
   });
 
