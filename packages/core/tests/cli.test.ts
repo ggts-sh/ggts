@@ -24,6 +24,9 @@ interface Captured {
   err: string[];
 }
 
+const svgIds = (svg: string): string[] => [...svg.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!);
+const svgRefs = (svg: string): string[] => [...svg.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]!);
+
 function makeIO(stdin = "", files: Record<string, string> = {}): Captured {
   const out: string[] = [];
   const err: string[] = [];
@@ -442,15 +445,11 @@ describe("runCLI", () => {
 
     const svgA = first.out.join("");
     const svgB = second.out.join("");
-    const idsA = [...svgA.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!);
-    const idsB = [...svgB.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!);
-    const refsA = [...svgA.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]!);
-    const refsB = [...svgB.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]!);
 
-    expect(idsA).toEqual(["chart-a-gg-clip-0"]);
-    expect(idsB).toEqual(["chart-b-gg-clip-0"]);
-    expect(refsA).toEqual(["chart-a-gg-clip-0"]);
-    expect(refsB).toEqual(["chart-b-gg-clip-0"]);
+    expect(svgIds(svgA)).toEqual(["chart-a-gg-clip-0"]);
+    expect(svgIds(svgB)).toEqual(["chart-b-gg-clip-0"]);
+    expect(svgRefs(svgA)).toEqual(["chart-a-gg-clip-0"]);
+    expect(svgRefs(svgB)).toEqual(["chart-b-gg-clip-0"]);
   });
 
   it("namespaces strip clips, ramp gradients, and sanitized prefixes with --id-prefix", async () => {
@@ -468,14 +467,13 @@ describe("runCLI", () => {
     const { io, out } = makeIO(JSON.stringify(multiIdSpec));
     expect(await runCLI(["--id-prefix", "chart a/1"], io)).toBe(0);
     const svg = out.join("");
-    const ids = [...svg.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!);
-    const refs = [...svg.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]!);
+    const ids = svgIds(svg);
 
     expect(ids).toContain("chart_a_1-gg-clip-0");
     expect(ids).toContain("chart_a_1-gg-strip-clip-0");
     expect(ids).toContain("chart_a_1-gg-ramp-color");
     for (const id of ids) expect(id.startsWith("chart_a_1-")).toBe(true);
-    for (const ref of refs) expect(ids).toContain(ref);
+    for (const ref of svgRefs(svg)) expect(ids).toContain(ref);
   });
 
   it("keeps default unprefixed SVG output for omitted or empty --id-prefix", async () => {

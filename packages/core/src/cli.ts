@@ -105,7 +105,7 @@ export const CLI_OPTIONS = [
     flag: "--id-prefix",
     value: "PREFIX",
     description: "Prefix emitted SVG ids to avoid collisions across inline SVGs",
-    kind: "string",
+    kind: "prefix",
     target: "idPrefix",
   },
   {
@@ -210,7 +210,7 @@ function parseArgs(argv: readonly string[]): ParsedArgs {
         out[option.target] = numberFlag(option.flag, argv[++i]);
       } else if (option.kind === "inspectMode") {
         out[option.target] = inspectFlag(argv[++i]);
-      } else if (option.kind === "string") {
+      } else if (option.kind === "prefix") {
         const value = argv[++i];
         if (value === undefined) throw new UsageError(`${option.flag} needs a prefix`);
         out[option.target] = value;

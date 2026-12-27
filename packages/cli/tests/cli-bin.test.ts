@@ -19,6 +19,21 @@ const SPEC = {
   layers: [{ geom: "point" }],
 };
 
+async function runBinRender(
+  flags: readonly string[],
+): Promise<{ stdout: string; exitCode: number }> {
+  const binPath = join(import.meta.dir, "..", "bin", "ggts.js");
+  const dir = mkdtempSync(join(tmpdir(), "ggsvelte-cli-"));
+  const specPath = join(dir, "spec.json");
+  writeFileSync(specPath, JSON.stringify(SPEC));
+  const proc = Bun.spawn(["bun", binPath, "render", specPath, ...flags], {
+    stdout: "pipe",
+    stderr: "pipe",
+  });
+  const [stdout, exitCode] = await Promise.all([new Response(proc.stdout).text(), proc.exited]);
+  return { stdout, exitCode };
+}
+
 describe("workspace bin smoke test", () => {
   it("reports the version of the CLI package that owns the bin", async () => {
     const packageDirectory = join(import.meta.dir, "..");
@@ -71,15 +86,7 @@ describe("workspace bin smoke test", () => {
   }, 20_000);
 
   it("bun packages/cli/bin/ggts.js render spec.json > out.svg", async () => {
-    const binPath = join(import.meta.dir, "..", "bin", "ggts.js");
-    const dir = mkdtempSync(join(tmpdir(), "ggsvelte-cli-"));
-    const specPath = join(dir, "spec.json");
-    writeFileSync(specPath, JSON.stringify(SPEC));
-    const proc = Bun.spawn(["bun", binPath, "render", specPath, "--width", "320"], {
-      stdout: "pipe",
-      stderr: "pipe",
-    });
-    const [stdout, exitCode] = await Promise.all([new Response(proc.stdout).text(), proc.exited]);
+    const { stdout, exitCode } = await runBinRender(["--width", "320"]);
     expect(exitCode).toBe(0);
     expect(stdout).toStartWith("<svg ");
     expect(stdout.trimEnd()).toEndWith("</svg>");
@@ -87,15 +94,7 @@ describe("workspace bin smoke test", () => {
   }, 20_000);
 
   it("bun packages/cli/bin/ggts.js render spec.json --id-prefix chart-a namespaces SVG ids", async () => {
-    const binPath = join(import.meta.dir, "..", "bin", "ggts.js");
-    const dir = mkdtempSync(join(tmpdir(), "ggsvelte-cli-"));
-    const specPath = join(dir, "spec.json");
-    writeFileSync(specPath, JSON.stringify(SPEC));
-    const proc = Bun.spawn(["bun", binPath, "render", specPath, "--id-prefix", "chart-a"], {
-      stdout: "pipe",
-      stderr: "pipe",
-    });
-    const [stdout, exitCode] = await Promise.all([new Response(proc.stdout).text(), proc.exited]);
+    const { stdout, exitCode } = await runBinRender(["--id-prefix", "chart-a"]);
     expect(exitCode).toBe(0);
     expect(stdout).toContain('id="chart-a-gg-clip-0"');
     expect(stdout).toContain('clip-path="url(#chart-a-gg-clip-0)"');
