@@ -85,4 +85,20 @@ describe("workspace bin smoke test", () => {
     expect(stdout.trimEnd()).toEndWith("</svg>");
     expect(stdout).toContain('width="320"');
   }, 20_000);
+
+  it("bun packages/cli/bin/ggts.js render spec.json --id-prefix chart-a namespaces SVG ids", async () => {
+    const binPath = join(import.meta.dir, "..", "bin", "ggts.js");
+    const dir = mkdtempSync(join(tmpdir(), "ggsvelte-cli-"));
+    const specPath = join(dir, "spec.json");
+    writeFileSync(specPath, JSON.stringify(SPEC));
+    const proc = Bun.spawn(["bun", binPath, "render", specPath, "--id-prefix", "chart-a"], {
+      stdout: "pipe",
+      stderr: "pipe",
+    });
+    const [stdout, exitCode] = await Promise.all([new Response(proc.stdout).text(), proc.exited]);
+    expect(exitCode).toBe(0);
+    expect(stdout).toContain('id="chart-a-gg-clip-0"');
+    expect(stdout).toContain('clip-path="url(#chart-a-gg-clip-0)"');
+    expect(stdout).not.toContain('id="gg-clip-0"');
+  }, 20_000);
 });

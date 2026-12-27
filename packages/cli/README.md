@@ -77,6 +77,7 @@ ggts render spec.json > out.svg          # spec from a file
 ggts render < spec.json > out.svg        # spec from stdin
 ggts render spec.json --data data.json   # named datasets from a file
 ggts render spec.json --width 832 --height 400
+ggts render spec.json --id-prefix chart-a > out.svg  # namespace SVG ids for multi-chart HTML
 ggts render --inspect xy spec.json > out.svg   # host inspect intent
 ```
 

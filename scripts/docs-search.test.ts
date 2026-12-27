@@ -8,6 +8,7 @@ const winners = [
   ["scale-scheme-type", "/guide/errors#scale-scheme-type"],
   ["GGPlot", "/guide/lifecycle#ggts-sh-svelte"],
   ["--max-marks", "/reference/cli#max-marks"],
+  ["--id-prefix", "/reference/cli#id-prefix"],
   ["date axis", "/guide/scales-guides#date-and-time-axes"],
   ["tooltip", "/guide/interactions#inspection"],
   ["server render", "/guide/production#server-and-export"],

@@ -54966,6 +54966,15 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["--inspect"],
   },
   {
+    id: "cli:id-prefix",
+    kind: "cli",
+    title: "--id-prefix",
+    summary: "Prefix emitted SVG ids to avoid collisions across inline SVGs",
+    href: "/reference/cli#id-prefix",
+    keywords: ["PREFIX"],
+    exact: ["--id-prefix"],
+  },
+  {
     id: "cli:version",
     kind: "cli",
     title: "--version",

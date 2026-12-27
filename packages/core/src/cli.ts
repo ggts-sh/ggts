@@ -5,7 +5,7 @@
  *
  * Contract:
  *   ggts render [spec.json] [--width N] [--height N] [--data file.json]
- *                   [--max-marks N] [--inspect MODE]
+ *                   [--max-marks N] [--inspect MODE] [--id-prefix PREFIX]
  *
  *   - The spec is read from the file argument, or from stdin when omitted.
  *   - --data file.json provides NAMED datasets: the file is an object mapping
@@ -101,6 +101,14 @@ export const CLI_OPTIONS = [
     target: "inspectMode",
   },
   {
+    anchor: "id-prefix",
+    flag: "--id-prefix",
+    value: "PREFIX",
+    description: "Prefix emitted SVG ids to avoid collisions across inline SVGs",
+    kind: "string",
+    target: "idPrefix",
+  },
+  {
     anchor: "version",
     flag: "--version",
     value: "",
@@ -125,7 +133,7 @@ const cliOptionLines = CLI_OPTIONS.map((option) => {
     "detail" in option && typeof option.detail === "string" && option.detail.length > 0
       ? ` ${option.detail}`
       : "";
-  return `  ${signature.padEnd(17)} ${option.description}${detail}`;
+  return `  ${signature.padEnd(20)} ${option.description}${detail}`;
 }).join("\n");
 
 function cliUsage(command?: "render" | "check"): string {
@@ -148,6 +156,7 @@ interface ParsedArgs {
   dataPath: string | null;
   maxMarks: number | null;
   inspectMode: InspectIntentMode | null;
+  idPrefix: string | null;
   help: boolean;
   version: boolean;
 }
@@ -180,6 +189,7 @@ function parseArgs(argv: readonly string[]): ParsedArgs {
     dataPath: null,
     maxMarks: null,
     inspectMode: null,
+    idPrefix: null,
     help: false,
     version: false,
   };
@@ -200,6 +210,10 @@ function parseArgs(argv: readonly string[]): ParsedArgs {
         out[option.target] = numberFlag(option.flag, argv[++i]);
       } else if (option.kind === "inspectMode") {
         out[option.target] = inspectFlag(argv[++i]);
+      } else if (option.kind === "string") {
+        const value = argv[++i];
+        if (value === undefined) throw new UsageError(`${option.flag} needs a prefix`);
+        out[option.target] = value;
       } else {
         const path = argv[++i];
         if (path === undefined) throw new UsageError(`${option.flag} needs a file path`);
@@ -254,7 +268,8 @@ function handleSpecialArgs(args: ParsedArgs, io: CLIIO, options: CLIRunOptions):
       args.height !== null ||
       args.dataPath !== null ||
       args.maxMarks !== null ||
-      args.inspectMode !== null;
+      args.inspectMode !== null ||
+      args.idPrefix !== null;
     if (hasOtherArguments || options.version === undefined) {
       cliError(
         io,
@@ -336,6 +351,23 @@ function specWithNamedData(spec: unknown, data: Record<string, NamedData> | unde
   return { ...specRecord, datasets: merged };
 }
 
+function emitInspectDiagnostics(spec: unknown, mode: InspectIntentMode | null, io: CLIIO): void {
+  if (mode === null) return;
+  const layers =
+    typeof spec === "object" && spec !== null ? (spec as { layers?: unknown }).layers : undefined;
+  for (const diagnostic of collectInspectIntentDiagnostics(layers, mode))
+    errLine(io, {
+      kind: diagnostic.severity,
+      source: "interaction",
+      code: diagnostic.code,
+      message: diagnostic.message,
+      prop: diagnostic.prop,
+      suggestions: diagnostic.suggestions,
+      docUrl: diagnostic.docUrl,
+      ...(diagnostic.actual !== undefined && { actual: diagnostic.actual }),
+    });
+}
+
 function renderCLI(
   spec: unknown,
   args: ParsedArgs,
@@ -362,23 +394,7 @@ function renderCLI(
       });
     for (const advisory of lintSpec(specWithNamedData(spec, data)))
       errLine(io, { kind: "advisory", source: "spec-lint", ...advisory });
-    if (args.inspectMode !== null) {
-      const layers =
-        typeof spec === "object" && spec !== null
-          ? (spec as { layers?: unknown }).layers
-          : undefined;
-      for (const diagnostic of collectInspectIntentDiagnostics(layers, args.inspectMode))
-        errLine(io, {
-          kind: diagnostic.severity,
-          source: "interaction",
-          code: diagnostic.code,
-          message: diagnostic.message,
-          prop: diagnostic.prop,
-          suggestions: diagnostic.suggestions,
-          docUrl: diagnostic.docUrl,
-          ...(diagnostic.actual !== undefined && { actual: diagnostic.actual }),
-        });
-    }
+    emitInspectDiagnostics(spec, args.inspectMode, io);
     const limit = args.maxMarks ?? 100_000;
     const marks = countMarks(model.scene);
     if (marks > limit) {
@@ -389,7 +405,12 @@ function renderCLI(
       );
       return 1;
     }
-    io.writeOut(sceneToSVGString(model.scene) + "\n");
+    io.writeOut(
+      sceneToSVGString(
+        model.scene,
+        args.idPrefix === null ? undefined : { idPrefix: args.idPrefix },
+      ) + "\n",
+    );
     return 0;
   } catch (error) {
     if (error instanceof SpecValidationError) {

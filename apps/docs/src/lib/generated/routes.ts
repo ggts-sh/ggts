@@ -612,6 +612,11 @@ export const DOCS_ROUTES = [
         level: 3,
       },
       {
+        id: "id-prefix",
+        title: "--id-prefix",
+        level: 3,
+      },
+      {
         id: "version",
         title: "--version",
         level: 3,

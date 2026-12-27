@@ -55,11 +55,13 @@ describe("runCLI", () => {
       "--data",
       "--max-marks",
       "--inspect",
+      "--id-prefix",
       "--version",
       "--help",
     ]);
     expect(CLI_OPTIONS.find((option) => option.flag === "--max-marks")?.anchor).toBe("max-marks");
     expect(CLI_OPTIONS.find((option) => option.flag === "--inspect")?.anchor).toBe("inspect");
+    expect(CLI_OPTIONS.find((option) => option.flag === "--id-prefix")?.anchor).toBe("id-prefix");
     const { io, err } = makeIO();
     expect(await runCLI(["--help"], io)).toBe(0);
     for (const option of CLI_OPTIONS) expect(err.join("\n")).toContain(option.flag);
@@ -270,6 +272,9 @@ describe("runCLI", () => {
     expect(stdinReads).toBe(0);
     expect(await runCLI(["--version", "plot.json"], makeIO().io, { version: "0.3.0" })).toBe(2);
     expect(await runCLI(["--version", "--help"], makeIO().io, { version: "0.3.0" })).toBe(2);
+    expect(
+      await runCLI(["--version", "--id-prefix", "chart-a"], makeIO().io, { version: "0.3.0" }),
+    ).toBe(2);
   });
 
   it("--help prints usage to stderr, exit 0", async () => {
@@ -427,5 +432,64 @@ describe("runCLI", () => {
       source: "interaction",
       code: "INTERACTION_INSPECT_X_BISECTS_COL_LABELS",
     });
+  });
+
+  it("namespaces emitted SVG ids and references with --id-prefix (#2189)", async () => {
+    const first = makeIO(JSON.stringify(SPEC));
+    const second = makeIO(JSON.stringify(SPEC));
+    expect(await runCLI(["--id-prefix", "chart-a"], first.io)).toBe(0);
+    expect(await runCLI(["--id-prefix", "chart-b"], second.io)).toBe(0);
+
+    const svgA = first.out.join("");
+    const svgB = second.out.join("");
+    const idsA = [...svgA.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!);
+    const idsB = [...svgB.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!);
+    const refsA = [...svgA.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]!);
+    const refsB = [...svgB.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]!);
+
+    expect(idsA).toEqual(["chart-a-gg-clip-0"]);
+    expect(idsB).toEqual(["chart-b-gg-clip-0"]);
+    expect(refsA).toEqual(["chart-a-gg-clip-0"]);
+    expect(refsB).toEqual(["chart-b-gg-clip-0"]);
+  });
+
+  it("namespaces strip clips, ramp gradients, and sanitized prefixes with --id-prefix", async () => {
+    const multiIdSpec = {
+      data: {
+        values: [
+          { x: 1, y: 1, z: 1, g: "a" },
+          { x: 2, y: 2, z: 2, g: "b" },
+        ],
+      },
+      aes: { x: { field: "x" }, y: { field: "y" }, color: { field: "z" } },
+      layers: [{ geom: "point" }],
+      facet: { wrap: { field: "g" }, ncol: 1, strip: { position: "left" } },
+    };
+    const { io, out } = makeIO(JSON.stringify(multiIdSpec));
+    expect(await runCLI(["--id-prefix", "chart a/1"], io)).toBe(0);
+    const svg = out.join("");
+    const ids = [...svg.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]!);
+    const refs = [...svg.matchAll(/url\(#([^)]+)\)/g)].map((m) => m[1]!);
+
+    expect(ids).toContain("chart_a_1-gg-clip-0");
+    expect(ids).toContain("chart_a_1-gg-strip-clip-0");
+    expect(ids).toContain("chart_a_1-gg-ramp-color");
+    for (const id of ids) expect(id.startsWith("chart_a_1-")).toBe(true);
+    for (const ref of refs) expect(ids).toContain(ref);
+  });
+
+  it("keeps default unprefixed SVG output for omitted or empty --id-prefix", async () => {
+    const omitted = makeIO(JSON.stringify(SPEC));
+    const empty = makeIO(JSON.stringify(SPEC));
+    expect(await runCLI([], omitted.io)).toBe(0);
+    expect(await runCLI(["--id-prefix", ""], empty.io)).toBe(0);
+    expect(omitted.out.join("")).toContain('id="gg-clip-0"');
+    expect(empty.out.join("")).toBe(omitted.out.join(""));
+  });
+
+  it("exit 2 when --id-prefix is missing its value", async () => {
+    const { io, err } = makeIO(JSON.stringify(SPEC));
+    expect(await runCLI(["--id-prefix"], io)).toBe(2);
+    expect(err.join("\n")).toContain("--id-prefix needs a prefix");
   });
 });
