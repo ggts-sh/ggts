@@ -17,17 +17,26 @@
  */
 import { describe, expect, it } from "bun:test";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
+import react from "@vitejs/plugin-react";
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { build } from "vite";
 
+import { partitionChunkClosure } from "./chunk-closure";
+
 const root = import.meta.dir;
 
-async function buildFixture(fixtureName: string): Promise<{
+async function buildBundle(options: {
+  outName: string;
+  entry: string;
+  kind: "svelte" | "react";
+  split: boolean;
+}): Promise<{
   moduleIds: string[];
+  asyncModuleIds: string[];
   rawBytes: number;
 }> {
-  const outDir = path.join(root, "results", "bundles", `_ggplot-treeshake-${fixtureName}`);
+  const outDir = path.join(root, "results", "bundles", `_ggplot-treeshake-${options.outName}`);
   mkdirSync(outDir, { recursive: true });
 
   // bun test exports NODE_ENV=test, which flips esm-env/vite-plugin-svelte to
@@ -39,23 +48,36 @@ async function buildFixture(fixtureName: string): Promise<{
     result = await build({
       configFile: false,
       logLevel: "error",
-      plugins: [svelte({ compilerOptions: { css: "injected" }, emitCss: false })],
+      plugins: [
+        options.kind === "react"
+          ? react()
+          : svelte({ compilerOptions: { css: "injected" }, emitCss: false }),
+      ],
       build: {
-        lib: {
-          entry: path.join(root, "fixtures", fixtureName, "entry.ts"),
-          formats: ["es"],
-          fileName: () => "bundle.js",
-        },
         outDir,
         emptyOutDir: true,
         minify: "esbuild",
         target: "es2022",
-        rollupOptions: { external: [] },
         write: true,
+        ...(options.split
+          ? {
+              rollupOptions: {
+                input: options.entry,
+                preserveEntrySignatures: "exports-only" as const,
+              },
+            }
+          : {
+              lib: {
+                entry: options.entry,
+                formats: ["es" as const],
+                fileName: () => "bundle.js",
+              },
+              rollupOptions: { external: [] },
+            }),
       },
       resolve: {
-        conditions: ["svelte", "browser", "import", "module", "default"],
-        // Hermetic: resolve the adapter from source so the unit CI lane (which
+        conditions: ["svelte", "browser", "import", "module", "production", "default"],
+        // Hermetic: resolve adapters from source so the unit CI lane (which
         // builds only spec/core/cli dist) can run this test. Core/spec still
         // resolve to dist, matching what measure-bundles.ts records.
         alias: [
@@ -67,8 +89,17 @@ async function buildFixture(fixtureName: string): Promise<{
             find: /^@ggts-sh\/svelte\/lean$/,
             replacement: path.join(root, "../../packages/svelte/src/lib/lean.ts"),
           },
+          {
+            find: /^@ggts-sh\/react$/,
+            replacement: path.join(root, "../../packages/react/src/index.ts"),
+          },
+          {
+            find: /^@ggts-sh\/react\/lean$/,
+            replacement: path.join(root, "../../packages/react/src/lean.ts"),
+          },
         ],
       },
+      define: { "process.env.NODE_ENV": JSON.stringify("production") },
     });
   } finally {
     if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
@@ -76,12 +107,26 @@ async function buildFixture(fixtureName: string): Promise<{
   }
 
   const outputs = (Array.isArray(result) ? result : [result]).flatMap((item) => item.output ?? []);
-  const chunk = outputs.find((item) => item.type === "chunk");
-  expect(chunk?.type).toBe("chunk");
-  if (chunk?.type !== "chunk") throw new Error("expected a chunk output");
+  const { initialChunks, asyncChunks } = partitionChunkClosure(
+    outputs,
+    options.split ? undefined : "bundle.js",
+  );
+  const moduleIds = initialChunks.flatMap((chunk) => Object.keys(chunk.modules));
+  const asyncModuleIds = asyncChunks.flatMap((chunk) => Object.keys(chunk.modules));
+  let rawBytes = 0;
+  for (const chunk of initialChunks) {
+    rawBytes += readFileSync(path.join(outDir, chunk.fileName)).byteLength;
+  }
+  return { moduleIds, asyncModuleIds, rawBytes };
+}
 
-  const raw = readFileSync(path.join(outDir, "bundle.js"));
-  return { moduleIds: Object.keys(chunk.modules), rawBytes: raw.byteLength };
+function buildFixture(fixtureName: string) {
+  return buildBundle({
+    outName: fixtureName,
+    entry: path.join(root, "fixtures", fixtureName, "entry.ts"),
+    kind: "svelte",
+    split: false,
+  });
 }
 
 /** Specialty modules a point/line GGPlot app must never bundle. */
@@ -191,6 +236,49 @@ describe("GGPlot temporal scale bundle (positive control)", () => {
     expect(included(moduleIds, "node_modules/temporal-polyfill/")).toEqual([]);
     expect(included(moduleIds, "temporal-polyfill").length).toBeGreaterThan(0);
     expect(included(moduleIds, "install-temporal").length).toBeGreaterThan(0);
+  }, 120_000);
+});
+
+const LAZY_EXPORT_PATTERNS = [
+  "dom/client-export",
+  "dom/export-entry",
+  "render-svg.js",
+  "pipeline/run-scene",
+  "editions-slim",
+  "theme-slim",
+];
+
+const SVELTE_ONLY_LAZY_EXPORT_PATTERNS = [
+  ...LAZY_EXPORT_PATTERNS,
+  "render-svg-marks.js",
+  "render-svg-scene.js",
+];
+
+describe("GGPlot lazy export bundle split", () => {
+  it("moves client export modules out of the Svelte lean initial chunk closure", async () => {
+    const { moduleIds, asyncModuleIds } = await buildBundle({
+      outName: "split-svelte-lean",
+      entry: path.join(root, "fixtures", "ggplot-scatter-lean", "entry.ts"),
+      kind: "svelte",
+      split: true,
+    });
+    for (const pattern of SVELTE_ONLY_LAZY_EXPORT_PATTERNS) {
+      expect(included(moduleIds, pattern), `initial:${pattern}`).toEqual([]);
+      expect(included(asyncModuleIds, pattern).length, `async:${pattern}`).toBeGreaterThan(0);
+    }
+  }, 120_000);
+
+  it("moves client export modules out of the React lean initial chunk closure", async () => {
+    const { moduleIds, asyncModuleIds } = await buildBundle({
+      outName: "split-react-lean",
+      entry: path.join(root, "entries", "ggsvelte-react-lean__scatter-color.ts"),
+      kind: "react",
+      split: true,
+    });
+    for (const pattern of LAZY_EXPORT_PATTERNS) {
+      expect(included(moduleIds, pattern), `initial:${pattern}`).toEqual([]);
+      expect(included(asyncModuleIds, pattern).length, `async:${pattern}`).toBeGreaterThan(0);
+    }
   }, 120_000);
 });
 

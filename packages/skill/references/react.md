@@ -84,8 +84,10 @@ before enabling Inspect, selection, zoom, or linked charts. Its grammar and
 event semantics are shared; translate Svelte template syntax into JSX.
 Pass functions as React props, use React state for application state, and
 use a ref for `resetScales()`, `setZoom()`, `exportSvg()`, and `exportPng()`.
-Exports accept optional `width` and `height`; PNG also accepts `scale` (default
-`2`). Both omit interaction chrome and elements marked `data-export-exclude`.
+Both export methods return promises (`await plot.exportSvg(...)`,
+`await plot.exportPng(...)`) and load `@ggts-sh/core/export` on demand. Exports
+accept optional `width` and `height`; PNG also accepts `scale` (default `2`).
+Both omit interaction chrome and elements marked `data-export-exclude`.
 
 - `<Inspect />` declares inspection. Keep its `mode`, `crosshair`, `tooltip`
   (`false` for crosshair-only axis readouts), pinning, `identity`, and custom

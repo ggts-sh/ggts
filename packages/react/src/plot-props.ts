@@ -2,7 +2,7 @@ import type { CompositionDiagnostic } from "@ggts-sh/compose";
 import type { ReactNode } from "react";
 
 import type { CellValue, RenderModel } from "@ggts-sh/core";
-import type { ExportPngOptions, ExportSvgOptions } from "@ggts-sh/core/dom";
+import type { ExportPngOptions, ExportSvgOptions } from "@ggts-sh/core/export";
 import type {
   InteractionDiagnostic,
   LegendFocusEvent,
@@ -36,7 +36,7 @@ import type { PlotInspection } from "./interaction.js";
 export interface GGPlotHandle {
   resetScales(): void;
   setZoom(domains: Partial<ZoomDomains>): void;
-  exportSvg(options?: ExportSvgOptions): string;
+  exportSvg(options?: ExportSvgOptions): Promise<string>;
   exportPng(options?: ExportPngOptions): Promise<Blob>;
 }
 

@@ -91,6 +91,7 @@ const svg = renderToSVGString(
 | `@ggts-sh/core/headless/register` | Tree-shakeable basic geom/stat family registration  |
 | `@ggts-sh/core/data`              | Bundled teaching datasets for any framework         |
 | `@ggts-sh/core/dom`               | Browser canvas draw + hit index                     |
+| `@ggts-sh/core/export`            | Browser SVG/PNG export helpers (lazy-load entry)    |
 | `@ggts-sh/core/temporal`          | Temporal polyfill entry                             |
 
 CLI without installing this package as a library:

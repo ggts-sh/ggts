@@ -7,7 +7,7 @@ import { LEGEND_ROW_HEIGHT } from "./legend.js";
 import type { ThemeTokens } from "./theme.js";
 import { linetypeDash } from "./mark-style.js";
 import { escapeXML, px, themeAttr } from "./render-svg-format.js";
-import { pointShape } from "./render-svg-marks.js";
+import { pointShape } from "./render-svg-mark-helpers.js";
 import type { PointShape } from "./scales/style.js";
 
 function renderLegendStroke(input: {

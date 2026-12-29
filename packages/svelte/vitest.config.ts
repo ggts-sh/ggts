@@ -23,6 +23,7 @@ export default defineConfig({
       "@ggts-sh/core/canvas",
       "@ggts-sh/core/data",
       "@ggts-sh/core/dom",
+      "@ggts-sh/core/export",
       "@ggts-sh/core/headless",
       "@ggts-sh/core/headless/register",
       "@ggts-sh/core/interaction",

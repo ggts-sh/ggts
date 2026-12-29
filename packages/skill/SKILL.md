@@ -184,8 +184,8 @@ readouts (`crosshair="x"|"y"|"xy"|"none"` chooses guides independently of
 tooltip card); `select` / `zoom` on `<GGPlot>`; legend emphasis and
 data-changing filter via `<GuideLegend channel="color" focus />` / `filter` or
 `<GuideColorsteps channel="fill" focus />` / `filter` (per aesthetic; host-only,
-not in guide helpers / PortableSpec); client `exportSvg()` and `exportPng()`
-instance/ref methods on `<GGPlot>`. GGPlot renders no built-in tool rail:
+not in guide helpers / PortableSpec); async client `exportSvg()` and `exportPng()`
+instance/ref methods on `<GGPlot>` (load `@ggts-sh/core/export` on demand). GGPlot renders no built-in tool rail:
 direct gestures compose, and conflicting drag gestures bind `tool` from
 external UI. Row identity for selection, legend focus, and linked views
 **defaults** to an `id` column when present, else the row index (order-stable

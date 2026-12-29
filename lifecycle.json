@@ -7781,6 +7781,33 @@
     },
     {
       "package": "@ggts-sh/core",
+      "entry": "./export",
+      "source": "packages/core/src/dom/export-entry.ts",
+      "exports": {
+        "ExportPngOptions": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "ExportSvgOptions": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "PlotExportInput": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "exportPlotPng": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "exportPlotSvg": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        }
+      }
+    },
+    {
+      "package": "@ggts-sh/core",
       "entry": "./svg-live",
       "source": "packages/core/src/svg-live/index.ts",
       "exports": {
