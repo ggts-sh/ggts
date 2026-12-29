@@ -18,16 +18,15 @@ import {
 import type { PositionScale } from "../scales/train.js";
 import type { ThemeTokens } from "../theme.js";
 
-import type { FacetPanelDef, FacetStripConfig } from "./facets.js";
-import { DEFAULT_FACET_STRIP } from "./facets.js";
-import { measureFacetStripBand } from "./facets-strip.js";
+import { requireFacetRuntime } from "./facet-registry.js";
+import type { FacetPanelDef, FacetStripConfig } from "./facets-types.js";
+import { DEFAULT_FACET_STRIP } from "./facets-types.js";
 import type { AxisGuideAppearance } from "./guide-config.js";
 import { LEGEND_EDGE_PAD } from "./layout-helpers.js";
 import { containedRightLegendY } from "./legend-right-y.js";
 import { resolvePanelLayoutChrome, type PanelLayoutChrome } from "./panel-layout-chrome.js";
 import type { HeadingWidths } from "./panel-layout-heading.js";
 import { applyFixedAspectLayout, type FixedAspectCoordSpec } from "./panel-layout-fixed.js";
-import { placeFacetPanels } from "./panel-layout-facet-place.js";
 import { placeSinglePanelFromChrome } from "./panel-layout-single.js";
 import type {
   FacetScaleFreedom,
@@ -255,18 +254,23 @@ export function layoutPanels(input: PanelLayoutInput): PanelLayoutResult {
     title: Math.max(1, options.width - 8),
     caption: Math.max(1, options.width - 8),
   });
-  let stripBand = measureFacetStripBand({
-    faceted,
-    strip,
-    panels: facetPanels,
-    measurer: chrome.measurer,
-    stripSize: input.theme.stripSize,
-  });
+  const facetRuntime = faceted ? requireFacetRuntime() : null;
+  let stripBand =
+    facetRuntime === null
+      ? 0
+      : facetRuntime.measureFacetStripBand({
+          faceted,
+          strip,
+          panels: facetPanels,
+          measurer: chrome.measurer,
+          stripSize: input.theme.stripSize,
+        });
   const buildPlacements = (resolvedChrome: PanelLayoutChrome) => {
     const axis = { x: input.hGuide, y: input.vGuide };
     const rightLabelMargin = input.rightLabelMargin ?? 0;
-    return faceted
-      ? placeFacetPanels({
+    return facetRuntime === null
+      ? [placeSinglePanelFromChrome(resolvedChrome, axis, options, rightLabelMargin)]
+      : facetRuntime.placeFacetPanels({
           nrow,
           ncol,
           facetPanels,
@@ -277,8 +281,7 @@ export function layoutPanels(input: PanelLayoutInput): PanelLayoutResult {
           axis,
           options,
           rightLabelMargin,
-        })
-      : [placeSinglePanelFromChrome(resolvedChrome, axis, options, rightLabelMargin)];
+        });
   };
   let placements = buildPlacements(chrome);
   ({ chrome, placements } = constrainPanelHeadings({
@@ -302,13 +305,13 @@ export function layoutPanels(input: PanelLayoutInput): PanelLayoutResult {
   // rotated labels (#611). Left/right strip height does not feed approxH, so
   // one remeasure converges.
   if (
-    faceted &&
+    facetRuntime !== null &&
     strip.show &&
     (strip.position === "left" || strip.position === "right") &&
     placements.length > 0
   ) {
     const sideMaxAdvance = Math.min(...placements.map((placement) => placement.height));
-    const cappedBand = measureFacetStripBand({
+    const cappedBand = facetRuntime.measureFacetStripBand({
       faceted,
       strip,
       panels: facetPanels,

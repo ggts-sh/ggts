@@ -71,16 +71,13 @@ export type {
   ZoomOptions,
 } from "./interaction.js";
 
+export { CoordPolar, CoordRadial } from "./coord-polar.js";
+export { Facet, FacetGrid, FacetWrap } from "./facets.js";
 export {
   Coord,
   CoordFixed,
   CoordFlip,
-  CoordPolar,
-  CoordRadial,
   CoordSf,
-  Facet,
-  FacetGrid,
-  FacetWrap,
   GuideAxis,
   GuideColorbar,
   GuideColorsteps,
@@ -343,13 +340,16 @@ export {
   registerBasicSegments,
   registerBinnedColor,
   registerContinuousLegend,
+  registerCoordTransform,
   registerDefaultOrdinalColor,
   registerDiscreteLegend,
+  registerFacets,
   registerFiniteStyle,
   registerIdentityColor,
   registerManualColor,
   registerNumericStyle,
   registerOrdinalColor,
+  registerPolar,
   registerSequentialColor,
   registerBin,
   registerBin2d,

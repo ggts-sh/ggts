@@ -7,8 +7,8 @@ import { MetricsTableMeasurer, type TextMeasurer } from "../layout/measure.js";
 import type { SceneAxis, ScenePanel, SceneTick } from "../scene.js";
 import type { PositionScale } from "../scales/train.js";
 
-import type { FacetPanelDef } from "./facets.js";
-import { capSideStripLabel, isSideStrip } from "./facets-strip.js";
+import { requireFacetRuntime } from "./facet-registry.js";
+import type { FacetPanelDef } from "./facets-types.js";
 import { axisTicks, xAxisBandTitleOffset } from "./layout-helpers.js";
 import type { PanelPlacement } from "./panel-layout.js";
 
@@ -127,14 +127,14 @@ function buildScenePanel(
   const projectBottom = (tick: SceneTick): SceneTick => ({
     ...tick,
     pos:
-      projector === undefined
+      projector === undefined || !projector.x.active
         ? tick.pos
         : projector.x.projectFraction(tick.pos / placement.width) * placement.width,
   });
   const projectLeft = (tick: SceneTick): SceneTick => ({
     ...tick,
     pos:
-      projector === undefined
+      projector === undefined || !projector.y.active
         ? tick.pos
         : (1 - projector.y.projectFraction(1 - tick.pos / placement.height)) * placement.height,
   });
@@ -173,10 +173,13 @@ function buildScenePanel(
   const label = input.facetPanels[p]!.label;
   const hasStrip = label !== "";
   const strip = input.strip!;
-  const stripLabel =
-    hasStrip && strip.show && isSideStrip(strip.position)
-      ? capSideStripLabel(label, placement.height, measurer, stripSize)
-      : label;
+  let stripLabel = label;
+  if (hasStrip && strip.show) {
+    const facetRuntime = requireFacetRuntime();
+    if (facetRuntime.isSideStrip(strip.position)) {
+      stripLabel = facetRuntime.capSideStripLabel(label, placement.height, measurer, stripSize);
+    }
+  }
   return {
     identity: input.facetPanels[p]!.identity,
     id: input.facetPanels[p]!.id,

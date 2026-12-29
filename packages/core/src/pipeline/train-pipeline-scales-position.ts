@@ -45,17 +45,23 @@ export function trainPipelinePositionScales(input: {
     ...yTraining.scaleDiagnostics,
   ];
 
-  const panelScales = trainFreePanelScales({
-    scalesConfig,
-    panelFrames,
-    panelCount: facetPanels.length,
-    freeX,
-    freeY,
-    fixedX: xTraining.scale,
-    fixedY: yTraining.scale,
-    warnings,
-    scaleDiagnostics,
-  });
+  const panelScales =
+    !freeX && !freeY
+      ? Array.from({ length: facetPanels.length }, () => ({
+          x: xTraining.scale,
+          y: yTraining.scale,
+        }))
+      : trainFreePanelScales({
+          scalesConfig,
+          panelFrames,
+          panelCount: facetPanels.length,
+          freeX,
+          freeY,
+          fixedX: xTraining.scale,
+          fixedY: yTraining.scale,
+          warnings,
+          scaleDiagnostics,
+        });
 
   return { xTraining, yTraining, panelScales, xInputs, yInputs, allFrames, scaleDiagnostics };
 }

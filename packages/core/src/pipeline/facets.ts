@@ -15,7 +15,7 @@ import { resolveFacetWrap } from "./facets-wrap.js";
 import type { PipelineWarning } from "./types.js";
 
 export type { FacetPanelDef, FacetLayout, FacetStripConfig } from "./facets-types.js";
-export { SINGLE_PANEL, DEFAULT_FACET_STRIP } from "./facets-types.js";
+export { SINGLE_PANEL } from "./facets-types.js";
 
 function resolveStripConfig(facet: FacetSpec): FacetStripConfig {
   return {

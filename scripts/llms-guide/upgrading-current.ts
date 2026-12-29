@@ -23,6 +23,32 @@ rather than creating a second policy.
 
 ## 0.63 to 0.64
 
+### Opt-in facet, coord-transform, and polar registration
+
+Facet partitioning/layout (including strip contrast), post-stat coordinate
+transform projection/tessellation, and polar/radial coordinate projection live
+behind three idempotent registration calls exported from \`@ggts-sh/core\`,
+\`@ggts-sh/core/headless/register\`, \`@ggts-sh/svelte\`, \`@ggts-sh/svelte/lean\`,
+\`@ggts-sh/react\`, and \`@ggts-sh/react/lean\`:
+
+- \`registerFacets()\` installs facet wrap/grid partitioning, panel layout,
+  free-scale axis sharing, strip measurement, and strip contrast diagnostics.
+- \`registerCoordTransform()\` installs post-stat coordinate transform
+  projection and adaptive path/segment tessellation.
+- \`registerPolar()\` installs polar/radial projection, annular sector
+  geometry, radial panel scale remapping, and calls \`registerCoordTransform()\`.
+
+Default entries (\`registerBasic()\`, \`registerAll()\`, \`@ggts-sh/core/render\`,
+\`@ggts-sh/svelte\`, and \`@ggts-sh/react\`) call all three. On
+\`@ggts-sh/core/headless\`, \`@ggts-sh/svelte/lean\`, and \`@ggts-sh/react/lean\`,
+spec-driven callers using facets, \`coordTransform()\`, or polar/radial
+coordinates call the matching register function at startup. Direct
+\`buildPanelCoordProjector(scales, { type: "radial" })\` callers require
+\`registerPolar()\`. On Svelte and React lean entries, \`<FacetWrap>\`,
+\`<FacetGrid>\`, \`<Facet>\`, \`<CoordPolar>\`, and \`<CoordRadial>\`
+self-register on import; on Svelte, \`<CoordTransform>\` self-registers too
+(React exposes \`<Coord>\` without self-registration).
+
 ### Non-date React scale components stop installing Temporal formatting
 
 Non-date scale components in \`@ggts-sh/react\` and \`@ggts-sh/react/lean\`, such
@@ -447,49 +473,5 @@ and [agent workflow](/guide/agents) exercise the new package names.
 
 Earlier sections describe the pre-rename releases; old names in those notes
 refer to the packages published at that time.
-
-## 0.38 to 0.39
-
-### Explicit Temporal registration for spec-driven charts
-
-\`GGPlot\` no longer installs \`@js-temporal/polyfill\` when its module loads.
-The numeric scatter fixture drops 59.5 KB gzip as a result.
-
-Temporal scale children such as \`<ScaleXDate>\`, \`<ScaleYDatetime>\`, and
-\`<ScaleColorDate>\` install full Temporal parsing and guide planning, so
-component-composed temporal charts need no source change. ISO strings with no
-explicit temporal options keep the lean UTC inference path.
-
-Charts driven through \`spec\` or \`layers\` have no temporal child to install
-the runtime. Call \`installTemporal()\` once before mounting when those charts
-use an explicit temporal parser, timezone, date interval, or full Temporal
-guide planning. \`registerAll()\` includes the same install.
-
-\`\`\`svelte fragment
-<script lang="ts">
-  import { GGPlot, installTemporal } from "@ggsvelte/svelte";
-
-  installTemporal();
-
-  const temporalSpec = {
-    data: {
-      values: [
-        { when: "2026-01-01", value: 10 },
-        { when: "2026-02-01", value: 20 },
-        { when: "2026-03-01", value: 15 },
-      ],
-    },
-    layers: [{ geom: "point" as const, aes: { x: "when", y: "value" } }],
-    scales: {
-      x: {
-        type: "time" as const,
-        temporalKind: "date" as const,
-      },
-    },
-  };
-</script>
-
-<GGPlot spec={temporalSpec} width={480} height={320} />
-\`\`\`
 
 `;

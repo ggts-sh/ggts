@@ -1,8 +1,52 @@
 /**
- * Legacy release notes, part 1 (0.28 back to 0.12).
+ * Legacy release notes, part 1 (0.38 back to 0.12).
  */
 
-export const UPGRADING_LEGACY_1_MD = `## 0.28 to 0.29
+export const UPGRADING_LEGACY_1_MD = `## 0.38 to 0.39
+
+### Explicit Temporal registration for spec-driven charts
+
+\`GGPlot\` no longer installs \`@js-temporal/polyfill\` when its module loads.
+The numeric scatter fixture drops 59.5 KB gzip as a result.
+
+Temporal scale children such as \`<ScaleXDate>\`, \`<ScaleYDatetime>\`, and
+\`<ScaleColorDate>\` install full Temporal parsing and guide planning, so
+component-composed temporal charts need no source change. ISO strings with no
+explicit temporal options keep the lean UTC inference path.
+
+Charts driven through \`spec\` or \`layers\` have no temporal child to install
+the runtime. Call \`installTemporal()\` once before mounting when those charts
+use an explicit temporal parser, timezone, date interval, or full Temporal
+guide planning. \`registerAll()\` includes the same install.
+
+\`\`\`svelte fragment
+<script lang="ts">
+  import { GGPlot, installTemporal } from "@ggsvelte/svelte";
+
+  installTemporal();
+
+  const temporalSpec = {
+    data: {
+      values: [
+        { when: "2026-01-01", value: 10 },
+        { when: "2026-02-01", value: 20 },
+        { when: "2026-03-01", value: 15 },
+      ],
+    },
+    layers: [{ geom: "point" as const, aes: { x: "when", y: "value" } }],
+    scales: {
+      x: {
+        type: "time" as const,
+        temporalKind: "date" as const,
+      },
+    },
+  };
+</script>
+
+<GGPlot spec={temporalSpec} width={480} height={320} />
+\`\`\`
+
+## 0.28 to 0.29
 
 ### Removed Tableau 10, Summer, Winter, and stone schemes
 

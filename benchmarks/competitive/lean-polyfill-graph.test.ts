@@ -49,6 +49,17 @@ async function buildEntry(entryName: string): Promise<{ moduleIds: string[]; raw
   return { moduleIds: Object.keys(chunk.modules), rawBytes: raw.byteLength };
 }
 
+const OPT_IN_FEATURE_PATTERNS = [
+  /facets-wrap\.js$/,
+  /panel-layout-facet-geometry\.js$/,
+  /facet-axis-sharing\.js$/,
+  /color-contrast\.js$/,
+  /coord-polar\.js$/,
+  /coord-tessellation\.js$/,
+  /coord-path-project\.js$/,
+  /coord-geometry\.js$/,
+];
+
 function expectPolyfillFree(
   { moduleIds, rawBytes }: { moduleIds: string[]; rawBytes: number },
   maxRawBytes: number,
@@ -57,6 +68,12 @@ function expectPolyfillFree(
   expect(moduleIds.filter((id) => id.includes("temporal-polyfill"))).toEqual([]);
   expect(moduleIds.filter((id) => /temporal-parse(?:-format)?\.js$/.test(id))).toEqual([]);
   expect(moduleIds.filter((id) => /stats\/spoke\.js$|position-boxplot\.js$/.test(id))).toEqual([]);
+  for (const pattern of OPT_IN_FEATURE_PATTERNS) {
+    expect(
+      moduleIds.filter((id) => pattern.test(id)),
+      String(pattern),
+    ).toEqual([]);
+  }
 
   // Pre-fix lean graphs carried the polyfill (~210KB raw extra); stay under the floor.
   expect(rawBytes).toBeGreaterThan(50_000);

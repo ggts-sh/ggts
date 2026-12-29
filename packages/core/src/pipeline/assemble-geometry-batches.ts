@@ -3,18 +3,18 @@
  */
 import type { NormalizedGeomName } from "@ggts-sh/spec";
 
-import { scalesForCoordExpand, type PanelCoordProjector } from "../coord-projector.js";
+import type { PanelCoordProjector } from "../coord-projector.js";
 import type { GeometryBatch } from "../scene.js";
 import type { PositionScale } from "../scales/train.js";
 
 import { geometryPanelFrame } from "./assemble-geometry-panel-frame.js";
-import { createCoordTessellationBudget, projectGeometryBatch } from "./coord-geometry.js";
-import { projectPolarGeometryBatches } from "./coord-polar-geometry.js";
-import type { FacetPanelDef } from "./facets.js";
+import { requireCoordTransformRuntime } from "./coord-transform-registry.js";
+import type { FacetPanelDef } from "./facets-types.js";
 import { buildBatch, flipBatchInPlace } from "./geometry.js";
 import { getGeomHooks } from "./geometry-registry.js";
 import type { PanelPlacement } from "./panel-layout.js";
 import type { ResolvedStyleScales } from "./geometry-style.js";
+import { requirePolarRuntime } from "./polar-registry.js";
 import type { LayerFrame, PipelineWarning, ResolvedColorScale } from "./types.js";
 
 /**
@@ -98,7 +98,7 @@ function scalesForProjector(
   ) {
     return panelScale;
   }
-  return scalesForCoordExpand(panelScale, projector.expand, {
+  return requireCoordTransformRuntime().scalesForCoordExpand(panelScale, projector.expand, {
     ...(projector.polarTheta !== undefined && { theta: projector.polarTheta }),
     ...(projector.thetaLimits !== undefined && { thetaLimits: projector.thetaLimits }),
     ...(projector.rLimits !== undefined && { rLimits: projector.rLimits }),
@@ -145,12 +145,16 @@ function buildPanelGeometryBatches(input: {
     styles,
     warnings,
   );
-  const tessellationBudget = createCoordTessellationBudget(built);
+  const needsProject =
+    projector !== undefined &&
+    (projector.x.active || projector.y.active || projector.polar !== undefined);
+  const coordRuntime = needsProject ? requireCoordTransformRuntime() : null;
+  const tessellationBudget = coordRuntime?.createCoordTessellationBudget(built);
   let panelBatches: GeometryBatch[] = [];
   for (const batch of built) {
     if (flip) flipBatchInPlace(batch, placement.width, placement.height);
-    if (projector !== undefined) {
-      projectGeometryBatch(
+    if (coordRuntime !== null && projector !== undefined) {
+      coordRuntime.projectGeometryBatch(
         batch,
         projector,
         placement.width,
@@ -163,7 +167,7 @@ function buildPanelGeometryBatches(input: {
     panelBatches.push(batch);
   }
   if (projector?.polar !== undefined) {
-    panelBatches = projectPolarGeometryBatches(
+    panelBatches = requirePolarRuntime().projectPolarGeometryBatches(
       panelBatches,
       projector,
       placement.width,
