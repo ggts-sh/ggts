@@ -2,7 +2,7 @@
  * Channel and DataRef form classification for TypeBox 1.x error mapping.
  * Path/schema walk: validate-schema-walk.ts. SpecError mapping: validate-map-errors.ts.
  */
-import type { TLocalizedValidationError } from "typebox/error";
+import type { CompactValidationError } from "./validate-compact-errors.js";
 
 import { CHANNELS } from "./schema-catalog.js";
 import { isRecord, pathSegments, type UnionMemberInfo } from "./validate-schema-walk.js";
@@ -72,14 +72,14 @@ const DATA_DISCRIMINATORS = ["values", "columns", "name"] as const;
  * `values`) while still surfacing typos and form-illegal keys.
  */
 export function additionalPropertyNames(
-  group: readonly TLocalizedValidationError[],
+  group: readonly CompactValidationError[],
   ignoreKeys: ReadonlySet<string> = new Set(),
 ): string[] {
   const names = new Set<string>();
   for (const error of group) {
     if (error.keyword !== "additionalProperties") continue;
-    const listed = Array.isArray(error.params.additionalProperties)
-      ? error.params.additionalProperties
+    const listed = Array.isArray(error.params["additionalProperties"])
+      ? (error.params["additionalProperties"] as string[])
       : [];
     for (const key of listed) {
       if (!ignoreKeys.has(key)) names.add(key);
@@ -89,7 +89,7 @@ export function additionalPropertyNames(
 }
 
 export function hasActionableAddlNoise(
-  group: readonly TLocalizedValidationError[],
+  group: readonly CompactValidationError[],
   ignoreKeys: ReadonlySet<string>,
 ): boolean {
   return additionalPropertyNames(group, ignoreKeys).length > 0;

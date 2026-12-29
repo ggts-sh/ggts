@@ -8,8 +8,11 @@ export function renderValidatorSource(input: {
   nodesJson: string;
   rootIdx: number;
   hasMinOrMaxLength: boolean;
+  geomNodeIdsJson: string;
+  tagNodeIdsJson: string;
 }): string {
-  const { regexLiterals, nodesJson, rootIdx, hasMinOrMaxLength } = input;
+  const { regexLiterals, nodesJson, rootIdx, hasMinOrMaxLength, geomNodeIdsJson, tagNodeIdsJson } =
+    input;
   const guardImport = hasMinOrMaxLength ? `import { Guard } from "typebox/guard";\n\n` : "";
   const lengthChecks = hasMinOrMaxLength
     ? `      if (n[1] >= 0 && !Guard.IsMinLength(v, n[1])) return false;
@@ -25,8 +28,18 @@ export function renderValidatorSource(input: {
  * discriminator dispatch. Semantics are pinned against a runtime-compiled
  * TypeBox validator by packages/spec/tests/plot-spec-validator-generated.test.ts.
  */
-${guardImport}const R: readonly RegExp[] = [${regexLiterals}];
-const N: readonly unknown[] = ${nodesJson};
+${guardImport}export const REGEXES: readonly RegExp[] = [${regexLiterals}];
+export const NODES: readonly unknown[] = ${nodesJson};
+export const ROOT_ID = ${rootIdx};
+export const GEOM_NODE_IDS: Readonly<Record<string, number>> = ${geomNodeIdsJson};
+export const TAG_NODE_IDS: Readonly<{
+  FieldRef: number;
+  DataValues: number;
+  DataColumns: number;
+  DataName: number;
+}> = ${tagNodeIdsJson};
+const R = REGEXES;
+const N = NODES;
 const sets = /* @__PURE__ */ new Map<string, Set<string>>();
 const reqs = /* @__PURE__ */ new Map<string, readonly string[]>();
 
@@ -155,6 +168,10 @@ ${lengthChecks}      if (n[3] >= 0 && !R[n[3]]!.test(v)) return false;
     }
   }
   return false;
+}
+
+export function CheckNode(id: number, value: unknown): boolean {
+  return run(id, value);
 }
 
 export function Check(value: unknown): boolean {

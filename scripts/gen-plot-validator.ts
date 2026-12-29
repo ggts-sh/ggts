@@ -381,11 +381,30 @@ export function compileSchemaValidatorSource(rootSchema: {
     (node) =>
       Array.isArray(node) && node[0] === 3 && node.length > 1 && (node[1] >= 0 || node[2] >= 0),
   );
+  const geomNodeIds: Record<string, number> = {};
+  const layerSpecIdx = defIdx.get("LayerSpec");
+  if (layerSpecIdx !== undefined) {
+    const layerNode = nodes[layerSpecIdx];
+    if (Array.isArray(layerNode) && layerNode[0] === 11 && layerNode[1] === "geom") {
+      const discMap = layerNode[2] as Record<string, number[]>;
+      for (const [geom, branchIds] of Object.entries(discMap)) {
+        if (branchIds.length === 1) geomNodeIds[geom] = branchIds[0]!;
+      }
+    }
+  }
+  const tagNodeIds = {
+    FieldRef: defIdx.get("FieldRef") ?? -1,
+    DataValues: defIdx.get("DataValues") ?? -1,
+    DataColumns: defIdx.get("DataColumns") ?? -1,
+    DataName: defIdx.get("DataName") ?? -1,
+  };
   return renderValidatorSource({
     regexLiterals,
     nodesJson: JSON.stringify(nodes),
     rootIdx,
     hasMinOrMaxLength,
+    geomNodeIdsJson: JSON.stringify(geomNodeIds),
+    tagNodeIdsJson: JSON.stringify(tagNodeIds),
   });
 }
 

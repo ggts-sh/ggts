@@ -3,18 +3,15 @@
  * numeric range, and default type normalization.
  * Union classification: validate-map-path-unions.ts. Orchestrator: validate-map-errors.ts.
  */
-import type { TLocalizedValidationError } from "typebox/error";
-
 import type { SpecError } from "./errors.js";
 import { didYouMean } from "./errors.js";
 import {
-  additionalPropertiesIsClosed,
-  numberBounds,
-  objectPropertyNames,
-  pointerGet,
-  schemaAtInstancePath,
-  schemaAtSchemaPath,
-} from "./validate-schema-walk.js";
+  compactAdditionalPropertiesIsClosed,
+  compactNumberBounds,
+  compactObjectPropertyNames,
+  type CompactValidationError,
+} from "./validate-compact-errors.js";
+import { pointerGet } from "./validate-schema-walk.js";
 import { additionalPropertyNames } from "./validate-map-forms.js";
 import type { MapErrorsContext } from "./validate-map-errors.js";
 
@@ -27,7 +24,7 @@ function formatDiagnosticValue(value: unknown): string | undefined {
 /** Map remaining keywords after union classification (or when no anyOf/const). */
 export function mapKeywordPathGroup(
   instancePath: string,
-  group: readonly TLocalizedValidationError[],
+  group: readonly CompactValidationError[],
   ctx: MapErrorsContext,
   path: string,
   key: string,
@@ -39,11 +36,7 @@ export function mapKeywordPathGroup(
   const addl = group.find((e) => e.keyword === "additionalProperties");
   if (addl !== undefined) {
     const listed = additionalPropertyNames(group, activeFormKeys ?? new Set());
-    const objectSchema =
-      (typeof addl.schemaPath === "string"
-        ? schemaAtSchemaPath(ctx.schema, instancePath, addl.schemaPath)
-        : null) ?? schemaAtInstancePath(ctx.schema, instancePath);
-    if (!additionalPropertiesIsClosed(objectSchema)) {
+    if (!compactAdditionalPropertiesIsClosed(addl.nodeId)) {
       return listed.map((prop) => {
         const propPath = `${path}/${prop}`;
         const propValue = pointerGet(ctx.value, `${instancePath}/${prop}`);
@@ -55,7 +48,7 @@ export function mapKeywordPathGroup(
       });
     }
     const properties =
-      activeFormKeys === null ? objectPropertyNames(objectSchema) : [...activeFormKeys];
+      activeFormKeys === null ? compactObjectPropertyNames(addl.nodeId) : [...activeFormKeys];
     return listed.map((prop) => {
       const propPath = `${path}/${prop}`;
       const suggestion = didYouMean(prop, properties);
@@ -76,8 +69,8 @@ export function mapKeywordPathGroup(
   // required: may list several missing keys.
   const req = group.find((e) => e.keyword === "required");
   if (req !== undefined) {
-    const missing = Array.isArray(req.params.requiredProperties)
-      ? req.params.requiredProperties
+    const missing = Array.isArray(req.params["requiredProperties"])
+      ? (req.params["requiredProperties"] as string[])
       : [];
     return missing.map((prop) => ({
       code: "missing-property" as const,
@@ -91,13 +84,10 @@ export function mapKeywordPathGroup(
     ["minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"].includes(e.keyword),
   );
   if (rangeErr !== undefined) {
-    const propSchema =
-      schemaAtInstancePath(ctx.schema, instancePath) ??
-      schemaAtSchemaPath(ctx.schema, instancePath, rangeErr.schemaPath);
-    let bounds = numberBounds(propSchema);
+    let bounds = compactNumberBounds(rangeErr.nodeId);
     if (bounds.length === 0) {
-      const limit = (rangeErr.params as { limit?: number }).limit;
-      const comparison = (rangeErr.params as { comparison?: string }).comparison;
+      const limit = rangeErr.params["limit"];
+      const comparison = rangeErr.params["comparison"];
       if (typeof limit === "number" && typeof comparison === "string") {
         bounds = [`${comparison} ${limit}`];
       }
@@ -112,14 +102,11 @@ export function mapKeywordPathGroup(
     ];
   }
 
-  // Lone const (Literal) without anyOf group — handled in union module when
-  // constErrs non-empty; fall through to default for remaining keywords (type, etc.).
-
-  // Normalize 1.x "must be X" wording toward the catalog's "Expected X" form.
+  // Normalize "must be X" wording toward the catalog's "Expected X" form.
   const first = group[0]!;
   let message = first.message;
   if (first.keyword === "type") {
-    const t = (first.params as { type?: string | string[] }).type;
+    const t = first.params["type"];
     const expected = Array.isArray(t) ? t.join("|") : t;
     if (typeof expected === "string") {
       message = `Expected ${expected}`;

@@ -1,125 +1,27 @@
 /**
  * Tier-1 schema shape walk: discriminator-aware layer branches + plot shell.
  *
+ * Uses the compiled `$defs` validator table (`generated/plot-spec-validator.ts`)
+ * and `collectCompactErrors()` so `validate()` never loads runtime TypeBox
+ * schemas (`schema.ts` / `typebox/schema`).
+ *
  * Shared geom branch lookup (`GEOM_BRANCHES`) is also used by validate() to
- * recognise known geoms for the tier-2 structural gate. Branch validity for
- * that gate comes from the compiled plot check (valid path) or from this
- * walk's per-layer `Value.Errors` result (invalid path) — not a second
- * interpreted `Value.Check` per layer (#1279).
+ * recognise known geoms for the tier-2 structural gate.
  *
  * Orchestrator: validate.ts. Error mapping: validate-map-errors.ts.
  */
-import { Errors as schemaErrors } from "typebox/schema";
-
 import type { SpecError } from "./errors.js";
-import { Check as plotSpecSchemaCheck } from "./generated/plot-spec-validator.js";
 import {
-  AreaLayerSchema,
-  BarLayerSchema,
-  BoxplotLayerSchema,
-  ColLayerSchema,
-  DensityLayerSchema,
-  Density2dLayerSchema,
-  Density2dFilledLayerSchema,
-  DotplotLayerSchema,
-  ErrorbarLayerSchema,
-  LinerangeLayerSchema,
-  PointrangeLayerSchema,
-  CrossbarLayerSchema,
-  HistogramLayerSchema,
-  FreqpolyLayerSchema,
-  HlineLayerSchema,
-  JitterLayerSchema,
-  LineLayerSchema,
-  PathLayerSchema,
-  PlotSpecSchema,
-  PointLayerSchema,
-  RasterLayerSchema,
-  HexLayerSchema,
-  RectLayerSchema,
-  RibbonLayerSchema,
-  SegmentLayerSchema,
-  CountLayerSchema,
-  ViolinLayerSchema,
-  FunctionLayerSchema,
-  PolygonLayerSchema,
-  AblineLayerSchema,
-  CurveLayerSchema,
-  MapLayerSchema,
-  BlankLayerSchema,
-  SfLayerSchema,
-  SfTextLayerSchema,
-  SfLabelLayerSchema,
-  SpokeLayerSchema,
-  RugLayerSchema,
-  StepLayerSchema,
-  QqLayerSchema,
-  QqLineLayerSchema,
-  RuleLayerSchema,
-  QuantileLayerSchema,
-  ContourLayerSchema,
-  SmoothLayerSchema,
-  TextLayerSchema,
-  LabelLayerSchema,
-  TileLayerSchema,
-  Bin2dLayerSchema,
-  VlineLayerSchema,
-} from "./schema.js";
+  Check as plotSpecSchemaCheck,
+  CheckNode,
+  GEOM_NODE_IDS,
+  ROOT_ID,
+} from "./generated/plot-spec-validator.js";
+import { collectCompactErrors } from "./validate-compact-errors.js";
 import { mapValueErrors, unknownGeomError } from "./validate-map-errors.js";
 
-/** Known geom → layer schema for branch-selected tier-1 walks and tier-2 eligibility. */
-export const GEOM_BRANCHES = {
-  point: PointLayerSchema,
-  line: LineLayerSchema,
-  path: PathLayerSchema,
-  col: ColLayerSchema,
-  bar: BarLayerSchema,
-  histogram: HistogramLayerSchema,
-  freqpoly: FreqpolyLayerSchema,
-  area: AreaLayerSchema,
-  ribbon: RibbonLayerSchema,
-  segment: SegmentLayerSchema,
-  count: CountLayerSchema,
-  violin: ViolinLayerSchema,
-  function: FunctionLayerSchema,
-  polygon: PolygonLayerSchema,
-  abline: AblineLayerSchema,
-  curve: CurveLayerSchema,
-  map: MapLayerSchema,
-  blank: BlankLayerSchema,
-  sf: SfLayerSchema,
-  sf_text: SfTextLayerSchema,
-  sf_label: SfLabelLayerSchema,
-
-  spoke: SpokeLayerSchema,
-  rug: RugLayerSchema,
-  step: StepLayerSchema,
-  qq: QqLayerSchema,
-  qq_line: QqLineLayerSchema,
-  rule: RuleLayerSchema,
-  hline: HlineLayerSchema,
-  vline: VlineLayerSchema,
-  jitter: JitterLayerSchema,
-  text: TextLayerSchema,
-  label: LabelLayerSchema,
-  smooth: SmoothLayerSchema,
-  quantile: QuantileLayerSchema,
-  contour: ContourLayerSchema,
-  boxplot: BoxplotLayerSchema,
-  density: DensityLayerSchema,
-  density_2d: Density2dLayerSchema,
-  density_2d_filled: Density2dFilledLayerSchema,
-  dotplot: DotplotLayerSchema,
-  errorbar: ErrorbarLayerSchema,
-  linerange: LinerangeLayerSchema,
-  pointrange: PointrangeLayerSchema,
-  crossbar: CrossbarLayerSchema,
-  rect: RectLayerSchema,
-  tile: TileLayerSchema,
-  bin_2d: Bin2dLayerSchema,
-  raster: RasterLayerSchema,
-  hex: HexLayerSchema,
-} as const;
+/** Known geom → compiled branch node id for tier-1 walks and tier-2 eligibility. */
+export const GEOM_BRANCHES: Readonly<Record<string, number>> = GEOM_NODE_IDS;
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -132,12 +34,15 @@ function acceptsData(part: { data: unknown } | { datasets: Record<string, unknow
 
 /**
  * Leave out inline data that the compiled check accepts. It has no errors to
- * report, and `Value.Errors` is far slower per cell. A layer's `data` has the
- * same schema as the plot's.
+ * report, and skipping valid tables keeps error walks O(1) on large data.
  */
 function withoutValidData(node: Record<string, unknown>): Record<string, unknown> {
   const { data, datasets } = node;
-  const rest = { ...node };
+  const proto: unknown = Object.getPrototypeOf(node);
+  const rest: Record<string, unknown> =
+    proto === Object.prototype
+      ? { ...node }
+      : Object.assign(Object.create(proto as object | null) as Record<string, unknown>, node);
   if (isRecord(data) && acceptsData({ data })) delete rest["data"];
   if (isRecord(datasets)) {
     rest["datasets"] = Object.fromEntries(
@@ -150,12 +55,16 @@ function withoutValidData(node: Record<string, unknown>): Record<string, unknown
 /** One layer's tier-1 shape errors plus whether its geom branch was clean. */
 type LayerShapeResult = {
   errors: SpecError[];
-  /** True when `Value.Errors(branch, layer)` was empty (branch-valid). */
+  /** True when the layer passed its compiled geom branch check. */
   branchOk: boolean;
 };
 
 /** Discriminator-aware layer walk — one layer's tier-1 shape errors. */
-function mapLayerShapeErrors(layer: unknown, layerPath: string): LayerShapeResult {
+function mapLayerShapeErrors(
+  layer: unknown,
+  layerPath: string,
+  rawErrorCap: number,
+): LayerShapeResult {
   if (!isRecord(layer)) {
     return {
       branchOk: false,
@@ -171,19 +80,18 @@ function mapLayerShapeErrors(layer: unknown, layerPath: string): LayerShapeResul
   }
   const geom = layer["geom"];
   // Own-key check: `in` walks the prototype chain, so a geom named
-  // "constructor" would pass this guard and hand Value.Errors a function
-  // instead of a schema — reporting invalid-type rather than the did-you-mean.
+  // "constructor" would pass this guard and read Object.prototype.
   if (typeof geom !== "string" || !Object.hasOwn(GEOM_BRANCHES, geom)) {
     return { branchOk: false, errors: [unknownGeomError(geom, layerPath)] };
   }
-  const branch = GEOM_BRANCHES[geom as keyof typeof GEOM_BRANCHES];
-  // `$defs` as the context resolves each `$ref` by name. Without it, TypeBox
-  // searches the whole schema for every reference, so once per data cell.
-  const [, raw] = schemaErrors(branch.$defs, branch, withoutValidData(layer));
+  const branchId = GEOM_BRANCHES[geom]!;
+  if (CheckNode(branchId, layer)) {
+    return { branchOk: true, errors: [] };
+  }
+  const raw = collectCompactErrors(branchId, withoutValidData(layer), rawErrorCap);
   return {
     branchOk: raw.length === 0,
     errors: mapValueErrors(raw, {
-      schema: branch,
       value: layer,
       pathPrefix: layerPath,
     }),
@@ -194,18 +102,23 @@ function mapLayerShapeErrors(layer: unknown, layerPath: string): LayerShapeResul
 export type SchemaShapeResult = {
   errors: SpecError[];
   /**
-   * Layer indices whose geom-branch `Value.Errors` walk was empty. Used by
-   * validate() so the tier-2 structural gate does not re-run interpreted
-   * `Value.Check` on the same layers.
+   * Layer indices whose geom-branch check passed. Used by validate() so the
+   * tier-2 structural gate skips malformed layers.
    */
   branchOkLayerIndices: ReadonlySet<number>;
 };
 
 /**
- * Tier-1 schema walk (caller must set TypeBox Settings for the process).
- * Layer branch walk + plot-level shell so layer noise is not double-reported.
+ * Tier-1 schema walk: layer branch walk + plot-level shell so layer noise is
+ * not double-reported.
  */
-export function collectSchemaShapeErrors(input: Record<string, unknown>): SchemaShapeResult {
+export function collectSchemaShapeErrors(
+  input: Record<string, unknown>,
+  maxDiagnostics = 100,
+): SchemaShapeResult {
+  // Allow headroom above maxDiagnostics for union branch fan-out before
+  // mapValueErrors groups per instancePath.
+  const rawErrorCap = Math.max(maxDiagnostics * 8, 256);
   const errors: SpecError[] = [];
   const branchOkLayerIndices = new Set<number>();
   const layers = input["layers"];
@@ -228,7 +141,7 @@ export function collectSchemaShapeErrors(input: Record<string, unknown>): Schema
     });
   } else {
     for (let i = 0; i < layers.length; i++) {
-      const layerResult = mapLayerShapeErrors(layers[i], `/layers/${i}`);
+      const layerResult = mapLayerShapeErrors(layers[i], `/layers/${i}`, rawErrorCap);
       if (layerResult.branchOk) branchOkLayerIndices.add(i);
       errors.push(...layerResult.errors);
     }
@@ -236,10 +149,10 @@ export function collectSchemaShapeErrors(input: Record<string, unknown>): Schema
 
   // Plot-level walk with a known-valid layer shell so layer noise is not
   // re-reported alongside the branch-selected layer walk above.
-  const shell = { ...withoutValidData(input), layers: [{ geom: "point" }] };
+  const shell = withoutValidData(input);
+  shell["layers"] = [{ geom: "point" }];
   errors.push(
-    ...mapValueErrors(schemaErrors(PlotSpecSchema.$defs, PlotSpecSchema, shell)[1], {
-      schema: PlotSpecSchema,
+    ...mapValueErrors(collectCompactErrors(ROOT_ID, shell, rawErrorCap), {
       value: shell,
       pathPrefix: "",
     }),

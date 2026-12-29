@@ -45,8 +45,6 @@ function listTsFiles(dir: string): string[] {
 
 /** Modules allowed to value-import the TypeBox schema facade. */
 const SCHEMA_JS_VALUE_IMPORT_ALLOWLIST = new Set([
-  "validate.ts",
-  "validate-schema-shape.ts",
   "artifact.ts",
   "index.ts", // public barrel re-exports schemas
   "schema.ts", // the facade itself may re-export
@@ -124,6 +122,9 @@ describe("spec render path isolation", () => {
       "packages/spec/src/temporal-lean.ts",
       "packages/spec/src/temporal-interval.ts",
       "packages/spec/src/normalize.ts",
+      "packages/spec/src/validate.ts",
+      "packages/spec/src/validate-schema-shape.ts",
+      "packages/spec/src/validate-map-errors.ts",
     ] as const) {
       const source = read(rel);
       expect(source, rel).not.toMatch(/from\s*["']typebox["']/);
