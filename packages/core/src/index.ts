@@ -420,13 +420,9 @@ export type {
 export { planStrata, type Stratum } from "./strata.js";
 
 // SVG renderer (pure)
-export {
-  countMarks,
-  pathData,
-  sceneChromeSVG,
-  sceneLabel,
-  sceneToSVGString,
-} from "./render-svg.js";
+export { countMarks } from "./render-svg-marks.js";
+export { sceneToSVGString } from "./render-svg-scene.js";
+export { collectPaintResources, sceneChromeSVG, sceneLabel } from "./render-svg-chrome.js";
 export {
   renderToSVGString, // @lifecycle stable-intent
 } from "./render-svg-full.js";
@@ -435,8 +431,13 @@ export type { RenderSVGOptions } from "./render-svg.js";
 
 // Shared SVG mark-attribute rules (static SVG, svg-live, Svelte)
 export { escapeXML, px } from "./render-svg-format.js";
-export { labelBoxOrigin, paintFill, paintStroke, paintsGlyphBoxes } from "./render-svg-marks.js";
-export { collectPaintResources } from "./render-svg-scene.js";
+export {
+  labelBoxOrigin,
+  paintFill,
+  paintStroke,
+  pathData,
+  paintsGlyphBoxes,
+} from "./render-svg-mark-helpers.js";
 export {
   batchGlowFilter,
   batchKindClass,

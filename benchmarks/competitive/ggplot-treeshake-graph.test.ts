@@ -248,6 +248,12 @@ const LAZY_EXPORT_PATTERNS = [
   "theme-slim",
 ];
 
+const SVELTE_ONLY_LAZY_EXPORT_PATTERNS = [
+  ...LAZY_EXPORT_PATTERNS,
+  "render-svg-marks.js",
+  "render-svg-scene.js",
+];
+
 describe("GGPlot lazy export bundle split", () => {
   it("moves client export modules out of the Svelte lean initial chunk closure", async () => {
     const { moduleIds, asyncModuleIds } = await buildBundle({
@@ -256,7 +262,7 @@ describe("GGPlot lazy export bundle split", () => {
       kind: "svelte",
       split: true,
     });
-    for (const pattern of LAZY_EXPORT_PATTERNS) {
+    for (const pattern of SVELTE_ONLY_LAZY_EXPORT_PATTERNS) {
       expect(included(moduleIds, pattern), `initial:${pattern}`).toEqual([]);
       expect(included(asyncModuleIds, pattern).length, `async:${pattern}`).toBeGreaterThan(0);
     }

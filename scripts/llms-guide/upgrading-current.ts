@@ -85,9 +85,10 @@ installTemporal();
 \`<GGPlot>\` \`exportSvg()\` in \`@ggts-sh/svelte\` and \`@ggts-sh/react\` returns
 \`Promise<string>\` instead of \`string\`. Both \`exportSvg()\` and \`exportPng()\`
 load \`@ggts-sh/core/export\` on demand so initial chart bundles omit
-\`dom/client-export\`, \`render-svg\`, \`pipeline/run-scene\`, \`editions-slim\`, and
-\`theme-slim\`. Both methods reject with \`"Plot export requires a rendered plot."\`
-if no rendered plot root exists.
+\`dom/client-export\`, \`render-svg\`, \`pipeline/run-scene\`, \`editions-slim\`,
+\`theme-slim\`, and (in Svelte) \`render-svg-marks\` and \`render-svg-scene\`. Both
+methods reject with \`"Plot export requires a rendered plot."\` if no rendered
+plot root exists.
 
 \`@ggts-sh/core/dom\` keeps re-exporting \`exportPlotSvg\` and \`exportPlotPng\`.
 
