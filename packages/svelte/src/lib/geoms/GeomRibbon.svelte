@@ -6,11 +6,23 @@
     RibbonLayerInput,
   } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = [
+    "alpha",
+    "linewidth",
+    "outline",
+    "orientation",
+    "lineend",
+    "linejoin",
+    "fillPaint",
+    "strokePaint",
+    "glow",
+  ];
 
   const props: RibbonParams &
     Omit<RibbonLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("ribbon", () => props);
+  registerGeomLayer("ribbon", () => props, PARAM_KEYS);
 </script>

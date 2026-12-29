@@ -10,7 +10,9 @@ type ShellProps = QuantileParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = ["quantiles", "n", "linewidth", "alpha", "strokePaint", "glow"] as const;
+
 export function GeomQuantile(props: ShellProps): ReactNode {
-  useGeomLayer("quantile", props);
+  useGeomLayer("quantile", props, PARAM_KEYS);
   return null;
 }

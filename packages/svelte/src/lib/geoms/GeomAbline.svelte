@@ -15,11 +15,13 @@
     AblineLayerInput,
   } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = ["slope", "intercept", "alpha", "linewidth"];
 
   const props: AblineParams &
     Omit<AblineLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("abline", () => props);
+  registerGeomLayer("abline", () => props, PARAM_KEYS);
 </script>

@@ -231,6 +231,10 @@
   {/if}
 </div>
 
+<!--
+  Default font-size is overridden from theme.fontSize at runtime (#753);
+  .gg-tooltip-more mixes solid color against tooltip paper for WCAG AA 4.5:1.
+-->
 <style>
   .gg-tooltip,
   .gg-tooltip-ghost {
@@ -263,11 +267,8 @@
     border-radius: var(--gg-tooltip-radius, 3px);
     padding: 8px 10px;
     font-family: var(--gg-font-family, inherit);
-    /* Default only — runtime size is set from theme.fontSize via style (#753).
-       Smoke interaction VR baselines track this size (same-PR). */
     font-size: 12.5px;
     line-height: 1.4;
-    /* The width of the content, at any distance from the edge of the plot. */
     width: max-content;
     max-width: min(280px, calc(100vw - 16px));
     max-height: min(320px, calc(100vh - 16px));
@@ -361,9 +362,6 @@
 
   .gg-tooltip-more {
     margin: 7px 0 0;
-    /* Solid mix (not alpha) so secondary lines clear WCAG AA 4.5:1 on the
-       tooltip paper — transparent 65% failed axe on linked-views.
-       Mix against the tooltip card, not page --gg-paper (dark themes). */
     color: color-mix(
       in srgb,
       currentColor 72%,

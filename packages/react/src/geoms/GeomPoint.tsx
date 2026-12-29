@@ -7,7 +7,22 @@ type ShellProps = PointParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "alpha",
+  "size",
+  "shape",
+  "bins",
+  "binwidth",
+  "boundary",
+  "center",
+  "closed",
+  "window",
+  "fun",
+  "funMin",
+  "funMax",
+] as const;
+
 export function GeomPoint(props: ShellProps): ReactNode {
-  useGeomLayer("point", props);
+  useGeomLayer("point", props, PARAM_KEYS);
   return null;
 }

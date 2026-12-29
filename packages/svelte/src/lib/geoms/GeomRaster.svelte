@@ -15,11 +15,13 @@
     RasterLayerInput,
   } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = ["alpha", "hjust", "vjust", "interpolate"];
 
   const props: RasterParams &
     Omit<RasterLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("raster", () => props);
+  registerGeomLayer("raster", () => props, PARAM_KEYS);
 </script>

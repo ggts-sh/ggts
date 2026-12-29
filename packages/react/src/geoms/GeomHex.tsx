@@ -10,7 +10,9 @@ type ShellProps = HexParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = ["bins", "drop", "alpha", "linewidth"] as const;
+
 export function GeomHex(props: ShellProps): ReactNode {
-  useGeomLayer("hex", props);
+  useGeomLayer("hex", props, PARAM_KEYS);
   return null;
 }

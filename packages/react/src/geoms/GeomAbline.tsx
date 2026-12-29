@@ -10,7 +10,9 @@ type ShellProps = AblineParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = ["slope", "intercept", "alpha", "linewidth"] as const;
+
 export function GeomAbline(props: ShellProps): ReactNode {
-  useGeomLayer("abline", props);
+  useGeomLayer("abline", props, PARAM_KEYS);
   return null;
 }

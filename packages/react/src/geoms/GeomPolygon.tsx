@@ -10,7 +10,9 @@ type ShellProps = PolygonParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = ["alpha", "linewidth", "fillPaint", "strokePaint", "glow"] as const;
+
 export function GeomPolygon(props: ShellProps): ReactNode {
-  useGeomLayer("polygon", props);
+  useGeomLayer("polygon", props, PARAM_KEYS);
   return null;
 }

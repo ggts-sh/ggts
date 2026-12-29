@@ -10,7 +10,18 @@ type ShellProps = FunctionParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "fun",
+  "n",
+  "xlim",
+  "args",
+  "alpha",
+  "linewidth",
+  "strokePaint",
+  "glow",
+] as const;
+
 export function GeomFunction(props: ShellProps): ReactNode {
-  useGeomLayer("function", props);
+  useGeomLayer("function", props, PARAM_KEYS);
   return null;
 }

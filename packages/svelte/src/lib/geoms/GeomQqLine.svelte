@@ -15,11 +15,13 @@
     QqLineLayerInput,
   } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = ["alpha", "linewidth"];
 
   const props: QqLineParams &
     Omit<QqLineLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("qq_line", () => props);
+  registerGeomLayer("qq_line", () => props, PARAM_KEYS);
 </script>

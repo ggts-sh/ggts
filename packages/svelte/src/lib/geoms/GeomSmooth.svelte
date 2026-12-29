@@ -15,11 +15,24 @@
     SmoothLayerInput,
   } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = [
+    "method",
+    "se",
+    "level",
+    "span",
+    "degree",
+    "n",
+    "linewidth",
+    "alpha",
+    "strokePaint",
+    "glow",
+  ];
 
   const props: SmoothParams &
     Omit<SmoothLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("smooth", () => props);
+  registerGeomLayer("smooth", () => props, PARAM_KEYS);
 </script>

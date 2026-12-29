@@ -7,7 +7,20 @@ type ShellProps = HlineParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "yintercept",
+  "label",
+  "labelAlign",
+  "labelOffset",
+  "halo",
+  "alpha",
+  "linewidth",
+  "linetype",
+  "strokePaint",
+  "glow",
+] as const;
+
 export function GeomHline(props: ShellProps): ReactNode {
-  useGeomLayer("hline", props);
+  useGeomLayer("hline", props, PARAM_KEYS);
   return null;
 }

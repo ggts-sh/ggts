@@ -2,11 +2,24 @@
 <script lang="ts">
   import type { DataInput, HlineParams, HlineLayerInput } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = [
+    "yintercept",
+    "label",
+    "labelAlign",
+    "labelOffset",
+    "halo",
+    "alpha",
+    "linewidth",
+    "linetype",
+    "strokePaint",
+    "glow",
+  ];
 
   const props: HlineParams &
     Omit<HlineLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("hline", () => props);
+  registerGeomLayer("hline", () => props, PARAM_KEYS);
 </script>

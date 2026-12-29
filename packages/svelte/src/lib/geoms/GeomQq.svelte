@@ -11,11 +11,13 @@
 <script lang="ts">
   import type { DataInput, QqParams, QqLayerInput } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = ["alpha", "size", "shape"];
 
   const props: QqParams &
     Omit<QqLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("qq", () => props);
+  registerGeomLayer("qq", () => props, PARAM_KEYS);
 </script>

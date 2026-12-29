@@ -10,7 +10,9 @@ type ShellProps = RasterParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = ["alpha", "hjust", "vjust", "interpolate"] as const;
+
 export function GeomRaster(props: ShellProps): ReactNode {
-  useGeomLayer("raster", props);
+  useGeomLayer("raster", props, PARAM_KEYS);
   return null;
 }

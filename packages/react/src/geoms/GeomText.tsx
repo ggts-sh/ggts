@@ -10,7 +10,20 @@ type ShellProps = TextParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "alpha",
+  "size",
+  "anchor",
+  "dx",
+  "dy",
+  "checkOverlap",
+  "fun",
+  "halo",
+  "haloWidth",
+  "haloColor",
+] as const;
+
 export function GeomText(props: ShellProps): ReactNode {
-  useGeomLayer("text", props);
+  useGeomLayer("text", props, PARAM_KEYS);
   return null;
 }

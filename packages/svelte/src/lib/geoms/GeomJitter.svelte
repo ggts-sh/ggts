@@ -7,7 +7,22 @@
     JitterLayerInput,
   } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = [
+    "alpha",
+    "size",
+    "shape",
+    "bins",
+    "binwidth",
+    "boundary",
+    "center",
+    "closed",
+    "window",
+    "fun",
+    "funMin",
+    "funMax",
+  ];
 
   const props: PointParams &
     Omit<JitterLayerInput, "geom" | "params" | "data"> & {
@@ -19,17 +34,21 @@
       /** Seeded RNG seed (ggts jitter is always seeded; default 42). */
       seed?: number;
     } = $props();
-  createGeomLayer("jitter", () => {
-    const { width, height, seed, positionParams, ...rest } = props;
-    const merged: PositionParams = {
-      ...positionParams,
-      ...(width !== undefined && { width }),
-      ...(height !== undefined && { height }),
-      ...(seed !== undefined && { seed }),
-    };
-    return {
-      ...rest,
-      ...(Object.keys(merged).length > 0 && { positionParams: merged }),
-    };
-  });
+  registerGeomLayer(
+    "jitter",
+    () => {
+      const { width, height, seed, positionParams, ...rest } = props;
+      const merged: PositionParams = {
+        ...positionParams,
+        ...(width !== undefined && { width }),
+        ...(height !== undefined && { height }),
+        ...(seed !== undefined && { seed }),
+      };
+      return {
+        ...rest,
+        ...(Object.keys(merged).length > 0 && { positionParams: merged }),
+      };
+    },
+    PARAM_KEYS,
+  );
 </script>

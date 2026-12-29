@@ -10,7 +10,20 @@ type ShellProps = SmoothParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "method",
+  "se",
+  "level",
+  "span",
+  "degree",
+  "n",
+  "linewidth",
+  "alpha",
+  "strokePaint",
+  "glow",
+] as const;
+
 export function GeomSmooth(props: ShellProps): ReactNode {
-  useGeomLayer("smooth", props);
+  useGeomLayer("smooth", props, PARAM_KEYS);
   return null;
 }

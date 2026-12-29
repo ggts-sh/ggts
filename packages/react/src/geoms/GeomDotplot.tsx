@@ -10,7 +10,21 @@ type ShellProps = DotplotParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "bins",
+  "binwidth",
+  "boundary",
+  "center",
+  "closed",
+  "stackdir",
+  "stackratio",
+  "dotsize",
+  "size",
+  "alpha",
+  "shape",
+] as const;
+
 export function GeomDotplot(props: ShellProps): ReactNode {
-  useGeomLayer("dotplot", props);
+  useGeomLayer("dotplot", props, PARAM_KEYS);
   return null;
 }

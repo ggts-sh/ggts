@@ -11,11 +11,13 @@
 <script lang="ts">
   import type { DataInput, RugParams, RugLayerInput } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = ["sides", "length", "alpha", "linewidth"];
 
   const props: RugParams &
     Omit<RugLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("rug", () => props);
+  registerGeomLayer("rug", () => props, PARAM_KEYS);
 </script>

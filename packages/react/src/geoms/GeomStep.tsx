@@ -7,7 +7,9 @@ type ShellProps = StepParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = ["alpha", "linewidth", "direction", "strokePaint", "glow"] as const;
+
 export function GeomStep(props: ShellProps): ReactNode {
-  useGeomLayer("step", props);
+  useGeomLayer("step", props, PARAM_KEYS);
   return null;
 }

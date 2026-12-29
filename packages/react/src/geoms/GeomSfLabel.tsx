@@ -10,7 +10,19 @@ type ShellProps = SfLabelParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "geometry",
+  "alpha",
+  "size",
+  "anchor",
+  "dx",
+  "dy",
+  "padding",
+  "radius",
+  "linewidth",
+] as const;
+
 export function GeomSfLabel(props: ShellProps): ReactNode {
-  useGeomLayer("sf_label", props);
+  useGeomLayer("sf_label", props, PARAM_KEYS);
   return null;
 }

@@ -15,11 +15,20 @@
     QuantileLayerInput,
   } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = [
+    "quantiles",
+    "n",
+    "linewidth",
+    "alpha",
+    "strokePaint",
+    "glow",
+  ];
 
   const props: QuantileParams &
     Omit<QuantileLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("quantile", () => props);
+  registerGeomLayer("quantile", () => props, PARAM_KEYS);
 </script>

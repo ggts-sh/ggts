@@ -10,7 +10,9 @@ type ShellProps = PointrangeParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = ["linewidth", "alpha", "size", "shape", "fun", "funMin", "funMax"] as const;
+
 export function GeomPointrange(props: ShellProps): ReactNode {
-  useGeomLayer("pointrange", props);
+  useGeomLayer("pointrange", props, PARAM_KEYS);
   return null;
 }

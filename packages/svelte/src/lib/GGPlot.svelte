@@ -404,6 +404,10 @@
   />
 {/if}
 
+<!--
+  Strata are full-size inert siblings in paint order (no z-index, decision 0006);
+  reduced-motion uses :global(*) so it reaches child component scopes.
+-->
 <style>
   .gg-plot-root {
     position: relative;
@@ -418,16 +422,10 @@
     width: 100%;
   }
 
-  /* Clear sits inside the scene (absolute); legend filters sit in normal flow
-     outside .gg-plot-root — no fixed bottom margin needed. */
   .gg-with-docked-tooltip {
     margin-bottom: 260px;
   }
 
-  /* Strata: full-size positioned siblings; document order = paint order
-     (no z-index anywhere — decision 0006). All inert; the capture layer
-     owns pointer events. Parent-owned so extracted overlay SVGs with
-     class gg-stratum stay absolutely positioned. */
   .gg-plot-root :global(.gg-stratum) {
     position: absolute;
     inset: 0;
@@ -435,8 +433,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    /* :global so the policy reaches extracted child components (mark strata,
-       capture surface, status chrome) whose nodes are outside this scope. */
     .gg-plot-root :global(*) {
       scroll-behavior: auto;
       transition: none !important;

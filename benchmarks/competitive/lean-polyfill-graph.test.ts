@@ -109,4 +109,9 @@ describe("one import of a public package", () => {
     expect(ids.filter((id) => id.includes("node_modules/temporal-polyfill/"))).toEqual([]);
     expect(ids.filter((id) => id.includes("temporal-polyfill")).length).toBeGreaterThan(0);
   }, 120_000);
+
+  it("GeomPoint from @ggts-sh/react/lean excludes the 49-geom GEOM_PARAM_KEYS table", async () => {
+    const ids = await moduleIdsFor("GeomPoint", "@ggts-sh/react/lean");
+    expect(ids.filter((id) => id.includes("generated/geom-param-keys"))).toEqual([]);
+  }, 120_000);
 });

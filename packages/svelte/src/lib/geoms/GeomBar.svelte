@@ -2,11 +2,23 @@
 <script lang="ts">
   import type { DataInput, BarParams, BarLayerInput } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = [
+    "alpha",
+    "width",
+    "bins",
+    "binwidth",
+    "boundary",
+    "center",
+    "closed",
+    "fillPaint",
+    "glow",
+  ];
 
   const props: BarParams &
     Omit<BarLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("bar", () => props);
+  registerGeomLayer("bar", () => props, PARAM_KEYS);
 </script>

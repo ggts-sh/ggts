@@ -2,11 +2,26 @@
 <script lang="ts">
   import type { DataInput, PointParams, PointLayerInput } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = [
+    "alpha",
+    "size",
+    "shape",
+    "bins",
+    "binwidth",
+    "boundary",
+    "center",
+    "closed",
+    "window",
+    "fun",
+    "funMin",
+    "funMax",
+  ];
 
   const props: PointParams &
     Omit<PointLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("point", () => props);
+  registerGeomLayer("point", () => props, PARAM_KEYS);
 </script>

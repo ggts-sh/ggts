@@ -10,7 +10,18 @@ type ShellProps = CurveParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "curvature",
+  "angle",
+  "ncp",
+  "alpha",
+  "linewidth",
+  "lineend",
+  "strokePaint",
+  "glow",
+] as const;
+
 export function GeomCurve(props: ShellProps): ReactNode {
-  useGeomLayer("curve", props);
+  useGeomLayer("curve", props, PARAM_KEYS);
   return null;
 }

@@ -60,15 +60,18 @@
   </div>
 {/if}
 
+<!--
+  .gg-canvas-a11y is an inert sr-only base (not display:none so it stays in the
+  a11y tree); .gg-a11y-table uses position:static to avoid Chromium 149's layout
+  crash during canvas style reads (#2146).
+-->
 <style>
-  /* Full-size inert layer base; sr-only clip below keeps it in the a11y tree. */
   .gg-canvas-a11y {
     position: absolute;
     inset: 0;
     pointer-events: none;
   }
 
-  /* sr-only pattern (NOT display:none — must stay in the a11y tree). */
   .gg-canvas-a11y,
   .gg-a11y-toggle:not(:focus) {
     position: absolute;
@@ -92,7 +95,6 @@
   }
 
   .gg-a11y-table {
-    /* Static avoids Chromium 149's layout crash during canvas style reads (#2146). */
     position: static;
     height: 100%;
     overflow: auto;

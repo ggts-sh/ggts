@@ -10,7 +10,9 @@ type ShellProps = BoxplotParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = ["width", "coef", "linewidth", "outlierSize", "alpha"] as const;
+
 export function GeomBoxplot(props: ShellProps): ReactNode {
-  useGeomLayer("boxplot", props);
+  useGeomLayer("boxplot", props, PARAM_KEYS);
   return null;
 }

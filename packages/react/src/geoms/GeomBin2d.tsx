@@ -10,7 +10,9 @@ type ShellProps = Bin2dParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = ["bins", "binwidth", "drop", "alpha", "linewidth"] as const;
+
 export function GeomBin2d(props: ShellProps): ReactNode {
-  useGeomLayer("bin_2d", props);
+  useGeomLayer("bin_2d", props, PARAM_KEYS);
   return null;
 }

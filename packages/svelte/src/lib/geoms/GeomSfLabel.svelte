@@ -15,11 +15,23 @@
     SfLabelLayerInput,
   } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = [
+    "geometry",
+    "alpha",
+    "size",
+    "anchor",
+    "dx",
+    "dy",
+    "padding",
+    "radius",
+    "linewidth",
+  ];
 
   const props: SfLabelParams &
     Omit<SfLabelLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("sf_label", () => props);
+  registerGeomLayer("sf_label", () => props, PARAM_KEYS);
 </script>

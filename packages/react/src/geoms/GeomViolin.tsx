@@ -10,7 +10,21 @@ type ShellProps = ViolinParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "bw",
+  "adjust",
+  "n",
+  "trim",
+  "scale",
+  "width",
+  "alpha",
+  "linewidth",
+  "fillPaint",
+  "strokePaint",
+  "glow",
+] as const;
+
 export function GeomViolin(props: ShellProps): ReactNode {
-  useGeomLayer("violin", props);
+  useGeomLayer("violin", props, PARAM_KEYS);
   return null;
 }

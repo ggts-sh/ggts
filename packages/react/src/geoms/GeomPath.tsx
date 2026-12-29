@@ -7,7 +7,20 @@ type ShellProps = PathParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "alpha",
+  "linewidth",
+  "curve",
+  "connection",
+  "fun",
+  "level",
+  "type",
+  "segments",
+  "strokePaint",
+  "glow",
+] as const;
+
 export function GeomPath(props: ShellProps): ReactNode {
-  useGeomLayer("path", props);
+  useGeomLayer("path", props, PARAM_KEYS);
   return null;
 }

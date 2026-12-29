@@ -6,11 +6,13 @@
     SegmentLayerInput,
   } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = ["alpha", "linewidth", "lineend", "strokePaint", "glow"];
 
   const props: SegmentParams &
     Omit<SegmentLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("segment", () => props);
+  registerGeomLayer("segment", () => props, PARAM_KEYS);
 </script>

@@ -15,11 +15,31 @@
     FreqpolyLayerInput,
   } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = [
+    "alpha",
+    "linewidth",
+    "curve",
+    "pad",
+    "n",
+    "connection",
+    "bins",
+    "binwidth",
+    "boundary",
+    "center",
+    "closed",
+    "window",
+    "fun",
+    "funMin",
+    "funMax",
+    "strokePaint",
+    "glow",
+  ];
 
   const props: LineParams &
     Omit<FreqpolyLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("freqpoly", () => props);
+  registerGeomLayer("freqpoly", () => props, PARAM_KEYS);
 </script>

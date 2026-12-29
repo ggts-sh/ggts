@@ -10,7 +10,19 @@ type ShellProps = BarParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "alpha",
+  "width",
+  "bins",
+  "binwidth",
+  "boundary",
+  "center",
+  "closed",
+  "fillPaint",
+  "glow",
+] as const;
+
 export function GeomHistogram(props: ShellProps): ReactNode {
-  useGeomLayer("histogram", props);
+  useGeomLayer("histogram", props, PARAM_KEYS);
   return null;
 }

@@ -59,6 +59,11 @@
   <p class="gg-capability-status" role="status">{capabilityStatus}</p>
 {/if}
 
+<!--
+  Muted status chrome uses --gg-toolInactive (--gg-theme-interactionMuted is a
+  numeric alpha, invalid in a color position). .gg-sr-only keeps nodes in the
+  a11y tree; reduced-motion mirrors GGPlot for this scoped component.
+-->
 <style>
   .gg-area-instruction {
     position: absolute;
@@ -79,8 +84,6 @@
     left: 50%;
     top: 50%;
     transform: translate(-50%, -50%);
-    /* --gg-theme-interactionMuted is a numeric alpha token — invalid in a
-       color position. Muted status chrome uses --gg-toolInactive. */
     color: var(--gg-toolInactive, currentColor);
     font: 12px/1.4 var(--gg-font-family, sans-serif);
     pointer-events: none;
@@ -91,12 +94,10 @@
     top: calc(100% + 4px);
     left: 0;
     margin: 0;
-    /* Numeric alpha token — invalid in a color position. */
     color: var(--gg-toolInactive, currentColor);
     font: 11px/1.4 var(--gg-font-family, sans-serif);
   }
 
-  /* sr-only pattern (NOT display:none — must stay in the a11y tree). */
   .gg-sr-only {
     position: absolute;
     width: 1px;
@@ -109,8 +110,6 @@
     border: 0;
   }
 
-  /* Mirrors GGPlot root reduced-motion policy for this component scope
-     (parent `.gg-plot-root *` cannot cross Svelte style boundaries). */
   @media (prefers-reduced-motion: reduce) {
     .gg-area-instruction,
     .gg-empty-state,

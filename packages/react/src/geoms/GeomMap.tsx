@@ -10,7 +10,17 @@ type ShellProps = MapParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "map",
+  "mapId",
+  "alpha",
+  "linewidth",
+  "fillPaint",
+  "strokePaint",
+  "glow",
+] as const;
+
 export function GeomMap(props: ShellProps): ReactNode {
-  useGeomLayer("map", props);
+  useGeomLayer("map", props, PARAM_KEYS);
   return null;
 }

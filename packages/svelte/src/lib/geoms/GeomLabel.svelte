@@ -11,11 +11,27 @@
 <script lang="ts">
   import type { DataInput, LabelParams, LabelLayerInput } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = [
+    "alpha",
+    "size",
+    "anchor",
+    "dx",
+    "dy",
+    "checkOverlap",
+    "fun",
+    "padding",
+    "radius",
+    "linewidth",
+    "halo",
+    "haloWidth",
+    "haloColor",
+  ];
 
   const props: LabelParams &
     Omit<LabelLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("label", () => props);
+  registerGeomLayer("label", () => props, PARAM_KEYS);
 </script>

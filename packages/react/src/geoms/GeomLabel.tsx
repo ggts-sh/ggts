@@ -10,7 +10,23 @@ type ShellProps = LabelParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "alpha",
+  "size",
+  "anchor",
+  "dx",
+  "dy",
+  "checkOverlap",
+  "fun",
+  "padding",
+  "radius",
+  "linewidth",
+  "halo",
+  "haloWidth",
+  "haloColor",
+] as const;
+
 export function GeomLabel(props: ShellProps): ReactNode {
-  useGeomLayer("label", props);
+  useGeomLayer("label", props, PARAM_KEYS);
   return null;
 }

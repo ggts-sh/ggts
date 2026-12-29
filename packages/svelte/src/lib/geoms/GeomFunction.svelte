@@ -15,11 +15,22 @@
     FunctionLayerInput,
   } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = [
+    "fun",
+    "n",
+    "xlim",
+    "args",
+    "alpha",
+    "linewidth",
+    "strokePaint",
+    "glow",
+  ];
 
   const props: FunctionParams &
     Omit<FunctionLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("function", () => props);
+  registerGeomLayer("function", () => props, PARAM_KEYS);
 </script>

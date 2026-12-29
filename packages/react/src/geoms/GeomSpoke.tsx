@@ -10,7 +10,17 @@ type ShellProps = SpokeParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "angle",
+  "radius",
+  "alpha",
+  "linewidth",
+  "lineend",
+  "strokePaint",
+  "glow",
+] as const;
+
 export function GeomSpoke(props: ShellProps): ReactNode {
-  useGeomLayer("spoke", props);
+  useGeomLayer("spoke", props, PARAM_KEYS);
   return null;
 }

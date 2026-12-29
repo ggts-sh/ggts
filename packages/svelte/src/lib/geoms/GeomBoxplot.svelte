@@ -15,11 +15,13 @@
     BoxplotLayerInput,
   } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = ["width", "coef", "linewidth", "outlierSize", "alpha"];
 
   const props: BoxplotParams &
     Omit<BoxplotLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("boxplot", () => props);
+  registerGeomLayer("boxplot", () => props, PARAM_KEYS);
 </script>

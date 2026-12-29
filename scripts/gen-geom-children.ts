@@ -13,6 +13,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { GEOM_PARAM_KEYS } from "@ggts-sh/spec";
+
 import { defineArtifact, defineArtifactGroup } from "./artifact.ts";
 import { SHELL_MANIFEST, type ShellSpec } from "./gen-geom-children-manifest.ts";
 
@@ -71,6 +73,15 @@ function propsTypeExpr(spec: ShellSpec): string {
   );
 }
 
+/** Format a prettier-stable PARAM_KEYS declaration within printWidth 80. */
+function paramKeysDecl(geom: ShellSpec["geom"]): string {
+  const keys = GEOM_PARAM_KEYS[geom];
+  if (keys.length === 0) return `  const PARAM_KEYS: readonly string[] = [];`;
+  const single = `  const PARAM_KEYS = [${keys.map((k) => `"${k}"`).join(", ")}];`;
+  if (single.length <= 80) return single;
+  return [`  const PARAM_KEYS = [`, ...keys.map((k) => `    "${k}",`), `  ];`].join("\n");
+}
+
 /** Render one shell .svelte source. Pure — unit-tested; prettier-stable. */
 export function renderShell(spec: ShellSpec): string {
   if (spec.kind === "jitter") {
@@ -82,10 +93,12 @@ export function renderShell(spec: ShellSpec): string {
     `<script lang="ts">`,
     typeImportBlock(spec),
     ``,
-    `  import { createGeomLayer } from "./factory.svelte.js";`,
+    `  import { registerGeomLayer } from "./layer.svelte.js";`,
+    ``,
+    paramKeysDecl(spec.geom),
     ``,
     `  const props: ${propsTypeExpr(spec)} = $props();`,
-    `  createGeomLayer("${spec.geom}", () => props);`,
+    `  registerGeomLayer("${spec.geom}", () => props, PARAM_KEYS);`,
     `</script>`,
     ``,
   ].join("\n");
@@ -136,22 +149,28 @@ function renderJitterShell(spec: ShellSpec): string {
     `<script lang="ts">`,
     typeImportBlock(spec),
     ``,
-    `  import { createGeomLayer } from "./factory.svelte.js";`,
+    `  import { registerGeomLayer } from "./layer.svelte.js";`,
+    ``,
+    paramKeysDecl(spec.geom),
     ``,
     `  const props: ${propsType} = $props();`,
-    `  createGeomLayer("${spec.geom}", () => {`,
-    `    const { width, height, seed, positionParams, ...rest } = props;`,
-    `    const merged: PositionParams = {`,
-    `      ...positionParams,`,
-    `      ...(width !== undefined && { width }),`,
-    `      ...(height !== undefined && { height }),`,
-    `      ...(seed !== undefined && { seed }),`,
-    `    };`,
-    `    return {`,
-    `      ...rest,`,
-    `      ...(Object.keys(merged).length > 0 && { positionParams: merged }),`,
-    `    };`,
-    `  });`,
+    `  registerGeomLayer(`,
+    `    "${spec.geom}",`,
+    `    () => {`,
+    `      const { width, height, seed, positionParams, ...rest } = props;`,
+    `      const merged: PositionParams = {`,
+    `        ...positionParams,`,
+    `        ...(width !== undefined && { width }),`,
+    `        ...(height !== undefined && { height }),`,
+    `        ...(seed !== undefined && { seed }),`,
+    `      };`,
+    `      return {`,
+    `        ...rest,`,
+    `        ...(Object.keys(merged).length > 0 && { positionParams: merged }),`,
+    `      };`,
+    `    },`,
+    `    PARAM_KEYS,`,
+    `  );`,
     `</script>`,
     ``,
   ].join("\n");

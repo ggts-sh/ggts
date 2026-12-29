@@ -7,7 +7,19 @@ type ShellProps = RibbonParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "alpha",
+  "linewidth",
+  "outline",
+  "orientation",
+  "lineend",
+  "linejoin",
+  "fillPaint",
+  "strokePaint",
+  "glow",
+] as const;
+
 export function GeomRibbon(props: ShellProps): ReactNode {
-  useGeomLayer("ribbon", props);
+  useGeomLayer("ribbon", props, PARAM_KEYS);
   return null;
 }

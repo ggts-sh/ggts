@@ -11,11 +11,21 @@
 <script lang="ts">
   import type { DataInput, SfParams, SfLayerInput } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = [
+    "geometry",
+    "alpha",
+    "linewidth",
+    "size",
+    "fillPaint",
+    "strokePaint",
+    "glow",
+  ];
 
   const props: SfParams &
     Omit<SfLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("sf", () => props);
+  registerGeomLayer("sf", () => props, PARAM_KEYS);
 </script>
