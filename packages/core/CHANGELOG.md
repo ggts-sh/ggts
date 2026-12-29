@@ -1,5 +1,22 @@
 # @ggts-sh/core
 
+## 0.63.0
+
+### Patch Changes
+
+- f476b10: Compact font advance metrics, theme resolution, built-in theme presets, register-hint tables, inspect advisory templates, and named RGB contrast entries, and move `spokeEndpoints` and `applyBoxplotPosition` behind `registerSpoke()` / `registerBoxplot()` / `registerViolin()` hooks so lean bundles exclude them.
+
+  Migration: none — internal implementation.
+
+- d50c93e: Replace the `temporal-polyfill` runtime dependency with a built-in `Intl.DateTimeFormat` fallback, decouple lean ISO/config helpers from `temporal-parse.ts` and `scale-temporal-rules.ts`, and add an optional `resolveTemporalBound` hook on `structuralGateErrors` / `assertStructuralGate`. Full bundles and date-scale apps drop `temporal-polyfill` (~51 KB raw / ~17 KB gzip), and lean numeric bundles drop `temporal-parse.ts` and `temporal-parse-format.ts` (~7 KB raw / ~2.3 KB gzip).
+
+  Migration: none — additive.
+
+- Updated dependencies [4592b38]
+- Updated dependencies [e5dfa29]
+- Updated dependencies [d50c93e]
+  - @ggts-sh/spec@0.63.0
+
 ## 0.62.0
 
 ### Minor Changes

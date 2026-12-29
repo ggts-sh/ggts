@@ -1,5 +1,14 @@
 # @ggts-sh/compose
 
+## 0.63.0
+
+### Patch Changes
+
+- Updated dependencies [4592b38]
+- Updated dependencies [e5dfa29]
+- Updated dependencies [d50c93e]
+  - @ggts-sh/spec@0.63.0
+
 ## 0.62.0
 
 ### Patch Changes
