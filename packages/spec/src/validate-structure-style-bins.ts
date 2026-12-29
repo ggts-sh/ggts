@@ -12,9 +12,10 @@ import { cellToNumber } from "./primitives.js";
 import {
   extractScaleTemporalConfig,
   parseExplicitDomainBounds,
+  parseLeanTemporalBoundForConfig,
   parseMonotonicBinnedBounds,
-  parseTemporalBoundForConfig,
-} from "./scale-temporal-rules.js";
+  type TemporalBoundResolver,
+} from "./scale-temporal-config.js";
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -29,13 +30,14 @@ function nonTemporalSemantic(value: unknown): number | null {
 
 function boundaryParserFor(
   config: Record<string, unknown>,
+  resolveTemporalBound: TemporalBoundResolver,
 ): ((value: unknown) => number | null) | null {
   const setup = extractScaleTemporalConfig(config);
   if (!setup.requestsTemporal) return nonTemporalSemantic;
   // Schema-invalid temporal inputs still reach structure checks; defer rather
   // than throw inside the temporal helpers (same gate as data-aware checks).
   if (!setup.inputsUsable) return null;
-  return (value) => parseTemporalBoundForConfig(value, setup)?.epochMs ?? null;
+  return (value) => resolveTemporalBound(value, setup);
 }
 
 /**
@@ -43,7 +45,10 @@ function boundaryParserFor(
  * Runs whenever the scale object is schema-valid (same cadence as color
  * structural checks).
  */
-export function binnedStyleScaleStructuralErrors(scales: Record<string, unknown>): SpecError[] {
+export function binnedStyleScaleStructuralErrors(
+  scales: Record<string, unknown>,
+  resolveTemporalBound: TemporalBoundResolver = parseLeanTemporalBoundForConfig,
+): SpecError[] {
   const errors: SpecError[] = [];
   for (const aesthetic of BINNED_STYLE_AESTHETICS) {
     const config = scales[aesthetic];
@@ -66,7 +71,7 @@ export function binnedStyleScaleStructuralErrors(scales: Record<string, unknown>
       continue;
     }
 
-    const parseBound = boundaryParserFor(config);
+    const parseBound = boundaryParserFor(config, resolveTemporalBound);
     const breakSemantics =
       parseBound === null ? null : parseMonotonicBinnedBounds(authoredBreaks, parseBound);
     if (breakSemantics === null) {

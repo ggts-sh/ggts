@@ -6,7 +6,7 @@
  * without duplicated clones.
  */
 import type { StatName } from "./schema-catalog.js";
-import { isoEpochMs } from "./temporal-parse.js";
+import { isoEpochMs } from "./temporal-iso.js";
 
 /** One context-free numeric reading. Column temporal conversion uses parseTemporalColumn(). */
 export function cellToNumber(value: unknown): number {

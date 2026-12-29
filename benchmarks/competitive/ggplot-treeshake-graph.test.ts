@@ -102,7 +102,11 @@ const SPECIALTY_MODULE_PATTERNS = [
   "stats/contour",
 ];
 
-const TEMPORAL_RUNTIME_PATTERNS = ["node_modules/temporal-polyfill/", "install-temporal"];
+const TEMPORAL_RUNTIME_PATTERNS = [
+  "node_modules/temporal-polyfill/",
+  "temporal-polyfill",
+  "install-temporal",
+];
 
 function included(moduleIds: string[], pattern: string): string[] {
   return moduleIds.filter((id) => id.includes(pattern));
@@ -166,9 +170,10 @@ describe("GGPlot smooth bundle (positive control)", () => {
 });
 
 describe("GGPlot temporal scale bundle (positive control)", () => {
-  it("installs full Temporal support via <ScaleXDate>", async () => {
+  it("installs full Temporal support via <ScaleXDate> without npm temporal-polyfill", async () => {
     const { moduleIds } = await buildFixture("ggplot-date");
-    expect(included(moduleIds, "node_modules/temporal-polyfill/").length).toBeGreaterThan(0);
+    expect(included(moduleIds, "node_modules/temporal-polyfill/")).toEqual([]);
+    expect(included(moduleIds, "temporal-polyfill").length).toBeGreaterThan(0);
     expect(included(moduleIds, "install-temporal").length).toBeGreaterThan(0);
   }, 120_000);
 });

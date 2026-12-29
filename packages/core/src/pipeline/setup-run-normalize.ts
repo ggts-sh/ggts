@@ -16,6 +16,7 @@ import {
   temporalLocaleConfigurationError,
 } from "@ggts-sh/spec";
 
+import { getTemporalRuntime } from "../temporal-runtime.js";
 import { PipelineError } from "./types.js";
 
 function preflightStyleScales(spec: PortableSpec): void {
@@ -70,7 +71,28 @@ export function normalizeAndValidateSpec(spec: SpecInput | PortableSpec): Normal
   preflightTemporalLabels(normalized);
   preflightStyleScales(normalized);
   // Color scheme / binned-style / guide / coord-facet gates without TypeBox.
-  assertStructuralGate(normalized);
+  const temporalRuntime = getTemporalRuntime();
+  assertStructuralGate(
+    normalized,
+    temporalRuntime === null
+      ? undefined
+      : {
+          resolveTemporalBound: (value, setup) => {
+            if (value === null || value === undefined) return null;
+            if (
+              !(value instanceof Date) &&
+              typeof value !== "string" &&
+              typeof value !== "number"
+            ) {
+              return null;
+            }
+            const parsed = temporalRuntime.parseColumn([value], setup.parser, setup.options);
+            return parsed.valid[0] === 1 && Number.isFinite(parsed.semantic[0])
+              ? parsed.semantic[0]!
+              : null;
+          },
+        },
+  );
 
   const temporalScaleErrors: SpecError[] = [];
   const seen = new Set<string>();

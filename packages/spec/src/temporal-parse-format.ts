@@ -1,7 +1,7 @@
 /**
  * Exact-format temporal engine: closed strftime-style compile cache + parse.
- * Used by parseTemporal and temporalParserConfigurationError via temporal-parse.ts.
- * Foundation: temporal-parse-core.ts.
+ * Used by parseTemporal via temporal-parse.ts.
+ * Foundation: temporal-parse-core.ts. Grammar: temporal-parser-config.ts.
  */
 import {
   partsToEpoch,
@@ -13,18 +13,7 @@ import {
   type TemporalParseResult,
   type TemporalPrecision,
 } from "./temporal-parse-core.js";
-
-const FORMAT_TOKEN_PATTERNS: Readonly<Record<string, string>> = {
-  Y: "(\\d{4})",
-  m: "(\\d{1,2})",
-  d: "(\\d{1,2})",
-  H: "(\\d{2})",
-  M: "(\\d{2})",
-  S: "(\\d{2})",
-  L: "(\\d{1,3})",
-  z: "(Z|[+-]\\d{2}:?\\d{2})",
-  q: "([1-4])",
-};
+import { scanExactFormat, validateExactFormatTokenSet } from "./temporal-parser-config.js";
 
 function escapeRegex(value: string): string {
   return value.replaceAll(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -33,8 +22,7 @@ function escapeRegex(value: string): string {
 /**
  * Compile-time exact-format artifacts only (pattern + capture tokens, or a
  * format-level failure). Shared across scalar parseTemporal, column parsing,
- * helpers, and temporalParserConfigurationError so a column of n values with
- * the same format pays one compile, not n.
+ * and helpers so a column of n values with the same format pays one compile.
  *
  * Only pre-match failures are cached (length, trailing %, unsupported /
  * duplicate tokens). Post-match semantic rules (%Y required, %m+%q, clock
@@ -46,7 +34,7 @@ type CompiledExactFormat =
 
 /** Cap retained formats so adversarial/churned author strings cannot grow unbounded. */
 const EXACT_FORMAT_CACHE_MAX = 256;
-const EXACT_FORMAT_CACHE = new Map<string, CompiledExactFormat>();
+const EXACT_FORMAT_CACHE = /* @__PURE__ */ new Map<string, CompiledExactFormat>();
 
 function compileExactFormat(format: string): CompiledExactFormat {
   // Length failures must not touch the cache: keys would retain arbitrary
@@ -66,44 +54,19 @@ function compileExactFormat(format: string): CompiledExactFormat {
     return cached;
   }
 
-  const tokens: string[] = [];
   let pattern = "^";
-  let reason: string | null = null;
-  for (let index = 0; index < format.length; index++) {
-    const char = format[index]!;
-    if (char !== "%") {
-      pattern += escapeRegex(char);
-      continue;
-    }
-    const token = format[++index];
-    if (token === undefined) {
-      reason = "format cannot end with %";
-      break;
-    }
-    if (token === "%") {
-      pattern += "%";
-      continue;
-    }
-    const tokenPattern = FORMAT_TOKEN_PATTERNS[token];
-    if (tokenPattern === undefined) {
-      reason = `unsupported format token %${token}`;
-      break;
-    }
-    if (tokens.includes(token)) {
-      reason = `duplicate semantic format token %${token}`;
-      break;
-    }
-    tokens.push(token);
-    if (tokens.length > 32) {
-      reason = "format may contain at most 32 semantic tokens";
-      break;
-    }
-    pattern += tokenPattern;
-  }
-  const compiled: CompiledExactFormat =
-    reason === null
-      ? { ok: true, tokens, regex: new RegExp(`${pattern}$`) }
-      : { ok: false, reason };
+  const scanned = scanExactFormat(
+    format,
+    (char) => {
+      pattern += char === "%" ? "%" : escapeRegex(char);
+    },
+    (_token, tokenPattern) => {
+      pattern += tokenPattern;
+    },
+  );
+  const compiled: CompiledExactFormat = scanned.ok
+    ? { ok: true, tokens: scanned.tokens, regex: new RegExp(`${pattern}$`) }
+    : scanned;
 
   if (EXACT_FORMAT_CACHE.size >= EXACT_FORMAT_CACHE_MAX) {
     const oldest = EXACT_FORMAT_CACHE.keys().next().value;
@@ -123,7 +86,7 @@ export function parseExactFormat(
   const match = compiled.regex.exec(value);
   if (match === null) return temporalParseFailure("value does not match the exact format");
   const values = exactFormatValues(compiled.tokens, match);
-  const validationError = validateExactFormatValues(values);
+  const validationError = validateExactFormatTokenSet((token) => values[token] !== undefined);
   if (validationError !== null) return temporalParseFailure(validationError);
   const hasClockTime = [values["H"], values["M"], values["S"], values["L"]].some(
     (part) => part !== undefined,
@@ -153,20 +116,6 @@ function exactFormatValues(
   return values;
 }
 
-function validateExactFormatValues(values: Record<string, string>): string | null {
-  if (values["Y"] === undefined) return "exact formats require %Y";
-  if (values["m"] !== undefined && values["q"] !== undefined) {
-    return "exact formats cannot contain both %m and %q";
-  }
-  const hasClockTime = [values["H"], values["M"], values["S"], values["L"]].some(
-    (part) => part !== undefined,
-  );
-  if (hasClockTime && (values["H"] === undefined || values["M"] === undefined)) {
-    return "time formats require both %H and %M";
-  }
-  return null;
-}
-
 function exactFormatPrecision(
   values: Record<string, string>,
   hasClockTime: boolean,
@@ -179,44 +128,4 @@ function exactFormatPrecision(
   if (values["S"] !== undefined) precision = "second";
   if (values["L"] !== undefined) precision = "millisecond";
   return precision;
-}
-
-const FORMAT_SAMPLE_VALUES: Readonly<Record<string, string>> = {
-  Y: "2000",
-  m: "01",
-  d: "01",
-  H: "12",
-  M: "00",
-  S: "00",
-  L: "000",
-  z: "Z",
-  q: "1",
-  "%": "%",
-};
-
-function exactFormatSample(format: string): string {
-  let sample = "";
-  for (let index = 0; index < format.length; index++) {
-    const char = format[index]!;
-    if (char !== "%") {
-      sample += char;
-      continue;
-    }
-    const token = format[++index];
-    if (token === undefined) return sample;
-    sample += FORMAT_SAMPLE_VALUES[token] ?? "0";
-  }
-  return sample;
-}
-
-/**
- * Validate an exact format string independent of data values (sample parse).
- * Keeps sample generation private to this module.
- */
-export function exactFormatConfigurationError(
-  format: string,
-  options: TemporalParseOptions = {},
-): string | null {
-  const result = parseExactFormat(exactFormatSample(format), format, options);
-  return result.ok ? null : result.reason;
 }

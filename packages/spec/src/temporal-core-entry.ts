@@ -10,16 +10,17 @@
  */
 // @lifecycle-default experimental
 
+export { canonicalTemporalParserKey, isLeapYear, isoEpochMs } from "./temporal-iso.js";
 export {
   MONTH_DAY_REFERENCE_YEAR,
   TEMPORAL_PARSER_NAMES,
   TemporalParseError,
   UTC_TIMEZONE_ALIASES,
-  isLeapYear,
   kindReducesFullValue,
   temporalImplementation,
   timezoneValidationFailure,
 } from "./temporal-parse-core.js";
+export { temporalParserConfigurationError } from "./temporal-parser-config.js";
 export type {
   TemporalDisambiguation,
   TemporalKind,
@@ -31,13 +32,7 @@ export type {
   TemporalScaleKind,
 } from "./temporal-parse-core.js";
 
-export {
-  canonicalTemporalParserKey,
-  isoEpochMs,
-  parseIsoUtc,
-  parseTemporal,
-  temporalParserConfigurationError,
-} from "./temporal-parse.js";
+export { parseIsoUtc, parseTemporal } from "./temporal-parse.js";
 
 export { inferTemporalColumn, parseTemporalColumn } from "./temporal-column.js";
 export type { ParsedTemporalColumn, TemporalDecision, TemporalFailure } from "./temporal-column.js";

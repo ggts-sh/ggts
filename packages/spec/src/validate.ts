@@ -26,6 +26,7 @@ import type { SpecError } from "./errors.js";
 import { Check as plotSpecSchemaCheck } from "./generated/plot-spec-validator.js";
 import type { SpecAdvisory } from "./lint.js";
 import { lintSpec } from "./lint.js";
+import { parseTemporalBoundForConfig } from "./scale-temporal-rules.js";
 import type { Aes, PortableSpec } from "./schema.js";
 import { ensureTemporalPolyfill } from "./temporal-polyfill.js";
 import type { ValidateOptions } from "./validate-data.js";
@@ -125,7 +126,12 @@ export function validate(input: unknown, options?: ValidateOptions): ValidateRes
 
     // TypeBox-free structural gates (shared with pipeline render path).
     if (schemaValid) {
-      errors.push(...structuralGateErrors(input));
+      errors.push(
+        ...structuralGateErrors(input, {
+          resolveTemporalBound: (value, setup) =>
+            parseTemporalBoundForConfig(value, setup)?.epochMs ?? null,
+        }),
+      );
     }
 
     // --- tier 2 (opt-in via options): structural grammar checks ----------------

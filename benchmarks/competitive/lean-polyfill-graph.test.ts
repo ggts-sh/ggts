@@ -54,6 +54,8 @@ function expectPolyfillFree(
   maxRawBytes: number,
 ): void {
   expect(moduleIds.filter((id) => id.includes("node_modules/temporal-polyfill/"))).toEqual([]);
+  expect(moduleIds.filter((id) => id.includes("temporal-polyfill"))).toEqual([]);
+  expect(moduleIds.filter((id) => /temporal-parse(?:-format)?\.js$/.test(id))).toEqual([]);
 
   // Pre-fix lean graphs carried the polyfill (~210KB raw extra); stay under the floor.
   expect(rawBytes).toBeGreaterThan(50_000);
@@ -76,7 +78,7 @@ describe("lean competitive canvas graph", () => {
 });
 
 describe("one import of a public package", () => {
-  const heavy = /node_modules\/temporal-polyfill|plot-spec-validator/;
+  const heavy = /temporal-polyfill|plot-spec-validator/;
   const cases: [name: string, from: string][] = [
     ["aes", "@ggts-sh/spec"],
     ["aes", "@ggts-sh/react"],
@@ -88,20 +90,22 @@ describe("one import of a public package", () => {
   ];
   const entries = path.join(root, "results", "one-import");
 
-  async function heavyModules(name: string, from: string): Promise<string[]> {
+  async function moduleIdsFor(name: string, from: string): Promise<string[]> {
     mkdirSync(entries, { recursive: true });
     const entry = path.join(entries, `${name}-${path.basename(from)}.ts`);
     writeFileSync(entry, `export { ${name} } from "${from}";\n`);
-    return (await buildEntry(entry)).moduleIds.filter((id) => heavy.test(id));
+    return (await buildEntry(entry)).moduleIds;
   }
 
   for (const [name, from] of cases) {
     it(`${name} from ${from} has no polyfill and no validator`, async () => {
-      expect(await heavyModules(name, from)).toEqual([]);
+      expect((await moduleIdsFor(name, from)).filter((id) => heavy.test(id))).toEqual([]);
     }, 120_000);
   }
 
-  it("a React date scale keeps the polyfill for time zones", async () => {
-    expect((await heavyModules("ScaleXDate", "@ggts-sh/react")).length).toBeGreaterThan(0);
+  it("a React date scale keeps the built-in Intl resolver without npm temporal-polyfill", async () => {
+    const ids = await moduleIdsFor("ScaleXDate", "@ggts-sh/react");
+    expect(ids.filter((id) => id.includes("node_modules/temporal-polyfill/"))).toEqual([]);
+    expect(ids.filter((id) => id.includes("temporal-polyfill")).length).toBeGreaterThan(0);
   }, 120_000);
 });

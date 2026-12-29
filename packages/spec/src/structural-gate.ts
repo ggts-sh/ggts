@@ -5,6 +5,7 @@
  * coord-facet checks.
  */
 import { SpecValidationError, type SpecError } from "./errors.js";
+import type { TemporalBoundResolver } from "./scale-temporal-config.js";
 import type { PositionScaleSpec } from "./schema.js";
 import {
   coordFacetStructuralErrors,
@@ -17,7 +18,7 @@ import {
 } from "./validate-structure-scales.js";
 import { binnedStyleScaleStructuralErrors } from "./validate-structure-style-bins.js";
 
-const NON_TIME_TYPES_WITH_TEMPORAL_GUIDES = new Set(["band", "linear", "log"]);
+const NON_TIME_TYPES_WITH_TEMPORAL_GUIDES = /* @__PURE__ */ new Set(["band", "linear", "log"]);
 
 /**
  * Temporal break/label options on an explicit non-time scale.
@@ -55,17 +56,21 @@ function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
+export interface StructuralGateOptions {
+  readonly resolveTemporalBound?: TemporalBoundResolver;
+}
+
 /**
  * Unconditional structural diagnostics from validate() (pre tier-2 options).
  * Safe to call without TypeBox / schema-declarations.
  */
-export function structuralGateErrors(input: unknown): SpecError[] {
+export function structuralGateErrors(input: unknown, options?: StructuralGateOptions): SpecError[] {
   if (!isRecord(input)) return [];
   const errors: SpecError[] = [];
   if (isRecord(input["scales"])) {
     errors.push(
       ...colorScaleStructuralErrors(input["scales"]),
-      ...binnedStyleScaleStructuralErrors(input["scales"]),
+      ...binnedStyleScaleStructuralErrors(input["scales"], options?.resolveTemporalBound),
       ...positionLabelsStructuralErrors(input["scales"]),
     );
   }
@@ -80,7 +85,7 @@ export function structuralGateErrors(input: unknown): SpecError[] {
 }
 
 /** Throw SpecValidationError when structuralGateErrors is non-empty. */
-export function assertStructuralGate(input: unknown): void {
-  const errors = structuralGateErrors(input);
+export function assertStructuralGate(input: unknown, options?: StructuralGateOptions): void {
+  const errors = structuralGateErrors(input, options);
   if (errors.length > 0) throw new SpecValidationError(errors);
 }
