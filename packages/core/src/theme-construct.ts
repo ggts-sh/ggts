@@ -267,7 +267,7 @@ export function themed(
 }
 
 /** Edition-3 web-native default. Named print-parity themes keep HRBR_BASE. */
-export const WEB_DEFAULT_THEME: ThemeTokens = themed({
+export const WEB_DEFAULT_THEME: ThemeTokens = /* @__PURE__ */ themed({
   fontFamily:
     'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
   fontWeight: 400,
@@ -281,7 +281,7 @@ export const WEB_DEFAULT_THEME: ThemeTokens = themed({
 });
 
 /** Edition-4 web-native default: captions align to the outer figure's left edge. */
-export const WEB_DEFAULT_THEME_EDITION_4: ThemeTokens = Object.freeze({
+export const WEB_DEFAULT_THEME_EDITION_4: ThemeTokens = /* @__PURE__ */ Object.freeze({
   ...WEB_DEFAULT_THEME,
   captionAlign: "left",
 });

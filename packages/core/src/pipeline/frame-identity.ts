@@ -1,14 +1,12 @@
 /**
  * Identity-stat LayerFrame (source columns, optional ymin/ymax).
  */
-import type { SpokeParams } from "@ggts-sh/spec";
-
 import type { ColumnTable } from "../table.js";
 import type { CellValue } from "../table-types.js";
 
-import { spokeEndpoints } from "../stats/spoke.js";
 import { binIdColumn, snapColumnToBins, type BinnedBoundaries } from "./binned-scale.js";
 import { emptyFrameExtras } from "./frame-helpers.js";
+import { getGeomHooks } from "./geometry-registry.js";
 import { positionColumn } from "./temporal-position.js";
 import type { ColumnTransformConfig } from "../scales/transform.js";
 import type { PositionConversionContext } from "./temporal-position.js";
@@ -41,43 +39,38 @@ function binIdOf(
   return binIdColumn(positionColumn(table, field, conversion, transform), binning);
 }
 
-/** Apply the same pre-stat transform used for x/y to semantic endpoint arrays. */
-function applyPositionTransform(
-  semantic: Float64Array,
-  transform: ColumnTransformConfig | undefined,
-): Float64Array {
-  if (transform === undefined) return semantic;
-  const out = new Float64Array(semantic.length);
-  for (let i = 0; i < semantic.length; i++) {
-    const value = semantic[i]!;
-    out[i] = transform.transform.valid(value) ? transform.transform.forward(value) : Number.NaN;
-  }
-  return out;
-}
-
-function spokeAngleRadius(
-  binding: LayerBinding,
-  table: ColumnTable,
-  n: number,
-): { angle: Float64Array; radius: Float64Array } {
-  const params = (binding.layer.params ?? {}) as SpokeParams;
-  const angle = new Float64Array(n);
-  const radius = new Float64Array(n);
-  if (binding.angleField === null) {
-    angle.fill(params.angle ?? 0);
-  } else {
-    angle.set(table.numeric(binding.angleField));
-  }
-  if (binding.radiusField === null) {
-    radius.fill(params.radius ?? 1);
-  } else {
-    radius.set(table.numeric(binding.radiusField));
-  }
-  return { angle, radius };
-}
-
 function columnOrNull(table: ColumnTable, field: string | null): readonly CellValue[] | null {
   return field === null ? null : table.column(field);
+}
+
+function segmentEndpoints(binding: LayerBinding, table: ColumnTable) {
+  if (binding.layer.geom !== "segment" && binding.layer.geom !== "curve") {
+    return { xend: null, yend: null, xendValues: null, yendValues: null };
+  }
+  return {
+    xend:
+      binding.xendField === null
+        ? null
+        : positionNumeric(
+            table,
+            binding.xendField,
+            binding.xConversion,
+            binding.xTransform,
+            binding.xBinning,
+          ),
+    yend:
+      binding.yendField === null
+        ? null
+        : positionNumeric(
+            table,
+            binding.yendField,
+            binding.yConversion,
+            binding.yTransform,
+            binding.yBinning,
+          ),
+    xendValues: columnOrNull(table, binding.xendField),
+    yendValues: columnOrNull(table, binding.yendField),
+  };
 }
 
 export function buildIdentityFrame(
@@ -86,7 +79,7 @@ export function buildIdentityFrame(
   groups: readonly number[],
 ): LayerFrame {
   const n = table.rowCount;
-  return {
+  const frame: LayerFrame = {
     binding,
     table,
     n,
@@ -199,48 +192,9 @@ export function buildIdentityFrame(
             binding.xBinning,
           )
         : null,
-    // Segment/curve: mapped xend/yend. Spoke: derive ends in data space then transform.
-    ...(() => {
-      if (binding.layer.geom === "segment" || binding.layer.geom === "curve") {
-        return {
-          xend:
-            binding.xendField === null
-              ? null
-              : positionNumeric(
-                  table,
-                  binding.xendField,
-                  binding.xConversion,
-                  binding.xTransform,
-                  binding.xBinning,
-                ),
-          yend:
-            binding.yendField === null
-              ? null
-              : positionNumeric(
-                  table,
-                  binding.yendField,
-                  binding.yConversion,
-                  binding.yTransform,
-                  binding.yBinning,
-                ),
-          xendValues: binding.xendField === null ? null : table.column(binding.xendField),
-          yendValues: binding.yendField === null ? null : table.column(binding.yendField),
-        };
-      }
-      if (binding.layer.geom === "spoke" && binding.xField !== null && binding.yField !== null) {
-        // Semantic (pre-transform) origin for tip math; re-apply x/y transforms after.
-        const xSem = positionColumn(table, binding.xField, binding.xConversion);
-        const ySem = positionColumn(table, binding.yField, binding.yConversion);
-        const { angle, radius } = spokeAngleRadius(binding, table, n);
-        const tips = spokeEndpoints(xSem, ySem, angle, radius);
-        return {
-          xend: applyPositionTransform(tips.xend, binding.xTransform),
-          yend: applyPositionTransform(tips.yend, binding.yTransform),
-          xendValues: null,
-          yendValues: null,
-        };
-      }
-      return { xend: null, yend: null, xendValues: null, yendValues: null };
-    })(),
+    // Segment/curve: mapped xend/yend. Geoms like spoke populate xend/yend via GeomHooks.identity.
+    ...segmentEndpoints(binding, table),
   };
+  getGeomHooks(binding.layer.geom)?.identity?.(frame);
+  return frame;
 }

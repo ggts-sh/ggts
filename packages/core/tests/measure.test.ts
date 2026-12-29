@@ -56,6 +56,18 @@ describe("MetricsTableMeasurer", () => {
     }
   });
 
+  it("unpacks 299 entries with exact 2048-UPEM Helvetica glyph advances", () => {
+    expect(Object.keys(FONT_METRICS.advances)).toHaveLength(299);
+    expect(Object.is(FONT_METRICS.defaultAdvance, 55.615234375)).toBe(true);
+    expect(Object.is(FONT_METRICS.advances["\u00AD"], 0)).toBe(true);
+    expect(Object.is(FONT_METRICS.advances[" "], 27.783203125)).toBe(true);
+    expect(Object.is(FONT_METRICS.advances["0"], 55.615234375)).toBe(true);
+    expect(Object.is(FONT_METRICS.advances["M"], 83.30078125)).toBe(true);
+    expect(Object.is(FONT_METRICS.advances["W"], 94.384765625)).toBe(true);
+    expect(Object.is(FONT_METRICS.advances["@"], 101.513671875)).toBe(true);
+    expect(Object.is(FONT_METRICS.advances["\u20AC"], 74.4140625)).toBe(true);
+  });
+
   it("falls back to 1.0 em for unmapped non-ASCII symbols while keeping defaultAdvance for letters", () => {
     for (const symbol of ["★", "→", "✓", "🔴", "℃", "™", "⟶", "₹"]) {
       expect(m.measureWidth(symbol, 100)).toBeCloseTo(100, 10);

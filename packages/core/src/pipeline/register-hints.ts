@@ -11,85 +11,62 @@
  * registerBasic()/registerAll().
  */
 
+function registerNameFor(name: string): string {
+  return (
+    "register" +
+    name
+      .split("_")
+      .map((part) => part[0]!.toUpperCase() + part.slice(1))
+      .join("")
+  );
+}
+
+function buildHintMap(
+  standardNames: string,
+  overrides: Readonly<Record<string, string>>,
+): Readonly<Record<string, string>> {
+  const map: Record<string, string> = { ...overrides };
+  for (const name of standardNames.split(" ")) {
+    map[name] = registerNameFor(name);
+  }
+  return map;
+}
+
 /** Specialty stat name → family register function (from @ggts-sh/core or @ggts-sh/svelte). */
-export const STAT_REGISTER_HINTS: Readonly<Record<string, string>> = {
-  count: "registerBasicPoints",
-  sum: "registerBasicBars",
-  align: "registerAlign",
-  bin: "registerBin",
-  bin_2d: "registerBin2d",
-  bin_hex: "registerHex",
-  bindot: "registerDotplot",
-  boxplot: "registerBoxplot",
-  connect: "registerConnect",
-  contour: "registerContour",
-  density: "registerDensity",
-  density_2d: "registerDensity2d",
-  density_2d_filled: "registerDensity2dFilled",
-  ecdf: "registerEcdf",
-  ellipse: "registerEllipse",
-  function: "registerFunction",
-  manual: "registerManual",
-  qq: "registerQq",
-  qq_line: "registerQqLine",
-  quantile: "registerQuantile",
-  sf: "registerSf",
-  sf_coordinates: "registerSfText",
-  smooth: "registerSmooth",
-  summary: "registerSummary",
-  summary_bin: "registerSummaryBin",
-  summary_rolling: "registerSummaryRolling",
-  unique: "registerUnique",
-  ydensity: "registerViolin",
-};
+export const STAT_REGISTER_HINTS: Readonly<Record<string, string>> = /* @__PURE__ */ buildHintMap(
+  "align bin bin_2d boxplot connect contour density density_2d density_2d_filled ecdf ellipse function manual qq qq_line quantile sf smooth summary summary_bin summary_rolling unique",
+  {
+    count: "registerBasicPoints",
+    sum: "registerBasicBars",
+    bin_hex: "registerHex",
+    bindot: "registerDotplot",
+    sf_coordinates: "registerSfText",
+    ydensity: "registerViolin",
+  },
+);
 
 /** Specialty geom name → family register function (from @ggts-sh/core or @ggts-sh/svelte). */
-export const GEOM_REGISTER_HINTS: Readonly<Record<string, string>> = {
-  area: "registerBasicAreas",
-  bar: "registerBasicBars",
-  blank: "registerBasicRects",
-  col: "registerBasicBars",
-  count: "registerBasicPoints",
-  density: "registerBasicAreas",
-  label: "registerBasicGlyphs",
-  line: "registerBasicLines",
-  path: "registerBasicLines",
-  point: "registerBasicPoints",
-  rect: "registerBasicRects",
-  ribbon: "registerBasicAreas",
-  rule: "registerBasicSegments",
-  segment: "registerBasicSegments",
-  step: "registerBasicLines",
-  text: "registerBasicGlyphs",
-  abline: "registerAbline",
-  bin_2d: "registerBin2d",
-  boxplot: "registerBoxplot",
-  contour: "registerContour",
-  crossbar: "registerCrossbar",
-  curve: "registerCurve",
-  density_2d: "registerDensity2d",
-  density_2d_filled: "registerDensity2dFilled",
-  dotplot: "registerDotplot",
-  errorbar: "registerErrorbar",
-  function: "registerFunction",
-  hex: "registerHex",
-  linerange: "registerLinerange",
-  map: "registerMap",
-  pointrange: "registerPointrange",
-  polygon: "registerPolygon",
-  qq: "registerQq",
-  qq_line: "registerQqLine",
-  quantile: "registerQuantile",
-  raster: "registerRaster",
-  rug: "registerRug",
-  sf: "registerSf",
-  sf_label: "registerSfLabel",
-  sf_text: "registerSfText",
-  smooth: "registerSmooth",
-  spoke: "registerSpoke",
-  tile: "registerTile",
-  violin: "registerViolin",
-};
+export const GEOM_REGISTER_HINTS: Readonly<Record<string, string>> = /* @__PURE__ */ buildHintMap(
+  "abline bin_2d boxplot contour crossbar curve density_2d density_2d_filled dotplot errorbar function hex linerange map pointrange polygon qq qq_line quantile raster rug sf sf_label sf_text smooth spoke tile violin",
+  {
+    area: "registerBasicAreas",
+    bar: "registerBasicBars",
+    blank: "registerBasicRects",
+    col: "registerBasicBars",
+    count: "registerBasicPoints",
+    density: "registerBasicAreas",
+    label: "registerBasicGlyphs",
+    line: "registerBasicLines",
+    path: "registerBasicLines",
+    point: "registerBasicPoints",
+    rect: "registerBasicRects",
+    ribbon: "registerBasicAreas",
+    rule: "registerBasicSegments",
+    segment: "registerBasicSegments",
+    step: "registerBasicLines",
+    text: "registerBasicGlyphs",
+  },
+);
 
 export function statRegisterHint(stat: string): string | undefined {
   return STAT_REGISTER_HINTS[stat];

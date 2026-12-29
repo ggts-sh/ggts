@@ -56,6 +56,7 @@ function expectPolyfillFree(
   expect(moduleIds.filter((id) => id.includes("node_modules/temporal-polyfill/"))).toEqual([]);
   expect(moduleIds.filter((id) => id.includes("temporal-polyfill"))).toEqual([]);
   expect(moduleIds.filter((id) => /temporal-parse(?:-format)?\.js$/.test(id))).toEqual([]);
+  expect(moduleIds.filter((id) => /stats\/spoke\.js$|position-boxplot\.js$/.test(id))).toEqual([]);
 
   // Pre-fix lean graphs carried the polyfill (~210KB raw extra); stay under the floor.
   expect(rawBytes).toBeGreaterThan(50_000);

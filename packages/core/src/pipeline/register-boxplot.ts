@@ -9,6 +9,7 @@ import { boxplotBatches } from "./geometry-boxplot.js";
 import { buildBoxplotFrame } from "./frame-stats-boxplot.js";
 import { registerGeomBatch } from "./geometry-registry.js";
 import { registerStatFrame } from "./frame-stats-registry.js";
+import { applyBoxplotPosition } from "./position-boxplot.js";
 
 let registered = false;
 
@@ -16,8 +17,11 @@ let registered = false;
 export function registerBoxplot(): void {
   if (registered) return;
   registered = true;
-  registerGeomBatch("boxplot", (frame, fx, _color, fill, styles, warnings) =>
-    boxplotBatches(frame, fx, fill, styles, warnings),
+  registerGeomBatch(
+    "boxplot",
+    (frame, fx, _color, fill, styles, warnings) =>
+      boxplotBatches(frame, fx, fill, styles, warnings),
+    { position: applyBoxplotPosition },
   );
   registerStatFrame("boxplot", (binding, table, groups, warnings) =>
     buildBoxplotFrame(binding, table, groups, warnings),
