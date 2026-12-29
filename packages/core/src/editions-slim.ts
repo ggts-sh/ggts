@@ -11,25 +11,26 @@ import {
 } from "./theme-slim.js";
 import type { EditionDefaults } from "./editions-resolve.js";
 
-export const EDITION_DEFAULTS_SLIM: Readonly<Record<number, EditionDefaults>> = Object.freeze({
-  1: Object.freeze({
-    categoricalPalette: CATEGORICAL_PALETTE_10,
-    sequentialRamp: VIRIDIS_RAMP_10,
-    themes: SLIM_THEMES_LEGACY,
-  }),
-  2: Object.freeze({
-    categoricalPalette: CATEGORICAL_PALETTE_10,
-    sequentialRamp: VIRIDIS_RAMP_10,
-    themes: SLIM_THEMES,
-  }),
-  3: Object.freeze({
-    categoricalPalette: CATEGORICAL_PALETTE_10,
-    sequentialRamp: VIRIDIS_RAMP_10,
-    themes: SLIM_THEMES_WEB,
-  }),
-  4: Object.freeze({
-    categoricalPalette: CATEGORICAL_PALETTE_10,
-    sequentialRamp: VIRIDIS_RAMP_10,
-    themes: SLIM_THEMES_WEB_EDITION_4,
-  }),
-});
+export const EDITION_DEFAULTS_SLIM: Readonly<Record<number, EditionDefaults>> =
+  /* @__PURE__ */ Object.freeze({
+    1: /* @__PURE__ */ Object.freeze({
+      categoricalPalette: CATEGORICAL_PALETTE_10,
+      sequentialRamp: VIRIDIS_RAMP_10,
+      themes: SLIM_THEMES_LEGACY,
+    }),
+    2: /* @__PURE__ */ Object.freeze({
+      categoricalPalette: CATEGORICAL_PALETTE_10,
+      sequentialRamp: VIRIDIS_RAMP_10,
+      themes: SLIM_THEMES,
+    }),
+    3: /* @__PURE__ */ Object.freeze({
+      categoricalPalette: CATEGORICAL_PALETTE_10,
+      sequentialRamp: VIRIDIS_RAMP_10,
+      themes: SLIM_THEMES_WEB,
+    }),
+    4: /* @__PURE__ */ Object.freeze({
+      categoricalPalette: CATEGORICAL_PALETTE_10,
+      sequentialRamp: VIRIDIS_RAMP_10,
+      themes: SLIM_THEMES_WEB_EDITION_4,
+    }),
+  });

@@ -4,7 +4,7 @@
 import type { ThemeName, ThemeSpec } from "@ggts-sh/spec";
 import { THEME_NAMES } from "@ggts-sh/spec";
 
-import { themed, type ThemeTokens } from "./theme-construct.js";
+import { themed, type FoundationThemeTokens, type ThemeTokens } from "./theme-construct.js";
 
 export type { ThemeTokens } from "./theme-construct.js";
 
@@ -22,278 +22,38 @@ export class UnknownThemeError extends Error {
   }
 }
 
-type FoundationBag = {
-  ink: string;
-  paper: string;
-  accent: string;
-  grid: string;
-  panel: string;
-  letterboxFill?: string;
-  axisText: string;
-  axisLine: string;
-  tickColor: string;
-  panelBorder: string;
-  fontFamily: string;
-  fontSize: number;
-  axisTextSize: number;
-  fontWeight: number;
-  titleSize: number;
-  titleWeight: number;
-  subtitleSize: number;
-  subtitleWeight: number;
-  titlePosition?: "plot" | "panel";
-  captionPosition?: "plot" | "panel";
-  captionAlign?: "left" | "right";
-  axisTitleSize: number;
-  axisTitleWeight: number;
-  guideTitleSize: number;
-  yTitlePosition?: "rotated" | "top";
-  legendTitlePosition?: "top" | "bottom" | "left" | "right";
-  legendKeySize: number;
-  legendKeyGap: number;
-  legendRowGap: number;
-  guideBlockGap: number;
-  colorbarThickness: number;
-  colorbarLengthMin: number;
-  captionSize: number;
-  stripSize: number;
-  stripWeight: number;
-  axisLineWidth: number;
-  tickWidth: number;
-  tickLength: number;
-  gridWidth: number;
-  panelBorderWidth: number;
-  gridDasharray: string;
-  axisLineX: boolean;
-  axisLineY: boolean;
-  ticksX: boolean;
-  ticksY: boolean;
-  labelsX: boolean;
-  labelsY: boolean;
-  gridX: boolean;
-  gridY: boolean;
-  showPanelBorder: boolean;
-  compactLayout?: boolean;
-};
+type FoundationBag = Partial<FoundationThemeTokens> & { letterboxFill?: string };
+
+/** All ThemeSpec foundation keys copied from base tokens and merged with ThemeSpec overrides. */
+const FOUNDATION_KEYS = (
+  "ink paper accent grid panel axisText axisLine tickColor panelBorder " +
+  "fontFamily fontSize axisTextSize fontWeight titleSize titleWeight subtitleSize subtitleWeight " +
+  "titlePosition captionPosition captionAlign axisTitleSize axisTitleWeight guideTitleSize yTitlePosition " +
+  "legendTitlePosition legendKeySize legendKeyGap legendRowGap guideBlockGap colorbarThickness colorbarLengthMin " +
+  "captionSize stripSize stripWeight axisLineWidth tickWidth tickLength gridWidth panelBorderWidth gridDasharray " +
+  "axisLineX axisLineY ticksX ticksY labelsX labelsY gridX gridY showPanelBorder"
+).split(" ") as readonly (keyof FoundationThemeTokens & keyof ThemeSpec)[];
 
 function foundationFromTokens(t: ThemeTokens): FoundationBag {
-  return {
-    ink: t.ink,
-    paper: t.paper,
-    accent: t.accent,
-    grid: t.grid,
-    panel: t.panel,
-    letterboxFill: t.letterboxFill,
-    axisText: t.axisText,
-    axisLine: t.axisLine,
-    tickColor: t.tickColor,
-    panelBorder: t.panelBorder,
-    fontFamily: t.fontFamily,
-    fontSize: t.fontSize,
-    axisTextSize: t.axisTextSize,
-    fontWeight: t.fontWeight,
-    titleSize: t.titleSize,
-    titleWeight: t.titleWeight,
-    subtitleSize: t.subtitleSize,
-    subtitleWeight: t.subtitleWeight,
-    ...(t.titlePosition !== undefined && { titlePosition: t.titlePosition }),
-    ...(t.captionPosition !== undefined && { captionPosition: t.captionPosition }),
-    ...(t.captionAlign !== undefined && { captionAlign: t.captionAlign }),
-    axisTitleSize: t.axisTitleSize,
-    axisTitleWeight: t.axisTitleWeight,
-    guideTitleSize: t.guideTitleSize,
-    ...(t.yTitlePosition !== undefined && { yTitlePosition: t.yTitlePosition }),
-    ...(t.legendTitlePosition !== undefined && {
-      legendTitlePosition: t.legendTitlePosition,
-    }),
-    legendKeySize: t.legendKeySize,
-    legendKeyGap: t.legendKeyGap,
-    legendRowGap: t.legendRowGap,
-    guideBlockGap: t.guideBlockGap,
-    colorbarThickness: t.colorbarThickness,
-    colorbarLengthMin: t.colorbarLengthMin,
-    captionSize: t.captionSize,
-    stripSize: t.stripSize,
-    stripWeight: t.stripWeight,
-    axisLineWidth: t.axisLineWidth,
-    tickWidth: t.tickWidth,
-    tickLength: t.tickLength,
-    gridWidth: t.gridWidth,
-    panelBorderWidth: t.panelBorderWidth,
-    gridDasharray: t.gridDasharray,
-    axisLineX: t.axisLineX,
-    axisLineY: t.axisLineY,
-    ticksX: t.ticksX,
-    ticksY: t.ticksY,
-    labelsX: t.labelsX,
-    labelsY: t.labelsY,
-    gridX: t.gridX,
-    gridY: t.gridY,
-    showPanelBorder: t.showPanelBorder,
-    ...(t.compactLayout !== undefined && { compactLayout: t.compactLayout }),
-  };
-}
-
-function mergeFoundationColors(
-  theme: ThemeSpec,
-  fromBase: FoundationBag,
-): Pick<
-  FoundationBag,
-  | "ink"
-  | "paper"
-  | "accent"
-  | "grid"
-  | "panel"
-  | "letterboxFill"
-  | "axisText"
-  | "axisLine"
-  | "tickColor"
-  | "panelBorder"
-> {
-  return {
-    ink: theme.ink ?? fromBase.ink,
-    paper: theme.paper ?? fromBase.paper,
-    accent: theme.accent ?? fromBase.accent,
-    grid: theme.grid ?? fromBase.grid,
-    panel: theme.panel ?? fromBase.panel,
-    ...(theme.letterboxFill !== undefined && { letterboxFill: theme.letterboxFill }),
-    axisText: theme.axisText ?? fromBase.axisText,
-    axisLine: theme.axisLine ?? fromBase.axisLine,
-    tickColor: theme.tickColor ?? fromBase.tickColor,
-    panelBorder: theme.panelBorder ?? fromBase.panelBorder,
-  };
-}
-
-function mergeFoundationTypography(
-  theme: ThemeSpec,
-  fromBase: FoundationBag,
-): Pick<
-  FoundationBag,
-  | "fontFamily"
-  | "fontSize"
-  | "axisTextSize"
-  | "fontWeight"
-  | "titleSize"
-  | "titleWeight"
-  | "subtitleSize"
-  | "subtitleWeight"
-  | "titlePosition"
-  | "captionPosition"
-  | "captionAlign"
-  | "axisTitleSize"
-  | "axisTitleWeight"
-  | "guideTitleSize"
-  | "yTitlePosition"
-> {
-  const yTitlePosition = theme.yTitlePosition ?? fromBase.yTitlePosition;
-  const titlePosition = theme.titlePosition ?? fromBase.titlePosition;
-  const captionPosition = theme.captionPosition ?? fromBase.captionPosition;
-  const captionAlign = theme.captionAlign ?? fromBase.captionAlign;
-  return {
-    fontFamily: theme.fontFamily ?? fromBase.fontFamily,
-    fontSize: theme.fontSize ?? fromBase.fontSize,
-    axisTextSize: theme.axisTextSize ?? fromBase.axisTextSize,
-    fontWeight: theme.fontWeight ?? fromBase.fontWeight,
-    titleSize: theme.titleSize ?? fromBase.titleSize,
-    titleWeight: theme.titleWeight ?? fromBase.titleWeight,
-    subtitleSize: theme.subtitleSize ?? fromBase.subtitleSize,
-    subtitleWeight: theme.subtitleWeight ?? fromBase.subtitleWeight,
-    ...(titlePosition !== undefined && { titlePosition }),
-    ...(captionPosition !== undefined && { captionPosition }),
-    ...(captionAlign !== undefined && { captionAlign }),
-    axisTitleSize: theme.axisTitleSize ?? fromBase.axisTitleSize,
-    axisTitleWeight: theme.axisTitleWeight ?? fromBase.axisTitleWeight,
-    guideTitleSize: theme.guideTitleSize ?? fromBase.guideTitleSize,
-    ...(yTitlePosition !== undefined && { yTitlePosition }),
-  };
-}
-
-function mergeFoundationLegendLayout(
-  theme: ThemeSpec,
-  fromBase: FoundationBag,
-): Pick<
-  FoundationBag,
-  | "legendTitlePosition"
-  | "legendKeySize"
-  | "legendKeyGap"
-  | "legendRowGap"
-  | "guideBlockGap"
-  | "colorbarThickness"
-  | "colorbarLengthMin"
-  | "captionSize"
-  | "stripSize"
-  | "stripWeight"
-> {
-  const legendTitlePosition = theme.legendTitlePosition ?? fromBase.legendTitlePosition;
-  return {
-    ...(legendTitlePosition !== undefined && { legendTitlePosition }),
-    legendKeySize: theme.legendKeySize ?? fromBase.legendKeySize,
-    legendKeyGap: theme.legendKeyGap ?? fromBase.legendKeyGap,
-    legendRowGap: theme.legendRowGap ?? fromBase.legendRowGap,
-    guideBlockGap: theme.guideBlockGap ?? fromBase.guideBlockGap,
-    colorbarThickness: theme.colorbarThickness ?? fromBase.colorbarThickness,
-    colorbarLengthMin: theme.colorbarLengthMin ?? fromBase.colorbarLengthMin,
-    captionSize: theme.captionSize ?? fromBase.captionSize,
-    stripSize: theme.stripSize ?? fromBase.stripSize,
-    stripWeight: theme.stripWeight ?? fromBase.stripWeight,
-  };
-}
-
-function mergeFoundationMetrics(
-  theme: ThemeSpec,
-  fromBase: FoundationBag,
-): Pick<
-  FoundationBag,
-  "axisLineWidth" | "tickWidth" | "tickLength" | "gridWidth" | "panelBorderWidth" | "gridDasharray"
-> {
-  return {
-    axisLineWidth: theme.axisLineWidth ?? fromBase.axisLineWidth,
-    tickWidth: theme.tickWidth ?? fromBase.tickWidth,
-    tickLength: theme.tickLength ?? fromBase.tickLength,
-    gridWidth: theme.gridWidth ?? fromBase.gridWidth,
-    panelBorderWidth: theme.panelBorderWidth ?? fromBase.panelBorderWidth,
-    gridDasharray: theme.gridDasharray ?? fromBase.gridDasharray,
-  };
-}
-
-function mergeFoundationVisibility(
-  theme: ThemeSpec,
-  fromBase: FoundationBag,
-): Pick<
-  FoundationBag,
-  | "axisLineX"
-  | "axisLineY"
-  | "ticksX"
-  | "ticksY"
-  | "labelsX"
-  | "labelsY"
-  | "gridX"
-  | "gridY"
-  | "showPanelBorder"
-> {
-  return {
-    axisLineX: theme.axisLineX ?? fromBase.axisLineX,
-    axisLineY: theme.axisLineY ?? fromBase.axisLineY,
-    ticksX: theme.ticksX ?? fromBase.ticksX,
-    ticksY: theme.ticksY ?? fromBase.ticksY,
-    labelsX: theme.labelsX ?? fromBase.labelsX,
-    labelsY: theme.labelsY ?? fromBase.labelsY,
-    gridX: theme.gridX ?? fromBase.gridX,
-    gridY: theme.gridY ?? fromBase.gridY,
-    showPanelBorder: theme.showPanelBorder ?? fromBase.showPanelBorder,
-  };
+  const out: Record<string, unknown> = { letterboxFill: t.letterboxFill };
+  for (const key of FOUNDATION_KEYS) {
+    const value = t[key];
+    if (value !== undefined) out[key] = value;
+  }
+  if (t.compactLayout !== undefined) out["compactLayout"] = t.compactLayout;
+  return out;
 }
 
 function mergeFoundation(theme: ThemeSpec, base: ThemeTokens): FoundationBag {
-  const fromBase = foundationFromTokens(base);
-  return {
-    ...mergeFoundationColors(theme, fromBase),
-    ...mergeFoundationTypography(theme, fromBase),
-    ...mergeFoundationLegendLayout(theme, fromBase),
-    ...mergeFoundationMetrics(theme, fromBase),
-    ...mergeFoundationVisibility(theme, fromBase),
-    ...(fromBase.compactLayout !== undefined && { compactLayout: fromBase.compactLayout }),
-  };
+  const out: Record<string, unknown> = {};
+  for (const key of FOUNDATION_KEYS) {
+    const value = theme[key] ?? base[key];
+    if (value !== undefined) out[key] = value;
+  }
+  // Omit letterboxFill when not explicitly overridden so changing `paper` re-derives it.
+  if (theme.letterboxFill !== undefined) out["letterboxFill"] = theme.letterboxFill;
+  if (base.compactLayout !== undefined) out["compactLayout"] = base.compactLayout;
+  return out;
 }
 
 function pickDerivedRole(

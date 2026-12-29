@@ -38,28 +38,29 @@ import {
 export type { EditionDefaults, ResolvedEdition } from "./editions-resolve.js";
 
 /** Editions known to this build. Edition 1 = the 0.1.0 defaults. */
-export const EDITION_DEFAULTS: Readonly<Record<number, EditionDefaults>> = Object.freeze({
-  1: Object.freeze({
-    categoricalPalette: CATEGORICAL_PALETTE_10,
-    sequentialRamp: VIRIDIS_RAMP_10,
-    themes: LEGACY_BUILTIN_THEMES,
-  }),
-  2: Object.freeze({
-    categoricalPalette: CATEGORICAL_PALETTE_10,
-    sequentialRamp: VIRIDIS_RAMP_10,
-    themes: EDITION_2_BUILTIN_THEMES,
-  }),
-  3: Object.freeze({
-    categoricalPalette: CATEGORICAL_PALETTE_10,
-    sequentialRamp: VIRIDIS_RAMP_10,
-    themes: EDITION_3_BUILTIN_THEMES,
-  }),
-  4: Object.freeze({
-    categoricalPalette: CATEGORICAL_PALETTE_10,
-    sequentialRamp: VIRIDIS_RAMP_10,
-    themes: BUILTIN_THEMES,
-  }),
-});
+export const EDITION_DEFAULTS: Readonly<Record<number, EditionDefaults>> =
+  /* @__PURE__ */ Object.freeze({
+    1: /* @__PURE__ */ Object.freeze({
+      categoricalPalette: CATEGORICAL_PALETTE_10,
+      sequentialRamp: VIRIDIS_RAMP_10,
+      themes: LEGACY_BUILTIN_THEMES,
+    }),
+    2: /* @__PURE__ */ Object.freeze({
+      categoricalPalette: CATEGORICAL_PALETTE_10,
+      sequentialRamp: VIRIDIS_RAMP_10,
+      themes: EDITION_2_BUILTIN_THEMES,
+    }),
+    3: /* @__PURE__ */ Object.freeze({
+      categoricalPalette: CATEGORICAL_PALETTE_10,
+      sequentialRamp: VIRIDIS_RAMP_10,
+      themes: EDITION_3_BUILTIN_THEMES,
+    }),
+    4: /* @__PURE__ */ Object.freeze({
+      categoricalPalette: CATEGORICAL_PALETTE_10,
+      sequentialRamp: VIRIDIS_RAMP_10,
+      themes: BUILTIN_THEMES,
+    }),
+  });
 
 /**
  * Resolve the defaults for a spec's edition. `undefined` means "current"

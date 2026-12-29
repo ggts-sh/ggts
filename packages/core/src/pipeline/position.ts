@@ -6,12 +6,12 @@
 import type { ColumnTable } from "../table.js";
 
 import { applyBarLikePosition } from "./position-bar.js";
-import { applyBoxplotPosition } from "./position-boxplot.js";
+import { getBoxplotPositionHook } from "./position-boxplot-registry.js";
 import { applyPointTextPosition } from "./position-jitter.js";
 import type { Advisory, LayerFrame } from "./types.js";
 
 export function applyPosition(frame: LayerFrame, advisories: Advisory[], table: ColumnTable): void {
   if (applyPointTextPosition(frame, advisories, table)) return;
-  if (applyBoxplotPosition(frame)) return;
+  if (getBoxplotPositionHook()?.(frame) === true) return;
   applyBarLikePosition(frame);
 }

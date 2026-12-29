@@ -63,6 +63,37 @@ export function diagnosticCatalog<Code extends string, Entry extends DiagnosticT
   return Object.freeze(catalog);
 }
 
+const EXACT_PREFIX = 'Use inspect={{ mode: "exact" }} (or leave mode as "auto") ';
+const MUTE_SIBLINGS_SUGGESTION =
+  "Prefer muteSiblings for sibling de-emphasis instead of an axis guide";
+const KEEP_LABELS_SUGGESTION =
+  "Keep value labels; drop the x/xy guide rather than dropping the labels";
+
+function exactAdvisory(message: string, geomComponent: string) {
+  return {
+    severity: "advisory" as const,
+    message,
+    prop: "inspect.mode",
+    suggestions: [`${EXACT_PREFIX}for ${geomComponent}`, MUTE_SIBLINGS_SUGGESTION],
+  };
+}
+
+function intervalAdvisory(geom: string, geomComponent: string) {
+  return exactAdvisory(
+    `inspect.mode draws an axis guide through ${geom} marks; interval geoms on a discrete band are better inspected on the mark itself than via a freescrolling guide.`,
+    geomComponent,
+  );
+}
+
+function bisectWarning(geomComponent: string, plural: string, flipNote: string) {
+  return {
+    severity: "warning" as const,
+    message: `inspect.mode x/xy draws a crosshair through ${geomComponent} marks that also carry GeomText/GeomLabel values; the guide bisects the on-bar totals and makes them hard to read (${flipNote}).`,
+    prop: "inspect.mode",
+    suggestions: [`${EXACT_PREFIX}when ${plural} have value labels`, KEEP_LABELS_SUGGESTION],
+  };
+}
+
 /**
  * Catalog slice for inspect×geom advisories. Host INTERACTION_DIAGNOSTIC_CATALOG
  * re-exports these entries so messages stay single-sourced.
@@ -70,106 +101,39 @@ export function diagnosticCatalog<Code extends string, Entry extends DiagnosticT
 export const INSPECT_GEOM_DIAGNOSTIC_CATALOG: Readonly<
   Record<InspectGeomAdvisoryCode, Omit<InspectGeomAdvisory, "actual">>
 > = /* @__PURE__ */ diagnosticCatalog({
-  INTERACTION_INSPECT_X_ON_COL: {
-    severity: "advisory",
-    message:
-      "inspect.mode x/xy draws a crosshair on the x (band) axis through column marks; columns already encode x as a filled band, so the guide cuts the bar body and rarely adds information. Under coord_flip the guide is horizontal but still tracks the band.",
-    prop: "inspect.mode",
-    suggestions: [
-      'Use inspect={{ mode: "exact" }} (or leave mode as "auto") for GeomCol',
-      "Prefer muteSiblings for sibling de-emphasis instead of an axis guide",
-    ],
-  },
-  INTERACTION_INSPECT_X_ON_BAR: {
-    severity: "advisory",
-    message:
-      "inspect.mode x/xy draws a crosshair through bar marks; bars are filled regions on the band axis, so the guide cuts the bar body and rarely adds information. Under coord_flip the guide orientation swaps with the axes but still fights the marks.",
-    prop: "inspect.mode",
-    suggestions: [
-      'Use inspect={{ mode: "exact" }} (or leave mode as "auto") for GeomBar',
-      "Prefer muteSiblings for sibling de-emphasis instead of an axis guide",
-    ],
-  },
-  INTERACTION_INSPECT_X_BISECTS_COL_LABELS: {
-    severity: "warning",
-    message:
-      "inspect.mode x/xy draws a crosshair through GeomCol marks that also carry GeomText/GeomLabel values; the guide bisects the on-bar totals and makes them hard to read (including under coord_flip, when the guide is horizontal).",
-    prop: "inspect.mode",
-    suggestions: [
-      'Use inspect={{ mode: "exact" }} (or leave mode as "auto") when columns have value labels',
-      "Keep value labels; drop the x/xy guide rather than dropping the labels",
-    ],
-  },
-  INTERACTION_INSPECT_X_BISECTS_BAR_LABELS: {
-    severity: "warning",
-    message:
-      "inspect.mode x/xy draws a crosshair through GeomBar marks that also carry GeomText/GeomLabel values; the guide bisects the on-bar totals and makes them hard to read (including under coord_flip).",
-    prop: "inspect.mode",
-    suggestions: [
-      'Use inspect={{ mode: "exact" }} (or leave mode as "auto") when bars have value labels',
-      "Keep value labels; drop the x/xy guide rather than dropping the labels",
-    ],
-  },
-  INTERACTION_INSPECT_AXIS_ON_VIOLIN: {
-    severity: "advisory",
-    message:
-      "inspect.mode draws an axis guide through violin marks; violins sit on a discrete band, so freescrolling x/y/xy guides cut the density body and often leave the band tooltip row blank.",
-    prop: "inspect.mode",
-    suggestions: [
-      'Use inspect={{ mode: "exact" }} (or leave mode as "auto") for GeomViolin',
-      "Prefer muteSiblings for sibling de-emphasis instead of an axis guide",
-    ],
-  },
-  INTERACTION_INSPECT_AXIS_ON_BOXPLOT: {
-    severity: "advisory",
-    message:
-      "inspect.mode draws an axis guide through boxplot marks; boxes sit on a discrete band, so freescrolling x/y/xy guides cut the box body and rarely add information.",
-    prop: "inspect.mode",
-    suggestions: [
-      'Use inspect={{ mode: "exact" }} (or leave mode as "auto") for GeomBoxplot',
-      "Prefer muteSiblings for sibling de-emphasis instead of an axis guide",
-    ],
-  },
-  INTERACTION_INSPECT_AXIS_ON_ERRORBAR: {
-    severity: "advisory",
-    message:
-      "inspect.mode draws an axis guide through errorbar marks; interval geoms on a discrete band are better inspected on the mark itself than via a freescrolling guide.",
-    prop: "inspect.mode",
-    suggestions: [
-      'Use inspect={{ mode: "exact" }} (or leave mode as "auto") for GeomErrorbar',
-      "Prefer muteSiblings for sibling de-emphasis instead of an axis guide",
-    ],
-  },
-  INTERACTION_INSPECT_AXIS_ON_LINERANGE: {
-    severity: "advisory",
-    message:
-      "inspect.mode draws an axis guide through linerange marks; interval geoms on a discrete band are better inspected on the mark itself than via a freescrolling guide.",
-    prop: "inspect.mode",
-    suggestions: [
-      'Use inspect={{ mode: "exact" }} (or leave mode as "auto") for GeomLinerange',
-      "Prefer muteSiblings for sibling de-emphasis instead of an axis guide",
-    ],
-  },
-  INTERACTION_INSPECT_AXIS_ON_POINTRANGE: {
-    severity: "advisory",
-    message:
-      "inspect.mode draws an axis guide through pointrange marks; interval geoms on a discrete band are better inspected on the mark itself than via a freescrolling guide.",
-    prop: "inspect.mode",
-    suggestions: [
-      'Use inspect={{ mode: "exact" }} (or leave mode as "auto") for GeomPointrange',
-      "Prefer muteSiblings for sibling de-emphasis instead of an axis guide",
-    ],
-  },
-  INTERACTION_INSPECT_AXIS_ON_CROSSBAR: {
-    severity: "advisory",
-    message:
-      "inspect.mode draws an axis guide through crossbar marks; even when hits pin to a category, freescrolling x/y/xy guides rarely add information beyond exact mark focus.",
-    prop: "inspect.mode",
-    suggestions: [
-      'Use inspect={{ mode: "exact" }} (or leave mode as "auto") for GeomCrossbar',
-      "Prefer muteSiblings for sibling de-emphasis instead of an axis guide",
-    ],
-  },
+  INTERACTION_INSPECT_X_ON_COL: exactAdvisory(
+    "inspect.mode x/xy draws a crosshair on the x (band) axis through column marks; columns already encode x as a filled band, so the guide cuts the bar body and rarely adds information. Under coord_flip the guide is horizontal but still tracks the band.",
+    "GeomCol",
+  ),
+  INTERACTION_INSPECT_X_ON_BAR: exactAdvisory(
+    "inspect.mode x/xy draws a crosshair through bar marks; bars are filled regions on the band axis, so the guide cuts the bar body and rarely adds information. Under coord_flip the guide orientation swaps with the axes but still fights the marks.",
+    "GeomBar",
+  ),
+  INTERACTION_INSPECT_X_BISECTS_COL_LABELS: bisectWarning(
+    "GeomCol",
+    "columns",
+    "including under coord_flip, when the guide is horizontal",
+  ),
+  INTERACTION_INSPECT_X_BISECTS_BAR_LABELS: bisectWarning(
+    "GeomBar",
+    "bars",
+    "including under coord_flip",
+  ),
+  INTERACTION_INSPECT_AXIS_ON_VIOLIN: exactAdvisory(
+    "inspect.mode draws an axis guide through violin marks; violins sit on a discrete band, so freescrolling x/y/xy guides cut the density body and often leave the band tooltip row blank.",
+    "GeomViolin",
+  ),
+  INTERACTION_INSPECT_AXIS_ON_BOXPLOT: exactAdvisory(
+    "inspect.mode draws an axis guide through boxplot marks; boxes sit on a discrete band, so freescrolling x/y/xy guides cut the box body and rarely add information.",
+    "GeomBoxplot",
+  ),
+  INTERACTION_INSPECT_AXIS_ON_ERRORBAR: intervalAdvisory("errorbar", "GeomErrorbar"),
+  INTERACTION_INSPECT_AXIS_ON_LINERANGE: intervalAdvisory("linerange", "GeomLinerange"),
+  INTERACTION_INSPECT_AXIS_ON_POINTRANGE: intervalAdvisory("pointrange", "GeomPointrange"),
+  INTERACTION_INSPECT_AXIS_ON_CROSSBAR: exactAdvisory(
+    "inspect.mode draws an axis guide through crossbar marks; even when hits pin to a category, freescrolling x/y/xy guides rarely add information beyond exact mark focus.",
+    "GeomCrossbar",
+  ),
   INTERACTION_INSPECT_HIGH_CARDINALITY_DISCRETE: {
     severity: "advisory",
     message:

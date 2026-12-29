@@ -11,28 +11,28 @@ interface Rgba {
 
 const HEX_COLOR_RE = /^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i;
 
-const NAMED_RGB: Readonly<Record<string, readonly [number, number, number]>> = {
-  black: [0, 0, 0],
-  white: [255, 255, 255],
-  gray: [128, 128, 128],
-  grey: [128, 128, 128],
-  silver: [192, 192, 192],
-  darkgray: [169, 169, 169],
-  darkgrey: [169, 169, 169],
-  dimgray: [105, 105, 105],
-  dimgrey: [105, 105, 105],
-  lightgray: [211, 211, 211],
-  lightgrey: [211, 211, 211],
-  gainsboro: [220, 220, 220],
-  whitesmoke: [245, 245, 245],
-  red: [255, 0, 0],
-  green: [0, 128, 0],
-  blue: [0, 0, 255],
-  navy: [0, 0, 128],
-  teal: [0, 128, 128],
-  orange: [255, 165, 0],
-  yellow: [255, 255, 0],
-  purple: [128, 0, 128],
+const NAMED_HEX: Readonly<Record<string, number>> = {
+  black: 0x000000,
+  white: 0xffffff,
+  gray: 0x808080,
+  grey: 0x808080,
+  silver: 0xc0c0c0,
+  darkgray: 0xa9a9a9,
+  darkgrey: 0xa9a9a9,
+  dimgray: 0x696969,
+  dimgrey: 0x696969,
+  lightgray: 0xd3d3d3,
+  lightgrey: 0xd3d3d3,
+  gainsboro: 0xdcdcdc,
+  whitesmoke: 0xf5f5f5,
+  red: 0xff0000,
+  green: 0x008000,
+  blue: 0x0000ff,
+  navy: 0x000080,
+  teal: 0x008080,
+  orange: 0xffa500,
+  yellow: 0xffff00,
+  purple: 0x800080,
 };
 
 function clamp(value: number, min: number, max: number): number {
@@ -158,8 +158,10 @@ function parseCssColor(color: string): Rgba | null {
   if (trimmed.startsWith("#")) return parseHexColor(trimmed);
   if (trimmed.startsWith("rgb")) return parseRgbFunction(trimmed);
   if (trimmed.startsWith("hsl")) return parseHslFunction(trimmed);
-  const named = NAMED_RGB[trimmed];
-  return named === undefined ? null : { r: named[0], g: named[1], b: named[2], a: 1 };
+  const named = NAMED_HEX[trimmed];
+  return named === undefined
+    ? null
+    : { r: (named >> 16) & 255, g: (named >> 8) & 255, b: named & 255, a: 1 };
 }
 
 function compositeOver(top: Rgba, bottom: Rgba): Rgba {
