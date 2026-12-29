@@ -12726,6 +12726,16 @@ export const DOCS_ROUTES = [
         level: 3,
       },
       {
+        id: "ggts-sh-core-export",
+        title: "@ggts-sh/core (./export)",
+        level: 2,
+      },
+      {
+        id: "experimental-5",
+        title: "experimental (5)",
+        level: 3,
+      },
+      {
         id: "ggts-sh-core-svg-live",
         title: "@ggts-sh/core (./svg-live)",
         level: 2,
@@ -12820,6 +12830,11 @@ export const DOCS_ROUTES = [
       {
         id: "non-date-react-scale-components-stop-installing-temporal-formatting",
         title: "Non-date React scale components stop installing Temporal formatting",
+        level: 3,
+      },
+      {
+        id: "async-exportsvg-and-exportpng",
+        title: "Async exportSvg and exportPng",
         level: 3,
       },
       {

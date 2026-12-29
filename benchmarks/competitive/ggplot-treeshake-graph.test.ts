@@ -22,57 +22,9 @@ import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { build } from "vite";
 
+import { partitionChunkClosure } from "./chunk-closure";
+
 const root = import.meta.dir;
-
-type BundleChunk = {
-  type: "chunk";
-  fileName: string;
-  isEntry: boolean;
-  imports: string[];
-  modules: Record<string, unknown>;
-};
-
-function collectChunkClosure(
-  outputs: readonly { type: string }[],
-  outDir: string,
-  preferredEntry?: string,
-): {
-  moduleIds: string[];
-  asyncModuleIds: string[];
-  rawBytes: number;
-} {
-  const chunks = outputs.filter((item): item is BundleChunk => item.type === "chunk");
-  const entry =
-    chunks.find((chunk) => chunk.fileName === preferredEntry) ??
-    chunks.find((chunk) => chunk.isEntry) ??
-    chunks[0];
-  if (entry === undefined) throw new Error("expected a chunk output");
-
-  const byFile = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
-  const initialFiles = new Set<string>();
-  const visit = (fileName: string): void => {
-    if (initialFiles.has(fileName)) return;
-    initialFiles.add(fileName);
-    const chunk = byFile.get(fileName);
-    if (chunk === undefined) return;
-    for (const imp of chunk.imports) visit(imp);
-  };
-  visit(entry.fileName);
-
-  const moduleIds: string[] = [];
-  const asyncModuleIds: string[] = [];
-  let rawBytes = 0;
-  for (const chunk of chunks) {
-    const ids = Object.keys(chunk.modules);
-    if (initialFiles.has(chunk.fileName)) {
-      moduleIds.push(...ids);
-      rawBytes += readFileSync(path.join(outDir, chunk.fileName)).byteLength;
-    } else {
-      asyncModuleIds.push(...ids);
-    }
-  }
-  return { moduleIds, asyncModuleIds, rawBytes };
-}
 
 async function buildBundle(options: {
   outName: string;
@@ -101,31 +53,28 @@ async function buildBundle(options: {
           ? react()
           : svelte({ compilerOptions: { css: "injected" }, emitCss: false }),
       ],
-      build: options.split
-        ? {
-            outDir,
-            emptyOutDir: true,
-            minify: "esbuild",
-            target: "es2022",
-            rollupOptions: {
-              input: options.entry,
-              preserveEntrySignatures: "exports-only",
-            },
-            write: true,
-          }
-        : {
-            lib: {
-              entry: options.entry,
-              formats: ["es"],
-              fileName: () => "bundle.js",
-            },
-            outDir,
-            emptyOutDir: true,
-            minify: "esbuild",
-            target: "es2022",
-            rollupOptions: { external: [] },
-            write: true,
-          },
+      build: {
+        outDir,
+        emptyOutDir: true,
+        minify: "esbuild",
+        target: "es2022",
+        write: true,
+        ...(options.split
+          ? {
+              rollupOptions: {
+                input: options.entry,
+                preserveEntrySignatures: "exports-only" as const,
+              },
+            }
+          : {
+              lib: {
+                entry: options.entry,
+                formats: ["es" as const],
+                fileName: () => "bundle.js",
+              },
+              rollupOptions: { external: [] },
+            }),
+      },
       resolve: {
         conditions: ["svelte", "browser", "import", "module", "production", "default"],
         // Hermetic: resolve adapters from source so the unit CI lane (which
@@ -158,7 +107,17 @@ async function buildBundle(options: {
   }
 
   const outputs = (Array.isArray(result) ? result : [result]).flatMap((item) => item.output ?? []);
-  return collectChunkClosure(outputs, outDir, options.split ? undefined : "bundle.js");
+  const { initialChunks, asyncChunks } = partitionChunkClosure(
+    outputs,
+    options.split ? undefined : "bundle.js",
+  );
+  const moduleIds = initialChunks.flatMap((chunk) => Object.keys(chunk.modules));
+  const asyncModuleIds = asyncChunks.flatMap((chunk) => Object.keys(chunk.modules));
+  let rawBytes = 0;
+  for (const chunk of initialChunks) {
+    rawBytes += readFileSync(path.join(outDir, chunk.fileName)).byteLength;
+  }
+  return { moduleIds, asyncModuleIds, rawBytes };
 }
 
 function buildFixture(fixtureName: string) {

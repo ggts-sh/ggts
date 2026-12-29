@@ -15,6 +15,7 @@ import { gzipSync } from "node:zlib";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
+import { partitionChunkClosure } from "./chunk-closure";
 import { bundleCasesForRun, LIBS, libSupports, type LibId, type ScenarioId } from "./scenarios";
 
 const root = import.meta.dirname;
@@ -126,25 +127,15 @@ for (const job of uniqueJobs) {
       define: { "process.env.NODE_ENV": JSON.stringify("production") },
     });
     // Sum bundle.js and its transitive static imports so dynamic chunks stay
-    // excluded while hoisted shared chunks still count toward initial load.
+    // excluded while hoisted shared chunks count toward initial load.
     const outputs = (Array.isArray(result) ? result : [result]).flatMap((item) =>
       "output" in item ? item.output : [],
     );
-    const chunks = outputs.filter((item) => item.type === "chunk");
-    const byFile = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
-    const initialFiles = new Set<string>();
-    const visit = (fileName: string): void => {
-      if (initialFiles.has(fileName)) return;
-      initialFiles.add(fileName);
-      const chunk = byFile.get(fileName);
-      if (chunk === undefined) return;
-      for (const imp of chunk.imports) visit(imp);
-    };
-    visit("bundle.js");
+    const { initialChunks } = partitionChunkClosure(outputs, "bundle.js");
     let rawBytes = 0;
     let gzipBytes = 0;
-    for (const fileName of initialFiles) {
-      const chunkPath = path.join(outDir, fileName);
+    for (const chunk of initialChunks) {
+      const chunkPath = path.join(outDir, chunk.fileName);
       const minified = await minify(chunkPath, readFileSync(chunkPath, "utf8"), { module: true });
       if (minified.errors.length > 0)
         throw new Error(minified.errors.map((e) => e.message).join("\n"));

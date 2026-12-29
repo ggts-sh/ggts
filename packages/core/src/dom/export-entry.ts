@@ -1,8 +1,8 @@
 /// <reference lib="dom" />
-// @ggts-sh/core/export — browser SVG/PNG export entrypoint. Loaded on demand by
-// adapter exportSvg() and exportPng() methods so initial chart bundles omit
-// dom/client-export, render-svg, pipeline/run-scene, editions-slim, and
-// theme-slim.
+// @ggts-sh/core/export — browser SVG/PNG export entrypoint. Adapter
+// exportSvg() and exportPng() methods load this entry on demand so initial
+// chart bundles omit dom/client-export, render-svg, pipeline/run-scene,
+// editions-slim, and theme-slim.
 //
 // @lifecycle-default experimental
 
