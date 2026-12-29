@@ -51,6 +51,7 @@ export const SURFACES: readonly { pkg: string; entry: string; file: string }[] =
   },
   { pkg: "@ggts-sh/core", entry: "./temporal", file: "packages/core/src/temporal-entry.ts" },
   { pkg: "@ggts-sh/core", entry: "./dom", file: "packages/core/src/dom/index.ts" },
+  { pkg: "@ggts-sh/core", entry: "./canvas", file: "packages/core/src/dom/canvas-entry.ts" },
   { pkg: "@ggts-sh/core", entry: "./svg-live", file: "packages/core/src/svg-live/index.ts" },
   { pkg: "@ggts-sh/compose", entry: ".", file: "packages/compose/src/index.ts" },
   // The host default entries (index.ts) register the basics, then

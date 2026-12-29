@@ -7622,6 +7622,10 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
+        "CanvasPainter": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
         "ColorResolver": {
           "kind": "type",
           "lifecycle": "experimental"
@@ -7694,6 +7698,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "getCanvasPainter": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "isPlotReady": {
           "kind": "value",
           "lifecycle": "experimental"
@@ -7710,7 +7718,58 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "registerCanvasPainter": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "reorderFocusItems": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "sizeCanvasForDpr": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        }
+      }
+    },
+    {
+      "package": "@ggts-sh/core",
+      "entry": "./canvas",
+      "source": "packages/core/src/dom/canvas-entry.ts",
+      "exports": {
+        "CanvasFocusPresentation": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "ColorResolver": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "PrimitiveFocusMask": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "cssColorResolver": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "drawBatch": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "drawClippedToPanel": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "drawStratum": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "paintStratum": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "registerCanvas": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -10275,6 +10334,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "registerCanvas": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "registerConnect": {
           "kind": "value",
           "lifecycle": "experimental"
@@ -12579,6 +12642,10 @@
           "lifecycle": "experimental"
         },
         "registerBoxplot": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "registerCanvas": {
           "kind": "value",
           "lifecycle": "experimental"
         },

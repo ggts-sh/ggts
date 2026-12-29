@@ -90,6 +90,7 @@ describe("canvas strata (decision 0006 graduated)", () => {
 
   it("canvas a11y block: role img + label + data table behind a toggle", async () => {
     const { container } = render(GGPlot, canvasProps);
+    await until(() => container.querySelector(".gg-canvas-a11y") !== null);
     const block = container.querySelector(".gg-canvas-a11y")!;
     expect(block.getAttribute("role")).toBe("img");
     expect(block.getAttribute("aria-label")).toContain("canvas-rendered marks");
@@ -121,6 +122,7 @@ describe("canvas strata (decision 0006 graduated)", () => {
         ...size,
       }),
     );
+    await until(() => container.querySelectorAll(".gg-a11y-toggle").length === 2);
     const toggles = [...container.querySelectorAll<HTMLButtonElement>(".gg-a11y-toggle")];
     expect(toggles).toHaveLength(2);
     expect(toggles.every((t) => t.getAttribute("aria-expanded") === "false")).toBe(true);

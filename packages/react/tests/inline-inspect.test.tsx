@@ -1,11 +1,20 @@
 /** A parent render with an inline tooltip, an identity function, or a new label does not draw the chart again. */
 import { act } from "react";
 import { fireEvent, render } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { sceneLabel } from "@ggts-sh/core";
-import { createPlotInteraction, GGPlot, GeomPoint, Inspect } from "../src/index.js";
+import { registerCanvasPainter } from "@ggts-sh/core/dom";
+import { createPlotInteraction, GGPlot, GeomPoint, Inspect, registerCanvas } from "../src/index.js";
 import type { GGPlotProps, InspectOptions } from "../src/index.js";
+
+beforeAll(() => {
+  registerCanvas();
+});
+
+afterAll(() => {
+  registerCanvasPainter(null);
+});
 
 type Rows = { id: string; x: number; y: number; g: string }[];
 const rowsOf = (n: number, groups = ["a", "b", "c"]): Rows =>

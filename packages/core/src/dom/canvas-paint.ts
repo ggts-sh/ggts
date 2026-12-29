@@ -7,6 +7,7 @@ import type { BatchInteractionMask } from "../interaction-mask.js";
 import type { GeometryBatch, PointsBatch, Scene } from "../scene.js";
 import { cssColorResolver, sizeCanvasForDpr } from "./canvas-dom.js";
 import { batchPrimitiveCount, type PrimitiveFocusMask } from "./canvas-marks.js";
+import { registerCanvasPainter } from "./canvas-registry.js";
 import { drawStratum } from "./canvas.js";
 
 type Masks = readonly (BatchInteractionMask | null)[];
@@ -169,4 +170,9 @@ export function paintStratum(
   }
   paints.set(canvas, next);
   return true;
+}
+
+/** Register `paintStratum` synchronously so canvas strata paint on the first frame. */
+export function registerCanvas(): void {
+  registerCanvasPainter(paintStratum);
 }

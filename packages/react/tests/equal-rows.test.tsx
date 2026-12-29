@@ -1,9 +1,18 @@
 /** A parent render that makes equal rows again does not build or paint the chart. */
 import { act, fireEvent, render } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 
-import { GeomPoint, GGPlot } from "../src/index.js";
+import { registerCanvasPainter } from "@ggts-sh/core/dom";
+import { GeomPoint, GGPlot, registerCanvas } from "../src/index.js";
 import type { GGPlotProps } from "../src/index.js";
+
+beforeAll(() => {
+  registerCanvas();
+});
+
+afterAll(() => {
+  registerCanvasPainter(null);
+});
 
 const rows = () => Array.from({ length: 50 }, (_, i) => ({ id: i, x: i, y: (i * 37) % 101 }));
 const aes = { x: "x", y: "y" };
