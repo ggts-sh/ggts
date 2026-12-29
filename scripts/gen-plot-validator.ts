@@ -312,15 +312,61 @@ function encodeRaw(ctx: CompileContext, schema: SchemaObject, path: string): unk
   );
 }
 
+function extractPlotMetadata(
+  defIdx: Map<string, number>,
+  nodes: readonly unknown[],
+  requirePlotMetadata: boolean,
+): { geomNodeIds: Record<string, number>; unionTagNodeIds: Record<string, number> } {
+  const geomNodeIds: Record<string, number> = {};
+  let layerSpecIdx = defIdx.get("LayerSpec");
+  while (layerSpecIdx !== undefined && typeof nodes[layerSpecIdx] === "number") {
+    layerSpecIdx = nodes[layerSpecIdx] as number;
+  }
+  if (layerSpecIdx !== undefined) {
+    const layerNode = nodes[layerSpecIdx];
+    if (Array.isArray(layerNode) && layerNode[0] === 11 && layerNode[1] === "geom") {
+      const discMap = layerNode[2] as Record<string, number[]>;
+      for (const [geom, branchIds] of Object.entries(discMap)) {
+        if (branchIds.length !== 1) {
+          throw new Error(
+            `gen-plot-validator: expected single branch for geom "${geom}", got ${branchIds.length}`,
+          );
+        }
+        geomNodeIds[geom] = branchIds[0]!;
+      }
+    }
+  }
+  const unionTagNodeIds: Record<string, number> = {
+    FieldRef: defIdx.get("FieldRef") ?? -1,
+    DataValues: defIdx.get("DataValues") ?? -1,
+    DataColumns: defIdx.get("DataColumns") ?? -1,
+    DataName: defIdx.get("DataName") ?? -1,
+  };
+  if (requirePlotMetadata) {
+    if (Object.keys(geomNodeIds).length === 0) {
+      throw new Error("gen-plot-validator: failed to extract geom branches from LayerSpec");
+    }
+    for (const [tag, id] of Object.entries(unionTagNodeIds)) {
+      if (id < 0) {
+        throw new Error(`gen-plot-validator: required semantic $defs entry "${tag}" not found`);
+      }
+    }
+  }
+  return { geomNodeIds, unionTagNodeIds };
+}
+
 /**
  * Compile a cyclic JSON Schema (`$defs` + `$ref`) into a standalone TypeScript
  * module exporting `Check(value: unknown): boolean`. Fails loudly if any schema
  * node uses an unsupported JSON Schema keyword or keyword combination.
  */
-export function compileSchemaValidatorSource(rootSchema: {
-  $defs: Record<string, unknown>;
-  $ref: string;
-}): string {
+export function compileSchemaValidatorSource(
+  rootSchema: {
+    $defs: Record<string, unknown>;
+    $ref: string;
+  },
+  options?: { requirePlotMetadata?: boolean },
+): string {
   const defs = rootSchema.$defs as Record<string, SchemaObject>;
   const defNames = Object.keys(defs);
   const defIdx = new Map(defNames.map((name, index) => [name, index]));
@@ -381,11 +427,18 @@ export function compileSchemaValidatorSource(rootSchema: {
     (node) =>
       Array.isArray(node) && node[0] === 3 && node.length > 1 && (node[1] >= 0 || node[2] >= 0),
   );
+  const { geomNodeIds, unionTagNodeIds } = extractPlotMetadata(
+    defIdx,
+    nodes,
+    options?.requirePlotMetadata === true,
+  );
   return renderValidatorSource({
     regexLiterals,
     nodesJson: JSON.stringify(nodes),
     rootIdx,
     hasMinOrMaxLength,
+    geomNodeIdsJson: JSON.stringify(geomNodeIds),
+    unionTagNodeIdsJson: JSON.stringify(unionTagNodeIds),
   });
 }
 
@@ -395,7 +448,10 @@ export function plotSpecValidatorArtifact(repoRoot: string) {
     label: REL,
     regenerateWith: "validator:gen",
     build: () =>
-      formatGeneratedSource(join(repoRoot, REL), compileSchemaValidatorSource(PlotSpecSchema)),
+      formatGeneratedSource(
+        join(repoRoot, REL),
+        compileSchemaValidatorSource(PlotSpecSchema, { requirePlotMetadata: true }),
+      ),
   });
 }
 

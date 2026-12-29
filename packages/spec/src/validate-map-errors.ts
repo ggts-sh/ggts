@@ -1,30 +1,25 @@
 /**
- * TypeBox 1.x validation errors → agent SpecError mapping (tier-1).
+ * Compact tier-1 validation errors → agent SpecError mapping.
  *
- * TypeBox 1.x (`typebox`) reports JSON-Schema-style errors (`keyword`,
- * `instancePath`, `params`) rather than 0.x `ValueErrorType` + embedded
- * schema/value. Discriminator-aware union classification (channel forms,
- * data refs, const enums) is reconstructed from keywords + schema lookup
- * against the Cyclic root being validated.
+ * Maps JSON-Schema-style compact errors (`keyword`, `instancePath`, `nodeId`,
+ * `params`) into structured agent SpecErrors using node queries from
+ * `validate-compact-nodes.ts`.
  *
- * Schema / path inspection: validate-schema-walk.ts.
+ * Instance-path helpers: validate-schema-walk.ts.
  * Channel/data form classification: validate-map-forms.ts.
  * Union path mapping: validate-map-path-unions.ts.
  * Keyword path mapping: validate-map-path-keywords.ts.
  * Used only by validate() — not part of the package public surface.
  */
-import type { TLocalizedValidationError } from "typebox/error";
-
 import type { SpecError } from "./errors.js";
 import { didYouMean } from "./errors.js";
 import { KNOWN_GEOMS } from "./schema-catalog.js";
+import type { CompactValidationError } from "./validate-compact-errors.js";
 import { lastSegment, pointerGet } from "./validate-schema-walk.js";
 import { mapKeywordPathGroup } from "./validate-map-path-keywords.js";
 import { mapUnionPathGroup } from "./validate-map-path-unions.js";
 
 export interface MapErrorsContext {
-  /** Schema root passed to Value.Errors (Cyclic `$defs`+`$ref`). */
-  schema: unknown;
   /** Value that was validated (for reading failing values via instancePath). */
   value: unknown;
   /** Path prefix prepended to each instancePath (e.g. `/layers/0`). */
@@ -32,17 +27,17 @@ export interface MapErrorsContext {
 }
 
 /**
- * Map a batch of TypeBox 1.x validation errors into agent SpecErrors.
+ * Map a batch of compact validation errors into agent SpecErrors.
  * Groups const/anyOf noise so enum and channel unions surface as one error.
  */
 export function mapValueErrors(
-  rawErrors: readonly TLocalizedValidationError[],
+  rawErrors: readonly CompactValidationError[],
   ctx: MapErrorsContext,
 ): SpecError[] {
   if (rawErrors.length === 0) return [];
 
   // Group by instancePath so multi-const anyOf enums collapse.
-  const byPath = new Map<string, TLocalizedValidationError[]>();
+  const byPath = new Map<string, CompactValidationError[]>();
   for (const err of rawErrors) {
     const list = byPath.get(err.instancePath) ?? [];
     list.push(err);
@@ -58,7 +53,7 @@ export function mapValueErrors(
 
 function mapPathGroup(
   instancePath: string,
-  group: readonly TLocalizedValidationError[],
+  group: readonly CompactValidationError[],
   ctx: MapErrorsContext,
 ): SpecError[] {
   const path = ctx.pathPrefix + instancePath;
@@ -83,7 +78,7 @@ function mapPathGroup(
     ];
   }
 
-  const union = mapUnionPathGroup(instancePath, group, ctx, path, key, valueAtPath);
+  const union = mapUnionPathGroup(group, path, key, valueAtPath);
   if (union.status === "done") return union.errors;
 
   return mapKeywordPathGroup(

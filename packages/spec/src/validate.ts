@@ -2,14 +2,14 @@
  * Spec validation orchestrator — tier 1 (schema shape) plus opt-in tier 2
  * (structural grammar, data-aware checks, optional lint).
  *
- * Tier-1 mechanism (decision 0004): TypeBox 1.x compiled checks plus
- * `Value.Errors` over the same schemas that emit `schema/v0.json` — one
- * artifact, no drift.
+ * Tier-1 mechanism (decision 0004): compiled `$defs` validator and compact
+ * error collector generated from the same TypeBox schemas that emit
+ * `schema/v0.json` — one artifact, no drift.
  * Layer/plot shape walks: validate-schema-shape.ts (shared GEOM_BRANCHES;
  * also hands per-layer branch-ok indices to the tier-2 structural gate).
- * Raw TypeBox union noise is mapped to the agent error contract in
- * validate-map-errors.ts (schema walk: validate-schema-walk.ts; channel/data
- * form classification: validate-map-forms.ts).
+ * Union and keyword errors map to the agent error contract in
+ * validate-map-errors.ts (path helpers: validate-schema-walk.ts; node queries:
+ * validate-compact-nodes.ts; channel/data forms: validate-map-forms.ts).
  * Data-free grammar rules live in validate-structure*.ts (layers / color
  * schemes / facet form). Data-aware checks live in validate-data*.ts
  * (evidence + checks modules, barrel at validate-data.ts).
@@ -17,8 +17,6 @@
  * Output: `{ ok: true, spec }` or `{ ok: false, errors: SpecError[] }` with
  * the agent error contract from errors.ts. Messages are snapshot-tested.
  */
-import { Settings } from "typebox/system";
-
 import type { SpecError } from "./errors.js";
 // Precompiled at build time (scripts/gen-plot-validator.ts) — compiling the
 // full plot union at runtime costs seconds; the generated module is pinned
@@ -78,101 +76,84 @@ export function validate(input: unknown, options?: ValidateOptions): ValidateRes
   }
 
   const errors: SpecError[] = [];
-  // TypeBox Settings are process-global. Align with tsconfig exactOptionalPropertyTypes
-  // and raise maxErrors so Value.Errors is not truncated at the default of 8.
-  const previousMaxErrors = Settings.Get().maxErrors;
-  const previousExactOptional = Settings.Get().exactOptionalPropertyTypes;
-  Settings.Set({
-    maxErrors: Math.max(limits.maxDiagnostics, previousMaxErrors),
-    exactOptionalPropertyTypes: true,
-  });
-  try {
-    // TypeBox's interpreted Value.Check / Value.Errors walk the cyclic schema
-    // graph for every inline row. Use the compiled plot validator for the
-    // common valid path, and Value.Errors only when building invalid diagnostics.
-    const schemaValid = plotSpecSchemaCheck(input);
+  // Use the compiled plot validator for the common valid path, and collect
+  // compact node errors only when building invalid diagnostics.
+  const schemaValid = plotSpecSchemaCheck(input);
 
-    // Tier-2 structural gate: run layerStructuralErrors only on branch-valid
-    // layers. When the compiled plot check passed, LayerSpec's geom-discriminated
-    // union already proves every layer matches its GEOM_BRANCHES member — skip
-    // a second interpreted walk. When it failed, reuse the shape walk's per-layer
-    // Value.Errors emptiness set (#1279).
-    let branchOkLayers: ReadonlySet<number> | "all" = "all";
+  // Tier-2 structural gate: run layerStructuralErrors only on branch-valid
+  // layers. When the compiled plot check passed, LayerSpec's geom-discriminated
+  // union already proves every layer matches its GEOM_BRANCHES member. When it
+  // failed, reuse the shape walk's per-layer branchOk set (#1279).
+  let branchOkLayers: ReadonlySet<number> | "all" = "all";
 
-    if (!schemaValid) {
-      if (!isRecord(input)) {
-        return {
-          ok: false,
-          errors: [
-            {
-              code: "invalid-spec-root",
-              path: "",
-              message: `A plot spec must be a JSON object with a "layers" array (got ${Array.isArray(input) ? "an array" : typeof input}).`,
-              fix: {
-                description: "Provide an object with at least one layer.",
-                example: {
-                  layers: [{ geom: "point", aes: { x: { field: "x" }, y: { field: "y" } } }],
-                },
+  if (!schemaValid) {
+    if (!isRecord(input)) {
+      return {
+        ok: false,
+        errors: [
+          {
+            code: "invalid-spec-root",
+            path: "",
+            message: `A plot spec must be a JSON object with a "layers" array (got ${Array.isArray(input) ? "an array" : typeof input}).`,
+            fix: {
+              description: "Provide an object with at least one layer.",
+              example: {
+                layers: [{ geom: "point", aes: { x: { field: "x" }, y: { field: "y" } } }],
               },
             },
-          ],
-        };
-      }
-
-      const shape = collectSchemaShapeErrors(input);
-      errors.push(...shape.errors);
-      branchOkLayers = shape.branchOkLayerIndices;
+          },
+        ],
+      };
     }
 
-    // TypeBox-free structural gates (shared with pipeline render path).
-    if (schemaValid) {
-      errors.push(
-        ...structuralGateErrors(input, {
-          resolveTemporalBound: (value, setup) =>
-            parseTemporalBoundForConfig(value, setup)?.epochMs ?? null,
-        }),
-      );
-    }
-
-    // --- tier 2 (opt-in via options): structural grammar checks ----------------
-    // Required channels, the bar/count y ban, and the rule form rules are part
-    // of the tier-2 contract (the pipeline enforces them at render time with
-    // equivalent structured errors); tier 1 stays schema-shape-only so partial
-    // specs remain composable.
-    // Eligibility: record layers with a known geom whose branch is valid
-    // (see branchOkLayers above). Uses shared GEOM_BRANCHES for known-geom keys.
-    // --- tier 2 (opt-in): facet form rules --------------------------------------
-    // Runs for any record-valued facet, even when the facet is schema-invalid.
-    errors.push(
-      ...collectLayerGrammarErrors(input, options, branchOkLayers),
-      ...collectFacetGrammarErrors(input, options),
-    );
-
-    // --- tier 2 (opt-in): data-aware checks + optional lint --------------------
-    // One resolveLayerFieldEvidence pass for plot + layer tables; dataChecks and
-    // lintSpec share it. On limit/profile errors, lint gets no shared map so it
-    // does not re-scan data that data-aware validation already refused.
-    const advisories = collectDataValidation(input, options, limits, errors);
-    const withAdvisories = advisories !== undefined && advisories.length > 0 ? { advisories } : {};
-
-    if (errors.length > limits.maxDiagnostics) {
-      const kept = errors.slice(0, limits.maxDiagnostics);
-      kept.push({
-        code: "validation-limit",
-        path: "",
-        message: `Diagnostics truncated: ${errors.length} problems found, showing the first ${limits.maxDiagnostics} (documented maxDiagnostics limit).`,
-      });
-      return { ok: false, errors: kept, ...withAdvisories };
-    }
-
-    if (errors.length > 0) return { ok: false, errors, ...withAdvisories };
-    return { ok: true, spec: input as PortableSpec, ...withAdvisories };
-  } finally {
-    Settings.Set({
-      maxErrors: previousMaxErrors,
-      exactOptionalPropertyTypes: previousExactOptional,
-    });
+    const shape = collectSchemaShapeErrors(input, limits.maxDiagnostics);
+    errors.push(...shape.errors);
+    branchOkLayers = shape.branchOkLayerIndices;
   }
+
+  // TypeBox-free structural gates (shared with pipeline render path).
+  if (schemaValid) {
+    errors.push(
+      ...structuralGateErrors(input, {
+        resolveTemporalBound: (value, setup) =>
+          parseTemporalBoundForConfig(value, setup)?.epochMs ?? null,
+      }),
+    );
+  }
+
+  // --- tier 2 (opt-in via options): structural grammar checks ----------------
+  // Required channels, the bar/count y ban, and the rule form rules are part
+  // of the tier-2 contract (the pipeline enforces them at render time with
+  // equivalent structured errors); tier 1 stays schema-shape-only so partial
+  // specs remain composable.
+  // Eligibility: record layers with a known geom whose branch is valid
+  // (see branchOkLayers above). Uses shared GEOM_BRANCHES for known-geom keys.
+  // --- tier 2 (opt-in): facet form rules --------------------------------------
+  // Runs for any record-valued facet, even when the facet is schema-invalid.
+  errors.push(
+    ...collectLayerGrammarErrors(input, options, branchOkLayers),
+    ...collectFacetGrammarErrors(input, options),
+  );
+
+  // --- tier 2 (opt-in): data-aware checks + optional lint --------------------
+  // One resolveLayerFieldEvidence pass for plot + layer tables; dataChecks and
+  // lintSpec share it. On limit/profile errors, lint gets no shared map so it
+  // does not re-scan data that data-aware validation already refused.
+  const advisories = collectDataValidation(input, options, limits, errors);
+  const withAdvisories = advisories !== undefined && advisories.length > 0 ? { advisories } : {};
+
+  if (errors.length > limits.maxDiagnostics) {
+    const kept = errors.slice(0, limits.maxDiagnostics);
+    kept.push({
+      code: "validation-limit",
+      path: "",
+      message: `Diagnostics truncated: ${errors.length} problems found, showing the first ${limits.maxDiagnostics} (documented maxDiagnostics limit).`,
+    });
+    return { ok: false, errors: kept, ...withAdvisories };
+  }
+
+  if (errors.length > 0) return { ok: false, errors, ...withAdvisories };
+  return { ok: true, spec: input as PortableSpec, ...withAdvisories };
 }
 
 function collectLayerGrammarErrors(

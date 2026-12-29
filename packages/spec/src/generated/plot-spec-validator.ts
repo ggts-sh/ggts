@@ -9,14 +9,14 @@
  */
 import { Guard } from "typebox/guard";
 
-const R: readonly RegExp[] = [
+export const REGEXES: readonly RegExp[] = [
   /^.*$/u,
   /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/u,
   /^[bltr]+$/u,
   /^[ ]*(?:[1-9][0-9]{0,5}|1000000)[ ]+(?:millisecond|second|minute|hour|day|week|month|quarter|year)s?[ ]*$/u,
   /^(?:[^%]|%(?:Y|y|m|b|B|d|e|a|A|H|I|M|S|L|p|q|z|Z|%))+$/u,
 ];
-const N: readonly unknown[] = [
+export const NODES: readonly unknown[] = [
   [10, [154, 155, 156, 157]],
   [14, { values: 159 }, "values", -2],
   [14, { columns: 161 }, "columns", -2],
@@ -1791,6 +1791,66 @@ const N: readonly unknown[] = [
   [6, "force-svg"],
   [10, [410, 433]],
 ];
+export const ROOT_ID = 153;
+export const GEOM_NODE_IDS: Readonly<Record<string, number>> = {
+  point: 67,
+  line: 68,
+  path: 70,
+  step: 69,
+  col: 71,
+  bar: 72,
+  histogram: 73,
+  freqpoly: 74,
+  area: 96,
+  ribbon: 97,
+  rule: 98,
+  hline: 99,
+  vline: 100,
+  jitter: 101,
+  text: 102,
+  label: 103,
+  smooth: 75,
+  quantile: 76,
+  qq: 77,
+  qq_line: 78,
+  contour: 79,
+  boxplot: 81,
+  violin: 80,
+  density: 84,
+  density_2d: 85,
+  density_2d_filled: 86,
+  dotplot: 83,
+  count: 82,
+  errorbar: 87,
+  linerange: 88,
+  pointrange: 89,
+  crossbar: 90,
+  map: 108,
+  rect: 91,
+  tile: 92,
+  bin_2d: 93,
+  raster: 94,
+  hex: 95,
+  segment: 104,
+  function: 105,
+  polygon: 107,
+  abline: 57,
+  curve: 106,
+  sf: 109,
+  sf_text: 111,
+  sf_label: 113,
+  blank: 115,
+  spoke: 117,
+  rug: 116,
+};
+export const UNION_TAG_NODE_IDS: Readonly<{
+  FieldRef: number;
+  DataValues: number;
+  DataColumns: number;
+  DataName: number;
+}> = { FieldRef: 6, DataValues: 1, DataColumns: 2, DataName: 3 };
+const R = REGEXES;
+const N = NODES;
 const sets = /* @__PURE__ */ new Map<string, Set<string>>();
 const reqs = /* @__PURE__ */ new Map<string, readonly string[]>();
 
@@ -1921,6 +1981,10 @@ function run(id: number, v: unknown): boolean {
     }
   }
   return false;
+}
+
+export function CheckNode(id: number, value: unknown): boolean {
+  return run(id, value);
 }
 
 export function Check(value: unknown): boolean {

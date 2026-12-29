@@ -1,6 +1,6 @@
 /**
- * anyOf/const union path mapping for TypeBox 1.x errors (channel forms, data
- * refs, enums). Keyword handlers: validate-map-path-keywords.ts.
+ * anyOf/const union path mapping for compact tier-1 errors (channel forms,
+ * data refs, enums). Keyword handlers: validate-map-path-keywords.ts.
  * Orchestrator: validate-map-errors.ts.
  *
  * Result contract:
@@ -9,16 +9,11 @@
  *  - `{ status: "continue", activeFormKeys }` — fall through to keyword handlers
  *    (activeFormKeys null when no near-canonical form keyed the fall-through)
  */
-import type { TLocalizedValidationError } from "typebox/error";
-
 import type { SpecError } from "./errors.js";
 import { didYouMean } from "./errors.js";
-import {
-  isRecord,
-  schemaAtInstancePath,
-  schemaAtSchemaPath,
-  unionMembers,
-} from "./validate-schema-walk.js";
+import type { CompactValidationError } from "./validate-compact-errors.js";
+import { compactUnionMembers } from "./validate-compact-nodes.js";
+import { isRecord } from "./validate-schema-walk.js";
 import {
   allowedKeysForPresentChannelForm,
   allowedKeysForPresentDataForm,
@@ -33,7 +28,6 @@ import {
   looksLikeChannelForm,
   looksLikeDataContainer,
 } from "./validate-map-forms.js";
-import type { MapErrorsContext } from "./validate-map-errors.js";
 
 export type UnionPathResult =
   | { status: "done"; errors: SpecError[] }
@@ -44,9 +38,7 @@ export type UnionPathResult =
  * returns continue with null form keys so keyword handlers still run.
  */
 export function mapUnionPathGroup(
-  instancePath: string,
-  group: readonly TLocalizedValidationError[],
-  ctx: MapErrorsContext,
+  group: readonly CompactValidationError[],
   path: string,
   key: string,
   valueAtPath: unknown,
@@ -64,17 +56,16 @@ export function mapUnionPathGroup(
     isRecord(valueAtPath) &&
     group.some((e) => e.keyword === "additionalProperties" || e.keyword === "required");
 
-  // anyOf / const unions FIRST: 1.x fans out branch failures (required +
-  // additionalProperties + anyOf) for object unions. Prefer the anyOf signal
-  // so DataRef / ChannelValue surface catalog codes, not branch noise — except
-  // when the instance already matches a near-canonical form (nested paths own
-  // the real diagnostic) or an object branch reported concrete property noise.
-  const unionSchema =
-    (anyOfErr === undefined
-      ? null
-      : schemaAtSchemaPath(ctx.schema, instancePath, anyOfErr.schemaPath)) ??
-    schemaAtInstancePath(ctx.schema, instancePath);
-  const members = unionMembers(unionSchema);
+  // anyOf / const unions FIRST: union evaluation fans out branch failures
+  // (required + additionalProperties + anyOf) for object unions. Prefer the
+  // anyOf signal so DataRef / ChannelValue surface catalog codes, not branch
+  // noise — except when the instance already matches a near-canonical form
+  // (nested paths own the real diagnostic) or an object branch reported
+  // concrete property noise.
+  const members =
+    anyOfErr === undefined
+      ? { refs: [], consts: [], allConst: false }
+      : compactUnionMembers(anyOfErr.nodeId);
 
   const isChannel =
     members.refs.includes("FieldRef") ||
@@ -98,9 +89,9 @@ export function mapUnionPathGroup(
 }
 
 function mapEnumUnion(
-  anyOfErr: TLocalizedValidationError | undefined,
-  constErrs: readonly TLocalizedValidationError[],
-  members: ReturnType<typeof unionMembers>,
+  anyOfErr: CompactValidationError | undefined,
+  constErrs: readonly CompactValidationError[],
+  members: ReturnType<typeof compactUnionMembers>,
   hasObjectBranchNoise: boolean,
   valueAtPath: unknown,
   path: string,
@@ -109,11 +100,11 @@ function mapEnumUnion(
   let allowed: string[] = [];
   if (constErrs.length > 0) {
     allowed = constErrs
-      .map((e) => (e.params as { allowedValue?: unknown }).allowedValue)
+      .map((e) => e.params["allowedValue"])
       .filter((v) => v !== undefined)
       .map(String);
   }
-  if (allowed.length === 0 && members.allConst && members.consts.length > 0) {
+  if (allowed.length === 0 && members.consts.length > 0) {
     allowed = members.consts;
   }
   // Only promote const branch noise when the value could be an enum member.
@@ -173,7 +164,7 @@ function mapEnumUnion(
 }
 
 function mapChannelUnion(
-  group: readonly TLocalizedValidationError[],
+  group: readonly CompactValidationError[],
   path: string,
   key: string,
   valueAtPath: unknown,
@@ -222,8 +213,8 @@ function mapChannelUnion(
 }
 
 function mapDataUnion(
-  group: readonly TLocalizedValidationError[],
-  members: ReturnType<typeof unionMembers>,
+  group: readonly CompactValidationError[],
+  members: ReturnType<typeof compactUnionMembers>,
   path: string,
   valueAtPath: unknown,
 ): UnionPathResult {
