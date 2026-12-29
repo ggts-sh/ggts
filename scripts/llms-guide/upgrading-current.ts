@@ -106,11 +106,7 @@ const svg = await plot.exportSvg({ width: 1200, height: 800 });
 
 ### RenderModel.viewport requires installCandidates
 
-\`RenderModel.viewport\` (experimental) builds on first read through
-\`installCandidates()\`, matching \`RenderModel.candidates\`. Callers that read
-\`model.viewport\` from \`@ggts-sh/core/render\` or after per-family
-\`register*()\` calls without \`registerBasic()\` or \`registerAll()\` must call
-\`installCandidates()\` from \`@ggts-sh/core\` first.
+\`RenderModel.viewport\` (experimental) builds on first read through \`installCandidates()\`, matching \`RenderModel.candidates\`. Callers that read \`model.viewport\` from \`@ggts-sh/core/render\` or after per-family \`register*()\` calls without \`registerBasic()\` or \`registerAll()\` must call \`installCandidates()\` from \`@ggts-sh/core\` first.
 
 ## 0.60 to 0.61
 

@@ -12711,8 +12711,8 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "experimental-28",
-        title: "experimental (28)",
+        id: "experimental-35",
+        title: "experimental (35)",
         level: 3,
       },
       {
@@ -12761,8 +12761,8 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "experimental-555",
-        title: "experimental (555)",
+        id: "experimental-557",
+        title: "experimental (557)",
         level: 3,
       },
       {
@@ -12776,8 +12776,8 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "experimental-380",
-        title: "experimental (380)",
+        id: "experimental-383",
+        title: "experimental (383)",
         level: 3,
       },
       {
@@ -12835,6 +12835,11 @@ export const DOCS_ROUTES = [
       {
         id: "async-exportsvg-and-exportpng",
         title: "Async exportSvg and exportPng",
+        level: 3,
+      },
+      {
+        id: "rendermodel-viewport-requires-installcandidates",
+        title: "RenderModel.viewport requires installCandidates",
         level: 3,
       },
       {
