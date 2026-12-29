@@ -11,11 +11,21 @@
 <script lang="ts">
   import type { DataInput, MapParams, MapLayerInput } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = [
+    "map",
+    "mapId",
+    "alpha",
+    "linewidth",
+    "fillPaint",
+    "strokePaint",
+    "glow",
+  ];
 
   const props: MapParams &
     Omit<MapLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("map", () => props);
+  registerGeomLayer("map", () => props, PARAM_KEYS);
 </script>

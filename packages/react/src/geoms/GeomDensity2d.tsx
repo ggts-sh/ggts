@@ -10,7 +10,18 @@ type ShellProps = Density2dParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "h",
+  "adjust",
+  "n",
+  "bins",
+  "binwidth",
+  "breaks",
+  "linewidth",
+  "alpha",
+] as const;
+
 export function GeomDensity2d(props: ShellProps): ReactNode {
-  useGeomLayer("density_2d", props);
+  useGeomLayer("density_2d", props, PARAM_KEYS);
   return null;
 }

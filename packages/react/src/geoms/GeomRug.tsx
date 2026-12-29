@@ -10,7 +10,9 @@ type ShellProps = RugParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = ["sides", "length", "alpha", "linewidth"] as const;
+
 export function GeomRug(props: ShellProps): ReactNode {
-  useGeomLayer("rug", props);
+  useGeomLayer("rug", props, PARAM_KEYS);
   return null;
 }

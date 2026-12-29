@@ -7,7 +7,20 @@ type ShellProps = VlineParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "xintercept",
+  "label",
+  "labelAlign",
+  "labelOffset",
+  "halo",
+  "alpha",
+  "linewidth",
+  "linetype",
+  "strokePaint",
+  "glow",
+] as const;
+
 export function GeomVline(props: ShellProps): ReactNode {
-  useGeomLayer("vline", props);
+  useGeomLayer("vline", props, PARAM_KEYS);
   return null;
 }

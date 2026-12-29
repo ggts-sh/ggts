@@ -7,7 +7,22 @@ type ShellProps = PointParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "alpha",
+  "size",
+  "shape",
+  "bins",
+  "binwidth",
+  "boundary",
+  "center",
+  "closed",
+  "window",
+  "fun",
+  "funMin",
+  "funMax",
+] as const;
+
 export function GeomCount(props: ShellProps): ReactNode {
-  useGeomLayer("count", props);
+  useGeomLayer("count", props, PARAM_KEYS);
   return null;
 }

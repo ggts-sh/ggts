@@ -7,7 +7,9 @@ type ShellProps = BlankParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [] as const;
+
 export function GeomBlank(props: ShellProps): ReactNode {
-  useGeomLayer("blank", props);
+  useGeomLayer("blank", props, PARAM_KEYS);
   return null;
 }

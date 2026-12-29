@@ -2,11 +2,13 @@
 <script lang="ts">
   import type { DataInput, RectParams, RectLayerInput } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = ["linewidth", "alpha", "fillPaint", "strokePaint", "glow"];
 
   const props: RectParams &
     Omit<RectLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("rect", () => props);
+  registerGeomLayer("rect", () => props, PARAM_KEYS);
 </script>

@@ -10,7 +10,9 @@ type ShellProps = CrossbarParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = ["width", "fatten", "linewidth", "alpha", "fun", "funMin", "funMax"] as const;
+
 export function GeomCrossbar(props: ShellProps): ReactNode {
-  useGeomLayer("crossbar", props);
+  useGeomLayer("crossbar", props, PARAM_KEYS);
   return null;
 }

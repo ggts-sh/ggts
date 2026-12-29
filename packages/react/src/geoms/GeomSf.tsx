@@ -10,7 +10,17 @@ type ShellProps = SfParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "geometry",
+  "alpha",
+  "linewidth",
+  "size",
+  "fillPaint",
+  "strokePaint",
+  "glow",
+] as const;
+
 export function GeomSf(props: ShellProps): ReactNode {
-  useGeomLayer("sf", props);
+  useGeomLayer("sf", props, PARAM_KEYS);
   return null;
 }

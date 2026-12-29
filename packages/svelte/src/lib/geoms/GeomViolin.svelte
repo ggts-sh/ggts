@@ -15,11 +15,25 @@
     ViolinLayerInput,
   } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = [
+    "bw",
+    "adjust",
+    "n",
+    "trim",
+    "scale",
+    "width",
+    "alpha",
+    "linewidth",
+    "fillPaint",
+    "strokePaint",
+    "glow",
+  ];
 
   const props: ViolinParams &
     Omit<ViolinLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("violin", () => props);
+  registerGeomLayer("violin", () => props, PARAM_KEYS);
 </script>

@@ -79,7 +79,7 @@ describe("SHELL_MANIFEST completeness", () => {
 });
 
 describe("renderShell", () => {
-  it("emits the generated header + LayerInput type import for hex", () => {
+  it("emits the generated header, inline PARAM_KEYS, and LayerInput type import for hex", () => {
     const hex = SHELL_MANIFEST.find((s) => s.geom === "hex")!;
     const src = renderShell(hex);
     expect(src.startsWith(GENERATED_HEADER)).toBe(true);
@@ -87,10 +87,10 @@ describe("renderShell", () => {
     expect(src).toContain("HexParams");
     expect(src).toContain("HexLayerInput");
     expect(src).toContain("DataInput");
-    expect(src).toContain('createGeomLayer("hex", () => props)');
-    expect(src).not.toContain("paramKeys");
+    expect(src).toContain("const PARAM_KEYS =");
+    expect(src).toContain('registerGeomLayer("hex", () => props, PARAM_KEYS)');
     expect(src).toContain('from "@ggts-sh/spec"');
-    expect(src).toContain('from "./factory.svelte.js"');
+    expect(src).toContain('from "./layer.svelte.js"');
   });
 
   it("specialty shells emit a <script module> self-registration block (#1420)", () => {
@@ -107,7 +107,8 @@ describe("renderShell", () => {
     const point = SHELL_MANIFEST.find((s) => s.geom === "point")!;
     const src = renderShell(point);
     expect(src).not.toContain("<script module");
-    expect(src).not.toContain("register");
+    expect(src).not.toContain('from "@ggts-sh/core"');
+    expect(src).not.toMatch(/\bregister(?!GeomLayer\b)[A-Z]/);
   });
 
   it("histogram/freqpoly register the bin stat (default stat, not geom name)", () => {
@@ -125,7 +126,7 @@ describe("renderShell", () => {
     expect(src).toContain("height");
     expect(src).toContain("seed");
     expect(src).toContain("positionParams");
-    expect(src).toContain('createGeomLayer("jitter"');
+    expect(src).toContain('registerGeomLayer(\n    "jitter"');
     expect(src).toContain("PositionParams");
   });
 

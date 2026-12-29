@@ -10,7 +10,9 @@ type ShellProps = QqLineParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = ["alpha", "linewidth"] as const;
+
 export function GeomQqLine(props: ShellProps): ReactNode {
-  useGeomLayer("qq_line", props);
+  useGeomLayer("qq_line", props, PARAM_KEYS);
   return null;
 }

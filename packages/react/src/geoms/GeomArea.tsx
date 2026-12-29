@@ -7,7 +7,9 @@ type ShellProps = AreaParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = ["alpha", "fillPaint", "glow"] as const;
+
 export function GeomArea(props: ShellProps): ReactNode {
-  useGeomLayer("area", props);
+  useGeomLayer("area", props, PARAM_KEYS);
   return null;
 }

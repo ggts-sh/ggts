@@ -10,7 +10,19 @@ type ShellProps = SfTextParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "geometry",
+  "alpha",
+  "size",
+  "anchor",
+  "dx",
+  "dy",
+  "halo",
+  "haloWidth",
+  "haloColor",
+] as const;
+
 export function GeomSfText(props: ShellProps): ReactNode {
-  useGeomLayer("sf_text", props);
+  useGeomLayer("sf_text", props, PARAM_KEYS);
   return null;
 }

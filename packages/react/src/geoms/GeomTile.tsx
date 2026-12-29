@@ -10,7 +10,17 @@ type ShellProps = TileParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "width",
+  "height",
+  "linewidth",
+  "alpha",
+  "fillPaint",
+  "strokePaint",
+  "glow",
+] as const;
+
 export function GeomTile(props: ShellProps): ReactNode {
-  useGeomLayer("tile", props);
+  useGeomLayer("tile", props, PARAM_KEYS);
   return null;
 }

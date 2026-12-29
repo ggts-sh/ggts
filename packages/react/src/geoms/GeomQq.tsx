@@ -10,7 +10,9 @@ type ShellProps = QqParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = ["alpha", "size", "shape"] as const;
+
 export function GeomQq(props: ShellProps): ReactNode {
-  useGeomLayer("qq", props);
+  useGeomLayer("qq", props, PARAM_KEYS);
   return null;
 }

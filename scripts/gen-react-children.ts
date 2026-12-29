@@ -3,6 +3,8 @@
  */
 import { join } from "node:path";
 
+import { GEOM_PARAM_KEYS } from "@ggts-sh/spec";
+
 import { defineArtifact, defineArtifactGroup, formatGeneratedSource } from "./artifact.ts";
 
 import { SHELL_MANIFEST as GEOM_MANIFEST } from "./gen-geom-children-manifest.ts";
@@ -14,26 +16,36 @@ const TEMPORAL_SCALE_OUT = "packages/react/src/scales-temporal.tsx";
 const THEME_OUT = "packages/react/src/themes.tsx";
 
 function geomShellBody(spec: (typeof GEOM_MANIFEST)[number]): string[] {
+  const keys = GEOM_PARAM_KEYS[spec.geom];
+  const keysDecl = `const PARAM_KEYS = [${keys.map((k) => `"${k}"`).join(", ")}] as const;`;
   if (spec.kind === "jitter") {
     return [
+      keysDecl,
+      ``,
       `export function ${spec.component}(props: ShellProps): ReactNode {`,
       `  const { width, height, seed, positionParams, ...rest } = props;`,
-      `  useGeomLayer("jitter", {`,
-      `    ...rest,`,
-      `    positionParams: {`,
-      `      ...positionParams,`,
-      `      ...(typeof width === "number" ? { width } : {}),`,
-      `      ...(typeof height === "number" ? { height } : {}),`,
-      `      ...(typeof seed === "number" ? { seed } : {}),`,
+      `  useGeomLayer(`,
+      `    "jitter",`,
+      `    {`,
+      `      ...rest,`,
+      `      positionParams: {`,
+      `        ...positionParams,`,
+      `        ...(typeof width === "number" ? { width } : {}),`,
+      `        ...(typeof height === "number" ? { height } : {}),`,
+      `        ...(typeof seed === "number" ? { seed } : {}),`,
+      `      },`,
       `    },`,
-      `  });`,
+      `    PARAM_KEYS,`,
+      `  );`,
       `  return null;`,
       `}`,
     ];
   }
   return [
+    keysDecl,
+    ``,
     `export function ${spec.component}(props: ShellProps): ReactNode {`,
-    `  useGeomLayer("${spec.geom}", props);`,
+    `  useGeomLayer("${spec.geom}", props, PARAM_KEYS);`,
     `  return null;`,
     `}`,
   ];

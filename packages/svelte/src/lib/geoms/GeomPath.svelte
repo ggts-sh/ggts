@@ -2,11 +2,24 @@
 <script lang="ts">
   import type { DataInput, PathParams, PathLayerInput } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = [
+    "alpha",
+    "linewidth",
+    "curve",
+    "connection",
+    "fun",
+    "level",
+    "type",
+    "segments",
+    "strokePaint",
+    "glow",
+  ];
 
   const props: PathParams &
     Omit<PathLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("path", () => props);
+  registerGeomLayer("path", () => props, PARAM_KEYS);
 </script>

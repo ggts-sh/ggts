@@ -15,11 +15,25 @@
     ErrorbarLayerInput,
   } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = [
+    "width",
+    "linewidth",
+    "alpha",
+    "fun",
+    "funMin",
+    "funMax",
+    "bins",
+    "binwidth",
+    "boundary",
+    "center",
+    "closed",
+  ];
 
   const props: ErrorbarParams &
     Omit<ErrorbarLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("errorbar", () => props);
+  registerGeomLayer("errorbar", () => props, PARAM_KEYS);
 </script>

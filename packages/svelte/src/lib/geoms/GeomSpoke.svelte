@@ -11,11 +11,21 @@
 <script lang="ts">
   import type { DataInput, SpokeParams, SpokeLayerInput } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = [
+    "angle",
+    "radius",
+    "alpha",
+    "linewidth",
+    "lineend",
+    "strokePaint",
+    "glow",
+  ];
 
   const props: SpokeParams &
     Omit<SpokeLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("spoke", () => props);
+  registerGeomLayer("spoke", () => props, PARAM_KEYS);
 </script>

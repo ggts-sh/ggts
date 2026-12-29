@@ -1,9 +1,9 @@
 import { useRef } from "react";
 
-import { GEOM_PARAM_KEYS, type GeomName } from "@ggts-sh/spec";
 import type {
   AesInput,
   DataInput,
+  GeomName,
   PositionName,
   PositionParams,
   RenderBackend,
@@ -23,11 +23,7 @@ export interface GeomProps {
   inspect?: false;
 }
 
-export function useGeomLayer(geom: GeomName, props: GeomProps): void {
-  const paramKeys = GEOM_PARAM_KEYS[geom];
-  if (paramKeys === undefined) {
-    throw new Error(`useGeomLayer: no GEOM_PARAM_KEYS entry for geom "${geom}"`);
-  }
+export function useGeomLayer(geom: GeomName, props: GeomProps, paramKeys: readonly string[]): void {
   const read = usePlotValue(props);
   const layerRef = useRef<Layer | null>(null);
   layerRef.current ??= {

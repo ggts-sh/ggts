@@ -7,7 +7,19 @@ type ShellProps = BarParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "alpha",
+  "width",
+  "bins",
+  "binwidth",
+  "boundary",
+  "center",
+  "closed",
+  "fillPaint",
+  "glow",
+] as const;
+
 export function GeomBar(props: ShellProps): ReactNode {
-  useGeomLayer("bar", props);
+  useGeomLayer("bar", props, PARAM_KEYS);
   return null;
 }

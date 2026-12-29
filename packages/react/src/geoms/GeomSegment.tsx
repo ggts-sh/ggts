@@ -7,7 +7,9 @@ type ShellProps = SegmentParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = ["alpha", "linewidth", "lineend", "strokePaint", "glow"] as const;
+
 export function GeomSegment(props: ShellProps): ReactNode {
-  useGeomLayer("segment", props);
+  useGeomLayer("segment", props, PARAM_KEYS);
   return null;
 }

@@ -15,11 +15,25 @@
     DotplotLayerInput,
   } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = [
+    "bins",
+    "binwidth",
+    "boundary",
+    "center",
+    "closed",
+    "stackdir",
+    "stackratio",
+    "dotsize",
+    "size",
+    "alpha",
+    "shape",
+  ];
 
   const props: DotplotParams &
     Omit<DotplotLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("dotplot", () => props);
+  registerGeomLayer("dotplot", () => props, PARAM_KEYS);
 </script>

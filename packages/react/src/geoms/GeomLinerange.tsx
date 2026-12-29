@@ -10,7 +10,21 @@ type ShellProps = LinerangeParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "width",
+  "linewidth",
+  "alpha",
+  "fun",
+  "funMin",
+  "funMax",
+  "bins",
+  "binwidth",
+  "boundary",
+  "center",
+  "closed",
+] as const;
+
 export function GeomLinerange(props: ShellProps): ReactNode {
-  useGeomLayer("linerange", props);
+  useGeomLayer("linerange", props, PARAM_KEYS);
   return null;
 }

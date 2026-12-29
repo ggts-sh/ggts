@@ -70,6 +70,7 @@
   ondblclick={onDblClick}
 ></div>
 
+<!-- Reduced-motion mirrors StatusChrome for consumer-supplied overrides on .gg-capture. -->
 <style>
   .gg-capture {
     position: absolute;
@@ -89,8 +90,6 @@
     outline-offset: 2px;
   }
 
-  /* Capture has no transitions; mirror PlotStatusChrome reduced-motion
-     policy for consumer-supplied overrides on this node. */
   @media (prefers-reduced-motion: reduce) {
     .gg-capture {
       scroll-behavior: auto;

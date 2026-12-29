@@ -15,11 +15,13 @@
     PolygonLayerInput,
   } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = ["alpha", "linewidth", "fillPaint", "strokePaint", "glow"];
 
   const props: PolygonParams &
     Omit<PolygonLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("polygon", () => props);
+  registerGeomLayer("polygon", () => props, PARAM_KEYS);
 </script>

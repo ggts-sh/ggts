@@ -2,11 +2,31 @@
 <script lang="ts">
   import type { DataInput, LineParams, LineLayerInput } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = [
+    "alpha",
+    "linewidth",
+    "curve",
+    "pad",
+    "n",
+    "connection",
+    "bins",
+    "binwidth",
+    "boundary",
+    "center",
+    "closed",
+    "window",
+    "fun",
+    "funMin",
+    "funMax",
+    "strokePaint",
+    "glow",
+  ];
 
   const props: LineParams &
     Omit<LineLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("line", () => props);
+  registerGeomLayer("line", () => props, PARAM_KEYS);
 </script>

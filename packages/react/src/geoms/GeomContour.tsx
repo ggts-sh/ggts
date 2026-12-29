@@ -10,7 +10,9 @@ type ShellProps = ContourParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = ["bins", "binwidth", "breaks", "linewidth", "alpha"] as const;
+
 export function GeomContour(props: ShellProps): ReactNode {
-  useGeomLayer("contour", props);
+  useGeomLayer("contour", props, PARAM_KEYS);
   return null;
 }

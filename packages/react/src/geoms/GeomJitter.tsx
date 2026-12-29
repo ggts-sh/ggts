@@ -10,16 +10,35 @@ type ShellProps = PointParams &
     seed?: number;
   };
 
+const PARAM_KEYS = [
+  "alpha",
+  "size",
+  "shape",
+  "bins",
+  "binwidth",
+  "boundary",
+  "center",
+  "closed",
+  "window",
+  "fun",
+  "funMin",
+  "funMax",
+] as const;
+
 export function GeomJitter(props: ShellProps): ReactNode {
   const { width, height, seed, positionParams, ...rest } = props;
-  useGeomLayer("jitter", {
-    ...rest,
-    positionParams: {
-      ...positionParams,
-      ...(typeof width === "number" ? { width } : {}),
-      ...(typeof height === "number" ? { height } : {}),
-      ...(typeof seed === "number" ? { seed } : {}),
+  useGeomLayer(
+    "jitter",
+    {
+      ...rest,
+      positionParams: {
+        ...positionParams,
+        ...(typeof width === "number" ? { width } : {}),
+        ...(typeof height === "number" ? { height } : {}),
+        ...(typeof seed === "number" ? { seed } : {}),
+      },
     },
-  });
+    PARAM_KEYS,
+  );
   return null;
 }

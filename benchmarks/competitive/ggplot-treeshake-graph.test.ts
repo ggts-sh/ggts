@@ -121,6 +121,7 @@ describe("GGPlot point/line bundle (#1420)", () => {
     for (const pattern of TEMPORAL_RUNTIME_PATTERNS) {
       expect(included(moduleIds, pattern)).toEqual([]);
     }
+    expect(included(moduleIds, "generated/geom-param-keys")).toEqual([]);
     // A local build is 1,127,938 bytes; the CI build is about 3 KB larger. Repel's
     // layout/algorithm stays behind registerRepel and is excluded from this point/line
     // graph. Keep modest headroom over that CI variance; the module checks above
@@ -158,6 +159,7 @@ describe("GGPlot lean entry bundle", () => {
     for (const pattern of SPECIALTY_MODULE_PATTERNS) {
       expect(included(moduleIds, pattern)).toEqual([]);
     }
+    expect(included(moduleIds, "generated/geom-param-keys")).toEqual([]);
   }, 120_000);
 });
 

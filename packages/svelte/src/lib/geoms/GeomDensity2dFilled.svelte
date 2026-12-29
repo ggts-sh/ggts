@@ -15,11 +15,22 @@
     Density2dFilledLayerInput,
   } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = [
+    "h",
+    "adjust",
+    "n",
+    "bins",
+    "binwidth",
+    "breaks",
+    "linewidth",
+    "alpha",
+  ];
 
   const props: Density2dParams &
     Omit<Density2dFilledLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("density_2d_filled", () => props);
+  registerGeomLayer("density_2d_filled", () => props, PARAM_KEYS);
 </script>

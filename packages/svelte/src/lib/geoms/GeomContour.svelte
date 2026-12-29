@@ -15,11 +15,13 @@
     ContourLayerInput,
   } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = ["bins", "binwidth", "breaks", "linewidth", "alpha"];
 
   const props: ContourParams &
     Omit<ContourLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("contour", () => props);
+  registerGeomLayer("contour", () => props, PARAM_KEYS);
 </script>

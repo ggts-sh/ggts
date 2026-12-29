@@ -7,7 +7,9 @@ type ShellProps = RectParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = ["linewidth", "alpha", "fillPaint", "strokePaint", "glow"] as const;
+
 export function GeomRect(props: ShellProps): ReactNode {
-  useGeomLayer("rect", props);
+  useGeomLayer("rect", props, PARAM_KEYS);
   return null;
 }

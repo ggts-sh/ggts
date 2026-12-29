@@ -10,7 +10,27 @@ type ShellProps = LineParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "alpha",
+  "linewidth",
+  "curve",
+  "pad",
+  "n",
+  "connection",
+  "bins",
+  "binwidth",
+  "boundary",
+  "center",
+  "closed",
+  "window",
+  "fun",
+  "funMin",
+  "funMax",
+  "strokePaint",
+  "glow",
+] as const;
+
 export function GeomFreqpoly(props: ShellProps): ReactNode {
-  useGeomLayer("freqpoly", props);
+  useGeomLayer("freqpoly", props, PARAM_KEYS);
   return null;
 }

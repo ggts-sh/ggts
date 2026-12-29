@@ -10,7 +10,21 @@ type ShellProps = ErrorbarParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = [
+  "width",
+  "linewidth",
+  "alpha",
+  "fun",
+  "funMin",
+  "funMax",
+  "bins",
+  "binwidth",
+  "boundary",
+  "center",
+  "closed",
+] as const;
+
 export function GeomErrorbar(props: ShellProps): ReactNode {
-  useGeomLayer("errorbar", props);
+  useGeomLayer("errorbar", props, PARAM_KEYS);
   return null;
 }

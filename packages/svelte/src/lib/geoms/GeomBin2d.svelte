@@ -11,11 +11,13 @@
 <script lang="ts">
   import type { DataInput, Bin2dParams, Bin2dLayerInput } from "@ggts-sh/spec";
 
-  import { createGeomLayer } from "./factory.svelte.js";
+  import { registerGeomLayer } from "./layer.svelte.js";
+
+  const PARAM_KEYS = ["bins", "binwidth", "drop", "alpha", "linewidth"];
 
   const props: Bin2dParams &
     Omit<Bin2dLayerInput, "geom" | "params" | "data"> & {
       data?: DataInput | readonly Record<string, unknown>[];
     } = $props();
-  createGeomLayer("bin_2d", () => props);
+  registerGeomLayer("bin_2d", () => props, PARAM_KEYS);
 </script>

@@ -7,7 +7,9 @@ type ShellProps = ColParams &
     data?: DataInput | readonly Record<string, unknown>[];
   };
 
+const PARAM_KEYS = ["alpha", "width", "fillPaint", "glow"] as const;
+
 export function GeomCol(props: ShellProps): ReactNode {
-  useGeomLayer("col", props);
+  useGeomLayer("col", props, PARAM_KEYS);
   return null;
 }
