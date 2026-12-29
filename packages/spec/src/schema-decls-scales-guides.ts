@@ -3,7 +3,7 @@
  * Composed by schema-declarations.ts via spread; key insertion order is load-bearing.
  */
 
-import Type from "typebox";
+import Type from "./typebox-lite.js";
 import { MAX_BINNED_BREAKS } from "./schema-names.js";
 import { LINETYPE_NAME_SCHEMAS, POINT_SHAPE_NAME_SCHEMAS } from "./schema-name-schemas.js";
 

@@ -76,7 +76,11 @@ export function buildGreyPalette(n: number, start = 0.2, end = 0.8): string[] {
 }
 
 /** Default 10-stop hue scheme (matches scale_*_hue with no overrides). */
-export const HUE_PALETTE_10: readonly string[] = Object.freeze(buildHuePalette(10));
+export const HUE_PALETTE_10: readonly string[] = /* @__PURE__ */ Object.freeze(
+  /* @__PURE__ */ buildHuePalette(10),
+);
 
 /** Default 10-stop grey scheme (start 0.2, end 0.8). */
-export const GREY_PALETTE_10: readonly string[] = Object.freeze(buildGreyPalette(10));
+export const GREY_PALETTE_10: readonly string[] = /* @__PURE__ */ Object.freeze(
+  /* @__PURE__ */ buildGreyPalette(10),
+);

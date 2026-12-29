@@ -3,7 +3,7 @@
  * Composed by schema-declarations.ts via spread; key insertion order is load-bearing.
  */
 
-import Type from "typebox";
+import Type from "./typebox-lite.js";
 import { MAX_GLOW_RADIUS, MAX_PAINT_STOPS } from "./schema-names.js";
 
 /** Portable #rgb / #rrggbb only — no CSS names, url(), or filter strings. */

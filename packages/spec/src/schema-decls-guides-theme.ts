@@ -3,7 +3,7 @@
  * Composed by schema-declarations.ts via spread; key insertion order is load-bearing.
  */
 
-import Type from "typebox";
+import Type from "./typebox-lite.js";
 import { THEME_NAME_SCHEMAS } from "./schema-name-schemas.js";
 import { THEME_NAMES } from "./schema-names.js";
 

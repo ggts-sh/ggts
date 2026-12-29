@@ -2,7 +2,7 @@
  * TypeBox literals for closed name registries (schema graph only).
  * Runtime name arrays live in schema-names.ts without a typebox import.
  */
-import Type, { type TLiteral } from "typebox";
+import Type, { type TLiteral } from "./typebox-lite.js";
 
 import {
   COLOR_SCHEME_NAMES,

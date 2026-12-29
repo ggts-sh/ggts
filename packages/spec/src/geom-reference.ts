@@ -58,7 +58,7 @@ export interface GeomReferenceEntry {
 // ---------------------------------------------------------------------------
 
 /** Props common to every `<Geom*>` shell and JSON layer, outside geom params. */
-export const SHARED_LAYER_PROPS: readonly SharedLayerPropDoc[] = Object.freeze([
+export const SHARED_LAYER_PROPS: readonly SharedLayerPropDoc[] = /* @__PURE__ */ Object.freeze([
   {
     name: "data",
     typeSummary: "DataInput | readonly Record<string, unknown>[]",

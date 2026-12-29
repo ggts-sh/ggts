@@ -16,7 +16,7 @@
  * constant share one `$defs` bag and stay together here (`schema-types.ts`
  * is type-level only).
  */
-import Type, { type TSchema } from "typebox";
+import Type, { type TSchema } from "./typebox-lite.js";
 
 import { SpecDeclarations } from "./schema-declarations.js";
 

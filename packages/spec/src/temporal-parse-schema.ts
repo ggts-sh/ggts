@@ -2,7 +2,7 @@
  * TypeBox schemas for temporal parser specs (schema graph / validate only).
  * Runtime parsers live in temporal-parse-core.ts without a typebox import.
  */
-import Type, { type TLiteral } from "typebox";
+import Type, { type TLiteral } from "./typebox-lite.js";
 
 import { TEMPORAL_PARSER_NAMES, type TemporalParserName } from "./temporal-parse-core.js";
 

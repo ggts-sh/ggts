@@ -3,7 +3,7 @@
  * Composed by schema-declarations.ts via spread; key insertion order is load-bearing.
  */
 
-import Type from "typebox";
+import Type from "./typebox-lite.js";
 import { CURRENT_EDITION } from "./schema-catalog.js";
 
 export const PlotDecls = {
