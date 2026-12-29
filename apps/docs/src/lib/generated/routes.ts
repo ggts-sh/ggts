@@ -12711,8 +12711,18 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "experimental-25",
-        title: "experimental (25)",
+        id: "experimental-28",
+        title: "experimental (28)",
+        level: 3,
+      },
+      {
+        id: "ggts-sh-core-canvas",
+        title: "@ggts-sh/core (./canvas)",
+        level: 2,
+      },
+      {
+        id: "experimental-10",
+        title: "experimental (10)",
         level: 3,
       },
       {
@@ -12741,8 +12751,8 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "experimental-551",
-        title: "experimental (551)",
+        id: "experimental-552",
+        title: "experimental (552)",
         level: 3,
       },
       {
@@ -12756,8 +12766,8 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "experimental-376",
-        title: "experimental (376)",
+        id: "experimental-377",
+        title: "experimental (377)",
         level: 3,
       },
       {
