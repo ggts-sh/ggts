@@ -45,3 +45,13 @@ export type { PaintLedger, PlotReadyInput } from "./paint-ledger.js";
 
 export { attachTooltipCard } from "./tooltip-card.js";
 export type { TooltipCard, TooltipCardTarget } from "./tooltip-card.js";
+
+export { themeTokensToCss, themeTokensToCssVars } from "../host-chrome.js";
+export type { PlotThemeCssTokens } from "../host-chrome.js";
+
+export {
+  A11Y_TABLE_CAP,
+  a11yMarkCount,
+  a11yRows,
+  collectCanvasRowIndexes,
+} from "../canvas-a11y.js";

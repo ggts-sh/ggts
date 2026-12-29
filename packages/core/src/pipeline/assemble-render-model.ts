@@ -10,8 +10,8 @@ import type { ScaleState } from "../scales/state.js";
 import type { PositionScale } from "../scales/train.js";
 import type { Scene } from "../scene.js";
 import type { CellValue, ColumnTable } from "../table.js";
-import type { LazyInteraction } from "../candidate-runtime.js";
-import { createSemanticViewport } from "../semantic-viewport.js";
+import { getCandidateRuntime, type LazyInteraction } from "../candidate-runtime.js";
+import type { SemanticViewport } from "../semantic-viewport.js";
 import type { AdvisoryCode } from "../diagnostics.js";
 
 import {
@@ -298,6 +298,25 @@ export function assembleRenderModel(input: AssembleRenderModelInput): RenderMode
   const advisories = [...input.advisories, ...bandLabelAdvisories(input.guidePlans)];
   const diagnostics = dedupeRenderModelDiagnostics(input.warnings, advisories);
   const planIdsByAesthetic = guidePlanIdsByAesthetic(input.guidePlans);
+  let builtViewport: SemanticViewport | null = null;
+  const ensureViewport = (): SemanticViewport => {
+    if (builtViewport !== null) return builtViewport;
+    const runtime = getCandidateRuntime();
+    if (runtime?.createViewport === undefined) {
+      throw new Error(
+        "RenderModel.viewport requires installCandidates() from @ggts-sh/core; GGPlotStatic and the lean render graph omit the semantic viewport.",
+      );
+    }
+    builtViewport = runtime.createViewport({
+      panels: scene.panels,
+      scales,
+      coordProjectors: input.coordProjectors,
+      flipped: input.flipped,
+      candidates: interaction.ensure,
+      sceneSize: { width: scene.width, height: scene.height },
+    });
+    return builtViewport;
+  };
 
   return {
     scene,
@@ -316,14 +335,9 @@ export function assembleRenderModel(input: AssembleRenderModelInput): RenderMode
     })),
     guidePlans: input.guidePlans,
     coordProjectors: input.coordProjectors,
-    viewport: createSemanticViewport({
-      panels: scene.panels,
-      scales,
-      coordProjectors: input.coordProjectors,
-      flipped: input.flipped,
-      candidates: interaction.ensure,
-      sceneSize: { width: scene.width, height: scene.height },
-    }),
+    get viewport() {
+      return ensureViewport();
+    },
     runId: input.runId,
     layerBackends: input.layerBackends,
     layerFields: input.layerFields,

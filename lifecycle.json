@@ -7618,6 +7618,10 @@
       "entry": "./dom",
       "source": "packages/core/src/dom/index.ts",
       "exports": {
+        "A11Y_TABLE_CAP": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "CanvasFocusPresentation": {
           "kind": "type",
           "lifecycle": "experimental"
@@ -7654,6 +7658,10 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
+        "PlotThemeCssTokens": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
         "PrimitiveFocusMask": {
           "kind": "type",
           "lifecycle": "experimental"
@@ -7666,7 +7674,19 @@
           "kind": "type",
           "lifecycle": "experimental"
         },
+        "a11yMarkCount": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "a11yRows": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "attachTooltipCard": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "collectCanvasRowIndexes": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -7727,6 +7747,14 @@
           "lifecycle": "experimental"
         },
         "sizeCanvasForDpr": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "themeTokensToCss": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "themeTokensToCssVars": {
           "kind": "value",
           "lifecycle": "experimental"
         }
@@ -8532,6 +8560,14 @@
         "GGPlot": {
           "kind": "value",
           "lifecycle": "stable-intent"
+        },
+        "GGPlotStatic": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "GGPlotStaticProps": {
+          "kind": "type",
+          "lifecycle": "experimental"
         },
         "GeomAbline": {
           "kind": "value",
@@ -11429,6 +11465,18 @@
           "lifecycle": "experimental"
         },
         "GGPlotProps": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "GGPlotStatic": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "GGPlotStaticHandle": {
+          "kind": "type",
+          "lifecycle": "experimental"
+        },
+        "GGPlotStaticProps": {
           "kind": "type",
           "lifecycle": "experimental"
         },

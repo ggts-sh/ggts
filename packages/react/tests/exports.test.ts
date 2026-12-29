@@ -11,8 +11,9 @@ function geomComponentName(geom: string): string {
 }
 
 describe("@ggts-sh/react public surface", () => {
-  it("exports GGPlot and every KNOWN_GEOMS child", () => {
+  it("exports GGPlot, GGPlotStatic, and every KNOWN_GEOMS child", () => {
     expect(react.GGPlot).toBeTruthy();
+    expect(react.GGPlotStatic).toBeTruthy();
     for (const geom of KNOWN_GEOMS) {
       const name = geomComponentName(geom);
       expect(react, name).toHaveProperty(name);

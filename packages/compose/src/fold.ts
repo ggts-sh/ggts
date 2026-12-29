@@ -36,6 +36,7 @@ export type AssembleDraft = {
   legend?: LegendSpec;
   labs?: Labs;
   theme?: ThemeName | ThemeSpec;
+  edition?: number;
 };
 
 /**
