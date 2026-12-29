@@ -20,6 +20,7 @@ import {
   a11yMarkCount,
   a11yRows,
   createPaintLedger,
+  getCanvasPainter,
   isPlotReady,
   observeContainerWidth,
   themeTokensToCssVars,
@@ -49,6 +50,7 @@ import { captureRenderError, useThrowSettledError, type CaptureResult } from "./
 import type { GGPlotStaticHandle, GGPlotStaticProps } from "./static-plot-props.js";
 import {
   destroyAllLives,
+  ensureCanvasPainter,
   labelStrata,
   renderStackHTML,
   syncStrata,
@@ -184,6 +186,7 @@ function useStaticPlotSurface(props: StaticSurfaceProps, hasCommittedView: boole
     });
   }, []);
   const [, setPaintState] = useState({ runId: -1, count: 0 });
+  const [canvasLoadEpoch, setCanvasLoadEpoch] = useState(0);
   const [clientFlush, setClientFlush] = useState(false);
 
   const aes = useEquivalent(props, "aes");
@@ -302,6 +305,8 @@ function useStaticPlotSurface(props: StaticSurfaceProps, hasCommittedView: boole
   const repaint = useRef(() => {});
   const callbacks = useRef(props);
   callbacks.current = props;
+  const canvasCount = strata.filter((stratum) => stratum.backend === "canvas").length;
+  const hasCanvas = canvasCount > 0;
 
   useHostLayoutEffect(() => {
     const element = root.current;
@@ -350,8 +355,17 @@ function useStaticPlotSurface(props: StaticSurfaceProps, hasCommittedView: boole
     repaint.current = () => {
       paint(true);
     };
+    if (hasCanvas && getCanvasPainter() === null) {
+      let cancelled = false;
+      void ensureCanvasPainter().then((loaded) => {
+        if (loaded && !cancelled) setCanvasLoadEpoch((count) => count + 1);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     return () => {};
-  }, [model, strata, plotId, assembled, registry, layerRevision, deferred]);
+  }, [model, strata, canvasLoadEpoch, plotId, assembled, registry, layerRevision, deferred]);
 
   const canvasBatches = useMemo(
     () =>
@@ -360,8 +374,6 @@ function useStaticPlotSurface(props: StaticSurfaceProps, hasCommittedView: boole
         .flatMap((stratum) => stratum.batches),
     [strata],
   );
-  const canvasCount = strata.filter((stratum) => stratum.backend === "canvas").length;
-  const hasCanvas = canvasCount > 0;
   useThemeRepaint(root, !deferred && hasCanvas, repaint);
   useHostLayoutEffect(() => {
     if (stack.current !== null && !deferred) labelStrata(stack.current, label);
