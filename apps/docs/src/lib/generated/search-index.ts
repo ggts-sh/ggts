@@ -21221,6 +21221,16 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["Opt-in facet, coord-transform, and polar registration"],
   },
   {
+    id: "heading:guide-upgrading:non-date-react-scale-components-stop-installing-temporal-formatting",
+    kind: "heading",
+    title: "Non-date React scale components stop installing Temporal formatting",
+    summary:
+      "Non-date React scale components stop installing Temporal formatting in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+    href: "/guide/upgrading#non-date-react-scale-components-stop-installing-temporal-formatting",
+    keywords: ["Upgrade guide", "Release"],
+    exact: ["Non-date React scale components stop installing Temporal formatting"],
+  },
+  {
     id: "heading:guide-upgrading:0-60-to-0-61",
     kind: "heading",
     title: "0.60 to 0.61",
