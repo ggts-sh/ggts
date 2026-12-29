@@ -1,16 +1,16 @@
 /**
- * Keyword path mapping for TypeBox 1.x errors: additionalProperties, required,
- * numeric range, and default type normalization.
+ * Keyword path mapping for compact tier-1 errors: additionalProperties,
+ * required, numeric range, and default type normalization.
  * Union classification: validate-map-path-unions.ts. Orchestrator: validate-map-errors.ts.
  */
 import type { SpecError } from "./errors.js";
 import { didYouMean } from "./errors.js";
+import type { CompactValidationError } from "./validate-compact-errors.js";
 import {
   compactAdditionalPropertiesIsClosed,
   compactNumberBounds,
   compactObjectPropertyNames,
-  type CompactValidationError,
-} from "./validate-compact-errors.js";
+} from "./validate-compact-nodes.js";
 import { pointerGet } from "./validate-schema-walk.js";
 import { additionalPropertyNames } from "./validate-map-forms.js";
 import type { MapErrorsContext } from "./validate-map-errors.js";

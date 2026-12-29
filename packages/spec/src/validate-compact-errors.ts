@@ -1,15 +1,33 @@
 /**
- * Compact schema error collector and node queries over the compiled `$defs`
- * table (`generated/plot-spec-validator.ts`).
+ * Compact schema error collector over the compiled `$defs` table
+ * (`generated/plot-spec-validator.ts`).
  *
  * Replaces runtime TypeBox `Errors()` + `PlotSpecSchema` imports on the
- * `validate()` path while feeding the exact keyword/node metadata consumed
- * by `validate-map-errors.ts`.
+ * `validate()` path while feeding the keyword/node metadata consumed by
+ * `validate-map-errors.ts`. Node-table metadata queries live in
+ * `validate-compact-nodes.ts`.
  */
 import { Guard } from "typebox/guard";
 
-import { CheckNode, NODES, REGEXES, TAG_NODE_IDS } from "./generated/plot-spec-validator.js";
-import type { UnionMemberInfo } from "./validate-schema-walk.js";
+import { CheckNode, NODES, REGEXES } from "./generated/plot-spec-validator.js";
+import {
+  ADDL_CLOSED,
+  NODE_ALL_OF,
+  NODE_ANY_OF,
+  NODE_ARRAY,
+  NODE_BOOLEAN,
+  NODE_CONST,
+  NODE_DISCRIMINATED,
+  NODE_INTEGER,
+  NODE_NOT,
+  NODE_NULL,
+  NODE_NUMBER,
+  NODE_OBJECT,
+  NODE_STRING,
+  NODE_STRING_ENUM,
+  resolveNodeId,
+  type CompactNode,
+} from "./validate-compact-nodes.js";
 
 export interface CompactValidationError {
   readonly keyword: string;
@@ -19,7 +37,10 @@ export interface CompactValidationError {
   readonly message: string;
 }
 
-type CompactNode = readonly [number, ...unknown[]];
+interface Collector {
+  readonly out: CompactValidationError[];
+  readonly limit: number;
+}
 
 const reqListCache = new Map<string, readonly string[]>();
 
@@ -32,27 +53,12 @@ function getReqList(packed: string): readonly string[] {
   return list;
 }
 
-function resolveNodeId(id: number): number {
-  let cur = id;
-  let entry = NODES[cur];
-  while (typeof entry === "number") {
-    cur = entry;
-    entry = NODES[cur];
-  }
-  return cur;
+function pushError(ctx: Collector, error: CompactValidationError): void {
+  if (ctx.out.length < ctx.limit) ctx.out.push(error);
 }
 
-function nodeAt(id: number): CompactNode {
-  return NODES[resolveNodeId(id)] as CompactNode;
-}
-
-function pushTypeError(
-  out: CompactValidationError[],
-  path: string,
-  nodeId: number,
-  expected: string,
-): void {
-  out.push({
+function pushTypeError(ctx: Collector, path: string, nodeId: number, expected: string): void {
+  pushError(ctx, {
     keyword: "type",
     instancePath: path,
     nodeId,
@@ -66,10 +72,10 @@ function collectString(
   node: CompactNode,
   v: unknown,
   path: string,
-  out: CompactValidationError[],
+  ctx: Collector,
 ): void {
   if (typeof v !== "string") {
-    pushTypeError(out, path, id, "string");
+    pushTypeError(ctx, path, id, "string");
     return;
   }
   if (node.length === 1) return;
@@ -77,7 +83,7 @@ function collectString(
   const maxLen = node[2] as number;
   const patIdx = node[3] as number;
   if (minLen >= 0 && !Guard.IsMinLength(v, minLen)) {
-    out.push({
+    pushError(ctx, {
       keyword: "minLength",
       instancePath: path,
       nodeId: id,
@@ -86,7 +92,7 @@ function collectString(
     });
   }
   if (maxLen >= 0 && !Guard.IsMaxLength(v, maxLen)) {
-    out.push({
+    pushError(ctx, {
       keyword: "maxLength",
       instancePath: path,
       nodeId: id,
@@ -95,12 +101,13 @@ function collectString(
     });
   }
   if (patIdx >= 0 && !REGEXES[patIdx]!.test(v)) {
-    out.push({
+    const source = REGEXES[patIdx]!.source;
+    pushError(ctx, {
       keyword: "pattern",
       instancePath: path,
       nodeId: id,
-      params: { pattern: REGEXES[patIdx]!.source },
-      message: `must match pattern "${REGEXES[patIdx]!.source}"`,
+      params: { pattern: source },
+      message: `must match pattern "${source}"`,
     });
   }
 }
@@ -110,11 +117,11 @@ function collectNumber(
   node: CompactNode,
   v: unknown,
   path: string,
-  out: CompactValidationError[],
+  ctx: Collector,
 ): void {
-  const isInt = node[0] === 5;
+  const isInt = node[0] === NODE_INTEGER;
   if (typeof v !== "number" || (isInt ? !Number.isInteger(v) : !Number.isFinite(v))) {
-    pushTypeError(out, path, id, isInt ? "integer" : "number");
+    pushTypeError(ctx, path, id, isInt ? "integer" : "number");
     return;
   }
   if (node.length === 1) return;
@@ -127,7 +134,7 @@ function collectNumber(
   for (const [idx, keyword, comparison, fails] of checks) {
     const bound = node[idx] as number | null;
     if (bound !== null && fails(v, bound)) {
-      out.push({
+      pushError(ctx, {
         keyword,
         instancePath: path,
         nodeId: id,
@@ -143,18 +150,17 @@ function collectArray(
   node: CompactNode,
   v: unknown,
   path: string,
-  out: CompactValidationError[],
-  limit: number,
+  ctx: Collector,
 ): void {
   if (!Array.isArray(v)) {
-    pushTypeError(out, path, id, "array");
+    pushTypeError(ctx, path, id, "array");
     return;
   }
   if (node.length > 2) {
     const minItems = node[2] as number;
     const maxItems = node[3] as number;
     if (minItems >= 0 && v.length < minItems) {
-      out.push({
+      pushError(ctx, {
         keyword: "minItems",
         instancePath: path,
         nodeId: id,
@@ -163,7 +169,7 @@ function collectArray(
       });
     }
     if (maxItems >= 0 && v.length > maxItems) {
-      out.push({
+      pushError(ctx, {
         keyword: "maxItems",
         instancePath: path,
         nodeId: id,
@@ -174,9 +180,9 @@ function collectArray(
   }
   const itemId = node[1] as number;
   if (itemId < 0) return;
-  for (let i = 0; i < v.length && out.length < limit; i++) {
+  for (let i = 0; i < v.length && ctx.out.length < ctx.limit; i++) {
     if (i in v && !CheckNode(itemId, v[i])) {
-      collectNode(itemId, v[i], `${path}/${i}`, out, limit);
+      collectNode(itemId, v[i], `${path}/${i}`, ctx);
     }
   }
 }
@@ -186,11 +192,10 @@ function collectDiscriminated(
   node: CompactNode,
   v: unknown,
   path: string,
-  out: CompactValidationError[],
-  limit: number,
+  ctx: Collector,
 ): void {
   if (typeof v !== "object" || v === null || Array.isArray(v)) {
-    pushTypeError(out, path, id, "object");
+    pushTypeError(ctx, path, id, "object");
     return;
   }
   const rec = v as Record<string, unknown>;
@@ -200,24 +205,21 @@ function collectDiscriminated(
   if (typeof rawKey === "string" && Object.hasOwn(discMap, rawKey)) {
     const branches = discMap[rawKey]!;
     if (branches.length === 1) {
-      collectNode(branches[0]!, v, path, out, limit);
-      return;
-    }
-    out.push({
-      keyword: "anyOf",
-      instancePath: path,
-      nodeId: id,
-      params: {},
-      message: "must match a schema in anyOf",
-    });
-    for (const branch of branches) {
-      if (out.length >= limit) break;
-      collectNode(branch, v, path, out, limit);
+      collectNode(branches[0]!, v, path, ctx);
+    } else {
+      pushError(ctx, {
+        keyword: "anyOf",
+        instancePath: path,
+        nodeId: id,
+        params: {},
+        message: "must match a schema in anyOf",
+      });
+      collectBranches(branches, v, path, ctx);
     }
     return;
   }
   if (!(discKey in rec)) {
-    out.push({
+    pushError(ctx, {
       keyword: "required",
       instancePath: path,
       nodeId: id,
@@ -226,16 +228,15 @@ function collectDiscriminated(
     });
     return;
   }
-  const keyPath = `${path}/${discKey}`;
-  for (const allowedValue of Object.keys(discMap)) {
-    out.push({
-      keyword: "const",
-      instancePath: keyPath,
-      nodeId: id,
-      params: { allowedValue },
-      message: "must be equal to constant",
-    });
-  }
+  // Emit a single anyOf at the discriminator path; compactUnionMembers reads
+  // the allowed keys directly from the discriminated node.
+  pushError(ctx, {
+    keyword: "anyOf",
+    instancePath: `${path}/${discKey}`,
+    nodeId: id,
+    params: {},
+    message: "must match a schema in anyOf",
+  });
 }
 
 function collectExtraObjectKey(
@@ -245,8 +246,7 @@ function collectExtraObjectKey(
   pats: readonly number[] | undefined,
   path: string,
   badAdditional: string[],
-  out: CompactValidationError[],
-  limit: number,
+  ctx: Collector,
 ): void {
   let matchedPat = false;
   if (pats !== undefined) {
@@ -254,11 +254,11 @@ function collectExtraObjectKey(
       if (!REGEXES[pats[j]!]!.test(k)) continue;
       matchedPat = true;
       if (Object.prototype.propertyIsEnumerable.call(rec, k) && !CheckNode(pats[j + 1]!, rec[k])) {
-        collectNode(pats[j + 1]!, rec[k], `${path}/${k}`, out, limit);
+        collectNode(pats[j + 1]!, rec[k], `${path}/${k}`, ctx);
       }
     }
   }
-  if (!matchedPat && (add === -2 || (add >= 0 && !CheckNode(add, rec[k])))) {
+  if (!matchedPat && (add === ADDL_CLOSED || (add >= 0 && !CheckNode(add, rec[k])))) {
     badAdditional.push(k);
   }
 }
@@ -268,11 +268,10 @@ function collectObject(
   node: CompactNode,
   v: unknown,
   path: string,
-  out: CompactValidationError[],
-  limit: number,
+  ctx: Collector,
 ): void {
   if (typeof v !== "object" || v === null || Array.isArray(v)) {
-    pushTypeError(out, path, id, "object");
+    pushTypeError(ctx, path, id, "object");
     return;
   }
   const rec = v as Record<string, unknown>;
@@ -286,7 +285,7 @@ function collectObject(
     if (!(reqKey in rec)) missing.push(reqKey);
   }
   if (missing.length > 0) {
-    out.push({
+    pushError(ctx, {
       keyword: "required",
       instancePath: path,
       nodeId: id,
@@ -295,22 +294,26 @@ function collectObject(
     });
   }
 
-  // Walk declared properties in schema order (matches TypeBox error order and covers inherited keys).
+  // Match run(): check own properties on plain/null-prototype objects, and
+  // own + inherited properties on custom prototypes, in schema declaration order.
+  const proto: unknown = Object.getPrototypeOf(rec);
+  const checkInherited = proto !== Object.prototype && proto !== null;
   for (const k of Object.keys(props)) {
-    if (out.length >= limit) break;
-    if (k in rec && !CheckNode(props[k]!, rec[k])) {
-      collectNode(props[k]!, rec[k], `${path}/${k}`, out, limit);
+    if (ctx.out.length >= ctx.limit) break;
+    const present = checkInherited ? k in rec : Object.hasOwn(rec, k);
+    if (present && !CheckNode(props[k]!, rec[k])) {
+      collectNode(props[k]!, rec[k], `${path}/${k}`, ctx);
     }
   }
 
   const badAdditional: string[] = [];
   for (const k of Object.getOwnPropertyNames(rec)) {
-    if (out.length >= limit) break;
+    if (ctx.out.length >= ctx.limit) break;
     if (Object.hasOwn(props, k)) continue;
-    collectExtraObjectKey(rec, k, add, pats, path, badAdditional, out, limit);
+    collectExtraObjectKey(rec, k, add, pats, path, badAdditional, ctx);
   }
   if (badAdditional.length > 0) {
-    out.push({
+    pushError(ctx, {
       keyword: "additionalProperties",
       instancePath: path,
       nodeId: id,
@@ -324,41 +327,34 @@ function collectBranches(
   branches: readonly number[],
   v: unknown,
   path: string,
-  out: CompactValidationError[],
-  limit: number,
+  ctx: Collector,
 ): void {
   for (const branch of branches) {
-    if (out.length >= limit) break;
-    collectNode(branch, v, path, out, limit);
+    if (ctx.out.length >= ctx.limit) break;
+    collectNode(branch, v, path, ctx);
   }
 }
 
-function collectNode(
-  rawId: number,
-  v: unknown,
-  path: string,
-  out: CompactValidationError[],
-  limit: number,
-): void {
-  if (out.length >= limit || CheckNode(rawId, v)) return;
+function collectNode(rawId: number, v: unknown, path: string, ctx: Collector): void {
+  if (ctx.out.length >= ctx.limit || CheckNode(rawId, v)) return;
   const id = resolveNodeId(rawId);
   const node = NODES[id] as CompactNode;
   switch (node[0]) {
-    case 1:
-      pushTypeError(out, path, id, "null");
+    case NODE_NULL:
+      pushTypeError(ctx, path, id, "null");
       break;
-    case 2:
-      pushTypeError(out, path, id, "boolean");
+    case NODE_BOOLEAN:
+      pushTypeError(ctx, path, id, "boolean");
       break;
-    case 3:
-      collectString(id, node, v, path, out);
+    case NODE_STRING:
+      collectString(id, node, v, path, ctx);
       break;
-    case 4:
-    case 5:
-      collectNumber(id, node, v, path, out);
+    case NODE_NUMBER:
+    case NODE_INTEGER:
+      collectNumber(id, node, v, path, ctx);
       break;
-    case 6:
-      out.push({
+    case NODE_CONST:
+      pushError(ctx, {
         keyword: "const",
         instancePath: path,
         nodeId: id,
@@ -366,8 +362,8 @@ function collectNode(
         message: "must be equal to constant",
       });
       break;
-    case 7:
-      out.push({
+    case NODE_STRING_ENUM:
+      pushError(ctx, {
         keyword: "anyOf",
         instancePath: path,
         nodeId: id,
@@ -375,27 +371,27 @@ function collectNode(
         message: "must match a schema in anyOf",
       });
       break;
-    case 8:
-      collectArray(id, node, v, path, out, limit);
+    case NODE_ARRAY:
+      collectArray(id, node, v, path, ctx);
       break;
-    case 10:
-      out.push({
+    case NODE_ANY_OF:
+      pushError(ctx, {
         keyword: "anyOf",
         instancePath: path,
         nodeId: id,
         params: {},
         message: "must match a schema in anyOf",
       });
-      collectBranches(node[1] as readonly number[], v, path, out, limit);
+      collectBranches(node[1] as readonly number[], v, path, ctx);
       break;
-    case 11:
-      collectDiscriminated(id, node, v, path, out, limit);
+    case NODE_DISCRIMINATED:
+      collectDiscriminated(id, node, v, path, ctx);
       break;
-    case 12:
-      collectBranches(node[1] as readonly number[], v, path, out, limit);
+    case NODE_ALL_OF:
+      collectBranches(node[1] as readonly number[], v, path, ctx);
       break;
-    case 13:
-      out.push({
+    case NODE_NOT:
+      pushError(ctx, {
         keyword: "not",
         instancePath: path,
         nodeId: id,
@@ -403,8 +399,8 @@ function collectNode(
         message: "must not be valid",
       });
       break;
-    case 14:
-      collectObject(id, node, v, path, out, limit);
+    case NODE_OBJECT:
+      collectObject(id, node, v, path, ctx);
       break;
     default:
       break;
@@ -416,76 +412,7 @@ export function collectCompactErrors(
   value: unknown,
   maxErrors: number,
 ): CompactValidationError[] {
-  const out: CompactValidationError[] = [];
-  collectNode(nodeId, value, "", out, maxErrors);
-  return out;
-}
-
-function tagNameForNode(resolvedId: number): string | null {
-  if (resolvedId === TAG_NODE_IDS.FieldRef) return "FieldRef";
-  if (resolvedId === TAG_NODE_IDS.DataValues) return "DataValues";
-  if (resolvedId === TAG_NODE_IDS.DataColumns) return "DataColumns";
-  if (resolvedId === TAG_NODE_IDS.DataName) return "DataName";
-  return null;
-}
-
-export function compactUnionMembers(rawId: number): UnionMemberInfo {
-  const node = nodeAt(rawId);
-  if (node[0] === 7) {
-    return { refs: [], consts: (node[1] as string).split("|"), allConst: true };
-  }
-  if (node[0] !== 10) return { refs: [], consts: [], allConst: false };
-  const branches = node[1] as readonly number[];
-  const info: UnionMemberInfo = { refs: [], consts: [], allConst: branches.length > 0 };
-  for (const branchId of branches) {
-    const resolved = resolveNodeId(branchId);
-    const tag = tagNameForNode(resolved);
-    if (tag !== null) info.refs.push(tag);
-    const branch = NODES[resolved] as CompactNode;
-    if (branch[0] === 6) {
-      const val = branch[1];
-      if (typeof val === "string" || typeof val === "number" || typeof val === "boolean") {
-        info.consts.push(String(val));
-      } else {
-        info.allConst = false;
-      }
-    } else if (branch[0] === 7) {
-      info.consts.push(...(branch[1] as string).split("|"));
-    } else if (branch[0] === 10) {
-      const nested = compactUnionMembers(resolved);
-      info.refs.push(...nested.refs);
-      if (nested.allConst && nested.consts.length > 0) {
-        info.consts.push(...nested.consts);
-      } else {
-        info.allConst = false;
-      }
-    } else {
-      info.allConst = false;
-    }
-  }
-  return info;
-}
-
-export function compactAdditionalPropertiesIsClosed(nodeId: number): boolean {
-  const node = nodeAt(nodeId);
-  if (node[0] !== 14) return true;
-  // add === -2 (false) or -1 (absent) is closed; add >= 0 is a value schema.
-  return (node[3] as number) < 0;
-}
-
-export function compactObjectPropertyNames(nodeId: number): string[] {
-  const node = nodeAt(nodeId);
-  if (node[0] !== 14) return [];
-  return Object.keys(node[1] as Record<string, number>);
-}
-
-export function compactNumberBounds(nodeId: number): string[] {
-  const node = nodeAt(nodeId);
-  if ((node[0] !== 4 && node[0] !== 5) || node.length === 1) return [];
-  const bounds: string[] = [];
-  if (typeof node[1] === "number") bounds.push(`>= ${node[1]}`);
-  if (typeof node[3] === "number") bounds.push(`> ${node[3]}`);
-  if (typeof node[2] === "number") bounds.push(`<= ${node[2]}`);
-  if (typeof node[4] === "number") bounds.push(`< ${node[4]}`);
-  return bounds;
+  const ctx: Collector = { out: [], limit: maxErrors };
+  collectNode(nodeId, value, "", ctx);
+  return ctx.out;
 }

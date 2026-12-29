@@ -69,5 +69,11 @@ describe("plot-spec-validator.ts staleness", () => {
         $ref: "Root",
       }),
     ).toThrow(/unsupported "__proto__" property key/);
+    expect(() =>
+      compileSchemaValidatorSource(
+        { $defs: { Root: { type: "object" } }, $ref: "Root" },
+        { requirePlotMetadata: true },
+      ),
+    ).toThrow(/failed to extract geom branches/);
   });
 });

@@ -9,10 +9,16 @@ export function renderValidatorSource(input: {
   rootIdx: number;
   hasMinOrMaxLength: boolean;
   geomNodeIdsJson: string;
-  tagNodeIdsJson: string;
+  unionTagNodeIdsJson: string;
 }): string {
-  const { regexLiterals, nodesJson, rootIdx, hasMinOrMaxLength, geomNodeIdsJson, tagNodeIdsJson } =
-    input;
+  const {
+    regexLiterals,
+    nodesJson,
+    rootIdx,
+    hasMinOrMaxLength,
+    geomNodeIdsJson,
+    unionTagNodeIdsJson,
+  } = input;
   const guardImport = hasMinOrMaxLength ? `import { Guard } from "typebox/guard";\n\n` : "";
   const lengthChecks = hasMinOrMaxLength
     ? `      if (n[1] >= 0 && !Guard.IsMinLength(v, n[1])) return false;
@@ -32,12 +38,12 @@ ${guardImport}export const REGEXES: readonly RegExp[] = [${regexLiterals}];
 export const NODES: readonly unknown[] = ${nodesJson};
 export const ROOT_ID = ${rootIdx};
 export const GEOM_NODE_IDS: Readonly<Record<string, number>> = ${geomNodeIdsJson};
-export const TAG_NODE_IDS: Readonly<{
+export const UNION_TAG_NODE_IDS: Readonly<{
   FieldRef: number;
   DataValues: number;
   DataColumns: number;
   DataName: number;
-}> = ${tagNodeIdsJson};
+}> = ${unionTagNodeIdsJson};
 const R = REGEXES;
 const N = NODES;
 const sets = /* @__PURE__ */ new Map<string, Set<string>>();

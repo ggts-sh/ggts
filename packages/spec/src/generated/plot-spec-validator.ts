@@ -1843,7 +1843,7 @@ export const GEOM_NODE_IDS: Readonly<Record<string, number>> = {
   spoke: 117,
   rug: 116,
 };
-export const TAG_NODE_IDS: Readonly<{
+export const UNION_TAG_NODE_IDS: Readonly<{
   FieldRef: number;
   DataValues: number;
   DataColumns: number;

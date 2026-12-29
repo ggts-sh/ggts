@@ -4,6 +4,9 @@
  */
 import { describe, expect, it } from "bun:test";
 
+import { ROOT_ID } from "../src/generated/plot-spec-validator.ts";
+import { collectCompactErrors } from "../src/validate-compact-errors.ts";
+import { collectSchemaShapeErrors } from "../src/validate-schema-shape.ts";
 import { validate } from "../src/validate.ts";
 
 function errorsOf(input: unknown, options?: Parameters<typeof validate>[1]) {
@@ -87,5 +90,64 @@ describe("compact tier-1 error collection edge cases", () => {
     });
     const errors = errorsOf(spec);
     expect(errors.some((e) => e.path === "/width" && e.code === "invalid-type")).toBe(true);
+  });
+
+  it("reports non-enumerable own invalid keys on layers and keeps branchOk false", () => {
+    const layer: Record<string, unknown> = { geom: "point" };
+    Object.defineProperty(layer, "hiddenBad", { value: 1, enumerable: false });
+    const shape = collectSchemaShapeErrors({ layers: [layer] });
+    expect(shape.branchOkLayerIndices.has(0)).toBe(false);
+    expect(
+      shape.errors.some(
+        (e) => e.code === "unexpected-property" && e.path === "/layers/0/hiddenBad",
+      ),
+    ).toBe(true);
+  });
+
+  it("preserves own __proto__ keys and never triggers prototype setters while cloning", () => {
+    const proto = {
+      width: "not-a-number",
+      get layers(): unknown {
+        return undefined;
+      },
+      set layers(_value: unknown) {
+        throw new Error("prototype setter must not run");
+      },
+    };
+    const spec = Object.create(proto) as Record<string, unknown>;
+    Object.defineProperty(spec, "layers", {
+      value: [{ geom: "point" }],
+      enumerable: true,
+      configurable: true,
+    });
+    Object.defineProperty(spec, "__proto__", {
+      value: { extra: 1 },
+      enumerable: true,
+      configurable: true,
+    });
+    const errors = errorsOf(spec);
+    expect(errors.some((e) => e.path === "/width" && e.code === "invalid-type")).toBe(true);
+    expect(errors.some((e) => e.path === "/__proto__" && e.code === "unexpected-property")).toBe(
+      true,
+    );
+  });
+
+  it("reports invalid-enum-value for non-scalar discriminators on discriminated unions (guides)", () => {
+    const errors = errorsOf({
+      layers: [{ geom: "point" }],
+      guides: { x: { type: {} } },
+    });
+    const err = errors.find((e) => e.path === "/guides/x/type");
+    expect(err?.code).toBe("invalid-enum-value");
+    expect(err?.allowed).toContain("axis");
+  });
+
+  it("strictly caps raw errors collected by collectCompactErrors at maxErrors", () => {
+    const raw = collectCompactErrors(
+      ROOT_ID,
+      { layers: [{ geom: "nope" }], guides: { x: { type: "nope" } }, a: 1, b: 2 },
+      2,
+    );
+    expect(raw.length).toBeLessThanOrEqual(2);
   });
 });

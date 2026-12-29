@@ -1,6 +1,6 @@
 /**
- * anyOf/const union path mapping for TypeBox 1.x errors (channel forms, data
- * refs, enums). Keyword handlers: validate-map-path-keywords.ts.
+ * anyOf/const union path mapping for compact tier-1 errors (channel forms,
+ * data refs, enums). Keyword handlers: validate-map-path-keywords.ts.
  * Orchestrator: validate-map-errors.ts.
  *
  * Result contract:
@@ -11,7 +11,8 @@
  */
 import type { SpecError } from "./errors.js";
 import { didYouMean } from "./errors.js";
-import { compactUnionMembers, type CompactValidationError } from "./validate-compact-errors.js";
+import type { CompactValidationError } from "./validate-compact-errors.js";
+import { compactUnionMembers } from "./validate-compact-nodes.js";
 import { isRecord } from "./validate-schema-walk.js";
 import {
   allowedKeysForPresentChannelForm,

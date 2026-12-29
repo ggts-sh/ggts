@@ -1,13 +1,11 @@
 /**
- * TypeBox 1.x validation errors → agent SpecError mapping (tier-1).
+ * Compact tier-1 validation errors → agent SpecError mapping.
  *
- * TypeBox 1.x (`typebox`) reports JSON-Schema-style errors (`keyword`,
- * `instancePath`, `params`) rather than 0.x `ValueErrorType` + embedded
- * schema/value. Discriminator-aware union classification (channel forms,
- * data refs, const enums) is reconstructed from keywords + schema lookup
- * against the Cyclic root being validated.
+ * Maps JSON-Schema-style compact errors (`keyword`, `instancePath`, `nodeId`,
+ * `params`) into structured agent SpecErrors using node queries from
+ * `validate-compact-nodes.ts`.
  *
- * Schema / path inspection: validate-schema-walk.ts.
+ * Instance-path helpers: validate-schema-walk.ts.
  * Channel/data form classification: validate-map-forms.ts.
  * Union path mapping: validate-map-path-unions.ts.
  * Keyword path mapping: validate-map-path-keywords.ts.

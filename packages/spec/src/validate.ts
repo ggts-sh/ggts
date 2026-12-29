@@ -2,14 +2,14 @@
  * Spec validation orchestrator — tier 1 (schema shape) plus opt-in tier 2
  * (structural grammar, data-aware checks, optional lint).
  *
- * Tier-1 mechanism (decision 0004): TypeBox 1.x compiled checks plus
- * `Value.Errors` over the same schemas that emit `schema/v0.json` — one
- * artifact, no drift.
+ * Tier-1 mechanism (decision 0004): compiled `$defs` validator and compact
+ * error collector generated from the same TypeBox schemas that emit
+ * `schema/v0.json` — one artifact, no drift.
  * Layer/plot shape walks: validate-schema-shape.ts (shared GEOM_BRANCHES;
  * also hands per-layer branch-ok indices to the tier-2 structural gate).
- * Raw TypeBox union noise is mapped to the agent error contract in
- * validate-map-errors.ts (schema walk: validate-schema-walk.ts; channel/data
- * form classification: validate-map-forms.ts).
+ * Union and keyword errors map to the agent error contract in
+ * validate-map-errors.ts (path helpers: validate-schema-walk.ts; node queries:
+ * validate-compact-nodes.ts; channel/data forms: validate-map-forms.ts).
  * Data-free grammar rules live in validate-structure*.ts (layers / color
  * schemes / facet form). Data-aware checks live in validate-data*.ts
  * (evidence + checks modules, barrel at validate-data.ts).

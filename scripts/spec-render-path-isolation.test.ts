@@ -111,7 +111,7 @@ describe("spec render path isolation", () => {
     );
   });
 
-  it("keeps schema-names and temporal runtime free of typebox imports", () => {
+  it("keeps schema-names, temporal runtime, and validate orchestration free of typebox imports", () => {
     for (const rel of [
       "packages/spec/src/schema-names.ts",
       "packages/spec/src/scale-temporal-rules.ts",

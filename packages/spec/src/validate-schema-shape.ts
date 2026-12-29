@@ -18,6 +18,7 @@ import {
   ROOT_ID,
 } from "./generated/plot-spec-validator.js";
 import { collectCompactErrors } from "./validate-compact-errors.js";
+import { DEFAULT_VALIDATE_LIMITS } from "./validate-data.js";
 import { mapValueErrors, unknownGeomError } from "./validate-map-errors.js";
 
 /** Known geom → compiled branch node id for tier-1 walks and tier-2 eligibility. */
@@ -33,23 +34,40 @@ function acceptsData(part: { data: unknown } | { datasets: Record<string, unknow
 }
 
 /**
- * Leave out inline data that the compiled check accepts. It has no errors to
- * report, and skipping valid tables keeps error walks O(1) on large data.
+ * Clone an object preserving prototype, non-enumerable own keys, and own
+ * `__proto__` data properties without invoking prototype setters, while
+ * omitting valid `data`/`datasets` (and optionally overriding `layers`).
  */
-function withoutValidData(node: Record<string, unknown>): Record<string, unknown> {
+function cloneWithoutValidData(
+  node: Record<string, unknown>,
+  overrideLayers?: unknown,
+): Record<string, unknown> {
   const { data, datasets } = node;
   const proto: unknown = Object.getPrototypeOf(node);
-  const rest: Record<string, unknown> =
-    proto === Object.prototype
-      ? { ...node }
-      : Object.assign(Object.create(proto as object | null) as Record<string, unknown>, node);
-  if (isRecord(data) && acceptsData({ data })) delete rest["data"];
+  const descriptors = Object.getOwnPropertyDescriptors(node);
+  if (isRecord(data) && acceptsData({ data })) {
+    delete descriptors["data"];
+  }
   if (isRecord(datasets)) {
-    rest["datasets"] = Object.fromEntries(
+    const filtered = Object.fromEntries(
       Object.entries(datasets).filter(([name, set]) => !acceptsData({ datasets: { [name]: set } })),
     );
+    descriptors["datasets"] = {
+      value: filtered,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    };
   }
-  return rest;
+  if (overrideLayers !== undefined) {
+    descriptors["layers"] = {
+      value: overrideLayers,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    };
+  }
+  return Object.create(proto as object | null, descriptors) as Record<string, unknown>;
 }
 
 /** One layer's tier-1 shape errors plus whether its geom branch was clean. */
@@ -88,9 +106,9 @@ function mapLayerShapeErrors(
   if (CheckNode(branchId, layer)) {
     return { branchOk: true, errors: [] };
   }
-  const raw = collectCompactErrors(branchId, withoutValidData(layer), rawErrorCap);
+  const raw = collectCompactErrors(branchId, cloneWithoutValidData(layer), rawErrorCap);
   return {
-    branchOk: raw.length === 0,
+    branchOk: false,
     errors: mapValueErrors(raw, {
       value: layer,
       pathPrefix: layerPath,
@@ -114,7 +132,7 @@ export type SchemaShapeResult = {
  */
 export function collectSchemaShapeErrors(
   input: Record<string, unknown>,
-  maxDiagnostics = 100,
+  maxDiagnostics = DEFAULT_VALIDATE_LIMITS.maxDiagnostics,
 ): SchemaShapeResult {
   // Allow headroom above maxDiagnostics for union branch fan-out before
   // mapValueErrors groups per instancePath.
@@ -149,8 +167,7 @@ export function collectSchemaShapeErrors(
 
   // Plot-level walk with a known-valid layer shell so layer noise is not
   // re-reported alongside the branch-selected layer walk above.
-  const shell = withoutValidData(input);
-  shell["layers"] = [{ geom: "point" }];
+  const shell = cloneWithoutValidData(input, [{ geom: "point" }]);
   errors.push(
     ...mapValueErrors(collectCompactErrors(ROOT_ID, shell, rawErrorCap), {
       value: shell,

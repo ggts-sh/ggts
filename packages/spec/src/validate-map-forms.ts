@@ -1,6 +1,6 @@
 /**
- * Channel and DataRef form classification for TypeBox 1.x error mapping.
- * Path/schema walk: validate-schema-walk.ts. SpecError mapping: validate-map-errors.ts.
+ * Channel and DataRef form classification for compact tier-1 error mapping.
+ * Path helpers: validate-schema-walk.ts. SpecError mapping: validate-map-errors.ts.
  */
 import type { CompactValidationError } from "./validate-compact-errors.js";
 
