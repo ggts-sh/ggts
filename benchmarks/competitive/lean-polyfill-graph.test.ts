@@ -86,8 +86,6 @@ describe("one import of a public package", () => {
     ["ymd", "@ggts-sh/spec"],
     ["parseTemporalFormat", "@ggts-sh/spec"],
     ["fromEpochSeconds", "@ggts-sh/spec"],
-    ["ScaleColorBrewer", "@ggts-sh/react"],
-    ["ScaleXLog10", "@ggts-sh/react/lean"],
   ];
   const entries = path.join(root, "results", "one-import");
 
@@ -111,14 +109,16 @@ describe("one import of a public package", () => {
     }, 120_000);
   }
 
-  it("ScaleXLog10 from @ggts-sh/react/lean excludes install-temporal and stays small", async () => {
+  it("ScaleXLog10 from @ggts-sh/react/lean excludes heavy modules and install-temporal and stays small", async () => {
     const { moduleIds, rawBytes } = await buildOneImport("ScaleXLog10", "@ggts-sh/react/lean");
+    expect(moduleIds.filter((id) => heavy.test(id))).toEqual([]);
     expect(moduleIds.filter((id) => id.includes("install-temporal"))).toEqual([]);
     expect(rawBytes).toBeLessThan(5_000);
   }, 120_000);
 
-  it("ScaleColorBrewer from @ggts-sh/react excludes install-temporal", async () => {
+  it("ScaleColorBrewer from @ggts-sh/react excludes heavy modules and install-temporal", async () => {
     const ids = await moduleIdsFor("ScaleColorBrewer", "@ggts-sh/react");
+    expect(ids.filter((id) => heavy.test(id))).toEqual([]);
     expect(ids.filter((id) => id.includes("install-temporal"))).toEqual([]);
   }, 120_000);
 

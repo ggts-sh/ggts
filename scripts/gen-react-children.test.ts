@@ -25,7 +25,7 @@ describe("React generated children", () => {
     const repoRoot = join(import.meta.dir, "..");
     const nonTemporal = readFileSync(join(repoRoot, "packages/react/src/scales.tsx"), "utf8");
     const temporal = readFileSync(join(repoRoot, "packages/react/src/scales-temporal.tsx"), "utf8");
-    expect(nonTemporal).not.toContain("installTemporalWithoutPolyfill");
+    expect(nonTemporal).not.toContain("installTemporal");
     expect(nonTemporal).not.toContain("@ggts-sh/core/temporal");
     expect(temporal).toContain('import "@ggts-sh/core/temporal";');
   });

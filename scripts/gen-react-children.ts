@@ -91,7 +91,7 @@ function geomFiles(): [string, string][] {
 const isTemporal = (spec: (typeof SCALE_MANIFEST)[number]) =>
   spec.optionsType.startsWith("Temporal");
 
-/** Only the date scales install Temporal support. */
+/** Only temporal scales install Temporal support. */
 function scaleFile(temporal: boolean): string {
   const manifest = SCALE_MANIFEST.filter((spec) => isTemporal(spec) === temporal);
   const helpers = manifest.map((s) => s.helper);

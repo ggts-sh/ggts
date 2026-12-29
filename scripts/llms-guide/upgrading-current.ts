@@ -30,13 +30,23 @@ as \`<ScaleColorBrewer>\` and \`<ScaleXLog10>\`, do not call
 \`installTemporalWithoutPolyfill()\` on import. This matches \`@ggts-sh/svelte\`,
 where temporal scale components install temporal support.
 
-Charts that map date columns without a temporal scale component (such as
-\`<ScaleXDate>\`) use the lean UTC path unless they apply one of these updates:
+Without a temporal runtime:
 
-- Render a temporal scale component such as \`<ScaleXDate>\`, or
-- Call \`installTemporal()\` from \`@ggts-sh/react\` (or
-  \`installTemporalWithoutPolyfill()\` from \`@ggts-sh/core\` when native
-  \`Temporal\` exists or dates use UTC) before mounting the chart.
+- ISO/UTC date columns without an explicit parser, non-UTC \`timezone\`, or
+  custom temporal formatting keep the lean UTC path.
+- Explicit temporal \`parse\` options and non-UTC \`timezone\` values throw.
+- Position axes skip calendar \`dateBreaks\`, \`dateMinorBreaks\`, and
+  \`dateLabels\` planning; color and style temporal \`labels\` emit
+  \`invalid-label-format\` and fall back to default time tick formatting.
+
+Apply one of these updates when a chart needs temporal parsing or calendar
+axis formatting without a temporal scale component (such as \`<ScaleXDate>\`):
+
+- Render a temporal scale component such as \`<ScaleXDate>\`,
+- Call \`installTemporal()\` from \`@ggts-sh/react\` (or \`registerAll()\`, or
+  \`import "@ggts-sh/core/temporal"\`) before mounting the chart, or
+- Install \`@ggts-sh/core\` and call \`installTemporalWithoutPolyfill()\` when
+  dates use UTC.
 
 \`\`\`ts fragment
 import { installTemporal } from "@ggts-sh/react";
