@@ -12798,6 +12798,16 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
+        id: "0-63-to-0-64",
+        title: "0.63 to 0.64",
+        level: 2,
+      },
+      {
+        id: "non-date-react-scale-components-stop-installing-temporal-formatting",
+        title: "Non-date React scale components stop installing Temporal formatting",
+        level: 3,
+      },
+      {
         id: "0-60-to-0-61",
         title: "0.60 to 0.61",
         level: 2,
