@@ -392,4 +392,5 @@ export {
   renderToSVGString,
   runPipeline,
 } from "@ggts-sh/core";
+export { registerCanvas } from "@ggts-sh/core/canvas";
 export type { RenderModel, RunOptions, Scene, ScaleState, Stratum } from "@ggts-sh/core";

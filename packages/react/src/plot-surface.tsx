@@ -39,7 +39,12 @@ import type {
   PresentationAnchor,
   ZoomDomains,
 } from "@ggts-sh/core/interaction";
-import { createPaintLedger, exportPlotPng, exportPlotSvg } from "@ggts-sh/core/dom";
+import {
+  createPaintLedger,
+  exportPlotPng,
+  exportPlotSvg,
+  getCanvasPainter,
+} from "@ggts-sh/core/dom";
 import type { LiveSvgHandle } from "@ggts-sh/core/svg-live";
 import { usePlotDiagnostics } from "./plot-diagnostics.js";
 import { usePlotInteractions } from "./plot-interactions.js";
@@ -61,6 +66,7 @@ import { useHostLayoutEffect } from "./host-effect.js";
 import { useRegistryCommit, useRegistryRevisions } from "./registry.js";
 import {
   destroyAllLives,
+  ensureCanvasPainter,
   labelStrata,
   renderStackHTML,
   syncStrata,
@@ -96,6 +102,7 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
   const [localZoom, setLocalZoom] = useState<ZoomDomains | null>(null);
   const [filters, setFilters] = useState<readonly LegendFilterClause[]>(EMPTY_FILTERS);
   const [, setPaintState] = useState({ runId: -1, count: 0 });
+  const [canvasLoadEpoch, setCanvasLoadEpoch] = useState(0);
   const [clientFlush, setClientFlush] = useState(false);
   const inputs = usePlotInputs(
     props,
@@ -311,6 +318,8 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
   const repaint = useRef(() => {});
   const callbacks = useRef(props);
   callbacks.current = props;
+  const canvasCount = strata.filter((stratum) => stratum.backend === "canvas").length;
+  const hasCanvas = canvasCount > 0;
   useContainerWidthObserver(root, props.width, !deferred || hasCommittedView, onContainerMeasure);
   useHostLayoutEffect(() => {
     const element = stack.current;
@@ -352,10 +361,28 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     repaint.current = () => {
       paint(true);
     };
+    if (hasCanvas && getCanvasPainter() === null) {
+      let cancelled = false;
+      void ensureCanvasPainter().then((loaded) => {
+        if (loaded && !cancelled) setCanvasLoadEpoch((count) => count + 1);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
     return () => {};
-  }, [model, strata, plotId, masks, effectiveSpec, registry, layerRevision, deferred]);
-  const canvasCount = strata.filter((stratum) => stratum.backend === "canvas").length;
-  const hasCanvas = canvasCount > 0;
+  }, [
+    model,
+    strata,
+    hasCanvas,
+    canvasLoadEpoch,
+    plotId,
+    masks,
+    effectiveSpec,
+    registry,
+    layerRevision,
+    deferred,
+  ]);
   useThemeRepaint(root, !deferred && hasCanvas, repaint);
   useHostLayoutEffect(() => {
     if (stack.current !== null && !deferred) labelStrata(stack.current, label);

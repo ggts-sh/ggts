@@ -9,9 +9,10 @@
 // @lifecycle-default experimental
 //
 // Implementation split (same package surface):
-//   canvas-dom.ts   — cssColorResolver / sizeCanvasForDpr / drawClippedToPanel
-//   canvas-marks*.ts — mark drawers by kind + drawBatch + focus mask helpers
-//   canvas.ts       — groupBatchesByPanel + drawStratum
+//   canvas-dom.ts      — cssColorResolver / sizeCanvasForDpr / drawClippedToPanel
+//   canvas-marks*.ts   — mark drawers by kind + drawBatch + focus mask helpers
+//   canvas-registry.ts — registerCanvasPainter / getCanvasPainter
+//   canvas.ts          — groupBatchesByPanel + drawStratum
 //   focus-order.ts  — reorderFocusItems
 //   observe.ts      — observeContainerWidth / observeThemeChanges
 //   paint-ledger.ts — createPaintLedger / isPlotReady
@@ -27,6 +28,9 @@ export { drawBatch } from "./canvas-marks.js";
 export type { CanvasFocusPresentation, PrimitiveFocusMask } from "./canvas-marks.js";
 
 export { paintStratum } from "./canvas-paint.js";
+
+export { getCanvasPainter, registerCanvasPainter } from "./canvas-registry.js";
+export type { CanvasPainter } from "./canvas-registry.js";
 
 export { drawStratum } from "./canvas.js";
 

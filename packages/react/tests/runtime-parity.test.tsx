@@ -189,25 +189,24 @@ describe("React runtime parity (#2299)", () => {
       </GGPlot>,
     );
     const root = container.querySelector<HTMLElement>(".gg-plot-root")!;
+    await waitFor(() => {
+      expect(root.dataset["ggReady"]).toBe("true");
+    });
     const clear = vi.spyOn(CanvasRenderingContext2D.prototype, "clearRect");
+    const waitClear = (prev: number) =>
+      waitFor(() => {
+        expect(clear.mock.calls.length).toBeGreaterThan(prev);
+      });
     try {
       clear.mockClear();
       root.classList.add("local-theme");
-      await waitFor(() => {
-        expect(clear.mock.calls.length).toBeGreaterThanOrEqual(1);
-      });
-
+      await waitClear(0);
       const afterClass = clear.mock.calls.length;
       root.style.setProperty("--gg-paper", "#123456");
-      await waitFor(() => {
-        expect(clear.mock.calls.length).toBeGreaterThan(afterClass);
-      });
-
+      await waitClear(afterClass);
       const afterLocalStyle = clear.mock.calls.length;
       document.documentElement.style.setProperty("--gg-paper", "#654321");
-      await waitFor(() => {
-        expect(clear.mock.calls.length).toBeGreaterThan(afterLocalStyle);
-      });
+      await waitClear(afterLocalStyle);
     } finally {
       root.classList.remove("local-theme");
       root.style.removeProperty("--gg-paper");

@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
 import { groupBatchesByPanel, planStrata, sceneToSVGString } from "@ggts-sh/core";
 import type { BatchInteractionMask, GeometryBatch, Scene } from "@ggts-sh/core";
-import { observeThemeChanges, paintStratum } from "@ggts-sh/core/dom";
+import { getCanvasPainter, observeThemeChanges, registerCanvasPainter } from "@ggts-sh/core/dom";
 import {
   applyBatchFocusMask,
   createElements,
@@ -144,6 +144,23 @@ function syncSvgSlot(
   }
 }
 
+let pendingCanvasLoad: Promise<boolean> | null = null;
+
+/** Load `@ggts-sh/core/canvas` on demand and register `paintStratum` once. */
+export function ensureCanvasPainter(): Promise<boolean> {
+  if (getCanvasPainter() !== null) return Promise.resolve(true);
+  pendingCanvasLoad ??= import("@ggts-sh/core/canvas")
+    .then((mod) => {
+      if (getCanvasPainter() === null) registerCanvasPainter(mod.paintStratum);
+      return true;
+    })
+    .catch(() => false)
+    .finally(() => {
+      pendingCanvasLoad = null;
+    });
+  return pendingCanvasLoad;
+}
+
 /** `repaint` draws a canvas also when its scene and masks did not change. */
 export function syncStrata(
   stack: HTMLDivElement,
@@ -182,8 +199,12 @@ export function syncStrata(
     if (element instanceof HTMLCanvasElement) {
       element.className = "gg-stratum gg-canvas";
       element.setAttribute("aria-hidden", "true");
-      if (paintStratum(element, scene, slot.batches, masks, repaint))
-        onPainted?.(`canvas:${index}`);
+      const painter = getCanvasPainter();
+      if (painter === null) {
+        painted = false;
+        continue;
+      }
+      if (painter(element, scene, slot.batches, masks, repaint)) onPainted?.(`canvas:${index}`);
       else painted = false;
       continue;
     }

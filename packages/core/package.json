@@ -58,6 +58,10 @@
       "types": "./dist/dom/index.d.ts",
       "default": "./dist/dom/index.js"
     },
+    "./canvas": {
+      "types": "./dist/dom/canvas-entry.d.ts",
+      "default": "./dist/dom/canvas-entry.js"
+    },
     "./svg-live": {
       "types": "./dist/svg-live/index.d.ts",
       "default": "./dist/svg-live/index.js"
