@@ -101,36 +101,45 @@ function bisectWarning(geomComponent: string, plural: string, flipNote: string) 
 export const INSPECT_GEOM_DIAGNOSTIC_CATALOG: Readonly<
   Record<InspectGeomAdvisoryCode, Omit<InspectGeomAdvisory, "actual">>
 > = /* @__PURE__ */ diagnosticCatalog({
-  INTERACTION_INSPECT_X_ON_COL: exactAdvisory(
+  INTERACTION_INSPECT_X_ON_COL: /* @__PURE__ */ exactAdvisory(
     "inspect.mode x/xy draws a crosshair on the x (band) axis through column marks; columns already encode x as a filled band, so the guide cuts the bar body and rarely adds information. Under coord_flip the guide is horizontal but still tracks the band.",
     "GeomCol",
   ),
-  INTERACTION_INSPECT_X_ON_BAR: exactAdvisory(
+  INTERACTION_INSPECT_X_ON_BAR: /* @__PURE__ */ exactAdvisory(
     "inspect.mode x/xy draws a crosshair through bar marks; bars are filled regions on the band axis, so the guide cuts the bar body and rarely adds information. Under coord_flip the guide orientation swaps with the axes but still fights the marks.",
     "GeomBar",
   ),
-  INTERACTION_INSPECT_X_BISECTS_COL_LABELS: bisectWarning(
+  INTERACTION_INSPECT_X_BISECTS_COL_LABELS: /* @__PURE__ */ bisectWarning(
     "GeomCol",
     "columns",
     "including under coord_flip, when the guide is horizontal",
   ),
-  INTERACTION_INSPECT_X_BISECTS_BAR_LABELS: bisectWarning(
+  INTERACTION_INSPECT_X_BISECTS_BAR_LABELS: /* @__PURE__ */ bisectWarning(
     "GeomBar",
     "bars",
     "including under coord_flip",
   ),
-  INTERACTION_INSPECT_AXIS_ON_VIOLIN: exactAdvisory(
+  INTERACTION_INSPECT_AXIS_ON_VIOLIN: /* @__PURE__ */ exactAdvisory(
     "inspect.mode draws an axis guide through violin marks; violins sit on a discrete band, so freescrolling x/y/xy guides cut the density body and often leave the band tooltip row blank.",
     "GeomViolin",
   ),
-  INTERACTION_INSPECT_AXIS_ON_BOXPLOT: exactAdvisory(
+  INTERACTION_INSPECT_AXIS_ON_BOXPLOT: /* @__PURE__ */ exactAdvisory(
     "inspect.mode draws an axis guide through boxplot marks; boxes sit on a discrete band, so freescrolling x/y/xy guides cut the box body and rarely add information.",
     "GeomBoxplot",
   ),
-  INTERACTION_INSPECT_AXIS_ON_ERRORBAR: intervalAdvisory("errorbar", "GeomErrorbar"),
-  INTERACTION_INSPECT_AXIS_ON_LINERANGE: intervalAdvisory("linerange", "GeomLinerange"),
-  INTERACTION_INSPECT_AXIS_ON_POINTRANGE: intervalAdvisory("pointrange", "GeomPointrange"),
-  INTERACTION_INSPECT_AXIS_ON_CROSSBAR: exactAdvisory(
+  INTERACTION_INSPECT_AXIS_ON_ERRORBAR: /* @__PURE__ */ intervalAdvisory(
+    "errorbar",
+    "GeomErrorbar",
+  ),
+  INTERACTION_INSPECT_AXIS_ON_LINERANGE: /* @__PURE__ */ intervalAdvisory(
+    "linerange",
+    "GeomLinerange",
+  ),
+  INTERACTION_INSPECT_AXIS_ON_POINTRANGE: /* @__PURE__ */ intervalAdvisory(
+    "pointrange",
+    "GeomPointrange",
+  ),
+  INTERACTION_INSPECT_AXIS_ON_CROSSBAR: /* @__PURE__ */ exactAdvisory(
     "inspect.mode draws an axis guide through crossbar marks; even when hits pin to a category, freescrolling x/y/xy guides rarely add information beyond exact mark focus.",
     "GeomCrossbar",
   ),

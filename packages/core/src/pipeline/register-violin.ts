@@ -11,7 +11,6 @@ import { buildYDensityFrame } from "./frame-stats-ydensity.js";
 import { registerGeomBatch } from "./geometry-registry.js";
 import { registerInternalStatFrame } from "./frame-stats-registry.js";
 import { applyBoxplotPosition } from "./position-boxplot.js";
-import { registerBoxplotPosition } from "./position-boxplot-registry.js";
 
 function single(batch: GeometryBatch | null): GeometryBatch[] {
   return batch === null ? [] : [batch];
@@ -23,9 +22,11 @@ let registered = false;
 export function registerViolin(): void {
   if (registered) return;
   registered = true;
-  registerBoxplotPosition(applyBoxplotPosition);
-  registerGeomBatch("violin", (frame, fx, color, fill, styles, warnings) =>
-    single(violinBatch(frame, fx, fill, color, styles, warnings)),
+  registerGeomBatch(
+    "violin",
+    (frame, fx, color, fill, styles, warnings) =>
+      single(violinBatch(frame, fx, fill, color, styles, warnings)),
+    { position: applyBoxplotPosition },
   );
   registerInternalStatFrame("ydensity", buildYDensityFrame);
 }

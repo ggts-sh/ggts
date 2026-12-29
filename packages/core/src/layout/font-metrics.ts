@@ -1,22 +1,18 @@
 /**
- * GENERATED METRICS TABLE — do not hand-edit numbers.
+ * Helvetica 100px glyph advance metrics (measured on macOS Chromium, 2026-07-10).
  *
- * Generation workflow (documented for M0c):
+ * Regeneration workflow:
  *  1. cd spikes/browser
  *  2. bunx vitest run --project browser -t "generates the metrics table"
- *     (on this machine: run with an arm64 node — see decision record 0003)
- *  3. Copy the JSON between __METRICS_TABLE_START__ / __METRICS_TABLE_END__
- *     from the test output into FONT_METRICS below (or regenerate this file
- *     with the same escaping). M1 follow-up: emit script + regeneration inside
- *     the pinned Playwright container against a self-hosted font.
- *  4. Re-run the full browser project: the "checked-in table matches" test
- *     asserts every per-character advance matches a fresh measurement, so a
- *     stale or hand-edited table fails on the generating environment.
+ *     (on macOS: run with an arm64 node — see decision record 0003; M1 follow-up:
+ *     regenerate inside the pinned Playwright container against a self-hosted font).
+ *  3. Group the measured advances by `Math.round((advance * 2048) / 100)` into
+ *     `ADVANCE_BUCKETS` below and re-run the browser parity test ("checked-in
+ *     table matches").
  *
  * Each glyph advance in Helvetica at 100px is an exact integer multiple of
- * 100 / 2048 em units (TrueType 2048 UPEM). Storing characters grouped by
- * integer unit count unpacks to bit-identical IEEE-754 doubles at ~10x smaller
- * bundle size.
+ * 100 / 2048 em units (TrueType 2048 UPEM). Grouping characters by integer unit
+ * count unpacks to bit-identical IEEE-754 doubles at ~10x smaller bundle size.
  */
 import type { MetricsTable } from "./measure.js";
 import { DEFAULT_FONT_STACK } from "./measure.js";

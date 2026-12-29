@@ -6,7 +6,7 @@ import type { CellValue } from "../table-types.js";
 
 import { binIdColumn, snapColumnToBins, type BinnedBoundaries } from "./binned-scale.js";
 import { emptyFrameExtras } from "./frame-helpers.js";
-import { getSpokeEndpointsHook } from "./frame-spoke-registry.js";
+import { getGeomHooks } from "./geometry-registry.js";
 import { positionColumn } from "./temporal-position.js";
 import type { ColumnTransformConfig } from "../scales/transform.js";
 import type { PositionConversionContext } from "./temporal-position.js";
@@ -43,13 +43,43 @@ function columnOrNull(table: ColumnTable, field: string | null): readonly CellVa
   return field === null ? null : table.column(field);
 }
 
+function segmentEndpoints(binding: LayerBinding, table: ColumnTable) {
+  if (binding.layer.geom !== "segment" && binding.layer.geom !== "curve") {
+    return { xend: null, yend: null, xendValues: null, yendValues: null };
+  }
+  return {
+    xend:
+      binding.xendField === null
+        ? null
+        : positionNumeric(
+            table,
+            binding.xendField,
+            binding.xConversion,
+            binding.xTransform,
+            binding.xBinning,
+          ),
+    yend:
+      binding.yendField === null
+        ? null
+        : positionNumeric(
+            table,
+            binding.yendField,
+            binding.yConversion,
+            binding.yTransform,
+            binding.yBinning,
+          ),
+    xendValues: columnOrNull(table, binding.xendField),
+    yendValues: columnOrNull(table, binding.yendField),
+  };
+}
+
 export function buildIdentityFrame(
   binding: LayerBinding,
   table: ColumnTable,
   groups: readonly number[],
 ): LayerFrame {
   const n = table.rowCount;
-  return {
+  const frame: LayerFrame = {
     binding,
     table,
     n,
@@ -162,42 +192,9 @@ export function buildIdentityFrame(
             binding.xBinning,
           )
         : null,
-    // Segment/curve: mapped xend/yend. Spoke: derive ends in data space then transform.
-    ...(() => {
-      if (binding.layer.geom === "segment" || binding.layer.geom === "curve") {
-        return {
-          xend:
-            binding.xendField === null
-              ? null
-              : positionNumeric(
-                  table,
-                  binding.xendField,
-                  binding.xConversion,
-                  binding.xTransform,
-                  binding.xBinning,
-                ),
-          yend:
-            binding.yendField === null
-              ? null
-              : positionNumeric(
-                  table,
-                  binding.yendField,
-                  binding.yConversion,
-                  binding.yTransform,
-                  binding.yBinning,
-                ),
-          xendValues: binding.xendField === null ? null : table.column(binding.xendField),
-          yendValues: binding.yendField === null ? null : table.column(binding.yendField),
-        };
-      }
-      if (binding.layer.geom === "spoke" && binding.xField !== null && binding.yField !== null) {
-        const computeSpoke = getSpokeEndpointsHook();
-        if (computeSpoke !== null) {
-          const tips = computeSpoke(binding, table, n);
-          return { xend: tips.xend, yend: tips.yend, xendValues: null, yendValues: null };
-        }
-      }
-      return { xend: null, yend: null, xendValues: null, yendValues: null };
-    })(),
+    // Segment/curve: mapped xend/yend. Geoms like spoke populate xend/yend via GeomHooks.identity.
+    ...segmentEndpoints(binding, table),
   };
+  getGeomHooks(binding.layer.geom)?.identity?.(frame);
+  return frame;
 }

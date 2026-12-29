@@ -80,7 +80,7 @@ export const SOLARIZED_BUILTIN_THEMES = /* @__PURE__ */ Object.freeze({
   }),
   solarized: /* @__PURE__ */ themed({
     ...SOLARIZED_FRAME,
-    ...solarizedColors("#93a1a1", true),
+    .../* @__PURE__ */ solarizedColors("#93a1a1", true),
     panel: "#fdf6e3",
     grid: "#eee8d5",
     tooltipPaper: "#eee8d5",
@@ -91,7 +91,7 @@ export const SOLARIZED_BUILTIN_THEMES = /* @__PURE__ */ Object.freeze({
   }),
   solarizeddark: /* @__PURE__ */ themed({
     ...SOLARIZED_FRAME,
-    ...solarizedColors("#586e75", true),
+    .../* @__PURE__ */ solarizedColors("#586e75", true),
     panel: "#002b36",
     grid: "#073642",
     tooltipPaper: "#073642",
@@ -109,7 +109,7 @@ export const SOLARIZED_BUILTIN_THEMES = /* @__PURE__ */ Object.freeze({
   }),
   solarized_2: /* @__PURE__ */ themed({
     ...SOLARIZED_BASE,
-    ...solarizedColors("#93a1a1", false),
+    .../* @__PURE__ */ solarizedColors("#93a1a1", false),
     panel: "#eee8d5",
     grid: "#fdf6e3",
     tooltipPaper: "#fdf6e3",
@@ -120,7 +120,7 @@ export const SOLARIZED_BUILTIN_THEMES = /* @__PURE__ */ Object.freeze({
   }),
   solarized_2dark: /* @__PURE__ */ themed({
     ...SOLARIZED_BASE,
-    ...solarizedColors("#586e75", false),
+    .../* @__PURE__ */ solarizedColors("#586e75", false),
     panel: "#073642",
     grid: "#002b36",
     tooltipPaper: "#002b36",

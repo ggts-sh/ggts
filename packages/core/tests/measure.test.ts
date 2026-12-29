@@ -56,7 +56,7 @@ describe("MetricsTableMeasurer", () => {
     }
   });
 
-  it("unpacks exact 2048-UPEM Helvetica glyph advances for all 299 table entries", () => {
+  it("unpacks 299 entries with exact 2048-UPEM Helvetica glyph advances", () => {
     expect(Object.keys(FONT_METRICS.advances)).toHaveLength(299);
     expect(Object.is(FONT_METRICS.defaultAdvance, 55.615234375)).toBe(true);
     expect(Object.is(FONT_METRICS.advances["\u00AD"], 0)).toBe(true);

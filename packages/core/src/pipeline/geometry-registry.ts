@@ -43,8 +43,12 @@ export interface GeomHooks {
     advisories: Advisory[],
     context: { datasets: PortableSpec["datasets"]; xDiscreteRisk: boolean },
   ) => LayerFrame | null;
+  /** Populate derived identity columns (e.g. spoke endpoints) inside buildIdentityFrame. */
+  identity?: (frame: LayerFrame) => void;
   /** Add mark edges to the identity frame before the scales train. */
   expand?: (frame: LayerFrame, warnings: PipelineWarning[]) => void;
+  /** Apply geom-specific position adjustment before bar-like fallback. Return true when handled. */
+  position?: (frame: LayerFrame) => boolean;
   /** Complete the projected batches of one panel. */
   finish?: (
     batches: GeometryBatch[],

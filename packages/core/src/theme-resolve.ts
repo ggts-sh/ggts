@@ -22,17 +22,66 @@ export class UnknownThemeError extends Error {
   }
 }
 
-type FoundationBag = Partial<FoundationThemeTokens> & { letterboxFill?: string };
+type FoundationKey = Exclude<keyof FoundationThemeTokens, "compactLayout">;
 
 /** All ThemeSpec foundation keys copied from base tokens and merged with ThemeSpec overrides. */
-const FOUNDATION_KEYS = (
-  "ink paper accent grid panel axisText axisLine tickColor panelBorder " +
-  "fontFamily fontSize axisTextSize fontWeight titleSize titleWeight subtitleSize subtitleWeight " +
-  "titlePosition captionPosition captionAlign axisTitleSize axisTitleWeight guideTitleSize yTitlePosition " +
-  "legendTitlePosition legendKeySize legendKeyGap legendRowGap guideBlockGap colorbarThickness colorbarLengthMin " +
-  "captionSize stripSize stripWeight axisLineWidth tickWidth tickLength gridWidth panelBorderWidth gridDasharray " +
-  "axisLineX axisLineY ticksX ticksY labelsX labelsY gridX gridY showPanelBorder"
-).split(" ") as readonly (keyof FoundationThemeTokens & keyof ThemeSpec)[];
+const FOUNDATION_KEYS = [
+  "ink",
+  "paper",
+  "accent",
+  "grid",
+  "panel",
+  "axisText",
+  "axisLine",
+  "tickColor",
+  "panelBorder",
+  "fontFamily",
+  "fontSize",
+  "axisTextSize",
+  "fontWeight",
+  "titleSize",
+  "titleWeight",
+  "subtitleSize",
+  "subtitleWeight",
+  "titlePosition",
+  "captionPosition",
+  "captionAlign",
+  "axisTitleSize",
+  "axisTitleWeight",
+  "guideTitleSize",
+  "yTitlePosition",
+  "legendTitlePosition",
+  "legendKeySize",
+  "legendKeyGap",
+  "legendRowGap",
+  "guideBlockGap",
+  "colorbarThickness",
+  "colorbarLengthMin",
+  "captionSize",
+  "stripSize",
+  "stripWeight",
+  "axisLineWidth",
+  "tickWidth",
+  "tickLength",
+  "gridWidth",
+  "panelBorderWidth",
+  "gridDasharray",
+  "axisLineX",
+  "axisLineY",
+  "ticksX",
+  "ticksY",
+  "labelsX",
+  "labelsY",
+  "gridX",
+  "gridY",
+  "showPanelBorder",
+] as const satisfies readonly (FoundationKey & keyof ThemeSpec)[];
+
+/** Evaluates to `never` at compile time if a `FoundationKey` is omitted from `FOUNDATION_KEYS`. */
+type FoundationBag =
+  Exclude<FoundationKey, (typeof FOUNDATION_KEYS)[number]> extends never
+    ? Partial<FoundationThemeTokens> & { letterboxFill?: string }
+    : never;
 
 function foundationFromTokens(t: ThemeTokens): FoundationBag {
   const out: Record<string, unknown> = { letterboxFill: t.letterboxFill };

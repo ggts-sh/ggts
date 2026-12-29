@@ -23,34 +23,36 @@ const GGPLOT_TYPO: Partial<FoundationThemeTokens> = {
 };
 
 /** Shared chrome-free foundation (void, sparkline, map, solid). */
-export const VOID_THEME_CHROME: Partial<FoundationThemeTokens> = {
-  paper: "none",
-  panel: "none",
-  grid: "none",
-  gridWidth: 0,
-  gridX: false,
-  gridY: false,
-  axisLineX: false,
-  axisLineY: false,
-  ticksX: false,
-  ticksY: false,
-  labelsX: false,
-  labelsY: false,
-  showPanelBorder: false,
-  tickLength: 0,
-};
+export const VOID_THEME_CHROME: Readonly<Partial<FoundationThemeTokens>> =
+  /* @__PURE__ */ Object.freeze({
+    paper: "none",
+    panel: "none",
+    grid: "none",
+    gridWidth: 0,
+    gridX: false,
+    gridY: false,
+    axisLineX: false,
+    axisLineY: false,
+    ticksX: false,
+    ticksY: false,
+    labelsX: false,
+    labelsY: false,
+    showPanelBorder: false,
+    tickLength: 0,
+  });
 
 /** Shared Economist ink and tick chrome (economist, economist_white). */
-export const ECONOMIST_CHROME: Partial<FoundationThemeTokens> = {
-  ink: "#014d64",
-  accent: "#ed111a",
-  axisText: "#014d64",
-  tickColor: "#6794a7",
-  tickWidth: 0.5,
-  tickLength: 4,
-  gridWidth: 0.5,
-  ticksX: true,
-};
+export const ECONOMIST_CHROME: Readonly<Partial<FoundationThemeTokens>> =
+  /* @__PURE__ */ Object.freeze({
+    ink: "#014d64",
+    accent: "#ed111a",
+    axisText: "#014d64",
+    tickColor: "#6794a7",
+    tickWidth: 0.5,
+    tickLength: 4,
+    gridWidth: 0.5,
+    ticksX: true,
+  });
 
 /**
  * Grey-panel ggplot2 complete-theme tokens. Shared by registered names
