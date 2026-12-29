@@ -45,5 +45,29 @@ describe("plot-spec-validator.ts staleness", () => {
         $ref: "Root",
       }),
     ).toThrow(/unresolved \$ref "Missing"/);
+    expect(() =>
+      compileSchemaValidatorSource({
+        $defs: { Root: { type: "number", minimum: Number.POSITIVE_INFINITY } },
+        $ref: "Root",
+      }),
+    ).toThrow(/non-finite numeric bound/);
+    expect(() =>
+      compileSchemaValidatorSource({
+        $defs: { Root: { type: "array", items: [{ type: "number" }] } },
+        $ref: "Root",
+      }),
+    ).toThrow(/tuple items array is unsupported/);
+    expect(() =>
+      compileSchemaValidatorSource({
+        $defs: { A: { $ref: "B" }, B: { $ref: "A" } },
+        $ref: "A",
+      }),
+    ).toThrow(/pure \$ref cycle/);
+    expect(() =>
+      compileSchemaValidatorSource({
+        $defs: { Root: { type: "object", properties: { ["__proto__"]: { type: "string" } } } },
+        $ref: "Root",
+      }),
+    ).toThrow(/unsupported "__proto__" property key/);
   });
 });

@@ -30,13 +30,22 @@ import {
 } from "typebox/type";
 
 function StringRecord<T extends TSchema>(
-  _key: TString,
+  key: TString,
   value: T,
   options?: TObjectOptions,
 ): TRecord<TStringKey, T> {
+  const keyRec = key as unknown as Record<string, unknown>;
+  if (
+    keyRec["minLength"] !== undefined ||
+    keyRec["maxLength"] !== undefined ||
+    keyRec["format"] !== undefined
+  ) {
+    throw new Error("typebox-lite: StringRecord key only supports plain string or pattern");
+  }
+  const pattern = typeof keyRec["pattern"] === "string" ? keyRec["pattern"] : "^.*$";
   const schema = {
     type: "object",
-    patternProperties: { "^.*$": value },
+    patternProperties: { [pattern]: value },
     ...options,
   };
   Object.defineProperty(schema, "~kind", {

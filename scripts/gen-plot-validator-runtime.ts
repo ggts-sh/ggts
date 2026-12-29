@@ -11,8 +11,10 @@ export function renderValidatorSource(input: {
 }): string {
   const { regexLiterals, nodesJson, rootIdx, hasMinOrMaxLength } = input;
   const guardImport = hasMinOrMaxLength ? `import { Guard } from "typebox/guard";\n\n` : "";
-  const minLenExpr = hasMinOrMaxLength ? "!Guard.IsMinLength(v, n[1])" : "v.length < n[1]";
-  const maxLenExpr = hasMinOrMaxLength ? "!Guard.IsMaxLength(v, n[2])" : "v.length > n[2]";
+  const lengthChecks = hasMinOrMaxLength
+    ? `      if (n[1] >= 0 && !Guard.IsMinLength(v, n[1])) return false;
+      if (n[2] >= 0 && !Guard.IsMaxLength(v, n[2])) return false;\n`
+    : "";
 
   return `/* oxlint-disable -- generated validator emit */
 /**
@@ -59,9 +61,7 @@ function run(id: number, v: unknown): boolean {
     case 3: {
       if (typeof v !== "string") return false;
       if (n.length === 1) return true;
-      if (n[1] >= 0 && ${minLenExpr}) return false;
-      if (n[2] >= 0 && ${maxLenExpr}) return false;
-      if (n[3] >= 0 && !R[n[3]]!.test(v)) return false;
+${lengthChecks}      if (n[3] >= 0 && !R[n[3]]!.test(v)) return false;
       return true;
     }
     case 4:
@@ -89,11 +89,6 @@ function run(id: number, v: unknown): boolean {
       if (item >= 0) {
         for (let i = 0; i < v.length; i++) if (i in v && !run(item, v[i])) return false;
       }
-      return true;
-    }
-    case 9: {
-      if (!Array.isArray(v) || v.length !== n[1].length) return false;
-      for (let i = 0; i < n[1].length; i++) if (!run(n[1][i], v[i])) return false;
       return true;
     }
     case 10: {

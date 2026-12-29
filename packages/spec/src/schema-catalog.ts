@@ -177,13 +177,14 @@ export type PositionName = (typeof KNOWN_POSITIONS)[number];
  * point+position jitter; hline/vline alias to rule; everything else is
  * identity/identity.
  */
-const IDENTITY_DEFAULT: { stat: StatName; position: PositionName } = {
-  stat: "identity",
-  position: "identity",
-};
+const IDENTITY_DEFAULT: Readonly<{ stat: StatName; position: PositionName }> =
+  /* @__PURE__ */ Object.freeze({
+    stat: "identity",
+    position: "identity",
+  });
 
 const GEOM_DEFAULT_OVERRIDES: Partial<
-  Record<GeomName, { stat: StatName; position: PositionName }>
+  Record<GeomName, Readonly<{ stat: StatName; position: PositionName }>>
 > = {
   col: { stat: "identity", position: "stack" },
   bar: { stat: "count", position: "stack" },
@@ -212,6 +213,8 @@ const GEOM_DEFAULT_OVERRIDES: Partial<
 };
 
 export const GEOM_DEFAULTS: Record<GeomName, { stat: StatName; position: PositionName }> =
-  /* @__PURE__ */ Object.fromEntries(
-    KNOWN_GEOMS.map((geom) => [geom, GEOM_DEFAULT_OVERRIDES[geom] ?? IDENTITY_DEFAULT]),
+  /* @__PURE__ */ Object.freeze(
+    Object.fromEntries(
+      KNOWN_GEOMS.map((geom) => [geom, GEOM_DEFAULT_OVERRIDES[geom] ?? IDENTITY_DEFAULT]),
+    ),
   ) as Record<GeomName, { stat: StatName; position: PositionName }>;

@@ -1857,11 +1857,6 @@ function run(id: number, v: unknown): boolean {
       }
       return true;
     }
-    case 9: {
-      if (!Array.isArray(v) || v.length !== n[1].length) return false;
-      for (let i = 0; i < n[1].length; i++) if (!run(n[1][i], v[i])) return false;
-      return true;
-    }
     case 10: {
       const bs: readonly number[] = n[1];
       for (let i = 0; i < bs.length; i++) if (run(bs[i]!, v)) return true;

@@ -86,6 +86,17 @@ function assertKeywords(schema: SchemaObject, allowed: readonly string[], path: 
   }
 }
 
+const UNSAFE_PROP_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+function resolveRef(ctx: CompileContext, schema: SchemaObject, path: string): number {
+  assertKeywords(schema, ["$ref"], path);
+  const target = ctx.defIdx.get(schema.$ref!);
+  if (target === undefined) {
+    throw new Error(`gen-plot-validator: unresolved $ref "${schema.$ref}" at ${path}`);
+  }
+  return target;
+}
+
 function findDiscriminator(
   ctx: CompileContext,
   branches: readonly SchemaObject[],
@@ -96,13 +107,19 @@ function findDiscriminator(
     typeof branch.$ref === "string" ? ctx.defs[branch.$ref] : branch,
   );
   for (const candidateKey of ["geom", "type"]) {
-    const map: Record<string, number[]> = {};
+    const map = Object.create(null) as Record<string, number[]>;
     let ok = true;
     for (let i = 0; i < branches.length; i++) {
       const target = resolved[i];
       const prop = target?.properties?.[candidateKey];
       const isRequired = Array.isArray(target?.required) && target.required.includes(candidateKey);
-      if (target?.type === "object" && isRequired && prop && typeof prop.const === "string") {
+      if (
+        target?.type === "object" &&
+        isRequired &&
+        prop &&
+        typeof prop.const === "string" &&
+        prop.const !== "__proto__"
+      ) {
         const list = (map[prop.const] ??= []);
         list.push(ctx.encodeNode(branches[i]!, `${path}.anyOf[${i}]`));
       } else {
@@ -115,16 +132,26 @@ function findDiscriminator(
   return null;
 }
 
+function constMatchesType(val: unknown, declaredType: string | undefined): boolean {
+  if (declaredType === undefined) return true;
+  if (declaredType === "null") return val === null;
+  if (declaredType === "integer") return typeof val === "number" && Number.isInteger(val);
+  return typeof val === declaredType;
+}
+
 function encodeConst(schema: SchemaObject, path: string): unknown {
   assertKeywords(schema, ["const", "type"], path);
   const val = schema.const;
   if (
     val !== null &&
     typeof val !== "string" &&
-    typeof val !== "number" &&
-    typeof val !== "boolean"
+    typeof val !== "boolean" &&
+    !(typeof val === "number" && Number.isFinite(val))
   ) {
     throw new Error(`gen-plot-validator: unsupported const value at ${path}`);
+  }
+  if (!constMatchesType(val, schema.type)) {
+    throw new Error(`gen-plot-validator: const/type mismatch at ${path}`);
   }
   return [6, val];
 }
@@ -140,6 +167,7 @@ function encodeAnyOf(
       (branch) =>
         typeof branch.const === "string" &&
         !branch.const.includes("|") &&
+        (branch.type === undefined || branch.type === "string") &&
         Object.keys(branch).every((k) => k === "const" || k === "type" || META_KEYWORDS.has(k)),
     );
   if (allSimpleStrings) {
@@ -173,19 +201,15 @@ function encodeNumber(schema: SchemaObject, path: string): unknown {
     ["type", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum"],
     path,
   );
+  const bounds = [schema.minimum, schema.maximum, schema.exclusiveMinimum, schema.exclusiveMaximum];
+  for (const bound of bounds) {
+    if (bound !== undefined && !Number.isFinite(bound)) {
+      throw new Error(`gen-plot-validator: non-finite numeric bound at ${path}`);
+    }
+  }
   const node: unknown[] = [schema.type === "integer" ? 5 : 4];
-  if (
-    schema.minimum !== undefined ||
-    schema.maximum !== undefined ||
-    schema.exclusiveMinimum !== undefined ||
-    schema.exclusiveMaximum !== undefined
-  ) {
-    node.push(
-      schema.minimum ?? null,
-      schema.maximum ?? null,
-      schema.exclusiveMinimum ?? null,
-      schema.exclusiveMaximum ?? null,
-    );
+  if (bounds.some((bound) => bound !== undefined)) {
+    node.push(...bounds.map((bound) => bound ?? null));
   }
   return node;
 }
@@ -193,7 +217,7 @@ function encodeNumber(schema: SchemaObject, path: string): unknown {
 function encodeArray(ctx: CompileContext, schema: SchemaObject, path: string): unknown {
   assertKeywords(schema, ["type", "items", "minItems", "maxItems"], path);
   if (Array.isArray(schema.items)) {
-    return [9, schema.items.map((item, i) => ctx.encodeNode(item, `${path}.items[${i}]`))];
+    throw new TypeError(`gen-plot-validator: tuple items array is unsupported at ${path}`);
   }
   const itemId =
     schema.items !== undefined && typeof schema.items === "object"
@@ -212,15 +236,18 @@ function encodeObject(ctx: CompileContext, schema: SchemaObject, path: string): 
     ["type", "properties", "required", "additionalProperties", "patternProperties"],
     path,
   );
-  const props: Record<string, number> = {};
+  const props = Object.create(null) as Record<string, number>;
   if (schema.properties !== undefined) {
     for (const [key, value] of Object.entries(schema.properties)) {
+      if (key === "__proto__") {
+        throw new Error(`gen-plot-validator: unsupported "__proto__" property key at ${path}`);
+      }
       props[key] = ctx.encodeNode(value, `${path}.properties.${key}`);
     }
   }
   const reqList = Array.isArray(schema.required) ? schema.required : [];
-  if (reqList.some((key) => key.includes("|"))) {
-    throw new Error(`gen-plot-validator: required key contains "|" at ${path}`);
+  if (reqList.some((key) => key.includes("|") || UNSAFE_PROP_KEYS.has(key))) {
+    throw new Error(`gen-plot-validator: unsupported required key at ${path}`);
   }
   const addProp = schema.additionalProperties;
   const add =
@@ -246,14 +273,7 @@ function encodeRaw(ctx: CompileContext, schema: SchemaObject, path: string): unk
       throw new Error(`gen-plot-validator: unsupported JSON Schema keyword "${key}" at ${path}`);
     }
   }
-  if (typeof schema.$ref === "string") {
-    assertKeywords(schema, ["$ref"], path);
-    const target = ctx.defIdx.get(schema.$ref);
-    if (target === undefined) {
-      throw new Error(`gen-plot-validator: unresolved $ref "${schema.$ref}" at ${path}`);
-    }
-    return target;
-  }
+  if (typeof schema.$ref === "string") return resolveRef(ctx, schema, path);
   if ("const" in schema) return encodeConst(schema, path);
   if (Array.isArray(schema.anyOf)) {
     assertKeywords(schema, ["anyOf"], path);
@@ -327,14 +347,7 @@ export function compileSchemaValidatorSource(rootSchema: {
       return id;
     },
     encodeNode(schema, path) {
-      if (typeof schema.$ref === "string") {
-        assertKeywords(schema, ["$ref"], path);
-        const target = defIdx.get(schema.$ref);
-        if (target === undefined) {
-          throw new Error(`gen-plot-validator: unresolved $ref "${schema.$ref}" at ${path}`);
-        }
-        return target;
-      }
+      if (typeof schema.$ref === "string") return resolveRef(ctx, schema, path);
       const encoded = encodeRaw(ctx, schema, path);
       const key = JSON.stringify(encoded);
       let id = nodeMemo.get(key);
@@ -350,6 +363,17 @@ export function compileSchemaValidatorSource(rootSchema: {
   for (let i = 0; i < defNames.length; i++) {
     const name = defNames[i]!;
     nodes[i] = encodeRaw(ctx, defs[name]!, `$defs.${name}`);
+  }
+  for (let i = 0; i < defNames.length; i++) {
+    const seen = new Set<number>([i]);
+    let cur = nodes[i];
+    while (typeof cur === "number") {
+      if (seen.has(cur)) {
+        throw new Error(`gen-plot-validator: pure $ref cycle at $defs.${defNames[i]}`);
+      }
+      seen.add(cur);
+      cur = nodes[cur];
+    }
   }
 
   const regexLiterals = regexes.map((pattern) => new RegExp(pattern, "u").toString()).join(", ");
