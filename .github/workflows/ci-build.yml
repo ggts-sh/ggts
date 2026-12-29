@@ -58,6 +58,9 @@ jobs:
       - name: publint + attw (real gate — exports point at dist/)
         if: steps.content_hash.outputs.hit != 'true'
         run: bun run lint:package
+      - name: lazy canvas bundle split guard
+        if: steps.content_hash.outputs.hit != 'true'
+        run: bun test scripts/lazy-canvas-bundle.test.ts
       - uses: ./.github/actions/ci-content-hash-write
         if: steps.content_hash.outputs.hit != 'true' && steps.content_hash.outputs.bypass != 'true'
         with:

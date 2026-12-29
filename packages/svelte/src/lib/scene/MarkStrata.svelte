@@ -32,10 +32,6 @@
       });
     return pendingA11yLoad;
   }
-
-  function loadCanvasRuntime(): Promise<void> {
-    return Promise.all([loadCanvasPainter(), loadCanvasA11y()]).then(() => {});
-  }
 </script>
 
 <script lang="ts">
@@ -106,14 +102,22 @@
     const needA11y = cachedCanvasA11y === null;
     if (!needPainter && !needA11y) return;
     let cancelled = false;
-    void loadCanvasRuntime().then(
-      () => {
-        if (cancelled) return;
-        if (needA11y) a11yEpoch++;
-        if (needPainter) painterEpoch++;
-      },
-      () => {},
-    );
+    if (needPainter) {
+      void loadCanvasPainter().then(
+        () => {
+          if (!cancelled) painterEpoch++;
+        },
+        () => {},
+      );
+    }
+    if (needA11y) {
+      void loadCanvasA11y().then(
+        () => {
+          if (!cancelled) a11yEpoch++;
+        },
+        () => {},
+      );
+    }
     return () => {
       cancelled = true;
     };

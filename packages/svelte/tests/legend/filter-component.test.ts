@@ -33,6 +33,7 @@ describe("explicit legend filtering", () => {
 
     const plot = container.querySelector<HTMLElement>(".gg-plot-root")!;
     const plotRect = plot.getBoundingClientRect();
+    await until(() => container.querySelector(".gg-a11y-toggle") !== null);
     container.querySelector<HTMLButtonElement>(".gg-a11y-toggle")!.click();
     await until(() => container.querySelectorAll(".gg-a11y-table tbody tr").length === 100);
     const tableRect = container

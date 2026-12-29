@@ -374,7 +374,6 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
   }, [
     model,
     strata,
-    hasCanvas,
     canvasLoadEpoch,
     plotId,
     masks,

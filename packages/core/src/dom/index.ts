@@ -10,6 +10,7 @@
 //
 // Implementation split (same package surface):
 //   canvas-dom.ts      — cssColorResolver / sizeCanvasForDpr / drawClippedToPanel
+//   canvas-entry.ts    — @ggts-sh/core/canvas lazy-loaded canvas drawer entrypoint
 //   canvas-marks*.ts   — mark drawers by kind + drawBatch + focus mask helpers
 //   canvas-registry.ts — registerCanvasPainter / getCanvasPainter
 //   canvas.ts          — groupBatchesByPanel + drawStratum
