@@ -108,16 +108,35 @@ async function buildBundle(input: {
     const outputs = (Array.isArray(result) ? result : [result]).flatMap((item) =>
       "output" in item ? item.output : [],
     );
-    const chunk = outputs.find((item) => item.type === "chunk");
-    if (chunk?.type !== "chunk") throw new Error("expected a chunk output");
-    const bundlePath = path.join(outDir, "bundle.js");
-    const minified = await minify(bundlePath, readFileSync(bundlePath, "utf8"), { module: true });
-    if (minified.errors.length > 0) {
-      throw new Error(minified.errors.map((error) => error.message).join("\n"));
+    const chunks = outputs.filter((item) => item.type === "chunk");
+    const entryChunk = chunks.find((item) => item.isEntry) ?? chunks[0];
+    if (entryChunk === undefined) throw new Error("expected an entry chunk output");
+    const byFile = new Map(chunks.map((item) => [item.fileName, item]));
+    const staticChunks: typeof chunks = [];
+    const visited = new Set<string>();
+    const queue = [entryChunk.fileName];
+    while (queue.length > 0) {
+      const fileName = queue.shift()!;
+      if (visited.has(fileName)) continue;
+      visited.add(fileName);
+      const current = byFile.get(fileName);
+      if (current === undefined) continue;
+      staticChunks.push(current);
+      for (const dep of current.imports) queue.push(dep);
     }
-    const raw = Buffer.from(minified.code);
+    const moduleIds = [...new Set(staticChunks.flatMap((item) => Object.keys(item.modules)))];
+    let combinedCode = "";
+    for (const current of staticChunks) {
+      const chunkPath = path.join(outDir, current.fileName);
+      const minified = await minify(chunkPath, readFileSync(chunkPath, "utf8"), { module: true });
+      if (minified.errors.length > 0) {
+        throw new Error(minified.errors.map((error) => error.message).join("\n"));
+      }
+      combinedCode += minified.code;
+    }
+    const raw = Buffer.from(combinedCode);
     return {
-      moduleIds: Object.keys(chunk.modules),
+      moduleIds,
       rawBytes: raw.byteLength,
       gzipBytes: gzipSync(raw, { level: 9 }).byteLength,
     };
