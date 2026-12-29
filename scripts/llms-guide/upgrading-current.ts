@@ -1,5 +1,5 @@
 /**
- * Current-era upgrade guidance (latest releases, 0.38 onward).
+ * Current-era upgrade guidance (latest releases, 0.42 onward).
  */
 
 export const UPGRADING_CURRENT_MD = `# Upgrade guide
@@ -78,6 +78,29 @@ axis formatting without a temporal scale component (such as \`<ScaleXDate>\`):
 import { installTemporal } from "@ggts-sh/react";
 
 installTemporal();
+\`\`\`
+
+### Async exportSvg and exportPng
+
+\`<GGPlot>\` \`exportSvg()\` in \`@ggts-sh/svelte\` and \`@ggts-sh/react\` returns
+\`Promise<string>\` instead of \`string\`. Both \`exportSvg()\` and \`exportPng()\`
+load \`@ggts-sh/core/export\` on demand so initial chart bundles omit
+\`dom/client-export\`, \`render-svg\`, \`pipeline/run-scene\`, \`editions-slim\`, and
+\`theme-slim\`. Both methods reject with \`"Plot export requires a rendered plot."\`
+if no rendered plot root exists.
+
+\`@ggts-sh/core/dom\` keeps re-exporting \`exportPlotSvg\` and \`exportPlotPng\`.
+
+Before:
+
+\`\`\`ts fragment
+const svg = plot.exportSvg({ width: 1200, height: 800 });
+\`\`\`
+
+After:
+
+\`\`\`ts fragment
+const svg = await plot.exportSvg({ width: 1200, height: 800 });
 \`\`\`
 
 ## 0.60 to 0.61

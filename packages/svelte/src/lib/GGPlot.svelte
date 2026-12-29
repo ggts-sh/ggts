@@ -39,8 +39,10 @@
   import { isContainerWidthProp, plotLabel } from "@ggts-sh/compose";
   import type { CellValue } from "@ggts-sh/core";
   import { sceneLabel } from "@ggts-sh/core";
-  import { exportPlotPng, exportPlotSvg } from "@ggts-sh/core/dom";
-  import type { ExportPngOptions, ExportSvgOptions } from "@ggts-sh/core/dom";
+  import type {
+    ExportPngOptions,
+    ExportSvgOptions,
+  } from "@ggts-sh/core/export";
 
   import type { ZoomDomains } from "./interaction/interaction.js";
   import { provideRegistry } from "./geoms/registry.svelte.js";
@@ -152,13 +154,21 @@
   }
 
   /** Return a clean standalone SVG, optionally re-rendered at a new size. */
-  export function exportSvg(options: ExportSvgOptions = {}): string {
-    return exportPlotSvg(exportInput(), options);
+  export async function exportSvg(
+    options: ExportSvgOptions = {},
+  ): Promise<string> {
+    const input = exportInput();
+    const { exportPlotSvg } = await import("@ggts-sh/core/export");
+    return exportPlotSvg(input, options);
   }
 
   /** Rasterize a clean standalone SVG at 2× unless scale is specified. */
-  export function exportPng(options: ExportPngOptions = {}): Promise<Blob> {
-    return exportPlotPng(exportInput(), options);
+  export async function exportPng(
+    options: ExportPngOptions = {},
+  ): Promise<Blob> {
+    const input = exportInput();
+    const { exportPlotPng } = await import("@ggts-sh/core/export");
+    return exportPlotPng(input, options);
   }
 </script>
 

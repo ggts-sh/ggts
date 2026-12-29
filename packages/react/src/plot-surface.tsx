@@ -39,12 +39,7 @@ import type {
   PresentationAnchor,
   ZoomDomains,
 } from "@ggts-sh/core/interaction";
-import {
-  createPaintLedger,
-  exportPlotPng,
-  exportPlotSvg,
-  getCanvasPainter,
-} from "@ggts-sh/core/dom";
+import { createPaintLedger, getCanvasPainter } from "@ggts-sh/core/dom";
 import type { LiveSvgHandle } from "@ggts-sh/core/svg-live";
 import { usePlotDiagnostics } from "./plot-diagnostics.js";
 import { usePlotInteractions } from "./plot-interactions.js";
@@ -419,17 +414,15 @@ function usePlotSurface(props: SurfaceProps, hasCommittedView: boolean): PlotSur
     setZoom(domains) {
       onZoom({ ...zoom, ...domains }, "programmatic");
     },
-    exportSvg(options) {
-      return exportPlotSvg(
-        plotExportInput(root.current, effectiveSpec, model, effectiveFilters),
-        options,
-      );
+    async exportSvg(options) {
+      const input = plotExportInput(root.current, effectiveSpec, model, effectiveFilters);
+      const { exportPlotSvg } = await import("@ggts-sh/core/export");
+      return exportPlotSvg(input, options);
     },
-    exportPng(options) {
-      return exportPlotPng(
-        plotExportInput(root.current, effectiveSpec, model, effectiveFilters),
-        options,
-      );
+    async exportPng(options) {
+      const input = plotExportInput(root.current, effectiveSpec, model, effectiveFilters);
+      const { exportPlotPng } = await import("@ggts-sh/core/export");
+      return exportPlotPng(input, options);
     },
   }));
   const canvasBatches = useMemo(

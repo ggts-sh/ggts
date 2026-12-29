@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
 import * as dom from "../../src/dom/index.ts";
+import * as exportEntry from "../../src/dom/export-entry.ts";
 import { drawClippedToPanel, sizeCanvasForDpr } from "../../src/dom/canvas-dom.ts";
 import { recordingContext } from "./canvas-fixtures.ts";
 
@@ -18,7 +19,16 @@ describe("@ggts-sh/core/dom barrel surface", () => {
     expect(typeof dom.drawStratum).toBe("function");
     expect(typeof dom.getCanvasPainter).toBe("function");
     expect(typeof dom.registerCanvasPainter).toBe("function");
+    expect(typeof dom.exportPlotSvg).toBe("function");
+    expect(typeof dom.exportPlotPng).toBe("function");
     expect("StaticQuadtree" in dom).toBe(false);
+  });
+});
+
+describe("@ggts-sh/core/export entry", () => {
+  it("re-exports the same export helpers as @ggts-sh/core/dom", () => {
+    expect(exportEntry.exportPlotSvg).toBe(dom.exportPlotSvg);
+    expect(exportEntry.exportPlotPng).toBe(dom.exportPlotPng);
   });
 });
 

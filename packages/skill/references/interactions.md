@@ -196,7 +196,9 @@ channels only when they should coordinate.
 
 A `<GGPlot>` component instance (or React ref) also exports `resetScales()`,
 `setZoom(domains)`, `exportSvg(options?)`, and `exportPng(options?)` for
-imperative per-chart control. Exports accept optional `width` and `height`
+imperative per-chart control. Both export methods return promises
+(`await plot.exportSvg(...)`, `await plot.exportPng(...)`) and load
+`@ggts-sh/core/export` on demand. Exports accept optional `width` and `height`
 (PNG also accepts `scale`, default `2`) and omit interaction chrome and
 elements marked `data-export-exclude`.
 

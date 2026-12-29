@@ -1,6 +1,6 @@
 import { fromAny } from "@total-typescript/shoehorn";
 import { describe, expect, it } from "vitest";
-import type { ExportPngOptions, ExportSvgOptions } from "@ggts-sh/core/dom";
+import type { ExportPngOptions, ExportSvgOptions } from "@ggts-sh/core/export";
 
 import GGPlot from "../src/lib/GGPlot.svelte";
 import "../src/lib/host-init.js";
@@ -13,7 +13,7 @@ const rows = [
 ];
 
 type ExportHandle = {
-  exportSvg(options?: ExportSvgOptions): string;
+  exportSvg(options?: ExportSvgOptions): Promise<string>;
   exportPng(options?: ExportPngOptions): Promise<Blob>;
 };
 
@@ -30,14 +30,14 @@ function renderPlot() {
 }
 
 describe("client plot export", () => {
-  it("exports clean standalone SVG with computed colors and reflowed dimensions", () => {
+  it("exports clean standalone SVG with computed colors and reflowed dimensions", async () => {
     const { plot, view } = renderPlot();
     view.container.style.setProperty("--gg-ink", "#123456");
     const excluded = document.createElementNS("http://www.w3.org/2000/svg", "rect");
     excluded.dataset.exportExclude = "";
     view.container.querySelector("svg.gg-plot")!.append(excluded);
 
-    const source = plot.exportSvg({ width: 1200, height: 800, background: "#fafafa" });
+    const source = await plot.exportSvg({ width: 1200, height: 800, background: "#fafafa" });
     const exported = new DOMParser().parseFromString(source, "image/svg+xml");
 
     expect(exported.querySelector("parsererror")).toBeNull();
@@ -59,5 +59,13 @@ describe("client plot export", () => {
     expect(blob.type).toBe("image/png");
     expect(bytes.getUint32(16)).toBe(960);
     expect(bytes.getUint32(20)).toBe(640);
+  });
+
+  it("rejects exportSvg and exportPng when no rendered plot root exists", async () => {
+    const { plot, view } = renderPlot();
+    view.unmount();
+
+    await expect(plot.exportSvg()).rejects.toThrow("Plot export requires a rendered plot.");
+    await expect(plot.exportPng()).rejects.toThrow("Plot export requires a rendered plot.");
   });
 });

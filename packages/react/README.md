@@ -52,8 +52,10 @@ nothing themselves. You can also pass a `spec` from `gg()`, or `data` /
 `aes` / `layers` as props. `spec` wins.
 
 Use a ref for `resetScales()`, `setZoom()`, `exportSvg()`, and `exportPng()`.
-Exports accept optional `width` and `height`; PNG also accepts `scale` (default
-`2`). Both omit interaction chrome and elements marked `data-export-exclude`.
+Both export methods are async (return promises) and load `@ggts-sh/core/export`
+on demand. Exports accept optional `width` and `height`; PNG also accepts
+`scale` (default `2`). Both omit interaction chrome and elements marked
+`data-export-exclude`.
 Specialty geoms still need their family `register*` (or `registerAll`) when you
 override `stat`. Temporal scale children import `@ggts-sh/core/temporal`.
 

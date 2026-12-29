@@ -87,7 +87,7 @@ for (const job of uniqueJobs) {
   const outDir = path.join(outRoot, id);
   process.stderr.write(`building ${id}...\n`);
   try {
-    await build({
+    const result = await build({
       configFile: false,
       logLevel: "error",
       plugins: [
@@ -125,12 +125,33 @@ for (const job of uniqueJobs) {
       // would ship its development build too.
       define: { "process.env.NODE_ENV": JSON.stringify("production") },
     });
-    const bundlePath = path.join(outDir, "bundle.js");
-    const minified = await minify(bundlePath, readFileSync(bundlePath, "utf8"), { module: true });
-    if (minified.errors.length > 0)
-      throw new Error(minified.errors.map((e) => e.message).join("\n"));
-    const raw = Buffer.from(minified.code);
-    const gz = gzipSync(raw, { level: 9 });
+    // Sum bundle.js and its transitive static imports so dynamic chunks stay
+    // excluded while hoisted shared chunks still count toward initial load.
+    const outputs = (Array.isArray(result) ? result : [result]).flatMap((item) =>
+      "output" in item ? item.output : [],
+    );
+    const chunks = outputs.filter((item) => item.type === "chunk");
+    const byFile = new Map(chunks.map((chunk) => [chunk.fileName, chunk]));
+    const initialFiles = new Set<string>();
+    const visit = (fileName: string): void => {
+      if (initialFiles.has(fileName)) return;
+      initialFiles.add(fileName);
+      const chunk = byFile.get(fileName);
+      if (chunk === undefined) return;
+      for (const imp of chunk.imports) visit(imp);
+    };
+    visit("bundle.js");
+    let rawBytes = 0;
+    let gzipBytes = 0;
+    for (const fileName of initialFiles) {
+      const chunkPath = path.join(outDir, fileName);
+      const minified = await minify(chunkPath, readFileSync(chunkPath, "utf8"), { module: true });
+      if (minified.errors.length > 0)
+        throw new Error(minified.errors.map((e) => e.message).join("\n"));
+      const raw = Buffer.from(minified.code);
+      rawBytes += raw.byteLength;
+      gzipBytes += gzipSync(raw, { level: 9 }).byteLength;
+    }
     results.push({
       id,
       lib: job.lib.id,
@@ -138,10 +159,10 @@ for (const job of uniqueJobs) {
       caseId: job.caseId,
       ok: true,
       note: job.lib.note,
-      rawBytes: raw.byteLength,
-      gzipBytes: gz.byteLength,
-      rawKB: kb(raw.byteLength),
-      gzipKB: kb(gz.byteLength),
+      rawBytes,
+      gzipBytes,
+      rawKB: kb(rawBytes),
+      gzipKB: kb(gzipBytes),
     });
   } catch (err) {
     results.push({

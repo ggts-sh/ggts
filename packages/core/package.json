@@ -62,6 +62,10 @@
       "types": "./dist/dom/canvas-entry.d.ts",
       "default": "./dist/dom/canvas-entry.js"
     },
+    "./export": {
+      "types": "./dist/dom/export-entry.d.ts",
+      "default": "./dist/dom/export-entry.js"
+    },
     "./svg-live": {
       "types": "./dist/svg-live/index.d.ts",
       "default": "./dist/svg-live/index.js"
