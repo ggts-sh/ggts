@@ -1,5 +1,9 @@
 # @ggts-sh/spec
 
+## 0.64.0
+
+No changes in this release.
+
 ## 0.63.0
 
 ### Minor Changes
