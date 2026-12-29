@@ -3,10 +3,11 @@
  * Side-effect-free headless pipeline and pure renderers.
  *
  * Unlike `@ggts-sh/core/render`, this entry registers no geom, stat,
- * color-kind, style-kind, or band-guide families. Import the required
- * `registerBasic*` / `register*Color` / `registerNumericStyle` /
- * `registerFiniteStyle` / `registerBandGuide` functions from
- * `@ggts-sh/core/headless/register` before running a spec.
+ * color-kind, style-kind, band-guide, facet, coord-transform, or polar
+ * families. Import the required `registerBasic*` / `register*Color` /
+ * `registerNumericStyle` / `registerFiniteStyle` / `registerBandGuide` /
+ * `registerFacets` / `registerCoordTransform` / `registerPolar` functions
+ * from `@ggts-sh/core/headless/register` before running a spec.
  */
 export { batchMarkCount, CANVAS_AUTO_THRESHOLD, PipelineError } from "./pipeline/public-api.js";
 export { runPipeline } from "./pipeline/run-pipeline.js";

@@ -5,10 +5,10 @@
  */
 import { describe, expect, it } from "bun:test";
 
+import { remapRadialPanelScales } from "../../src/pipeline/coord-polar-scales.ts";
 import {
   createFacetAxisSharing,
   createFreeScaleDeduper,
-  remapRadialPanelScales,
   stampPassGuidePlans,
   unstampedGuidePlanHints,
 } from "../../src/pipeline/facet-axis-sharing.ts";

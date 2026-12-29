@@ -1,11 +1,9 @@
 /**
  * Neutral internal module for facet axis sharing: multi-part identity
  * memoization (distinguishing -0 from +0), domain-keyed free-scale
- * deduplication, independent per-axis radial scale remapping, unstamped
- * margin-plan hints vs stamped per-panel guide plans, and immutable shared
- * tick arrays.
+ * deduplication, unstamped margin-plan hints vs stamped per-panel guide plans,
+ * and immutable shared tick arrays.
  */
-import { scalesForCoordExpand } from "../coord-projector.js";
 import type { AxisGuidePlan } from "../layout/guide-plan-types.js";
 import type { AxisTicks } from "../layout/layout-derive-ticks.js";
 import type {
@@ -17,18 +15,11 @@ import type {
 } from "../layout/layout-types.js";
 import type { PositionScale } from "../scales/train.js";
 
-const NEGATIVE_ZERO = Symbol("negative-zero");
+import { memoByParts } from "./memo-by-parts.js";
 
 export interface AxisGuidePlanHints {
   readonly x?: AxisGuidePlanHint;
   readonly y?: AxisGuidePlanHint;
-}
-
-export interface RadialScaleOptions {
-  readonly theta?: "x" | "y";
-  readonly expand?: boolean;
-  readonly thetaLimits?: readonly number[];
-  readonly rLimits?: readonly number[];
 }
 
 interface FacetMarginCacheEntry {
@@ -55,28 +46,6 @@ export interface FacetAxisSharing {
   ) => PassResult;
 }
 
-/**
- * Computes a value once per distinct identity list, treating -0 and +0 as distinct.
- */
-function memoByParts<T>(): (parts: readonly unknown[], compute: () => T) => T {
-  const ids = new Map<unknown, number>();
-  const values = new Map<string, T>();
-  return (parts, compute) => {
-    let key = "";
-    for (const part of parts) {
-      // Map collapses -0 and +0, so assign -0 a distinct sentinel key.
-      const identity = typeof part === "number" && Object.is(part, -0) ? NEGATIVE_ZERO : part;
-      let id = ids.get(identity);
-      if (id === undefined) ids.set(identity, (id = ids.size));
-      key += `${id},`;
-    }
-    if (values.has(key)) return values.get(key)!;
-    const value = compute();
-    values.set(key, value);
-    return value;
-  };
-}
-
 function scaleDomainParts(scale: PositionScale): readonly unknown[] {
   return scale.type === "band"
     ? [scale.type, ...scale.rawDomain]
@@ -94,43 +63,6 @@ export function createFreeScaleDeduper(
   const reuse = (scale: PositionScale) => once(scaleDomainParts(scale), () => scale);
   reuse(fixed);
   return reuse;
-}
-
-function limitPair(limits: readonly number[] | undefined): readonly [number, number] | undefined {
-  return limits !== undefined && limits.length === 2 ? [limits[0]!, limits[1]!] : undefined;
-}
-
-/**
- * Remaps radial panel scales with independent per-axis memoization so panels
- * sharing one axis (e.g., coordRadial with free_y) retain that axis's identity.
- */
-export function remapRadialPanelScales(
-  panelScales: readonly { x: PositionScale; y: PositionScale }[],
-  coord: RadialScaleOptions,
-): { x: PositionScale; y: PositionScale }[] {
-  const expand = coord.expand !== false;
-  const thetaAxis: "x" | "y" = coord.theta === "y" ? "y" : "x";
-  const rAxis: "x" | "y" = thetaAxis === "x" ? "y" : "x";
-  const thetaLimits = limitPair(coord.thetaLimits);
-  const rLimits = limitPair(coord.rLimits);
-  const remapX = memoByParts<PositionScale>();
-  const remapY = memoByParts<PositionScale>();
-  const pairOnce = memoByParts<{ x: PositionScale; y: PositionScale }>();
-  const xLimits = {
-    theta: thetaAxis,
-    ...(thetaAxis === "x" && thetaLimits !== undefined && { thetaLimits }),
-    ...(rAxis === "x" && rLimits !== undefined && { rLimits }),
-  };
-  const yLimits = {
-    theta: thetaAxis,
-    ...(thetaAxis === "y" && thetaLimits !== undefined && { thetaLimits }),
-    ...(rAxis === "y" && rLimits !== undefined && { rLimits }),
-  };
-  return panelScales.map((scales) => {
-    const x = remapX([scales.x], () => scalesForCoordExpand(scales, expand, xLimits).x);
-    const y = remapY([scales.y], () => scalesForCoordExpand(scales, expand, yLimits).y);
-    return pairOnce([x, y], () => ({ x, y }));
-  });
 }
 
 function isTickFrozen(tick: Tick): boolean {

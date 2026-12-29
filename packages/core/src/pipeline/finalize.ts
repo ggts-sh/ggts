@@ -11,7 +11,6 @@ import type { PortableSpec } from "@ggts-sh/spec";
 import { getCandidateRuntime, RELEASED_CANDIDATE_STORE } from "../candidate-runtime.js";
 import type { CandidateBuildInput, LazyInteraction } from "../candidate-runtime.js";
 import type { CandidateStore } from "../candidate-store.js";
-import { buildPanelCoordProjector, scalesForCoordExpand } from "../coord-projector.js";
 import type { PanelCoordProjector } from "../coord-projector.js";
 import { LineageStore } from "../identity.js";
 import type { Scene } from "../scene.js";
@@ -19,11 +18,13 @@ import type { ThemeTokens } from "../theme.js";
 
 import { assembleRenderModel } from "./assemble-render-model.js";
 import { computeBaselineDomains, computeEffectiveDomains } from "./compute-domains.js";
+import { requireCoordTransformRuntime } from "./coord-transform-registry.js";
 import { dedupeScaleDiagnostics } from "./diagnostics-emit.js";
 import { finalizeGeometryAndScene } from "./finalize-geometry-scene.js";
 import { finalizePanelLayoutPass, type FinalizePanelLayoutResult } from "./finalize-layout-pass.js";
 import { resolveLayerBackends } from "./layer-backends.js";
 import { resolveLayerFields, resolveLayerScaledConstants } from "./layer-fields.js";
+import { requirePolarRuntime } from "./polar-registry.js";
 import type { PreparedPanels } from "./prepare-panels.js";
 import type { TrainedPipelineScales } from "./train-pipeline-scales.js";
 import type { Advisory, PipelineWarning, RenderModel, RunOptions } from "./types.js";
@@ -49,11 +50,36 @@ export interface FinalizedScene {
 
 type TrainedRun = Pick<PipelineRunState, "normalized" | "trained">;
 
+const IDENTITY_PANEL_PROJECTOR: PanelCoordProjector = {
+  x: {
+    axis: "x",
+    transform: "identity",
+    active: false,
+    coordinateDomain: [0, 1],
+    projectFraction: (fraction) => fraction,
+    invertFraction: (fraction) => fraction,
+  },
+  y: {
+    axis: "y",
+    transform: "identity",
+    active: false,
+    coordinateDomain: [0, 1],
+    projectFraction: (fraction) => fraction,
+    invertFraction: (fraction) => fraction,
+  },
+  clip: true,
+  joint: false,
+  expand: true,
+};
+
 function panelCoordProjectors({ normalized, trained }: TrainedRun): readonly PanelCoordProjector[] {
   const coord =
     normalized.coord?.type === "transform" || normalized.coord?.type === "radial"
       ? normalized.coord
       : undefined;
+  if (coord === undefined) return trained.panelScales.map(() => IDENTITY_PANEL_PROJECTOR);
+  if (coord.type === "radial") requirePolarRuntime();
+  const { buildPanelCoordProjector } = requireCoordTransformRuntime();
   return trained.panelScales.map((scales) => buildPanelCoordProjector(scales, coord));
 }
 
@@ -67,7 +93,7 @@ export function drawnDomains(run: TrainedRun, coordProjectors = panelCoordProjec
   const panelScales = run.trained.panelScales.map((scales, i) => {
     const projector = coordProjectors[i];
     if (projector === undefined || !projector.joint) return scales;
-    return scalesForCoordExpand(scales, projector.expand, {
+    return requireCoordTransformRuntime().scalesForCoordExpand(scales, projector.expand, {
       ...(projector.polarTheta !== undefined && { theta: projector.polarTheta }),
       ...(projector.thetaLimits !== undefined && { thetaLimits: projector.thetaLimits }),
       ...(projector.rLimits !== undefined && { rLimits: projector.rLimits }),

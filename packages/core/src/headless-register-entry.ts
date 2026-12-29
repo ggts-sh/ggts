@@ -19,5 +19,8 @@ export { registerNumericStyle } from "./pipeline/register-style-numeric.js";
 export { registerContinuousLegend } from "./legend-register-continuous.js";
 export { registerDiscreteLegend } from "./legend-register-discrete.js";
 export { registerBandGuide } from "./layout/register-band-guide.js";
+export { registerCoordTransform } from "./pipeline/register-coord-transform.js";
+export { registerFacets } from "./pipeline/register-facets.js";
+export { registerPolar } from "./pipeline/register-polar.js";
 export { registerGeomBatch } from "./pipeline/geometry-registry.js";
 export { registerStatFrame } from "./pipeline/frame-stats-registry.js";

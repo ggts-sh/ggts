@@ -5425,6 +5425,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "registerCoordTransform": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "registerCrossbar": {
           "kind": "value",
           "lifecycle": "experimental"
@@ -5469,6 +5473,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "registerFacets": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "registerFiniteStyle": {
           "kind": "value",
           "lifecycle": "experimental"
@@ -5510,6 +5518,10 @@
           "lifecycle": "experimental"
         },
         "registerPointrange": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "registerPolar": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -7492,11 +7504,19 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "registerCoordTransform": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "registerDefaultOrdinalColor": {
           "kind": "value",
           "lifecycle": "experimental"
         },
         "registerDiscreteLegend": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "registerFacets": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -7521,6 +7541,10 @@
           "lifecycle": "experimental"
         },
         "registerOrdinalColor": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "registerPolar": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -10263,6 +10287,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "registerCoordTransform": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "registerCrossbar": {
           "kind": "value",
           "lifecycle": "experimental"
@@ -10304,6 +10332,10 @@
           "lifecycle": "experimental"
         },
         "registerErrorbar": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "registerFacets": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -10356,6 +10388,10 @@
           "lifecycle": "experimental"
         },
         "registerPointrange": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "registerPolar": {
           "kind": "value",
           "lifecycle": "experimental"
         },
@@ -12558,6 +12594,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "registerCoordTransform": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "registerCrossbar": {
           "kind": "value",
           "lifecycle": "experimental"
@@ -12602,6 +12642,10 @@
           "kind": "value",
           "lifecycle": "experimental"
         },
+        "registerFacets": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
         "registerFiniteStyle": {
           "kind": "value",
           "lifecycle": "experimental"
@@ -12643,6 +12687,10 @@
           "lifecycle": "experimental"
         },
         "registerPointrange": {
+          "kind": "value",
+          "lifecycle": "experimental"
+        },
+        "registerPolar": {
           "kind": "value",
           "lifecycle": "experimental"
         },

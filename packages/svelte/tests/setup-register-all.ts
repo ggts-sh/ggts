@@ -26,6 +26,9 @@ import {
   registerAllStatFrames,
   registerAllStyleKinds,
   registerBandGuide,
+  registerCoordTransform,
+  registerFacets,
+  registerPolar,
 } from "@ggts-sh/core";
 
 registerAllStatFrames();
@@ -33,4 +36,7 @@ registerAllGeomBatches();
 registerAllColorKinds();
 registerAllStyleKinds();
 registerBandGuide();
+registerFacets();
+registerCoordTransform();
+registerPolar();
 installCandidates();

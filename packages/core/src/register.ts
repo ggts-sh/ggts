@@ -27,6 +27,9 @@ import { registerAllGeomBatches } from "./pipeline/geometry-register-all.js";
 import { registerAllColorKinds } from "./pipeline/register-color-all.js";
 import { registerAllStyleKinds } from "./pipeline/register-style-all.js";
 import { registerBandGuide } from "./layout/register-band-guide.js";
+import { registerCoordTransform } from "./pipeline/register-coord-transform.js";
+import { registerFacets } from "./pipeline/register-facets.js";
+import { registerPolar } from "./pipeline/register-polar.js";
 import { registerRepel } from "./pipeline/register-repel.js";
 
 /** Register basic geom batches + basic stat frames (identity charts). */
@@ -36,6 +39,9 @@ export function registerBasic(): void {
   registerAllColorKinds();
   registerAllStyleKinds();
   registerBandGuide();
+  registerFacets();
+  registerCoordTransform();
+  registerPolar();
 }
 
 /** Register every stat frame + geom batch; install Temporal + candidates. */
@@ -46,6 +52,9 @@ export function registerAll(): void {
   registerAllColorKinds();
   registerAllStyleKinds();
   registerBandGuide();
+  registerFacets();
+  registerCoordTransform();
+  registerPolar();
   installTemporal();
   installCandidates();
 }

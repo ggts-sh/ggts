@@ -1,22 +1,15 @@
 /**
  * Finalize phase: two-pass panel layout only.
  */
-import type {
-  CellValue,
-  CoordRadialSpec,
-  PortableSpec,
-  StyleAesthetic,
-  TemporalScaleKind,
-} from "@ggts-sh/spec";
+import type { CellValue, PortableSpec, StyleAesthetic, TemporalScaleKind } from "@ggts-sh/spec";
 import { getTemporalRuntime } from "../temporal-runtime.js";
 
-import { buildPolarProjector } from "../coord-polar.js";
 import type { GuidePlan } from "../layout/guide-plan-types.js";
 import { perfNow, perfStage } from "../perf.js";
 import type { ThemeTokens } from "../theme.js";
 
 import { TemporalGuideIntervalError } from "../layout/temporal-guide.js";
-import { facetSpaceFlags } from "./facets-form.js";
+import { requireFacetRuntime } from "./facet-registry.js";
 import { prepareLegendInputs, resolveAxisGuide, type AxisGuideAppearance } from "./guide-config.js";
 import {
   resolveIdentityColorLegendItem,
@@ -26,31 +19,14 @@ import {
 import { collectPanelLayoutWarnings } from "./panel-diagnostics.js";
 import { getGeomHooks } from "./geometry-registry.js";
 import { collectResolvedStyleScales } from "./geometry-style.js";
+import { requirePolarRuntime } from "./polar-registry.js";
 import { getRepelRuntime } from "./position-repel-registry.js";
-import { remapRadialPanelScales } from "./facet-axis-sharing.js";
 import { layoutPanels } from "./panel-layout.js";
 import type { PanelLayoutResult } from "./panel-layout.js";
 import type { PreparedPanels } from "./prepare-panels.js";
 import type { StackBandDiagnosticsInput } from "./stack-band-diagnostics.js";
 import type { TrainedPipelineScales } from "./train-pipeline-scales.js";
 import { PipelineError, type PipelineWarning, type RunOptions } from "./types.js";
-
-/** ggplot2 polar panel aspect: diff(bbox.y) / diff(bbox.x). Full circle → 1. */
-function radialPanelAspect(coord: CoordRadialSpec): number {
-  const polar = buildPolarProjector({
-    ...(coord.theta !== undefined && { theta: coord.theta }),
-    ...(coord.start !== undefined && { start: coord.start }),
-    ...(coord.end !== undefined && { end: coord.end }),
-    ...(coord.innerRadius !== undefined && { innerRadius: coord.innerRadius }),
-    ...(coord.reverse !== undefined && { reverse: coord.reverse }),
-  });
-  const [x0, x1] = polar.bbox.x;
-  const [y0, y1] = polar.bbox.y;
-  const bx = x1 - x0;
-  const by = y1 - y0;
-  if (!(bx > 0) || !(by > 0) || !Number.isFinite(bx) || !Number.isFinite(by)) return 1;
-  return by / bx;
-}
 
 function temporalDecisionKind(
   values: readonly CellValue[] | undefined,
@@ -251,6 +227,29 @@ function geomLayoutWarnings(input: StackBandDiagnosticsInput): PipelineWarning[]
   return [...checks].flatMap((check) => check?.(input) ?? []);
 }
 
+/** Resolve optional fixed/radial layout settings and radial panel scales once. */
+function resolveCoordLayoutOptions(
+  coord: PortableSpec["coord"],
+  panelScales: TrainedPipelineScales["panelScales"],
+): {
+  panelScalesForLayout: TrainedPipelineScales["panelScales"];
+  coordFixed: Parameters<typeof layoutPanels>[0]["coordFixed"];
+  coordConstrained: boolean;
+} {
+  if (coord?.type === "radial") {
+    const polarRuntime = requirePolarRuntime();
+    return {
+      panelScalesForLayout: polarRuntime.remapRadialPanelScales(panelScales, coord),
+      coordFixed: { type: "radial" as const, aspect: polarRuntime.radialPanelAspect(coord) },
+      coordConstrained: true,
+    };
+  }
+  if (coord?.type === "fixed" || coord?.type === "sf") {
+    return { panelScalesForLayout: panelScales, coordFixed: coord, coordConstrained: true };
+  }
+  return { panelScalesForLayout: panelScales, coordFixed: undefined, coordConstrained: false };
+}
+
 export type FinalizePanelLayoutResult = PanelLayoutResult & {
   readonly legendGuidePlans: readonly Exclude<GuidePlan, { type: "axis" }>[];
 };
@@ -297,8 +296,10 @@ export function finalizePanelLayoutPass(input: {
   // (assemble-geometry-batches). Layout ticks and displayScales must use the same
   // remapped domains so cartesian chrome describes the arc that sectors fill
   // (#1514). Polar-aware guide_axis_theta remains deferred v1 work.
-  const panelScalesForLayout =
-    coord?.type === "radial" ? remapRadialPanelScales(panelScales, coord) : panelScales;
+  const { panelScalesForLayout, coordFixed, coordConstrained } = resolveCoordLayoutOptions(
+    coord,
+    panelScales,
+  );
 
   const repelRuntime = getRepelRuntime();
   const rightLabelMargin =
@@ -314,17 +315,18 @@ export function finalizePanelLayoutPass(input: {
           ),
         );
 
+  const space =
+    normalized.facet?.space === undefined
+      ? undefined
+      : requireFacetRuntime().facetSpaceFlags(normalized.facet.space);
+
   const layoutStart = perfNow();
   const panelLayout = runLayoutPanels({
     flip,
     faceted,
     freedom: { freeX, freeY },
-    space: facetSpaceFlags(normalized.facet?.space),
-    ...((coord?.type === "fixed" || coord?.type === "sf") && { coordFixed: coord }),
-    // Polar panel aspect = polar_bbox height/width (1 for a full circle).
-    ...(coord?.type === "radial" && {
-      coordFixed: { type: "radial" as const, aspect: radialPanelAspect(coord) },
-    }),
+    ...(space !== undefined && { space }),
+    ...(coordFixed !== undefined && { coordFixed }),
     nrow,
     ncol,
     facetPanels,
@@ -356,7 +358,7 @@ export function finalizePanelLayoutPass(input: {
     ...collectPanelLayoutWarnings({
       panelLayout,
       viewport: { width: options.width, height: options.height },
-      coordConstrained: coord?.type === "fixed" || coord?.type === "sf" || coord?.type === "radial",
+      coordConstrained,
       suppressed: panelShapeSuppressed,
       theme,
     }),

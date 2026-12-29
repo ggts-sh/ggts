@@ -64,6 +64,12 @@ brings back `registerBasic()`. One forgotten call fails at render:
 - Style: `registerNumericStyle()` (size / linewidth / alpha),
   `registerFiniteStyle()` (shape / linetype).
 - Band axes: `registerBandGuide()` for categorical x/y.
+- Facets, coordinate transforms, and polar coordinates: `registerFacets()` for
+  facet wrap/grid layout and strip contrast, `registerCoordTransform()` for
+  `coordTransform()` projection and tessellation, and `registerPolar()` for
+  polar/radial coordinates (also installs `registerCoordTransform()`).
+  `<Facet>`, `<FacetWrap>`, `<FacetGrid>`, `<CoordTransform>`, `<CoordPolar>`,
+  and `<CoordRadial>` self-register.
 - Legends: `registerDiscreteLegend()` / `registerContinuousLegend()` (the
   matching color register also pulls these).
 - Named themes: `@ggts-sh/core/headless` resolves only `default` and `void`.

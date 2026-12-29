@@ -18,6 +18,9 @@ export { installCandidates } from "./install-candidates.js";
 export { registerContinuousLegend } from "./legend-register-continuous.js";
 export { registerDiscreteLegend } from "./legend-register-discrete.js";
 export { registerBandGuide } from "./layout/register-band-guide.js";
+export { registerCoordTransform } from "./pipeline/register-coord-transform.js";
+export { registerFacets } from "./pipeline/register-facets.js";
+export { registerPolar } from "./pipeline/register-polar.js";
 export { registerAllStyleKinds } from "./pipeline/register-style-all.js";
 export { registerFiniteStyle } from "./pipeline/register-style-finite.js";
 export { registerNumericStyle } from "./pipeline/register-style-numeric.js";
@@ -77,14 +80,8 @@ export { registerUnique } from "./pipeline/register-unique.js";
 export { registerViolin } from "./pipeline/register-violin.js";
 
 // Data binding
-export {
-  cellsToNumeric,
-  cellToNumber,
-  ColumnTable,
-  discretenessOf,
-  inferFieldType,
-  isISODateString,
-} from "./table.js";
+export { cellsToNumeric, cellToNumber, ColumnTable, discretenessOf } from "./table.js";
+export { inferFieldType, isISODateString } from "./table.js";
 export type { CellValue, Columns, Discreteness, FieldType, Rows } from "./table.js";
 
 // Runtime data-changing filters (interactive legends and linked views)

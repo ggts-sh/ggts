@@ -9,8 +9,9 @@ import { ColumnTable, type CellValue } from "../table.js";
 import { bindLayer } from "./bind-layer.js";
 import { bindLayerTable, bindPlotData } from "./bind-data.js";
 import { configureStyleBindings } from "./bind-layer-style-config.js";
-import type { FacetLayout } from "./facets.js";
-import { resolveFacet, SINGLE_PANEL } from "./facets.js";
+import { requireFacetRuntime } from "./facet-registry.js";
+import type { FacetLayout } from "./facets-types.js";
+import { SINGLE_PANEL } from "./facets-types.js";
 import { facetFieldNames } from "./layer-panel-data.js";
 import { warnEmptyData } from "./prepare-panels-empty.js";
 import { buildPanelFrames } from "./prepare-panels-frames.js";
@@ -272,6 +273,8 @@ function buildFacetLayout(
   emptyData: boolean,
   warnings: PipelineWarning[],
 ): FacetLayout {
+  if (normalized.facet === undefined) return SINGLE_PANEL();
+  const { resolveFacet } = requireFacetRuntime();
   const layoutSources: ColumnTable[] = [];
   const seenSourceTables = new Set<ColumnTable>();
   if (plotSource !== null) {
@@ -285,9 +288,9 @@ function buildFacetLayout(
   }
   const layoutTable = facetLayoutTable(normalized.facet, layoutSources);
   const hasClosedLevels =
-    normalized.facet?.wrap?.levels !== undefined ||
-    normalized.facet?.rows?.levels !== undefined ||
-    normalized.facet?.cols?.levels !== undefined;
+    normalized.facet.wrap?.levels !== undefined ||
+    normalized.facet.rows?.levels !== undefined ||
+    normalized.facet.cols?.levels !== undefined;
   return emptyData && !hasClosedLevels
     ? SINGLE_PANEL()
     : resolveFacet(normalized.facet, layoutTable, warnings);

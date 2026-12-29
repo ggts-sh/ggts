@@ -1,7 +1,8 @@
-import { polarProjectPanelPoint, polarUnproject } from "../coord-polar.js";
 import type { PanelCoordProjector } from "../coord-projector.js";
 import { segmentDistance } from "../candidate-geometry.js";
 import type { GeometryBatch } from "../scene.js";
+
+import { requirePolarRuntime } from "./polar-registry.js";
 
 const COORD_TESSELLATION_TOLERANCE_PX = 0.5;
 const MAX_COORD_TESSELLATION_DEPTH = 12;
@@ -35,7 +36,7 @@ export function projectPoint(
   y: number,
 ): readonly [number, number] {
   if (projector.polar !== undefined) {
-    return polarProjectPanelPoint(projector.polar, x, y, width, height);
+    return requirePolarRuntime().polarProjectPanelPoint(projector.polar, x, y, width, height);
   }
   const tx = projector.x.projectFraction(x / width);
   const ty = projector.y.projectFraction(1 - y / height);
@@ -50,7 +51,13 @@ export function unprojectPoint(
   y: number,
 ): readonly [number, number] {
   if (projector.polar !== undefined) {
-    const [xFrac, yFrac] = polarUnproject(projector.polar, x, y, width, height);
+    const [xFrac, yFrac] = requirePolarRuntime().polarUnproject(
+      projector.polar,
+      x,
+      y,
+      width,
+      height,
+    );
     return [xFrac * width, (1 - yFrac) * height];
   }
   const tx = projector.x.invertFraction(x / width);

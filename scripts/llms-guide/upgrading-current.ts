@@ -21,6 +21,31 @@ The accepted lifecycle and deprecation policy remains in
 [Lifecycle and editions](/guide/lifecycle#lifecycle-tags); this page applies it
 rather than creating a second policy.
 
+## 0.63 to 0.64
+
+### Opt-in facet, coord-transform, and polar registration
+
+Facet partitioning/layout (including strip contrast), post-stat coordinate
+transform projection/tessellation, and polar/radial coordinate projection now
+live behind three idempotent registration calls exported from \`@ggts-sh/core\`,
+\`@ggts-sh/core/headless/register\`, \`@ggts-sh/svelte\`, \`@ggts-sh/svelte/lean\`,
+\`@ggts-sh/react\`, and \`@ggts-sh/react/lean\`:
+
+- \`registerFacets()\` installs facet wrap/grid partitioning, panel layout,
+  free-scale axis sharing, strip measurement, and strip contrast diagnostics.
+- \`registerCoordTransform()\` installs post-stat coordinate transform
+  projection and adaptive path/segment tessellation.
+- \`registerPolar()\` installs polar/radial projection, annular sector
+  geometry, radial panel scale remapping, and calls \`registerCoordTransform()\`.
+
+Default entries (\`registerBasic()\`, \`registerAll()\`, \`@ggts-sh/core/render\`,
+\`@ggts-sh/svelte\`, and \`@ggts-sh/react\`) call all three. On
+\`@ggts-sh/core/headless\`, \`@ggts-sh/svelte/lean\`, and \`@ggts-sh/react/lean\`,
+spec-driven callers using facets, \`coordTransform()\`, or polar/radial
+coordinates call the matching register function once at startup, or render
+\`<FacetWrap>\`, \`<FacetGrid>\`, \`<Facet>\`, \`<CoordTransform>\`,
+\`<CoordPolar>\`, or \`<CoordRadial>\` (which self-register on import).
+
 ## 0.60 to 0.61
 
 ### Live SVG patching API and RectsBatch field removal

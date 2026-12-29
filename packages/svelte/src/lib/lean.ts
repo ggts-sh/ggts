@@ -478,12 +478,12 @@ export { registerEllipse, registerPolygon, registerSfLabel, registerSummary } fr
 export { registerManual, registerQqLine, registerRaster, registerSfText } from "@ggts-sh/core";
 export { PipelineError, registerSmooth, registerUnique, registerViolin } from "@ggts-sh/core";
 export { registerAlign, registerBasic, registerBin2d, registerCurve } from "@ggts-sh/core";
-export { registerRepel } from "@ggts-sh/core";
-export { registerAll, registerBin, registerHex, registerSpoke, registerTile } from "@ggts-sh/core";
-export { registerAllColorKinds, registerAllStyleKinds, registerBandGuide } from "@ggts-sh/core";
-export { registerBasicAreas, registerBasicBars, registerBasicGlyphs } from "@ggts-sh/core";
-export { registerBasicLines, registerBasicPoints, registerBasicRects } from "@ggts-sh/core";
-export { registerBasicSegments, registerBinnedColor } from "@ggts-sh/core";
+export { registerFacets, registerPolar, registerRepel, registerBin } from "@ggts-sh/core";
+export { registerAll, registerCoordTransform, registerHex, registerSpoke } from "@ggts-sh/core";
+export { registerAllColorKinds, registerAllStyleKinds, registerTile } from "@ggts-sh/core";
+export { registerBandGuide, registerBasicAreas, registerBasicBars } from "@ggts-sh/core";
+export { registerBasicGlyphs, registerBasicLines, registerBasicPoints } from "@ggts-sh/core";
+export { registerBasicRects, registerBasicSegments, registerBinnedColor } from "@ggts-sh/core";
 export { registerContinuousLegend, registerDefaultOrdinalColor } from "@ggts-sh/core";
 export { registerDiscreteLegend, registerFiniteStyle } from "@ggts-sh/core";
 export { registerIdentityColor, registerManualColor } from "@ggts-sh/core";

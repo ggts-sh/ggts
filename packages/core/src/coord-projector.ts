@@ -1,7 +1,8 @@
 import type { CoordRadialSpec, CoordTransformAxisSpec } from "@ggts-sh/spec";
 
-import { buildPolarProjector, type PolarProjector } from "./coord-polar.js";
+import type { PolarProjector } from "./coord-polar.js";
 import type { PipelineErrorCode } from "./diagnostics-error-catalog.js";
+import { requirePolarRuntime } from "./pipeline/polar-registry.js";
 import { PipelineError } from "./pipeline/types.js";
 import type { ContinuousScale, PositionScale } from "./scales/train.js";
 import { scaleTransform } from "./scales/transform.js";
@@ -291,7 +292,7 @@ export function buildPanelCoordProjector(
   coord: CoordProjectorInput,
 ): PanelCoordProjector {
   if (coord?.type === "radial") {
-    const polar = buildPolarProjector({
+    const polar = requirePolarRuntime().buildPolarProjector({
       ...(coord.theta !== undefined && { theta: coord.theta }),
       ...(coord.start !== undefined && { start: coord.start }),
       ...(coord.end !== undefined && { end: coord.end }),

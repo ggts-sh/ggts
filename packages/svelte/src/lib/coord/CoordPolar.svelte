@@ -1,3 +1,10 @@
+<script module lang="ts">
+  import { registerPolar } from "@ggts-sh/core";
+
+  // Self-registration: polar runtime enters the bundle only when imported. Idempotent.
+  registerPolar();
+</script>
+
 <script lang="ts">
   /**
    * <CoordPolar> — ggplot2 coord_polar alias for polar coordinates.

@@ -1,3 +1,10 @@
+<script module lang="ts">
+  import { registerCoordTransform } from "@ggts-sh/core";
+
+  // Self-registration: coord-transform runtime enters the bundle only when imported. Idempotent.
+  registerCoordTransform();
+</script>
+
 <script lang="ts">
   /**
    * <CoordTransform> — declaration-only post-stat coordinate transform for

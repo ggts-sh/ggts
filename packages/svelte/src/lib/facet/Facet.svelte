@@ -1,3 +1,10 @@
+<script module lang="ts">
+  import { registerFacets } from "@ggts-sh/core";
+
+  // Self-registration: facet runtime enters the bundle only when imported. Idempotent.
+  registerFacets();
+</script>
+
 <script lang="ts">
   /**
    * <Facet> — declaration-only facet layer for <GGPlot> (#659 slice 5).

@@ -148,6 +148,17 @@ describe("GGPlot default entry registers the basics (#1420)", () => {
   }, 120_000);
 });
 
+const OPT_IN_LAYOUT_PATTERNS = [
+  "pipeline/facets-wrap",
+  "pipeline/panel-layout-facet-geometry",
+  "pipeline/facet-axis-sharing",
+  "color-contrast",
+  "coord-polar",
+  "pipeline/coord-tessellation",
+  "pipeline/coord-path-project",
+  "pipeline/coord-geometry",
+];
+
 describe("GGPlot lean entry bundle", () => {
   it("includes only the families the app registers", async () => {
     const { moduleIds } = await buildFixture("ggplot-scatter-lean");
@@ -158,6 +169,9 @@ describe("GGPlot lean entry bundle", () => {
     expect(included(moduleIds, "pipeline/register-basic-lines").length).toBeGreaterThan(0);
     for (const pattern of SPECIALTY_MODULE_PATTERNS) {
       expect(included(moduleIds, pattern)).toEqual([]);
+    }
+    for (const pattern of OPT_IN_LAYOUT_PATTERNS) {
+      expect(included(moduleIds, pattern), pattern).toEqual([]);
     }
     expect(included(moduleIds, "generated/geom-param-keys")).toEqual([]);
   }, 120_000);

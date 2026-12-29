@@ -1,8 +1,6 @@
 import type { ReactNode } from "react";
 import {
   coordFixed,
-  coordPolar,
-  coordRadial,
   coordSf,
   guideAxis,
   guideColorbar,
@@ -11,11 +9,7 @@ import {
   guideNone,
   type ColorstepsGuideOptions,
   type CoordFixedOptions,
-  type CoordPolarOptions,
-  type CoordRadialOptions,
   type CoordSfOptions,
-  type FacetFieldInput,
-  type FacetInput,
   type GuidesSpec,
   type Labs as LabsSpec,
   type LegendGuideOptions,
@@ -50,34 +44,6 @@ export function Scale(props: { value: Scales }): ReactNode {
   return null;
 }
 
-export function Facet(props: FacetInput): ReactNode {
-  usePlotLayerValue("facet", () => definedProps(props));
-  return null;
-}
-
-export function FacetWrap(props: {
-  field: FacetFieldInput;
-  ncol?: number;
-  scales?: FacetInput["scales"];
-  strip?: FacetInput["strip"];
-}): ReactNode {
-  usePlotLayerValue("facet", () => {
-    const defined = definedProps(props);
-    return {
-      wrap: defined.field,
-      ...(defined.ncol !== undefined && { ncol: defined.ncol }),
-      ...(defined.scales !== undefined && { scales: defined.scales }),
-      ...(defined.strip !== undefined && { strip: defined.strip }),
-    };
-  });
-  return null;
-}
-
-export function FacetGrid(props: FacetInput): ReactNode {
-  usePlotLayerValue("facet", () => definedProps(props));
-  return null;
-}
-
 export function Coord(props: { value: "flip" | { type: string } }): ReactNode {
   usePlotLayerValue("coord", () => props.value as "flip");
   return null;
@@ -90,16 +56,6 @@ export function CoordFlip(): ReactNode {
 
 export function CoordFixed(props: CoordFixedOptions = {}): ReactNode {
   usePlotLayerValue("coord", () => coordFixed(definedProps(props)));
-  return null;
-}
-
-export function CoordPolar(props: CoordPolarOptions = {}): ReactNode {
-  usePlotLayerValue("coord", () => coordPolar(definedProps(props)));
-  return null;
-}
-
-export function CoordRadial(props: CoordRadialOptions = {}): ReactNode {
-  usePlotLayerValue("coord", () => coordRadial(definedProps(props)));
   return null;
 }
 

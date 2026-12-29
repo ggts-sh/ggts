@@ -12636,8 +12636,8 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "experimental-427",
-        title: "experimental (427)",
+        id: "experimental-430",
+        title: "experimental (430)",
         level: 3,
       },
       {
@@ -12691,8 +12691,8 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "experimental-21-3",
-        title: "experimental (21)",
+        id: "experimental-24",
+        title: "experimental (24)",
         level: 3,
       },
       {
@@ -12741,8 +12741,8 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "experimental-551",
-        title: "experimental (551)",
+        id: "experimental-554",
+        title: "experimental (554)",
         level: 3,
       },
       {
@@ -12756,8 +12756,8 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "experimental-376",
-        title: "experimental (376)",
+        id: "experimental-379",
+        title: "experimental (379)",
         level: 3,
       },
       {
@@ -12796,6 +12796,16 @@ export const DOCS_ROUTES = [
         id: "five-minute-path",
         title: "Five-minute path",
         level: 2,
+      },
+      {
+        id: "0-63-to-0-64",
+        title: "0.63 to 0.64",
+        level: 2,
+      },
+      {
+        id: "opt-in-facet-coord-transform-and-polar-registration",
+        title: "Opt-in facet, coord-transform, and polar registration",
+        level: 3,
       },
       {
         id: "0-60-to-0-61",
