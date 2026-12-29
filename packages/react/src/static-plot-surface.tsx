@@ -12,7 +12,6 @@ import {
   planStrata,
   preparePipeline,
   sceneLabel,
-  type CellValue,
   type GeometryBatch,
   type RenderModel,
   type ScaleState,
@@ -26,17 +25,8 @@ import {
   themeTokensToCssVars,
 } from "@ggts-sh/core/dom";
 import type { LiveSvgHandle } from "@ggts-sh/core/svg-live";
-import type {
-  AesInput,
-  DataInput,
-  Labs,
-  LayerInput,
-  PortableSpec,
-  SpecInput,
-  ThemeName,
-  ThemeSpec,
-} from "@ggts-sh/spec";
-import type { ForwardedRef, ReactElement, ReactNode } from "react";
+import type { PortableSpec } from "@ggts-sh/spec";
+import type { ForwardedRef, ReactElement } from "react";
 import {
   useCallback,
   useId,
@@ -56,6 +46,7 @@ import {
   type RenderPass,
 } from "./registry.js";
 import { captureRenderError, useThrowSettledError, type CaptureResult } from "./render-error.js";
+import type { GGPlotStaticHandle, GGPlotStaticProps } from "./static-plot-props.js";
 import {
   destroyAllLives,
   labelStrata,
@@ -63,27 +54,6 @@ import {
   syncStrata,
   useThemeRepaint,
 } from "./strata-sync.js";
-
-export interface GGPlotStaticHandle {
-  resetScales(): void;
-}
-
-export interface GGPlotStaticProps<
-  Row extends Record<string, CellValue> = Record<string, CellValue>,
-> {
-  spec?: SpecInput;
-  data?: DataInput | readonly Row[];
-  aes?: AesInput;
-  layers?: LayerInput[];
-  width?: number | "container";
-  height?: number;
-  theme?: ThemeName | ThemeSpec;
-  labs?: Labs;
-  edition?: number;
-  ariaLabel?: string;
-  onrender?: (model: RenderModel, spec: PortableSpec) => void;
-  children?: ReactNode;
-}
 
 export type StaticSurfaceProps = Omit<GGPlotStaticProps, "children"> & {
   registry: LayerRegistry;
@@ -170,15 +140,16 @@ function StaticCanvasA11y({
   );
 }
 
-function assembleStaticSpec(
-  props: Pick<GGPlotStaticProps, "spec" | "data" | "edition">,
-  aes: GGPlotStaticProps["aes"],
-  layers: GGPlotStaticProps["layers"],
-  theme: GGPlotStaticProps["theme"],
-  labs: GGPlotStaticProps["labs"],
-  registry: LayerRegistry,
-  drawn: PortableSpec | null,
-): PortableSpec | null {
+function assembleStaticSpec(input: {
+  props: Pick<GGPlotStaticProps, "spec" | "data" | "edition">;
+  aes: GGPlotStaticProps["aes"];
+  layers: GGPlotStaticProps["layers"];
+  theme: GGPlotStaticProps["theme"];
+  labs: GGPlotStaticProps["labs"];
+  registry: LayerRegistry;
+  drawn: PortableSpec | null;
+}): PortableSpec | null {
+  const { props, aes, layers, theme, labs, registry, drawn } = input;
   if (props.spec !== undefined) {
     return assemblePortableSpec({ spec: props.spec, layers: [] });
   }
@@ -223,7 +194,16 @@ function useStaticPlotSurface(props: StaticSurfaceProps, hasCommittedView: boole
   const assembledResult = useMemo(() => {
     const last = drawn.current;
     const next = captureRenderError(
-      () => assembleStaticSpec(props, aes, layers, theme, labs, registry, last?.value ?? null),
+      () =>
+        assembleStaticSpec({
+          props,
+          aes,
+          layers,
+          theme,
+          labs,
+          registry,
+          drawn: last?.value ?? null,
+        }),
       null,
       deferErrors,
     );

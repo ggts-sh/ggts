@@ -46,8 +46,6 @@ export function resolveCaptureAriaControls(input: {
   return plotTooltipDomId(input.plotId);
 }
 
-export { plotRootInlineStyle } from "./root-style.js";
-
 export {
   CLEAR_CONTROL_GAP_PX,
   CLEAR_CONTROL_HEIGHT_PX,

@@ -304,7 +304,7 @@ export function assembleRenderModel(input: AssembleRenderModelInput): RenderMode
     const runtime = getCandidateRuntime();
     if (runtime?.createViewport === undefined) {
       throw new Error(
-        "RenderModel.viewport requires installCandidates() from @ggts-sh/core; GGPlotStatic and the lean render graph omit the semantic viewport.",
+        "RenderModel.viewport requires installCandidates() from @ggts-sh/core; the lean render graph omits the semantic viewport.",
       );
     }
     builtViewport = runtime.createViewport({

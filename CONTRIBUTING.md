@@ -291,6 +291,8 @@ The Svelte package is organized by feature under `packages/svelte/src/lib/`:
 | `chrome/`               | Status chrome, theme CSS, chrome state                                                                                                                   |
 | `fonts/`                | Packaged font assets (not TypeScript sources)                                                                                                            |
 | `GGPlot.svelte`         | Public component shell                                                                                                                                   |
+| `GGPlotStatic.svelte`   | Zero-interaction public component shell                                                                                                                  |
+| `static-plot-props.ts`  | Public props contract for `GGPlotStatic`                                                                                                                 |
 | `plot-engine.svelte.ts` | Host wiring: builds the InteractionContext, delegates controller construction to the interaction-states assembly, owns host-level deriveds + diagnostics |
 | `plot-props.ts`         | GGPlot's **internal** props contract + engine resolve helpers (`resolveCapabilities`, `widenPlotProps`) — not re-exported from `index.ts`                |
 | `index.ts`              | The **only** public package entry                                                                                                                        |

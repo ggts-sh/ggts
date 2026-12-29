@@ -11,4 +11,4 @@ Add zero-interaction `GGPlotStatic` components to `@ggts-sh/svelte`, `@ggts-sh/s
 
 In `@ggts-sh/core`, `@ggts-sh/core/dom` exports `themeTokensToCss`, `themeTokensToCssVars`, `PlotThemeCssTokens`, `A11Y_TABLE_CAP`, `a11yMarkCount`, `a11yRows`, and `collectCanvasRowIndexes`, and `RenderModel.viewport` builds on first read through `installCandidates()`. In `@ggts-sh/compose`, `assemblePortableSpec` forwards `edition`.
 
-Migration: none — additive.
+Migration: <https://ggts.sh/guide/upgrading#rendermodel-viewport-requires-installcandidates>

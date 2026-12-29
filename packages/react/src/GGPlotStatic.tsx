@@ -2,11 +2,8 @@ import type { CellValue } from "@ggts-sh/core";
 import { forwardRef, useMemo, type ReactElement, type RefAttributes } from "react";
 
 import { LayerRegistry, PlotRegistryContext } from "./registry.js";
-import {
-  StaticPlotSurface,
-  type GGPlotStaticHandle,
-  type GGPlotStaticProps,
-} from "./static-plot-surface.js";
+import type { GGPlotStaticHandle, GGPlotStaticProps } from "./static-plot-props.js";
+import { StaticPlotSurface } from "./static-plot-surface.js";
 
 function restWithoutChildren(props: GGPlotStaticProps): Omit<GGPlotStaticProps, "children"> {
   const { children: _children, ...rest } = props;

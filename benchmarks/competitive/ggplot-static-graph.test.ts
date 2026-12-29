@@ -127,52 +127,54 @@ async function buildBundle(input: {
   }
 }
 
+async function assertStaticBundle(input: {
+  name: string;
+  label: string;
+  fullEntry: string;
+  staticEntry: string;
+  framework: "svelte" | "react";
+}): Promise<void> {
+  const full = await buildBundle({
+    name: `${input.name}-full`,
+    entry: path.join(root, input.fullEntry),
+    framework: input.framework,
+  });
+  const stat = await buildBundle({
+    name: `${input.name}-static`,
+    entry: path.join(root, input.staticEntry),
+    framework: input.framework,
+  });
+  for (const pattern of BANNED_PATTERNS) {
+    expect(
+      stat.moduleIds.filter((id) => id.includes(pattern)),
+      `unexpected module matching ${pattern}`,
+    ).toEqual([]);
+  }
+  console.log(
+    `${input.label}: GGPlot=${kb(full.rawBytes)}KB raw / ${kb(full.gzipBytes)}KB gz, GGPlotStatic=${kb(stat.rawBytes)}KB raw / ${kb(stat.gzipBytes)}KB gz`,
+  );
+  expect(stat.rawBytes).toBeLessThan(full.rawBytes);
+  expect(stat.gzipBytes).toBeLessThan(full.gzipBytes);
+}
+
 describe("GGPlotStatic production bundles", () => {
   it("excludes interaction runtime and shrinks Svelte lean bundle", async () => {
-    const full = await buildBundle({
-      name: "svelte-full",
-      entry: path.join(root, "fixtures/ggplot-scatter-lean/entry.ts"),
+    await assertStaticBundle({
+      name: "svelte",
+      label: "svelte-lean",
+      fullEntry: "fixtures/ggplot-scatter-lean/entry.ts",
+      staticEntry: "fixtures/ggplot-static-scatter-lean/entry.ts",
       framework: "svelte",
     });
-    const stat = await buildBundle({
-      name: "svelte-static",
-      entry: path.join(root, "fixtures/ggplot-static-scatter-lean/entry.ts"),
-      framework: "svelte",
-    });
-    for (const pattern of BANNED_PATTERNS) {
-      expect(
-        stat.moduleIds.filter((id) => id.includes(pattern)),
-        `unexpected module matching ${pattern}`,
-      ).toEqual([]);
-    }
-    console.log(
-      `svelte-lean: GGPlot=${kb(full.rawBytes)}KB raw / ${kb(full.gzipBytes)}KB gz, GGPlotStatic=${kb(stat.rawBytes)}KB raw / ${kb(stat.gzipBytes)}KB gz`,
-    );
-    expect(stat.rawBytes).toBeLessThan(full.rawBytes);
-    expect(stat.gzipBytes).toBeLessThan(full.gzipBytes);
   }, 120_000);
 
   it("excludes interaction runtime and shrinks React lean bundle", async () => {
-    const full = await buildBundle({
-      name: "react-full",
-      entry: path.join(root, "components/ggsvelte-react/ScatterChartLean.tsx"),
+    await assertStaticBundle({
+      name: "react",
+      label: "react-lean",
+      fullEntry: "components/ggsvelte-react/ScatterChartLean.tsx",
+      staticEntry: "components/ggsvelte-react/ScatterChartStaticLean.tsx",
       framework: "react",
     });
-    const stat = await buildBundle({
-      name: "react-static",
-      entry: path.join(root, "components/ggsvelte-react/ScatterChartStaticLean.tsx"),
-      framework: "react",
-    });
-    for (const pattern of BANNED_PATTERNS) {
-      expect(
-        stat.moduleIds.filter((id) => id.includes(pattern)),
-        `unexpected module matching ${pattern}`,
-      ).toEqual([]);
-    }
-    console.log(
-      `react-lean: GGPlot=${kb(full.rawBytes)}KB raw / ${kb(full.gzipBytes)}KB gz, GGPlotStatic=${kb(stat.rawBytes)}KB raw / ${kb(stat.gzipBytes)}KB gz`,
-    );
-    expect(stat.rawBytes).toBeLessThan(full.rawBytes);
-    expect(stat.gzipBytes).toBeLessThan(full.gzipBytes);
   }, 120_000);
 });

@@ -34,7 +34,6 @@ import {
 } from "./resolve-inspect-capability.js";
 
 import { ssrSafeDerived } from "../runtime/ssr-derived.svelte.js";
-export { ssrSafeDerived };
 
 export type CapabilityResolution = {
   /** Inspect from prop + `<Inspect>` capability children (last child wins). */

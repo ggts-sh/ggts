@@ -18,7 +18,7 @@ import { untrack } from "svelte";
 installCandidates();
 
 import type { LegendFilterClause } from "@ggts-sh/core/interaction";
-import { ssrSafeDerived } from "../interaction/capability-resolution.svelte.js";
+import { ssrSafeDerived } from "./ssr-derived.svelte.js";
 import type { ContinuousZoomDomains } from "../scene/geometry.js";
 import { applyZoomToSpec } from "../zoom/zoom.js";
 

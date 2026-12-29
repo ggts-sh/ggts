@@ -7,7 +7,7 @@
 
 /** @lifecycle stable-intent */ export { GGPlot } from "./GGPlot.js";
 /** @lifecycle experimental */ export { GGPlotStatic } from "./GGPlotStatic.js";
-export type { GGPlotStaticHandle, GGPlotStaticProps } from "./static-plot-surface.js";
+export type { GGPlotStaticHandle, GGPlotStaticProps } from "./static-plot-props.js";
 export type { GGPlotHandle, GGPlotProps } from "./plot-props.js";
 export { createPlotInteraction } from "./interaction.js";
 export {
