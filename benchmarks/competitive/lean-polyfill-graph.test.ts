@@ -91,11 +91,18 @@ describe("one import of a public package", () => {
   ];
   const entries = path.join(root, "results", "one-import");
 
-  async function moduleIdsFor(name: string, from: string): Promise<string[]> {
+  async function buildOneImport(
+    name: string,
+    from: string,
+  ): Promise<{ moduleIds: string[]; rawBytes: number }> {
     mkdirSync(entries, { recursive: true });
     const entry = path.join(entries, `${name}-${path.basename(from)}.ts`);
     writeFileSync(entry, `export { ${name} } from "${from}";\n`);
-    return (await buildEntry(entry)).moduleIds;
+    return buildEntry(entry);
+  }
+
+  async function moduleIdsFor(name: string, from: string): Promise<string[]> {
+    return (await buildOneImport(name, from)).moduleIds;
   }
 
   for (const [name, from] of cases) {
@@ -104,10 +111,22 @@ describe("one import of a public package", () => {
     }, 120_000);
   }
 
+  it("ScaleXLog10 from @ggts-sh/react/lean excludes install-temporal and stays small", async () => {
+    const { moduleIds, rawBytes } = await buildOneImport("ScaleXLog10", "@ggts-sh/react/lean");
+    expect(moduleIds.filter((id) => id.includes("install-temporal"))).toEqual([]);
+    expect(rawBytes).toBeLessThan(5_000);
+  }, 120_000);
+
+  it("ScaleColorBrewer from @ggts-sh/react excludes install-temporal", async () => {
+    const ids = await moduleIdsFor("ScaleColorBrewer", "@ggts-sh/react");
+    expect(ids.filter((id) => id.includes("install-temporal"))).toEqual([]);
+  }, 120_000);
+
   it("a React date scale keeps the built-in Intl resolver without npm temporal-polyfill", async () => {
     const ids = await moduleIdsFor("ScaleXDate", "@ggts-sh/react");
     expect(ids.filter((id) => id.includes("node_modules/temporal-polyfill/"))).toEqual([]);
     expect(ids.filter((id) => id.includes("temporal-polyfill")).length).toBeGreaterThan(0);
+    expect(ids.filter((id) => id.includes("install-temporal")).length).toBeGreaterThan(0);
   }, 120_000);
 
   it("GeomPoint from @ggts-sh/react/lean excludes the 49-geom GEOM_PARAM_KEYS table", async () => {

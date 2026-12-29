@@ -21,6 +21,29 @@ The accepted lifecycle and deprecation policy remains in
 [Lifecycle and editions](/guide/lifecycle#lifecycle-tags); this page applies it
 rather than creating a second policy.
 
+## 0.63 to 0.64
+
+### Non-date React scale components stop installing Temporal formatting
+
+Non-date scale components in \`@ggts-sh/react\` and \`@ggts-sh/react/lean\`, such
+as \`<ScaleColorBrewer>\` and \`<ScaleXLog10>\`, do not call
+\`installTemporalWithoutPolyfill()\` on import. This matches \`@ggts-sh/svelte\`,
+where temporal scale components install temporal support.
+
+Charts that map date columns without a temporal scale component (such as
+\`<ScaleXDate>\`) use the lean UTC path unless they apply one of these updates:
+
+- Render a temporal scale component such as \`<ScaleXDate>\`, or
+- Call \`installTemporal()\` from \`@ggts-sh/react\` (or
+  \`installTemporalWithoutPolyfill()\` from \`@ggts-sh/core\` when native
+  \`Temporal\` exists or dates use UTC) before mounting the chart.
+
+\`\`\`ts fragment
+import { installTemporal } from "@ggts-sh/react";
+
+installTemporal();
+\`\`\`
+
 ## 0.60 to 0.61
 
 ### Live SVG patching API and RectsBatch field removal
