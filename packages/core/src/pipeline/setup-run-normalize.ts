@@ -86,6 +86,9 @@ export function normalizeAndValidateSpec(spec: SpecInput | PortableSpec): Normal
             ) {
               return null;
             }
+            if (temporalRuntime.parseBound !== undefined) {
+              return temporalRuntime.parseBound(value, setup.parser, setup.options);
+            }
             const parsed = temporalRuntime.parseColumn([value], setup.parser, setup.options);
             return parsed.valid[0] === 1 && Number.isFinite(parsed.semantic[0])
               ? parsed.semantic[0]!

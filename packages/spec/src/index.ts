@@ -145,7 +145,7 @@ export type { TemporalKind, TemporalScaleKind, ParsedTemporalColumn } from "./te
 export type { TemporalParseOptions, TemporalParseResult, TemporalParserName } from "./temporal.js";
 export type { TemporalPrecision } from "./temporal.js";
 export { MONTH_DAY_REFERENCE_YEAR } from "./temporal.js";
-/** Registers `temporal-polyfill` for full temporal graphs (not lean render). */
+/** Registers the built-in Intl Temporal fallback for full temporal graphs (not lean render). */
 export { ensureTemporalPolyfill } from "./temporal-polyfill.js";
 export { MAX_TEMPORAL_CANDIDATES, MAX_TEMPORAL_MAJOR_TICKS } from "./temporal-guides.js";
 export { MAX_TEMPORAL_MINOR_TICKS, MIN_TEMPORAL_LABEL_GAP_PX } from "./temporal-guides.js";

@@ -11,6 +11,7 @@ import type { SpecError } from "./errors.js";
 import { cellToNumber } from "./primitives.js";
 import {
   extractScaleTemporalConfig,
+  getRegisteredTemporalBoundResolver,
   parseExplicitDomainBounds,
   parseLeanTemporalBoundForConfig,
   parseMonotonicBinnedBounds,
@@ -40,6 +41,10 @@ function boundaryParserFor(
   return (value) => resolveTemporalBound(value, setup);
 }
 
+function resolveBoundParser(override: TemporalBoundResolver | undefined): TemporalBoundResolver {
+  return override ?? getRegisteredTemporalBoundResolver() ?? parseLeanTemporalBoundForConfig;
+}
+
 /**
  * Config-only checks for binned size/linewidth/alpha/shape/linetype scales.
  * Runs whenever the scale object is schema-valid (same cadence as color
@@ -47,8 +52,9 @@ function boundaryParserFor(
  */
 export function binnedStyleScaleStructuralErrors(
   scales: Record<string, unknown>,
-  resolveTemporalBound: TemporalBoundResolver = parseLeanTemporalBoundForConfig,
+  resolveTemporalBound?: TemporalBoundResolver,
 ): SpecError[] {
+  const resolver = resolveBoundParser(resolveTemporalBound);
   const errors: SpecError[] = [];
   for (const aesthetic of BINNED_STYLE_AESTHETICS) {
     const config = scales[aesthetic];
@@ -71,7 +77,7 @@ export function binnedStyleScaleStructuralErrors(
       continue;
     }
 
-    const parseBound = boundaryParserFor(config, resolveTemporalBound);
+    const parseBound = boundaryParserFor(config, resolver);
     const breakSemantics =
       parseBound === null ? null : parseMonotonicBinnedBounds(authoredBreaks, parseBound);
     if (breakSemantics === null) {

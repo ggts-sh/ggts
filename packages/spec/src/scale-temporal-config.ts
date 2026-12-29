@@ -6,7 +6,7 @@
  * `structural-gate.ts`) never pulls named or exact-format temporal parsers
  * into numeric/ISO client bundles.
  */
-import { isoEpochMs } from "./temporal-iso.js";
+import { isoEpochMs, parseEpochMsValue } from "./temporal-iso.js";
 import {
   UTC_TIMEZONE_ALIASES,
   type TemporalDisambiguation,
@@ -88,6 +88,18 @@ export type TemporalBoundResolver = (
   value: unknown,
   setup: ExtractedScaleTemporalConfig,
 ) => number | null;
+
+let registeredTemporalBoundResolver: TemporalBoundResolver | null = null;
+
+/** @internal Register the full temporal bound parser when full temporal support is loaded. */
+export function registerTemporalBoundResolver(resolver: TemporalBoundResolver): void {
+  registeredTemporalBoundResolver = resolver;
+}
+
+/** @internal Active full temporal bound resolver, or null on lean render paths. */
+export function getRegisteredTemporalBoundResolver(): TemporalBoundResolver | null {
+  return registeredTemporalBoundResolver;
+}
 
 const TEMPORAL_SCALE_KINDS: ReadonlySet<string> = /* @__PURE__ */ new Set([
   "date",
@@ -243,15 +255,6 @@ export function parseExplicitDomainBounds(
   return { hasExplicitDomain: true, domainBlocksRecovery: false, bounds: [lower, upper] };
 }
 
-function parseLeanEpochBound(value: unknown, unit: "seconds" | "milliseconds"): number | null {
-  if (typeof value !== "number" && typeof value !== "string") return null;
-  if (typeof value === "string" && value.trim() === "") return null;
-  const numeric = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(numeric)) return null;
-  const epochMs = unit === "seconds" ? numeric * 1000 : numeric;
-  return Number.isFinite(new Date(epochMs).getTime()) ? epochMs : null;
-}
-
 /**
  * Lean UTC/ISO + Date + epoch bound parser used on lean render paths when the
  * full temporal runtime is not installed.
@@ -268,7 +271,7 @@ export function parseLeanTemporalBoundForConfig(
     return Number.isFinite(epochMs) ? epochMs : null;
   }
   if (typeof setup.parser === "object" && "epoch" in setup.parser) {
-    return parseLeanEpochBound(value, setup.parser.epoch);
+    return parseEpochMsValue(value, setup.parser.epoch);
   }
   if ((setup.parser === "auto" || setup.parser === "iso") && typeof value === "string") {
     const epochMs = isoEpochMs(value);

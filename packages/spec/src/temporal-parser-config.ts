@@ -65,9 +65,6 @@ export function scanExactFormat(
       return { ok: false, reason: `duplicate semantic format token %${token}` };
     }
     tokens.push(token);
-    if (tokens.length > 32) {
-      return { ok: false, reason: "format may contain at most 32 semantic tokens" };
-    }
     onToken?.(token, tokenPattern);
   }
   return { ok: true, tokens };

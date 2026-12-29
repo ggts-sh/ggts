@@ -11,7 +11,13 @@
  * (`temporal-polyfill.ts` → `ensureTemporalPolyfill`).
  */
 
-import { daysInMonth, finestPrecision, isLeapYear, utcEpochFields } from "./temporal-iso.js";
+import {
+  daysInMonth,
+  finestPrecision,
+  isLeapYear,
+  parseUtcOffsetMs,
+  utcEpochFields,
+} from "./temporal-iso.js";
 
 export { finestPrecision, isLeapYear };
 
@@ -94,7 +100,7 @@ export interface TemporalNamespace {
 
 let registeredPolyfill: TemporalNamespace | null = null;
 
-/** Wire `temporal-polyfill` (or a test double). Called from temporal-polyfill.ts. */
+/** Wire the built-in Intl Temporal fallback (or a test double). Called from temporal-polyfill.ts. */
 export function registerTemporalPolyfill(impl: TemporalNamespace): void {
   registeredPolyfill = impl;
 }
@@ -276,13 +282,7 @@ function utcEpoch(parts: DateParts): number {
 
 function parseOffset(offset: string): number | null {
   if (offset === "Z") return 0;
-  const match = /^([+-])(\d{2}):?(\d{2})$/.exec(offset);
-  if (match === null) return null;
-  const hours = Number(match[2]);
-  const minutes = Number(match[3]);
-  if (hours > 23 || minutes > 59) return null;
-  const total = (hours * 60 + minutes) * 60_000;
-  return match[1] === "+" ? total : -total;
+  return parseUtcOffsetMs(offset);
 }
 
 /**

@@ -12,6 +12,7 @@ import {
   digits,
   hasIsoDatePrefix,
   isoEpochMs,
+  parseEpochMsValue,
   parseIsoFractionEnd,
   parseIsoPrecision,
 } from "./temporal-iso.js";
@@ -305,8 +306,8 @@ function parseEpoch(value: unknown, unit: "seconds" | "milliseconds"): TemporalP
   }
   const numeric = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(numeric)) return temporalParseFailure(`expected finite epoch ${unit}`);
-  const epochMs = unit === "seconds" ? numeric * 1000 : numeric;
-  return Number.isFinite(new Date(epochMs).getTime())
-    ? { ok: true, epochMs, kind: "datetime", precision: "millisecond" }
-    : temporalParseFailure("instant is outside the supported range");
+  const epochMs = parseEpochMsValue(numeric, unit);
+  return epochMs === null
+    ? temporalParseFailure("instant is outside the supported range")
+    : { ok: true, epochMs, kind: "datetime", precision: "millisecond" };
 }

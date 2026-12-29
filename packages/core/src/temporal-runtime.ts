@@ -28,6 +28,11 @@ export interface TemporalRuntime {
     raw: readonly CellValue[],
     options: Pick<ParsedColumnOptions, "timezone" | "disambiguation">,
   ) => ParsedColumnView["decision"];
+  readonly parseBound?: (
+    value: CellValue,
+    parser: TemporalParserSpec | "auto",
+    options: Pick<ParsedColumnOptions, "timezone" | "disambiguation">,
+  ) => number | null;
   readonly planAxis: (input: TemporalAxisPlanInput) => AxisGuidePlan;
   readonly parserKey: (parser: TemporalParserSpec) => string;
   readonly compileLabelFormat: (

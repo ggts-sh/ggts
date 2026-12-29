@@ -41,7 +41,7 @@ export function daysInMonth(year: number, month: number): number {
 /** The calendar repeats after 400 years. */
 const YEARS_400_MS = 146_097 * 86_400_000;
 
-/** @internal Convert calendar field scalars to UTC epoch ms (`Date.UTC` safe for years 0–99). */
+/** @internal Convert calendar field scalars to UTC epoch ms (`Date.UTC` safe for years 0–99 and max Date range). */
 export function utcEpochFields(
   year: number,
   month: number,
@@ -51,8 +51,35 @@ export function utcEpochFields(
   second: number,
   millisecond: number,
 ): number {
-  // `Date.UTC` reads the years 0 to 99 as 1900 to 1999.
-  return Date.UTC(year + 400, month - 1, day, hour, minute, second, millisecond) - YEARS_400_MS;
+  // `Date.UTC` reads the years 0 to 99 as 1900 to 1999; avoid shifting years
+  // near JS Date's +275760 ceiling so Date.UTC does not overflow to NaN.
+  return year > 200_000
+    ? Date.UTC(year, month - 1, day, hour, minute, second, millisecond)
+    : Date.UTC(year + 400, month - 1, day, hour, minute, second, millisecond) - YEARS_400_MS;
+}
+
+const UTC_OFFSET_RE = /^([+-])(\d{2}):?(\d{2})$/;
+
+/** @internal Parse a `±HH:MM` or `±HHMM` UTC offset string into signed ms (never `-0`). */
+export function parseUtcOffsetMs(offset: string): number | null {
+  const match = UTC_OFFSET_RE.exec(offset);
+  if (match === null) return null;
+  const hours = Number(match[2]);
+  const minutes = Number(match[3]);
+  if (hours > 23 || minutes > 59) return null;
+  const offsetMs = (hours * 60 + minutes) * 60_000;
+  if (offsetMs === 0) return 0;
+  return match[1] === "+" ? offsetMs : -offsetMs;
+}
+
+/** @internal Parse a numeric or numeric-string epoch value into validated epoch ms, or null. */
+export function parseEpochMsValue(value: unknown, unit: "seconds" | "milliseconds"): number | null {
+  if (typeof value !== "number" && typeof value !== "string") return null;
+  if (typeof value === "string" && value.trim() === "") return null;
+  const numeric = typeof value === "number" ? value : Number(value);
+  if (!Number.isFinite(numeric)) return null;
+  const epochMs = unit === "seconds" ? numeric * 1000 : numeric;
+  return Number.isFinite(new Date(epochMs).getTime()) ? epochMs : null;
 }
 
 /** @internal The number in `text` from `start` to `end`, or NaN if any char is not an ASCII digit. */

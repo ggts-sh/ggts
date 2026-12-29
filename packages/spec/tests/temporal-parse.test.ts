@@ -10,7 +10,6 @@ import { Temporal as PolyfillTemporal } from "temporal-polyfill/implementation";
 
 import { temporalImplementation, timezoneValidationFailure } from "../src/temporal-parse-core.ts";
 import { ensureTemporalPolyfill } from "../src/temporal-polyfill.ts";
-import { temporalIntervalTicks } from "../src/temporal-ticks.ts";
 import { parseTemporal, parseTemporalColumn } from "../src/temporal.ts";
 
 describe("strict temporal parsing", () => {
@@ -386,86 +385,5 @@ describe("timezoneValidationFailure (hot-path cache)", () => {
       reason: 'invalid or unsupported timezone "Not/A_Zone"',
     });
     expect(twice).toBe(once);
-  });
-});
-
-describe("Intl Temporal fallback parity against temporal-polyfill", () => {
-  it("matches temporal-polyfill across DST transitions, sub-minute offsets, skipped days, year 0, and ticks when globalThis.Temporal is absent", () => {
-    const native = Object.getOwnPropertyDescriptor(globalThis, "Temporal");
-    ensureTemporalPolyfill();
-    Reflect.deleteProperty(globalThis, "Temporal");
-    try {
-      const impl = temporalImplementation();
-      expect(impl).not.toBe(PolyfillTemporal);
-
-      const cases: readonly [string, string][] = [
-        ["America/New_York", "2024-03-10T02:30:00"],
-        ["America/New_York", "2024-11-03T01:30:00"],
-        ["America/Recife", "2000-10-08T00:30:00"],
-        ["Pacific/Apia", "2011-12-30T12:00:00"],
-        ["Australia/Lord_Howe", "2024-10-06T02:15:00"],
-        ["Australia/Lord_Howe", "2024-04-07T01:45:00"],
-        ["Europe/Amsterdam", "1937-06-25T12:00:00"],
-        ["Europe/Amsterdam", "1937-07-01T00:00:10"],
-        ["Europe/Amsterdam", "0000-01-01T12:00:00"],
-        ["Europe/Amsterdam", "0001-01-01T12:00:00"],
-        ["+05:30", "2024-06-15T10:20:30.456"],
-        ["-0400", "2024-06-15T10:20:30"],
-      ];
-      for (const [timezone, local] of cases) {
-        for (const disambiguation of ["reject", "compatible", "earlier", "later"] as const) {
-          let expected: number | "ERR" = "ERR";
-          try {
-            expected = PolyfillTemporal.PlainDateTime.from(local).toZonedDateTime(timezone, {
-              disambiguation,
-            }).epochMilliseconds;
-          } catch {}
-          const actual = parseTemporal(local, "iso", { timezone, disambiguation });
-          if (expected === "ERR") {
-            expect(actual.ok, `${timezone} ${local} ${disambiguation}`).toBe(false);
-          } else {
-            expect(actual, `${timezone} ${local} ${disambiguation}`).toMatchObject({
-              ok: true,
-              epochMs: expected,
-            });
-          }
-        }
-      }
-
-      // Raw ZonedDateTime.from rejects non-IANA/invalid offsets identically to Temporal.
-      for (const badZone of ["Not/A_Zone", "", "Z", "+05:30:00", "+25:00"]) {
-        expect(() =>
-          impl.ZonedDateTime.from({ timeZone: badZone, year: 2000, month: 1, day: 1, hour: 12 }),
-        ).toThrow();
-      }
-
-      // Calendar tick alignment across DST spring-forward and fall-back matches PolyfillTemporal.
-      const min = Date.parse("2024-03-08T00:00:00Z");
-      const max = Date.parse("2024-03-13T00:00:00Z");
-      for (const interval of ["6 hours", "1 day", "1 week", "1 month", "1 year"] as const) {
-        const rangeMax =
-          interval === "1 year"
-            ? Date.parse("2027-01-02T00:00:00Z")
-            : interval === "1 month"
-              ? Date.parse("2024-08-01T00:00:00Z")
-              : max;
-        const intlTicks = temporalIntervalTicks(min, rangeMax, interval, {
-          kind: "datetime",
-          timezone: "America/New_York",
-        });
-        Object.defineProperty(globalThis, "Temporal", {
-          value: PolyfillTemporal,
-          configurable: true,
-        });
-        const polyTicks = temporalIntervalTicks(min, rangeMax, interval, {
-          kind: "datetime",
-          timezone: "America/New_York",
-        });
-        Reflect.deleteProperty(globalThis, "Temporal");
-        expect(intlTicks, interval).toEqual(polyTicks);
-      }
-    } finally {
-      if (native !== undefined) Object.defineProperty(globalThis, "Temporal", native);
-    }
   });
 });

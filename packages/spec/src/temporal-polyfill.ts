@@ -15,7 +15,9 @@
  * into lifecycle.json by scripts/gen-lifecycle.ts.
  */
 // @lifecycle-default experimental
-import { daysInMonth, utcEpochFields } from "./temporal-iso.js";
+import { registerTemporalBoundResolver } from "./scale-temporal-config.js";
+import { parseTemporalBoundForConfig } from "./scale-temporal-rules.js";
+import { daysInMonth, parseUtcOffsetMs, utcEpochFields } from "./temporal-iso.js";
 import {
   registerTemporalPolyfill,
   type DateParts,
@@ -27,21 +29,15 @@ import {
 } from "./temporal-parse-core.js";
 
 const DAY_MS = 86_400_000;
+const MAX_EPOCH_MS = 8_640_000_000_000_000;
 const PROBE_MS = 30 * 3_600_000;
 const YEAR_1000_MS = Date.UTC(1000, 0, 1);
-const FIXED_OFFSET_RE = /^([+-])(\d{2}):?(\d{2})$/;
 const ISO_PLAIN_RE =
-  /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?)?$/;
+  /^([+-]\d{6}|\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,9}))?)?)?$/;
 
 function parseFixedTz(tz: string): number | null {
   if (tz === "UTC" || tz === "Etc/UTC" || tz === "Etc/GMT" || tz === "GMT") return 0;
-  const match = FIXED_OFFSET_RE.exec(tz);
-  if (match === null) return null;
-  const hours = Number(match[2]);
-  const minutes = Number(match[3]);
-  if (hours > 23 || minutes > 59) return null;
-  const offsetMs = (hours * 60 + minutes) * 60_000;
-  return match[1] === "+" ? offsetMs : -offsetMs;
+  return parseUtcOffsetMs(tz);
 }
 
 const fmtCache = /* @__PURE__ */ new Map<string, Intl.DateTimeFormat>();
@@ -75,7 +71,11 @@ function twoDigits(text: string, index: number): number {
 function instantToParts(epochMs: number, tz: string): DateParts {
   const fixed = parseFixedTz(tz);
   if (fixed !== null) {
-    const date = new Date(epochMs + fixed);
+    const shifted = epochMs + fixed;
+    if (Math.abs(shifted) > MAX_EPOCH_MS) {
+      throw new RangeError("Instant offset shifted outside supported Date range");
+    }
+    const date = new Date(shifted);
     return {
       year: date.getUTCFullYear(),
       month: date.getUTCMonth() + 1,
@@ -122,11 +122,8 @@ function instantToParts(epochMs: number, tz: string): DateParts {
   return { year, month, day, hour, minute, second, millisecond };
 }
 
-function offsetMsAt(epochMs: number, tz: string): number {
-  const fixed = parseFixedTz(tz);
-  if (fixed !== null) return fixed;
-  const parts = instantToParts(epochMs, tz);
-  return (
+function offsetMsFromParts(parts: DateParts, epochMs: number): number {
+  const offset =
     utcEpochFields(
       parts.year,
       parts.month,
@@ -135,8 +132,14 @@ function offsetMsAt(epochMs: number, tz: string): number {
       parts.minute,
       parts.second,
       parts.millisecond,
-    ) - epochMs
-  );
+    ) - epochMs;
+  return offset === 0 ? 0 : offset;
+}
+
+function offsetMsAt(epochMs: number, tz: string): number {
+  const fixed = parseFixedTz(tz);
+  if (fixed !== null) return fixed;
+  return offsetMsFromParts(instantToParts(epochMs, tz), epochMs);
 }
 
 function civilToEpochMs(
@@ -182,30 +185,52 @@ function civilToEpochMs(
   return disambiguation === "earlier" ? local - offAfter : local - offBefore;
 }
 
-function toDateParts(input: TemporalPlainDateTimeInput): DateParts {
-  if (typeof input === "string") {
-    const match = ISO_PLAIN_RE.exec(input);
-    if (match === null) throw new RangeError(`Invalid PlainDateTime string: ${input}`);
-    const frac = match[7];
-    const millisecond = frac === undefined ? 0 : Number(frac.slice(0, 3).padEnd(3, "0"));
-    return {
-      year: Number(match[1]),
-      month: Number(match[2]),
-      day: Number(match[3]),
-      hour: Number(match[4] ?? 0),
-      minute: Number(match[5] ?? 0),
-      second: Number(match[6] ?? 0),
-      millisecond,
-    };
+function clampInt(value: number, min: number, max: number): number {
+  const truncated = Math.trunc(value);
+  if (!Number.isFinite(truncated)) throw new RangeError("Invalid PlainDateTime field");
+  return Math.min(max, Math.max(min, truncated));
+}
+
+function parsePlainString(input: string): DateParts {
+  const match = ISO_PLAIN_RE.exec(input);
+  if (match === null) throw new RangeError(`Invalid PlainDateTime string: ${input}`);
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const hour = Number(match[4] ?? 0);
+  const minute = Number(match[5] ?? 0);
+  const rawSecond = Number(match[6] ?? 0);
+  const second = rawSecond === 60 ? 59 : rawSecond;
+  const frac = match[7];
+  const millisecond = frac === undefined ? 0 : Number(frac.slice(0, 3).padEnd(3, "0"));
+  if (
+    month < 1 ||
+    month > 12 ||
+    day < 1 ||
+    day > daysInMonth(year, month) ||
+    hour > 23 ||
+    minute > 59 ||
+    rawSecond > 60
+  ) {
+    throw new RangeError(`Out-of-range PlainDateTime string: ${input}`);
   }
+  return { year, month, day, hour, minute, second, millisecond };
+}
+
+function toDateParts(input: TemporalPlainDateTimeInput): DateParts {
+  if (typeof input === "string") return parsePlainString(input);
+  const year = Math.trunc(input.year);
+  if (!Number.isFinite(year)) throw new RangeError("Invalid PlainDateTime year");
+  const month = clampInt(input.month, 1, 12);
+  const day = clampInt(input.day, 1, daysInMonth(year, month));
   return {
-    year: input.year,
-    month: input.month,
-    day: input.day,
-    hour: input.hour ?? 0,
-    minute: input.minute ?? 0,
-    second: input.second ?? 0,
-    millisecond: input.millisecond ?? 0,
+    year,
+    month,
+    day,
+    hour: clampInt(input.hour ?? 0, 0, 23),
+    minute: clampInt(input.minute ?? 0, 0, 59),
+    second: clampInt(input.second ?? 0, 0, 59),
+    millisecond: clampInt(input.millisecond ?? 0, 0, 999),
   };
 }
 
@@ -255,20 +280,14 @@ function makePlainDateTime(parts: DateParts): TemporalPlainDateTime {
 const IntlTemporal: TemporalNamespace = {
   Instant: {
     fromEpochMilliseconds(epochMs: number) {
-      if (!Number.isFinite(epochMs)) throw new RangeError("Invalid epochMilliseconds");
+      if (!Number.isFinite(epochMs) || Math.abs(epochMs) > MAX_EPOCH_MS) {
+        throw new RangeError("Invalid epochMilliseconds");
+      }
       return {
         toZonedDateTimeISO(timeZone: string) {
+          const fixed = parseFixedTz(timeZone);
           const parts = instantToParts(epochMs, timeZone);
-          const offsetMs =
-            utcEpochFields(
-              parts.year,
-              parts.month,
-              parts.day,
-              parts.hour,
-              parts.minute,
-              parts.second,
-              parts.millisecond,
-            ) - epochMs;
+          const offsetMs = fixed ?? offsetMsFromParts(parts, epochMs);
           return { ...parts, offsetNanoseconds: offsetMs * 1_000_000 };
         },
       };
@@ -294,6 +313,9 @@ export function ensureTemporalPolyfill(): void {
   if (ensured) return;
   ensured = true;
   registerTemporalPolyfill(IntlTemporal);
+  registerTemporalBoundResolver(
+    (value, setup) => parseTemporalBoundForConfig(value, setup)?.epochMs ?? null,
+  );
 }
 
 // Side-effect for direct importers of this module (tests / explicit installs).
