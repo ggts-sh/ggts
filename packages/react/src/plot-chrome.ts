@@ -28,7 +28,7 @@ const REACT_PLOT_CHROME_CSS =
   `.gg-legend-target:focus-visible{outline:${FOCUS_OUTLINE};outline-offset:-2px}` +
   `.gg-legend-target-label,.gg-legend-filters legend{${SR_ONLY}}` +
   `.gg-legend-clear{position:absolute;display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;height:24px;margin:0;border:1px solid ${CHROME_BORDER};border-radius:0.2rem;padding:0 0.4rem;background:${TT_PAPER};color:${TT_INK};font:600 0.75rem/1 var(--gg-font-family,system-ui,sans-serif);letter-spacing:-0.01em;white-space:nowrap;pointer-events:auto;cursor:pointer;opacity:1;transition:opacity 180ms ease}` +
-  `@media (prefers-reduced-motion:reduce){.gg-legend-clear{transition:none}}` +
+  `@media (prefers-reduced-motion: reduce){.gg-legend-clear{transition:none}}` +
   `.gg-legend-clear-faded{opacity:0;pointer-events:none}` +
   `.gg-legend-clear:hover{background:color-mix(in srgb,var(--gg-tooltipInk,var(--gg-theme-tooltipInk,var(--gg-ink,#1f2328))) 6%,var(--gg-tooltipPaper,var(--gg-theme-tooltipPaper,var(--gg-paper,#fff))))}` +
   `.gg-legend-clear:focus-visible,.gg-legend-filters label:has(:focus-visible),.gg-legend-filters button:focus-visible{outline:${FOCUS_OUTLINE};outline-offset:2px}` +
@@ -36,7 +36,7 @@ const REACT_PLOT_CHROME_CSS =
   `.gg-legend-filters label,.gg-legend-filters button{display:inline-flex;min-height:44px;margin:0;padding:0 8px;align-items:center;gap:5px;border:1px solid ${CHROME_BORDER};border-radius:3px;background:${TT_PAPER};color:${TT_INK};font:inherit;white-space:nowrap}` +
   `.gg-legend-filters button{min-width:44px;justify-content:center}` +
   `.gg-legend-filters input{width:18px;height:18px;margin:0}` +
-  `@media (forced-colors:active){.gg-legend-target:hover,.gg-legend-target-active,.gg-legend-target[aria-pressed="true"]{border-color:Highlight;background:Canvas}.gg-legend-clear,.gg-legend-filters label,.gg-legend-filters button{border-color:ButtonText;background:Canvas;color:CanvasText}}`;
+  `@media (forced-colors: active){.gg-legend-target:hover,.gg-legend-target-active,.gg-legend-target[aria-pressed="true"]{border-color:Highlight;background:Canvas}.gg-legend-clear,.gg-legend-filters label,.gg-legend-filters button{border-color:ButtonText;background:Canvas;color:CanvasText}}`;
 
 export function ensureReactPlotChrome(): void {
   if (typeof document === "undefined") return;
