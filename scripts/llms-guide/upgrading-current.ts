@@ -474,48 +474,4 @@ and [agent workflow](/guide/agents) exercise the new package names.
 Earlier sections describe the pre-rename releases; old names in those notes
 refer to the packages published at that time.
 
-## 0.38 to 0.39
-
-### Explicit Temporal registration for spec-driven charts
-
-\`GGPlot\` no longer installs \`@js-temporal/polyfill\` when its module loads.
-The numeric scatter fixture drops 59.5 KB gzip as a result.
-
-Temporal scale children such as \`<ScaleXDate>\`, \`<ScaleYDatetime>\`, and
-\`<ScaleColorDate>\` install full Temporal parsing and guide planning, so
-component-composed temporal charts need no source change. ISO strings with no
-explicit temporal options keep the lean UTC inference path.
-
-Charts driven through \`spec\` or \`layers\` have no temporal child to install
-the runtime. Call \`installTemporal()\` once before mounting when those charts
-use an explicit temporal parser, timezone, date interval, or full Temporal
-guide planning. \`registerAll()\` includes the same install.
-
-\`\`\`svelte fragment
-<script lang="ts">
-  import { GGPlot, installTemporal } from "@ggsvelte/svelte";
-
-  installTemporal();
-
-  const temporalSpec = {
-    data: {
-      values: [
-        { when: "2026-01-01", value: 10 },
-        { when: "2026-02-01", value: 20 },
-        { when: "2026-03-01", value: 15 },
-      ],
-    },
-    layers: [{ geom: "point" as const, aes: { x: "when", y: "value" } }],
-    scales: {
-      x: {
-        type: "time" as const,
-        temporalKind: "date" as const,
-      },
-    },
-  };
-</script>
-
-<GGPlot spec={temporalSpec} width={480} height={320} />
-\`\`\`
-
 `;
