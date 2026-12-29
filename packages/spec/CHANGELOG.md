@@ -1,5 +1,23 @@
 # @ggts-sh/spec
 
+## 0.63.0
+
+### Minor Changes
+
+- d50c93e: Replace the `temporal-polyfill` runtime dependency with a built-in `Intl.DateTimeFormat` fallback, decouple lean ISO/config helpers from `temporal-parse.ts` and `scale-temporal-rules.ts`, and add an optional `resolveTemporalBound` hook on `structuralGateErrors` / `assertStructuralGate`. Full bundles and date-scale apps drop `temporal-polyfill` (~51 KB raw / ~17 KB gzip), and lean numeric bundles drop `temporal-parse.ts` and `temporal-parse-format.ts` (~7 KB raw / ~2.3 KB gzip).
+
+  Migration: none — additive.
+
+### Patch Changes
+
+- 4592b38: Compile `PlotSpecSchema` into a hash-consed `$defs` table with O(1) discriminator dispatch, narrow internal TypeBox imports to `typebox/type` and `typebox/schema`, and derive identity `GEOM_DEFAULTS` entries from `KNOWN_GEOMS`. Full bundles shrink by ~256 KB raw (~27 KB gzip) and drop 311 modules while accelerating `validate()`.
+
+  Migration: none — internal implementation.
+
+- e5dfa29: Collect tier-1 schema validation errors from the compiled `$defs` node table in `generated/plot-spec-validator.ts` instead of loading `PlotSpecSchema`, all 49 layer schemas, and `typebox/schema` at runtime inside `validate()`.
+
+  Migration: none — internal implementation.
+
 ## 0.62.0
 
 No changes in this release.
