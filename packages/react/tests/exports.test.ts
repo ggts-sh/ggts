@@ -32,6 +32,7 @@ describe("@ggts-sh/react public surface", () => {
     expect(react.createPlotInteraction).toBeTypeOf("function");
     expect(react.registerBasic).toBeTypeOf("function");
     expect(react.registerAll).toBeTypeOf("function");
+    expect(react.registerCanvas).toBeTypeOf("function");
     expect(react.installTemporal).toBeTypeOf("function");
   });
 });

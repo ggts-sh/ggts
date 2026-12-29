@@ -10,7 +10,7 @@ const rowsOf = (n: number, prefix: string) =>
 
 it("paints a canvas again only for another focus, a clear, and a new theme", async () => {
   const interaction = createPlotInteraction();
-  render(GGPlot, {
+  const { container } = render(GGPlot, {
     data: rowsOf(20, "r"),
     aes: { x: "x", y: "y" },
     layers: [
@@ -23,7 +23,9 @@ it("paints a canvas again only for another focus, a clear, and a new theme", asy
     interaction,
     interactionScope: scope,
   });
-  flushSync();
+  await vi.waitFor(() => {
+    expect(container.querySelector<HTMLElement>(".gg-plot-root")?.dataset["ggReady"]).toBe("true");
+  });
   const paint = vi.spyOn(CanvasRenderingContext2D.prototype, "clearRect");
   const focus = (keys: string[]) => {
     paint.mockClear();

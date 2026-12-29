@@ -1,7 +1,8 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { fireEvent, render } from "@testing-library/react";
 import { sceneToSVGString } from "@ggts-sh/core";
+import { registerCanvasPainter } from "@ggts-sh/core/dom";
 
 import {
   createPlotInteraction,
@@ -11,7 +12,16 @@ import {
   GeomPoint,
   GeomText,
   Inspect,
+  registerCanvas,
 } from "../src/index.js";
+
+beforeAll(() => {
+  registerCanvas();
+});
+
+afterAll(() => {
+  registerCanvasPainter(null);
+});
 
 vi.mock("@ggts-sh/core", async (importOriginal) => {
   const core = await importOriginal<typeof import("@ggts-sh/core")>();

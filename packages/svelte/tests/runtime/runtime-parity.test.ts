@@ -216,8 +216,8 @@ describe("Svelte runtime parity (#2299)", () => {
       width: 480,
       height: 320,
     });
-    flushSync();
     const root = container.querySelector<HTMLElement>(".gg-plot-root")!;
+    await until(() => root.dataset["ggReady"] === "true");
     const clear = vi.spyOn(CanvasRenderingContext2D.prototype, "clearRect");
     try {
       clear.mockClear();

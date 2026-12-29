@@ -20,6 +20,7 @@ export default defineConfig({
   optimizeDeps: {
     include: [
       "@ggts-sh/core",
+      "@ggts-sh/core/canvas",
       "@ggts-sh/core/data",
       "@ggts-sh/core/dom",
       "@ggts-sh/core/headless",

@@ -1,10 +1,13 @@
 import { fromAny } from "@total-typescript/shoehorn";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { GeometryBatch, RenderModel, Stratum } from "@ggts-sh/core";
+import { registerCanvasPainter } from "@ggts-sh/core/dom";
 
+import { registerCanvas } from "../../src/lib/lean.js";
 import MarkStrata from "../../src/lib/scene/MarkStrata.svelte";
 import { render } from "../helpers/render.js";
+import { until } from "../helpers/until.js";
 
 function model(partial: {
   runId?: number;
@@ -51,6 +54,10 @@ const emptyCanvasStratum: Stratum = {
 };
 
 describe("MarkStrata", () => {
+  afterEach(() => {
+    registerCanvasPainter(null);
+  });
+
   it("renders a single full SceneView for svg-only strata (no canvas sandwich)", () => {
     const { container } = render(MarkStrata, {
       model: model({}),
@@ -65,7 +72,7 @@ describe("MarkStrata", () => {
     expect(container.querySelector(".gg-plot")).not.toBeNull();
   });
 
-  it("preserves document-order sandwich for interleaved canvas/svg strata", () => {
+  it("preserves document-order sandwich for interleaved canvas/svg strata", async () => {
     const { container } = render(MarkStrata, {
       model: model({}),
       strata: [emptyCanvasStratum, emptySvgStratum, emptyCanvasStratum],
@@ -88,10 +95,10 @@ describe("MarkStrata", () => {
     });
     expect(ordered).toEqual(["chrome-bottom", "canvas", "marks", "canvas", "chrome-top"]);
     expect(root.querySelectorAll("canvas.gg-canvas").length).toBe(2);
-    expect(root.querySelectorAll(".gg-canvas-a11y").length).toBe(2);
+    await until(() => root.querySelectorAll(".gg-canvas-a11y").length === 2);
   });
 
-  it("does not call onPainted when canvas 2d context is unavailable", () => {
+  it("does not call onPainted when canvas 2d context is unavailable", async () => {
     const onPainted = vi.fn();
     const spy = vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
     try {
@@ -103,13 +110,29 @@ describe("MarkStrata", () => {
         onA11yToggle: () => {},
         onPainted,
       });
+      await until(() => spy.mock.calls.length > 0);
+      await Promise.resolve();
       expect(onPainted).not.toHaveBeenCalled();
     } finally {
       spy.mockRestore();
     }
   });
 
-  it("notifies onPainted with canvas:${si} keys after successful paint", async () => {
+  it("paints synchronously on mount when registerCanvas() is called first", () => {
+    registerCanvas();
+    const onPainted = vi.fn<(runId: number, stratumKey: string) => void>();
+    render(MarkStrata, {
+      model: model({ runId: 11 }),
+      strata: [emptyCanvasStratum],
+      interactionMasks: [],
+      a11yTableOpen: false,
+      onA11yToggle: () => {},
+      onPainted,
+    });
+    expect(onPainted).toHaveBeenCalledWith(11, "canvas:0");
+  });
+
+  it("notifies onPainted with canvas:${si} keys after successful lazy load and paint", async () => {
     const onPainted = vi.fn<(runId: number, stratumKey: string) => void>();
     render(MarkStrata, {
       model: model({ runId: 3 }),
@@ -119,9 +142,7 @@ describe("MarkStrata", () => {
       onA11yToggle: () => {},
       onPainted,
     });
-    // Attachment runs synchronously in testing-library render for attach.
-    await Promise.resolve();
-    expect(onPainted).toHaveBeenCalled();
+    await until(() => onPainted.mock.calls.length >= 2);
     const keys = onPainted.mock.calls.map((call) => call[1]);
     expect(keys).toContain("canvas:0");
     expect(keys).toContain("canvas:2");
@@ -145,9 +166,8 @@ describe("MarkStrata", () => {
         onA11yToggle: () => {},
         onPainted,
       });
-      await Promise.resolve();
+      await until(() => onPainted.mock.calls.length > 0);
       const afterMount = onPainted.mock.calls.length;
-      expect(afterMount).toBeGreaterThan(0);
 
       const waitFrame = () =>
         new Promise<void>((resolve) => {

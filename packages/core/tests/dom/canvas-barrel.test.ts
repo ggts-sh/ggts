@@ -16,6 +16,8 @@ describe("@ggts-sh/core/dom barrel surface", () => {
     expect(typeof dom.drawClippedToPanel).toBe("function");
     expect(typeof dom.drawBatch).toBe("function");
     expect(typeof dom.drawStratum).toBe("function");
+    expect(typeof dom.getCanvasPainter).toBe("function");
+    expect(typeof dom.registerCanvasPainter).toBe("function");
     expect("StaticQuadtree" in dom).toBe(false);
   });
 });

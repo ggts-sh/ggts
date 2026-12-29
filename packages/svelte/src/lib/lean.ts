@@ -478,7 +478,7 @@ export { registerEllipse, registerPolygon, registerSfLabel, registerSummary } fr
 export { registerManual, registerQqLine, registerRaster, registerSfText } from "@ggts-sh/core";
 export { PipelineError, registerSmooth, registerUnique, registerViolin } from "@ggts-sh/core";
 export { registerAlign, registerBasic, registerBin2d, registerCurve } from "@ggts-sh/core";
-export { registerRepel } from "@ggts-sh/core";
+export { registerCanvas } from "@ggts-sh/core/canvas";
 export { registerAll, registerBin, registerHex, registerSpoke, registerTile } from "@ggts-sh/core";
 export { registerAllColorKinds, registerAllStyleKinds, registerBandGuide } from "@ggts-sh/core";
 export { registerBasicAreas, registerBasicBars, registerBasicGlyphs } from "@ggts-sh/core";
@@ -490,7 +490,7 @@ export { registerIdentityColor, registerManualColor } from "@ggts-sh/core";
 export { registerNumericStyle, registerOrdinalColor, registerSequentialColor } from "@ggts-sh/core";
 export { planStrata, registerMap, registerQq, registerRug, registerSf } from "@ggts-sh/core";
 /** @lifecycle stable-intent */ export { renderToSVGString } from "@ggts-sh/core";
-export { runPipeline } from "@ggts-sh/core";
+export { registerRepel, runPipeline } from "@ggts-sh/core";
 export type { ColorstepsGuidePlan, ColorstepsGuideStep, DiscreteGuideEntry } from "@ggts-sh/core";
 export type { ResolvedColorScale, ResolvedStyleScale, ScaleDiagnosticFix } from "@ggts-sh/core";
 export type { ColorbarGuidePlan, ColorbarGuideTick, DiscreteGuidePlan } from "@ggts-sh/core";
