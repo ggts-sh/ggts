@@ -26,8 +26,8 @@ rather than creating a second policy.
 ### Opt-in facet, coord-transform, and polar registration
 
 Facet partitioning/layout (including strip contrast), post-stat coordinate
-transform projection/tessellation, and polar/radial coordinate projection now
-live behind three idempotent registration calls exported from \`@ggts-sh/core\`,
+transform projection/tessellation, and polar/radial coordinate projection live
+behind three idempotent registration calls exported from \`@ggts-sh/core\`,
 \`@ggts-sh/core/headless/register\`, \`@ggts-sh/svelte\`, \`@ggts-sh/svelte/lean\`,
 \`@ggts-sh/react\`, and \`@ggts-sh/react/lean\`:
 
@@ -42,9 +42,12 @@ Default entries (\`registerBasic()\`, \`registerAll()\`, \`@ggts-sh/core/render\
 \`@ggts-sh/svelte\`, and \`@ggts-sh/react\`) call all three. On
 \`@ggts-sh/core/headless\`, \`@ggts-sh/svelte/lean\`, and \`@ggts-sh/react/lean\`,
 spec-driven callers using facets, \`coordTransform()\`, or polar/radial
-coordinates call the matching register function once at startup, or render
-\`<FacetWrap>\`, \`<FacetGrid>\`, \`<Facet>\`, \`<CoordTransform>\`,
-\`<CoordPolar>\`, or \`<CoordRadial>\` (which self-register on import).
+coordinates call the matching register function at startup. Direct
+\`buildPanelCoordProjector(scales, { type: "radial" })\` callers require
+\`registerPolar()\`. On Svelte and React lean entries, \`<FacetWrap>\`,
+\`<FacetGrid>\`, \`<Facet>\`, \`<CoordPolar>\`, and \`<CoordRadial>\`
+self-register on import; on Svelte, \`<CoordTransform>\` self-registers too
+(React exposes \`<Coord>\` without self-registration).
 
 ## 0.60 to 0.61
 

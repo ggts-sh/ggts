@@ -7,7 +7,7 @@
  * one warning per run.
  */
 import type { ThemeTokens } from "../theme.js";
-import { getFacetRuntime } from "./facet-registry.js";
+import { requireFacetRuntime } from "./facet-registry.js";
 import {
   DEFAULT_AXIS_TITLE_OFFSET,
   LEGEND_EDGE_PAD,
@@ -205,7 +205,7 @@ export function collectPanelLayoutWarnings(input: PanelDiagnosticsInput): Pipeli
 
   const stripContrast =
     input.panelLayout.strip.show && input.panelLayout.stripBand > 0
-      ? (getFacetRuntime()?.stripContrastWarning(input) ?? null)
+      ? requireFacetRuntime().stripContrastWarning(input)
       : null;
 
   const candidates: (PipelineWarning | null)[] = [

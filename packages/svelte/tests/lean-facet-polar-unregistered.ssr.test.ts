@@ -1,8 +1,8 @@
 /**
  * Isolated SSR test: GGPlot without importing FacetWrap, CoordPolar,
  * CoordTransform, or host-init throws clear errors naming registerFacets, registerCoordTransform,
- * and registerPolar. Imports GGPlot.svelte directly because unbundled Vitest
- * evaluates every re-export of lean.ts (Vite tree-shakes unused re-exports).
+ * and registerPolar. Imports GGPlot.svelte without lean.ts because unbundled
+ * Vitest evaluates every re-export of lean.ts (Vite tree-shakes unused re-exports).
  */
 import { describe, expect, it } from "vitest";
 import { registerBasicPoints } from "@ggts-sh/core";
@@ -34,7 +34,7 @@ describe("lean entry unregistered facet, coordTransform, and polar", () => {
 
     expect(() =>
       renderSsrFixture(GGPlot, {
-        spec: { ...baseSpec, coord: { type: "transform", x: "log10" } },
+        spec: { ...baseSpec, coord: { type: "transform", x: { transform: "log10" } } },
         width: 320,
         height: 220,
       }),

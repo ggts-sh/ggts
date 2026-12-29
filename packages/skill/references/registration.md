@@ -11,15 +11,15 @@ a lean register list unless the user asked for a small bundle.
 `ggts render` already registers the full grammar. Svelte **children**
 self-register only the piece they are.
 
-| Surface                                                             | What is already registered                                                                                                    | What you must still call                                                                                                               |
-| ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `<Geom*>` child                                                     | that geom + its **default** stat; text/label also register repel                                                              | `register<Family>()` for a `stat="…"` override (from `@ggts-sh/svelte`) — e.g. `<GeomErrorbar stat="summary" />` → `registerSummary()` |
-| `<ScaleXDate>` / `<ScaleYDatetime>` / other Temporal scale children | `installTemporal()`                                                                                                           | nothing                                                                                                                                |
-| `<GGPlot>` from `@ggts-sh/react` or `@ggts-sh/svelte`               | `registerBasic()` + `installCandidates()` (identity geoms/stats, every color/style kind, band-axis planner, host hit-testing) | `registerAll()` for specialty geoms/stats; `installTemporal()` for spec/`layers` temporal charts that have no Temporal child           |
-| `<GGPlot>` from `@ggts-sh/react/lean` or `@ggts-sh/svelte/lean`     | `installCandidates()` only                                                                                                    | every family the chart uses (list below), or `registerAll()`                                                                           |
-| `@ggts-sh/core/render` import                                       | same basic tier as `registerBasic()`                                                                                          | specialty families + Temporal                                                                                                          |
-| `@ggts-sh/core/temporal` import                                     | Temporal polyfill + guides                                                                                                    | the rest of the grammar                                                                                                                |
-| CLI `ggts render`                                                   | full grammar                                                                                                                  | nothing                                                                                                                                |
+| Surface                                                             | What is already registered                                                                                                                                       | What you must still call                                                                                                               |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `<Geom*>` child                                                     | that geom + its **default** stat; text/label also register repel                                                                                                 | `register<Family>()` for a `stat="…"` override (from `@ggts-sh/svelte`) — e.g. `<GeomErrorbar stat="summary" />` → `registerSummary()` |
+| `<ScaleXDate>` / `<ScaleYDatetime>` / other Temporal scale children | `installTemporal()`                                                                                                                                              | nothing                                                                                                                                |
+| `<GGPlot>` from `@ggts-sh/react` or `@ggts-sh/svelte`               | `registerBasic()` + `installCandidates()` (identity geoms/stats, color/style kinds, band-axis planner, facets, coord transforms, polar coords, host hit-testing) | `registerAll()` for specialty geoms/stats; `installTemporal()` for spec/`layers` temporal charts that have no Temporal child           |
+| `<GGPlot>` from `@ggts-sh/react/lean` or `@ggts-sh/svelte/lean`     | `installCandidates()` only                                                                                                                                       | every family the chart uses (list below), or `registerAll()`                                                                           |
+| `@ggts-sh/core/render` import                                       | same basic tier as `registerBasic()`                                                                                                                             | specialty families + Temporal                                                                                                          |
+| `@ggts-sh/core/temporal` import                                     | Temporal polyfill + guides                                                                                                                                       | the rest of the grammar                                                                                                                |
+| CLI `ggts render`                                                   | full grammar                                                                                                                                                     | nothing                                                                                                                                |
 
 **Spec-driven Temporal:** ISO strings with no explicit temporal options keep
 the lean UTC path. Charts driven through `spec` or `layers` have no Temporal
@@ -67,9 +67,10 @@ brings back `registerBasic()`. One forgotten call fails at render:
 - Facets, coordinate transforms, and polar coordinates: `registerFacets()` for
   facet wrap/grid layout and strip contrast, `registerCoordTransform()` for
   `coordTransform()` projection and tessellation, and `registerPolar()` for
-  polar/radial coordinates (also installs `registerCoordTransform()`).
-  `<Facet>`, `<FacetWrap>`, `<FacetGrid>`, `<CoordTransform>`, `<CoordPolar>`,
-  and `<CoordRadial>` self-register.
+  polar/radial coordinates (calls `registerCoordTransform()`).
+  `<Facet>`, `<FacetWrap>`, `<FacetGrid>`, `<CoordPolar>`, and `<CoordRadial>`
+  self-register in Svelte and React; `<CoordTransform>` self-registers in
+  Svelte.
 - Legends: `registerDiscreteLegend()` / `registerContinuousLegend()` (the
   matching color register also pulls these).
 - Named themes: `@ggts-sh/core/headless` resolves only `default` and `void`.
@@ -78,6 +79,7 @@ brings back `registerBasic()`. One forgotten call fails at render:
   resolve every named theme.
 
 `registerAll()` covers every stat frame, every geom batch, repel positioning, every color kind
-(with catalogs), every style kind, the band-axis planner, Temporal, and
-interaction candidates. `registerBasic()` covers identity charts only; it
-does not install Temporal or specialty geoms/stats.
+(with catalogs), every style kind, the band-axis planner, facets, coord transforms, polar
+coordinates, Temporal, and interaction candidates. `registerBasic()` covers identity charts,
+facets, coord transforms, and polar coordinates; it does not install Temporal or specialty
+geoms/stats.

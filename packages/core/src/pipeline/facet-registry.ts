@@ -36,7 +36,7 @@ export function requireFacetRuntime(): FacetRuntime {
     throw new PipelineError(
       "unsupported-param",
       "/facet",
-      "Facet layout is not registered in this build. Call registerFacets() from @ggts-sh/core/headless/register once at startup, call registerBasic() / registerAll() from @ggts-sh/core, or render <FacetWrap> / <FacetGrid> / <Facet>.",
+      "Facet layout is not registered in this build. Call registerFacets() from @ggts-sh/core/headless/register at startup, call registerBasic() / registerAll() from @ggts-sh/core, or render <FacetWrap> / <FacetGrid> / <Facet>.",
     );
   }
   return runtime;

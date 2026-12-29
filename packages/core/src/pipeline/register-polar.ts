@@ -1,7 +1,6 @@
 /**
  * Granular registration for polar/radial coordinate projection, annular sector
- * geometry, and radial scale remapping. Also registers post-stat coordinate
- * projection/tessellation via registerCoordTransform().
+ * geometry, and radial scale remapping. Calls registerCoordTransform().
  * <CoordPolar>/<CoordRadial> self-register.
  *
  * @lifecycle experimental

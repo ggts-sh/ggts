@@ -36,7 +36,7 @@ export function requirePolarRuntime(): PolarRuntime {
     throw new PipelineError(
       "unsupported-param",
       "/coord",
-      "Polar/radial coordinates are not registered in this build. Call registerPolar() from @ggts-sh/core/headless/register once at startup, call registerBasic() / registerAll() from @ggts-sh/core, or render <CoordPolar> / <CoordRadial>.",
+      "Polar/radial coordinates are not registered in this build. Call registerPolar() from @ggts-sh/core/headless/register at startup, call registerBasic() / registerAll() from @ggts-sh/core, or render <CoordPolar> / <CoordRadial>.",
     );
   }
   return runtime;

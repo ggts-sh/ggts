@@ -12,13 +12,13 @@
  */
 // @lifecycle-default experimental
 // Side-effect contract of this subpath: importing `@ggts-sh/core/render`
-// registers basic geom batches + basic stat frames (identity charts).
+// registers basic geom batches, basic stat frames, facets, coord transforms,
+// and polar coordinates (identity charts).
 import { registerBasicStatFrames } from "./pipeline/frame-stats-register-basic.js";
 import { registerBasicGeomBatches } from "./pipeline/geometry-register-basic.js";
 import { registerAllColorKinds } from "./pipeline/register-color-all.js";
 import { registerAllStyleKinds } from "./pipeline/register-style-all.js";
 import { registerBandGuide } from "./layout/register-band-guide.js";
-import { registerCoordTransform } from "./pipeline/register-coord-transform.js";
 import { registerFacets } from "./pipeline/register-facets.js";
 import { registerPolar } from "./pipeline/register-polar.js";
 
@@ -28,7 +28,6 @@ registerAllColorKinds();
 registerAllStyleKinds();
 registerBandGuide();
 registerFacets();
-registerCoordTransform();
 registerPolar();
 
 export { batchMarkCount, CANVAS_AUTO_THRESHOLD, PipelineError } from "./pipeline/public-api.js";

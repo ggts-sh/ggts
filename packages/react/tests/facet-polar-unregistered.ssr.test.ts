@@ -1,8 +1,8 @@
 /**
  * Isolated SSR test: React GGPlot without importing FacetWrap, CoordPolar,
  * or host-init throws clear errors naming registerFacets, registerCoordTransform,
- * and registerPolar. Imports GGPlot.js directly because unbundled Vitest
- * evaluates every re-export of lean.ts (Vite tree-shakes unused re-exports).
+ * and registerPolar. Imports GGPlot.js without lean.ts because unbundled
+ * Vitest evaluates every re-export of lean.ts (Vite tree-shakes unused re-exports).
  */
 import { describe, expect, it } from "vitest";
 import { createElement } from "react";
@@ -38,7 +38,7 @@ describe("React lean entry unregistered facet, coordTransform, and polar", () =>
     expect(() =>
       renderToString(
         createElement(GGPlot, {
-          spec: { ...baseSpec, coord: { type: "transform", x: "log10" } },
+          spec: { ...baseSpec, coord: { type: "transform", x: { transform: "log10" } } },
           width: 320,
           height: 220,
         }),

@@ -1,7 +1,7 @@
 /**
  * Granular registration for post-stat coordinate transforms, path projection,
  * and adaptive segment tessellation.
- * <CoordTransform> self-registers; registerPolar() also calls this.
+ * <CoordTransform> (Svelte) and registerPolar() call this.
  *
  * @lifecycle experimental
  */
