@@ -108,6 +108,7 @@ describe("renderShell", () => {
     const src = renderShell(point);
     expect(src).not.toContain("<script module");
     expect(src).not.toContain('from "@ggts-sh/core"');
+    expect(src).not.toMatch(/\bregister(?!GeomLayer\b)[A-Z]/);
   });
 
   it("histogram/freqpoly register the bin stat (default stat, not geom name)", () => {

@@ -232,8 +232,9 @@
 </div>
 
 <!--
-  Default font-size is overridden from theme.fontSize at runtime (#753);
-  .gg-tooltip-more mixes solid color against tooltip paper for WCAG AA 4.5:1.
+  Default font-size (12.5px, tracked by smoke interaction VR baselines) is
+  overridden from theme.fontSize at runtime (#753); .gg-tooltip-more mixes solid
+  color against tooltip paper (not page --gg-paper) for WCAG AA 4.5:1.
 -->
 <style>
   .gg-tooltip,

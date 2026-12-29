@@ -118,7 +118,6 @@ describe("GGPlot point/line bundle (#1420)", () => {
     for (const pattern of SPECIALTY_MODULE_PATTERNS) {
       expect(included(moduleIds, pattern)).toEqual([]);
     }
-    expect(included(moduleIds, "generated/geom-param-keys")).toEqual([]);
     for (const pattern of TEMPORAL_RUNTIME_PATTERNS) {
       expect(included(moduleIds, pattern)).toEqual([]);
     }

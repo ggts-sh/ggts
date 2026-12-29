@@ -1,7 +1,7 @@
 /**
  * gen-geom-children — generates declaration-only <Geom*> shells for every
- * KNOWN_GEOMS entry (#1039). Param keys live in GEOM_PARAM_KEYS; shells only
- * wire types + createGeomLayer.
+ * KNOWN_GEOMS entry (#1039). Shells inline their per-geom PARAM_KEYS from
+ * GEOM_PARAM_KEYS and wire types + registerGeomLayer.
  *
  * Manifest: scripts/gen-geom-children-manifest.ts (ledger + completeness).
  * This file owns pure emission, index rewrite, and the CLI entrypoint.
@@ -130,7 +130,7 @@ function registrationBlock(spec: ShellSpec): string[] {
 
 /**
  * GeomJitter: flat width/height/seed assemble into positionParams (ggplot2
- * geom_jitter sugar). Param whitelist is still PointParams via the factory.
+ * geom_jitter sugar). Param whitelist is PointParams, inlined as PARAM_KEYS.
  */
 function renderJitterShell(spec: ShellSpec): string {
   const propsType =

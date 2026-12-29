@@ -1,11 +1,10 @@
 /**
- * Factory for declaration-only geom components (decision 0001, mechanism A).
+ * Public factory for declaration-only geom components (decision 0001, mechanism A).
  *
- * Every <GeomX> component is a thin shell: it destructures nothing, passes
- * its live `$props()` proxy here, and this factory registers a layer
- * descriptor whose getters read the proxy — so prop updates flow into the
- * plot's derived spec without re-registration. Param keys come from
- * `GEOM_PARAM_KEYS` (#1039), not a hand-copied third argument.
+ * Looks up `GEOM_PARAM_KEYS[geom]` and delegates to `registerGeomLayer` in
+ * `./layer.svelte.js`. Generated `<Geom*>` shells call `registerGeomLayer`
+ * directly with their inlined per-geom keys so lean bundles exclude the full
+ * 49-geom `GEOM_PARAM_KEYS` map.
  *
  * Init-time registration only (never in $effect); inert without a <GGPlot>
  * ancestor; unregisters on destroy (all measured in the M0a-1 spike).
