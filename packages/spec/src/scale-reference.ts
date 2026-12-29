@@ -149,15 +149,16 @@ export function scaleReferenceByFamily(): Readonly<
 }
 
 /** Display labels for capability families on the index page. */
-export const SCALE_FAMILY_LABELS: Readonly<Record<ScaleFamily, string>> = Object.freeze({
-  "position-continuous": "Position — continuous",
-  "position-binned": "Position — binned",
-  "position-temporal": "Position — temporal",
-  "position-discrete": "Position — discrete",
-  "color-fill": "Color and fill",
-  "numeric-style": "Size, linewidth, and alpha",
-  "finite-style": "Shape and linetype",
-});
+export const SCALE_FAMILY_LABELS: Readonly<Record<ScaleFamily, string>> =
+  /* @__PURE__ */ Object.freeze({
+    "position-continuous": "Position — continuous",
+    "position-binned": "Position — binned",
+    "position-temporal": "Position — temporal",
+    "position-discrete": "Position — discrete",
+    "color-fill": "Color and fill",
+    "numeric-style": "Size, linewidth, and alpha",
+    "finite-style": "Shape and linetype",
+  });
 
 /** Known scale reference slugs (for route entry generation). */
 export function knownScaleSlugs(): readonly string[] {

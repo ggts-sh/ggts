@@ -6,12 +6,12 @@
  * Module instance exceeds TS7056 declaration-serialize limits under composite
  * emit. The type-level Module is enough for SpecType / Static<>.
  */
-import Type, { type Static } from "typebox";
+import type { Module, Static } from "typebox/type";
 
 import type { NormalizedGeomName } from "./schema-catalog.js";
 import type { SpecDeclarations } from "./schema-declarations.js";
 
-type SpecModuleStatic = ReturnType<typeof Type.Module<typeof SpecDeclarations>>;
+type SpecModuleStatic = ReturnType<typeof Module<typeof SpecDeclarations>>;
 type SpecType<K extends keyof SpecModuleStatic> = Static<SpecModuleStatic[K]>;
 
 // ---------------------------------------------------------------------------

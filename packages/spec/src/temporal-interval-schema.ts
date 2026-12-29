@@ -2,7 +2,7 @@
  * TypeBox schemas for temporal intervals and labels (schema graph / validate only).
  * Runtime parse + label checks live in temporal-interval.ts without typebox.
  */
-import Type, { type TLiteral } from "typebox";
+import Type, { type TLiteral } from "./typebox-lite.js";
 
 import {
   TEMPORAL_LABEL_TOKENS,

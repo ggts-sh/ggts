@@ -3,7 +3,7 @@
  * Composed by schema-declarations.ts via spread; key insertion order is load-bearing.
  */
 
-import Type from "typebox";
+import Type from "./typebox-lite.js";
 
 export const DataDecls = {
   CellValue: Type.Union([Type.String(), Type.Number(), Type.Boolean(), Type.Null()], {

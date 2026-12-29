@@ -6,7 +6,7 @@ const repoRoot = join(import.meta.dir, "..");
 
 describe("plot-spec-validator.ts staleness", () => {
   it(
-    "committed file matches the TypeBox Code() emit (regenerate with bun run validator:gen)",
+    "committed file matches the compiled $defs validator emit (regenerate with bun run validator:gen)",
     async () => {
       const { plotSpecValidatorArtifact } = await import("./gen-plot-validator.ts");
       await plotSpecValidatorArtifact(repoRoot).check();
@@ -18,4 +18,56 @@ describe("plot-spec-validator.ts staleness", () => {
     },
     { timeout: 30_000 },
   );
+
+  it("fails loudly when a schema uses an unsupported JSON Schema keyword or combination", async () => {
+    const { compileSchemaValidatorSource } = await import("./gen-plot-validator.ts");
+    expect(() =>
+      compileSchemaValidatorSource({
+        $defs: { Root: { type: "number", multipleOf: 2 } },
+        $ref: "Root",
+      }),
+    ).toThrow(/unsupported JSON Schema keyword "multipleOf"/);
+    expect(() =>
+      compileSchemaValidatorSource({
+        $defs: { Root: { enum: ["a", "b"] } },
+        $ref: "Root",
+      }),
+    ).toThrow(/unsupported JSON Schema keyword "enum"/);
+    expect(() =>
+      compileSchemaValidatorSource({
+        $defs: { Root: { oneOf: [{ type: "string" }] } },
+        $ref: "Root",
+      }),
+    ).toThrow(/unsupported JSON Schema keyword "oneOf"/);
+    expect(() =>
+      compileSchemaValidatorSource({
+        $defs: { Root: { $ref: "Missing" } },
+        $ref: "Root",
+      }),
+    ).toThrow(/unresolved \$ref "Missing"/);
+    expect(() =>
+      compileSchemaValidatorSource({
+        $defs: { Root: { type: "number", minimum: Number.POSITIVE_INFINITY } },
+        $ref: "Root",
+      }),
+    ).toThrow(/non-finite numeric bound/);
+    expect(() =>
+      compileSchemaValidatorSource({
+        $defs: { Root: { type: "array", items: [{ type: "number" }] } },
+        $ref: "Root",
+      }),
+    ).toThrow(/tuple items array is unsupported/);
+    expect(() =>
+      compileSchemaValidatorSource({
+        $defs: { A: { $ref: "B" }, B: { $ref: "A" } },
+        $ref: "A",
+      }),
+    ).toThrow(/pure \$ref cycle/);
+    expect(() =>
+      compileSchemaValidatorSource({
+        $defs: { Root: { type: "object", properties: { ["__proto__"]: { type: "string" } } } },
+        $ref: "Root",
+      }),
+    ).toThrow(/unsupported "__proto__" property key/);
+  });
 });

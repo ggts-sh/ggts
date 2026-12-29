@@ -3,7 +3,7 @@
  * Composed by schema-declarations.ts via spread; key insertion order is load-bearing.
  */
 
-import Type from "typebox";
+import Type from "./typebox-lite.js";
 
 export const LayersSfBlankDecls = {
   SfLayer: Type.Object(

@@ -9,7 +9,7 @@
  *
  * Orchestrator: validate.ts. Error mapping: validate-map-errors.ts.
  */
-import { Value } from "typebox/value";
+import { Errors as schemaErrors } from "typebox/schema";
 
 import type { SpecError } from "./errors.js";
 import { Check as plotSpecSchemaCheck } from "./generated/plot-spec-validator.js";
@@ -127,8 +127,7 @@ function isRecord(v: unknown): v is Record<string, unknown> {
 
 /** True when the compiled check accepts this inline data in a plot. */
 function acceptsData(part: { data: unknown } | { datasets: Record<string, unknown> }): boolean {
-  const check = plotSpecSchemaCheck as (value: unknown) => boolean;
-  return check({ ...part, layers: [{ geom: "point" }] });
+  return plotSpecSchemaCheck({ ...part, layers: [{ geom: "point" }] });
 }
 
 /**
@@ -180,7 +179,7 @@ function mapLayerShapeErrors(layer: unknown, layerPath: string): LayerShapeResul
   const branch = GEOM_BRANCHES[geom as keyof typeof GEOM_BRANCHES];
   // `$defs` as the context resolves each `$ref` by name. Without it, TypeBox
   // searches the whole schema for every reference, so once per data cell.
-  const raw = Value.Errors(branch.$defs, branch, withoutValidData(layer));
+  const [, raw] = schemaErrors(branch.$defs, branch, withoutValidData(layer));
   return {
     branchOk: raw.length === 0,
     errors: mapValueErrors(raw, {
@@ -239,7 +238,7 @@ export function collectSchemaShapeErrors(input: Record<string, unknown>): Schema
   // re-reported alongside the branch-selected layer walk above.
   const shell = { ...withoutValidData(input), layers: [{ geom: "point" }] };
   errors.push(
-    ...mapValueErrors(Value.Errors(PlotSpecSchema.$defs, PlotSpecSchema, shell), {
+    ...mapValueErrors(schemaErrors(PlotSpecSchema.$defs, PlotSpecSchema, shell)[1], {
       schema: PlotSpecSchema,
       value: shell,
       pathPrefix: "",

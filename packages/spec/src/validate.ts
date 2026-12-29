@@ -90,7 +90,7 @@ export function validate(input: unknown, options?: ValidateOptions): ValidateRes
     // TypeBox's interpreted Value.Check / Value.Errors walk the cyclic schema
     // graph for every inline row. Use the compiled plot validator for the
     // common valid path, and Value.Errors only when building invalid diagnostics.
-    const schemaValid: boolean = (plotSpecSchemaCheck as (value: unknown) => boolean)(input);
+    const schemaValid = plotSpecSchemaCheck(input);
 
     // Tier-2 structural gate: run layerStructuralErrors only on branch-valid
     // layers. When the compiled plot check passed, LayerSpec's geom-discriminated

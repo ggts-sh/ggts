@@ -2,7 +2,6 @@ import { describe, expect, it } from "bun:test";
 import Compile from "typebox/compile";
 import { Settings } from "typebox/system";
 
-// @ts-expect-error generated emit is untyped
 import { Check } from "../src/generated/plot-spec-validator.ts";
 import { PlotSpecSchema } from "../src/schema.ts";
 
@@ -108,6 +107,74 @@ function corpus(): unknown[] {
       facet: { type: "grid", rows: "a", cols: "b", scales: "free_x" },
       coord: { type: "transform", x: "log10", y: "sqrt" },
     },
+    // Adversarial edge cases: prototype pollution / Object.prototype keys,
+    // non-finite numbers, -0, null prototype, non-enumerable keys, inherited
+    // invalid properties, Unicode grapheme clusters vs UTF-16 code units.
+    {
+      data: { values: [{ x: 1, y: 2 }] },
+      layers: [{ geom: "toString", aes: { x: { field: "x" }, y: { field: "y" } } }],
+    },
+    {
+      data: { values: [{ x: 1, y: 2 }] },
+      layers: [{ geom: "constructor", aes: { x: { field: "x" }, y: { field: "y" } } }],
+    },
+    {
+      data: { values: [{ x: 1, y: 2 }] },
+      layers: [{ geom: "point", aes: { x: { field: "x" }, y: { field: "y" } } }],
+      width: Number.NaN,
+    },
+    {
+      data: { values: [{ x: 1, y: 2 }] },
+      layers: [{ geom: "point", aes: { x: { field: "x" }, y: { field: "y" } } }],
+      width: Number.POSITIVE_INFINITY,
+    },
+    {
+      data: { values: [{ x: 1, y: 2 }] },
+      layers: [{ geom: "point", aes: { x: { field: "x" }, y: { field: "y" } } }],
+      width: -0,
+    },
+    {
+      data: { values: [{ x: 1, y: 2 }] },
+      layers: [
+        {
+          geom: "point",
+          aes: { x: { field: "x" }, y: { field: "y" } },
+          params: { alpha: -0, size: 1 },
+        },
+      ],
+    },
+    {
+      data: { values: [{ x: 1, y: 2 }] },
+      layers: [
+        {
+          geom: "point",
+          aes: { x: { field: "x" }, y: { field: "y" } },
+          params: { color: "#abc" },
+        },
+      ],
+      labs: { title: "👨‍👩‍👧‍👦".repeat(10) },
+    },
+    Object.assign(Object.create(null), {
+      data: { values: [{ x: 1, y: 2 }] },
+      layers: [{ geom: "point", aes: { x: { field: "x" }, y: { field: "y" } } }],
+    }),
+    Object.defineProperty(
+      {
+        data: { values: [{ x: 1, y: 2 }] },
+        layers: [{ geom: "point", aes: { x: { field: "x" }, y: { field: "y" } } }],
+      },
+      "hiddenExtra",
+      { value: true, enumerable: false },
+    ),
+    Object.assign(Object.create({ width: -1 }), {
+      data: { values: [{ x: 1, y: 2 }] },
+      layers: [{ geom: "point", aes: { x: { field: "x" }, y: { field: "y" } } }],
+    }),
+    (() => {
+      const sparseLayers: object[] = [];
+      sparseLayers[1] = { geom: "point", aes: { x: { field: "x" }, y: { field: "y" } } };
+      return { data: { values: [{ x: 1, y: 2 }] }, layers: sparseLayers };
+    })(),
   ];
   return specs;
 }
@@ -117,9 +184,8 @@ describe("generated plot-spec validator", () => {
     "agrees with a runtime-compiled validator across the corpus",
     () => {
       const compiled = runtimeCompiled();
-      const generated = Check as (value: unknown) => boolean;
       for (const [index, spec] of corpus().entries()) {
-        expect(generated(spec), `corpus[${index}]`).toBe(compiled.Check(spec));
+        expect(Check(spec), `corpus[${index}]`).toBe(compiled.Check(spec));
       }
     },
     { timeout: 30_000 },
@@ -129,7 +195,6 @@ describe("generated plot-spec validator", () => {
     "agrees on fuzzed mutations of a valid spec",
     () => {
       const compiled = runtimeCompiled();
-      const generated = Check as (value: unknown) => boolean;
       let state = 19;
       const rnd = () => (state = (state * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
       for (let i = 0; i < 500; i++) {
@@ -137,14 +202,16 @@ describe("generated plot-spec validator", () => {
           data: { values: [{ x: rnd(), y: rnd() }] },
           layers: [
             {
-              geom: ["point", "line", "col", "area", "text", "rect", "segment"][i % 7],
-              aes: { x: "x", y: "y" },
+              geom: ["point", "line", "col", "area", "text", "rect", "segment", "boxplot", "sf"][
+                i % 9
+              ],
+              aes: { x: { field: "x" }, y: { field: "y" } },
               params: rnd() < 0.5 ? { alpha: rnd() } : { alpha: rnd() * 2 },
             },
           ],
           width: rnd() < 0.8 ? 640 : -1,
         };
-        expect(generated(spec), `fuzz[${i}]`).toBe(compiled.Check(spec));
+        expect(Check(spec), `fuzz[${i}]`).toBe(compiled.Check(spec));
       }
     },
     { timeout: 30_000 },
