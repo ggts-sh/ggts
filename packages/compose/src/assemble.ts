@@ -95,6 +95,7 @@ export type AssemblePortableSpecInput = {
   readonly legend?: LegendSpec;
   readonly theme?: ThemeName | ThemeSpec;
   readonly labs?: Labs;
+  readonly edition?: number;
   readonly a11y?: A11yMode;
   /**
    * The assembled plot that is drawn now. It must not come from the `spec` input,
@@ -216,6 +217,7 @@ function materializeAndNormalize(draft: AssembleDraft, drawn: PortableSpec | nul
     ...(draft.legend !== undefined && { legend: draft.legend }),
     ...(draft.labs !== undefined && { labs: draft.labs }),
     ...(draft.theme !== undefined && { theme: draft.theme }),
+    ...(draft.edition !== undefined && { edition: draft.edition }),
   };
   return normalize(input);
 }
@@ -249,6 +251,7 @@ export function assemblePortableSpec(input: AssemblePortableSpecInput): Portable
     ...(input.legend !== undefined && { legend: input.legend }),
     ...(input.theme !== undefined && { theme: input.theme }),
     ...(input.labs !== undefined && { labs: input.labs }),
+    ...(input.edition !== undefined && { edition: input.edition }),
   };
   for (const plotLayer of input.plotLayers ?? []) {
     draft = foldPlotLayer(draft, plotLayer);

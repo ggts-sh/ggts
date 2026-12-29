@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
+import { plotRootInlineStyle } from "../../src/lib/assembly/root-style.js";
 import {
   CLEAR_CONTROL_GAP_PX,
   CLEAR_CONTROL_HEIGHT_PX,
   isDockedTooltipWidth,
   isTooltipDocked,
-  plotRootInlineStyle,
   plotTooltipDomId,
   resolveClearControlLayout,
   resolveCaptureAriaControls,

@@ -32,7 +32,7 @@ import {
   uniqueMappedFields,
 } from "../assembly/labels.js";
 import { isContainerWidthProp } from "@ggts-sh/compose";
-import { plotRootInlineStyle } from "../assembly/layout.js";
+import { plotRootInlineStyle } from "../assembly/root-style.js";
 import { themeTokensToCss } from "./theme-css.js";
 
 // ---------------------------------------------------------------------------

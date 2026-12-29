@@ -8,9 +8,11 @@
 import { installCandidateRuntime, getCandidateRuntime } from "./candidate-runtime.js";
 import type { CandidateBuildRuntime } from "./candidate-runtime.js";
 import { buildPipelineCandidates } from "./pipeline/build-candidates.js";
+import { createSemanticViewport } from "./semantic-viewport.js";
 
 const REAL_RUNTIME: CandidateBuildRuntime = {
   build: (input) => buildPipelineCandidates(input),
+  createViewport: (input) => createSemanticViewport(input),
 };
 
 /**

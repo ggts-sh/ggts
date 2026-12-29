@@ -52,16 +52,14 @@ import {
   type PlotInteractionScope,
   type ResolvedInteractionConfig,
 } from "./interaction/interaction.js";
-import {
-  ssrSafeDerived,
-  type CapabilityResolution,
-} from "./interaction/capability-resolution.svelte.js";
+import { type CapabilityResolution } from "./interaction/capability-resolution.svelte.js";
 import type { InspectionState } from "./inspection/inspection-state.svelte.js";
 import type { LegendFilterState } from "./legend/filter-state.svelte.js";
 import type { LegendFocusState } from "./legend/focus-state.svelte.js";
 import { isHostPlotLayer } from "./layers/types.js";
 import { readLegacyPlotKey, type EnginePlotProps } from "./plot-props.js";
 import type { PlotRuntime } from "./runtime/runtime.svelte.js";
+import { ssrSafeDerived } from "./runtime/ssr-derived.svelte.js";
 import {
   crosshairGlyphObstacles,
   glyphExtentsFromBatch,

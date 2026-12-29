@@ -1,1 +1,1 @@
-export { themeTokensToCss } from "@ggts-sh/core/interaction";
+export { themeTokensToCss } from "@ggts-sh/core/dom";

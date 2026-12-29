@@ -32,7 +32,9 @@ export interface RenderModel {
   guidePlans: readonly GuidePlan[];
   /** Per-panel post-stat coordinate forward/inverse projectors. */
   coordProjectors: readonly PanelCoordProjector[];
-  /** Model-owned plot-pixel ↔ semantic projection for interaction adapters. */
+  /** Model-owned plot-pixel ↔ semantic projection for interaction adapters.
+   *  Built on first read via `installCandidates()`; the lean
+   *  `@ggts-sh/core/render` entry throws here (full entry required). */
   viewport: SemanticViewport;
   /** Monotonic run identity (module-global, increases every runPipeline call). */
   runId: number;

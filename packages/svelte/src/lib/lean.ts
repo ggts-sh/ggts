@@ -14,14 +14,13 @@
 
 // Components
 /** @lifecycle stable-intent */ export { default as GGPlot } from "./GGPlot.svelte";
+/** @lifecycle experimental */ export { default as GGPlotStatic } from "./GGPlotStatic.svelte";
+export type { GGPlotStaticProps } from "./static-plot-props.js";
 export { default as Tooltip } from "./inspection/Tooltip.svelte";
 export { default as Inspect } from "./inspection/Inspect.svelte";
-export type {
-  LegendFilterBin,
-  LegendFilterClause,
-  LegendFilterOptions,
-} from "@ggts-sh/core/interaction";
-export type { LegendFilterEvent, LegendFilterInput } from "@ggts-sh/core/interaction";
+export type { LegendFilterBin, LegendFilterClause } from "@ggts-sh/core/interaction";
+export type { LegendFilterOptions, LegendFilterInput } from "@ggts-sh/core/interaction";
+export type { LegendFilterEvent } from "@ggts-sh/core/interaction";
 export { createPlotInteraction } from "./interaction/controller.svelte.js";
 export type { PlotInteractionMutationOptions } from "./interaction/controller.svelte.js";
 export type { CreatePlotInteractionOptions } from "./interaction/controller.svelte.js";
@@ -43,13 +42,8 @@ export type { ReadonlyZoomDomains, ResolvedInspectMode } from "./interaction/int
 export type { AreaMode, InteractionSource, LegendFocusOptions } from "./interaction/interaction.js";
 export type { IntervalSelection, LegendFocusChange, PlotDatum } from "./interaction/interaction.js";
 export type { InspectMode, LegendFocusClear, LegendFocusEvent } from "./interaction/interaction.js";
-export type {
-  InspectCrosshair,
-  InspectInput,
-  InteractionTool,
-  LegendFocusInput,
-} from "./interaction/interaction.js";
-export type { TooltipTotal } from "./interaction/interaction.js";
+export type { InspectCrosshair, InspectInput, TooltipTotal } from "./interaction/interaction.js";
+export type { InteractionTool, LegendFocusInput } from "./interaction/interaction.js";
 
 export type { BrushSelection, InspectOptions, PlotInspection } from "./interaction/interaction.js";
 export type { PlotSelection, PointSelection, TooltipContext } from "./interaction/interaction.js";
