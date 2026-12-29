@@ -248,7 +248,7 @@ jobs:
         # Keep the success gate; Dependabot and forks have no token, so skip
         # upload there rather than failing an otherwise green test job.
         if: success() && steps.content_hash.outputs.hit != 'true' && env.CODECOV_TOKEN != ''
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        uses: codecov/codecov-action@84b928902c8a96b3233d9019a0c1384c2a593d32 # v7.2.0
         with:
           token: ${{ secrets.CODECOV_TOKEN }}
           files: packages/svelte/coverage/browser/lcov.info
