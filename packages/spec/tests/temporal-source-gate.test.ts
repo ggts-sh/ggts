@@ -25,15 +25,14 @@ describe("temporal source gate", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("static-imports temporal-polyfill only from temporal-polyfill.ts", () => {
+  it("never imports npm temporal-polyfill anywhere in spec source", () => {
     const specSrc = join(import.meta.dir, "..", "src");
     const offenders = sourceFiles(specSrc).filter((path) => {
-      if (path.endsWith("temporal-polyfill.ts")) return false;
       const text = readFileSync(path, "utf8");
-      // Runtime import only — type-only `import("temporal-polyfill")` is fine.
       return (
-        /import\s+[^;]*from\s+["']temporal-polyfill["']/.test(text) ||
-        /require\s*\(\s*["']temporal-polyfill["']\s*\)/.test(text)
+        /from\s+["']temporal-polyfill(?:\/[^"']*)?["']/.test(text) ||
+        /import\s*\(\s*["']temporal-polyfill(?:\/[^"']*)?["']\s*\)/.test(text) ||
+        /require\s*\(\s*["']temporal-polyfill(?:\/[^"']*)?["']\s*\)/.test(text)
       );
     });
     expect(offenders).toEqual([]);
@@ -42,10 +41,13 @@ describe("temporal source gate", () => {
   it("keeps temporal-core modules free of runtime typebox and schema imports", () => {
     const specSrc = join(import.meta.dir, "..", "src");
     const files = [
+      "scale-temporal-config.ts",
       "scale-temporal-rules.ts",
       "validate-structure-style-bins.ts",
       "temporal-core-entry.ts",
+      "temporal-iso.ts",
       "temporal-parse-core.ts",
+      "temporal-parser-config.ts",
       "temporal-parse-format.ts",
       "temporal-parse.ts",
       "temporal-column.ts",

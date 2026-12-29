@@ -7,12 +7,8 @@
  * clock precision without allocating discarded typed arrays during inference.
  */
 import type { TemporalDecision } from "./temporal-column.js";
-import {
-  finestPrecision,
-  type TemporalKind,
-  type TemporalPrecision,
-} from "./temporal-parse-core.js";
-import { isoEpochMs } from "./temporal-parse.js";
+import { finestPrecision, isoEpochMs } from "./temporal-iso.js";
+import type { TemporalKind, TemporalPrecision } from "./temporal-parse-core.js";
 
 export type LeanFieldType = "quantitative" | "temporal" | "nominal";
 export type LeanNominalShape = "numbers" | "labels" | "mixed";

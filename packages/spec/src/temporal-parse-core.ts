@@ -11,15 +11,96 @@
  * (`temporal-polyfill.ts` → `ensureTemporalPolyfill`).
  */
 
+import {
+  daysInMonth,
+  finestPrecision,
+  isLeapYear,
+  parseUtcOffsetMs,
+  utcEpochFields,
+} from "./temporal-iso.js";
+
+export { finestPrecision, isLeapYear };
+
 /**
- * Runtime Temporal namespace shape (native or `temporal-polyfill`).
- * Type-only import path — no runtime edge to the polyfill package.
+ * Runtime Temporal namespace subset required by spec calendar math and tick
+ * alignment. Compatible with native `globalThis.Temporal`, `temporal-polyfill`,
+ * and the built-in `Intl.DateTimeFormat` fallback in `temporal-polyfill.ts`.
  */
-export type TemporalNamespace = (typeof import("temporal-polyfill"))["Temporal"];
+interface TemporalZonedInstant {
+  readonly year: number;
+  readonly month: number;
+  readonly day: number;
+  readonly hour: number;
+  readonly minute: number;
+  readonly second: number;
+  readonly millisecond: number;
+  readonly offsetNanoseconds: number;
+}
+
+export interface TemporalPlainDateTimeDuration {
+  readonly years?: number;
+  readonly months?: number;
+  readonly weeks?: number;
+  readonly days?: number;
+  readonly hours?: number;
+  readonly minutes?: number;
+  readonly seconds?: number;
+  readonly milliseconds?: number;
+}
+
+export interface TemporalPlainDateTime {
+  readonly year: number;
+  readonly month: number;
+  readonly day: number;
+  readonly hour: number;
+  readonly minute: number;
+  readonly second: number;
+  readonly millisecond: number;
+  toZonedDateTime(
+    timeZone: string,
+    options?: { readonly disambiguation?: TemporalDisambiguation },
+  ): { readonly epochMilliseconds: number };
+  add(duration: TemporalPlainDateTimeDuration): TemporalPlainDateTime;
+}
+
+export type TemporalPlainDateTimeInput =
+  | string
+  | {
+      readonly year: number;
+      readonly month: number;
+      readonly day: number;
+      readonly hour?: number;
+      readonly minute?: number;
+      readonly second?: number;
+      readonly millisecond?: number;
+    };
+
+export interface TemporalNamespace {
+  readonly Instant: {
+    fromEpochMilliseconds(epochMs: number): {
+      toZonedDateTimeISO(timeZone: string): TemporalZonedInstant;
+    };
+  };
+  readonly ZonedDateTime: {
+    from(input: {
+      readonly timeZone: string;
+      readonly year: number;
+      readonly month: number;
+      readonly day: number;
+      readonly hour?: number;
+      readonly minute?: number;
+      readonly second?: number;
+      readonly millisecond?: number;
+    }): unknown;
+  };
+  readonly PlainDateTime: {
+    from(input: TemporalPlainDateTimeInput): TemporalPlainDateTime;
+  };
+}
 
 let registeredPolyfill: TemporalNamespace | null = null;
 
-/** Wire `temporal-polyfill` (or a test double). Called from temporal-polyfill.ts. */
+/** Wire the built-in Intl Temporal fallback (or a test double). Called from temporal-polyfill.ts. */
 export function registerTemporalPolyfill(impl: TemporalNamespace): void {
   registeredPolyfill = impl;
 }
@@ -94,26 +175,6 @@ export type TemporalPrecision =
   | "second"
   | "millisecond";
 
-const PRECISION_RANK: Readonly<Record<TemporalPrecision, number>> = {
-  year: 0,
-  quarter: 1,
-  month: 2,
-  date: 3,
-  minute: 4,
-  second: 5,
-  millisecond: 6,
-};
-
-/** @internal Return the finer of two temporal precisions. */
-export function finestPrecision(
-  current: TemporalPrecision | null,
-  candidate: TemporalPrecision,
-): TemporalPrecision {
-  return current === null || PRECISION_RANK[candidate] > PRECISION_RANK[current]
-    ? candidate
-    : current;
-}
-
 /**
  * True when the requested scale kind keeps a slice of a fuller temporal value
  * (`time` keeps the clock; `monthDay` keeps the month and day).
@@ -177,16 +238,6 @@ export function temporalParseFailure(reason: string): TemporalParseResult {
   return { ok: false, reason };
 }
 
-export function isLeapYear(year: number): boolean {
-  return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
-}
-
-/** @internal Integer days in a Gregorian calendar month without Date allocations. */
-export function daysInMonth(year: number, month: number): number {
-  if (month === 2) return isLeapYear(year) ? 29 : 28;
-  return month === 4 || month === 6 || month === 9 || month === 11 ? 30 : 31;
-}
-
 function validateParts(parts: DateParts): string | null {
   if (!integerInRange(parts.year, 0, 9999)) {
     return "year must be an integer from 0000 through 9999";
@@ -217,23 +268,6 @@ function integerInRange(value: number, min: number, max: number): boolean {
   return Number.isInteger(value) && value >= min && value <= max;
 }
 
-/** The calendar repeats after 400 years. */
-const YEARS_400_MS = 146_097 * 86_400_000;
-
-/** @internal Convert calendar field scalars to UTC epoch ms (`Date.UTC` safe for years 0–99). */
-export function utcEpochFields(
-  year: number,
-  month: number,
-  day: number,
-  hour: number,
-  minute: number,
-  second: number,
-  millisecond: number,
-): number {
-  // `Date.UTC` reads the years 0 to 99 as 1900 to 1999.
-  return Date.UTC(year + 400, month - 1, day, hour, minute, second, millisecond) - YEARS_400_MS;
-}
-
 function utcEpoch(parts: DateParts): number {
   return utcEpochFields(
     parts.year,
@@ -248,13 +282,7 @@ function utcEpoch(parts: DateParts): number {
 
 function parseOffset(offset: string): number | null {
   if (offset === "Z") return 0;
-  const match = /^([+-])(\d{2}):?(\d{2})$/.exec(offset);
-  if (match === null) return null;
-  const hours = Number(match[2]);
-  const minutes = Number(match[3]);
-  if (hours > 23 || minutes > 59) return null;
-  const total = (hours * 60 + minutes) * 60_000;
-  return match[1] === "+" ? total : -total;
+  return parseUtcOffsetMs(offset);
 }
 
 /**
@@ -282,7 +310,11 @@ function hasTemporalImplementation(): boolean {
 }
 
 /** Allocation-free UTC aliases — shared across spec and core. */
-export const UTC_TIMEZONE_ALIASES: ReadonlySet<string> = new Set(["UTC", "Etc/UTC", "Z"]);
+export const UTC_TIMEZONE_ALIASES: ReadonlySet<string> = /* @__PURE__ */ new Set([
+  "UTC",
+  "Etc/UTC",
+  "Z",
+]);
 
 /**
  * null = valid zone; TemporalParseResult = memoized failure for invalid zones.
@@ -292,7 +324,7 @@ export const UTC_TIMEZONE_ALIASES: ReadonlySet<string> = new Set(["UTC", "Etc/UT
 let timezoneValidityCache: {
   temporal?: TemporalNamespace;
   byZone: Map<string, TemporalParseResult | null>;
-} = { byZone: new Map() };
+} | null = null;
 
 export function timezoneValidationFailure(
   timezone: string | undefined,
@@ -306,7 +338,7 @@ export function timezoneValidationFailure(
     );
   }
   const Temporal = temporalImplementation();
-  if (timezoneValidityCache.temporal !== Temporal) {
+  if (timezoneValidityCache === null || timezoneValidityCache.temporal !== Temporal) {
     timezoneValidityCache = { temporal: Temporal, byZone: new Map() };
   }
   const { byZone } = timezoneValidityCache;
@@ -361,13 +393,13 @@ type BlockOffsets = Map<number, number | null | undefined>;
  * Offsets of the last zones, one for each block of local days. `null`: the offset changes near the
  * block, so Temporal must decide for each cell.
  */
-let zoneOffsets: { temporal?: TemporalNamespace; byZone: Map<string, BlockOffsets> } = {
-  byZone: new Map(),
-};
+let zoneOffsets: { temporal?: TemporalNamespace; byZone: Map<string, BlockOffsets> } | null = null;
 
 function offsetsOf(timezone: string): BlockOffsets {
   const temporal = temporalImplementation();
-  if (zoneOffsets.temporal !== temporal) zoneOffsets = { temporal, byZone: new Map() };
+  if (zoneOffsets === null || zoneOffsets.temporal !== temporal) {
+    zoneOffsets = { temporal, byZone: new Map() };
+  }
   const { byZone } = zoneOffsets;
   let byBlock = byZone.get(timezone);
   if (byBlock === undefined) {

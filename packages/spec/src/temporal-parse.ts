@@ -8,14 +8,21 @@
  */
 
 import {
+  canonicalTemporalParserKey,
+  digits,
+  hasIsoDatePrefix,
+  isoEpochMs,
+  parseEpochMsValue,
+  parseIsoFractionEnd,
+  parseIsoPrecision,
+} from "./temporal-iso.js";
+import {
   DEFAULT_PARTS,
   MONTH_DAY_REFERENCE_YEAR,
   TEMPORAL_PARSER_NAMES,
-  daysInMonth,
   partsToEpoch,
   temporalParseFailure,
   timezoneValidationFailure,
-  utcEpochFields,
   withMetadata,
   type DateParts,
   type TemporalParseOptions,
@@ -24,11 +31,13 @@ import {
   type TemporalParserSpec,
   type TemporalPrecision,
 } from "./temporal-parse-core.js";
-import { exactFormatConfigurationError, parseExactFormat } from "./temporal-parse-format.js";
+import { parseExactFormat } from "./temporal-parse-format.js";
+import { temporalParserConfigurationError } from "./temporal-parser-config.js";
 
 // Stable public import path: re-export foundation surface from this module.
 // TemporalParserSpecSchema lives in temporal-parse-schema.ts so this module
 // carries no TypeBox runtime dependency.
+export { canonicalTemporalParserKey, isoEpochMs, temporalParserConfigurationError };
 export {
   MONTH_DAY_REFERENCE_YEAR,
   TEMPORAL_PARSER_NAMES,
@@ -55,111 +64,11 @@ const MD_RE = /^(?:--)?(?:(\d{4})[-/.])?(\d{1,2})[-/.](\d{1,2})$/;
 const ORDERED_DATE_RE =
   /^(\d{1,4})([-/.])(\d{1,4})\2(\d{1,4})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?$/;
 
-/** The number in `text` from `start` to `end`, or NaN if one of these characters is no digit. */
-function digits(text: string, start: number, end: number): number {
-  let number = 0;
-  for (let i = start; i < end; i++) {
-    const digit = text.codePointAt(i)! - 48;
-    if (!(digit >= 0 && digit <= 9)) return NaN;
-    number = number * 10 + digit;
-  }
-  return number;
-}
-
-const ISO_FORMAT_FAILURE: TemporalParseResult = Object.freeze({
+const ISO_FORMAT_FAILURE: TemporalParseResult = /* @__PURE__ */ Object.freeze({
   ok: false,
   reason: "expected strict ISO YYYY-MM-DD with an optional time and offset",
 });
-const UTC_OPTIONS: TemporalParseOptions = Object.freeze({});
-
-function hasIsoDatePrefix(value: string): boolean {
-  const len = value.length;
-  if (len < 10 || (len > 10 && len < 16)) return false;
-  const c0 = value.codePointAt(0);
-  return c0 !== undefined && c0 >= 48 && c0 <= 57 && value[4] === "-" && value[7] === "-";
-}
-
-function parseIsoFractionEnd(value: string): number {
-  let end = 20;
-  while (end < 29 && digits(value, end, end + 1) >= 0) end++;
-  return end;
-}
-
-function parseIsoOffsetMs(value: string, start: number): number {
-  const rem = value.length - start;
-  if (rem === 0) return 0;
-  if (rem === 1) return value[start] === "Z" ? 0 : Number.NaN;
-  const sign = value[start] === "+" ? 1 : value[start] === "-" ? -1 : 0;
-  if (sign === 0) return Number.NaN;
-  let offH = Number.NaN;
-  let offM = Number.NaN;
-  if (rem === 5) {
-    offH = digits(value, start + 1, start + 3);
-    offM = digits(value, start + 3, start + 5);
-  } else if (rem === 6 && value[start + 3] === ":") {
-    offH = digits(value, start + 1, start + 3);
-    offM = digits(value, start + 4, start + 6);
-  }
-  if (Number.isNaN(offH + offM) || offH > 23 || offM > 59) return Number.NaN;
-  return sign * (offH * 60 + offM) * 60_000;
-}
-
-function parseIsoPrecision(value: string): TemporalPrecision {
-  if (value.length === 10) return "date";
-  if (value[16] !== ":") return "minute";
-  return value[19] === "." ? "millisecond" : "second";
-}
-
-function isValidIsoCalendar(
-  year: number,
-  month: number,
-  day: number,
-  hour: number,
-  minute: number,
-  second: number,
-  millisecond: number,
-): boolean {
-  if (Number.isNaN(year + month + day + hour + minute + second + millisecond)) return false;
-  if (month < 1 || month > 12 || day < 1 || day > daysInMonth(year, month)) return false;
-  return hour <= 23 && minute <= 59 && second <= 59 && millisecond <= 999;
-}
-
-/**
- * Allocation-free strict ISO-8601 UTC epoch parser for lean hot paths.
- * Returns epoch milliseconds, or `undefined` when invalid or non-ISO.
- */
-export function isoEpochMs(value: string): number | undefined {
-  if (!hasIsoDatePrefix(value)) return undefined;
-  const year = digits(value, 0, 4);
-  const month = digits(value, 5, 7);
-  const day = digits(value, 8, 10);
-  let hour = 0;
-  let minute = 0;
-  let second = 0;
-  let millisecond = 0;
-  let end = 10;
-  if (value.length > 10) {
-    if ((value[10] !== "T" && value[10] !== " ") || value[13] !== ":") return undefined;
-    hour = digits(value, 11, 13);
-    minute = digits(value, 14, 16);
-    end = 16;
-    if (value[16] === ":") {
-      second = digits(value, 17, 19);
-      end = 19;
-      if (value[19] === ".") {
-        end = parseIsoFractionEnd(value);
-        if (end === 20) return undefined;
-        const used = Math.min(end, 23);
-        millisecond = digits(value, 20, used) * 10 ** (23 - used);
-      }
-    }
-  }
-  const offsetMs = parseIsoOffsetMs(value, end);
-  if (Number.isNaN(offsetMs)) return undefined;
-  if (!isValidIsoCalendar(year, month, day, hour, minute, second, millisecond)) return undefined;
-  const epochMs = utcEpochFields(year, month, day, hour, minute, second, millisecond) - offsetMs;
-  return Number.isFinite(epochMs) ? epochMs : undefined;
-}
+const UTC_OPTIONS: TemporalParseOptions = /* @__PURE__ */ Object.freeze({});
 
 function parseIsoTime(
   value: string,
@@ -361,17 +270,6 @@ function parseOrdered(
   );
 }
 
-/** Returns a stable reason when parser options are invalid independent of data. */
-export function temporalParserConfigurationError(
-  parser: TemporalParserSpec | "auto",
-  options: TemporalParseOptions = {},
-): string | null {
-  const timezoneFailure = timezoneValidationFailure(options.timezone);
-  if (timezoneFailure !== null && !timezoneFailure.ok) return timezoneFailure.reason;
-  if (parser === "auto" || typeof parser === "string" || "epoch" in parser) return null;
-  return exactFormatConfigurationError(parser.format, options);
-}
-
 export function parseTemporal(
   value: unknown,
   parser: TemporalParserSpec,
@@ -408,25 +306,8 @@ function parseEpoch(value: unknown, unit: "seconds" | "milliseconds"): TemporalP
   }
   const numeric = typeof value === "number" ? value : Number(value);
   if (!Number.isFinite(numeric)) return temporalParseFailure(`expected finite epoch ${unit}`);
-  const epochMs = unit === "seconds" ? numeric * 1000 : numeric;
-  return Number.isFinite(new Date(epochMs).getTime())
-    ? { ok: true, epochMs, kind: "datetime", precision: "millisecond" }
-    : temporalParseFailure("instant is outside the supported range");
-}
-
-function fnv1a(value: string): string {
-  let hash = 0x811c9dc5;
-  for (let index = 0; index < value.length; index++) {
-    const codePoint = value.codePointAt(index)!;
-    hash ^= codePoint;
-    hash = Math.imul(hash, 0x01000193);
-    if (codePoint > 0xffff) index++;
-  }
-  return (hash >>> 0).toString(16).padStart(8, "0");
-}
-
-export function canonicalTemporalParserKey(parser: TemporalParserSpec): string {
-  if (typeof parser === "string") return `name:${parser}`;
-  if ("epoch" in parser) return `epoch:${parser.epoch}`;
-  return `format:${fnv1a(parser.format)}:${JSON.stringify(parser.format)}`;
+  const epochMs = parseEpochMsValue(numeric, unit);
+  return epochMs === null
+    ? temporalParseFailure("instant is outside the supported range")
+    : { ok: true, epochMs, kind: "datetime", precision: "millisecond" };
 }

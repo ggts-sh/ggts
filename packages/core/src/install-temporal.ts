@@ -6,9 +6,11 @@ import {
   canonicalTemporalParserKey,
   ensureTemporalPolyfill,
   inferTemporalColumn,
+  parseTemporal,
   parseTemporalColumn,
   type TemporalParserSpec,
 } from "@ggts-sh/spec";
+import { isoEpochMs, UTC_TIMEZONE_ALIASES } from "@ggts-sh/spec/temporal-core";
 
 import { compileTemporalLabelFormat } from "./layout/format-temporal-labels.js";
 import type { TemporalLabelFormatOptions } from "./layout/format-temporal-labels.js";
@@ -49,6 +51,24 @@ export function installTemporalWithoutPolyfill(): void {
     },
     inferColumn: (raw: readonly CellValue[], options) =>
       inferTemporalColumn(raw, toSpecParseOptions(options)),
+    parseBound: (value, parser, options) => {
+      const specOptions = toSpecParseOptions(options);
+      if (parser !== "auto") {
+        const result = parseTemporal(value, parser, specOptions);
+        return result.ok && Number.isFinite(result.epochMs) ? result.epochMs : null;
+      }
+      if (
+        typeof value === "string" &&
+        (specOptions.timezone === undefined || UTC_TIMEZONE_ALIASES.has(specOptions.timezone))
+      ) {
+        const iso = isoEpochMs(value);
+        if (iso !== undefined) return iso;
+      }
+      const parsed = parseTemporalColumn([value], "auto", specOptions);
+      return parsed.valid[0] === 1 && Number.isFinite(parsed.semantic[0])
+        ? parsed.semantic[0]!
+        : null;
+    },
     planAxis: planTemporalAxis,
     parserKey: (parser: TemporalParserSpec) => canonicalTemporalParserKey(parser),
     compileLabelFormat: (pattern, options) =>

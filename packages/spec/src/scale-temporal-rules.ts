@@ -7,15 +7,26 @@
  * path. Single-value bound parsing calls `parseTemporal` / auto candidate
  * matching directly without wrapping values in single-element arrays.
  */
+import {
+  extractScaleTemporalConfig,
+  isTemporalScaleKind,
+  parseExplicitDomainBounds,
+  parseMonotonicBinnedBounds,
+  scaleRequestsTime,
+  temporalParserUsable,
+  type ChannelFieldUse,
+  type ExtractedScaleTemporalConfig,
+  type ParsedTemporalBound,
+  type ScaleTemporalConfigInput,
+  type TemporalCensorRecovery,
+} from "./scale-temporal-config.js";
 import type { TemporalDecision } from "./temporal-column.js";
 import {
   kindReducesFullValue,
-  type TemporalDisambiguation,
   type TemporalKind,
   type TemporalParseOptions,
   type TemporalParseResult,
   type TemporalParserSpec,
-  type TemporalScaleKind,
 } from "./temporal-parse-core.js";
 import {
   AUTO_ORDERED_PARSERS,
@@ -26,177 +37,18 @@ import {
 } from "./temporal-parse.js";
 import type { FieldEvidenceEntry } from "./validate-data-evidence.js";
 
-/** Channel field use collected during the layer walk (position, color, or style). */
-export interface ChannelFieldUse {
-  field: string;
-  path: string;
-  layerIndex: number;
-}
-
-/** Loose scale config shape shared by position, color, numeric-style, and binned-style checks. */
-export interface ScaleTemporalConfigInput {
-  readonly type?: unknown;
-  readonly temporalKind?: unknown;
-  readonly parse?: unknown;
-  readonly timezone?: unknown;
-  readonly disambiguation?: unknown;
-  readonly parseFailure?: unknown;
-  readonly domain?: unknown;
-  readonly breaks?: unknown;
-  readonly dateBreaks?: unknown;
-  readonly dateMinorBreaks?: unknown;
-  readonly dateLabels?: unknown;
-  readonly locale?: unknown;
-  readonly weekStart?: unknown;
-}
-
-export interface ExtractedScaleTemporalConfig {
-  readonly requestsTemporal: boolean;
-  readonly parseUsable: boolean;
-  readonly inputsUsable: boolean;
-  readonly parser: TemporalParserSpec | "auto";
-  readonly hasExplicitParser: boolean;
-  readonly hasEpochParser: boolean;
-  readonly options: TemporalParseOptions;
-  readonly temporalKind: string | undefined;
-  readonly censorsFailures: boolean;
-  readonly position: boolean;
-}
-
-export interface ParsedTemporalBound {
-  readonly epochMs: number;
-  readonly kind: TemporalKind;
-}
-
-export interface ExplicitDomainBounds {
-  readonly hasExplicitDomain: boolean;
-  readonly domainBlocksRecovery: boolean;
-  readonly bounds: readonly [number, number] | null;
-}
-
-export interface TemporalCensorRecovery {
-  readonly hasExplicitDomain: boolean;
-  /** Authored domain exists but is not a usable two non-null endpoint bound. */
-  readonly domainBlocksRecovery: boolean;
-  readonly hasBinnedBreaks: boolean;
-  /** Authored binned breaks array exists but fails non-null monotonic validation. */
-  readonly binnedBreaksMalformed: boolean;
-  readonly trainingFields: ReadonlySet<string>;
-  readonly constantTrains: boolean;
-  /**
-   * Channel values (scaled constants or sibling fields) that parse under the
-   * configured/auto parser but conflict with temporalKind — runtime includes
-   * them in the channel column and throws color-temporal-kind / style-temporal-kind.
-   */
-  readonly kindConflicts: boolean;
-  readonly conflictingKind: TemporalKind | null;
-  readonly conflictingKinds: ReadonlySet<TemporalKind>;
-}
-
-const TEMPORAL_SCALE_KINDS: ReadonlySet<string> = new Set(["date", "datetime", "time", "monthDay"]);
-
-function isTemporalScaleKind(value: string): value is TemporalScaleKind {
-  return TEMPORAL_SCALE_KINDS.has(value);
-}
-
-/**
- * True when a scale's `parse` value is safe to hand to temporal helpers.
- *
- * A schema-invalid parser (e.g. `123`, `true`, `{}`, `[]`) is collected as a
- * schema error, but tier-2 and structural checks still run. Only `undefined`,
- * a string, or a well-formed `{ epoch }` / `{ format }` object is usable.
- */
-export function temporalParserUsable(parse: unknown): boolean {
-  if (parse === undefined || typeof parse === "string") return true;
-  if (typeof parse !== "object" || parse === null || Array.isArray(parse)) return false;
-  return (
-    typeof (parse as { epoch?: unknown }).epoch === "string" ||
-    typeof (parse as { format?: unknown }).format === "string"
-  );
-}
-
-function nonPositionRequestsTemporal(config: ScaleTemporalConfigInput | undefined): boolean {
-  return [config?.temporalKind, config?.parse, config?.timezone, config?.disambiguation].some(
-    (value) => value !== undefined,
-  );
-}
-
-function positionRequestsTemporal(config: ScaleTemporalConfigInput | undefined): boolean {
-  if (config?.type === "band") return false;
-  if (config?.type === "time") return true;
-  return [
-    config?.parse,
-    config?.temporalKind,
-    config?.timezone,
-    config?.disambiguation,
-    config?.parseFailure,
-    config?.dateBreaks,
-    config?.dateMinorBreaks,
-    config?.dateLabels,
-    config?.type === undefined ? config?.locale : undefined,
-    config?.weekStart,
-  ].some((value) => value !== undefined);
-}
-
-/** True when a position axis scale config requests temporal semantics (not band). */
-export function scaleRequestsTime(
-  scales: Record<string, unknown> | undefined,
-  axis: "x" | "y",
-): boolean {
-  return positionRequestsTemporal(scales?.[axis] as ScaleTemporalConfigInput | undefined);
-}
-
-function isOptionalString(value: unknown): boolean {
-  return value === undefined || typeof value === "string";
-}
-
-function isEpochParser(parse: unknown, parseUsable: boolean): boolean {
-  return parseUsable && typeof parse === "object" && parse !== null && "epoch" in parse;
-}
-
-function buildTemporalParseOptions(
-  config: ScaleTemporalConfigInput | undefined,
-): TemporalParseOptions {
-  const options: TemporalParseOptions = {};
-  if (typeof config?.timezone === "string") options.timezone = config.timezone;
-  if (typeof config?.disambiguation === "string") {
-    options.disambiguation = config.disambiguation as TemporalDisambiguation;
-  }
-  return options;
-}
-
-/**
- * Extract normalized temporal configuration from a scale spec.
- * `monthDay` defaults `parse` to `"md"` strictly when `position` is true.
- */
-export function extractScaleTemporalConfig(
-  config: ScaleTemporalConfigInput | undefined,
-  opts?: { readonly position?: boolean },
-): ExtractedScaleTemporalConfig {
-  const position = opts?.position === true;
-  const parse = config?.parse;
-  const parseUsable = temporalParserUsable(parse);
-  const defaultParser: TemporalParserSpec | "auto" =
-    position && config?.temporalKind === "monthDay" ? "md" : "auto";
-  const parser: TemporalParserSpec | "auto" = parseUsable
-    ? ((parse as TemporalParserSpec | undefined) ?? defaultParser)
-    : "auto";
-  return {
-    requestsTemporal: position
-      ? positionRequestsTemporal(config)
-      : nonPositionRequestsTemporal(config),
-    parseUsable,
-    inputsUsable:
-      parseUsable && isOptionalString(config?.timezone) && isOptionalString(config?.disambiguation),
-    parser,
-    hasExplicitParser: parse !== undefined,
-    hasEpochParser: isEpochParser(parse, parseUsable),
-    options: buildTemporalParseOptions(config),
-    temporalKind: typeof config?.temporalKind === "string" ? config.temporalKind : undefined,
-    censorsFailures: config?.parseFailure === "censor",
-    position,
-  };
-}
+export {
+  extractScaleTemporalConfig,
+  parseExplicitDomainBounds,
+  parseMonotonicBinnedBounds,
+  scaleRequestsTime,
+  temporalParserUsable,
+  type ChannelFieldUse,
+  type ExtractedScaleTemporalConfig,
+  type ParsedTemporalBound,
+  type ScaleTemporalConfigInput,
+  type TemporalCensorRecovery,
+};
 
 function toBound(result: TemporalParseResult): ParsedTemporalBound | null {
   return result.ok && Number.isFinite(result.epochMs)
@@ -278,49 +130,6 @@ function parsePositionDomainBound(
     return value;
   }
   return null;
-}
-
-/**
- * Parse binned boundaries, rejecting arrays shorter than 2, null/undefined
- * entries, unparseable or non-finite values, and non-strictly-increasing order.
- */
-export function parseMonotonicBinnedBounds(
-  values: readonly unknown[],
-  parseBound: (value: unknown) => number | null,
-): number[] | null {
-  if (values.length < 2) return null;
-  const mapped: number[] = [];
-  for (let index = 0; index < values.length; index++) {
-    const value = values[index];
-    if (value === null || value === undefined) return null;
-    const semantic = parseBound(value);
-    if (semantic === null || !Number.isFinite(semantic)) return null;
-    if (index > 0 && semantic <= mapped[index - 1]!) return null;
-    mapped.push(semantic);
-  }
-  return mapped;
-}
-
-/**
- * Validate an explicit two-endpoint recovery domain, rejecting non-2-element
- * arrays, null/undefined endpoints, and unparseable/non-finite endpoints.
- */
-export function parseExplicitDomainBounds(
-  domain: unknown,
-  parseBound: (value: unknown) => number | null,
-): ExplicitDomainBounds {
-  if (!Array.isArray(domain)) {
-    return { hasExplicitDomain: false, domainBlocksRecovery: false, bounds: null };
-  }
-  if (domain.length !== 2 || domain[0] === null || domain[1] === null) {
-    return { hasExplicitDomain: false, domainBlocksRecovery: true, bounds: null };
-  }
-  const lower = parseBound(domain[0]);
-  const upper = parseBound(domain[1]);
-  if (lower === null || upper === null || !Number.isFinite(lower) || !Number.isFinite(upper)) {
-    return { hasExplicitDomain: false, domainBlocksRecovery: true, bounds: null };
-  }
-  return { hasExplicitDomain: true, domainBlocksRecovery: false, bounds: [lower, upper] };
 }
 
 /**
