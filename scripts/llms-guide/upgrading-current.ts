@@ -1,5 +1,5 @@
 /**
- * Current-era upgrade guidance (latest releases, 0.42 onward).
+ * Current-era upgrade guidance (latest releases, 0.44 onward).
  */
 
 export const UPGRADING_CURRENT_MD = `# Upgrade guide
@@ -448,54 +448,5 @@ The viridis-family constructors take the same names: replace
 Ordinal scales that sampled \`magma\` take the same substitution. The removed
 name is also gone from \`SEQUENTIAL_SCHEME_NAMES\`, so typed code that indexes
 the registry needs the same edit.
-
-## 0.42 to 0.43
-
-### ggsvelte is now ggts
-
-The seven packages move from \`@ggsvelte/*\` to \`@ggts-sh/*\`. The repository
-is \`ggts-sh/ggts\` and the documentation is at [ggts.sh](https://ggts.sh).
-The old npm versions remain available. PortableSpec JSON, appearance editions,
-builder names, and grammar semantics keep their existing contracts.
-
-Install the packages your application imports, keeping all seven on the same
-release. For example, a Svelte application with the local agent feedback loop:
-
-\`\`\`sh complete
-npm uninstall @ggsvelte/svelte @ggsvelte/core @ggsvelte/cli @ggsvelte/skill
-npm install @ggts-sh/svelte @ggts-sh/core
-npm install --save-dev @ggts-sh/cli @ggts-sh/skill
-\`\`\`
-
-Use \`@ggts-sh/react\` for a React application. Core and spec can run without
-installing either framework. Update imports from \`@ggsvelte/spec\`,
-\`@ggsvelte/core\`, \`@ggsvelte/compose\`, \`@ggsvelte/react\`, and
-\`@ggsvelte/svelte\` to the matching \`@ggts-sh/*\` package.
-
-Teaching datasets now live at \`@ggts-sh/core/data\`; install core directly
-when importing them. \`@ggts-sh/svelte/data\` remains a compatibility re-export.
-
-Replace \`ggsvelte-render chart.json\` with \`ggts render chart.json\`:
-
-\`\`\`sh complete
-npm exec -- ggts check chart.json
-npm exec -- ggts render chart.json > chart.svg
-\`\`\`
-
-Both commands retain JSON Lines diagnostics on stderr and the existing exit
-classes. \`check\` runs the rendering checks without writing SVG. The Svelte
-migration executable is now \`ggts-codemod\`.
-
-Point agent instructions at \`node_modules/@ggts-sh/skill/SKILL.md\`. The
-skill name is now \`ggts\`. Replace any copied skill directory with the new
-package contents; dependency upgrades do not refresh a copy. One skill covers
-the shared grammar and routes to React or Svelte references.
-
-Keep the updated lockfile, then typecheck, build, render, and verify chart
-interactions in a browser. The [complete quickstarts](/guide/getting-started)
-and [agent workflow](/guide/agents) exercise the new package names.
-
-Earlier sections describe the pre-rename releases; old names in those notes
-refer to the packages published at that time.
 
 `;

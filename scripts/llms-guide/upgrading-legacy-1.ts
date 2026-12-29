@@ -1,8 +1,57 @@
 /**
- * Legacy release notes, part 1 (0.38 back to 0.12).
+ * Legacy release notes, part 1 (0.42 back to 0.14).
  */
 
-export const UPGRADING_LEGACY_1_MD = `## 0.38 to 0.39
+export const UPGRADING_LEGACY_1_MD = `## 0.42 to 0.43
+
+### ggsvelte is now ggts
+
+The seven packages move from \`@ggsvelte/*\` to \`@ggts-sh/*\`. The repository
+is \`ggts-sh/ggts\` and the documentation is at [ggts.sh](https://ggts.sh).
+The old npm versions remain available. PortableSpec JSON, appearance editions,
+builder names, and grammar semantics keep their existing contracts.
+
+Install the packages your application imports, keeping all seven on the same
+release. For example, a Svelte application with the local agent feedback loop:
+
+\`\`\`sh complete
+npm uninstall @ggsvelte/svelte @ggsvelte/core @ggsvelte/cli @ggsvelte/skill
+npm install @ggts-sh/svelte @ggts-sh/core
+npm install --save-dev @ggts-sh/cli @ggts-sh/skill
+\`\`\`
+
+Use \`@ggts-sh/react\` for a React application. Core and spec can run without
+installing either framework. Update imports from \`@ggsvelte/spec\`,
+\`@ggsvelte/core\`, \`@ggsvelte/compose\`, \`@ggsvelte/react\`, and
+\`@ggsvelte/svelte\` to the matching \`@ggts-sh/*\` package.
+
+Teaching datasets now live at \`@ggts-sh/core/data\`; install core directly
+when importing them. \`@ggts-sh/svelte/data\` remains a compatibility re-export.
+
+Replace \`ggsvelte-render chart.json\` with \`ggts render chart.json\`:
+
+\`\`\`sh complete
+npm exec -- ggts check chart.json
+npm exec -- ggts render chart.json > chart.svg
+\`\`\`
+
+Both commands retain JSON Lines diagnostics on stderr and the existing exit
+classes. \`check\` runs the rendering checks without writing SVG. The Svelte
+migration executable is now \`ggts-codemod\`.
+
+Point agent instructions at \`node_modules/@ggts-sh/skill/SKILL.md\`. The
+skill name is now \`ggts\`. Replace any copied skill directory with the new
+package contents; dependency upgrades do not refresh a copy. One skill covers
+the shared grammar and routes to React or Svelte references.
+
+Keep the updated lockfile, then typecheck, build, render, and verify chart
+interactions in a browser. The [complete quickstarts](/guide/getting-started)
+and [agent workflow](/guide/agents) exercise the new package names.
+
+Earlier sections describe the pre-rename releases; old names in those notes
+refer to the packages published at that time.
+
+## 0.38 to 0.39
 
 ### Explicit Temporal registration for spec-driven charts
 
@@ -446,52 +495,5 @@ Pipeline-only and validation-only catalogs remain separate objects, but dual
 codes share one prose source in \`@ggsvelte/spec\`. \`PIPELINE_ERROR_CATALOG\`
 is also exported from \`@ggsvelte/spec\` (and still re-exported from
 \`@ggsvelte/core\`).
-
-## 0.12 to 0.13
-
-### Grammar props removed from \`<GGPlot>\`
-
-The seven grammar props deprecated in 0.11.0 — \`theme\`, \`scales\`, \`coord\`,
-\`facet\`, \`labs\`, \`guides\`, and \`legend\` — are **removed** from
-\`<GGPlot>\` in 0.13.0. Compose them only as declaration-only children. The
-\`ggsvelte-codemod\` still rewrites old source that uses the prop form.
-
-\`LayerDescriptor\` is removed; use \`MarkLayerDescriptor\`.
-
-### \`normalize()\` returns the post-normalize geom union
-
-\`normalize()\` rewrites five convenience geoms to a canonical name —
-\`histogram\` to \`bar\`, \`freqpoly\` to \`line\`, \`jitter\` to \`point\`,
-\`hline\` and \`vline\` to \`rule\`. Its declared return type used to name all
-49 geoms anyway, so nothing could tell which 44 actually reach the pipeline.
-
-It now returns \`NormalizedSpec\`, whose layers are \`NormalizedLayerSpec\` —
-the same shape, minus the five names normalize has already removed. Alongside
-it, \`@ggsvelte/spec\` exports \`ALIAS_GEOMS\`, \`GEOM_ALIASES\`,
-\`AliasGeomName\` and \`NormalizedGeomName\`.
-
-Authored specs are unaffected: \`PortableSpec\` and the published JSON Schema
-still accept every one of the 49 names, and \`geom: "histogram"\` works exactly
-as before.
-
-One kind of caller changes. Code that reads geoms back off a normalized spec
-and expects all 49 now sees 44:
-
-\`\`\`ts fragment
-// Before — the "histogram" arm was reachable in the type, never at runtime.
-const spec: PortableSpec = normalize(input);
-for (const layer of spec.layers) {
-  if (layer.geom === "histogram") { /* dead branch */ }
-}
-
-// After — narrow before normalize, or drop the branch.
-const spec = normalize(input); // NormalizedSpec
-for (const layer of spec.layers) {
-  if (layer.geom === "bar") { /* what histogram became */ }
-}
-\`\`\`
-
-Annotating the result as \`PortableSpec\` still compiles, so passing a
-normalized spec on to anything that takes one needs no change.
 
 `;
