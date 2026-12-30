@@ -29,8 +29,6 @@ export const TEMPORAL_WEEKDAYS = [
 ] as const;
 export type TemporalWeekStart = (typeof TEMPORAL_WEEKDAYS)[number];
 
-const TEMPORAL_INTERVAL_STEP_PATTERN = "(?:[1-9][0-9]{0,5}|1000000)";
-
 /** Portable interval string (schema-validated by TypeBox on the agent path). */
 export type TemporalIntervalSpec = string;
 
@@ -55,9 +53,8 @@ export class TemporalIntervalError extends Error {
   }
 }
 
-const INTERVAL_RE = new RegExp(
-  `^(${TEMPORAL_INTERVAL_STEP_PATTERN}) +(millisecond|second|minute|hour|day|week|month|quarter|year)(s?)$`,
-);
+const INTERVAL_RE =
+  /^([1-9][0-9]{0,5}|1000000) +(millisecond|second|minute|hour|day|week|month|quarter|year)(s?)$/;
 
 export function parseTemporalInterval(value: string): TemporalInterval;
 export function parseTemporalInterval(value: unknown): TemporalInterval {

@@ -149,7 +149,7 @@ export type MergeByKeyKind = (typeof MERGE_KEY_EMIT_ORDER)[number];
 export type ReplaceKind = (typeof REPLACE_EMIT_ORDER)[number];
 
 /** Deprecated GGPlot prop names in GGPlotProps order. */
-export const GRAMMAR_PROP_NAMES: readonly string[] = GGPLOT_PROP_ORDER.map(
+export const GRAMMAR_PROP_NAMES: readonly string[] = /* @__PURE__ */ GGPLOT_PROP_ORDER.map(
   (kind) => GRAMMAR_FAMILIES[kind].propName,
 );
 
@@ -159,9 +159,8 @@ export function grammarDocUrl(kind: GrammarLayerKind): string {
 }
 
 /** Absolute docUrls for every family (catalog-anchor tests). */
-export const GRAMMAR_DOC_URLS: readonly string[] = (
-  Object.keys(GRAMMAR_FAMILIES) as GrammarLayerKind[]
-).map((kind) => grammarDocUrl(kind));
+export const GRAMMAR_DOC_URLS: readonly string[] = /* @__PURE__ */ (() =>
+  (Object.keys(GRAMMAR_FAMILIES) as GrammarLayerKind[]).map((kind) => grammarDocUrl(kind)))();
 
 /**
  * Regex matching deprecated grammar props on `<GGPlot` or at line start.

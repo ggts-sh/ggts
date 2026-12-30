@@ -156,10 +156,9 @@ export const SEQUENTIAL_SCHEME_NAMES = [
   ...CYCLIC_SCHEME_NAMES,
 ] as const;
 
-export const COLOR_SCHEME_NAMES = [
-  ...CATEGORICAL_SCHEME_NAMES,
-  ...SEQUENTIAL_SCHEME_NAMES,
-] as const;
+// A pure call, because bundlers keep an unused array that contains spreads.
+export const COLOR_SCHEME_NAMES = /* @__PURE__ */ (() =>
+  [...CATEGORICAL_SCHEME_NAMES, ...SEQUENTIAL_SCHEME_NAMES] as const)();
 
 /** Audited finite point symbols, ordered by default assignment priority. */
 export const POINT_SHAPE_NAMES = [

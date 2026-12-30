@@ -28,9 +28,8 @@ import type { GeometryBatch, Scene } from "./scene.js";
 import { anchorsOfMarks, type SemanticMark } from "./semantic-marks.js";
 
 const NO_ANCHORS: readonly PresentationAnchor[] = Object.freeze([]);
-const NO_INTERVAL_CANDIDATES: readonly IntervalConsumptionCandidate<PropertyKey>[] = Object.freeze(
-  [],
-);
+const NO_INTERVAL_CANDIDATES: readonly IntervalConsumptionCandidate<PropertyKey>[] =
+  /* @__PURE__ */ Object.freeze([]);
 /** Stable empty masks — avoid fresh `[]` identity churn on tooltip-only hover. */
 export const EMPTY_INTERACTION_MASKS: readonly (BatchInteractionMask | null)[] = Object.freeze([]);
 
