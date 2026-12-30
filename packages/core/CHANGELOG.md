@@ -1,5 +1,39 @@
 # @ggts-sh/core
 
+## 0.64.0
+
+### Minor Changes
+
+- 74f6f52: Add the `@ggts-sh/core/export` subpath export (`exportPlotSvg`, `exportPlotPng`, and export types) and load it on demand from `<GGPlot>` `exportSvg()` and `exportPng()` in `@ggts-sh/svelte` and `@ggts-sh/react` so initial chart bundles omit `dom/client-export`, `render-svg`, `pipeline/run-scene`, `editions-slim`, `theme-slim`, and (in Svelte) `render-svg-marks` and `render-svg-scene`.
+
+  Split shared scene-chrome helpers into `render-svg-chrome.ts` and shared mark helpers (including `pointShape`) into `render-svg-mark-helpers.ts`, keeping re-exports from `render-svg-scene.ts` and `render-svg-marks.ts` intact.
+
+  `<GGPlot>` `exportSvg()` returns `Promise<string>` instead of `string`. Update callers to `await plot.exportSvg(...)`. Both `exportSvg()` and `exportPng()` capture plot input before the dynamic import, so calling either without a rendered plot root rejects with `"Plot export requires a rendered plot."`. `@ggts-sh/core/dom` keeps re-exporting `exportPlotSvg` and `exportPlotPng`.
+
+  Update `@ggts-sh/skill` references and package READMEs to document the async export methods and `@ggts-sh/core/export`.
+
+  Migration: <https://ggts.sh/guide/upgrading#async-exportsvg-and-exportpng>
+
+- a91d592: Load canvas mark drawers (and `CanvasA11y` in Svelte) on demand when a canvas stratum mounts, keeping them out of SVG-only initial bundles. Add the `@ggts-sh/core/canvas` subpath, the `registerCanvasPainter` / `getCanvasPainter` registry on `@ggts-sh/core/dom`, and the synchronous `registerCanvas()` helper on `@ggts-sh/core/canvas`, `@ggts-sh/svelte/lean`, `@ggts-sh/svelte`, `@ggts-sh/react/lean`, and `@ggts-sh/react`.
+
+  Migration: none — additive.
+
+- a8fb00f: Move facet partitioning/layout (including strip contrast), post-stat coordinate transform projection/tessellation, and polar/radial coordinate projection behind opt-in `registerFacets()`, `registerCoordTransform()`, and `registerPolar()` hooks.
+
+  Migration: <https://ggts.sh/guide/upgrading#opt-in-facet-coord-transform-and-polar-registration>
+
+- 88587b3: Add zero-interaction `GGPlotStatic` components to `@ggts-sh/svelte`, `@ggts-sh/svelte/lean`, `@ggts-sh/react`, and `@ggts-sh/react/lean`.
+
+  `GGPlotStatic` renders `spec`, prop-driven plots, and declarative child layers without loading the interaction runtime, candidate store, tooltip, legend controls, or export helpers. It supports `spec`, `data`, `aes`, `layers`, `width`, `height`, `theme`, `labs`, `edition`, `ariaLabel`, `onrender`, `children`, and `resetScales()`.
+
+  In `@ggts-sh/core`, `@ggts-sh/core/dom` exports `themeTokensToCss`, `themeTokensToCssVars`, `PlotThemeCssTokens`, `A11Y_TABLE_CAP`, `a11yMarkCount`, `a11yRows`, and `collectCanvasRowIndexes`, and `RenderModel.viewport` builds on first read through `installCandidates()`. In `@ggts-sh/compose`, `assemblePortableSpec` forwards `edition`.
+
+  Migration: <https://ggts.sh/guide/upgrading#rendermodel-viewport-requires-installcandidates>
+
+### Patch Changes
+
+- @ggts-sh/spec@0.64.0
+
 ## 0.63.0
 
 ### Patch Changes
