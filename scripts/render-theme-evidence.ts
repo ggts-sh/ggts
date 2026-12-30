@@ -73,9 +73,9 @@ function spec(theme: ThemeName): SpecInput {
 
 function withFontFaces(svg: string): string {
   const css = `<style>
-@font-face{font-family:"Roboto Condensed";src:url("${FONT_DIR}/RobotoCondensed-Light.ttf") format("truetype");font-weight:300}
-@font-face{font-family:"Roboto Condensed";src:url("${FONT_DIR}/RobotoCondensed-Regular.ttf") format("truetype");font-weight:400}
-@font-face{font-family:"Roboto Condensed";src:url("${FONT_DIR}/RobotoCondensed-Bold.ttf") format("truetype");font-weight:700}
+@font-face{font-family:"Roboto Condensed";src:url("${FONT_DIR}/RobotoCondensed-Light.woff2") format("woff2");font-weight:300}
+@font-face{font-family:"Roboto Condensed";src:url("${FONT_DIR}/RobotoCondensed-Regular.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Roboto Condensed";src:url("${FONT_DIR}/RobotoCondensed-Bold.woff2") format("woff2");font-weight:700}
 </style>`;
   return svg.replace(/(<title>.*?<\/title>)/, `$1${css}`);
 }

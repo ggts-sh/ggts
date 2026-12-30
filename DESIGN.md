@@ -48,7 +48,7 @@ without relying on color alone.
 
 Roboto Condensed is the default chart family because its narrow proportions preserve
 plotting area while keeping labels readable. The package self-hosts Light (300), Regular
-(400), and Bold (700) TrueType files; rendering must not depend on a network font.
+(400), and Bold (700) WOFF2 files; rendering must not depend on a network font.
 
 The default/hrbr hierarchy is:
 

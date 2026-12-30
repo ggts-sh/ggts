@@ -173,7 +173,7 @@
 <style>
   @font-face {
     font-family: "Roboto Condensed";
-    src: url("../fonts/RobotoCondensed-Light.ttf") format("truetype");
+    src: url("../fonts/RobotoCondensed-Light.woff2") format("woff2");
     font-style: normal;
     font-weight: 300;
     font-display: swap;
@@ -181,7 +181,7 @@
 
   @font-face {
     font-family: "Roboto Condensed";
-    src: url("../fonts/RobotoCondensed-Regular.ttf") format("truetype");
+    src: url("../fonts/RobotoCondensed-Regular.woff2") format("woff2");
     font-style: normal;
     font-weight: 400;
     font-display: swap;
@@ -189,7 +189,7 @@
 
   @font-face {
     font-family: "Roboto Condensed";
-    src: url("../fonts/RobotoCondensed-Bold.ttf") format("truetype");
+    src: url("../fonts/RobotoCondensed-Bold.woff2") format("woff2");
     font-style: normal;
     font-weight: 700;
     font-display: swap;

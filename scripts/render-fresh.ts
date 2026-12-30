@@ -63,9 +63,9 @@ const examples = {
 
 function withEmbeddedFontFaces(svg: string): string {
   const css = `<style>
-@font-face{font-family:"Roboto Condensed";src:url("${FONT_DIR}/RobotoCondensed-Light.ttf") format("truetype");font-weight:300;font-style:normal}
-@font-face{font-family:"Roboto Condensed";src:url("${FONT_DIR}/RobotoCondensed-Regular.ttf") format("truetype");font-weight:400;font-style:normal}
-@font-face{font-family:"Roboto Condensed";src:url("${FONT_DIR}/RobotoCondensed-Bold.ttf") format("truetype");font-weight:700;font-style:normal}
+@font-face{font-family:"Roboto Condensed";src:url("${FONT_DIR}/RobotoCondensed-Light.woff2") format("woff2");font-weight:300;font-style:normal}
+@font-face{font-family:"Roboto Condensed";src:url("${FONT_DIR}/RobotoCondensed-Regular.woff2") format("woff2");font-weight:400;font-style:normal}
+@font-face{font-family:"Roboto Condensed";src:url("${FONT_DIR}/RobotoCondensed-Bold.woff2") format("woff2");font-weight:700;font-style:normal}
 </style>`;
   return svg.replace(/(<title>.*?<\/title>)/, `$1${css}`);
 }
@@ -81,9 +81,9 @@ function gallery(names: readonly string[]): string {
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ggsvelte fresh renders</title>
 <style>
-@font-face{font-family:"Roboto Condensed";src:url("../../packages/svelte/src/lib/fonts/RobotoCondensed-Light.ttf") format("truetype");font-weight:300}
-@font-face{font-family:"Roboto Condensed";src:url("../../packages/svelte/src/lib/fonts/RobotoCondensed-Regular.ttf") format("truetype");font-weight:400}
-@font-face{font-family:"Roboto Condensed";src:url("../../packages/svelte/src/lib/fonts/RobotoCondensed-Bold.ttf") format("truetype");font-weight:700}
+@font-face{font-family:"Roboto Condensed";src:url("../../packages/svelte/src/lib/fonts/RobotoCondensed-Light.woff2") format("woff2");font-weight:300}
+@font-face{font-family:"Roboto Condensed";src:url("../../packages/svelte/src/lib/fonts/RobotoCondensed-Regular.woff2") format("woff2");font-weight:400}
+@font-face{font-family:"Roboto Condensed";src:url("../../packages/svelte/src/lib/fonts/RobotoCondensed-Bold.woff2") format("woff2");font-weight:700}
 :root{font-family:"Roboto Condensed","Arial Narrow",Arial,sans-serif;color:#262626;background:#f4f3ef}
 body{margin:clamp(18px,3vw,40px)} h1{font-size:32px;line-height:1.05;margin:0 0 8px} p{font-size:17px;margin:0 0 28px;color:#5a5751}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,640px),1fr));gap:24px;align-items:start}
