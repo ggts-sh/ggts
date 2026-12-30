@@ -29,6 +29,11 @@ export interface Unused { readonly neverExported: number }
 interface Frame { frameRows: number; frameWidth: number; xTotal: number; yTotal: number }
 interface Table { tableCells: number; tableNames: string }
 interface Report { reportCode: string; reportParts: { partLabel: string } }
+interface Panel { panelLeft: number }
+interface Label { labelText: string }
+interface Tick { tickValue: string }
+interface Theme { themeInk: string }
+function attributes(values: Record<string, string>): string { return Object.values(values).join(); }
 class Cursor { cursorStep = 1; advanceCursor(): number { return this.cursorStep; } }
 export function draw(input: { rowCount: number }): Scene {
   const frame: Frame = { frameRows: input.rowCount, frameWidth: 2, xTotal: 1, yTotal: 1 };
@@ -39,7 +44,14 @@ export function draw(input: { rowCount: number }): Scene {
   const total = frame[\`\${axis}Total\`];
   const text = Object.keys(table).join() + JSON.stringify(report);
   const width = "frameWidth" in frame ? frame.frameWidth : 0;
-  const size = new Map([[1, 1]]).size + new Cursor().advanceCursor() + unused.neverExported;
+  const panel: Readonly<Panel> = { panelLeft: 1 };
+  const label = { labelText: "l" };
+  const tick: Tick = { tickValue: "t" };
+  const theme: Theme = { themeInk: "i" };
+  const open: Record<string, string> = tick as Tick & Record<string, string>;
+  const more = Object.keys(panel).join() + attributes(label) + attributes(open)
+    + attributes(theme as unknown as Record<string, string>);
+  const size = more.length + new Map([[1, 1]]).size + new Cursor().advanceCursor() + unused.neverExported;
   return { visibleMarks: frame.frameRows + total + width + text.length + size };
 }
 `,
@@ -75,6 +87,9 @@ describe("findPrivateNames", () => {
     ["the source has it as a string", ["frameWidth"]],
     ["the keys of its object are listed", ["tableCells", "tableNames"]],
     ["its object becomes JSON", ["reportCode", "reportParts", "partLabel"]],
+    ["the keys of a read-only view are listed", ["panelLeft"]],
+    ["its object goes to an open record", ["labelText", "tickValue"]],
+    ["its object is cast to an open record", ["themeInk"]],
     ["the language or the DOM defines it", ["size", "length", "stringify"]],
   ])("keeps a name when %s", (_reason, kept) => {
     expect(kept.filter((name) => names.has(name))).toEqual([]);

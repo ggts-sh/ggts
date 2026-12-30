@@ -64,9 +64,9 @@ export function findPrivateNames(packageDir: string, entries: readonly string[])
   const names = new Set(
     [...declared].filter((name) => name.length >= MIN_LENGTH && !kept.has(name)),
   );
-  const keys = stringKeys(checker, isOwn, names);
+  const keepStringKeys = stringKeyVisitor(checker, isOwn, names);
   for (const file of program.getSourceFiles()) {
-    if (isOwn(file)) visit(file, keys);
+    if (isOwn(file)) visit(file, keepStringKeys);
   }
   return names;
 }
@@ -139,7 +139,7 @@ function exportedNames(program: ts.Program, dist: string): Set<string> {
  * A visitor that removes from `names` each property name that a node can turn into
  * a string, or can find by a string.
  */
-function stringKeys(
+function stringKeyVisitor(
   checker: ts.TypeChecker,
   isOwn: (file: ts.SourceFile) => boolean,
   names: Set<string>,
@@ -156,7 +156,11 @@ function stringKeys(
     }
     const base = checker.getBaseConstraintOfType(type) ?? type;
     if ((base.flags & ts.TypeFlags.Object) === 0) return;
-    for (const argument of checker.getTypeArguments(base as ts.TypeReference)) {
+    // `Readonly<T>` is a type of the language, but its names are those of `T`.
+    for (const argument of [
+      ...checker.getTypeArguments(base as ts.TypeReference),
+      ...(base.aliasTypeArguments ?? []),
+    ]) {
       removeMembers(argument);
     }
     // The names of a type from another library stay in any case.
@@ -181,11 +185,27 @@ function stringKeys(
     return closed;
   };
 
+  /** True for `Record<string, …>`, `any`, and `unknown`: the reader can list the keys. */
   const isOpen = (type: ts.Type): boolean =>
     (type.flags & (ts.TypeFlags.Any | ts.TypeFlags.Unknown)) !== 0 ||
     (type.isUnion()
       ? type.types.some((part) => isOpen(part))
       : checker.getIndexTypeOfType(type, ts.IndexKind.String) !== undefined);
+
+  /** An object that goes into an open type: an argument, a value, or a cast. */
+  const removeOpened = (value: ts.Expression): void => {
+    const cast = value.parent;
+    const target =
+      ts.isAsExpression(cast) || ts.isSatisfiesExpression(cast)
+        ? checker.getTypeFromTypeNode(cast.type)
+        : checker.getContextualType(value);
+    if (target === undefined || !isOpen(target)) return;
+    let source = value;
+    while (ts.isAsExpression(source) || ts.isParenthesizedExpression(source)) {
+      source = source.expression;
+    }
+    removeMembers(checker.getTypeAtLocation(source));
+  };
 
   return (node) => {
     if (ts.isElementAccessExpression(node)) {
@@ -200,19 +220,19 @@ function stringKeys(
       removeMembers(checker.getTypeAtLocation(node.expression));
     } else if (ts.isCallExpression(node) && LISTS_KEYS.has(node.expression.getText())) {
       for (const argument of node.arguments) removeMembers(checker.getTypeAtLocation(argument));
-    } else if (ts.isObjectLiteralExpression(node)) {
-      // An object that goes into an open record: its reader can list the keys.
-      const candidates = node.properties
-        .map((property) => memberName(property))
-        .filter((name) => name !== undefined && names.has(name)) as string[];
-      if (candidates.length === 0) return;
-      const target = checker.getContextualType(node);
-      if (target !== undefined && isOpen(target)) {
-        for (const name of candidates) names.delete(name);
-      }
     }
+    if (ts.isExpression(node) && canHoldObject(node)) removeOpened(node);
   };
 }
+
+/** Expressions whose value can go into another variable, argument, or type. */
+const canHoldObject = (node: ts.Expression): boolean =>
+  ts.isObjectLiteralExpression(node) ||
+  ts.isIdentifier(node) ||
+  ts.isPropertyAccessExpression(node) ||
+  ts.isElementAccessExpression(node) ||
+  ts.isCallExpression(node) ||
+  ts.isAsExpression(node);
 
 /** Property positions of a syntax tree: `a.name`, `{ name: 1 }`, `class { name }`. */
 function propertyNames(program: AstNode): { node: AstNode; shorthand: boolean }[] {
@@ -244,7 +264,7 @@ export function shortNames(
   const sorted = [...uses].toSorted(([a, m], [b, n]) => n - m || (a < b ? -1 : 1));
   let index = 0;
   for (const [name] of sorted) {
-    let short = "";
+    let short: string;
     do {
       short = "";
       for (let rest = index; rest >= 0; rest = Math.floor(rest / 26) - 1) {
