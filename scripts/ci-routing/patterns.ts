@@ -103,7 +103,8 @@ export const DOCS_CONTENT_SCRIPT_PATTERNS: readonly string[] = [
 /** Path patterns per change lane. `**` = this dir or any descendant. */
 export const LANE_PATTERNS: Record<ChangeLane, readonly string[]> = {
   spec: ["packages/spec/**"],
-  core: ["packages/core/**"],
+  // The production build script writes packages/core/dist/production.
+  core: ["packages/core/**", "scripts/build-production.ts", "scripts/production-build/**"],
   cli: ["packages/cli/**"],
   svelte: ["packages/svelte/**", "packages/skill/**", "packages/compose/**", "packages/react/**"],
   docs: [

@@ -10936,6 +10936,11 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
+        id: "error-text-in-production",
+        title: "Error text in production",
+        level: 3,
+      },
+      {
         id: "server-and-export",
         title: "Server and export",
         level: 2,

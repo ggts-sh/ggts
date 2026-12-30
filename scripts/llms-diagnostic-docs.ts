@@ -96,6 +96,8 @@ export function buildErrorsMd(): string {
 Diagnostics are generated from the catalogs used by validation, rendering,
 interaction, and the CLI. Identity is the pair \`(source, code)\`: a bare code
 can intentionally exist in more than one source with a different consequence.
+Production bundles show a link to an entry on this page in place of the full
+text ([Error text in production](/guide/production#error-text-in-production)).
 
 ## Quickstart troubleshooting
 

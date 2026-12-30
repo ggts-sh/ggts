@@ -18,6 +18,10 @@ const UNIVERSAL_CONTENT_INPUTS: readonly string[] = [
   "tsconfig.json",
   "tsconfig.base.json",
   "bunfig.toml",
+  // `bun run check` writes packages/core/dist/production with this script.
+  "scripts/build-production.ts",
+  "scripts/production-build/**",
+  "scripts/diagnostic-docs.ts",
 ];
 
 /**

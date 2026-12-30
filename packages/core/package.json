@@ -31,43 +31,54 @@
   "type": "module",
   "sideEffects": [
     "./dist/render-entry.js",
-    "./dist/temporal-entry.js"
+    "./dist/temporal-entry.js",
+    "./dist/production/render-entry.js",
+    "./dist/production/temporal-entry.js"
   ],
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
+      "production": "./dist/production/index.js",
       "default": "./dist/index.js"
     },
     "./render": {
       "types": "./dist/render-entry.d.ts",
+      "production": "./dist/production/render-entry.js",
       "default": "./dist/render-entry.js"
     },
     "./headless": {
       "types": "./dist/headless-entry.d.ts",
+      "production": "./dist/production/headless-entry.js",
       "default": "./dist/headless-entry.js"
     },
     "./headless/register": {
       "types": "./dist/headless-register-entry.d.ts",
+      "production": "./dist/production/headless-register-entry.js",
       "default": "./dist/headless-register-entry.js"
     },
     "./temporal": {
       "types": "./dist/temporal-entry.d.ts",
+      "production": "./dist/production/temporal-entry.js",
       "default": "./dist/temporal-entry.js"
     },
     "./dom": {
       "types": "./dist/dom/index.d.ts",
+      "production": "./dist/production/dom/index.js",
       "default": "./dist/dom/index.js"
     },
     "./canvas": {
       "types": "./dist/dom/canvas-entry.d.ts",
+      "production": "./dist/production/dom/canvas-entry.js",
       "default": "./dist/dom/canvas-entry.js"
     },
     "./export": {
       "types": "./dist/dom/export-entry.d.ts",
+      "production": "./dist/production/dom/export-entry.js",
       "default": "./dist/dom/export-entry.js"
     },
     "./svg-live": {
       "types": "./dist/svg-live/index.d.ts",
+      "production": "./dist/production/svg-live/index.js",
       "default": "./dist/svg-live/index.js"
     },
     "./data": {
@@ -76,6 +87,7 @@
     },
     "./interaction": {
       "types": "./dist/interaction-entry.d.ts",
+      "production": "./dist/production/interaction-entry.js",
       "default": "./dist/interaction-entry.js"
     }
   },

@@ -17596,6 +17596,16 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["Bundle size"],
   },
   {
+    id: "heading:guide-production:error-text-in-production",
+    kind: "heading",
+    title: "Error text in production",
+    summary:
+      "Error text in production in Production. Responsive sizing, SVG/canvas rendering, SSR and export, and tested runtime support.",
+    href: "/guide/production#error-text-in-production",
+    keywords: ["Production", "Production"],
+    exact: ["Error text in production"],
+  },
+  {
     id: "heading:guide-production:server-and-export",
     kind: "heading",
     title: "Server and export",
