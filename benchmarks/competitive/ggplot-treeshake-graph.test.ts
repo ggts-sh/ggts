@@ -151,6 +151,10 @@ const TEMPORAL_RUNTIME_PATTERNS = [
   "node_modules/temporal-polyfill/",
   "temporal-polyfill",
   "install-temporal",
+  // Code that runs only after installTemporal().
+  "layout/temporal-axis-ticks",
+  "layout/temporal-tick-measure",
+  "pipeline/temporal-parse-reports",
 ];
 
 function included(moduleIds: string[], pattern: string): string[] {
@@ -230,12 +234,22 @@ describe("GGPlot smooth bundle (positive control)", () => {
   }, 120_000);
 });
 
+describe("GGPlot lean entry without installTemporal()", () => {
+  it("excludes the temporal runtime and the code that needs it", async () => {
+    const { moduleIds } = await buildFixture("ggplot-scatter-lean");
+    for (const pattern of TEMPORAL_RUNTIME_PATTERNS) {
+      expect(included(moduleIds, pattern), pattern).toEqual([]);
+    }
+  }, 120_000);
+});
+
 describe("GGPlot temporal scale bundle (positive control)", () => {
   it("installs full Temporal support via <ScaleXDate> without npm temporal-polyfill", async () => {
     const { moduleIds } = await buildFixture("ggplot-date");
     expect(included(moduleIds, "node_modules/temporal-polyfill/")).toEqual([]);
-    expect(included(moduleIds, "temporal-polyfill").length).toBeGreaterThan(0);
-    expect(included(moduleIds, "install-temporal").length).toBeGreaterThan(0);
+    for (const pattern of TEMPORAL_RUNTIME_PATTERNS.slice(1)) {
+      expect(included(moduleIds, pattern).length, pattern).toBeGreaterThan(0);
+    }
   }, 120_000);
 });
 
