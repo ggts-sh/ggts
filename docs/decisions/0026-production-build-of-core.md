@@ -81,9 +81,8 @@ production mode and the default build in development mode.
   without a bundler has no `process`, so each check would throw there.
 - Hand-written short texts in the source. They need a second text at about 200
   places, and nothing would keep the two in step.
-
-- Short names for all properties, public ones too. This saves three times as much,
-  but code that reads a public property would break.
+- Short names for all properties, public ones too. This saves almost three
+  times as much, but code that reads a public property would break.
 - Short names in `@ggts-sh/svelte` and `@ggts-sh/react`. Measured gain: about 1 KB
   and 0.6 KB gzip in a lean bundle. Each package would need a second published
   copy, and the type checker does not see `.svelte` files.
