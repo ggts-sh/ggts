@@ -19,6 +19,23 @@ describe("JOB_CONTENT_INPUTS (split build hashes)", () => {
     expect(JOB_CONTENT_INPUTS.build).toContain("apps/docs/**");
   });
 
+  test("every execution hashes the production build script, which writes packages/core/dist", () => {
+    const paths = [
+      "scripts/build-production.ts",
+      "scripts/diagnostic-docs.ts",
+      "scripts/production-build/short-messages.ts",
+    ];
+    for (const execution of CACHEABLE_EXECUTIONS) {
+      expect(listJobContentPaths(execution, paths), execution).toEqual(paths);
+    }
+  });
+
+  test("a change of the production build script takes the core lane", () => {
+    for (const path of ["scripts/build-production.ts", "scripts/production-build/ast.ts"]) {
+      expect(classifyChangedPaths([path]).core, path).toBe(true);
+    }
+  });
+
   test("unit and build hash the workers tree so worker edits miss the cache (issue #720)", () => {
     const workerPath = "workers/example-api/src/handler.ts";
     for (const execution of ["unit", "build"] as const) {

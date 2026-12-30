@@ -49,6 +49,22 @@ If a chart needs a family that is not registered, \`GGPlot\` throws an error
 that names the register function to call. One import from \`@ggts-sh/react\` or
 \`@ggts-sh/svelte\` anywhere in the app brings back the full basic registration.
 
+### Error text in production
+
+Bundlers that set the \`production\` export condition, such as Vite and webpack,
+load a smaller build of \`@ggts-sh/core\`. Its render-time errors, warnings, and
+diagnostics show a link to the [errors reference](/guide/errors) and the values,
+not the full text:
+
+\`\`\`text fragment
+https://ggts.sh/guide/errors#invalid-aesthetic-constant size
+\`\`\`
+
+\`code\`, \`path\`, and advisories are the same as in development. Registration
+errors, spec validation errors, and the CLI keep their full text, and so do
+development servers and Node. To get the full text in a bundle, build with
+\`NODE_ENV=development vite build\`.
+
 ## Server and export
 
 One PortableSpec: React or Svelte SSR, pure \`renderToSVGString\`, CLI.
