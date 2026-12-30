@@ -17,7 +17,7 @@ import { normalizeColor } from "./normalize-color.js";
 import { sequentialSchemeRamp } from "./sequential-schemes.js";
 import { VIRIDIS_RAMP_10 } from "./viridis-ramp.js";
 
-const CYCLIC_SCHEMES = new Set<string>(CYCLIC_SCHEME_NAMES);
+const CYCLIC_SCHEMES = /* @__PURE__ */ new Set<string>(CYCLIC_SCHEME_NAMES);
 
 /** Default NA / unknown color when authors omit either side. */
 export const DEFAULT_MISSING_COLOR = "#999999";
