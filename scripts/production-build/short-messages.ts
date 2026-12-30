@@ -37,9 +37,9 @@ const isText = (node: AstNode): boolean =>
     isText(node["alternate"] as AstNode));
 
 /**
- * Template source that shows the values of a text expression, in order, with
- * `separator` before each one. A conditional part shows its values only when the
- * full text does.
+ * Template source that shows the values of a text expression, in order. The first
+ * value has `separator` before it, and each other value has "; ". A conditional
+ * part shows its values only when the full text does.
  */
 function shownValues(node: AstNode, source: string, separator: string): string {
   let shown = "";
@@ -71,8 +71,8 @@ function shortText(text: AstNode, link: string, source: string): string {
   return short.includes("${") ? `\`${short}\`` : JSON.stringify(short);
 }
 
-/** The `const name = …` that an identifier reads, when the module has exactly one. */
-function constantText(name: string, constants: ReadonlyMap<string, AstNode[]>): AstNode[] {
+/** The text constants of the module with this name. */
+function textConstants(name: string, constants: ReadonlyMap<string, AstNode[]>): AstNode[] {
   return (constants.get(name) ?? []).filter((init) => isText(init));
 }
 
@@ -99,7 +99,7 @@ export function shortMessageEdits(program: AstNode, source: string, anchorOf: An
     let target = text;
     if (text.type === "Identifier" && !link.includes("${")) {
       const scope = functionOf(ancestors);
-      const found = constantText(text["name"] as string, constants).filter(
+      const found = textConstants(text["name"] as string, constants).filter(
         (init) => scopeOf.get(init) === scope,
       );
       if (found.length !== 1) return;

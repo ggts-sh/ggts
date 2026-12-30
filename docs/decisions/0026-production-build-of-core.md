@@ -20,7 +20,9 @@ condition, before `default`. Vite, webpack, and Rspack set that condition in
 production mode. Node, development servers, and test runners do not.
 
 The production text of a coded error is the link to its entry on the errors page
-and the values that the full text shows. These texts stay complete:
+and the values that the full text shows. The build changes text that stands at the
+place of the error, or in a constant of the same function. These texts stay
+complete:
 
 - text that takes less space than its link;
 - registration errors, because they name the function to call, and only a
@@ -28,13 +30,30 @@ and the values that the full text shows. These texts stay complete:
 - errors without a code, because the errors page has no entry for them;
 - advisories, which tell what the pipeline chose;
 - spec validation errors (`@ggts-sh/spec`), which agents use to repair a spec;
-- text that the page shows to its user.
+- text that a helper receives as a parameter, such as the coordinate errors of
+  `coord-projector.ts`.
+
+Text that a page shows to its user has no code, so it also stays complete.
 
 Everything else is the same: exports, `code`, `path`, `evidence`, scenes, and
 SVG. A server can load the default build while the browser loads the production
 build, so the two must stay equal in behavior. The test renders every gallery
 example with both builds and compares the SVG, the warning codes, and the
 advisories.
+
+## Evidence
+
+Gzip bytes of the benchmark fixtures, default build against production build:
+
+| Bundle               | Default | Production |
+| -------------------- | ------: | ---------: |
+| Svelte, lean scatter | 197,167 |    194,165 |
+| React, lean scatter  | 170,325 |    167,543 |
+| Headless SVG, points |  88,379 |     86,054 |
+| Core, full grammar   | 261,618 |    256,487 |
+
+Small apps built with Vite, webpack, and Rspack loaded the production build in
+production mode and the default build in development mode.
 
 ## Alternatives
 
@@ -47,5 +66,6 @@ advisories.
 
 - The published core package grows by the size of the second copy.
 - A bug report from production has a link and values in place of a sentence.
-- Code must read `code`, not `message`. The build fails when a coded text has no
-  entry on the errors page.
+- Code must read `code`, not `message`.
+- The build fails when a literal code has no entry on the errors page. A code in a
+  variable gets the link `#<code>`, as `documentationUrl` does, without this check.
