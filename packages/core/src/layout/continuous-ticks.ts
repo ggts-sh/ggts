@@ -2,17 +2,11 @@
 import { MIN_TEMPORAL_LABEL_GAP_PX } from "@ggts-sh/spec";
 
 import { scaleTransform } from "../scales/transform.js";
-import type { CellValue } from "../table.js";
 import { getTemporalRuntime } from "../temporal-runtime.js";
-import type { AxisGuidePlan } from "./guide-plan-types.js";
-import type { GuideDegradedCode } from "./guide-degraded-codes.js";
+import { requireTemporalSupport } from "../temporal-support-registry.js";
 import type { AxisTicks, DeriveTicksContext } from "./layout-derive-ticks.js";
 import type { Domain, Tick, TickFormatter } from "./layout-types.js";
 import type { TextMeasurer } from "./measure.js";
-import {
-  evaluateTemporalTicks,
-  type TemporalTickMeasurementInput,
-} from "./temporal-tick-measure.js";
 import {
   defaultLogTickFormat,
   defaultTickFormat,
@@ -22,7 +16,7 @@ import {
 } from "./ticks.js";
 import { defaultTimeTickFormat, timeTicks } from "./time.js";
 
-type NumericTick = Tick & { value: number };
+export type NumericTick = Tick & { value: number };
 
 interface EndpointMode {
   min: number;
@@ -139,7 +133,7 @@ function markEndpointAnchors(
   });
 }
 
-function finalizeEndpointTicks(
+export function finalizeEndpointTicks(
   ticks: NumericTick[],
   mode: EndpointMode,
   context: DeriveTicksContext | undefined,
@@ -162,7 +156,7 @@ function finalizeEndpointTicks(
   return markEndpointAnchors(next, min, max, reverse, explicit || includeEndpoints);
 }
 
-function endpointMode(
+export function endpointMode(
   domain: Exclude<Domain, { type: "band" }>,
   min: number,
   max: number,
@@ -252,42 +246,6 @@ function deriveAutomaticTicks(
   return { ticks, step, empty: false };
 }
 
-function recomputeGuidePlan(
-  plan: AxisGuidePlan,
-  ticks: readonly NumericTick[],
-  measurement: TemporalTickMeasurementInput,
-  endpointSourceBreaks: readonly number[] | undefined,
-): AxisGuidePlan {
-  const measured = evaluateTemporalTicks(
-    ticks.filter((tick) => tick.kind !== "minor"),
-    measurement,
-  );
-  const outside = plan.degraded.includes("temporal-break-outside-domain");
-  const degraded: GuideDegradedCode[] = [];
-  if (measured.overlap) degraded.push("temporal-label-overlap");
-  if (measured.marginOverflow) degraded.push("temporal-label-margin-overflow");
-  if (outside) degraded.push("temporal-break-outside-domain");
-  return Object.freeze({
-    ...plan,
-    ...(endpointSourceBreaks !== undefined && {
-      sourceBreaks: Object.freeze([...endpointSourceBreaks] as CellValue[]),
-    }),
-    ticks: Object.freeze(
-      ticks.map((tick) =>
-        Object.freeze({
-          value: tick.value,
-          label: tick.label,
-          fullLabel: tick.fullLabel ?? tick.label,
-          kind: tick.kind ?? ("major" as const),
-        }),
-      ),
-    ),
-    overlap: measured.overlap,
-    marginOverflow: measured.marginOverflow,
-    degraded: Object.freeze(degraded),
-  });
-}
-
 function deriveTimeDomainTicks(
   domain: Extract<Domain, { type: "time" }>,
   min: number,
@@ -296,67 +254,6 @@ function deriveTimeDomainTicks(
   format: TickFormatter | undefined,
   context: DeriveTicksContext,
 ): AxisTicks {
-  const temporalRuntime = domain.temporal?.kind === undefined ? null : getTemporalRuntime();
-  if (
-    domain.temporal !== undefined &&
-    domain.temporal.kind !== undefined &&
-    temporalRuntime !== null
-  ) {
-    const mode = endpointMode(domain, min, max, domain.breaks !== undefined);
-    const measurement: TemporalTickMeasurementInput = {
-      domain: [min, max],
-      orient: context.orient,
-      extentPx: context.extentPx,
-      reverse: mode.reverse,
-      measurer: context.measurer,
-      fontSize: context.fontSize,
-      marginCapPx: context.marginCapPx,
-      ...(context.orthogonalMarginCapPx !== undefined && {
-        orthogonalMarginCapPx: context.orthogonalMarginCapPx,
-      }),
-      ...(context.orthogonalChromePx !== undefined && {
-        orthogonalChromePx: context.orthogonalChromePx,
-      }),
-    };
-    const plan = temporalRuntime.planAxis({
-      aesthetic: domain.temporal.aesthetic,
-      panelIndex: domain.temporal.panelIndex,
-      kind: domain.temporal.kind,
-      ...measurement,
-      config: domain.temporal.config,
-      ...(domain.breaks !== undefined && { breaks: domain.breaks }),
-      ...(domain.temporal.sourceBreaks !== undefined && {
-        sourceBreaks: domain.temporal.sourceBreaks,
-      }),
-      ...(context.previousGuidePlan?.interval !== undefined && {
-        previousInterval: context.previousGuidePlan.interval,
-      }),
-    });
-    const ticks = finalizeEndpointTicks(
-      plan.ticks.map((tick) => ({
-        value: tick.value as number,
-        label: tick.label,
-        fullLabel: tick.fullLabel,
-        kind: tick.kind,
-        labeled: tick.kind === "major" && tick.label !== "",
-      })),
-      mode,
-      context,
-      (value) => {
-        const label = format ? format(value, NaN) : defaultTimeTickFormat(value);
-        return { value, label, fullLabel: label, kind: "major", labeled: true };
-      },
-    );
-    const endpointSourceBreaks =
-      domain.temporal.config.breaks === "endpoints" ? domain.breaks : undefined;
-    const guidePlan = recomputeGuidePlan(plan, ticks, measurement, endpointSourceBreaks);
-    return {
-      ticks,
-      step: NaN,
-      empty: ticks.length === 0,
-      guidePlan,
-    };
-  }
   const values = timeTicks(min, max, requestedCount).values;
   const fmt: (v: number) => string = format ? (v) => format(v, NaN) : defaultTimeTickFormat;
   const ticks = endpointValues(values, fmt, endpointMode(domain, min, max, false), context);
@@ -374,22 +271,33 @@ export function deriveContinuousTicks(
     return { ticks: [], step: NaN, empty: true };
   }
 
-  // Explicit breaks override derivation (out-of-domain breaks are dropped).
   // When the full temporal runtime is present, planAxis owns breaks for time
-  // domains (sourceBreaks + measured labels). Without the runtime (lean
-  // render entry), honor converted domain.breaks here so they are not
-  // silently replaced by automatic timeTicks.
-  const planTemporalGuides =
-    domain.type === "time" && domain.temporal?.kind !== undefined && getTemporalRuntime() !== null;
-  if (domain.breaks !== undefined && !planTemporalGuides) {
+  // domains (sourceBreaks + measured labels).
+  const temporalKind = domain.type === "time" ? domain.temporal?.kind : undefined;
+  if (domain.type === "time" && domain.temporal !== undefined && temporalKind !== undefined) {
+    const runtime = getTemporalRuntime();
+    if (runtime !== null) {
+      return requireTemporalSupport().deriveAxisTicks(
+        runtime,
+        domain,
+        { ...domain.temporal, kind: temporalKind },
+        format,
+        context,
+      );
+    }
+  }
+
+  // Explicit breaks override derivation (out-of-domain breaks are dropped).
+  // Without the runtime (lean render entry), honor converted domain.breaks here
+  // so they are not silently replaced by automatic timeTicks.
+  if (domain.breaks !== undefined) {
     return deriveExplicitTicks(domain.breaks, domain, min, max, format, context);
   }
 
   if (domain.type === "time") {
-    // Full temporal guide planning needs the polyfill runtime. Lean
-    // `@ggts-sh/core/render` still classifies ISO columns as temporal and
-    // trains a time scale — fall through to timeTicks + formatTime instead of
-    // throwing when planAxis is unavailable.
+    // Lean `@ggts-sh/core/render` still classifies ISO columns as temporal and
+    // trains a time scale: use timeTicks + formatTime instead of throwing when
+    // planAxis is unavailable.
     return deriveTimeDomainTicks(domain, min, max, requestedCount, format, context);
   }
   return deriveAutomaticTicks(domain, min, max, requestedCount, format, context);

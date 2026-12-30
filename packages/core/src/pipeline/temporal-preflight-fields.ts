@@ -8,6 +8,7 @@ import {
 import { kindReducesFullValue } from "@ggts-sh/spec/temporal-core";
 
 import type { ColumnTable } from "../table.js";
+import { requireTemporalSupport } from "../temporal-support-registry.js";
 
 import type { PositionConversionContext } from "./temporal-position.js";
 import {
@@ -48,7 +49,7 @@ function columnAcceptsTimeOfDay(table: ColumnTable, field: string): boolean {
 
 type Axis = "x" | "y";
 
-interface PreflightOutputs {
+export interface PreflightOutputs {
   warnings: PipelineWarning[];
   advisories: Advisory[];
   decisions: ScaleDecision[];
@@ -73,65 +74,6 @@ function axisFields(binding: LayerBinding, axis: Axis): (string | null)[] {
     ...(consumesBounds ? [binding.xminField, binding.xmaxField] : []),
     ...(isSegment ? [binding.xendField] : []),
   ];
-}
-
-function reportExplicitFailures(input: {
-  axis: Axis;
-  field: string;
-  conversion: PositionConversionContext;
-  decision: TemporalDecision;
-  outputs: PreflightOutputs;
-}): boolean {
-  const { axis, field, conversion, decision, outputs } = input;
-  if (conversion.parser === "auto" || decision.failedCount === 0) return false;
-  const sample = decision.failures?.[0];
-  const message =
-    `Temporal parser ${JSON.stringify(conversion.parser)} rejected ${decision.failedCount} value(s) in field "${field}".` +
-    (sample === undefined
-      ? ""
-      : ` First failure at row ${sample.index}: ${JSON.stringify(sample.value)} (${sample.reason}).`);
-  const evidence = {
-    ...(decision.failures !== undefined && {
-      values: decision.failures.map((failure) => failure.value),
-    }),
-    failedCount: decision.failedCount,
-  };
-  if (conversion.options.failurePolicy !== "censor") {
-    throw new PipelineError("temporal-parse-failed", `/scales/${axis}/parse`, message, {
-      code: "temporal-parse-failed",
-      severity: "error",
-      path: `/scales/${axis}/parse`,
-      problem: `Temporal parsing failed for ${decision.failedCount} value(s).`,
-      cause: message,
-      fixes: [
-        { description: "Correct the rejected values or choose the matching parser." },
-        {
-          description: "Censor rejected values explicitly.",
-          portable: { scales: { [axis]: { parseFailure: "censor" } } },
-        },
-      ],
-      evidence,
-      documentationUrl: temporalPreflightDocs("temporal-parse-failed"),
-    });
-  }
-  outputs.warnings.push({ code: "temporal-values-censored", message });
-  outputs.diagnostics.push({
-    code: "temporal-values-censored",
-    severity: "warning",
-    path: `/scales/${axis}/parse`,
-    problem: `${decision.failedCount} temporal value(s) were censored.`,
-    cause: message,
-    fixes: [
-      { description: "Correct the rejected values or choose the matching parser." },
-      {
-        description: "Use strict failure handling.",
-        portable: { scales: { [axis]: { parseFailure: "error" } } },
-      },
-    ],
-    evidence,
-    documentationUrl: temporalPreflightDocs("temporal-values-censored"),
-  });
-  return true;
 }
 
 function assertRequestedTemporal(input: {
@@ -395,14 +337,16 @@ function processTemporalAxis(input: {
       axisConversion.sourceParser,
       axisConversion.options,
     ).decision;
-    const explicitFailure = reportExplicitFailures({
-      axis,
-      field,
-      conversion: axisConversion,
-      decision,
-      outputs,
-    });
-    if (!explicitFailure) {
+    // An explicit parser needs the temporal runtime: assertTemporalConfiguration throws without it.
+    if (axisConversion.parser !== "auto" && decision.failedCount > 0) {
+      requireTemporalSupport().reportFieldParseFailures({
+        axis,
+        field,
+        conversion: axisConversion,
+        decision,
+        outputs,
+      });
+    } else {
       assertRequestedTemporal({
         table: layerTable,
         axis,

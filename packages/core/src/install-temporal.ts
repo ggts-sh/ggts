@@ -14,8 +14,14 @@ import { isoEpochMs, UTC_TIMEZONE_ALIASES } from "@ggts-sh/spec/temporal-core";
 
 import { compileTemporalLabelFormat } from "./layout/format-temporal-labels.js";
 import type { TemporalLabelFormatOptions } from "./layout/format-temporal-labels.js";
+import { deriveTemporalAxisTicks } from "./layout/temporal-axis-ticks.js";
 import { planTemporalAxis } from "./layout/temporal-guide.js";
+import {
+  reportAnnotationParse,
+  reportFieldParseFailures,
+} from "./pipeline/temporal-parse-reports.js";
 import { getTemporalRuntime, installTemporalRuntime } from "./temporal-runtime.js";
+import { installTemporalSupport } from "./temporal-support-registry.js";
 import type { CellValue, ParsedColumnOptions } from "./table-types.js";
 
 function toSpecParseOptions(options: Pick<ParsedColumnOptions, "timezone" | "disambiguation">) {
@@ -37,6 +43,11 @@ export function installTemporal(): void {
  * need a browser with `Temporal`, or {@link installTemporal}.
  */
 export function installTemporalWithoutPolyfill(): void {
+  installTemporalSupport({
+    deriveAxisTicks: deriveTemporalAxisTicks,
+    reportAnnotationParse,
+    reportFieldParseFailures,
+  });
   if (getTemporalRuntime() !== null) return;
   installTemporalRuntime({
     parseColumn: (raw: readonly CellValue[], parser: TemporalParserSpec | "auto", options) => {
