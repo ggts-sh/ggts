@@ -30,11 +30,23 @@ and the values that the full text shows. These texts stay complete:
 - spec validation errors (`@ggts-sh/spec`), which agents use to repair a spec;
 - text that the page shows to its user.
 
+Property names that only core uses are short in the production build (`$a`, `$b`).
+A minifier cannot shorten them, because it does not know who reads them. The
+type checker does. The build keeps a name when one of these is true:
+
+- an exported type shows it;
+- another library, the language, or the DOM declares it;
+- the core source has it as a string, or a computed key can name it;
+- its object goes to `Object.keys`, `JSON.stringify`, or an open record.
+
+The decision is per name. One public use keeps a name in every object that has it.
+No list needs maintenance: the build finds the names each time.
+
 Everything else is the same: exports, `code`, `path`, `evidence`, scenes, and
 SVG. A server can load the default build while the browser loads the production
 build, so the two must stay equal in behavior. The test renders every gallery
-example with both builds and compares the SVG, the warning codes, and the
-advisories.
+example with both builds and compares the model, the SVG, the warning codes, and
+the advisories.
 
 ## Alternatives
 
@@ -43,9 +55,17 @@ advisories.
 - Hand-written short texts in the source. They need a second text at about 200
   places, and nothing would keep the two in step.
 
+- Short names for all properties, public ones too. This saves three times as much,
+  but code that reads a public property would break.
+- Short names in `@ggts-sh/svelte` and `@ggts-sh/react`. Measured gain: about 1 KB
+  and 0.6 KB gzip in a lean bundle. Each package would need a second published
+  copy, and the type checker does not see `.svelte` files.
+
 ## Consequences
 
 - The published core package grows by the size of the second copy.
 - A bug report from production has a link and values in place of a sentence.
+- A debugger shows short names for private properties in a production bundle.
+- `bun run check` takes some seconds longer, because the type checker reads core.
 - Code must read `code`, not `message`. The build fails when a coded text has no
   entry on the errors page.

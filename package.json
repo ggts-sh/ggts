@@ -118,6 +118,7 @@
     "publint": "0.3.24",
     "tsrs": "0.20.1-ts7.1.0-beta",
     "typescript": "7.1.0-beta",
+    "typescript-api": "npm:typescript@6.0.3",
     "wrangler": "4.173.1"
   },
   "overrides": {
