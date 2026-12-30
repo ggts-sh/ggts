@@ -20,7 +20,9 @@ condition, before `default`. Vite, webpack, and Rspack set that condition in
 production mode. Node, development servers, and test runners do not.
 
 The production text of a coded error is the link to its entry on the errors page
-and the values that the full text shows. These texts stay complete:
+and the values that the full text shows. The build changes text that stands at the
+place of the error, or in a constant of the same function. These texts stay
+complete:
 
 - text that takes less space than its link;
 - registration errors, because they name the function to call, and only a
@@ -28,7 +30,10 @@ and the values that the full text shows. These texts stay complete:
 - errors without a code, because the errors page has no entry for them;
 - advisories, which tell what the pipeline chose;
 - spec validation errors (`@ggts-sh/spec`), which agents use to repair a spec;
-- text that the page shows to its user.
+- text that a helper receives as a parameter, such as the coordinate errors of
+  `coord-projector.ts`.
+
+Text that a page shows to its user has no code, so it also stays complete.
 
 Property names that only core uses are short in the production build (`$a`, `$b`).
 A minifier cannot shorten them, because it does not know who reads them. The
@@ -39,6 +44,9 @@ type checker does. The build keeps a name when one of these is true:
 - the core source has it as a string, or a computed key can name it;
 - its object goes to `Object.keys`, `JSON.stringify`, or an open record.
 
+The check follows a direct argument, value, or cast. It does not follow an object
+through a generic function, so the gallery test is the second check.
+
 The decision is per name. One public use keeps a name in every object that has it.
 No list needs maintenance: the build finds the names each time.
 
@@ -47,6 +55,25 @@ SVG. A server can load the default build while the browser loads the production
 build, so the two must stay equal in behavior. The test renders every gallery
 example with both builds and compares the model, the SVG, the warning codes, and
 the advisories.
+
+## Evidence
+
+Gzip bytes of the benchmark fixtures. "Text" is the production build with short
+text only. "Text and names" is the complete production build.
+
+| Bundle               | Default |    Text | Text and names |
+| -------------------- | ------: | ------: | -------------: |
+| Svelte, lean scatter | 197,167 | 194,165 |        192,857 |
+| React, lean scatter  | 170,325 | 167,543 |        166,279 |
+| Headless SVG, points |  88,379 |  86,054 |         85,386 |
+| Core, full grammar   | 261,618 | 256,487 |        254,276 |
+
+The core unit tests ran once against the production modules. Each failure was a
+test that reads a private name or a full text. A type check of the other packages
+found no read of a shortened name.
+
+Small apps built with Vite, webpack, and Rspack loaded the production build in
+production mode and the default build in development mode.
 
 ## Alternatives
 
@@ -67,5 +94,6 @@ the advisories.
 - A bug report from production has a link and values in place of a sentence.
 - A debugger shows short names for private properties in a production bundle.
 - `bun run check` takes some seconds longer, because the type checker reads core.
-- Code must read `code`, not `message`. The build fails when a coded text has no
-  entry on the errors page.
+- Code must read `code`, not `message`.
+- The build fails when a literal code has no entry on the errors page. A code in a
+  variable gets the link `#<code>`, as `documentationUrl` does, without this check.
