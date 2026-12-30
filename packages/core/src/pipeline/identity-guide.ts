@@ -13,9 +13,10 @@ import {
 } from "@ggts-sh/spec";
 
 import { disambiguatedLabels } from "../domain-labels.js";
+import type { IdentityColorScale } from "../scales/non-position-color.js";
 import { normalizeColor } from "../scales/normalize-color.js";
 import { encodeKey } from "../scales/state.js";
-import type { ResolvedStyleScale } from "../scales/style.js";
+import type { StyleScale } from "../scales/style.js";
 import type { CellValue } from "../table.js";
 
 import { styleFrameValues } from "./geometry-style.js";
@@ -25,7 +26,7 @@ import {
   type NonPositionAesthetic,
 } from "./guide-config.js";
 import { numericOutputValid } from "./scale-style-numeric-helpers.js";
-import type { LayerFrame, ResolvedColorScale } from "./types.js";
+import type { LayerFrame } from "./types.js";
 
 const POINT_SHAPE_SET = new Set<string>(POINT_SHAPE_NAMES);
 const LINETYPE_SET = new Set<string>(LINETYPE_NAMES);
@@ -92,6 +93,9 @@ export interface IdentityGuideContext {
   readonly guides: PortableSpec["guides"];
 }
 
+/** Resolve the legend of an identity scale from the guides of the current look. */
+export type IdentityLegend = (context: IdentityGuideContext) => LegendResolutionItem;
+
 function buildIdentityLegendItem<T extends CellValue>(input: {
   aesthetic: NonPositionAesthetic;
   context: IdentityGuideContext;
@@ -135,49 +139,40 @@ function buildIdentityLegendItem<T extends CellValue>(input: {
   };
 }
 
-export function resolveIdentityColorLegendItem(
+export function identityColorLegend(
   aesthetic: "color" | "fill",
-  resolved: ResolvedColorScale | null,
-  fallback: LegendResolutionItem,
-  context: IdentityGuideContext,
-): LegendResolutionItem {
-  if (resolved === null || resolved.kind !== "identity") return fallback;
-  const { scale } = resolved;
-  return buildIdentityLegendItem({
-    aesthetic,
-    context,
-    accept: isValidIdentityColor,
-    naValue: scale.naValue,
-    unknownValue: scale.unknownValue,
-    makeEntry: (value, label) => ({
-      value,
-      label,
-      color: scale.colorOf(value) ?? scale.unknownValue,
-    }),
-    legendHooks: { colorOf: (value: unknown) => scale.colorOf(value) },
-  });
+  scale: IdentityColorScale,
+): IdentityLegend {
+  return (context) =>
+    buildIdentityLegendItem({
+      aesthetic,
+      context,
+      accept: isValidIdentityColor,
+      naValue: scale.naValue,
+      unknownValue: scale.unknownValue,
+      makeEntry: (value, label) => ({
+        value,
+        label,
+        color: scale.colorOf(value) ?? scale.unknownValue,
+      }),
+      legendHooks: { colorOf: (value: unknown) => scale.colorOf(value) },
+    });
 }
 
-export function resolveIdentityStyleLegendItem(
-  aesthetic: StyleAesthetic,
-  resolved: ResolvedStyleScale | null,
-  fallback: LegendResolutionItem,
-  context: IdentityGuideContext,
-): LegendResolutionItem {
-  if (resolved === null || resolved.kind !== "identity") return fallback;
-  const { scale } = resolved;
+export function identityStyleLegend(aesthetic: StyleAesthetic, scale: StyleScale): IdentityLegend {
   const accept = (value: CellValue): value is CellValue => {
     if (aesthetic === "shape") return typeof value === "string" && POINT_SHAPE_SET.has(value);
     if (aesthetic === "linetype") return typeof value === "string" && LINETYPE_SET.has(value);
     return typeof value === "number" && numericOutputValid(aesthetic, value);
   };
-  return buildIdentityLegendItem({
-    aesthetic,
-    context,
-    accept,
-    naValue: scale.naValue,
-    unknownValue: scale.unknownValue,
-    makeEntry: (value, label) => ({ value, label, [aesthetic]: scale.valueOf(value) }),
-    legendHooks: { keyOf: (value: unknown) => ({ [aesthetic]: scale.valueOf(value) }) },
-  });
+  return (context) =>
+    buildIdentityLegendItem({
+      aesthetic,
+      context,
+      accept,
+      naValue: scale.naValue,
+      unknownValue: scale.unknownValue,
+      makeEntry: (value, label) => ({ value, label, [aesthetic]: scale.valueOf(value) }),
+      legendHooks: { keyOf: (value: unknown) => ({ [aesthetic]: scale.valueOf(value) }) },
+    });
 }
