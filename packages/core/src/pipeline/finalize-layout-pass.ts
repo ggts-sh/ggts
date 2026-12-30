@@ -1,7 +1,7 @@
 /**
  * Finalize phase: two-pass panel layout only.
  */
-import type { CellValue, PortableSpec, StyleAesthetic, TemporalScaleKind } from "@ggts-sh/spec";
+import type { CellValue, PortableSpec, TemporalScaleKind } from "@ggts-sh/spec";
 import { getTemporalRuntime } from "../temporal-runtime.js";
 
 import type { GuidePlan } from "../layout/guide-plan-types.js";
@@ -10,12 +10,13 @@ import type { ThemeTokens } from "../theme.js";
 
 import { TemporalGuideIntervalError } from "../layout/temporal-guide.js";
 import { requireFacetRuntime } from "./facet-registry.js";
-import { prepareLegendInputs, resolveAxisGuide, type AxisGuideAppearance } from "./guide-config.js";
 import {
-  resolveIdentityColorLegendItem,
-  resolveIdentityStyleLegendItem,
-  type IdentityGuideContext,
-} from "./identity-guide.js";
+  prepareLegendInputs,
+  resolveAxisGuide,
+  type AxisGuideAppearance,
+  type LegendResolutionItem,
+} from "./guide-config.js";
+import type { IdentityGuideContext, IdentityLegend } from "./identity-guide.js";
 import { collectPanelLayoutWarnings } from "./panel-diagnostics.js";
 import { getGeomHooks } from "./geometry-registry.js";
 import { collectResolvedStyleScales } from "./geometry-style.js";
@@ -125,6 +126,23 @@ function resolveLayoutScalesConfig(
   return next ?? scalesConfig;
 }
 
+/** The trained legend, or for an identity scale the legend that the current guides force. */
+function legendItem(
+  resolution: {
+    legendInput: LegendResolutionItem["input"];
+    guidePlan: LegendResolutionItem["plan"];
+    identityLegend?: IdentityLegend;
+  },
+  context: IdentityGuideContext,
+): LegendResolutionItem {
+  return (
+    resolution.identityLegend?.(context) ?? {
+      input: resolution.legendInput,
+      plan: resolution.guidePlan,
+    }
+  );
+}
+
 function prepareLegendLayout(
   trained: TrainedPipelineScales,
   prepared: PreparedPanels,
@@ -138,26 +156,9 @@ function prepareLegendLayout(
   };
   return prepareLegendInputs({
     items: [
-      resolveIdentityColorLegendItem(
-        "color",
-        colorResolution.resolved,
-        { input: colorResolution.legendInput, plan: colorResolution.guidePlan },
-        context,
-      ),
-      resolveIdentityColorLegendItem(
-        "fill",
-        fillResolution.resolved,
-        { input: fillResolution.legendInput, plan: fillResolution.guidePlan },
-        context,
-      ),
-      ...Object.entries(styleResolutions).map(([aesthetic, resolution]) =>
-        resolveIdentityStyleLegendItem(
-          aesthetic as StyleAesthetic,
-          resolution.resolved,
-          { input: resolution.legendInput, plan: resolution.guidePlan },
-          context,
-        ),
-      ),
+      legendItem(colorResolution, context),
+      legendItem(fillResolution, context),
+      ...Object.values(styleResolutions).map((resolution) => legendItem(resolution, context)),
     ],
     allFrames,
     bindings: prepared.bindings,

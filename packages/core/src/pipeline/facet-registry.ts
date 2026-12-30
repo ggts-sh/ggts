@@ -2,21 +2,26 @@
  * Optional facet runtime, installed by registerFacets()/registerBasic()/registerAll()
  * or <Facet*>/<FacetWrap>/<FacetGrid> shells.
  */
-import type { createFreeScaleDeduper } from "./facet-axis-sharing.js";
+import type { facetLayoutTable } from "./facet-layout-table.js";
+import type { createFacetRowSlicer, facetRowBuckets } from "./facet-row-slicer.js";
 import type { resolveFacet } from "./facets.js";
 import type { facetSpaceFlags } from "./facets-form.js";
 import type { capSideStripLabel, isSideStrip, measureFacetStripBand } from "./facets-strip.js";
 import type { stripContrastWarning } from "./panel-diagnostics-strip.js";
 import type { placeFacetPanels } from "./panel-layout-facet-place.js";
+import type { trainFreePanelScales } from "./train-pipeline-scales-position-free.js";
 import { PipelineError } from "./types.js";
 
 export interface FacetRuntime {
+  facetLayoutTable: typeof facetLayoutTable;
   resolveFacet: typeof resolveFacet;
+  facetRowBuckets: typeof facetRowBuckets;
+  createFacetRowSlicer: typeof createFacetRowSlicer;
   facetSpaceFlags: typeof facetSpaceFlags;
   measureFacetStripBand: typeof measureFacetStripBand;
   capSideStripLabel: typeof capSideStripLabel;
   isSideStrip: typeof isSideStrip;
-  createFreeScaleDeduper: typeof createFreeScaleDeduper;
+  trainFreePanelScales: typeof trainFreePanelScales;
   placeFacetPanels: typeof placeFacetPanels;
   stripContrastWarning: typeof stripContrastWarning;
 }

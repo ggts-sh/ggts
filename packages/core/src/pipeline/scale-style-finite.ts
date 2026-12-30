@@ -7,6 +7,7 @@ import type { ScaleState } from "../scales/state.js";
 import { finiteExtent } from "../scales/train.js";
 import type { CellValue } from "../table.js";
 
+import { identityStyleLegend } from "./identity-guide.js";
 import { discreteStyleResolution, styleGuideEntry } from "./scale-style-discrete.js";
 import type {
   FiniteStyleAesthetic,
@@ -81,6 +82,7 @@ function finiteIdentityResolution(input: FiniteContext): StyleResolution {
     legendInput: null,
     guidePlan: null,
     state: null,
+    identityLegend: identityStyleLegend(aesthetic, scale),
   };
 }
 

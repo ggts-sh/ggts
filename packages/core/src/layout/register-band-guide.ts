@@ -1,11 +1,11 @@
-import { planBandAxis } from "./band-guide.js";
-import { registerBandAxisPlanner } from "./band-guide-registry.js";
+import { installBandGuideRuntime } from "./band-guide-registry.js";
+import { deriveMeasuredBandTicks } from "./band-guide-ticks.js";
 
 let registered = false;
 
-/** Register the measured categorical axis planner. Idempotent. */
+/** Register the measured categorical axis guide. Idempotent. */
 export function registerBandGuide(): void {
   if (registered) return;
   registered = true;
-  registerBandAxisPlanner(planBandAxis);
+  installBandGuideRuntime({ deriveTicks: deriveMeasuredBandTicks });
 }

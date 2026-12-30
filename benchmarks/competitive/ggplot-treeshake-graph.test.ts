@@ -182,6 +182,13 @@ const DEFAULT_REGISTRATION_PATTERNS = [
   "pipeline/register-style-all",
   "pipeline/register-basic-areas",
   "layout/register-band-guide",
+  // Code that a chart can reach only after the matching registration.
+  "layout/band-guide-ticks",
+  "pipeline/identity-guide",
+  "pipeline/facet-layout-table",
+  "pipeline/facet-row-slicer",
+  "pipeline/facets-tokens",
+  "pipeline/train-pipeline-scales-position-free",
 ];
 
 describe("GGPlot default entry registers the basics (#1420)", () => {

@@ -9,7 +9,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "bun:test";
 
-import { getBandAxisPlanner } from "../src/layout/band-guide-registry.ts";
+import { getBandGuideRuntime } from "../src/layout/band-guide-registry.ts";
 import { registerBandGuide } from "../src/layout/register-band-guide.ts";
 import { registerAll, registerBasic } from "../src/register.ts";
 
@@ -17,7 +17,7 @@ describe("band-guide registration (Seam A)", () => {
   it("registerAll and registerBasic install the band planner", () => {
     registerBasic();
     registerAll();
-    expect(getBandAxisPlanner()).toBeDefined();
+    expect(getBandGuideRuntime()).toBeDefined();
     expect(() => {
       registerBandGuide();
     }).not.toThrow();

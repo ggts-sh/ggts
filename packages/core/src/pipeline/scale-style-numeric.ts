@@ -3,6 +3,7 @@ import type { StyleScale } from "../scales/style.js";
 import type { ScaleState } from "../scales/state.js";
 import type { CellValue } from "../table.js";
 
+import { identityStyleLegend } from "./identity-guide.js";
 import { discreteStyleResolution } from "./scale-style-discrete.js";
 import type { NumericStyleAesthetic, StyleResolution } from "./scale-style-types.js";
 import type { NumericStyleConfig } from "./scale-style-values.js";
@@ -52,6 +53,7 @@ function numericIdentityResolution(input: {
     legendInput: null,
     guidePlan: null,
     state: null,
+    identityLegend: identityStyleLegend(aesthetic, scale),
   };
 }
 

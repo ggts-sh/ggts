@@ -6,6 +6,7 @@ import type { IdentityColorScale } from "../scales/non-position-color.js";
 import { encodeKey } from "../scales/state.js";
 import type { CellValue } from "../table.js";
 
+import { identityColorLegend } from "./identity-guide.js";
 import { fallbackColors, warnUnknownColors } from "./scale-color-family-helpers.js";
 import type { ColorResolution } from "./scale-color-types.js";
 import type { PipelineWarning } from "./types.js";
@@ -62,5 +63,6 @@ export function resolveIdentityColorScale(input: {
     legendInput: null,
     guidePlan: null,
     state: null,
+    identityLegend: identityColorLegend(name, scale),
   };
 }

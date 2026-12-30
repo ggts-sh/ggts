@@ -5,7 +5,7 @@ import type { PortableSpec, PositionScaleSpec } from "@ggts-sh/spec";
 
 import type { PositionScale } from "../scales/train.js";
 
-import { requireFacetRuntime } from "./facet-registry.js";
+import { createFreeScaleDeduper } from "./facet-axis-sharing.js";
 import { collectAxisInputs } from "./scale-axis-collect.js";
 import { trainAxis } from "./scale-axis-train.js";
 import type { Advisory, LayerFrame, PipelineWarning, ScaleDiagnostic } from "./types.js";
@@ -33,7 +33,6 @@ export function trainFreePanelScales(input: {
     scaleDiagnostics,
   } = input;
 
-  const { createFreeScaleDeduper } = requireFacetRuntime();
   const reuseX = createFreeScaleDeduper(fixedX);
   const reuseY = createFreeScaleDeduper(fixedY);
   return Array.from({ length: panelCount }, (_, p) => {

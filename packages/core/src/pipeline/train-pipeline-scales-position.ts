@@ -5,11 +5,11 @@ import type { PortableSpec } from "@ggts-sh/spec";
 
 import type { PositionScale } from "../scales/train.js";
 
+import { requireFacetRuntime } from "./facet-registry.js";
 import type { FacetPanelDef } from "./facets.js";
 import { collectAxisInputs } from "./scale-axis-collect.js";
 import { trainAxis } from "./scale-axis-train.js";
 import type { Advisory, LayerFrame, PipelineWarning, ScaleDiagnostic } from "./types.js";
-import { trainFreePanelScales } from "./train-pipeline-scales-position-free.js";
 
 export interface TrainedPositionScales {
   xTraining: ReturnType<typeof trainAxis>;
@@ -51,7 +51,7 @@ export function trainPipelinePositionScales(input: {
           x: xTraining.scale,
           y: yTraining.scale,
         }))
-      : trainFreePanelScales({
+      : requireFacetRuntime().trainFreePanelScales({
           scalesConfig,
           panelFrames,
           panelCount: facetPanels.length,
