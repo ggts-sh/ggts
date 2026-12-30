@@ -1,3 +1,5 @@
+<svelte:options runes />
+
 <script lang="ts">
   /**
    * <CoordCartesian> — declaration-only default Cartesian layer for <GGPlot>

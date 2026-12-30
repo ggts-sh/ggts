@@ -1,3 +1,5 @@
+<svelte:options runes />
+
 <script lang="ts">
   /**
    * <CoordFlip> — declaration-only flipped Cartesian layer for <GGPlot>
