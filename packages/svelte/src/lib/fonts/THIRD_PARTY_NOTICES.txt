@@ -209,6 +209,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 -----------------------------
 
+The ggts project changed the Roboto Condensed font files in this directory: it
+converted them from TTF to WOFF2. The conversion keeps the outlines, hints,
+metrics, and character maps.
+
 The Google Roboto Condensed & Slab fonts <https://github.com/google/roboto/> have
 the folllowing copyright:
 

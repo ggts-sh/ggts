@@ -35,15 +35,15 @@ const FONTS_DIR = join(ROOT, "packages", "svelte", "src", "lib", "fonts");
 
 function loadFontDataUri(filename: string): string {
   const bytes = readFileSync(join(FONTS_DIR, filename));
-  return `data:font/ttf;base64,${bytes.toString("base64")}`;
+  return `data:font/woff2;base64,${bytes.toString("base64")}`;
 }
 
 const BRAND_MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="${BRAND_MARK_VIEWBOX}" fill="currentColor" aria-hidden="true">${BRAND_MARK_PATHS.map((d) => `<path d="${d}"/>`).join("")}</svg>`;
 
 function cardHtml(chartSvg: string): string {
-  const rcLight = loadFontDataUri("RobotoCondensed-Light.ttf");
-  const rcRegular = loadFontDataUri("RobotoCondensed-Regular.ttf");
-  const rcBold = loadFontDataUri("RobotoCondensed-Bold.ttf");
+  const rcLight = loadFontDataUri("RobotoCondensed-Light.woff2");
+  const rcRegular = loadFontDataUri("RobotoCondensed-Regular.woff2");
+  const rcBold = loadFontDataUri("RobotoCondensed-Bold.woff2");
   // Render the same complete chart used in the sandbox quickstart.
   return `<!doctype html>
 <html lang="en">
@@ -55,21 +55,21 @@ function cardHtml(chartSvg: string): string {
       font-style: normal;
       font-weight: 300;
       font-display: block;
-      src: url("${rcLight}") format("truetype");
+      src: url("${rcLight}") format("woff2");
     }
     @font-face {
       font-family: "Roboto Condensed";
       font-style: normal;
       font-weight: 400;
       font-display: block;
-      src: url("${rcRegular}") format("truetype");
+      src: url("${rcRegular}") format("woff2");
     }
     @font-face {
       font-family: "Roboto Condensed";
       font-style: normal;
       font-weight: 700;
       font-display: block;
-      src: url("${rcBold}") format("truetype");
+      src: url("${rcBold}") format("woff2");
     }
     * { box-sizing: border-box; }
     html, body {

@@ -1,7 +1,7 @@
 @font-face {
   font-family: "Roboto Condensed";
-  src: url("../../../../packages/svelte/src/lib/fonts/RobotoCondensed-Regular.ttf")
-    format("truetype");
+  src: url("../../../../packages/svelte/src/lib/fonts/RobotoCondensed-Regular.woff2")
+    format("woff2");
   font-style: normal;
   font-weight: 400;
   font-display: swap;
@@ -9,7 +9,7 @@
 
 @font-face {
   font-family: "Roboto Condensed";
-  src: url("../../../../packages/svelte/src/lib/fonts/RobotoCondensed-Bold.ttf") format("truetype");
+  src: url("../../../../packages/svelte/src/lib/fonts/RobotoCondensed-Bold.woff2") format("woff2");
   font-style: normal;
   font-weight: 700;
   font-display: swap;
