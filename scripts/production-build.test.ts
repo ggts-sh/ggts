@@ -1,7 +1,8 @@
 /**
  * The production build of @ggts-sh/core (`dist/production`), which bundlers select
  * through the `production` export condition. It must act like the default build:
- * only the text of coded errors, warnings, and diagnostics is shorter.
+ * only the text of coded errors, warnings, and diagnostics is shorter, and only
+ * private property names are.
  */
 import { describe, expect, it } from "bun:test";
 
@@ -43,8 +44,13 @@ async function exportedNames(file: string): Promise<string[]> {
 }
 
 function render(core: Core, spec: Spec) {
-  const { warnings, advisories } = core.runPipeline(spec, size);
+  const { scene, scales, domains, guidePlans, warnings, advisories } = core.runPipeline(spec, size);
   return {
+    // As JSON, because the model also has functions, which are never equal. A
+    // trained scale has warnings, and their text is short in production.
+    model: JSON.stringify({ scene, scales, domains, guidePlans }, (key, value: unknown) =>
+      key === "message" ? undefined : value,
+    ),
     svg: core.renderToSVGString(spec, size),
     warnings: warnings.map((warning) => warning.code),
     advisories,
@@ -88,7 +94,7 @@ describe("production build of @ggts-sh/core", () => {
     }
   });
 
-  it("renders every gallery example to the same SVG with the same warnings", async () => {
+  it("renders every gallery example to the same model and SVG with the same warnings", async () => {
     for (const core of [full, production]) core.registerAll();
     for (const { id } of EXAMPLES) {
       const { default: spec } = (await import(`../examples/${id}/spec.ts`)) as { default: Spec };

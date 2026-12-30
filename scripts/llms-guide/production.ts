@@ -62,7 +62,8 @@ https://ggts.sh/guide/errors#invalid-aesthetic-constant size
 
 \`code\`, \`path\`, and advisories are the same as in development. Registration
 errors, spec validation errors, and the CLI keep their full text, and so do
-development servers and Node. To get the full text in a bundle, build with
+development servers and Node. In a debugger, private properties have short names
+such as \`$a\`. To get the full text and names in a bundle, build with
 \`NODE_ENV=development vite build\`.
 
 ## Server and export
