@@ -26,11 +26,7 @@ const PLAYWRIGHT_VERSION_SYNC_JOBS = [
 ] as const;
 
 /** Jobs that download the shared packages-dist artifact: they need the dist of every package. */
-const PACKAGES_DIST_CONSUMERS = [
-  "consumer-compat",
-  "component-journeys",
-  "interaction-perf",
-] as const;
+const PACKAGES_DIST_CONSUMERS = ["consumer-compat", "interaction-perf"] as const;
 
 /** Jobs that build only the TypeScript packages, so they do not wait for packages-dist. */
 const TYPESCRIPT_BUILD_JOBS = [
@@ -38,6 +34,7 @@ const TYPESCRIPT_BUILD_JOBS = [
   "component-svelte-coverage",
   "component-svelte-fx",
   "component-react",
+  "component-ssr",
   "bench-smoke",
 ] as const;
 
@@ -52,6 +49,7 @@ const SETUP_BUN_JOBS = [
   "component-svelte-coverage",
   "component-svelte-fx",
   "component-react",
+  "component-ssr",
   "component-spikes",
   "component-journeys",
   "interaction-perf",
@@ -74,6 +72,7 @@ const BUN_INSTALL_JOBS = [
   "component-svelte-coverage",
   "component-svelte-fx",
   "component-react",
+  "component-ssr",
   "component-spikes",
   "component-journeys",
   "interaction-perf",
@@ -147,7 +146,7 @@ describe("ci-download-packages-dist composite", () => {
     expect(uses.length).toBe(PACKAGES_DIST_CONSUMERS.length);
   });
 
-  it("keeps the browser suites off the packages-dist wait", () => {
+  it("starts every browser suite right after routing", () => {
     const ci = readCiSurface();
     for (const jobId of TYPESCRIPT_BUILD_JOBS) {
       const job = jobSlice(ci, jobId);
@@ -160,6 +159,7 @@ describe("ci-download-packages-dist composite", () => {
       "component-svelte-fx",
       "component-react",
       "component-spikes",
+      "component-journeys",
     ]) {
       const start = orchestrator.indexOf(`\n  ${jobId}:\n`);
       const caller = orchestrator.slice(start, orchestrator.indexOf("uses:", start));

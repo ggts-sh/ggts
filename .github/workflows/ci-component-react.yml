@@ -22,10 +22,11 @@ env:
   PLAYWRIGHT_CONTAINER_TAG: ${{ inputs.playwright_container_tag }}
 
 jobs:
-  # Runs next to the Svelte browser shards. These suites were in the coverage
-  # job, which starts after the last shard, and they kept the whole run waiting.
+  # Both jobs run next to the Svelte browser shards. Do not move them into the
+  # Svelte coverage job: that job starts after the last shard, so the whole run
+  # would wait for them.
   component-react:
-    name: component-react (packages/react browsers + React/Svelte SSR)
+    name: component-react (chromium + firefox + webkit)
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -70,18 +71,6 @@ jobs:
         if: steps.content_hash.outputs.hit != 'true'
         working-directory: packages/react
         run: bun run --bun test
-      - name: component tests (packages/react, SSR)
-        if: steps.content_hash.outputs.hit != 'true'
-        working-directory: packages/react
-        run: bun run --bun test:ssr
-      # SSR runs under bun without --coverage: @vitest/coverage-v8 needs Node
-      # inspector Coverage APIs that bun does not implement ("Coverage APIs are
-      # not supported"). Local `test:coverage` can still collect SSR lcov under
-      # node for offline use.
-      - name: component tests (packages/svelte, SSR)
-        if: steps.content_hash.outputs.hit != 'true'
-        working-directory: packages/svelte
-        run: bunx --bun vitest run --config vitest.ssr.config.ts
       - uses: ./.github/actions/ci-content-hash-write
         if: success() && steps.content_hash.outputs.hit != 'true' && steps.content_hash.outputs.bypass != 'true'
         with:
@@ -98,3 +87,44 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 7
+
+  # Server rendering of both component packages. No browser, so no container.
+  component-ssr:
+    name: component-ssr (packages/react + packages/svelte)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-setup-bun
+      - uses: ./.github/actions/ci-content-hash-restore
+        id: content_hash
+        with:
+          execution: component_ssr
+          bypass: ${{ inputs.bypass_content_cache }}
+          disable: ${{ vars.CI_DISABLE_CONTENT_HASH }}
+      - uses: ./.github/actions/ci-bun-install
+        if: steps.content_hash.outputs.hit != 'true'
+      - name: build spec/core/compose dist (package exports point at dist/)
+        if: steps.content_hash.outputs.hit != 'true'
+        run: bun run build:ts
+      - name: component tests (packages/react, SSR)
+        if: steps.content_hash.outputs.hit != 'true'
+        working-directory: packages/react
+        run: bun run --bun test:ssr
+      # SSR runs under bun without --coverage: @vitest/coverage-v8 needs Node
+      # inspector Coverage APIs that bun does not implement ("Coverage APIs are
+      # not supported"). Local `test:coverage` can still collect SSR lcov under
+      # node for offline use.
+      - name: component tests (packages/svelte, SSR)
+        if: steps.content_hash.outputs.hit != 'true'
+        working-directory: packages/svelte
+        run: bunx --bun vitest run --config vitest.ssr.config.ts
+      - uses: ./.github/actions/ci-content-hash-write
+        if: success() && steps.content_hash.outputs.hit != 'true' && steps.content_hash.outputs.bypass != 'true'
+        with:
+          execution: component_ssr
+          hash: ${{ steps.content_hash.outputs.hash }}

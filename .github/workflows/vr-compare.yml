@@ -111,7 +111,7 @@ jobs:
         run: bun run manifest:check
 
       - name: build packages (spec/core dist + svelte-package)
-        run: bun run build
+        run: bun run build:dist
 
       - name: build static docs site (the VR screenshot target)
         run: bun run build:docs
@@ -333,7 +333,7 @@ jobs:
         run: bun run manifest:check
 
       - name: build packages (spec/core dist + svelte-package)
-        run: bun run build
+        run: bun run build:dist
 
       - name: build static docs site (the VR screenshot target)
         run: bun run build:docs

@@ -110,10 +110,11 @@ jobs:
           matrix="$(bun scripts/support-matrix.ts "${flavor}")"
           echo "matrix=${matrix}" >> "$GITHUB_OUTPUT"
 
-  # Package build shared by the jobs that need every packages/*/dist: consumer,
-  # journeys, and interaction-perf (issue #241). A job that needs only the
-  # TypeScript packages runs `bun run build:ts` itself. That takes about 4 s,
-  # the same as the artifact download, and the job does not wait for this one.
+  # Package build for the packed consumer matrix and interaction-perf (issue
+  # #241). The consumer rows on Windows and macOS install the same tarballs that
+  # Ubuntu builds. Other jobs build what they read with `bun run build:ts` or
+  # `bun run build:dist`, because to wait for this job and then for a second
+  # runner takes longer than the build.
 
   packages-dist:
     name: packages-dist (build + upload packages/*/dist)
@@ -182,7 +183,7 @@ jobs:
         if: steps.restore_dist.outputs.hit != 'true'
       - name: build packages (tsrs -b + svelte-package)
         if: steps.restore_dist.outputs.hit != 'true'
-        run: bun run build
+        run: bun run build:dist
       - name: verify required package dist outputs
         shell: bash
         run: |
@@ -333,10 +334,8 @@ jobs:
 
   component-journeys:
     name: component-journeys (docs a11y playwright)
-    needs: [detect-changes, packages-dist]
-    if: >-
-      needs.detect-changes.outputs.docs_journeys == 'true' &&
-      needs.packages-dist.result == 'success'
+    needs: detect-changes
+    if: needs.detect-changes.outputs.docs_journeys == 'true'
     uses: ./.github/workflows/ci-component-journeys.yml
     permissions:
       contents: read

@@ -248,8 +248,9 @@ short:
 - Do not put work in a job that waits for other jobs. `component-svelte-coverage`
   and `ci-gate` start last, so each second there adds a second to the run.
 - Build only what the job reads. `bun run build:ts` takes about 4 s and gives the
-  JavaScript and types of spec, core, compose, cli, and react. `bun run build`
-  adds the Svelte package and the production bundle of core.
+  JavaScript and types of spec, core, compose, cli, and react.
+  `bun run build:dist` adds the Svelte package and the production bundle of core.
+  `bun run build` also type-checks the scripts; the `build` job runs it.
 - Do not cache the Bun packages. An install from the registry takes about 3 s,
   and to restore the cache takes 7 to 15 s.
 - Use the `ci-runner` container only for Firefox, WebKit, or screenshots. Its

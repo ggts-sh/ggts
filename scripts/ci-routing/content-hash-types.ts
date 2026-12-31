@@ -26,6 +26,7 @@ export type CacheableExecution =
   | "component_svelte"
   | "component_svelte_fx"
   | "component_react"
+  | "component_ssr"
   | "component_spikes"
   | "component_journeys"
   | "consumer";
@@ -43,6 +44,7 @@ export const CACHEABLE_EXECUTIONS: readonly CacheableExecution[] = [
   "component_svelte",
   "component_svelte_fx",
   "component_react",
+  "component_ssr",
   "component_spikes",
   "component_journeys",
   "consumer",

@@ -33,9 +33,9 @@ jobs:
     # runner across more browsers and pushes cold-hydrate tests toward the 60s
     # project budget (#944).
     #
-    # The static docs build is repeated per leg rather than built once and
-    # fanned out: at ~15s it is cheaper to redo in parallel than to serialise a
-    # build job plus artifact upload/download ahead of every shard.
+    # The package and static docs builds are repeated per leg rather than built
+    # once and fanned out: it is cheaper to redo them in parallel than to
+    # serialise a build job, an artifact, and a second wait for a runner.
     name: component-journeys (docs a11y playwright ${{ matrix.shard }}/2)
     strategy:
       # Report every failing leg in one run rather than cancelling siblings.
@@ -76,8 +76,9 @@ jobs:
           shard: ${{ matrix.shard }}/2
       - uses: ./.github/actions/ci-bun-install
         if: steps.content_hash.outputs.hit != 'true'
-      - uses: ./.github/actions/ci-download-packages-dist
+      - name: build packages (docs import workspace packages)
         if: steps.content_hash.outputs.hit != 'true'
+        run: bun run build:dist
       - name: assert playwright npm/container version sync (root @playwright/test)
         if: steps.content_hash.outputs.hit != 'true'
         uses: ./.github/actions/ci-assert-playwright-version-sync

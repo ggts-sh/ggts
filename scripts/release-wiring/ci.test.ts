@@ -169,8 +169,7 @@ describe("R0 release wiring — CI lanes", () => {
     expect(spikesJob).toContain("working-directory: spikes/browser");
     // Journeys: docs_journeys routing + full non-pixel inventory; may build docs site.
     expect(read(".github/workflows/ci.yml")).toContain("docs_journeys == 'true'");
-    expect(journeysJob).toContain("uses: ./.github/actions/ci-download-packages-dist");
-    expect(journeysJob).toContain("packages-dist");
+    expect(journeysJob).toContain("run: bun run build:dist\n");
     expect(journeysJob).toContain("bun run build:docs");
     expect(journeysJob).not.toContain("bun run test:interaction-perf");
     expect(journeysJob).toContain("--grep-invert 'visual contract'");
@@ -219,13 +218,16 @@ describe("R0 release wiring — CI lanes", () => {
     expect(producerJob).toContain("packages/svelte/dist");
     expect(producerJob).toContain("packages/react/dist");
     expect(producerJob).toContain("packages/cli/dist");
-    expect(producerJob).toContain("run: bun run build");
+    expect(producerJob).toContain("run: bun run build:dist\n");
     // Consumers download instead of rebuilding packages (via composite).
     const consumerJob = ciJob(ci, "consumer-compat");
     expect(consumerJob).toContain("uses: ./.github/actions/ci-download-packages-dist");
     expect(consumerJob).toContain("packages-dist");
     expect(consumerJob).not.toContain("run: bun run build");
-    // Unit and bench-smoke keep the cheaper bun run check path (Codex plan review).
+    // `build:dist` has no type checks of scripts, so one gated job must run
+    // `build`, which adds them.
+    expect(ciJob(ci, "build")).toContain("run: bun run build\n");
+    // Unit keeps the cheaper bun run check path (Codex plan review).
     const unitJob = ciJob(ci, "unit");
     expect(unitJob).toContain("bun run check");
     expect(unitJob).not.toContain("download-artifact");
@@ -288,6 +290,7 @@ describe("R0 release wiring — CI lanes", () => {
       ["component-svelte", "component_svelte"],
       ["component-svelte-fx", "component_svelte_fx"],
       ["component-react", "component_react"],
+      ["component-ssr", "component_ssr"],
       ["component-spikes", "component_spikes"],
       ["component-journeys", "component_journeys"],
     ] as const) {
@@ -340,10 +343,13 @@ describe("R0 release wiring — CI lanes", () => {
     expect(svelteCollect).not.toMatch(/vitest run|bun test|--bun test/);
     const reactJob = ciJob(ci, "component-react");
     expect(reactJob).toContain("run: bun run --bun test\n");
-    expect(reactJob).toContain("run: bun run --bun test:ssr\n");
-    expect(reactJob).toContain("bunx --bun vitest run --config vitest.ssr.config.ts");
-    expect(reactJob).not.toContain("continue-on-error:");
-    expect(reactJob).toContain("uses: ./.github/actions/ci-content-hash-write");
+    const ssrJob = ciJob(ci, "component-ssr");
+    expect(ssrJob).toContain("run: bun run --bun test:ssr\n");
+    expect(ssrJob).toContain("bunx --bun vitest run --config vitest.ssr.config.ts");
+    for (const job of [reactJob, ssrJob]) {
+      expect(job).not.toContain("continue-on-error:");
+      expect(job).toContain("uses: ./.github/actions/ci-content-hash-write");
+    }
     expect(svelteCollect).toContain(
       "bunx --bun vitest --merge-reports --project chromium --coverage",
     );

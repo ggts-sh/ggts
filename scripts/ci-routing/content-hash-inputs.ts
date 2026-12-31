@@ -246,8 +246,19 @@ export const JOB_CONTENT_INPUTS: Record<CacheableExecution, readonly string[]> =
     "packages/cli/**",
     "packages/skill/**",
   ],
-  // packages/react browsers + SSR, and the packages/svelte SSR suite.
+  // packages/react in three browsers.
   component_react: [
+    ...UNIVERSAL_CONTENT_INPUTS,
+    "packages/spec/**",
+    "packages/core/**",
+    "packages/compose/**",
+    "packages/svelte/**",
+    "packages/react/**",
+    "packages/cli/**",
+    "packages/skill/**",
+  ],
+  // Server rendering suites of packages/react and packages/svelte.
+  component_ssr: [
     ...UNIVERSAL_CONTENT_INPUTS,
     "packages/spec/**",
     "packages/core/**",

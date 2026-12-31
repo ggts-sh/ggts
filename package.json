@@ -65,6 +65,7 @@
     "changeset": "changeset",
     "build:production": "bun scripts/build-production.ts",
     "build:ts": "tsrs -b packages/spec packages/core packages/compose packages/cli packages/react",
+    "build:dist": "bun run build:ts && bun run --parallel build:production build:svelte",
     "build:svelte": "cd packages/svelte && bun run --bun build",
     "build": "bun run build:ts && bun run --parallel build:production build:svelte check:type-contracts check:scripts-ci-routing check:scripts",
     "build:docs": "cd apps/docs && bun run --bun build",
