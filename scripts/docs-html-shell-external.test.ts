@@ -1,5 +1,5 @@
 /**
- * Guards for docs PR5/PR6: theme/palette shells are external files (not
+ * Guards for docs PR5/PR6: palette shells are external files (not
  * inlined into page data), and HTML edge cache uses s-maxage.
  */
 import { describe, expect, it } from "bun:test";
@@ -13,29 +13,12 @@ function read(rel: string): string {
   return readFileSync(path.join(docsSrc, rel), "utf8");
 }
 
-describe("docs external theme shells + HTML edge cache (PR5/PR6)", () => {
-  it("loads themes and palettes from path inventory, not inlined SVG", () => {
-    const themes = read("routes/themes/+page.server.ts");
-    expect(themes).toContain("THEME_STATIC_SHELL_BY_ID");
-    expect(themes).toContain("staticSrc");
-    expect(themes).not.toContain("themeSpecimenStaticSvg");
-    expect(themes).not.toContain("staticSvg:");
-
+describe("docs external palette shells + HTML edge cache (PR5/PR6)", () => {
+  it("loads palettes from path inventory, not inlined SVG", () => {
     const palettes = read("routes/palettes/+page.server.ts");
     expect(palettes).toContain("THEME_STATIC_SHELL_BY_ID");
     expect(palettes).toContain("staticSrc");
     expect(palettes).not.toContain("paletteSpecimenStaticSvg");
-  });
-
-  it("renders shells as img paths in ThemeSpecimen and ChartThemeLab", () => {
-    const specimen = read("lib/components/ThemeSpecimen.svelte");
-    expect(specimen).toContain("staticSrc");
-    expect(specimen).toContain("static-shell");
-    expect(specimen).not.toContain("{@html staticSvg}");
-
-    const lab = read("lib/components/ChartThemeLab.svelte");
-    expect(lab).toContain("initialStaticSrc");
-    expect(lab).not.toContain("initialStaticSvg");
   });
 
   it("commits generated shell files under static/theme-shells", () => {

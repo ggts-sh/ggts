@@ -2,16 +2,10 @@
 import { aes, gg, scaleColorDiscrete, type ThemeName } from "@ggts-sh/spec";
 
 import type { SchemeName } from "./catalog.js";
-import { temperaturesKeyed } from "./data.js";
-
-const PRICES = temperaturesKeyed.map(({ city, month, temp }) => ({
-  series: city.replace("Price of ", "").replace(/^./, (first) => first.toUpperCase()),
-  year: month,
-  index: temp,
-}));
+import { prices } from "./data.js";
 
 export function themeComparisonChart(theme: ThemeName, scheme: SchemeName) {
-  return gg(PRICES, aes({ x: "year", y: "index", color: "series" }))
+  return gg(prices, aes({ x: "year", y: "index", color: "series" }))
     .geomLine({ linewidth: 1.8 })
     .scales({ ...scaleColorDiscrete({ scheme }), x: { labels: "d" } })
     .guides({ color: { type: "legend", position: "bottom" } })
@@ -24,4 +18,9 @@ export function themeComparisonChart(theme: ThemeName, scheme: SchemeName) {
       color: "",
     })
     .spec();
+}
+
+/** The paper color of an SVG chart, for the card around it. A theme without paper gets white. */
+export function paperOf(svg: string): string {
+  return /class="gg-paper"[^>]* fill="var\(--gg-paper, (#\w+)\)"/.exec(svg)?.[1] ?? "#ffffff";
 }

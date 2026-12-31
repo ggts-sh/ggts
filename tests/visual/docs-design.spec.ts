@@ -3,12 +3,13 @@
  * code surfaces, and the prompt callout, in light and dark mode at desktop and
  * mobile size.
  */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import axe from "axe-core";
 
 import { contrastRatio, relativeLuminance } from "./helpers/contrast";
 import { settleVisualState } from "./helpers/deterministic";
 import { waitForHydration } from "./helpers/hydration";
+import { wcagViolations } from "./helpers/wcag";
 
 const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },
@@ -30,19 +31,6 @@ const ROUTES = [
   "/roadmap",
 ] as const;
 
-function violations(page: Page): Promise<unknown[]> {
-  return page.evaluate(async () => {
-    const runner = (globalThis as typeof globalThis & { axe: typeof axe }).axe;
-    const result = await runner.run(document, {
-      runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"],
-    });
-    return result.violations.map(({ id, nodes }) => ({
-      id,
-      targets: nodes.map((node) => `${node.target.join(" ")} ${node.failureSummary ?? ""}`),
-    }));
-  });
-}
-
 for (const viewport of VIEWPORTS) {
   for (const theme of THEMES) {
     const mode = `${theme} mode at ${viewport.name} size`;
@@ -55,7 +43,7 @@ for (const viewport of VIEWPORTS) {
       for (const route of ROUTES) {
         await page.goto(`${route}?theme=${theme}`);
         await waitForHydration(page);
-        const found = await violations(page);
+        const found = await wcagViolations(page);
         expect(found, `${route} ${JSON.stringify(found, null, 2)}`).toEqual([]);
       }
     });
@@ -200,10 +188,10 @@ test("the search dialog has no WCAG AA violation", async ({ page }) => {
   await dialog.evaluate((node) =>
     Promise.all(node.getAnimations().map((animation) => animation.finished)),
   );
-  expect(await violations(page)).toEqual([]);
+  expect(await wcagViolations(page)).toEqual([]);
   await dialog.getByRole("combobox").fill("histogram");
   await expect(dialog.getByRole("option").first()).toBeVisible();
-  expect(await violations(page)).toEqual([]);
+  expect(await wcagViolations(page)).toEqual([]);
 });
 
 test("the header shows the mark, the version, five tabs, and GitHub", async ({ page }) => {

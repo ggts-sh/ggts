@@ -195,7 +195,8 @@
   <h2 id="see-also">See also</h2>
   <ul>
     <li>
-      <a href={`${base}/themes`}>Themes showcase</a> — live portraits of every built-in
+      <a href={`${base}/themes`}>Themes showcase</a> — one chart in each built-in
+      theme
     </li>
     <li>
       <a href={`${base}/reference/palettes`}>Palettes reference</a> — scheme names

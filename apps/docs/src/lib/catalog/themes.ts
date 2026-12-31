@@ -160,6 +160,57 @@ export const THEME_OPTIONS = (Object.keys(THEME_LABELS) as ThemeOptionName[]).ma
   scheme: THEME_DEMO_SCHEMES[name],
 }));
 
+/** The sections of the Themes page. Each theme is in one of them. */
+export const THEME_GROUPS: readonly { label: string; themes: readonly ThemeOptionName[] }[] = [
+  {
+    label: "Editorial",
+    themes: [
+      "economist",
+      "economist_white",
+      "fivethirtyeight",
+      "wsj",
+      "hrbr",
+      "tufte",
+      "few",
+      "clean",
+      "hc",
+    ],
+  },
+  {
+    label: "Core and R",
+    themes: [
+      "default",
+      "light",
+      "minimal",
+      "ggplot2",
+      "igray",
+      "base",
+      "pander",
+      "test",
+      "sparkline",
+      "void",
+      "map",
+      "solid",
+    ],
+  },
+  {
+    label: "Classic and dark",
+    themes: [
+      "classic",
+      "bw",
+      "linedraw",
+      "stata",
+      "stata_s1color",
+      "solarized",
+      "solarized_2",
+      "dark",
+      "hcdark",
+      "solarizeddark",
+      "solarized_2dark",
+    ],
+  },
+];
+
 /** Picker/specimen palettes only — API still accepts gray via the same GREY_PALETTE_10. */
 export const CATEGORICAL_PALETTES = (
   Object.keys(CATEGORICAL_SCHEMES) as (keyof typeof CATEGORICAL_SCHEMES)[]

@@ -1,7 +1,8 @@
 /**
  * Guards: multi-specimen docs pages must not auto-import the chart stack on
  * mount. Intent (hover/focus/click) upgrades static shells. The browser test
- * `tests/visual/docs-home.spec.ts` checks the homepage.
+ * `tests/visual/docs-home.spec.ts` checks the homepage, and `docs-themes.spec.ts`
+ * checks the Themes page.
  */
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -15,19 +16,6 @@ function read(rel: string): string {
 }
 
 describe("docs chart intent-gated load", () => {
-  it("loads ChartThemeLab and ThemeSpecimen only after user intent", () => {
-    const lab = read("lib/components/ChartThemeLab.svelte");
-    expect(lab).toContain("observeUserIntent");
-    expect(lab).toContain("ensureLive");
-    // Must not start the TemperaturesSpecimen import from onMount itself.
-    expect(lab).toMatch(/onMount\(\(\) => \{\s*const el = host/);
-
-    const specimen = read("lib/components/ThemeSpecimen.svelte");
-    expect(specimen).toContain("observeUserIntent");
-    expect(specimen).not.toContain("observeNearViewport");
-    expect(specimen).not.toContain("eager");
-  });
-
   it("loads the single shared palette preview eagerly; sequential plots stay intent-gated", () => {
     // One chart anchor per page: the 48-specimen gallery (whose intent gate
     // existed because dozens of chart imports locked SPA nav) is gone, so

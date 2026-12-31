@@ -19,7 +19,6 @@ examples/density/overlay/data.ts 948 # pure data corpus, no logic — permanentl
 examples/errorbar/summary-bin/data.ts 945 # pure data corpus, no logic — permanently exempt
 examples/point/count/data.ts 943 # pure data corpus, no logic — permanently exempt
 packages/core/src/data/kyoto-sakura.ts 891 # pure data corpus, no logic — permanently exempt
-apps/docs/src/lib/theme-specimens/data.ts 821 # pure data corpus, no logic — permanently exempt
 examples/point/stat-unique/data.ts 796 # pure data corpus, no logic — permanently exempt
 examples/line/ecdf/data.ts 793 # pure data corpus, no logic — permanently exempt
 examples/path/trajectory/data.ts 697 # pure data corpus, no logic — permanently exempt

@@ -105,11 +105,10 @@ describe("docs chart stack isolation (PR1)", () => {
   it("keeps intent-shell components free of static @ggts-sh/svelte main imports", () => {
     // Type-only is fine; a value import of the main entry pulls ggsvelte-svelte.
     for (const rel of [
-      "lib/components/ThemeSpecimen.svelte",
       "lib/components/PalettePreview.svelte",
       "lib/components/PaletteIndex.svelte",
       "lib/components/InteractiveChart.svelte",
-      "lib/components/ChartThemeLab.svelte",
+      "lib/components/ThemeWorkbench.svelte",
       "lib/components/SequentialDeferredPlot.svelte",
     ] as const) {
       const source = read(rel);
@@ -119,7 +118,7 @@ describe("docs chart stack isolation (PR1)", () => {
   });
 
   it("keeps the docs palette catalog free of chart package value imports", () => {
-    // The catalog is statically imported by ChartThemeLab / SequentialColorLab.
+    // The catalog is statically imported by the Themes and Palettes pages.
     // Value imports of @ggts-sh/core or @ggts-sh/spec pull package mega-chunks
     // (TypeBox schemas, pipeline) onto /themes and /palettes before intent.
     const catalog = read("lib/catalog/themes.ts");

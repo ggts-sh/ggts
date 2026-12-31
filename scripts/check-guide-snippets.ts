@@ -1,6 +1,6 @@
 /**
- * Typechecks the React, Svelte, and TypeScript snippets of the guide pages and
- * of the homepage against the built packages.
+ * Typechecks the React, Svelte, and TypeScript snippets of the guide pages, the
+ * homepage, and the Themes page against the built packages.
  *
  * A `complete` snippet must compile as the reader sees it. A `fragment` can
  * leave out its imports and the declaration of its data: this script adds the
@@ -18,6 +18,7 @@ import { extname, join } from "node:path";
 
 import * as spec from "@ggts-sh/spec";
 
+import { themeSnippets } from "../apps/docs/src/lib/theme-specimens/snippets.ts";
 import { codeBlocks } from "./guide-code-contract.ts";
 import { GUIDE_PAGES, guideMarkdown } from "./guide-files.ts";
 
@@ -156,6 +157,16 @@ function homeSnippets(): Snippet[] {
     });
 }
 
+/** The code that the Themes page shows for a theme. The other themes change two names in it. */
+function themePageSnippets(): Snippet[] {
+  return themeSnippets("economist", "economist").map(({ language, code }) => ({
+    name: `themes-${language}`,
+    language,
+    source: code,
+    complete: true,
+  }));
+}
+
 /** Adds code to the first line, so the line numbers of the snippet do not change. */
 function program({ language, source, complete }: Snippet): string {
   if (complete) return source;
@@ -242,7 +253,13 @@ function checkWorker(): void {
   if (wrong.length > 0) throw new Error(`The Worker has type errors:\n${wrong.join("\n")}`);
 }
 
-const snippets = [...guideSnippets(), ...ggplot2TableSnippets(), ...homeSnippets(), ...CONTROLS];
+const snippets = [
+  ...guideSnippets(),
+  ...ggplot2TableSnippets(),
+  ...homeSnippets(),
+  ...themePageSnippets(),
+  ...CONTROLS,
+];
 rmSync(OUT_DIR, { recursive: true, force: true });
 mkdirSync(OUT_DIR);
 writeFileSync(
