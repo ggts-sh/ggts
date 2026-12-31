@@ -23,8 +23,8 @@ export const DOCS_CONTENT_ONLY_PATHS: readonly string[] = [
   "apps/docs/src/lib/guide.ts",
   "apps/docs/src/lib/generated/search-index.ts",
   "apps/docs/src/lib/generated/routes.ts",
-  // Split from routes.ts: sidebar labels only (no pixels).
-  "apps/docs/src/lib/generated/guide-navigation.ts",
+  "apps/docs/src/lib/catalog/navigation.ts",
+  "apps/docs/src/lib/catalog/interaction-index.ts",
   "apps/docs/src/lib/generated/gallery-previews.ts",
 ];
 
@@ -36,19 +36,18 @@ export const DOCS_CONTENT_ONLY_PATHS: readonly string[] = [
  * for vr-baseline-guard and future tightening; do not treat absence as "render".
  *
  * Exact-equality Set: entries are literal paths, never globs — split subtrees
- * (scripts/llms-guide/**, scripts/gen-llms/** tests) must be enumerated file
- * by file.
+ * (the scripts/gen-llms/** tests) must be enumerated file by file.
  */
 export const DOCS_CONTENT_SCRIPT_PATTERNS: readonly string[] = [
   "scripts/gen-llms.ts",
-  "scripts/llms-diagnostic-docs.ts",
-  "scripts/gen-llms/markdown.test.ts",
-  "scripts/gen-llms/guide-content.test.ts",
   "scripts/gen-llms/prune-spec-data.test.ts",
   "scripts/gen-llms/surfaces.test.ts",
-  "scripts/gen-llms/exports.test.ts",
-  "scripts/llms-markdown.ts",
-  "scripts/llms-guide-content.ts",
+  "scripts/diagnostic-guides.ts",
+  "scripts/guide-files.ts",
+  "scripts/guide-markdown.ts",
+  "scripts/guide-markdown.test.ts",
+  "scripts/guide-pages.ts",
+  "scripts/guide-pages.test.ts",
   // sakura-lesson.test.ts split units (content-only unit tests next to the
   // quickstart generators).
   "scripts/quickstart/fold.test.ts",
@@ -57,22 +56,6 @@ export const DOCS_CONTENT_SCRIPT_PATTERNS: readonly string[] = [
   "scripts/quickstart/trend.test.ts",
   "scripts/quickstart/epochs.test.ts",
   "scripts/quickstart/layout.test.ts",
-  // llms-guide-content.ts split units (guide text, no chart-frame pixels).
-  "scripts/llms-guide/getting-started.ts",
-  "scripts/llms-guide/statistics-transforms.ts",
-  "scripts/llms-guide/statistics-positions.ts",
-  "scripts/llms-guide/statistics-summaries.ts",
-  "scripts/llms-guide/scales-guides.ts",
-  "scripts/llms-guide/facets-coordinates.ts",
-  "scripts/llms-guide/production.ts",
-  "scripts/llms-guide/temporal-scales.ts",
-  "scripts/llms-guide/interactions.ts",
-  "scripts/llms-guide/interaction-reference.ts",
-  "scripts/llms-guide/upgrading-current.ts",
-  "scripts/llms-guide/upgrading-legacy-1.ts",
-  "scripts/llms-guide/upgrading-legacy-2.ts",
-  "scripts/llms-guide/upgrading-legacy-3.ts",
-  "scripts/llms-guide/upgrading.ts",
   "scripts/docs-seo.ts",
   "scripts/docs-seo-image.ts",
   "scripts/docs-seo.test.ts",
@@ -80,6 +63,7 @@ export const DOCS_CONTENT_SCRIPT_PATTERNS: readonly string[] = [
   "scripts/docs-breadcrumbs.ts",
   "scripts/diagnostic-docs.ts",
   "scripts/cli-docs.ts",
+  "scripts/check-guide-snippets.ts",
   "scripts/guide-code-contract.ts",
   "scripts/agent-quickstart.ts",
   "scripts/example-source-tabs.ts",
@@ -107,16 +91,17 @@ export const LANE_PATTERNS: Record<ChangeLane, readonly string[]> = {
   svelte: ["packages/svelte/**", "packages/skill/**", "packages/compose/**", "packages/react/**"],
   docs: [
     "apps/docs/**",
-    // Docs app imports `$scripts/gen-llms` for guide content.
+    // The docs app imports the guide builders and the agent feeds.
     "scripts/gen-llms.ts",
-    "scripts/llms-diagnostic-docs.ts",
-    "scripts/gen-llms.test.ts",
     "scripts/gen-llms/**",
-    "scripts/llms-markdown.ts",
+    "scripts/diagnostic-guides.ts",
+    "scripts/guide-files.ts",
+    "scripts/guide-markdown.ts",
+    "scripts/guide-markdown.test.ts",
+    "scripts/guide-pages.ts",
+    "scripts/guide-pages.test.ts",
     "scripts/highlight-code.ts",
     "scripts/highlight-code.test.ts",
-    "scripts/llms-guide-content.ts",
-    "scripts/llms-guide/**",
     "scripts/docs-seo.ts",
     "scripts/docs-seo-image.ts",
     "scripts/docs-seo.test.ts",
@@ -127,6 +112,7 @@ export const LANE_PATTERNS: Record<ChangeLane, readonly string[]> = {
     "scripts/quickstart.ts",
     "scripts/quickstart/**",
     "scripts/cli-docs.ts",
+    "scripts/check-guide-snippets.ts",
     "scripts/guide-code-contract.ts",
     "scripts/agent-quickstart.ts",
     "scripts/example-source-tabs.ts",

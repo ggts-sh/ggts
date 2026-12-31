@@ -53,11 +53,13 @@ const DOCS_SURFACE_CONTENT_INPUTS: readonly string[] = [
   "scripts/docs-csp.ts",
   // $scripts imports used by docs routes / layout (typecheck + published site).
   "scripts/gen-llms.ts",
-  "scripts/llms-diagnostic-docs.ts",
-  "scripts/llms-guide-content.ts",
-  "scripts/llms-guide/**",
-  "scripts/llms-markdown.ts",
   "scripts/gen-llms/**",
+  "scripts/diagnostic-guides.ts",
+  "scripts/guide-files.ts",
+  "scripts/guide-markdown.ts",
+  "scripts/guide-markdown.test.ts",
+  "scripts/guide-pages.ts",
+  "scripts/guide-pages.test.ts",
   "scripts/docs-seo.ts",
   "scripts/docs-seo-image.ts",
   "scripts/docs-seo.test.ts",
@@ -65,6 +67,7 @@ const DOCS_SURFACE_CONTENT_INPUTS: readonly string[] = [
   "scripts/docs-breadcrumbs.ts",
   "scripts/diagnostic-docs.ts",
   "scripts/cli-docs.ts",
+  "scripts/check-guide-snippets.ts",
   "scripts/guide-code-contract.ts",
   "scripts/agent-quickstart.ts",
   "scripts/example-source-tabs.ts",
@@ -174,23 +177,27 @@ export const JOB_CONTENT_INPUTS: Record<CacheableExecution, readonly string[]> =
     "tests/visual/**",
     "tests/fixtures/**",
   ],
-  // svelte-check for packages/svelte + apps/docs (generators + check).
+  // svelte-check for packages/svelte + apps/docs (generators + check), and the
+  // guide snippets, which import packages/react too.
   svelte_check: [
     ...UNIVERSAL_CONTENT_INPUTS,
     "packages/spec/**",
     "packages/core/**",
     "packages/compose/**",
     "packages/svelte/**",
+    "packages/react/**",
     "packages/cli/**",
     ...DOCS_SURFACE_CONTENT_INPUTS,
   ],
-  // Full vite adapter-static docs site + packed pages-link gate.
+  // Full vite adapter-static docs site + packed pages-link gate. The site
+  // serves the skill text in /llms-full.txt.
   docs_site: [
     ...UNIVERSAL_CONTENT_INPUTS,
     "packages/spec/**",
     "packages/core/**",
     "packages/compose/**",
     "packages/svelte/**",
+    "packages/skill/**",
     "packages/cli/**",
     ...DOCS_SURFACE_CONTENT_INPUTS,
   ],
@@ -283,15 +290,17 @@ export const JOB_CONTENT_INPUTS: Record<CacheableExecution, readonly string[]> =
     // Docs generators that schedule docs_journeys must bust this cache
     // (Codex P2: content-only scripts were omitting gen-docs-search / gallery).
     "scripts/gen-llms.ts",
-    "scripts/llms-diagnostic-docs.ts",
     "scripts/gen-llms/**",
-    "scripts/llms-markdown.ts",
-    // llms-markdown imports highlight-code for fenced-block HTML; hash it or
+    "scripts/diagnostic-guides.ts",
+    "scripts/guide-files.ts",
+    "scripts/guide-markdown.ts",
+    "scripts/guide-markdown.test.ts",
+    "scripts/guide-pages.ts",
+    "scripts/guide-pages.test.ts",
+    // guide-markdown imports highlight-code for fenced-block HTML; hash it or
     // a highlight-only change can cache-hit and skip docs journeys (Codex P2).
     "scripts/highlight-code.ts",
     "scripts/highlight-code.test.ts",
-    "scripts/llms-guide-content.ts",
-    "scripts/llms-guide/**",
     "scripts/docs-seo.ts",
     "scripts/docs-seo-image.ts",
     "scripts/docs-seo.test.ts",

@@ -156,7 +156,7 @@ describe("generated docs SEO", () => {
           {
             "@type": "ListItem",
             position: 3,
-            name: scaleDetail.navigation?.label ?? "ScaleFillDistiller",
+            name: "ScaleFillDistiller",
             item: "https://ggts.sh/reference/scales/fill_distiller",
           },
         ],

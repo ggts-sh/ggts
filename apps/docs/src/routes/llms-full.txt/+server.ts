@@ -1,9 +1,6 @@
 /**
- * /llms-full.txt — all docs prose + every example (title, description,
- * canonical spec JSON, Svelte source) from the manifest (prerendered; plan:
- * "one source, three uses" — this is the third use). Zero manual upkeep:
- * examples come from import.meta.glob over the corpus, prose from the same
- * generators the guide pages render.
+ * `/llms-full.txt`: the text of the `@ggts-sh/skill` package, every diagnostic,
+ * and every example with its spec and its component source.
  */
 import type { PortableSpec } from "@ggts-sh/spec";
 
@@ -13,9 +10,18 @@ import { buildLlmsFull, docsDiscoveryFacts, pruneSpecData } from "$scripts/gen-l
 import { EXAMPLES } from "$lib/examples-manifest";
 import { indexExampleModulesById, requireExampleModule } from "$lib/example-module-index";
 import { docsBuildConfig } from "$lib/server/build-config";
-import { GUIDE_PAGES } from "$lib/guide";
 
 export const prerender = true;
+
+const SKILL_DIR = "../../../../../packages/skill/";
+const skillSources = import.meta.glob<string>(
+  ["../../../../../packages/skill/SKILL.md", "../../../../../packages/skill/references/*.md"],
+  { query: "?raw", import: "default", eager: true },
+);
+/** SKILL.md sorts first, because uppercase letters come before lowercase letters. */
+const skill = Object.keys(skillSources)
+  .toSorted()
+  .map((path) => ({ path: path.slice(SKILL_DIR.length), markdown: skillSources[path] }));
 
 const specs = import.meta.glob<{ default: PortableSpec }>("$examples/*/*/spec.ts", {
   eager: true,
@@ -61,10 +67,7 @@ export function GET(): Response {
       ),
     };
   });
-  return new Response(
-    buildLlmsFull(GUIDE_PAGES, examples, docsDiscoveryFacts(config.canonicalBase)),
-    {
-      headers: { "content-type": "text/plain; charset=utf-8" },
-    },
-  );
+  return new Response(buildLlmsFull(skill, examples, docsDiscoveryFacts(config.canonicalBase)), {
+    headers: { "content-type": "text/plain; charset=utf-8" },
+  });
 }

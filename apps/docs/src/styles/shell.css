@@ -348,10 +348,7 @@
   min-width: 0;
 }
 
-.docs-sidebar section + section,
-.docs-sidebar ul + section,
-.docs-sidebar section + ul,
-.docs-sidebar ul + ul {
+.docs-sidebar section + section {
   margin-top: 1.75rem;
 }
 
@@ -381,6 +378,15 @@
   font-size: 0.88rem;
   line-height: 1.4;
   text-decoration: none;
+}
+
+/* A group of one page: the heading is the link. */
+.docs-sidebar h2 a {
+  margin-top: -0.42rem;
+  margin-bottom: -0.55rem;
+  color: var(--site-ink);
+  font-size: inherit;
+  font-weight: inherit;
 }
 
 .docs-sidebar a:hover {

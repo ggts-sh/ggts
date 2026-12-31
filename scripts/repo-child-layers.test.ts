@@ -23,7 +23,7 @@ import { join, relative } from "node:path";
 
 import { migratePlotProps } from "../packages/svelte/src/lib/codemod/migrate-plot-props.ts";
 import { deprecatedGrammarPropPattern } from "../packages/compose/src/grammar-families.ts";
-import { guidePages } from "./gen-llms.ts";
+import { GUIDE_PAGES } from "./guide-files.ts";
 import { codeBlocks } from "./guide-code-contract.ts";
 import { foldSakura, QUICKSTART_PAGE_FILENAME, SAKURA_STEPS } from "./quickstart.ts";
 import { SEQUENTIAL_RASTER_SNIPPET } from "../apps/docs/src/lib/theme-specimens/snippets.ts";
@@ -106,7 +106,7 @@ const DEPRECATED_PROP = deprecatedGrammarPropPattern();
 const SHOWS_THE_OLD_FORM = new Set(["upgrading"]);
 
 describe("the guide teaches child layers, not deprecated grammar props", () => {
-  const pages = guidePages();
+  const pages = GUIDE_PAGES;
 
   it("finds guide pages to check", () => {
     expect(pages.length).toBeGreaterThan(10);

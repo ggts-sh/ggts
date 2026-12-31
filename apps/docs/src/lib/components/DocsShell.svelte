@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
 
-  import { GUIDE_NAVIGATION, primaryNavigationOwner } from "$lib/routes-nav";
+  import { navigationLabel, navigationOwner } from "$lib/catalog/navigation";
   import type { DocsRouteMetadata } from "$lib/route-types";
   import { buildDocsCrumbs } from "$scripts/docs-breadcrumbs";
 
@@ -13,24 +13,22 @@
   const {
     route,
     path,
-    previous,
-    next,
     children,
   }: {
     route: DocsRouteMetadata;
     path: string;
-    previous?: DocsRouteMetadata;
-    next?: DocsRouteMetadata;
     children: Snippet;
   } = $props();
 
   let chapterDialog = $state<HTMLDialogElement>();
   const headings = $derived(route.headings ?? []);
   const displayTitle = $derived(
-    route.navigation?.label ?? route.title.replace(" — ggts", ""),
+    navigationLabel(path) ?? route.title.replace(" — ggts", ""),
   );
-  const reference = $derived(primaryNavigationOwner(route) === "reference");
-  const crumbs = $derived(buildDocsCrumbs(path, displayTitle, reference));
+  const owner = $derived(navigationOwner(path) ?? "docs");
+  const crumbs = $derived(
+    buildDocsCrumbs(path, displayTitle, owner === "reference"),
+  );
 
   function openChapters(): void {
     chapterDialog?.showModal();
@@ -66,13 +64,13 @@
 
 <div class="docs-layout">
   <aside id="guide-chapters" class="docs-rail" tabindex="-1">
-    <DocsSidebar groups={GUIDE_NAVIGATION} {path} />
+    <DocsSidebar {owner} {path} />
   </aside>
 
   <div class="docs-article">
     <Breadcrumbs {crumbs} />
     {@render children()}
-    <PrevNext {previous} {next} />
+    <PrevNext {path} />
   </div>
 
   <aside class="contents-rail">
@@ -87,13 +85,13 @@
 >
   <div class="chapter-dialog__panel">
     <div class="chapter-dialog__heading">
-      <span>Docs</span>
+      <span>{owner === "docs" ? "Docs" : "Reference"}</span>
       <button
         type="button"
         aria-label="Close docs navigation"
         onclick={closeChapters}>Close</button
       >
     </div>
-    <DocsSidebar groups={GUIDE_NAVIGATION} {path} onNavigate={closeChapters} />
+    <DocsSidebar {owner} {path} onNavigate={closeChapters} />
   </div>
 </dialog>

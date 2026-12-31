@@ -207,6 +207,7 @@ a tag main never publishes). The lockstep test encodes that inequality.
 | `cd packages/svelte && bun run test:coverage`                     | browser (chromium) + SSR coverage reports; browser config enforces thresholds; CI runs the same chromium+ssr coverage and uploads lcov to Codecov                      |
 | `bun run check:examples`                                          | tsrs over the examples corpus's .ts files (needs `bun run check` first: dist types)                                                                                    |
 | `bun run check:docs`                                              | svelte-kit sync + svelte-check for apps/docs (needs `bun run build` first)                                                                                             |
+| `bun run check:guide-snippets`                                    | typecheck of the React, Svelte, and TypeScript snippets in `apps/docs/src/content/guide`, except the upgrade guide (needs `bun run build` first)                       |
 | `bun run build:docs`                                              | static docs site → `apps/docs/build/` (needs `bun run build` first; the VR target)                                                                                     |
 | `bun run manifest:gen` / `bun run manifest:check`                 | (re)generate / staleness-check `examples/manifest.ts` from the corpus                                                                                                  |
 | `bun run test:visual`                                             | Playwright VR suite against `apps/docs/build` (see the VR workflow section)                                                                                            |
@@ -726,9 +727,9 @@ spec; `PIPELINE_ERROR_CATALOG`/`PIPELINE_WARNING_CATALOG`/`ADVISORY_CATALOG`/
 the sources); `lintSpec()` spec-lint advisories (wired into
 `validate(spec, { lint: true })` and the CLI); defaults editions
 (`spec.edition`, stamped by normalize);
-the docs guide pages GENERATED from those catalogs (`scripts/gen-llms.ts` is
-the one source for guide markdown, `/llms.txt`, and `/llms-full.txt` — the
-docs pages and llms endpoints cannot drift from the code); `/schema/v1.json`
+the errors and advisories pages GENERATED from those catalogs
+(`scripts/diagnostic-guides.ts`), and the agent feeds `/llms.txt` and
+`/llms-full.txt` (`scripts/gen-llms.ts`); `/schema/v1.json`
 served from the docs build; the agent skill published as `@ggts-sh/skill`
 (`packages/skill/`, inventory completeness enforced by skill-content tests); the held-out eval harness (`tests/evals/`,
 44 cases, dry-run mock without a key); benchmark budgets

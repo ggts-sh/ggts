@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 
 import { DOCS_ROUTES } from "../apps/docs/src/lib/generated/routes.ts";
 import { createDocsRouteInventory } from "./docs-route-inventory.ts";
-import { GETTING_STARTED_MD, guidePages } from "./gen-llms.ts";
+import { GUIDE_PAGES, guideMarkdown } from "./guide-files.ts";
 import {
   QUICKSTART_BUILDER_FRAGMENT,
   QUICKSTART_CLI_FRAGMENT,
@@ -10,6 +10,8 @@ import {
   QUICKSTART_PORTABLE_SPEC_FRAGMENT,
   SAKURA_STEPS,
 } from "./quickstart.ts";
+
+const GETTING_STARTED_MD = guideMarkdown("getting-started");
 
 describe("progressive Docs journey", () => {
   it("lands the getting-started chapter as the grammar entry point", () => {
@@ -20,23 +22,21 @@ describe("progressive Docs journey", () => {
       shell: "docs",
       index: true,
       sitemap: true,
-      navigation: { section: "Start", label: "Getting started", order: 1 },
     });
-    const page = guidePages().find((entry) => entry.slug === "getting-started");
+    const page = GUIDE_PAGES.find((entry) => entry.slug === "getting-started");
     expect(page?.markdown).toContain("# Getting started");
     expect(page?.markdown).toContain("/reference/geoms");
   });
 
   it("publishes the consolidated interaction and production chapters", () => {
     const expected = [
-      ["/guide/interactions", "Interaction", 20, "/examples/interaction/linked-views"],
-      ["/guide/production", "Production", 30, "/reference/cli"],
+      ["/guide/interactions", "/examples/interaction/linked-views"],
+      ["/guide/production", "/reference/cli"],
     ] as const;
     const inventory = createDocsRouteInventory();
-    const pages = guidePages();
-    for (const [path, section, order, evidence] of expected) {
-      const route = inventory.find((entry) => entry.path === path);
-      expect(route?.navigation).toMatchObject({ section, order });
+    const pages = GUIDE_PAGES;
+    for (const [path, evidence] of expected) {
+      expect(inventory.some((entry) => entry.path === path)).toBe(true);
       const page = pages.find((entry) => `/guide/${entry.slug}` === path);
       expect(page?.markdown).toContain(evidence);
     }

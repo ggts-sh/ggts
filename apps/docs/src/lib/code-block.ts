@@ -1,5 +1,5 @@
 /**
- * Markup of the docs code surfaces. The guide renderer (`scripts/llms-markdown.ts`)
+ * Markup of the docs code surfaces. The guide renderer (`scripts/guide-markdown.ts`)
  * and the Svelte components use the same strings, so every copy control has one
  * place, one label, and one status message. `attachCopyControls` gives them
  * their behavior.

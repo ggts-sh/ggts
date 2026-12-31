@@ -28,8 +28,7 @@ export default {
       // The shared example corpus (plan: "one source, three uses"). The docs
       // site is one consumer; tests/visual and llms-full.txt are the others.
       $examples: "../../examples",
-      // Shared doc-content generators (guide markdown + llms surfaces),
-      // bun-tested at the repo root (scripts/gen-llms/).
+      // Builders of the guide pages and the agent feeds, with their tests.
       $scripts: "../../scripts",
       // Reference tables that no package entry exports. The built modules, so
       // that they share the tables that @ggts-sh/spec loads.

@@ -23,7 +23,9 @@ describe("qualifiesSmokeBaselineUpdate", () => {
   test("docs content-only paths do not qualify (Codex P2)", () => {
     expect(qualifiesSmokeBaselineUpdate("apps/docs/src/lib/catalog/guide.ts")).toBe(false);
     expect(qualifiesSmokeBaselineUpdate("apps/docs/src/lib/generated/search-index.ts")).toBe(false);
-    expect(qualifiesSmokeBaselineUpdate("scripts/llms-guide-content.ts")).toBe(false);
+    expect(qualifiesSmokeBaselineUpdate("apps/docs/src/content/guide/getting-started.md")).toBe(
+      false,
+    );
     expect(qualifiesSmokeBaselineUpdate("scripts/gen-docs-search.ts")).toBe(false);
   });
 

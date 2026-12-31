@@ -21,7 +21,7 @@ export const SANDBOX_INSTALL = `npm install --save-dev --save-exact @ggts-sh/cli
 export const SANDBOX_COMMANDS = `npm exec -- ggts check chart.json
 npm exec -- ggts render chart.json > chart.svg`;
 
-export const SANDBOX_PROMPT = `Read node_modules/@ggts-sh/skill/SKILL.md. Make a column chart of annual sales:
+export const SANDBOX_PROMPT = `Read node_modules/@ggts-sh/skill/SKILL.md. The PortableSpec schema is https://ggts.sh/schema/v1.json. Make a column chart of annual sales:
 2023: 12, 2024: 18, 2025: 25. Save the complete PortableSpec to chart.json.
 Run npm exec -- ggts check chart.json, read its diagnostics, and fix any errors.
 Render chart.svg with npm exec -- ggts render chart.json and inspect the chart.`;

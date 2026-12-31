@@ -39,6 +39,8 @@ export const requiredPages = [
   "examples/interactions/interval-selection.html",
   "schema/v0.json",
   "schema/v1.json",
+  "guide/getting-started.md",
+  "guide/agents.md",
   "llms.txt",
   "llms-full.txt",
   "robots.txt",
@@ -113,6 +115,14 @@ export function findBrokenFragments(
   });
 }
 
+/** The links from an agent feed to this site, as paths from the root of the site. */
+function feedLinks(markdown: string, canonicalBase: string): string[] {
+  return [...markdown.matchAll(/\]\(([^)\s]+)\)/g)]
+    .map((match) => match[1]!)
+    .filter((href) => href.startsWith(`${canonicalBase}/`))
+    .map((href) => href.slice(canonicalBase.length));
+}
+
 function listFiles(root: string, directory = root): string[] {
   return readdirSync(directory).flatMap((name) => {
     const absolute = resolve(directory, name);
@@ -125,6 +135,7 @@ function listFiles(root: string, directory = root): string[] {
 export function checkPackedPages(
   buildDirectory: string,
   projectBase = LEGACY_PROJECT_BASE,
+  canonicalBase = "https://ggts.sh",
 ): string[] {
   if (!existsSync(buildDirectory)) return [`packed Pages directory is missing: ${buildDirectory}`];
   const files = new Set(listFiles(buildDirectory));
@@ -147,18 +158,25 @@ export function checkPackedPages(
     .filter((page) => !files.has(page))
     .map((page) => `missing required page: ${page}`);
 
-  for (const sourcePath of files) {
-    if (!sourcePath.endsWith(".html")) continue;
-    const html = htmlByPath.get(sourcePath) ?? "";
+  function checkLinks(sourcePath: string, hrefs: readonly string[], base: string): void {
+    for (const href of findBrokenLinks(sourcePath, hrefs, files, base)) {
+      problems.push(`${sourcePath}: broken href ${JSON.stringify(href)}`);
+    }
+    for (const href of findBrokenFragments(sourcePath, hrefs, files, anchors, base)) {
+      problems.push(`${sourcePath}: broken fragment ${JSON.stringify(href)}`);
+    }
+  }
+
+  for (const [sourcePath, html] of htmlByPath) {
     const hrefs = [...html.matchAll(/\bhref=(?:"([^"]*)"|'([^']*)')/gi)].map(
       (match) => match[1] ?? match[2] ?? "",
     );
-    for (const href of findBrokenLinks(sourcePath, hrefs, files, projectBase)) {
-      problems.push(`${sourcePath}: broken href ${JSON.stringify(href)}`);
-    }
-    for (const href of findBrokenFragments(sourcePath, hrefs, files, anchors, projectBase)) {
-      problems.push(`${sourcePath}: broken fragment ${JSON.stringify(href)}`);
-    }
+    checkLinks(sourcePath, hrefs, projectBase);
+  }
+  for (const sourcePath of files) {
+    if (!/\.(?:md|txt)$/.test(sourcePath)) continue;
+    const feed = readFileSync(resolve(buildDirectory, sourcePath), "utf8");
+    checkLinks(sourcePath, feedLinks(feed, canonicalBase), "");
   }
   return problems;
 }
@@ -171,7 +189,7 @@ function main(): void {
     ...(mode !== undefined && { mode }),
     ...(basePath !== undefined && { basePath }),
   });
-  const problems = checkPackedPages(buildDirectory, config.base);
+  const problems = checkPackedPages(buildDirectory, config.base, config.canonicalBase);
   if (problems.length > 0) {
     console.error(`Packed Pages link check failed (${String(problems.length)}):`);
     for (const problem of problems) console.error(`  - ${problem}`);

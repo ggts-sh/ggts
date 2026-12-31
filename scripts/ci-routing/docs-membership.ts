@@ -12,9 +12,8 @@ const DOCS_CONTENT_SCRIPTS = new Set(DOCS_CONTENT_SCRIPT_PATTERNS);
 export function isDocsContentOnlyPath(filePath: string): boolean {
   const path = filePath.replaceAll("\\", "/").replace(/^\.\//, "");
   if (DOCS_CONTENT_ONLY.has(path) || DOCS_CONTENT_SCRIPTS.has(path)) return true;
-  // Content-only unit tests next to generators.
-  if (path === "scripts/guide-section-id.test.ts") return true;
-  return false;
+  // The Markdown of the guide pages.
+  return path.startsWith("apps/docs/src/content/");
 }
 
 /** Fail-closed: apps/docs paths not on the content allowlist are render-relevant. */

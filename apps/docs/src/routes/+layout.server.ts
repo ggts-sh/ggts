@@ -1,5 +1,5 @@
 import { buildSeoDocument, renderStructuredDataScript } from "$scripts/docs-seo";
-import { canonicalUrl, findDocsRoute, guideSequence, routePath } from "$lib/routes";
+import { canonicalUrl, findDocsRoute, routePath } from "$lib/routes";
 import { docsBuildConfig } from "$lib/server/build-config";
 
 import type { LayoutServerLoad } from "./$types";
@@ -21,6 +21,5 @@ export const load: LayoutServerLoad = ({ url }) => {
             ...seo,
             structuredDataScript: renderStructuredDataScript(seo.structuredData),
           },
-    sequence: guideSequence(path),
   };
 };

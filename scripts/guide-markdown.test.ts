@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "bun:test";
 
-import { renderMarkdown } from "../gen-llms.ts";
+import { renderMarkdown } from "./guide-markdown.ts";
 
 describe("renderMarkdown", () => {
   it("renders headings, paragraphs, lists, code, inline code, links", () => {

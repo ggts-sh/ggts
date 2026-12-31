@@ -1,11 +1,22 @@
 <script lang="ts">
-  /** Markdown guide chapters from the shared catalog (same prose as /llms surfaces). */
+  /** A guide page. Its source is a Markdown file in `src/content/guide`. */
+  import { base } from "$app/paths";
+
+  import CopyForAi from "$lib/components/CopyForAi.svelte";
+
   import type { PageProps } from "./$types";
 
   const { data }: PageProps = $props();
+  const markdownHref = $derived(`${base}/guide/${data.page.slug}.md`);
 </script>
 
-<!-- Guide markdown is repository-authored catalog content, never user input. -->
+<svelte:head>
+  <link rel="alternate" type="text/markdown" href={markdownHref} />
+</svelte:head>
+
+{#key data.page.slug}<CopyForAi href={markdownHref} />{/key}
+
+<!-- The Markdown is part of the repository, never user input. -->
 <article class="guide prose">
   <!-- eslint-disable-next-line svelte/no-at-html-tags -->
   {@html data.html}

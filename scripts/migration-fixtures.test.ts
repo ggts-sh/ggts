@@ -11,8 +11,9 @@ import { describe, expect, it } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { UPGRADING_MD } from "./gen-llms.ts";
+import { guideMarkdown } from "./guide-files.ts";
 
+const UPGRADING_MD = guideMarkdown("upgrading");
 const MIGRATIONS_DIR = join(import.meta.dir, "..", "packages", "svelte", "tests", "migrations");
 
 function guideSvelteBlocks(md: string): string[] {

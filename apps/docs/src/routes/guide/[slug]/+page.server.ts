@@ -2,7 +2,7 @@ import { error } from "@sveltejs/kit";
 
 import { GUIDE_PAGES } from "$lib/guide";
 import { docsBuildConfig } from "$lib/server/build-config";
-import { renderMarkdown } from "$scripts/gen-llms";
+import { renderMarkdown } from "$scripts/guide-markdown";
 
 import type { EntryGenerator, PageServerLoad } from "./$types";
 

@@ -4,6 +4,10 @@
     {
       "files": "*.svelte",
       "options": { "parser": "svelte" }
+    },
+    {
+      "files": "apps/docs/src/content/**/*.md",
+      "options": { "embeddedLanguageFormatting": "off" }
     }
   ]
 }

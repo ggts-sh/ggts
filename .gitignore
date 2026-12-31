@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .svelte-kit/
+examples/.guide-snippets/
 *.log
 .DS_Store
 coverage/

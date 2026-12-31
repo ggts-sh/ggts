@@ -37,9 +37,9 @@ jobs:
         if: steps.content_hash.outputs.hit != 'true'
         # Types only: this job does not read the production bundle of core.
         run: bun run build:ts && bun run build:svelte
-      - name: svelte-check (packages/svelte and apps/docs)
+      - name: svelte-check (packages/svelte, apps/docs, and the snippets of the guides)
         if: steps.content_hash.outputs.hit != 'true'
-        run: bun run --parallel --no-exit-on-error check:svelte check:docs
+        run: bun run --parallel --no-exit-on-error check:svelte check:docs check:guide-snippets
       - uses: ./.github/actions/ci-content-hash-write
         if: steps.content_hash.outputs.hit != 'true' && steps.content_hash.outputs.bypass != 'true'
         with:

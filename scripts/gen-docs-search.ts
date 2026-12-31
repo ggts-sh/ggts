@@ -4,6 +4,7 @@ import { pathToFileURL } from "node:url";
 import * as spec from "@ggts-sh/spec";
 
 import { DOCS_ROUTES } from "../apps/docs/src/lib/generated/routes.ts";
+import { navigationHeading } from "../apps/docs/src/lib/catalog/navigation.ts";
 import { THEME_SHELLS } from "../apps/docs/src/lib/catalog/theme-reference.ts";
 import type { DocsRouteMetadata } from "../apps/docs/src/lib/route-types.ts";
 import type { DocsSearchEntry } from "../apps/docs/src/lib/search-types.ts";
@@ -219,6 +220,7 @@ function appendRouteEntries(entries: DocsSearchEntry[]): void {
   for (const route of routes) {
     if (!route.index || route.kind !== "page" || route.path.startsWith("/examples/")) continue;
     const pageTitle = cleanTitle(route.title);
+    const section = navigationHeading(route.path);
     const apiNames = searchNames.get(route.path);
     const kind = apiNames === undefined ? "page" : "api";
     entries.push({
@@ -227,7 +229,7 @@ function appendRouteEntries(entries: DocsSearchEntry[]): void {
       title: pageTitle,
       summary: route.description,
       href: route.path,
-      keywords: route.navigation === undefined ? [] : [route.navigation.section],
+      keywords: section === undefined ? [] : [section],
       exact: [pageTitle, ...(apiNames ?? []), ...(SEARCH_EXACT_ALIASES[route.path] ?? [])],
     });
     for (const heading of route.headings ?? []) {
@@ -238,7 +240,7 @@ function appendRouteEntries(entries: DocsSearchEntry[]): void {
         title: heading.title,
         summary: `${heading.title} in ${pageTitle}. ${route.description}`,
         href: `${route.path}#${heading.id}`,
-        keywords: [pageTitle, route.navigation?.section ?? "documentation"],
+        keywords: [pageTitle, section ?? "documentation"],
         exact: [heading.title, ...(SEARCH_EXACT_ALIASES[`${route.path}#${heading.id}`] ?? [])],
       });
     }

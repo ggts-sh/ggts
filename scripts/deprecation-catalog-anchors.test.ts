@@ -6,13 +6,14 @@
 import { describe, expect, it } from "bun:test";
 
 import { GRAMMAR_DOC_URLS } from "../packages/compose/src/grammar-families.ts";
-import { guidePages, renderMarkdown } from "./gen-llms.ts";
+import { GUIDE_PAGES } from "./guide-files.ts";
+import { renderMarkdown } from "./guide-markdown.ts";
 
 const GUIDE_URL_BASE = "https://ggts.sh/guide/";
 
 function guideAnchors(): Map<string, Set<string>> {
   const anchors = new Map<string, Set<string>>();
-  for (const page of guidePages()) {
+  for (const page of GUIDE_PAGES) {
     const ids = [...renderMarkdown(page.markdown).matchAll(/<h\d id="([^"]+)"/g)].map(
       (match) => match[1]!,
     );

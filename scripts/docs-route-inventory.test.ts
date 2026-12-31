@@ -71,7 +71,6 @@ describe("docs route inventory", () => {
       index: true,
       sitemap: true,
       shell: "docs",
-      navigation: { section: "Start", label: "Overview", order: 0 },
     });
     expect(inventory.find((entry) => entry.path === "/reference")).toMatchObject({
       title: "Reference — ggts",
@@ -80,19 +79,22 @@ describe("docs route inventory", () => {
       index: true,
       sitemap: true,
       shell: "docs",
-      navigation: { section: "Reference", label: "Reference overview", order: 50 },
     });
   });
 
-  it("keeps every navigation target concrete and gives global Reference active ownership", () => {
+  it("publishes a Markdown endpoint for each guide, outside the search engines", () => {
     const inventory = createDocsRouteInventory();
-    const byPath = new Map(inventory.map((entry) => [entry.path, entry]));
-    const navigation = inventory.filter((entry) => entry.navigation !== undefined);
-
-    for (const entry of navigation) expect(byPath.has(entry.path), entry.path).toBe(true);
-    expect(byPath.get("/guide/errors")?.navigation?.section).toBe("Reference");
-    expect(byPath.get("/guide/interaction-reference")?.navigation).toBeUndefined();
-    expect(byPath.has("/guide")).toBe(false);
+    const guides = inventory.filter(
+      (entry) => entry.kind === "page" && entry.path.startsWith("/guide/"),
+    );
+    expect(guides.length).toBeGreaterThan(5);
+    for (const guide of guides) {
+      expect(inventory.find((entry) => entry.path === `${guide.path}.md`)).toMatchObject({
+        kind: "endpoint",
+        index: false,
+        sitemap: false,
+      });
+    }
   });
 
   it("publishes the geom reference inside the one Reference hierarchy", () => {
@@ -105,11 +107,9 @@ describe("docs route inventory", () => {
       index: true,
       sitemap: true,
       shell: "docs",
-      navigation: { section: "Reference", label: "Geoms", order: 51 },
     });
     const details = inventory.filter((entry) => entry.path.startsWith("/reference/geoms/"));
     expect(details.length).toBe(49);
-    expect(details.every((entry) => entry.navigation === undefined)).toBe(true);
     expect(inventory.find((entry) => entry.path === "/reference/geoms/point")?.title).toBe(
       "GeomPoint — ggts",
     );
@@ -125,11 +125,9 @@ describe("docs route inventory", () => {
       index: true,
       sitemap: true,
       shell: "docs",
-      navigation: { section: "Reference", label: "Stats", order: 52 },
     });
     const details = inventory.filter((entry) => entry.path.startsWith("/reference/stats/"));
     expect(details.length).toBe(29);
-    expect(details.every((entry) => entry.navigation === undefined)).toBe(true);
     expect(inventory.find((entry) => entry.path === "/reference/stats/count")?.title).toBe(
       "stat count — ggts",
     );
@@ -145,11 +143,9 @@ describe("docs route inventory", () => {
       index: true,
       sitemap: true,
       shell: "docs",
-      navigation: { section: "Reference", label: "Positions", order: 53 },
     });
     const details = inventory.filter((entry) => entry.path.startsWith("/reference/positions/"));
     expect(details.length).toBe(7);
-    expect(details.every((entry) => entry.navigation === undefined)).toBe(true);
     expect(inventory.find((entry) => entry.path === "/reference/positions/stack")?.title).toBe(
       "position stack — ggts",
     );
@@ -165,11 +161,9 @@ describe("docs route inventory", () => {
       index: true,
       sitemap: true,
       shell: "docs",
-      navigation: { section: "Reference", label: "Scales", order: 54 },
     });
     const details = inventory.filter((entry) => entry.path.startsWith("/reference/scales/"));
     expect(details.length).toBe(128);
-    expect(details.every((entry) => entry.navigation === undefined)).toBe(true);
     expect(
       inventory.find((entry) => entry.path === "/reference/scales/color_continuous")?.title,
     ).toBe("ScaleColorContinuous — ggts");
@@ -185,11 +179,9 @@ describe("docs route inventory", () => {
       index: true,
       sitemap: true,
       shell: "docs",
-      navigation: { section: "Reference", label: "Coords", order: 55 },
     });
     const details = inventory.filter((entry) => entry.path.startsWith("/reference/coords/"));
     expect(details.length).toBe(6);
-    expect(details.every((entry) => entry.navigation === undefined)).toBe(true);
     expect(inventory.find((entry) => entry.path === "/reference/coords/flip")?.title).toBe(
       "CoordFlip — ggts",
     );
@@ -211,11 +203,9 @@ describe("docs route inventory", () => {
       index: true,
       sitemap: true,
       shell: "docs",
-      navigation: { section: "Reference", label: "Guides and legends", order: 56 },
     });
     const details = inventory.filter((entry) => entry.path.startsWith("/reference/guides/"));
     expect(details.length).toBe(5);
-    expect(details.every((entry) => entry.navigation === undefined)).toBe(true);
     expect(inventory.find((entry) => entry.path === "/reference/guides/legend")?.title).toBe(
       "GuideLegend — ggts",
     );
@@ -273,17 +263,14 @@ describe("docs route inventory", () => {
       index: true,
       sitemap: true,
       shell: "docs",
-      navigation: { section: "Reference", label: "Labs", order: 57 },
     });
     expect(inventory.find((entry) => entry.path === "/reference/axes")).toMatchObject({
       title: "Axes and ticks — ggts",
       canonicalPath: "/reference/axes",
-      navigation: { section: "Reference", label: "Axes and ticks", order: 58 },
     });
     expect(inventory.find((entry) => entry.path === "/reference/labels")).toMatchObject({
       title: "Labels — ggts",
       canonicalPath: "/reference/labels",
-      navigation: { section: "Reference", label: "Labels", order: 59 },
     });
     expect(
       inventory.find((entry) => entry.path === "/reference/axes")?.headings?.map((h) => h.id),
@@ -299,7 +286,6 @@ describe("docs route inventory", () => {
       index: true,
       sitemap: true,
       shell: "docs",
-      navigation: { section: "Reference", label: "Themes", order: 61 },
     });
     expect(inventory.find((entry) => entry.path === "/reference/palettes")).toMatchObject({
       title: "Palettes — ggts",
@@ -308,7 +294,6 @@ describe("docs route inventory", () => {
       index: true,
       sitemap: true,
       shell: "docs",
-      navigation: { section: "Reference", label: "Palettes", order: 62 },
     });
   });
 
@@ -321,7 +306,6 @@ describe("docs route inventory", () => {
       index: true,
       sitemap: true,
       shell: "docs",
-      navigation: { section: "Reference", label: "CLI reference", order: 63 },
     });
     expect(cliRoute?.headings?.filter((heading) => heading.level === 3)).toEqual(
       CLI_REFERENCE_OPTIONS.map((option) => ({
@@ -424,7 +408,6 @@ describe("docs route inventory", () => {
     for (const entry of perf) {
       expect(entry.index).toBe(false);
       expect(entry.sitemap).toBe(false);
-      expect(entry.navigation).toBeUndefined();
     }
   });
 

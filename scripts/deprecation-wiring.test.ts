@@ -17,7 +17,8 @@ import { describe, expect, it } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { guidePages, renderMarkdown } from "./gen-llms.ts";
+import { GUIDE_PAGES } from "./guide-files.ts";
+import { renderMarkdown } from "./guide-markdown.ts";
 
 const ROOT = join(import.meta.dir, "..");
 const GUIDE_URL_BASE = "https://ggts.sh/guide/";
@@ -25,7 +26,7 @@ const GUIDE_URL_BASE = "https://ggts.sh/guide/";
 /** slug → set of heading anchors rendered by the docs site. */
 function guideAnchors(): Map<string, Set<string>> {
   const anchors = new Map<string, Set<string>>();
-  for (const page of guidePages()) {
+  for (const page of GUIDE_PAGES) {
     const ids = [...renderMarkdown(page.markdown).matchAll(/<h\d id="([^"]+)"/g)].map(
       (match) => match[1]!,
     );

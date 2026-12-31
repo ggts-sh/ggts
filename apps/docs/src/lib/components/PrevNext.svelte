@@ -1,26 +1,25 @@
 <script lang="ts">
   import { base } from "$app/paths";
 
-  import type { DocsRouteMetadata } from "$lib/route-types";
+  import { neighbors } from "$lib/catalog/navigation";
 
-  const {
-    previous,
-    next,
-  }: { previous?: DocsRouteMetadata; next?: DocsRouteMetadata } = $props();
+  const { path }: { path: string } = $props();
+
+  const { previous, next } = $derived(neighbors(path));
 </script>
 
 {#if previous !== undefined || next !== undefined}
-  <nav class="prev-next" aria-label="Previous and next chapters">
+  <nav class="prev-next" aria-label="Previous and next pages">
     {#if previous !== undefined}
       <a class="previous" href={`${base}${previous.path}`}>
         <span>Previous</span>
-        <strong>{previous.navigation?.label ?? previous.title}</strong>
+        <strong>{previous.label}</strong>
       </a>
     {:else}<span></span>{/if}
     {#if next !== undefined}
       <a class="next" href={`${base}${next.path}`}>
         <span>Next</span>
-        <strong>{next.navigation?.label ?? next.title}</strong>
+        <strong>{next.label}</strong>
       </a>
     {/if}
   </nav>

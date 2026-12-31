@@ -4,7 +4,7 @@ import { primaryNavLinks } from "../apps/docs/src/lib/primary-nav-links";
 
 describe("primaryNavLinks", () => {
   test("marks docs owner and gallery path prefixes", () => {
-    const links = primaryNavLinks("/guide/getting-started", "docs");
+    const links = primaryNavLinks("/guide/getting-started");
     expect(links.map((link) => link.label)).toEqual([
       "Docs",
       "Gallery",
@@ -38,11 +38,10 @@ describe("primaryNavLinks", () => {
 
   test("marks reference owner", () => {
     expect(
-      primaryNavLinks("/reference/cli", "reference").find((link) => link.href === "/reference")
-        ?.active,
+      primaryNavLinks("/reference/cli").find((link) => link.href === "/reference")?.active,
     ).toBe(true);
-    expect(
-      primaryNavLinks("/reference/cli", "reference").find((link) => link.href === "/docs")?.active,
-    ).toBe(false);
+    expect(primaryNavLinks("/reference/cli").find((link) => link.href === "/docs")?.active).toBe(
+      false,
+    );
   });
 });

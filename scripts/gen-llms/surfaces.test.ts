@@ -1,51 +1,66 @@
-/**
- * The llms.txt / llms-full.txt builders, exercised with the real manifest —
- * zero-manual-upkeep proof: every example the manifest knows appears, and the
- * release facts come from the code, not hand-edited prose.
- */
+/** The feeds for agents: `/llms.txt`, `/llms-full.txt`, and the Markdown copy of each guide. */
 import { describe, expect, it } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { EXAMPLES } from "../../examples/manifest.ts";
-import { buildLlmsFull, buildLlmsIndex, guidePages } from "../gen-llms.ts";
+import { ERROR_CATALOG } from "../../packages/spec/src/error-catalog.ts";
+import {
+  buildGuideMarkdown,
+  buildLlmsFull,
+  buildLlmsIndex,
+  markdownOutsideFences,
+  type SkillFile,
+} from "../gen-llms.ts";
+import { GUIDE_PAGES } from "../guide-files.ts";
+
+const FACTS = {
+  canonicalBase: "https://preview.example",
+  packageVersion: "0.4.0",
+  currentEdition: 2,
+  themeNames: ["light", "dark"],
+};
+
+const SKILL_DIR = join(import.meta.dir, "..", "..", "packages", "skill");
+const SKILL: readonly SkillFile[] = [
+  "SKILL.md",
+  ...readdirSync(join(SKILL_DIR, "references")).map((name) => `references/${name}`),
+].map((path) => ({ path, markdown: readFileSync(join(SKILL_DIR, path), "utf8") }));
 
 describe("llms surfaces", () => {
-  const pages = guidePages();
-
-  it("publishes absolute canonical links and implementation-derived release facts", () => {
-    const txt = buildLlmsIndex(pages.slice(0, 1), EXAMPLES.slice(0, 1), {
-      canonicalBase: "https://ggts.sh",
-      packageVersion: "0.4.0",
-      currentEdition: 2,
-      themeNames: ["light", "dark"],
-    });
-
+  it("llms.txt states the release and links to absolute addresses", () => {
+    const txt = buildLlmsIndex(GUIDE_PAGES, EXAMPLES, FACTS);
     expect(txt).toContain("Package version: 0.4.0");
     expect(txt).toContain("Defaults edition: 2");
     expect(txt).toContain("Registered chart themes (2): light, dark");
-    expect(txt).toContain("(https://ggts.sh/guide/agents)");
-    expect(txt).toContain("(https://ggts.sh/examples/");
     expect(txt).not.toMatch(/\]\(\//);
   });
 
-  it("llms.txt lists every guide page and every manifest example", () => {
-    const txt = buildLlmsIndex(pages, EXAMPLES);
+  it("llms.txt lists the schema, the Markdown copy of every guide, and every example", () => {
+    const txt = buildLlmsIndex(GUIDE_PAGES, EXAMPLES);
     expect(txt.startsWith("# ggts\n")).toBe(true);
-    for (const page of pages) expect(txt).toContain(`(https://ggts.sh/guide/${page.slug})`);
     expect(txt).toContain("(https://ggts.sh/schema/v1.json)");
-    expect(txt).not.toContain("(https://ggts.sh/playground)");
-    expect(txt).toContain("(https://ggts.sh/reference/interactions)");
-    for (const ex of EXAMPLES) {
-      expect(txt).toContain(`(https://ggts.sh/examples/${ex.id})`);
+    expect(txt).toContain("(https://ggts.sh/llms-full.txt)");
+    for (const page of GUIDE_PAGES)
+      expect(txt).toContain(`(https://ggts.sh/guide/${page.slug}.md)`);
+    for (const ex of EXAMPLES) expect(txt).toContain(`(https://ggts.sh/examples/${ex.id})`);
+  });
+
+  it("gives an agent the text of a guide with the schema, the skill, and the index", () => {
+    for (const page of GUIDE_PAGES) {
+      const markdown = buildGuideMarkdown(page, FACTS);
+      expect(markdown.startsWith(page.markdown.trim().split("\n")[0]!)).toBe(true);
+      for (const link of [
+        "(https://preview.example/schema/v1.json)",
+        "(https://preview.example/llms.txt)",
+        "/packages/skill/",
+      ]) {
+        expect(markdown, page.slug).toContain(link);
+      }
+      expect(markdownOutsideFences(markdown), page.slug).not.toMatch(/\]\(\//);
+      // `complete`, `fragment`, and `prompt` are notes for this repository.
+      expect(markdown, page.slug).not.toMatch(/^```(?:\w+ |prompt)/m);
     }
-    expect(pages.map((page) => page.slug)).toContain("interactions");
-    expect(pages.map((page) => page.slug)).toContain("interaction-reference");
-    expect(pages.map((page) => page.slug)).not.toContain("migrating-pre-0-1");
-    expect(pages.map((page) => page.slug)).toContain("upgrading");
-    expect(pages.map((page) => page.slug)).toContain("production");
-    expect(pages.map((page) => page.slug)).not.toContain("compatibility");
-    expect(pages.map((page) => page.slug)).not.toContain("lifecycle");
-    expect(pages.map((page) => page.slug)).not.toContain("themes-color");
-    expect(pages.map((page) => page.slug)).not.toContain("data-mappings");
   });
 
   it("keeps first-party interaction examples focused on the current API", () => {
@@ -65,37 +80,27 @@ describe("llms surfaces", () => {
     expect(linked?.tags).toContain("linked-views");
   });
 
-  it("llms-full.txt carries the same canonical origin and release facts", () => {
-    const txt = buildLlmsFull(
-      [
-        {
-          slug: "start",
-          title: "Start",
-          description: "Start here.",
-          markdown:
-            '# Start\n\n[Errors](/guide/errors)\n\n[Legacy](https://ljodea.github.io/ggsvelte/guide/errors)\n\n```ts fragment\nconst preserved = "https://ljodea.github.io/ggsvelte/guide/errors";\n```',
-        },
-      ],
-      [],
-      {
-        canonicalBase: "https://preview.example",
-        packageVersion: "0.4.0",
-        currentEdition: 2,
-        themeNames: ["light", "dark"],
-      },
-    );
-
+  it("llms-full.txt has the skill, the schema, and every diagnostic, and no guide", () => {
+    const txt = buildLlmsFull(SKILL, [], FACTS);
     expect(txt).toContain("Package version: 0.4.0");
-    expect(txt).toContain("Defaults edition: 2");
-    expect(txt).toContain("Registered chart themes (2): light, dark");
-    expect(txt).toContain("[Errors](https://preview.example/guide/errors)");
-    expect(txt).toContain("[Legacy](https://preview.example/guide/errors)");
-    expect(txt).not.toContain("[Legacy](https://ljodea.github.io/ggsvelte");
-    expect(txt).toContain('const preserved = "https://ljodea.github.io/ggsvelte/guide/errors";');
-    expect(txt).not.toMatch(/\]\(\//);
+    expect(txt).toContain("(https://preview.example/schema/v1.json)");
+    for (const { path, markdown } of SKILL) {
+      expect(txt, path).toContain(/^# .+$/m.exec(markdown)![0]);
+    }
+    for (const code of Object.keys(ERROR_CATALOG)) expect(txt).toContain(`\`${code}\``);
+    expect(txt).not.toContain("# Getting started");
   });
 
-  it("llms-full.txt embeds guide prose + valid spec JSON + React and Svelte source per example", () => {
+  it("llms-full.txt resolves the links between the skill files", () => {
+    const txt = markdownOutsideFences(buildLlmsFull(SKILL, [], FACTS));
+    const targets = [...txt.matchAll(/\]\(([^)\s]+)\)/g)].map((match) => match[1]!);
+    expect(targets.filter((target) => !/^(?:https:\/\/|#)/.test(target))).toEqual([]);
+    expect(targets).toContain(
+      "https://github.com/ggts-sh/ggts/blob/main/packages/skill/references/themes.md",
+    );
+  });
+
+  it("llms-full.txt has the spec and the component source of each example", () => {
     const examples = EXAMPLES.slice(0, 2).map((e) => ({
       ...e,
       specJSON: `{\n  "marker": "spec-${e.id}"\n}`,
@@ -103,16 +108,14 @@ describe("llms surfaces", () => {
       reactSource: `// react-${e.id}`,
       prunedRows: 10,
     }));
-    const txt = buildLlmsFull(pages, examples);
+    const txt = buildLlmsFull([], examples);
     const exampleText = txt.slice(txt.indexOf("# Examples\n"));
     const specs = [...exampleText.matchAll(/```json\n([\s\S]*?)\n```/g)].map((match): unknown =>
       JSON.parse(match[1]!),
     );
     expect(specs).toEqual(examples.map((ex) => ({ marker: `spec-${ex.id}` })));
-    for (const page of pages) expect(txt).toContain(page.markdown.trim().split("\n")[0]!);
     for (const ex of examples) {
       expect(txt).toContain(`## ${ex.title} (${ex.id})`);
-      expect(txt).toContain(`spec-${ex.id}`);
       expect(txt).toContain(`svelte-${ex.id}`);
       expect(txt).toContain(`react-${ex.id}`);
       expect(txt).toContain("Data sample: 10 rows omitted.");

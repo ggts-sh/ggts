@@ -5,7 +5,7 @@ import {
   codeBlocks,
   COMPLETE_SVELTE_SNIPPETS,
 } from "./guide-code-contract.ts";
-import { guidePages } from "./gen-llms.ts";
+import { GUIDE_PAGES } from "./guide-files.ts";
 import { QUICKSTART_PAGE_SVELTE } from "./quickstart.ts";
 import { SVELTE_QUICKSTART_SOURCE } from "./agent-quickstart.ts";
 
@@ -23,7 +23,7 @@ describe("guide code truth contract", () => {
   });
 
   it("classifies every guide fence and registers every complete Svelte file", () => {
-    for (const page of guidePages()) {
+    for (const page of GUIDE_PAGES) {
       expect(() => {
         assertGuideCodeContract(page.markdown, page.slug);
       }).not.toThrow();

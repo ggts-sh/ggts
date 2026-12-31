@@ -1,54 +1,19 @@
 /**
- * gen-llms — ONE source for the docs guide prose and the agent-facing
- * `llms.txt` / `llms-full.txt` endpoints (plan: prerendered from the
- * manifest, zero manual upkeep; "one source, three uses").
+ * The documentation that agents read: `/llms.txt`, `/llms-full.txt`, and the
+ * Markdown copy of each guide.
  *
- * Module layout:
- * - `llms-markdown.ts` — minimal markdown renderer
- * - `llms-guide-content.ts` — guide prose constants + interaction reference
- * - `llms-diagnostic-docs.ts` — errors + advisories catalog builders
- * - this file — guidePages, llms surfaces, public re-exports
- *
- * Everything here is pure (data in, string out) and unit-tested in
- * scripts/gen-llms/*.test.ts; apps/docs imports it via the `$scripts` alias
- * for its prerendered endpoints and guide pages.
+ * The full corpus holds the text of the `@ggts-sh/skill` package, the diagnostic
+ * catalogs, and the examples. It does not hold the guides, which are for human
+ * readers. Every function here is pure: the routes in apps/docs read the files.
  */
 import { CURRENT_EDITION, THEME_NAMES } from "@ggts-sh/spec";
-import { REACT_SPEC_HOST_SOURCE } from "./agent-quickstart";
-import sveltePackage from "../packages/svelte/package.json";
-import { GUIDE_CATALOG, type GuideSlug } from "../apps/docs/src/lib/catalog/guide";
-import { assertGuideCodeContract } from "./guide-code-contract";
-import {
-  AGENTS_MD,
-  FACETS_COORDINATES_MD,
-  GETTING_STARTED_MD,
-  INTERACTIONS_MD,
-  INTERACTION_REFERENCE_MD,
-  PRODUCTION_MD,
-  SCALES_GUIDES_MD,
-  STATISTICS_POSITIONS_MD,
-  TEMPORAL_SCALES_MD,
-  UPGRADING_MD,
-} from "./llms-guide-content";
-import { buildAdvisoriesMd, buildErrorsMd } from "./llms-diagnostic-docs";
 
-export { buildDiagnosticDocs } from "./diagnostic-docs";
-export { extractMarkdownHeadings, renderMarkdown, type MarkdownHeading } from "./llms-markdown";
-export {
-  AGENTS_MD,
-  FACETS_COORDINATES_MD,
-  GETTING_STARTED_MD,
-  INTERACTIONS_MD,
-  INTERACTION_REFERENCE_INDEX,
-  INTERACTION_REFERENCE_MD,
-  PRODUCTION_MD,
-  SCALES_GUIDES_MD,
-  STATISTICS_POSITIONS_MD,
-  TEMPORAL_SCALES_MD,
-  UPGRADING_MD,
-  type InteractionReferenceEntry,
-} from "./llms-guide-content";
-export { buildAdvisoriesMd, buildErrorsMd } from "./llms-diagnostic-docs";
+import sveltePackage from "../packages/svelte/package.json";
+import { REACT_SPEC_HOST_SOURCE } from "./agent-quickstart";
+import { buildAdvisoriesMd, buildErrorsMd } from "./diagnostic-guides";
+import type { GuidePage } from "./guide-pages";
+
+const SKILL_ON_GITHUB = "https://github.com/ggts-sh/ggts/blob/main/packages/skill/";
 
 export interface LlmsExampleEntry {
   id: string;
@@ -66,36 +31,6 @@ export interface LlmsFullExample extends LlmsExampleEntry {
   /** Authored React host behavior when the example has a dedicated adapter version. */
   reactSource?: string;
   prunedRows?: number;
-}
-
-export interface GuidePage {
-  slug: string;
-  title: string;
-  description: string;
-  markdown: string;
-}
-
-export function guidePages(): GuidePage[] {
-  const markdownBySlug: Record<GuideSlug, string> = {
-    agents: AGENTS_MD,
-    "getting-started": GETTING_STARTED_MD,
-    "statistics-positions": STATISTICS_POSITIONS_MD,
-    "scales-guides": SCALES_GUIDES_MD,
-    "facets-coordinates": FACETS_COORDINATES_MD,
-    "temporal-scales": TEMPORAL_SCALES_MD,
-    interactions: INTERACTIONS_MD,
-    production: PRODUCTION_MD,
-    "interaction-reference": INTERACTION_REFERENCE_MD,
-    errors: buildErrorsMd(),
-    advisories: buildAdvisoriesMd(),
-    upgrading: UPGRADING_MD,
-  };
-
-  return GUIDE_CATALOG.map(({ slug, title, description }) => {
-    const markdown = markdownBySlug[slug];
-    assertGuideCodeContract(markdown, slug);
-    return { slug, title, description, markdown };
-  });
 }
 
 export interface DocsDiscoveryFacts {
@@ -139,14 +74,20 @@ function absoluteMarkdownLinks(markdown: string, canonicalBase: string): string 
         return line;
       }
       if (fenced) return line;
-      return line
-        .replaceAll("https://ljodea.github.io/ggsvelte", origin)
-        .replaceAll(/\]\((\/[^)\s]*)\)/g, (_match, path: string) => `](${origin}${path})`);
+      return line.replaceAll(/\]\((\/[^)\s]*)\)/g, (_match, path: string) => `](${origin}${path})`);
     })
     .join("\n");
 }
 
-/** llms.txt — the curated index (llmstxt.org shape: H1, blurb, link lists). */
+function releaseFacts(facts: DocsDiscoveryFacts): string[] {
+  return [
+    `- Package version: ${facts.packageVersion}`,
+    `- Defaults edition: ${String(facts.currentEdition)}`,
+    `- Registered chart themes (${String(facts.themeNames.length)}): ${facts.themeNames.join(", ")}`,
+  ];
+}
+
+/** `/llms.txt`: an index in the shape that https://llmstxt.org describes. */
 export function buildLlmsIndex(
   pages: readonly GuidePage[],
   examples: readonly LlmsExampleEntry[],
@@ -155,36 +96,38 @@ export function buildLlmsIndex(
   const lines = [
     "# ggts",
     "",
-    "> A layered grammar of graphics for JavaScript: ggplot2 semantics (aes/geom/stat/scale/coord/facet/theme/position), a strictly-JSON PortableSpec that agents emit (published JSON Schema for constrained decoding), a TypeScript builder, React and Svelte 5 components, hybrid SVG/canvas rendering, and value-stable color scales. validate() returns { code, path, message, fix } errors whose fix.example is machine-applicable.",
+    "> ggplot2's grammar of graphics for TypeScript. A chart is a PortableSpec: strict JSON with data, aesthetics, and layers. The CLI checks and renders a spec without a browser. React and Svelte components render the same spec. validate() returns errors with { code, path, message, fix }, and fix.example is a value to put at path.",
     "",
-    "## Current release facts",
+    "## Current release",
     "",
-    `- Package version: ${facts.packageVersion}`,
-    `- Defaults edition: ${String(facts.currentEdition)}`,
-    `- Registered chart themes (${String(facts.themeNames.length)}): ${facts.themeNames.join(", ")}`,
+    ...releaseFacts(facts),
     "",
-    "## Docs",
+    "## Start here",
     "",
-  ];
-  for (const page of pages) {
-    lines.push(`- [${page.title}](/guide/${page.slug}): ${page.description}`);
-  }
-  lines.push(
-    "- [Geoms](/reference/geoms): every Geom* component with defaults, allowed stats/positions, and params from the schema",
-    "- [Stats](/reference/stats): every statistical transform with after_stat columns and compatible geoms",
-    "- [Positions](/reference/positions): every position adjustment with positionParams and compatible geoms",
-    "- [Scales](/reference/scales): every Scale* component for position, color/fill, and style channels",
-    "- [Guides and legends](/reference/guides): GuideLegend, GuideColorbar, GuideColorsteps, GuideAxis, and GuideNone with channels and props",
-    "- [Labs](/reference/labs): plot title, subtitle, caption, and per-aesthetic axis/legend titles",
-    "- [Axes and ticks](/reference/axes): GuideAxis presentation, scale breaks/labels, band layout, and grids",
-    "- [Labels](/reference/labels): plot chrome vs tick labels vs GeomText/GeomLabel/SF data labels",
-    "- [Search interaction reference](/reference/interactions): filter interaction capabilities, events, diagnostics, and accessibility guidance",
-    "- [JSON Schema v1](/schema/v1.json): the PortableSpec schema",
-    "- [llms-full.txt](/llms-full.txt): all docs prose plus every example (spec JSON, React host, and Svelte source)",
+    "- [JSON Schema v1](/schema/v1.json): the schema of a PortableSpec",
+    "- [llms-full.txt](/llms-full.txt): the text of the @ggts-sh/skill package, every diagnostic, and every example",
+    `- [@ggts-sh/skill](${SKILL_ON_GITHUB}SKILL.md): the agent skill, installed from npm with @ggts-sh/cli`,
+    "",
+    "## Guides",
+    "",
+    ...pages.map((page) => `- [${page.title}](/guide/${page.slug}.md): ${page.description}`),
+    "",
+    "## Reference",
+    "",
+    "- [Geoms](/reference/geoms): each Geom* component with its defaults, stats, positions, and params",
+    "- [Stats](/reference/stats): each stat with its after_stat columns and geoms",
+    "- [Positions](/reference/positions): each position adjustment with its positionParams and geoms",
+    "- [Scales](/reference/scales): each Scale* component for position, color, fill, and style channels",
+    "- [Guides and legends](/reference/guides): GuideLegend, GuideColorbar, GuideColorsteps, GuideAxis, and GuideNone",
+    "- [Axes and ticks](/reference/axes): axis guides, breaks, tick labels, and grid lines",
+    "- [Labels](/reference/labels): plot titles, tick labels, and data labels",
+    "- [Labs](/reference/labs): title, subtitle, caption, and the title of each axis and legend",
+    "- [Coords](/reference/coords): each Coord* component",
+    "- [Interactions](/reference/interactions): inspection, selection, zoom, events, and accessibility",
+    "- [CLI](/reference/cli): ggts check and ggts render",
     "",
     "## Examples",
-    "",
-  );
+  ];
   let section = "";
   for (const ex of examples) {
     if (ex.docsSection !== section) {
@@ -200,6 +143,45 @@ export function buildLlmsIndex(
   }
   lines.push("");
   return absoluteMarkdownLinks(lines.join("\n"), facts.canonicalBase);
+}
+
+/** The skill file that states the rules of a guide in the form that an agent needs. */
+const SKILL_REFERENCES: Readonly<Record<string, string>> = {
+  agents: "SKILL.md",
+  "getting-started": "SKILL.md",
+  "statistics-positions": "references/geoms-and-stats.md",
+  "scales-guides": "references/scales-and-palettes.md",
+  "facets-coordinates": "references/composition-surfaces.md",
+  interactions: "references/interactions.md",
+  "interaction-reference": "references/interactions.md",
+};
+
+/** `/guide/<slug>.md`: one guide, with the addresses of the schema, the skill, and the index. */
+export function buildGuideMarkdown(page: GuidePage, facts: DocsDiscoveryFacts): string {
+  const [title = "", ...body] = page.markdown.trim().split("\n");
+  const skill = SKILL_REFERENCES[page.slug] ?? "SKILL.md";
+  const markdown = [
+    title,
+    "",
+    `> ggts ${facts.packageVersion}, for agents: check a spec against the [JSON Schema](/schema/v1.json). Read [${skill}](${SKILL_ON_GITHUB}${skill}) in @ggts-sh/skill for the rules. [llms.txt](/llms.txt) lists every page.`,
+    ...body,
+    "",
+  ].join("\n");
+  return absoluteMarkdownLinks(plainFences(markdown), facts.canonicalBase);
+}
+
+/** Remove the flags that only this repository reads, such as `complete`. */
+function plainFences(markdown: string): string {
+  return markdown.replaceAll(/^```(\w+) .*$/gm, (_match, language: string) =>
+    language === "prompt" ? "```text" : `\`\`\`${language}`,
+  );
+}
+
+/** A link between two skill files leads to the file on GitHub. */
+function skillLinks(markdown: string, file: string): string {
+  return markdown.replaceAll(/\]\((?!https?:|\/|#)([^)\s]+)\)/g, (_match, target: string) => {
+    return `](${new URL(target, SKILL_ON_GITHUB + file).href})`;
+  });
 }
 
 /**
@@ -248,33 +230,42 @@ export function pruneSpecData(spec: unknown, maxRows = 20): { spec: unknown; pru
   return { spec: out, prunedRows };
 }
 
-/** llms-full.txt — all guide prose + every example, from the manifest. */
+/** A file of the skill package, for example `references/react.md`. */
+export interface SkillFile {
+  path: string;
+  markdown: string;
+}
+
+/** `/llms-full.txt`: the skill text, every diagnostic, and every example. */
 export function buildLlmsFull(
-  pages: readonly GuidePage[],
+  skill: readonly SkillFile[],
   examples: readonly LlmsFullExample[],
   facts: DocsDiscoveryFacts = docsDiscoveryFacts("https://ggts.sh"),
 ): string {
   const parts = [
-    "# ggts — full docs corpus for language models",
+    "# ggts: full documentation for agents",
     "",
-    "Generated from the shared guide sources and example manifest. Each example supplies PortableSpec JSON for every framework and authored Svelte usage. The React host below renders the same grammar; host-only interactions require adapter callbacks and components.",
+    "PortableSpec schema: [/schema/v1.json](/schema/v1.json). Index: [/llms.txt](/llms.txt).",
     "",
-    "## Current release facts",
+    "## Current release",
     "",
-    `- Package version: ${facts.packageVersion}`,
-    `- Defaults edition: ${String(facts.currentEdition)}`,
-    `- Registered chart themes (${String(facts.themeNames.length)}): ${facts.themeNames.join(", ")}`,
+    ...releaseFacts(facts),
     "",
     "---",
     "",
   ];
-  for (const page of pages) {
-    parts.push(page.markdown.trim(), "", "---", "");
-  }
+  const text = [
+    ...skill.map(({ path, markdown }) =>
+      skillLinks(markdown.replace(/^---\n[\s\S]*?\n---\n/, ""), path),
+    ),
+    buildErrorsMd(),
+    buildAdvisoriesMd(),
+  ];
+  for (const markdown of text) parts.push(plainFences(markdown.trim()), "", "---", "");
   parts.push(
     "# React gallery host",
     "",
-    "Save an example's complete Spec JSON from its gallery page as chart.json beside this component. Corpus data may be shortened with an explicit note; use the gallery page for all rows.",
+    "Save the Spec JSON of an example as chart.json beside this component. A note marks each example with omitted rows. Its gallery page has every row.",
     "",
     "```tsx",
     REACT_SPEC_HOST_SOURCE,
@@ -290,7 +281,7 @@ export function buildLlmsFull(
     }
     if ((ex.prunedRows ?? 0) > 0)
       parts.push(
-        `Data sample: ${String(ex.prunedRows)} rows omitted. The gallery page contains the complete spec.`,
+        `Data sample: ${String(ex.prunedRows)} rows omitted. The gallery page has the complete spec.`,
         "",
       );
     parts.push(
