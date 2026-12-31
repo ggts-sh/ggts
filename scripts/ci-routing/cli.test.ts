@@ -249,7 +249,6 @@ describe("CLI entrypoint", () => {
       COMPONENT_SVELTE_RES: "success",
       COMPONENT_SVELTE_FX_RES: "success",
       COMPONENT_REACT_RES: "success",
-      COMPONENT_SPIKES_RES: "success",
       VR_GUARD_RES: "success",
     });
     expect(ok.exitCode).toBe(0);
@@ -257,12 +256,7 @@ describe("CLI entrypoint", () => {
 
     // Each component job fails alone, so a result that the CLI does not read
     // cannot pass the gate.
-    const shards = [
-      "COMPONENT_SVELTE_RES",
-      "COMPONENT_SVELTE_FX_RES",
-      "COMPONENT_REACT_RES",
-      "COMPONENT_SPIKES_RES",
-    ];
+    const shards = ["COMPONENT_SVELTE_RES", "COMPONENT_SVELTE_FX_RES", "COMPONENT_REACT_RES"];
     for (const shard of shards) {
       const failed = await spawnCiGate({
         EVENT_NAME: "pull_request",

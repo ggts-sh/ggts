@@ -307,23 +307,10 @@ jobs:
       playwright_container_tag: v1.61.1-noble
 
   component-react:
-    name: component-react (packages/react browsers + React/Svelte SSR)
+    name: component-react (packages/react browsers + spikes + React/Svelte SSR)
     needs: detect-changes
     if: needs.detect-changes.outputs.component == 'true'
     uses: ./.github/workflows/ci-component-react.yml
-    permissions:
-      contents: read
-    with:
-      bypass_content_cache: ${{ needs.detect-changes.outputs.bypass_content_cache }}
-      # Keep in sync with env.PLAYWRIGHT_CONTAINER_TAG above (env context is
-      # unavailable on reusable-workflow `with:` inputs — actionlint).
-      playwright_container_tag: v1.61.1-noble
-
-  component-spikes:
-    name: component-spikes (spikes/browser vitest)
-    needs: detect-changes
-    if: needs.detect-changes.outputs.component == 'true'
-    uses: ./.github/workflows/ci-component-spikes.yml
     permissions:
       contents: read
     with:
@@ -438,7 +425,6 @@ jobs:
       - component-svelte
       - component-svelte-fx
       - component-react
-      - component-spikes
       - component-journeys
       - build
       - svelte-check
@@ -474,7 +460,6 @@ jobs:
           COMPONENT_SVELTE_RES: ${{ needs.component-svelte.result }}
           COMPONENT_SVELTE_FX_RES: ${{ needs.component-svelte-fx.result }}
           COMPONENT_REACT_RES: ${{ needs.component-react.result }}
-          COMPONENT_SPIKES_RES: ${{ needs.component-spikes.result }}
           DOCS_JOURNEYS_RES: ${{ needs.component-journeys.result }}
           CONSUMER_RES: ${{ needs.consumer-compat.result }}
           BUILD_RES: ${{ needs.build.result }}

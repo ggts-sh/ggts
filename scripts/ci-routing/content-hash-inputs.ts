@@ -246,7 +246,7 @@ export const JOB_CONTENT_INPUTS: Record<CacheableExecution, readonly string[]> =
     "packages/cli/**",
     "packages/skill/**",
   ],
-  // packages/react in three browsers.
+  // packages/react in three browsers, and the spike suites.
   component_react: [
     ...UNIVERSAL_CONTENT_INPUTS,
     "packages/spec/**",
@@ -256,6 +256,7 @@ export const JOB_CONTENT_INPUTS: Record<CacheableExecution, readonly string[]> =
     "packages/react/**",
     "packages/cli/**",
     "packages/skill/**",
+    "spikes/**",
   ],
   // Server rendering suites of packages/react and packages/svelte.
   component_ssr: [
@@ -267,15 +268,6 @@ export const JOB_CONTENT_INPUTS: Record<CacheableExecution, readonly string[]> =
     "packages/react/**",
     "packages/cli/**",
     "packages/skill/**",
-  ],
-  component_spikes: [
-    ...UNIVERSAL_CONTENT_INPUTS,
-    "packages/spec/**",
-    "packages/core/**",
-    "packages/compose/**",
-    "packages/svelte/**",
-    "packages/cli/**",
-    "spikes/**",
   ],
   component_journeys: [
     ...UNIVERSAL_CONTENT_INPUTS,

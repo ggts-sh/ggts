@@ -21,7 +21,6 @@ const ASSERT_PW_SYNC = ".github/actions/ci-assert-playwright-version-sync/action
 const PLAYWRIGHT_VERSION_SYNC_JOBS = [
   "component-svelte-fx",
   "component-react",
-  "component-spikes",
   "component-journeys",
 ] as const;
 
@@ -50,7 +49,6 @@ const SETUP_BUN_JOBS = [
   "component-svelte-fx",
   "component-react",
   "component-ssr",
-  "component-spikes",
   "component-journeys",
   "interaction-perf",
   "type-aware-lint",
@@ -73,7 +71,6 @@ const BUN_INSTALL_JOBS = [
   "component-svelte-fx",
   "component-react",
   "component-ssr",
-  "component-spikes",
   "component-journeys",
   "interaction-perf",
   "type-aware-lint",
@@ -158,7 +155,6 @@ describe("ci-download-packages-dist composite", () => {
       "component-svelte",
       "component-svelte-fx",
       "component-react",
-      "component-spikes",
       "component-journeys",
     ]) {
       const start = orchestrator.indexOf(`\n  ${jobId}:\n`);
@@ -266,17 +262,19 @@ describe("ci-assert-playwright-version-sync composite", () => {
     expect(uses.length).toBe(5);
   });
 
-  it("wires scope/package inputs for svelte, spikes, VR root, and docs components", () => {
+  it("wires scope/package inputs for svelte, react, spikes, VR root, and docs components", () => {
     const ci = readCiSurface();
     const svelte = jobSlice(ci, "component-svelte-fx");
     expect(svelte).toMatch(/working_directory:\s*packages\/svelte/);
     expect(svelte).toMatch(/package:\s*playwright/);
     expect(svelte).toMatch(/scope:\s*packages\/svelte/);
 
-    const spikes = jobSlice(ci, "component-spikes");
-    expect(spikes).toMatch(/working_directory:\s*spikes\/browser/);
-    expect(spikes).toMatch(/package:\s*playwright/);
-    expect(spikes).toMatch(/scope:\s*spikes\/browser/);
+    const react = jobSlice(ci, "component-react");
+    expect(react).toMatch(/working_directory:\s*packages\/react/);
+    expect(react).toMatch(/scope:\s*packages\/react/);
+    expect(react).toMatch(/working_directory:\s*spikes\/browser/);
+    expect(react).toMatch(/scope:\s*spikes\/browser/);
+    expect(react.match(/package:\s*playwright/g)).toHaveLength(2);
 
     const journeys = jobSlice(ci, "component-journeys");
     expect(journeys).toMatch(/working_directory:\s*\./);

@@ -66,7 +66,7 @@ describe("aggregateComponentShards", () => {
     expect(aggregateComponentShards(["bogus", "success"])).toBe("unknown");
   });
 
-  test("three-shard reality (component-svelte, component-svelte-fx, component-spikes): one skip among two successes → unknown, not success", () => {
+  test("three-shard reality (component-svelte, component-svelte-fx, component-react): one skip among two successes → unknown, not success", () => {
     expect(aggregateComponentShards(["success", "success", "skipped"])).toBe("unknown");
   });
 });
@@ -138,7 +138,7 @@ describe("evaluateCiGate", () => {
     expect(gate.failures).toEqual(["component"]);
   });
 
-  test("component required + all shards success (svelte, svelte-fx, spikes) → not listed", () => {
+  test("component required + all shards success (svelte, svelte-fx, react) → not listed", () => {
     const gate = evaluateCiGate(
       baseInput({
         required: { ...ALL_UNREQUIRED, component: true },

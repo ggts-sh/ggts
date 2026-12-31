@@ -133,12 +133,12 @@ describe("R0 release wiring — CI lanes", () => {
   it("runs the Playwright interaction performance gate with benchmark budgets", () => {
     const ci = readCiSurface();
     const bench = read(".github/workflows/bench.yml");
-    // Browser surface: svelte (chromium) + svelte-fx (firefox/webkit) + react + spikes.
+    // Browser surface: svelte (chromium) + svelte-fx (firefox/webkit) + react,
+    // which also runs the spike suites.
     // Journeys is docs_journeys-routed.
     const svelteJob = ciJob(ci, "component-svelte");
     const svelteFxJob = ciJob(ci, "component-svelte-fx");
     const reactJob = ciJob(ci, "component-react");
-    const spikesJob = ciJob(ci, "component-spikes");
     const journeysJob = ciJob(ci, "component-journeys");
     const interactionPerfJob = ciJob(ci, "interaction-perf");
     // Container jobs pull the prebaked ci-runner image (Playwright + unzip),
@@ -155,7 +155,6 @@ describe("R0 release wiring — CI lanes", () => {
       expect(job).toContain("run: bun run build:ts\n");
       expect(job).not.toContain("run: bun run build\n");
     }
-    expect(spikesJob).not.toContain("bun run build");
     expect(svelteJob).toContain("working-directory: packages/svelte");
     expect(reactJob).toContain("working-directory: packages/react");
     expect(reactJob).toContain("HOME: /root");
@@ -166,7 +165,11 @@ describe("R0 release wiring — CI lanes", () => {
     expect(svelteFxJob).toContain("--project webkit");
     expect(svelteFxJob).not.toContain("--coverage");
     expect(svelteFxJob).toContain("HOME: /root");
-    expect(spikesJob).toContain("working-directory: spikes/browser");
+    // The spikes must report their result also when the React suite fails.
+    const spikesStep = reactJob.slice(reactJob.indexOf("- name: retired spike suites"));
+    expect(spikesStep).toContain("working-directory: spikes/browser");
+    expect(spikesStep).toContain("run: bun run --bun test\n");
+    expect(spikesStep.slice(0, spikesStep.indexOf("run:"))).toContain("!cancelled()");
     // Journeys: docs_journeys routing + full non-pixel inventory; may build docs site.
     expect(read(".github/workflows/ci.yml")).toContain("docs_journeys == 'true'");
     expect(journeysJob).toContain("run: bun run build:dist\n");
@@ -182,11 +185,10 @@ describe("R0 release wiring — CI lanes", () => {
     expect(read("tests/visual/playwright.config.ts")).toContain("docs-themes");
     expect(read("tests/visual/playwright.config.ts")).toContain("interaction-accessibility");
     expect(read("tests/visual/playwright.config.ts")).not.toContain("playground");
-    // ci-gate: package component = svelte+svelte-fx+react+spikes; docs_journeys is independent.
+    // ci-gate: package component = svelte+svelte-fx+react; docs_journeys is independent.
     expect(ci).toContain("COMPONENT_SVELTE_RES");
     expect(ci).toContain("COMPONENT_SVELTE_FX_RES");
     expect(ci).toContain("COMPONENT_REACT_RES");
-    expect(ci).toContain("COMPONENT_SPIKES_RES");
     expect(ci).toContain("DOCS_JOURNEYS_RES");
     expect(ci).toContain("DOCS_JOURNEYS_REQ");
     expect(ci).toContain("docs_journeys:");
@@ -291,7 +293,6 @@ describe("R0 release wiring — CI lanes", () => {
       ["component-svelte-fx", "component_svelte_fx"],
       ["component-react", "component_react"],
       ["component-ssr", "component_ssr"],
-      ["component-spikes", "component_spikes"],
       ["component-journeys", "component_journeys"],
     ] as const) {
       const slice = ciJob(ci, job);

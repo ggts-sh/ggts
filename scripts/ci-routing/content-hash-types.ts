@@ -10,7 +10,7 @@ export const CONTENT_HASH_SCHEMA = 2;
 /**
  * Physical CI executions that may content-hash short-circuit.
  * Distinct from JobName: component is five executions (svelte chromium, svelte
- * firefox+webkit, react, spikes, journeys); consumer is matrixed; the `build`
+ * firefox+webkit, react + spikes, SSR, journeys); consumer is matrixed; the `build`
  * job also covers type_aware_lint.
  */
 export type CacheableExecution =
@@ -27,7 +27,6 @@ export type CacheableExecution =
   | "component_svelte_fx"
   | "component_react"
   | "component_ssr"
-  | "component_spikes"
   | "component_journeys"
   | "consumer";
 
@@ -45,7 +44,6 @@ export const CACHEABLE_EXECUTIONS: readonly CacheableExecution[] = [
   "component_svelte_fx",
   "component_react",
   "component_ssr",
-  "component_spikes",
   "component_journeys",
   "consumer",
 ] as const;
