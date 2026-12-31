@@ -10349,7 +10349,8 @@ export const DOCS_ROUTES = [
   {
     path: "/guide/agents",
     title: "Agent sandboxes — ggts",
-    description: "Install the skill and CLI, check chart specs, and render SVG in a sandbox.",
+    description:
+      "Run an agent in a Cloudflare Sandbox or in Docker that writes, checks, and renders a chart.",
     canonicalPath: "/guide/agents",
     kind: "page",
     index: true,
@@ -10357,29 +10358,49 @@ export const DOCS_ROUTES = [
     shell: "docs",
     headings: [
       {
-        id: "install-the-feedback-loop",
-        title: "Install the feedback loop",
+        id: "human-setup",
+        title: "Human setup",
         level: 2,
       },
       {
-        id: "give-the-agent-a-complete-task",
-        title: "Give the agent a complete task",
+        id: "cloudflare-sandbox",
+        title: "Cloudflare Sandbox",
+        level: 3,
+      },
+      {
+        id: "local-or-docker",
+        title: "Local or Docker",
+        level: 3,
+      },
+      {
+        id: "agent-loop",
+        title: "Agent loop",
         level: 2,
       },
       {
-        id: "repair-then-inspect",
-        title: "Repair, then inspect",
-        level: 2,
+        id: "1-write-the-spec",
+        title: "1. Write the spec",
+        level: 3,
       },
       {
-        id: "labels-and-captions",
-        title: "Labels and captions",
-        level: 2,
+        id: "2-check-it",
+        title: "2. Check it",
+        level: 3,
       },
       {
-        id: "bring-the-chart-into-an-application",
-        title: "Bring the chart into an application",
-        level: 2,
+        id: "3-render-it",
+        title: "3. Render it",
+        level: 3,
+      },
+      {
+        id: "4-inspect-the-svg",
+        title: "4. Inspect the SVG",
+        level: 3,
+      },
+      {
+        id: "reference-for-the-agent",
+        title: "Reference for the agent",
+        level: 3,
       },
     ],
   },

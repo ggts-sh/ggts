@@ -244,8 +244,8 @@ test("wide code scrolls inside the article, and the copy control stays in view",
   await page.goto("/guide/agents");
   const article = (await page.locator("main article").boundingBox())!;
   expect(article.width).toBeLessThanOrEqual(680);
-  const block = page.locator("main pre").filter({ hasText: "bun add" });
-  const copy = page.getByRole("button", { name: "Copy code" }).first();
+  const block = page.locator("main pre").filter({ hasText: "curl http" });
+  const copy = block.locator("..").getByRole("button", { name: "Copy code" });
   const before = await copy.boundingBox();
   await block.evaluate((node) => {
     node.scrollTo(node.scrollWidth, 0);

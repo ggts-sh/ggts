@@ -7,6 +7,7 @@ describe("highlight-code", () => {
     expect(resolveHighlightLanguage("ts")).toBe("typescript");
     expect(resolveHighlightLanguage("svelte")).toBe("xml");
     expect(resolveHighlightLanguage("sh")).toBe("bash");
+    expect(resolveHighlightLanguage("jsonc")).toBe("json");
     expect(resolveHighlightLanguage("unknown-lang")).toBeUndefined();
   });
 

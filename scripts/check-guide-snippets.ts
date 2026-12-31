@@ -7,6 +7,9 @@
  * import of each component and helper that the fragment uses, and `PRELUDE`
  * declares the data. Any other unknown name is an error.
  *
+ * The Worker of the agent guide has its own project: Wrangler reads the
+ * configuration of the guide and writes the types for it.
+ *
  * The upgrade guide shows old code, so it is not here.
  * `migration-fixtures.test.ts` checks its Svelte blocks.
  */
@@ -90,10 +93,12 @@ const CONTROLS: readonly Snippet[] = [
   },
 ];
 
+const isWorker = (source: string) => source.includes('from "cloudflare:workers"');
+
 function guideSnippets(): Snippet[] {
   return GUIDE_PAGES.filter((page) => page.slug !== "upgrading").flatMap((page) =>
     codeBlocks(page.markdown).flatMap(({ language, source, classification }, index) =>
-      ["ts", "tsx", "svelte"].includes(language)
+      ["ts", "tsx", "svelte"].includes(language) && !isWorker(source)
         ? [
             {
               name: `${page.slug}-${String(index + 1)}`,
@@ -180,6 +185,61 @@ function program({ language, source, complete }: Snippet): string {
     : `<script lang="ts">${added}</script>${source}\n`;
 }
 
+/** Builds the project of the agent guide from its files, and typechecks the Worker. */
+function checkWorker(): void {
+  const blocks = codeBlocks(guideMarkdown("agents"));
+  const file = (language: string) => {
+    const matches = blocks.filter((block) => block.language === language);
+    if (matches.length !== 1) throw new Error(`The agent guide needs one ${language} file`);
+    return matches[0]!.source;
+  };
+  const dir = join(OUT_DIR, "worker");
+  mkdirSync(join(dir, "src"), { recursive: true });
+  writeFileSync(join(dir, "Dockerfile"), file("dockerfile"));
+  writeFileSync(join(dir, "wrangler.jsonc"), file("jsonc"));
+  writeFileSync(join(dir, "src/index.ts"), file("ts"));
+  // The secret is a string, so the typecheck must reject this file.
+  writeFileSync(
+    join(dir, "src/control.ts"),
+    "export const wrong = (env: Env): number => env.ANTHROPIC_API_KEY;\n",
+  );
+  writeFileSync(
+    join(dir, "tsconfig.json"),
+    JSON.stringify({
+      compilerOptions: {
+        target: "esnext",
+        module: "esnext",
+        moduleResolution: "bundler",
+        strict: true,
+        noEmit: true,
+        skipLibCheck: true,
+        types: ["./worker-configuration.d.ts"],
+      },
+      include: ["src", "worker-configuration.d.ts"],
+    }),
+  );
+  // Wrangler does not run in Bun.
+  const run = (tool: string, ...args: string[]) => {
+    const result = Bun.spawnSync(
+      ["node", join(import.meta.dir, "../node_modules/.bin", tool), ...args],
+      { cwd: dir, env: { ...process.env, WRANGLER_SEND_METRICS: "false" } },
+    );
+    return {
+      exitCode: result.exitCode,
+      output: result.stdout.toString() + result.stderr.toString(),
+    };
+  };
+  const types = run("wrangler", "types");
+  if (types.exitCode !== 0) throw new Error(`wrangler types failed:\n${types.output}`);
+  const { output } = run("tsc", "--project", dir, "--pretty", "false");
+  const found = output.split("\n").filter((line) => line.includes("error TS"));
+  const wrong = found.filter((line) => !line.startsWith("src/control.ts"));
+  if (wrong.length === found.length) {
+    throw new Error(`The typecheck accepts a wrong Worker:\n${output}`);
+  }
+  if (wrong.length > 0) throw new Error(`The Worker has type errors:\n${wrong.join("\n")}`);
+}
+
 const snippets = [...guideSnippets(), ...ggplot2TableSnippets(), ...homeSnippets(), ...CONTROLS];
 rmSync(OUT_DIR, { recursive: true, force: true });
 mkdirSync(OUT_DIR);
@@ -248,5 +308,8 @@ for (const { filename, start, message } of problems) {
   console.error(`    ${source?.split("\n")[start.line] ?? ""}`);
 }
 if (problems.length > 0) process.exit(1);
+checkWorker();
 rmSync(OUT_DIR, { recursive: true });
-console.log(`${String(snippets.length - CONTROLS.length)} snippets pass the typecheck`);
+console.log(
+  `${String(snippets.length - CONTROLS.length)} snippets and the Worker pass the typecheck`,
+);

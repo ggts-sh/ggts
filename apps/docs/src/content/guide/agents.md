@@ -1,78 +1,268 @@
-# Charts in agent sandboxes
+# Agent sandboxes
 
-Author a chart as data, aesthetics, and layers. The PortableSpec JSON is the
-artifact: the CLI checks and renders it without a browser, and React or
-Svelte can display the same spec in an application.
+An agent writes a chart as a JSON spec. `ggts check` returns each error with a fix, and `ggts render`
+writes the SVG. Both commands run without a browser and without a network.
 
-## Install the feedback loop
+## Human setup
 
-In the sandbox project, install the CLI and skill at matching versions:
+You do every step of this section. The agent does not.
 
-```install complete
-{{sandboxPackages}}
+:::switch Sandbox
+
+### Cloudflare Sandbox
+
+A Worker starts one container for each request, runs Claude Code in it, and returns the chart. You
+need a Cloudflare account on the Workers Paid plan, an Anthropic API key, Bun, and Docker.
+
+Create the project:
+
+```sh complete
+mkdir -p chart-agent/src
+cd chart-agent
+bun add --dev wrangler
 ```
 
-Keep package.json and the lockfile with the project. Install dependencies
-when preparing a sandbox, before disconnecting it from the network. Rendering
-local JSON requires no model service, browser, or framework installation.
+Save the container image as `Dockerfile`:
 
-Point the agent at `node_modules/@ggts-sh/skill/SKILL.md`. Add that instruction
-to the project's agent instructions, or copy the package directory into the
-skill directory used by your agent. Refresh copied files after each package
-upgrade; updating a dependency alone does not refresh a copy. The package has
-one shared grammar and separate React/Svelte references.
+```dockerfile complete
+FROM oven/bun:{{bunVersion}}-slim
 
-## Give the agent a complete task
+RUN bun add --global --trust @anthropic-ai/claude-code@2.1.358
 
-```prompt fragment
+WORKDIR /workspace
+RUN bun add --exact @ggts-sh/cli@{{ggtsVersion}} @ggts-sh/skill@{{ggtsVersion}}
+RUN mkdir -p .claude/skills
+RUN cp -R node_modules/@ggts-sh/skill .claude/skills/ggts
+
+CMD ["sleep", "infinity"]
+```
+
+Claude Code finds the skill in `.claude/skills`. The [Cloudflare guides](https://developers.cloudflare.com/sandbox/coding-agents/)
+have the install line, the command, and the model host for Codex, OpenCode, and Pi.
+
+Save the configuration as `wrangler.jsonc`:
+
+```jsonc complete
+{
+  "name": "chart-agent",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-31",
+  "containers": [
+    {
+      "class_name": "ChartSandbox",
+      "scheduling_policy": "durable_object",
+      "images": { "agent": { "dockerfile": "./Dockerfile" } }
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "CHART_SANDBOX", "class_name": "ChartSandbox" }]
+  },
+  "exports": {
+    "ChartSandbox": { "type": "durable-object", "storage": "sqlite" }
+  },
+  "secrets": { "required": ["ANTHROPIC_API_KEY"] }
+}
+```
+
+Save the Worker as `src/index.ts`:
+
+```ts complete
+import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
+
+const CA = "/etc/cloudflare/certs/cloudflare-containers-ca.crt";
+
+/** Adds the API key to each model request. The container has no key. */
+export class ModelApi extends WorkerEntrypoint<Env> {
+  fetch(request: Request) {
+    const headers = new Headers(request.headers);
+    headers.set("x-api-key", this.env.ANTHROPIC_API_KEY);
+    return fetch(new Request(request, { headers }));
+  }
+}
+
+export class ChartSandbox extends DurableObject<Env> {
+  async draw(prompt: string) {
+    const container = this.ctx.container!;
+    const api = this.ctx.exports.ModelApi;
+    const cwd = "/workspace";
+    try {
+      container.start({ image: container.images.agent, enableInternet: false });
+      await container.interceptOutboundHttps("api.anthropic.com", api);
+
+      const claude = ["claude", "--print", "--permission-mode", "acceptEdits"];
+      const agent = await container.exec(
+        [...claude, "--allowedTools", "Bash(bunx ggts *)", "--", prompt],
+        {
+          cwd,
+          env: { ANTHROPIC_API_KEY: "in-the-worker", NODE_EXTRA_CA_CERTS: CA },
+          signal: AbortSignal.timeout(5 * 60_000),
+        },
+      );
+      const answer = await agent.output();
+
+      const file = await container.exec(["cat", "chart.svg"], { cwd });
+      const chart = await file.output();
+      if (chart.exitCode !== 0) {
+        return new Response(answer.stdout, { status: 502 });
+      }
+      return new Response(chart.stdout, {
+        headers: {
+          "content-type": "image/svg+xml",
+          "content-security-policy": "sandbox",
+        },
+      });
+    } finally {
+      await container.destroy();
+    }
+  }
+}
+
+export default {
+  async fetch(request, _env, ctx) {
+    const sandbox = ctx.exports.ChartSandbox.getByName(crypto.randomUUID());
+    return sandbox.draw(await request.text());
+  },
+} satisfies ExportedHandler<Env>;
+```
+
+The container can reach `api.anthropic.com` and no other host. Claude Code can edit files in
+`/workspace` and run `bunx ggts`. The `sandbox` policy stops scripts in an SVG that the agent wrote.
+
+Put your key in `.dev.vars`, and keep that file out of Git:
+
+```sh fragment
+ANTHROPIC_API_KEY=<your key>
+```
+
+Save the [prompt](#agent-loop) as `prompt.txt`. Start the Worker:
+
+```sh complete
+bunx wrangler dev
+```
+
+Send the prompt from a second terminal:
+
+```sh complete
+curl http://localhost:8787 --data-binary @prompt.txt > chart.svg
+```
+
+Each request spends model tokens, so add your own sign-in check to `fetch` before you deploy:
+
+```sh complete
+bunx wrangler deploy --secrets-file .dev.vars
+```
+
+### Local or Docker
+
+To work on your own machine, install the CLI and the skill in your project:
+
+```install complete
+--dev --exact @ggts-sh/cli@{{ggtsVersion}} @ggts-sh/skill@{{ggtsVersion}}
+```
+
+Claude Code reads skills from `.claude/skills`. Copy the skill there, and again after each upgrade:
+
+```sh complete
+mkdir -p .claude/skills
+cp -R node_modules/@ggts-sh/skill .claude/skills/ggts
+```
+
+For another agent, name `node_modules/@ggts-sh/skill/SKILL.md` in its instructions file.
+
+To run the agent in Docker, save the `Dockerfile` of the Cloudflare Sandbox tab and the
+[prompt](#agent-loop) as `prompt.txt`:
+
+```sh complete
+docker build --tag chart-agent .
+docker run --name chart --env ANTHROPIC_API_KEY chart-agent \
+  claude --print --permission-mode acceptEdits \
+  --allowedTools "Bash(bunx ggts *)" -- "$(cat prompt.txt)"
+docker cp chart:/workspace/chart.svg .
+docker rm chart
+```
+
+This container holds your API key and can reach the internet.
+
+:::
+
+## Agent loop
+
+The agent does every step of this section. You give it this prompt:
+
+```prompt complete
 {{sandboxPrompt}}
 ```
 
-Here is the complete expected chart structure, saved as `chart.json`:
+### 1. Write the spec
+
+The agent reads the skill and writes `chart.json`:
 
 ```json complete
-{{sandboxSpec}}
+{
+  "data": {
+    "values": [
+      { "year": "2023", "sales": 12 },
+      { "year": "2024", "sales": 18 },
+      { "year": "2025", "sales": 25 }
+    ]
+  },
+  "aes": { "x": "year", "y": { "field": "sales" } },
+  "layers": [{ "geom": "col" }],
+  "scales": { "x": { "type": "band" } },
+  "labs": { "title": "Annual sales", "x": "Year", "y": "Sales" }
+}
 ```
 
-Run the same commands yourself to verify the setup:
+### 2. Check it
 
 ```sh complete
-{{sandboxCommands}}
+bunx ggts check chart.json
 ```
 
-`check` runs the rendering pipeline and suppresses SVG output. `render`
-writes SVG to stdout. Both write JSON Lines diagnostics to stderr. Exit 3
-means an invalid spec; 2 means invalid input or usage; 1 means the pipeline
-or renderer failed. Exit 0 can still carry warnings and advisories worth
-reading. Keep stdout and stderr separate so diagnostic text does not enter
-the SVG file.
+The command exits with code 3 and writes one JSON object per line to stderr. In this spec, `x` is a
+bare string:
 
-## Repair, then inspect
+```json complete
+{
+  "kind": "error",
+  "code": "invalid-channel-value",
+  "path": "/aes/x",
+  "message": "Channel \"x\" is the bare string \"year\"; portable specs require the canonical form {\"field\": \"year\"}.",
+  "fix": {
+    "description": "Use a canonical channel form, e.g. {\"field\": \"column_name\"} to map \"x\" to a data column.",
+    "example": { "field": "year" }
+  }
+}
+```
 
-Validation errors identify a `code`, JSON `path`, and suggested `fix`.
-Apply a relevant `fix.example` at its path and check again. Read warnings
-about data, scales, and chart quality against the user's intent. Then open
-the SVG and inspect labels, axes, marks, and the story the chart tells.
+The agent puts `fix.example` at `path` and runs the command again until the exit code is 0.
 
-## Labels and captions
+| Exit code | Meaning                         |
+| --------- | ------------------------------- |
+| 0         | The spec renders                |
+| 1         | The renderer failed             |
+| 2         | The input or an option is wrong |
+| 3         | The spec is not valid           |
 
-A title names what the chart shows (measure and scope) rather than narrating
-conclusions or selling numbers. Use a caption only for a source credit or
-required legal note; omit it otherwise. Do not use a caption for commentary,
-chart narration, caveats, or notes from the build process.
+Exit code 0 can come with warnings and advisories on stderr. An advisory names a choice that ggts
+made, and `howToOverride` says how to change it.
 
-The [error catalog](/guide/errors), [advisories](/guide/advisories), and
-[CLI reference](/reference/cli) explain the machine-readable feedback.
-The schema is at [/schema/v1.json](/schema/v1.json); the documentation index
-is at [/llms.txt](/llms.txt), with the corpus at [/llms-full.txt](/llms-full.txt).
+### 3. Render it
 
-## Bring the chart into an application
+```sh complete
+bunx ggts render chart.json > chart.svg
+```
 
-Install the adapter for the target application and pass this spec to
-`GGPlot`. Call `registerAll()` once for spec-driven charts. Follow the
-[React and Svelte quickstarts](/guide/getting-started), or author the same
-grammar with the TypeScript builder and component children.
+The SVG goes to stdout. Diagnostics stay on stderr.
 
-Inspection, selection, zoom, custom tooltips, and linked views are host
-behavior. Test them in a mounted browser application: CLI success does not
-verify framework callbacks, keyboard access, or hydration.
+### 4. Inspect the SVG
+
+The agent reads `chart.svg` and compares the title, the axis labels, the legend, and the number of
+marks with the request. If one is wrong, it goes back to step 1.
+
+### Reference for the agent
+
+- [JSON Schema](/schema/v1.json) of the spec
+- [Documentation index](/llms.txt)
+- Diagnostics: [errors](/guide/errors) and [advisories](/guide/advisories)
+- [CLI options](/reference/cli)
