@@ -10,7 +10,7 @@
  *      asserted in BOTH directions so a new cell cannot dodge budgeting and
  *      a stale budget cannot linger after a cell is removed.
  *   2. Relative: the win this gate locks is against the Svelte ecosystem
- *      peers, paired by render form factor (scenarios.ts LIBS[].form):
+ *      peers, paired by render form factor (libraries.ts LIBS[].form):
  *      ggsvelte-svg vs SVG peers (layercake, svelteplot), ggsvelte-canvas
  *      vs canvas peers (layercake-canvas). General-purpose reference bars
  *      (d3/uplot/chartjs/echarts/tanstack-react) are reported but NEVER gated. Same-run
@@ -29,7 +29,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { LIBS } from "./scenarios";
+import { LIBS } from "./libraries";
 
 interface BrowserResult {
   lib: string;
@@ -140,7 +140,7 @@ for (const r of results) {
     fail(`malformed result entry: ${JSON.stringify(r)}`);
   }
   if (!FORM_BY_LIB.has(r.lib as never)) {
-    fail(`result lib "${r.lib}" is not in scenarios.ts LIBS — add it (with a form) first`);
+    fail(`result lib "${r.lib}" is not in libraries.ts LIBS — add it (with a form) first`);
   }
   for (const kind of KINDS) {
     const v = medianOf(r, kind);

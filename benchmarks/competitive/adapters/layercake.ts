@@ -2,11 +2,10 @@
  * LayerCake competitive mounts (Svelte 5 components, SVG marks) plus the
  * Canvas-layout fast path (mountLayerCakeCanvas).
  *
- * Update scoreboard: mount passes a $state proxy (fixtures/props.svelte.ts)
- * as the props object; update() assigns props.rows + flushSync() so Svelte 5
- * reactive props propagate through <LayerCake> into the mark components —
- * no remount. Canvas marks additionally re-draw via a $effect on $data (see
- * components/layercake/*Canvas.svelte).
+ * Update scoreboard: update() calls the component's setRows() + flushSync(),
+ * and <LayerCake> passes the new rows to the mark components through its
+ * context — no remount. The Canvas layout repaints the canvas marks when their
+ * draw function reads new data (see components/layercake/*Canvas.svelte).
  */
 import { stack as d3Stack } from "d3-shape";
 import { flushSync, mount, unmount } from "svelte";

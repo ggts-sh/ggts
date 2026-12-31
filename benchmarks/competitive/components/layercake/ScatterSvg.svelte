@@ -1,15 +1,15 @@
 <script>
-  import { getContext } from "svelte";
+  import { getLayerCakeContext } from "layercake";
 
-  const { data, xGet, yGet, zGet } = getContext("LayerCake");
+  const k = getLayerCakeContext();
 </script>
 
-{#each $data as d}
+{#each k.data as d}
   <circle
-    cx={$xGet(d)}
-    cy={$yGet(d)}
+    cx={k.xGet(d)}
+    cy={k.yGet(d)}
     r={1.5}
-    fill={$zGet(d)}
+    fill={k.zGet(d)}
     fill-opacity={0.7}
   />
 {/each}

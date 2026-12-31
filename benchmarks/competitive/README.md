@@ -129,7 +129,7 @@ the committed snapshot. `measure:browser:100k-peers` remains a separate report.
 
 ## Scenario catalog
 
-See `scenarios.ts` (`CASES`, `LIBS`). Stable case ids (e.g. `line-3x55k`, `scatter-color-10k`) are the keys in results JSON.
+See `scenarios.ts` (`CASES`) and `libraries.ts` (`LIBS`). Stable case ids (e.g. `line-3x55k`, `scatter-color-10k`) are the keys in results JSON.
 
 Default browser cells include at least:
 
@@ -140,7 +140,7 @@ Default browser cells include at least:
 
 ## Adding a lib or scenario
 
-1. Add data shape / case to `scenarios.ts`.
+1. Add the library to `libraries.ts`, or the data shape and case to `scenarios.ts`.
 2. Implement `adapters/<lib>.ts` mount.
 3. Wire `fixtures/main.ts` switch.
 4. Add `entries/<lib>__<scenario>.ts` for bundle graph.

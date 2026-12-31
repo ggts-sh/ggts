@@ -1,14 +1,14 @@
 <script>
-  import { getContext } from "svelte";
   import { line as d3line } from "d3-shape";
+  import { getLayerCakeContext } from "layercake";
 
-  const { data, xGet, yGet } = getContext("LayerCake");
+  const k = getLayerCakeContext();
 
   // Group rows by series, then compute one path `d` per series from the
-  // LayerCake getters. Done in a single $derived so $-store reads stay valid.
+  // LayerCake getters. One $derived reruns when the data or a scale changes.
   const grouped = $derived.by(() => {
     const bySeries = new Map();
-    for (const d of $data) {
+    for (const d of k.data) {
       let pts = bySeries.get(d.series);
       if (pts === undefined) {
         pts = [];
@@ -17,8 +17,8 @@
       pts.push(d);
     }
     const gen = d3line()
-      .x((d) => $xGet(d))
-      .y((d) => $yGet(d));
+      .x((d) => k.xGet(d))
+      .y((d) => k.yGet(d));
     return [...bySeries.entries()].map(([series, pts]) => ({
       series,
       color: pts[0].color,

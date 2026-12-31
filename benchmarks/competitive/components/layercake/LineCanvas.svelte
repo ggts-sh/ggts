@@ -1,24 +1,13 @@
 <script>
-  import { getContext } from "svelte";
-  import { scaleCanvas } from "layercake";
+  import { getCanvasContext, getLayerCakeContext } from "layercake";
 
-  const { data, xGet, yGet, width, height } = getContext("LayerCake");
-  const { ctx } = getContext("canvas");
+  const k = getLayerCakeContext();
 
-  // Reactive one-pass draw (same pattern as ScatterCanvas): re-runs when the
-  // ctx store appears and on every $data change, stroking one polyline per
-  // series. clearRect resets the frame so updates don't paint over stale
-  // marks.
-  $effect(() => {
-    const c = $ctx;
-    if (c === null) return;
-    const rows = $data;
-    const w = $width;
-    const h = $height;
-    scaleCanvas(c, w, h);
-    c.clearRect(0, 0, w, h);
+  // One polyline for each series. The Canvas layout repaints it (see
+  // ScatterCanvas).
+  getCanvasContext().draw((c) => {
     const bySeries = new Map();
-    for (const d of rows) {
+    for (const d of k.data) {
       let pts = bySeries.get(d.series);
       if (pts === undefined) {
         pts = [];
@@ -31,8 +20,8 @@
       c.strokeStyle = pts[0].color;
       c.beginPath();
       for (let i = 0; i < pts.length; i++) {
-        const px = $xGet(pts[i]);
-        const py = $yGet(pts[i]);
+        const px = k.xGet(pts[i]);
+        const py = k.yGet(pts[i]);
         if (i === 0) {
           c.moveTo(px, py);
         } else {

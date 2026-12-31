@@ -16,7 +16,8 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import path from "node:path";
 
 import { partitionChunkClosure } from "./chunk-closure";
-import { bundleCasesForRun, LIBS, libSupports, type LibId, type ScenarioId } from "./scenarios";
+import { LIBS, libSupports, type LibId } from "./libraries";
+import { bundleCasesForRun, type ScenarioId } from "./scenarios";
 
 const root = import.meta.dirname;
 const outRoot = path.join(root, "results", "bundles");
@@ -92,17 +93,8 @@ for (const job of uniqueJobs) {
       configFile: false,
       logLevel: "error",
       plugins: [
-        ...(job.lib.id === "tanstack-react" ||
-        job.lib.id === "ggsvelte-react" ||
-        job.lib.id === "ggsvelte-react-lean"
-          ? [react()]
-          : []),
-        ...(job.lib.id === "svelteplot" ||
-        job.lib.id === "layercake" ||
-        job.lib.id === "unovis" ||
-        job.lib.id === "tanstack-svelte" ||
-        job.lib.id === "ggsvelte-ggplot" ||
-        job.lib.id === "ggsvelte-ggplot-lean"
+        ...(job.lib.framework === "react" ? [react()] : []),
+        ...(job.lib.framework === "svelte"
           ? [svelte({ compilerOptions: { css: "injected" }, emitCss: false })]
           : []),
       ],
