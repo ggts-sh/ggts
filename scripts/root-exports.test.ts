@@ -46,6 +46,7 @@ const COMPONENTS = [
   "ThemeHrbr",
   "Inspect",
   "createPlotInteraction",
+  "COMPOSITION_DIAGNOSTIC_CATALOG",
 ];
 const AUTHORING = ["aes", "gg", "normalize", "validate", "lintSpec", "toPortable"];
 const RENDERING = ["renderToSVGString", "runPipeline", "registerAll", "registerBasicPoints"];
@@ -64,7 +65,7 @@ describe("root entry points", () => {
 
   it("exports no reference table, limit constant, or TypeBox schema", () => {
     const internal =
-      /_REFERENCE|Reference(?:List|Primaries|ByFamily)$|^SCALE_CAPABILITIES$|^GEOM_PARAM_KEYS$|^(?:MAX|MIN)_|^TEMPORAL_|_REFERENCE_YEAR$|Schema$|_CATALOG$/;
+      /_REFERENCE|Reference(?:List|Primaries|ByFamily)$|^SCALE_CAPABILITIES$|^GEOM_PARAM_KEYS$|^(?:MAX|MIN)_|^TEMPORAL_|_REFERENCE_YEAR$|Schema$|^SpecModule$|_CATALOG$/;
     // The skill documents these three catalogs for the `ondiagnostic` callback.
     const documented = /^(?:INTERACTION|DEPRECATION|COMPOSITION)_DIAGNOSTIC_CATALOG$/;
     for (const [root, names] of Object.entries(ROOTS)) {

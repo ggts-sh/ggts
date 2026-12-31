@@ -10,7 +10,7 @@
 
 At 0.64 the root entries of `@ggts-sh/spec`, `@ggts-sh/core`, and
 `@ggts-sh/compose` exported 1,456 names. No guide, README, skill page, or example
-imports 493 of them: reference tables of the docs site, limit constants, TypeBox
+imports 485 of them: reference tables of the docs site, limit constants, TypeBox
 schemas, and helpers that the adapters call. From 1.0.0, a change to any of them
 would need a major release.
 
@@ -40,7 +40,7 @@ because the `exports` map of a package blocks it.
 
 ## Consequences
 
-- The three root entries lose 493 names, and the adapters lose the ones that they
+- The three root entries lose 485 names, and the adapters lose the ones that they
   re-export. The upgrade guide names the replacements.
 - To remove a name from an `internal` entry, wait for a major version.
 - `scripts/root-exports.test.ts` fails when a root entry exports a reference

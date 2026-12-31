@@ -1,8 +1,7 @@
 import { fromPartial } from "@total-typescript/shoehorn";
 import { expect, it } from "vitest";
 
-import type { BatchInteractionMask } from "@ggts-sh/core/internal";
-import type { GeometryBatch, ThemeTokens } from "@ggts-sh/core";
+import type { BatchInteractionMask, GeometryBatch, ThemeTokens } from "@ggts-sh/core";
 
 import BatchFocusHarness from "../fixtures/BatchFocusHarness.svelte";
 import { render } from "../helpers/render.js";

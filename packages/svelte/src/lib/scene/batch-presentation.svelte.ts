@@ -8,8 +8,7 @@
  * paints the focused marks last. All inputs arrive as LIVE getters — never prop snapshots — so
  * the attachment runs again when the host's props change.
  */
-import type { BatchInteractionMask } from "@ggts-sh/core/internal";
-import type { GeometryBatch, ThemeTokens } from "@ggts-sh/core";
+import type { BatchInteractionMask, GeometryBatch, ThemeTokens } from "@ggts-sh/core";
 import { reorderFocusItems, type FocusReorderItem } from "@ggts-sh/core/dom";
 import { createElements } from "@ggts-sh/core/svg-live";
 

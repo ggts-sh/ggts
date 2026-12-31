@@ -7,13 +7,12 @@
    * accent for fills). mark-elements.ts gives the elements of the marks, and
    * batch-presentation.svelte.ts draws them (focus order, interaction mute).
    */
+  import { batchGlowFilter, batchKindClass, px } from "@ggts-sh/core/internal";
   import {
-    batchGlowFilter,
-    batchKindClass,
-    px,
+    type GeometryBatch,
+    type ThemeTokens,
     type BatchInteractionMask,
-  } from "@ggts-sh/core/internal";
-  import { type GeometryBatch, type ThemeTokens } from "@ggts-sh/core";
+  } from "@ggts-sh/core";
 
   import { createBatchPresentation } from "./batch-presentation.svelte.js";
 

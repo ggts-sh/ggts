@@ -1,5 +1,5 @@
 /**
- * performance.mark instrumentation (plan: "Benchmarks — instrumented from the
+ * performance.measure instrumentation (plan: "Benchmarks — instrumented from the
  * walking skeleton"). Guarded so the pipeline stays pure and runs in
  * environments without the performance API (older workers, exotic runtimes).
  */

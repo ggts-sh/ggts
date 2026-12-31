@@ -13,7 +13,6 @@ export {
   inspectHighCardinalityDiagnostics,
   layerGeomsFromSpecLayers,
 } from "./inspect-geom-advisories.js";
-export type { BatchInteractionMask } from "./interaction-mask.js";
 export { paintDefsSvg } from "./mark-paint.js";
 export {
   pointShapeGeometry,

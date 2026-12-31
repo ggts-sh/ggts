@@ -639,9 +639,9 @@ Consequences:
   `gg()/aes()` builder, portability (`isPortable`/`toPortable`/
   `toPortableLossy`), and the JSON Schema artifact `schema/v0.json`
   (generated — `bun run schema:emit`; oxfmt-ignored; staleness-tested).
-- `@ggts-sh/core` (pure entry): ColumnTable, grouping (decision 0005),
+- `@ggts-sh/core`: column tables, grouping (decision 0005),
   value-stable scale state (decision 0002), two-pass layout (decision 0003),
-  `runPipeline()`, `renderToSVGString()`. No DOM globals — enforced by the
+  `runPipeline()`, `renderToSVGString()`. The root entry uses no DOM globals — enforced by the
   Node smoke test. `/dom` stays a stub until M2 canvas work.
 - `@ggts-sh/svelte`: props-first `<GGPlot>`, declaration-only `<GeomPoint>`/
   `<GeomLine>` sugar (decision 0001, mechanism A), vitest-4 browser-mode

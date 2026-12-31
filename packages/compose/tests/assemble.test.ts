@@ -1,7 +1,11 @@
 import { describe, expect, it } from "bun:test";
 import { fromAny, fromPartial } from "@total-typescript/shoehorn";
 
-import { assemblePortableSpec, type PlotLayerLike } from "../src/index.js";
+import {
+  assemblePortableSpec,
+  type MarkLayerDescriptor,
+  type PlotLayerLike,
+} from "../src/index.js";
 import {
   hasPlotLegendFilterIntent,
   hasPlotLegendIntent,
@@ -9,13 +13,12 @@ import {
   mappedChannelField,
   resolveInteractionScope,
   toLayerInput,
-  type MarkLayerDescriptorLike,
 } from "../src/assemble.js";
 
 describe("toLayerInput", () => {
   it("reads live getters and wraps bare row arrays and column objects into DataRef", () => {
     let alpha = 0.5;
-    const descriptor: MarkLayerDescriptorLike = {
+    const descriptor: MarkLayerDescriptor = {
       geom: "point",
       stat: "identity",
       position: "jitter",

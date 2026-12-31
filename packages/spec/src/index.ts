@@ -71,7 +71,7 @@ export type { TemporalKind, TemporalScaleKind, ParsedTemporalColumn } from "./te
 export type { TemporalParseOptions, TemporalParseResult, TemporalParserName } from "./temporal.js";
 export type { TemporalPrecision } from "./temporal.js";
 export { TemporalIntervalError } from "./temporal-interval.js";
-export type { TemporalIntervalSpec } from "./temporal-interval.js";
+export type { TemporalInterval, TemporalIntervalSpec } from "./temporal-interval.js";
 export type { TemporalIntervalUnit, TemporalWeekStart } from "./temporal-interval.js";
 
 // Coordinate helpers

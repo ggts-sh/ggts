@@ -14,8 +14,11 @@
    * on a page never collide.
    */
   import { untrack } from "svelte";
-  import type { BatchInteractionMask } from "@ggts-sh/core/internal";
-  import type { GeometryBatch, Scene } from "@ggts-sh/core";
+  import type {
+    BatchInteractionMask,
+    GeometryBatch,
+    Scene,
+  } from "@ggts-sh/core";
   import {
     collectPaintResources,
     groupBatchesByPanel,

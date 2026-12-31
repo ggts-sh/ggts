@@ -23,7 +23,6 @@ export {
   temporalLabelConfigurationError,
   temporalLocaleConfigurationError,
 } from "./temporal-interval.js";
-export type { TemporalInterval } from "./temporal-interval.js";
 export { canonicalTemporalParserKey } from "./temporal-iso.js";
 export { TEMPORAL_PARSER_NAMES } from "./temporal-parse-core.js";
 export { ensureTemporalPolyfill } from "./temporal-polyfill.js";

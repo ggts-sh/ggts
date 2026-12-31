@@ -41,8 +41,12 @@
    * `.gg-plot-root`. Host owns paint ledger / readiness / shared a11y open.
    */
   import { untrack } from "svelte";
-  import type { BatchInteractionMask, Stratum } from "@ggts-sh/core/internal";
-  import type { GeometryBatch, RenderModel } from "@ggts-sh/core";
+  import type { Stratum } from "@ggts-sh/core/internal";
+  import type {
+    BatchInteractionMask,
+    GeometryBatch,
+    RenderModel,
+  } from "@ggts-sh/core";
   import { sceneLabel } from "@ggts-sh/core/internal";
   import { observeThemeChanges } from "@ggts-sh/core/dom";
 

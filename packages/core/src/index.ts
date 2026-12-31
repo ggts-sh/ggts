@@ -77,7 +77,7 @@ export { registerUnique } from "./pipeline/register-unique.js";
 export { registerViolin } from "./pipeline/register-violin.js";
 
 // Data binding
-export type { CellValue, Columns, Rows } from "./table.js";
+export type { CellValue, Columns, ColumnTable, Discreteness, FieldType, Rows } from "./table.js";
 
 // Runtime data-changing filters (interactive legends and linked views)
 export type { RuntimeRowFilterClause, RuntimeRowFilterMode } from "./runtime-filter.js";
@@ -175,7 +175,8 @@ export type {
 } from "./pipeline/public-api.js";
 
 // Inspection candidates of a render model
-export type { LineageRef } from "./identity.js";
+export type { LineageRef, LineageStore } from "./identity.js";
+export type { BatchInteractionMask, FocusedPrimitive } from "./interaction-mask.js";
 export type {
   CandidateBuildFacts,
   CandidateFacts,
@@ -201,6 +202,7 @@ export type {
   SceneAxis,
   SceneDiscreteLegend,
   SceneLegend,
+  SceneInteractiveStepsLegendEntry,
   SceneLegendEntry,
   SceneStepsLegendEntry,
   ScenePanel,

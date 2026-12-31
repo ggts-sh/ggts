@@ -26,11 +26,11 @@ A spec that carries an \`edition\` keeps its default look after an upgrade: see
 
 The root entries of \`@ggts-sh/spec\`, \`@ggts-sh/core\`, \`@ggts-sh/compose\`,
 \`@ggts-sh/react\`, and \`@ggts-sh/svelte\` no longer export names that only
-ggts used. Components, the \`gg()\` builder, \`validate()\`, \`runPipeline()\`,
-\`renderToSVGString()\`, the \`register*()\` functions, the CLI, and the other
-subpaths are unchanged. TypeScript reports each import that is gone.
+ggts used. Components, \`gg()\`, \`validate()\`, \`runPipeline()\`,
+\`renderToSVGString()\`, \`registerAll()\`, the CLI, and the other subpaths
+are unchanged. TypeScript reports each import that is gone.
 
-Some names have another public entry. Before:
+Some names have another public entry. If necessary, install its package. Before:
 
 \`\`\`ts fragment
 import { planTemporalAxis, sceneToSVGString } from "@ggts-sh/core";
@@ -57,13 +57,13 @@ Replace these groups of names:
   \`runPipeline()\` and read \`scales\`, \`scene\`, or \`candidates\`.
 - **Diagnostic predicates**, such as \`isDuplicateScaleChannelDiagnostic()\`:
   compare \`diagnostic.code\`.
-- **Palettes**, such as \`VIRIDIS_RAMP_10\`: name the scheme in the spec. The
-  [palettes page](/palettes) lists the colors.
+- **Palettes**, such as \`VIRIDIS_RAMP_10\`: name the scheme in the spec. See
+  [palettes](/palettes) and [ramps](/palettes/ramps) for the colors.
 - **Tables**, such as \`GEOM_REFERENCE\`: read the [reference pages](/reference).
 
-The other names have no replacement. If your application needs one,
-[open an issue](https://github.com/ggts-sh/ggts/issues). The \`internal\` entries
-of the packages are not public API.
+The subpaths in the example export more of the removed names.
+The \`internal\` entries are not public API. If you need a name that has no
+replacement, [open an issue](https://github.com/ggts-sh/ggts/issues).
 
 ## 0.63 to 0.64
 

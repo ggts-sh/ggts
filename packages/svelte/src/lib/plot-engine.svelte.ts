@@ -3,7 +3,7 @@
  * Call `createPlotEngine` once during component init so every `$effect`
  * registers in the component effect tree.
  */
-import type { BatchInteractionMask } from "@ggts-sh/core/internal";
+import type { BatchInteractionMask } from "@ggts-sh/core";
 import {
   hasImplicitStepsPreviewLegend,
   IMPLICIT_STEPS_INSPECT_CONFIG,

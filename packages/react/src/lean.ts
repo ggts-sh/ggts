@@ -10,6 +10,16 @@ export type { GGPlotStaticHandle, GGPlotStaticProps } from "./static-plot-props.
 export type { GGPlotHandle, GGPlotProps } from "./plot-props.js";
 export { createPlotInteraction } from "./interaction.js";
 export { INTERACTION_DIAGNOSTIC_CATALOG } from "@ggts-sh/core/interaction";
+export { COMPOSITION_DIAGNOSTIC_CATALOG } from "@ggts-sh/compose/internal";
+export type {
+  CompositionDiagnostic,
+  CompositionDiagnosticCode,
+  DuplicateMergeKeyDiagnostic,
+  DuplicateMergeKeyKind,
+  DuplicatePlotLayerDiagnostic,
+  DuplicatePlotLayerKind,
+  DuplicateScaleChannelDiagnostic,
+} from "@ggts-sh/compose/internal";
 export type {
   InteractionDiagnosticCode,
   InteractionDiagnostic,
