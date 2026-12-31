@@ -13,14 +13,12 @@ import { TEMPORAL_PARSER_NAMES } from "@ggts-sh/spec/internal";
 
 import { GUIDE_CATALOG, type GuideSlug } from "../apps/docs/src/lib/catalog/guide";
 import { INTERACTION_DIAGNOSTIC_CATALOG } from "../packages/svelte/src/lib/interaction/interaction";
+import cliPackage from "../packages/cli/package.json";
 import supportMatrix from "../support-matrix.json";
 import {
   FUEL_ECONOMY_SVELTE_SOURCE,
   REACT_QUICKSTART_SOURCE,
-  SANDBOX_COMMANDS,
-  SANDBOX_PACKAGES,
   SANDBOX_PROMPT,
-  SANDBOX_SPEC_JSON,
   SVELTE_QUICKSTART_SOURCE,
   TYPESCRIPT_QUICKSTART_SOURCE,
 } from "./agent-quickstart";
@@ -48,10 +46,8 @@ ${entry.message}
   .join("\n\n");
 
 const VALUES: Readonly<Record<string, string>> = {
-  sandboxPackages: SANDBOX_PACKAGES,
+  ggtsVersion: cliPackage.version,
   sandboxPrompt: SANDBOX_PROMPT,
-  sandboxSpec: SANDBOX_SPEC_JSON,
-  sandboxCommands: SANDBOX_COMMANDS,
   reactQuickstart: REACT_QUICKSTART_SOURCE,
   svelteQuickstart: SVELTE_QUICKSTART_SOURCE,
   typescriptQuickstart: TYPESCRIPT_QUICKSTART_SOURCE,

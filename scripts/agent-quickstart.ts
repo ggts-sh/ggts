@@ -1,5 +1,4 @@
 import type { PortableSpec } from "@ggts-sh/spec";
-import cliPackage from "../packages/cli/package.json";
 
 /** One runnable chart shared by sandbox and framework onboarding. */
 export const SANDBOX_SPEC: PortableSpec = {
@@ -17,12 +16,9 @@ export const SANDBOX_SPEC: PortableSpec = {
 };
 
 export const SANDBOX_SPEC_JSON = JSON.stringify(SANDBOX_SPEC, null, 2);
-/** The packages of an `install` fence. */
-export const SANDBOX_PACKAGES = `--dev --exact @ggts-sh/cli@${cliPackage.version} @ggts-sh/skill@${cliPackage.version}`;
-export const SANDBOX_COMMANDS = `bunx ggts check chart.json
-bunx ggts render chart.json > chart.svg`;
 
-export const SANDBOX_PROMPT = `Read node_modules/@ggts-sh/skill/SKILL.md. The PortableSpec schema is https://ggts.sh/schema/v1.json. Make a column chart of annual sales:
+/** For an agent in a sandbox that has the CLI and the skill. The sandbox can be offline. */
+export const SANDBOX_PROMPT = `Read node_modules/@ggts-sh/skill/SKILL.md. Make a column chart of annual sales:
 2023: 12, 2024: 18, 2025: 25. Save the complete PortableSpec to chart.json.
 Run bunx ggts check chart.json, read its diagnostics, and fix any errors.
 Render chart.svg with bunx ggts render chart.json > chart.svg and inspect the chart.`;

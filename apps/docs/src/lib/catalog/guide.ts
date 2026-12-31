@@ -9,7 +9,8 @@ export const GUIDE_CATALOG = [
   {
     slug: "agents",
     title: "Agent sandboxes",
-    description: "Install the skill and CLI, check chart specs, and render SVG in a sandbox.",
+    description:
+      "Run an agent in a Cloudflare Sandbox or in Docker that writes, checks, and renders a chart.",
   },
   {
     slug: "getting-started",
