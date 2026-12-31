@@ -23,7 +23,7 @@ same chart in React and Svelte.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="apps/docs/static/benchmarks/bench-core-svg-grid-dark-site.svg">
-  <img alt="SVG chart benchmarks. Median time including paint. Lower is better. 10,000-point scatter · First render. ggts 42.2 ms, LayerCake 137.8 ms, TanStack 171 ms, Unovis 202 ms. 1,000-point scatter · First render. ggts 7.8 ms, LayerCake 15.5 ms, TanStack 20.4 ms, Unovis 27.8 ms. 10,000-point scatter · Data update. ggts 38.8 ms, LayerCake 61.1 ms, TanStack 115.9 ms, Unovis 268.7 ms. 30,000-point line · Data update. ggts 14.4 ms, LayerCake 20.5 ms, TanStack 50.5 ms, Unovis 58.9 ms." src="apps/docs/static/benchmarks/bench-core-svg-grid.svg" width="720">
+  <img alt="SVG chart benchmarks. Median time including paint. Lower is better. 10,000-point scatter · First render. ggts 45.6 ms, Unovis 115.7 ms, LayerCake 119.8 ms, TanStack 161.9 ms. 1,000-point scatter · First render. ggts 6.7 ms, LayerCake 12.3 ms, TanStack 17.3 ms, Unovis 18.1 ms. 10,000-point scatter · Data update. ggts 33.4 ms, LayerCake 72.7 ms, TanStack 97.9 ms, Unovis 110.2 ms. 30,000-point line · Data update. ggts 11.7 ms, LayerCake 17.1 ms, Unovis 37.4 ms, TanStack 43.7 ms." src="apps/docs/static/benchmarks/bench-core-svg-grid.svg" width="720">
 </picture>
 
 <!-- framework-benchmark-charts:end -->
