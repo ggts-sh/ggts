@@ -11,12 +11,15 @@ import { ggplotSsrEndpoint } from "./tests/helpers/ggplot-ssr-endpoint.js";
 
 export default defineConfig({
   plugins: [svelte(), ggplotSsrEndpoint()],
-  // One svelte runtime only: without these, vite prebundles the svelte
-  // runtime for the component imports while @testing-library/svelte-core
-  // loads the source copy -> two runtimes -> effect_orphan errors.
   resolve: { dedupe: ["svelte"] },
-  // Include every browser-used core entry: root-only pre-bundling leaves the
-  // subpath entries and their relative imports as hundreds of separate modules.
+  // Every test file loads its modules again in a new iframe, so module requests
+  // are most of the run time. Pre-bundle each entry that the tests or
+  // src/lib import: an entry that is not in this list adds its relative imports
+  // as separate requests.
+  // One svelte runtime only: list the svelte entries and
+  // @testing-library/svelte-core together, so they share the pre-bundled
+  // chunks. If one of them loads the source copy, there are two runtimes and
+  // effect_orphan errors.
   optimizeDeps: {
     include: [
       "@ggts-sh/core",
@@ -29,8 +32,17 @@ export default defineConfig({
       "@ggts-sh/core/interaction",
       "@ggts-sh/core/svg-live",
       "@ggts-sh/core/temporal",
+      "@ggts-sh/compose",
+      "@ggts-sh/spec",
+      "@ggts-sh/spec/portable",
+      "svelte",
+      "svelte/internal/client",
+      "svelte/internal/disclose-version",
+      "svelte/internal/flags/legacy",
+      "svelte/reactivity",
+      "svelte/store",
+      "@testing-library/svelte-core",
     ],
-    exclude: ["svelte", "@testing-library/svelte-core"],
   },
   test: {
     include: ["tests/**/*.test.ts"],

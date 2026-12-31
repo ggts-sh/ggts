@@ -58,10 +58,14 @@ jobs:
       pages: ${{ steps.route.outputs.pages }}
       docs_journeys: ${{ steps.route.outputs.docs_journeys }}
       bypass_content_cache: ${{ steps.route.outputs.bypass_content_cache }}
+      consumer_matrix: ${{ steps.consumer_matrix.outputs.matrix }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Every job waits for this one. Full history for the diff base, but
+          # no old file contents: they are most of the download.
           fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
       - uses: ./.github/actions/ci-setup-bun
       - id: route
@@ -82,10 +86,34 @@ jobs:
         # keeps untrusted PR text out of the shell script body (zizmor).
         shell: bash
         run: bun scripts/ci-routing.ts detect-changes
+      - id: consumer_matrix
+        name: emit packed-consumer matrix (PR default vs full required)
+        # Issue #246: PRs run one Linux consumer row by default; full required
+        # matrix when labeled run-compat (the routing above also forces consumer
+        # + packages_dist so the label works on docs-only PRs). Main push stays
+        # thinned per #244 (consumer PR-primary). Nightly covers expanded rows.
+        # The script also validates support-matrix.json.
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          flavor=required
+          if [ "${EVENT_NAME}" = "pull_request" ]; then
+            flavor=pr
+            if printf '%s' "${PR_LABELS}" | tr ',' '\n' | grep -qx 'run-compat'; then
+              flavor=required
+            fi
+          fi
+          echo "support-matrix flavor=${flavor} labels=${PR_LABELS:-}"
+          matrix="$(bun scripts/support-matrix.ts "${flavor}")"
+          echo "matrix=${matrix}" >> "$GITHUB_OUTPUT"
 
-  # Early package build shared by component / consumer / interaction-perf
-  # (issue #241). Unit and bench-smoke keep the cheaper `bun run check`
-  # (spec/core only) and do not wait on this job.
+  # Package build shared by the jobs that need every packages/*/dist: consumer,
+  # journeys, and interaction-perf (issue #241). A job that needs only the
+  # TypeScript packages runs `bun run build:ts` itself. That takes about 4 s,
+  # the same as the artifact download, and the job does not wait for this one.
 
   packages-dist:
     name: packages-dist (build + upload packages/*/dist)
@@ -152,8 +180,6 @@ jobs:
           echo "packages-dist: restored from content-hash cache"
       - uses: ./.github/actions/ci-bun-install
         if: steps.restore_dist.outputs.hit != 'true'
-        with:
-          cache_key_prefix: bun
       - name: build packages (tsrs -b + svelte-package)
         if: steps.restore_dist.outputs.hit != 'true'
         run: bun run build
@@ -252,16 +278,25 @@ jobs:
       contents: read
     with:
       bypass_content_cache: ${{ needs.detect-changes.outputs.bypass_content_cache }}
-      event_name: ${{ github.event_name }}
-      pr_labels: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+      matrix: ${{ needs.detect-changes.outputs.consumer_matrix }}
 
   component-svelte:
-    name: component (Svelte chromium + React browsers + SSR + coverage)
-    needs: [detect-changes, packages-dist]
-    if: >-
-      needs.detect-changes.outputs.component == 'true' &&
-      needs.packages-dist.result == 'success'
+    name: component (Svelte chromium + coverage)
+    needs: detect-changes
+    if: needs.detect-changes.outputs.component == 'true'
     uses: ./.github/workflows/ci-component-svelte.yml
+    permissions:
+      contents: read
+    with:
+      bypass_content_cache: ${{ needs.detect-changes.outputs.bypass_content_cache }}
+    secrets:
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
+  component-svelte-fx:
+    name: component-svelte-fx (packages/svelte firefox + webkit)
+    needs: detect-changes
+    if: needs.detect-changes.outputs.component == 'true'
+    uses: ./.github/workflows/ci-component-svelte-fx.yml
     permissions:
       contents: read
     with:
@@ -269,16 +304,12 @@ jobs:
       # Keep in sync with env.PLAYWRIGHT_CONTAINER_TAG above (env context is
       # unavailable on reusable-workflow `with:` inputs — actionlint).
       playwright_container_tag: v1.61.1-noble
-    secrets:
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
-  component-svelte-fx:
-    name: component-svelte-fx (packages/svelte firefox + webkit)
-    needs: [detect-changes, packages-dist]
-    if: >-
-      needs.detect-changes.outputs.component == 'true' &&
-      needs.packages-dist.result == 'success'
-    uses: ./.github/workflows/ci-component-svelte-fx.yml
+  component-react:
+    name: component-react (packages/react browsers + React/Svelte SSR)
+    needs: detect-changes
+    if: needs.detect-changes.outputs.component == 'true'
+    uses: ./.github/workflows/ci-component-react.yml
     permissions:
       contents: read
     with:
@@ -289,10 +320,8 @@ jobs:
 
   component-spikes:
     name: component-spikes (spikes/browser vitest)
-    needs: [detect-changes, packages-dist]
-    if: >-
-      needs.detect-changes.outputs.component == 'true' &&
-      needs.packages-dist.result == 'success'
+    needs: detect-changes
+    if: needs.detect-changes.outputs.component == 'true'
     uses: ./.github/workflows/ci-component-spikes.yml
     permissions:
       contents: read
@@ -339,7 +368,7 @@ jobs:
       playwright_container_tag: v1.61.1-noble
 
   build:
-    name: build (packages + knip + type-aware + publint)
+    name: build (packages + knip + publint + type-aware lint)
     needs: detect-changes
     if: needs.detect-changes.outputs.build == 'true'
     uses: ./.github/workflows/ci-build.yml
@@ -398,7 +427,6 @@ jobs:
   # Single required aggregator. Skipped jobs are OK when routing disabled them;
   # a required job that is skipped/failed/cancelled fails the gate.
   # interaction-perf is intentionally excluded (informational only).
-  # compatibility-matrix lives inside ci-consumer.yml; gate watches consumer-compat.
   ci-gate:
     name: ci-gate (required aggregator)
     if: always()
@@ -410,6 +438,7 @@ jobs:
       - consumer-compat
       - component-svelte
       - component-svelte-fx
+      - component-react
       - component-spikes
       - component-journeys
       - build
@@ -445,6 +474,7 @@ jobs:
           UNIT_RES: ${{ needs.unit.result }}
           COMPONENT_SVELTE_RES: ${{ needs.component-svelte.result }}
           COMPONENT_SVELTE_FX_RES: ${{ needs.component-svelte-fx.result }}
+          COMPONENT_REACT_RES: ${{ needs.component-react.result }}
           COMPONENT_SPIKES_RES: ${{ needs.component-spikes.result }}
           DOCS_JOURNEYS_RES: ${{ needs.component-journeys.result }}
           CONSUMER_RES: ${{ needs.consumer-compat.result }}

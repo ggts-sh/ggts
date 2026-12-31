@@ -10,11 +10,6 @@ on:
         type: string
         required: false
         default: "false"
-      playwright_container_tag:
-        description: ci-runner image tag (Playwright)
-        type: string
-        required: false
-        default: "v1.61.1-noble"
     secrets:
       CODECOV_TOKEN:
         required: false
@@ -22,7 +17,6 @@ on:
 permissions: {}
 
 env:
-  PLAYWRIGHT_CONTAINER_TAG: ${{ inputs.playwright_container_tag }}
   CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
 jobs:
@@ -30,12 +24,14 @@ jobs:
   # files and emits a vitest blob report; the collect job below merges those
   # blobs into one coverage report, enforces the thresholds, and uploads it.
   #
-  # Why shard rather than raise maxWorkers: the suite spends ~95% of its time in
-  # per-file module import, not in test bodies (measured on this suite: `tests
-  # 22s` against `import 669s`). Those imports are served by ONE vite dev server
-  # per vitest process, so extra workers contend on it — 2→4 workers measured
-  # only 1.41x while cumulative import time rose. A shard gets its own runner
-  # and its own vite server, so it scales near-linearly (measured 2.48x on 3).
+  # Why shard rather than raise maxWorkers: ONE vite dev server per vitest
+  # process serves the module imports of every test file, so extra workers
+  # contend on it (2→4 workers measured only 1.1x to 1.4x). A shard gets its own
+  # runner and its own vite server, so it scales near-linearly.
+  #
+  # Runs on the host, not in the ci-runner container: the suite needs only
+  # Chromium and compares no pixels. The shards and the collect job must use the
+  # same workspace path, because the blob reports hold absolute file names.
   #
   # Content-hash: every leg here — shards and collect — restores the SAME
   # unsharded `component_svelte` marker, and only collect writes it (after all
@@ -54,12 +50,8 @@ jobs:
 
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    container:
-      # Keep in sync with inputs.playwright_container_tag above.
-      image: ghcr.io/ggts-sh/ggts/ci-runner:${{ inputs.playwright_container_tag }}
     defaults:
       run:
-        # The container's /bin/sh is dash, which rejects `set -o pipefail`.
         shell: bash
     permissions:
       contents: read
@@ -74,21 +66,15 @@ jobs:
           execution: component_svelte
           bypass: ${{ inputs.bypass_content_cache }}
           disable: ${{ vars.CI_DISABLE_CONTENT_HASH }}
-          container_tag: ${{ inputs.playwright_container_tag }}
       - uses: ./.github/actions/ci-bun-install
         if: steps.content_hash.outputs.hit != 'true'
-        with:
-          cache_key_prefix: bun-container
-      - uses: ./.github/actions/ci-download-packages-dist
+      - uses: ./.github/actions/ci-install-chromium
         if: steps.content_hash.outputs.hit != 'true'
-      - name: assert playwright npm/container version sync (packages/svelte)
-        if: steps.content_hash.outputs.hit != 'true'
-        uses: ./.github/actions/ci-assert-playwright-version-sync
         with:
           working_directory: packages/svelte
-          package: playwright
-          scope: packages/svelte
-          container_tag: ${{ inputs.playwright_container_tag }}
+      - name: build spec/core/compose dist (package exports point at dist/)
+        if: steps.content_hash.outputs.hit != 'true'
+        run: bun run build:ts
       # Chromium collects browser v8 coverage (CDP; works under bun). Thresholds
       # are forced to 0 HERE and enforced once in the collect job: a shard sees
       # only its own third of the suite, so the configured gate would fail on
@@ -150,17 +136,15 @@ jobs:
           retention-days: 7
 
   # Merge the shards' blob reports into one coverage report, enforce the
-  # thresholds the shards skipped, and upload the combined lcov. Also runs the
-  # Svelte/React SSR lanes and React browser tests. Owns the content-hash marker
-  # for the whole execution; every test and coverage threshold must pass first.
+  # thresholds the shards skipped, and upload the combined lcov. Owns the
+  # content-hash marker for the whole execution; every test and coverage
+  # threshold must pass first. Every other job is done when this one starts, so
+  # do not add tests here: they belong in a job that runs next to the shards.
   component-svelte-coverage:
-    name: React browsers + Svelte/React SSR + Svelte coverage merge
+    name: component-svelte-coverage (merge + thresholds)
     needs: component-svelte
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    container:
-      # Keep in sync with inputs.playwright_container_tag above.
-      image: ghcr.io/ggts-sh/ggts/ci-runner:${{ inputs.playwright_container_tag }}
+    timeout-minutes: 10
     defaults:
       run:
         shell: bash
@@ -177,13 +161,11 @@ jobs:
           execution: component_svelte
           bypass: ${{ inputs.bypass_content_cache }}
           disable: ${{ vars.CI_DISABLE_CONTENT_HASH }}
-          container_tag: ${{ inputs.playwright_container_tag }}
       - uses: ./.github/actions/ci-bun-install
         if: steps.content_hash.outputs.hit != 'true'
-        with:
-          cache_key_prefix: bun-container
-      - uses: ./.github/actions/ci-download-packages-dist
+      - name: build spec/core/compose dist (package exports point at dist/)
         if: steps.content_hash.outputs.hit != 'true'
+        run: bun run build:ts
       - name: download chromium blob reports
         if: steps.content_hash.outputs.hit != 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -191,21 +173,6 @@ jobs:
           pattern: component-svelte-blob-*
           merge-multiple: true
           path: packages/svelte/.vitest-reports/
-      # SSR runs under bun without --coverage: @vitest/coverage-v8 needs Node
-      # inspector Coverage APIs that bun does not implement ("Coverage APIs are
-      # not supported"). Local `test:coverage` can still collect SSR lcov under
-      # node for offline use.
-      - name: component tests (packages/svelte, SSR)
-        if: steps.content_hash.outputs.hit != 'true'
-        working-directory: packages/svelte
-        run: bunx --bun vitest run --config vitest.ssr.config.ts
-      - name: component tests (packages/react, all browsers + SSR)
-        if: steps.content_hash.outputs.hit != 'true'
-        working-directory: packages/react
-        run: |
-          # Firefox requires the container home to belong to the running user.
-          chown "$(id -u):$(id -g)" "$HOME"
-          bun run --bun test && bun run --bun test:ssr
       # --project chromium keeps coverage-v8 from rejecting the firefox/webkit
       # instances the config also declares; it does not re-run anything. This is
       # the ONLY place the configured thresholds are enforced.
@@ -236,14 +203,6 @@ jobs:
           # Idempotent: only prefix bare package-relative src/ paths.
           sed -i 's|^SF:src/|SF:packages/svelte/src/|' "${f}"
           sed -i 's|^SF:\./src/|SF:packages/svelte/src/|' "${f}"
-      - name: ensure gpg for Codecov uploader (Playwright image)
-        if: success() && steps.content_hash.outputs.hit != 'true'
-        run: |
-          set -euo pipefail
-          if ! command -v gpg >/dev/null 2>&1; then
-            apt-get update
-            apt-get install -y --no-install-recommends gnupg
-          fi
       - name: Upload packages/svelte coverage to Codecov
         # Keep the success gate; Dependabot and forks have no token, so skip
         # upload there rather than failing an otherwise green test job.

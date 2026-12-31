@@ -26,21 +26,22 @@ jobs:
     # Non-pixel docs/structure/a11y journeys. Routed via docs_journeys so
     # content-only PRs still get structure coverage without VR pixels.
     #
-    # Sharded fan-out (issue #1035): 97 journey tests ran ~8min on two workers,
-    # the longest job on the critical path. Playwright shards natively and each
-    # leg gets its own runner, so per-test speed is preserved — unlike raising
-    # `workers`, which splits one runner's cores across more concurrent browsers
-    # and pushes cold-hydrate tests toward the 60s project budget (#944).
+    # Two shards. The tests take about 45 s of one runner in total, and each leg
+    # adds about 60 s of setup (container, install, static docs build), so more
+    # legs cost runners and save no time. Playwright shards natively, which keeps
+    # per-test speed — unlike raising `workers`, which splits the cores of one
+    # runner across more browsers and pushes cold-hydrate tests toward the 60s
+    # project budget (#944).
     #
     # The static docs build is repeated per leg rather than built once and
-    # fanned out: at ~70s it is cheaper to redo in parallel than to serialise a
+    # fanned out: at ~15s it is cheaper to redo in parallel than to serialise a
     # build job plus artifact upload/download ahead of every shard.
-    name: component-journeys (docs a11y playwright ${{ matrix.shard }}/4)
+    name: component-journeys (docs a11y playwright ${{ matrix.shard }}/2)
     strategy:
       # Report every failing leg in one run rather than cancelling siblings.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2]
 
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -72,11 +73,9 @@ jobs:
           # No collect job aggregates these legs, so each shard owns its own
           # marker. A shared one would let a passing leg green-cache a failing
           # sibling on the next run with identical content.
-          shard: ${{ matrix.shard }}/4
+          shard: ${{ matrix.shard }}/2
       - uses: ./.github/actions/ci-bun-install
         if: steps.content_hash.outputs.hit != 'true'
-        with:
-          cache_key_prefix: bun-container
       - uses: ./.github/actions/ci-download-packages-dist
         if: steps.content_hash.outputs.hit != 'true'
       - name: assert playwright npm/container version sync (root @playwright/test)
@@ -98,8 +97,9 @@ jobs:
       # Docs .svelte component harness (issue #991). Runs before the static
       # build so a failed unit-level race test fails fast without vite build.
       # package.json `test` runs svelte-kit sync first (clean-checkout safe).
+      # One leg runs the suite; the success marker of that leg covers it.
       - name: docs component tests (apps/docs, chromium)
-        if: steps.content_hash.outputs.hit != 'true'
+        if: steps.content_hash.outputs.hit != 'true' && matrix.shard == 1
         working-directory: apps/docs
         run: bun run --bun test
       - name: build packaged interaction test target
@@ -114,13 +114,13 @@ jobs:
           bun run test:visual --
           --project journeys
           --grep-invert 'visual contract'
-          --shard=${{ matrix.shard }}/4
+          --shard=${{ matrix.shard }}/2
       - uses: ./.github/actions/ci-content-hash-write
         if: steps.content_hash.outputs.hit != 'true' && steps.content_hash.outputs.bypass != 'true'
         with:
           execution: component_journeys
           hash: ${{ steps.content_hash.outputs.hash }}
-          shard: ${{ matrix.shard }}/4
+          shard: ${{ matrix.shard }}/2
       - name: upload journey failure artifacts
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

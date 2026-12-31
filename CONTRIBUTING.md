@@ -239,6 +239,25 @@ there is no pre-push mega-suite (build, type-aware lint, svelte-check, knip,
 package tests all live in CI). If an old clone still has a pre-push hook,
 remove it with `pre-commit uninstall -t pre-push` then `pre-commit install`.
 
+### CI run time
+
+A pull request that changes a package runs about 20 jobs, and GitHub runs 20
+jobs at the same time for this organization. Obey these rules to keep a run
+short:
+
+- Do not put work in a job that waits for other jobs. `component-svelte-coverage`
+  and `ci-gate` start last, so each second there adds a second to the run.
+- Build only what the job reads. `bun run build:ts` takes about 4 s and gives the
+  JavaScript and types of spec, core, compose, cli, and react. `bun run build`
+  adds the Svelte package and the production bundle of core.
+- Do not cache the Bun packages. An install from the registry takes about 3 s,
+  and to restore the cache takes 7 to 15 s.
+- Use the `ci-runner` container only for Firefox, WebKit, or screenshots. Its
+  start takes 24 to 42 s. `ci-install-chromium` gives a host job Chromium.
+- When you add a package entry point that browser tests import, add it to
+  `optimizeDeps.include` in the `vitest.config.ts` of `packages/svelte` or
+  `packages/react`. Without that, each test file loads its modules one by one.
+
 ### Path routing + content-hash skip
 
 Path routing (`scripts/ci-routing.ts`) schedules jobs from the changed-file
@@ -337,7 +356,7 @@ That runs:
 
 CI (`.github/workflows/ci.yml`) runs chromium browser coverage on the
 `component-svelte` job (parallel with coverage-free `component-svelte-fx` for
-firefox + webkit) and unit-suite coverage (`bun test --coverage`) on the
+firefox + webkit, and `component-react` for the React and SSR suites) and unit-suite coverage (`bun test --coverage`) on the
 `unit` job, then uploads lcov to Codecov via `codecov/codecov-action` (flags
 `unit` / `svelte`, path components for package badges). SSR coverage is **not**
 collected in CI: `@vitest/coverage-v8` needs Node inspector Coverage APIs that

@@ -10,62 +10,22 @@ on:
         type: string
         required: false
         default: "false"
-      event_name:
-        description: github.event_name for matrix flavor
+      matrix:
+        description: >
+          JSON matrix of consumer rows from scripts/support-matrix.ts. The
+          detect-changes job emits it, so no separate job has to start for it.
         type: string
-        required: false
-        default: ""
-      pr_labels:
-        description: Comma-joined PR labels
-        type: string
-        required: false
-        default: ""
+        required: true
 
 permissions: {}
 
 jobs:
-  compatibility-matrix:
-    name: compatibility matrix (machine-checked source)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: read
-    outputs:
-      matrix: ${{ steps.matrix.outputs.matrix }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/ci-setup-bun
-      - id: matrix
-        name: emit packed-consumer matrix (PR default vs full required)
-        # Issue #246: PRs run one Linux consumer row by default; full required
-        # matrix when labeled run-compat (detect-changes also forces consumer
-        # + packages_dist so the label works on docs-only PRs). Main push stays
-        # thinned per #244 (consumer PR-primary). Nightly covers expanded rows.
-        env:
-          EVENT_NAME: ${{ inputs.event_name }}
-          PR_LABELS: ${{ inputs.pr_labels }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          flavor=required
-          if [ "${EVENT_NAME}" = "pull_request" ]; then
-            flavor=pr
-            if printf '%s' "${PR_LABELS}" | tr ',' '\n' | grep -qx 'run-compat'; then
-              flavor=required
-            fi
-          fi
-          echo "support-matrix flavor=${flavor} labels=${PR_LABELS:-}"
-          echo "matrix=$(bun scripts/support-matrix.ts "${flavor}")" >> "$GITHUB_OUTPUT"
-
   consumer-compat:
     name: packed consumer (${{ matrix.os }}, Node ${{ matrix.node }}, ${{ matrix.packageManager }}, Svelte ${{ matrix.svelte }}, React ${{ matrix.react }})
-    needs: [compatibility-matrix]
     strategy:
       fail-fast: false
       max-parallel: 4
-      matrix: ${{ fromJSON(needs.compatibility-matrix.outputs.matrix) }}
+      matrix: ${{ fromJSON(inputs.matrix) }}
     # Every matrix row uses its standard GitHub-hosted image.
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
@@ -127,9 +87,8 @@ jobs:
           BUN_INSTALL_CACHE_DIR: ${{ runner.temp }}/bun-install-cache
       - uses: ./.github/actions/ci-download-packages-dist
         if: steps.content_hash.outputs.hit != 'true'
-      - name: type-check Svelte package source
-        if: steps.content_hash.outputs.hit != 'true'
-        run: bun run check:svelte
+      # The svelte-check job type-checks the Svelte package source. It runs under
+      # Bun, so its result does not depend on the Node version of this row.
       - name: install tarballs in a clean consumer and exercise types, build, SSR, Node, and CLI
         if: steps.content_hash.outputs.hit != 'true'
         env:

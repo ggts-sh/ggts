@@ -182,12 +182,13 @@ it("keeps the write credential out of every vr-approve step that runs repo code"
   }
 });
 
-it("uses job-private Bun caches across CI workflows (issue #319)", () => {
+it("installs with a job-private Bun cache directory and no actions/cache (issue #319)", () => {
   const workflows = [
     ".github/workflows/ci.yml",
     ".github/workflows/ci-unit.yml",
     ".github/workflows/ci-consumer.yml",
     ".github/workflows/ci-component-svelte.yml",
+    ".github/workflows/ci-component-react.yml",
     ".github/workflows/vr-compare.yml",
     ".github/workflows/bench.yml",
     ".github/workflows/compatibility-nightly.yml",
@@ -199,22 +200,17 @@ it("uses job-private Bun caches across CI workflows (issue #319)", () => {
     const fixtureInstalls = workflow.match(/run: bun scripts\/consumer-compat\.ts/g) ?? [];
     const privateCacheEnv =
       workflow.match(/BUN_INSTALL_CACHE_DIR: \$\{\{ runner\.temp \}\}\/bun-install-cache/g) ?? [];
-    const privateCachePaths =
-      workflow.match(/path: \$\{\{ runner\.temp \}\}\/bun-install-cache/g) ?? [];
-    const bunCacheKeys = workflow.match(/key: bun-(?:container-)?\$\{\{ runner\.os \}\}/g) ?? [];
+    // To restore the Bun cache takes longer than to install from the registry.
+    expect(workflow, path).not.toMatch(/key: bun-/);
     expect(workflow, path).not.toContain("path: ~/.bun/install/cache");
     expect(privateCacheEnv.length, `${path}: every install gets a private cache`).toBe(
       installs.length + fixtureInstalls.length,
-    );
-    expect(privateCachePaths.length, `${path}: every Bun cache restore is private`).toBe(
-      bunCacheKeys.length,
     );
   }
 
   // Shared install composite (ci.yml) must keep the private-cache protocol.
   const bunInstall = read(".github/actions/ci-bun-install/action.yml");
   expect(bunInstall).toContain("bun install --frozen-lockfile");
-  expect(bunInstall).toContain("path: ${{ runner.temp }}/bun-install-cache");
   expect(bunInstall).toContain("BUN_INSTALL_CACHE_DIR: ${{ runner.temp }}/bun-install-cache");
   expect(bunInstall).not.toContain("path: ~/.bun/install/cache");
 

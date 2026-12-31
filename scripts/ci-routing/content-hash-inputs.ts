@@ -79,6 +79,38 @@ const DOCS_SURFACE_CONTENT_INPUTS: readonly string[] = [
 ];
 
 /**
+ * Static analysis of the repository: package build + knip + publint + examples
+ * tsc (`build`), and oxlint --type-aware (`type_aware_lint`). No vite docs site.
+ * apps/docs stays hashed: knip + oxlint --type-aware still cover the docs app,
+ * and routing still schedules build for docsSurface changes (Codex P2).
+ */
+const STATIC_ANALYSIS_CONTENT_INPUTS: readonly string[] = [
+  ...UNIVERSAL_CONTENT_INPUTS,
+  "packages/spec/**",
+  "packages/core/**",
+  "packages/compose/**",
+  "packages/svelte/**",
+  "packages/react/**",
+  "packages/cli/**",
+  "apps/docs/**",
+  "examples/**",
+  // check:scripts-ci-routing tsc covers scripts/ci-routing/** (#734); the
+  // rest of scripts/** is still type-aware lint + knip only.
+  "scripts/**",
+  "tests/evals/**",
+  // build re-enters `bun run check` plus repo-wide type-aware lint + knip.
+  "workers/**",
+  "packages/skill/**",
+  "support-matrix.json",
+  ".oxlintrc.json",
+  ".oxfmtrc.json",
+  ".markdownlint-cli2.jsonc",
+  "knip.jsonc",
+  ".pre-commit-config.yaml",
+  ".github/workflows/**",
+];
+
+/**
  * Conservative content inputs per physical execution.
  * Patterns use the same matcher as path routing (no negation). Prefer broad
  * trees over incomplete maps that could false-green.
@@ -133,33 +165,14 @@ export const JOB_CONTENT_INPUTS: Record<CacheableExecution, readonly string[]> =
     "packages/cli/README.md",
     "packages/skill/README.md",
   ],
-  // Package build + knip + type-aware + publint + examples tsc (no vite docs site).
-  // apps/docs stays hashed: knip + oxlint --type-aware still cover the docs app,
-  // and routing still schedules build for docsSurface changes (Codex P2).
-  build: [
-    ...UNIVERSAL_CONTENT_INPUTS,
-    "packages/spec/**",
-    "packages/core/**",
-    "packages/compose/**",
-    "packages/svelte/**",
-    "packages/react/**",
-    "packages/cli/**",
-    "apps/docs/**",
-    "examples/**",
-    // check:scripts-ci-routing tsc covers scripts/ci-routing/** (#734); the
-    // rest of scripts/** is still type-aware lint + knip only.
-    "scripts/**",
-    "tests/evals/**",
-    // build re-enters `bun run check` plus repo-wide type-aware lint + knip.
-    "workers/**",
-    "packages/skill/**",
-    "support-matrix.json",
-    ".oxlintrc.json",
-    ".oxfmtrc.json",
-    ".markdownlint-cli2.jsonc",
-    "knip.jsonc",
-    ".pre-commit-config.yaml",
-    ".github/workflows/**",
+  build: STATIC_ANALYSIS_CONTENT_INPUTS,
+  type_aware_lint: [
+    ...STATIC_ANALYSIS_CONTENT_INPUTS,
+    // oxlint also reads these trees.
+    "benchmarks/**",
+    "tests/performance/**",
+    "tests/visual/**",
+    "tests/fixtures/**",
   ],
   // svelte-check for packages/svelte + apps/docs (generators + check).
   svelte_check: [
@@ -224,6 +237,17 @@ export const JOB_CONTENT_INPUTS: Record<CacheableExecution, readonly string[]> =
   // Same inputs as component_svelte (shared packages/svelte tree); distinct
   // execution key so chromium+coverage and firefox+webkit cache independently.
   component_svelte_fx: [
+    ...UNIVERSAL_CONTENT_INPUTS,
+    "packages/spec/**",
+    "packages/core/**",
+    "packages/compose/**",
+    "packages/svelte/**",
+    "packages/react/**",
+    "packages/cli/**",
+    "packages/skill/**",
+  ],
+  // packages/react browsers + SSR, and the packages/svelte SSR suite.
+  component_react: [
     ...UNIVERSAL_CONTENT_INPUTS,
     "packages/spec/**",
     "packages/core/**",

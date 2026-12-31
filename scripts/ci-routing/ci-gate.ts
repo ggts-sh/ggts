@@ -7,7 +7,7 @@
  *
  * `component` is not read from `needs.<job>.result` directly — it is rolled
  * up from the component test shards (component-svelte, component-svelte-fx,
- * component-spikes; issues #243, #575) so a single required flag covers all
+ * component-react, component-spikes; issues #243, #575) so a single required flag covers all
  * of them. The shard list is an array (not fixed-arity params) because it
  * has already grown once and the aggregation rule is shard-count-agnostic.
  */

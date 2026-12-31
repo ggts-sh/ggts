@@ -54,10 +54,6 @@ jobs:
           container_tag: ${{ inputs.playwright_container_tag }}
       - uses: ./.github/actions/ci-bun-install
         if: steps.content_hash.outputs.hit != 'true'
-        with:
-          cache_key_prefix: bun-container
-      - uses: ./.github/actions/ci-download-packages-dist
-        if: steps.content_hash.outputs.hit != 'true'
       - name: assert playwright npm/container version sync (spikes/browser)
         if: steps.content_hash.outputs.hit != 'true'
         uses: ./.github/actions/ci-assert-playwright-version-sync

@@ -33,13 +33,15 @@ jobs:
           disable: ${{ vars.CI_DISABLE_CONTENT_HASH }}
       - uses: ./.github/actions/ci-bun-install
         if: steps.content_hash.outputs.hit != 'true'
-        with:
-          cache_key_prefix: bun
       - name: actionlint (lockfile-installed wasm build)
         if: steps.content_hash.outputs.hit != 'true'
         run: bun run lint:actions
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         if: steps.content_hash.outputs.hit != 'true'
+        with:
+          # The cache key hashes files under **/, and that search took 22 s
+          # in node_modules. The tool itself installs in less than 1 s.
+          enable-cache: false
       - name: zizmor
         if: steps.content_hash.outputs.hit != 'true'
         run: uvx zizmor==1.26.1 .github/workflows .github/actions

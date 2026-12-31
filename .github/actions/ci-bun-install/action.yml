@@ -1,27 +1,18 @@
-# Job-private Bun install cache (issue #319) + frozen-lockfile install.
+# Frozen-lockfile Bun install with a job-private package cache directory.
 # Caller gates the whole step with `if:` when content-hash hit must skip install.
-name: CI bun install (private cache)
+name: CI bun install
 description: >
-  Restore a runner.temp Bun install cache and run bun install --frozen-lockfile.
-  Uses job-private cache paths so self-hosted runners do not share HOME caches.
-
-inputs:
-  cache_key_prefix:
-    description: >
-      Cache key prefix — `bun` for host runners, `bun-container` for Playwright
-      container jobs (separate cache namespace).
-    required: false
-    default: "bun"
+  Run bun install --frozen-lockfile from the npm registry. Do not add
+  actions/cache here: to restore the 460 MB Bun cache took 7 to 15 s, and a
+  complete install from the registry takes about 3 s. The cache copies also
+  filled the 10 GB cache quota of the repository, which evicted the
+  content-hash markers.
 
 runs:
   using: composite
   steps:
-    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      with:
-        path: ${{ runner.temp }}/bun-install-cache
-        key: ${{ inputs.cache_key_prefix }}-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-        restore-keys: ${{ inputs.cache_key_prefix }}-${{ runner.os }}-
     - run: bun install --frozen-lockfile
       shell: bash
       env:
+        # Same file system as the workspace, so Bun can hardlink packages.
         BUN_INSTALL_CACHE_DIR: ${{ runner.temp }}/bun-install-cache

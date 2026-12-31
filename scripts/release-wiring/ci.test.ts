@@ -56,8 +56,10 @@ describe("R0 release wiring — CI lanes", () => {
     // so it is the slice where a silent type error costs the most.
     const pkg = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
     expect(pkg.scripts["check:scripts-ci-routing"]).toContain("tsrs -p scripts/ci-routing");
-    // Chained into `check`, which ci-unit.yml runs and `build` re-enters.
-    expect(pkg.scripts["check"]).toContain("bun run check:scripts-ci-routing");
+    // `check` (ci-unit.yml) and `build` (packages-dist, build) both run it.
+    for (const script of ["check", "build"]) {
+      expect(pkg.scripts[script]).toMatch(/bun run --parallel .*\bcheck:scripts-ci-routing\b/u);
+    }
     // Whole-line: `bun run check:pages-links` &c must not satisfy this.
     expect(read(".github/workflows/ci-unit.yml")).toMatch(/^\s*run: bun run check$/mu);
 
@@ -90,8 +92,10 @@ describe("R0 release wiring — CI lanes", () => {
     // sibling "check:scripts-ci-routing", so a plain toContain passes on the
     // routing gate alone and this whole assertion goes vacuous.
     expect(pkg.scripts["check:scripts"]).toMatch(/tsrs -p scripts(?![\w./-])/u);
-    // Chained into `check`, which ci-unit.yml runs and `build` re-enters.
-    expect(pkg.scripts["check"]).toMatch(/bun run check:scripts(?![\w:-])/u);
+    // `check` (ci-unit.yml) and `build` (packages-dist, build) both run it.
+    for (const script of ["check", "build"]) {
+      expect(pkg.scripts[script]).toMatch(/bun run --parallel .*\bcheck:scripts(?![\w:-])/u);
+    }
     // Whole-line: `bun run check:pages-links` &c must not satisfy this.
     expect(read(".github/workflows/ci-unit.yml")).toMatch(/^\s*run: bun run check$/mu);
 
@@ -129,10 +133,11 @@ describe("R0 release wiring — CI lanes", () => {
   it("runs the Playwright interaction performance gate with benchmark budgets", () => {
     const ci = readCiSurface();
     const bench = read(".github/workflows/bench.yml");
-    // Browser surface: svelte (chromium) + svelte-fx (firefox/webkit) + spikes.
+    // Browser surface: svelte (chromium) + svelte-fx (firefox/webkit) + react + spikes.
     // Journeys is docs_journeys-routed.
     const svelteJob = ciJob(ci, "component-svelte");
     const svelteFxJob = ciJob(ci, "component-svelte-fx");
+    const reactJob = ciJob(ci, "component-react");
     const spikesJob = ciJob(ci, "component-spikes");
     const journeysJob = ciJob(ci, "component-journeys");
     const interactionPerfJob = ciJob(ci, "interaction-perf");
@@ -144,17 +149,16 @@ describe("R0 release wiring — CI lanes", () => {
       /ci-runner:\$\{\{ inputs\.playwright_container_tag \}\}|ci-runner:v1\.61\.1-noble/,
     );
     expect(ci).toContain("HOME: /root");
-    // Package browser shards download packages/*/dist (issue #241); no monorepo rebuild.
-    // Download+verify lives in ci-download-packages-dist (pin + entrypoint checks).
-    for (const job of [svelteJob, svelteFxJob, spikesJob]) {
-      expect(job).toContain("uses: ./.github/actions/ci-download-packages-dist");
-      expect(job).toContain("packages-dist");
+    // Package browser suites build only the TypeScript packages, so they start
+    // right after routing. No monorepo rebuild, and no wait for packages-dist.
+    for (const job of [svelteJob, svelteFxJob, reactJob]) {
+      expect(job).toContain("run: bun run build:ts\n");
       expect(job).not.toContain("run: bun run build\n");
     }
+    expect(spikesJob).not.toContain("bun run build");
     expect(svelteJob).toContain("working-directory: packages/svelte");
-    expect(read(".github/workflows/ci-component-svelte.yml")).toContain(
-      "working-directory: packages/react",
-    );
+    expect(reactJob).toContain("working-directory: packages/react");
+    expect(reactJob).toContain("HOME: /root");
     expect(svelteJob).toContain("--project chromium");
     expect(svelteJob).not.toContain("--project firefox");
     expect(svelteFxJob).toContain("working-directory: packages/svelte");
@@ -179,9 +183,10 @@ describe("R0 release wiring — CI lanes", () => {
     expect(read("tests/visual/playwright.config.ts")).toContain("docs-themes");
     expect(read("tests/visual/playwright.config.ts")).toContain("interaction-accessibility");
     expect(read("tests/visual/playwright.config.ts")).not.toContain("playground");
-    // ci-gate: package component = svelte+svelte-fx+spikes; docs_journeys is independent.
+    // ci-gate: package component = svelte+svelte-fx+react+spikes; docs_journeys is independent.
     expect(ci).toContain("COMPONENT_SVELTE_RES");
     expect(ci).toContain("COMPONENT_SVELTE_FX_RES");
+    expect(ci).toContain("COMPONENT_REACT_RES");
     expect(ci).toContain("COMPONENT_SPIKES_RES");
     expect(ci).toContain("DOCS_JOURNEYS_RES");
     expect(ci).toContain("DOCS_JOURNEYS_REQ");
@@ -282,6 +287,7 @@ describe("R0 release wiring — CI lanes", () => {
     for (const [job, execution] of [
       ["component-svelte", "component_svelte"],
       ["component-svelte-fx", "component_svelte_fx"],
+      ["component-react", "component_react"],
       ["component-spikes", "component_spikes"],
       ["component-journeys", "component_journeys"],
     ] as const) {
@@ -289,7 +295,9 @@ describe("R0 release wiring — CI lanes", () => {
       expect(slice.length).toBeGreaterThan(0);
       expect(slice).toContain("uses: ./.github/actions/ci-content-hash-restore");
       expect(slice).toContain(`execution: ${execution}`);
-      expect(slice).toContain("container_tag:");
+      // Container jobs key on the image. The Chromium shards run on the host,
+      // and bun.lock (a universal input) pins their browser.
+      if (slice.includes("container:")) expect(slice, job).toContain("container_tag:");
     }
 
     // Sharded executions (issue #1035) must not let one matrix leg's success
@@ -327,12 +335,15 @@ describe("R0 release wiring — CI lanes", () => {
     const svelteCollect = ciJob(ci, "component-svelte-coverage");
     expect(svelteCollect.length).toBeGreaterThan(0);
     expect(svelteCollect).toContain("needs: component-svelte");
-    expect(svelteCollect).toContain(
-      "name: React browsers + Svelte/React SSR + Svelte coverage merge",
-    );
-    expect(svelteCollect).toContain("working-directory: packages/react");
-    expect(svelteCollect).toContain("bun run --bun test && bun run --bun test:ssr");
-    expect(svelteCollect).toContain("bunx --bun vitest run --config vitest.ssr.config.ts");
+    // Tests in the collect job start only after the last shard, so the whole run
+    // waits for them. The React and SSR suites run next to the shards instead.
+    expect(svelteCollect).not.toMatch(/vitest run|bun test|--bun test/);
+    const reactJob = ciJob(ci, "component-react");
+    expect(reactJob).toContain("run: bun run --bun test\n");
+    expect(reactJob).toContain("run: bun run --bun test:ssr\n");
+    expect(reactJob).toContain("bunx --bun vitest run --config vitest.ssr.config.ts");
+    expect(reactJob).not.toContain("continue-on-error:");
+    expect(reactJob).toContain("uses: ./.github/actions/ci-content-hash-write");
     expect(svelteCollect).toContain(
       "bunx --bun vitest --merge-reports --project chromium --coverage",
     );
@@ -373,13 +384,14 @@ describe("R0 release wiring — CI lanes", () => {
     const docsSiteJob = ciJob(ci, "docs-site");
     expect(docsSiteJob).toContain("bun run build:docs");
     expect(docsSiteJob).toContain("bun run check:pages-links");
-    // build job must still generate apps/docs/.svelte-kit before type-aware
+    // The lint job must generate apps/docs/.svelte-kit before type-aware lint
     // (docs tsconfig extends it); sync used to come free via monlithic check:docs.
-    const buildJob = ciJob(ci, "build");
-    const syncAt = buildJob.indexOf("svelte-kit sync");
-    const typeAwareAt = buildJob.indexOf("lint:type-aware");
+    const lintJob = ciJob(ci, "type-aware-lint");
+    const syncAt = lintJob.indexOf("svelte-kit sync");
+    const typeAwareAt = lintJob.indexOf("run: bun run lint:type-aware");
     expect(syncAt).toBeGreaterThan(-1);
     expect(typeAwareAt).toBeGreaterThan(syncAt);
+    expect(lintJob).toContain("execution: type_aware_lint");
 
     // actions-security scans composites after extraction (zizmor path scope).
     const actionsSecurity = ciJob(ci, "actions-security");
@@ -402,6 +414,15 @@ describe("R0 release wiring — CI lanes", () => {
     expect(pathRouting).toContain("ci_actions");
     expect(read("scripts/ci-routing/content-hash.ts")).toContain("bypass_content_cache");
     expect(read("CONTRIBUTING.md")).toContain("content-hash");
+  });
+
+  it("skips only the generated search index in type-aware lint", () => {
+    const { scripts } = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
+    const lint = scripts["lint:type-aware:run"] ?? "";
+    expect(lint.match(/--ignore-pattern (\S+)/g)).toEqual([
+      "--ignore-pattern apps/docs/src/lib/generated/search-index.ts",
+    ]);
+    expect(lint).toEndWith(" .");
   });
 
   it("enforces retained memory on path-routed bench-smoke CI jobs", () => {

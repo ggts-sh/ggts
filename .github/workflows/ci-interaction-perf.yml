@@ -36,8 +36,6 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/ci-setup-bun
       - uses: ./.github/actions/ci-bun-install
-        with:
-          cache_key_prefix: bun-container
       - uses: ./.github/actions/ci-download-packages-dist
       - name: build docs for interaction performance fixtures
         run: DOCS_BUILD_MODE=cloudflare-preview bun run build:docs

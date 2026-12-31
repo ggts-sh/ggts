@@ -67,10 +67,9 @@ jobs:
           shard: ${{ matrix.shard }}/4
       - uses: ./.github/actions/ci-bun-install
         if: steps.content_hash.outputs.hit != 'true'
-        with:
-          cache_key_prefix: bun-container
-      - uses: ./.github/actions/ci-download-packages-dist
+      - name: build spec/core/compose dist (package exports point at dist/)
         if: steps.content_hash.outputs.hit != 'true'
+        run: bun run build:ts
       - name: assert playwright npm/container version sync (packages/svelte)
         if: steps.content_hash.outputs.hit != 'true'
         uses: ./.github/actions/ci-assert-playwright-version-sync
