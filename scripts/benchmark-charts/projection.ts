@@ -36,7 +36,7 @@ export const BENCHMARK_CHART_CARDS = ${JSON.stringify(entries)} as const;
   );
 }
 
-/** Embed the four selected comparisons as one faceted SVG. */
+/** Embed the four selected comparisons as one faceted SVG for each color scheme. */
 export async function readmeSource(
   source: string,
   gridLabel: string,
@@ -45,9 +45,17 @@ export async function readmeSource(
   const block =
     /<!-- framework-benchmark-charts:start -->[\s\S]*?<!-- framework-benchmark-charts:end -->/;
   if (!block.test(source)) throw new Error("README is missing framework benchmark markers");
+  const directory = "apps/docs/static/benchmarks";
   const updated = source.replace(
     block,
-    `<!-- framework-benchmark-charts:start -->\n\n![${gridLabel}](apps/docs/static/benchmarks/${BENCHMARK_GRID.filename})\n\n<!-- framework-benchmark-charts:end -->`,
+    `<!-- framework-benchmark-charts:start -->
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="${directory}/${BENCHMARK_GRID.darkFilename}">
+  <img alt="${gridLabel}" src="${directory}/${BENCHMARK_GRID.filename}" width="${BENCHMARK_GRID.width}">
+</picture>
+
+<!-- framework-benchmark-charts:end -->`,
   );
   return format(updated, { ...(await resolveConfig(path)), filepath: path });
 }

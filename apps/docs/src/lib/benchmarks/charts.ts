@@ -3,7 +3,7 @@
  * The generator reads a committed measurement snapshot; bars sort by
  * measured time, fastest first.
  */
-import { registerAll, renderToSVGString } from "@ggts-sh/core";
+import { registerAll, renderToSVGString, runPipeline } from "@ggts-sh/core";
 
 // Headless full-grammar rendering (#1420): explicit opt-in.
 registerAll();
@@ -11,50 +11,74 @@ registerAll();
 import type { PortableSpec, ThemeSpec } from "@ggts-sh/spec";
 import { validate } from "@ggts-sh/spec";
 
-/** Docs site accent (app.css --accent, light site) — the ggsvelte bar. */
-export const BENCH_GGSVELTE_FILL = "#4269d0";
-/** Dark-shell accent (app.css --accent under data-theme="dark"). */
-export const BENCH_GGSVELTE_FILL_DARK = "#7ea1f0";
-/** Neutral grey for peer bars — only the subject is shaded. */
-export const BENCH_PEER_FILL = "#c9cfda";
+import { FONT_METRICS } from "../../../../../packages/core/src/layout/font-metrics.js";
+import { MetricsTableMeasurer } from "../../../../../packages/core/src/layout/measure.js";
 
-/** Clean card look: no grid, no panel border, transparent strips (bun-style). */
-const BENCH_THEME: ThemeSpec = {
-  name: "light",
-  grid: "transparent",
-  panelBorder: "transparent",
-  stripFill: "transparent",
+export type BenchmarkMode = "light" | "dark";
+
+interface BenchmarkColors {
+  readonly paper: string;
+  readonly frame: string;
+  readonly ink: string;
+  readonly mutedInk: string;
+  /** The ggts bar. */
+  readonly subject: string;
+  readonly peer: string;
+}
+
+/**
+ * An SVG in an `<img>` cannot read the page's CSS, so each mode is a separate
+ * file with its own colors. They match the docs shell tokens.
+ */
+export const BENCHMARK_COLORS: Readonly<Record<BenchmarkMode, BenchmarkColors>> = {
+  light: {
+    paper: "#ffffff",
+    frame: "#d9dee8",
+    ink: "#172033",
+    mutedInk: "#5e6878",
+    subject: "#4269d0",
+    peer: "#c3cad6",
+  },
+  dark: {
+    paper: "#11151d",
+    frame: "#394354",
+    ink: "#e9edf4",
+    mutedInk: "#aab4c4",
+    subject: "#86a5ff",
+    peer: "#4d586b",
+  },
 };
 
 /**
- * Fallbacks baked into the dark-site SVG (`bench-*-dark-site.svg`). These
- * mirror MARKS_ONLY_DARK_SITE_ROLES + the dark-shell accent: transparent
- * paper (host card bg shows through), light ink/axis/ticks. Peer grey and
- * band/measure positions are unchanged; only chrome recolors.
+ * Space between the frame and the chart. The chart keeps some room of its own
+ * beside the library labels and below the last bar, so these numbers differ to
+ * make the visible space the same on all four sides.
  */
-const DARK_SITE_FALLBACKS: Record<string, string> = {
-  "var(--gg-paper, #ffffff)": "var(--gg-paper, transparent)",
-  "var(--gg-panel, #ffffff)": "var(--gg-panel, transparent)",
-  "var(--gg-ink, #333333)": "var(--gg-ink, #e9edf4)",
-  "var(--gg-stripText, #333333)": "var(--gg-stripText, #e9edf4)",
-  "var(--gg-axisText, #4d4d4d)": "var(--gg-axisText, #aab4c4)",
-  "var(--gg-tickColor, #b3b3b3)": "var(--gg-tickColor, #e9edf4)",
-  // Subject bar accent: dark-shell blue.
-  [BENCH_GGSVELTE_FILL]: BENCH_GGSVELTE_FILL_DARK,
-};
+const FRAME_INSET = { top: 16, right: 8, bottom: 0, left: 18 };
+const FRAME_RADIUS = 8;
+/** Space between a bar and the text on each side of it. */
+const LABEL_GAP = 7;
+/** Space after the longest value label; in the grid, the next panel starts there. */
+const LABEL_END_GAP = 8;
+const LABEL_SIZE = 13;
 
-/**
- * Produce the dark-site variant of a rendered light SVG by rebaking the
- * var(--gg-*) fallback literals. External <img>-loaded SVGs cannot inherit
- * host CSS custom properties, so the dark portrait is a separate file whose
- * fallbacks are already dark — same convention as theme-*-dark-site.svg.
- */
-export function benchmarkChartDarkSiteSvg(lightSvg: string): string {
-  let out = lightSvg;
-  for (const [from, to] of Object.entries(DARK_SITE_FALLBACKS)) {
-    out = out.split(from).join(to);
-  }
-  return out;
+function benchmarkTheme(mode: BenchmarkMode): ThemeSpec {
+  const colors = BENCHMARK_COLORS[mode];
+  return {
+    // Both modes start from one theme, so only the colors differ.
+    name: "light",
+    paper: colors.paper,
+    panel: colors.paper,
+    ink: colors.ink,
+    subtitleColor: colors.mutedInk,
+    axisText: colors.ink,
+    axisTextSize: LABEL_SIZE,
+    stripText: colors.ink,
+    stripFill: "transparent",
+    grid: "transparent",
+    panelBorder: "transparent",
+    ticksY: false,
+  };
 }
 
 export interface BenchmarkBar {
@@ -80,6 +104,7 @@ export interface BenchmarkChartInput {
 
 export const BENCHMARK_GRID = {
   filename: "bench-core-svg-grid.svg",
+  darkFilename: "bench-core-svg-grid-dark-site.svg",
   width: 720,
   height: 370,
 };
@@ -97,54 +122,62 @@ function libsByAscendingValue(bars: readonly BenchmarkBar[]): readonly string[] 
  * values, like bun's bundler chart. The title and subtitle identify the
  * workload on the homepage tab.
  */
-export function benchmarkChartSpec(input: BenchmarkChartInput): PortableSpec {
+export function benchmarkChartSpec(
+  input: BenchmarkChartInput,
+  mode: BenchmarkMode = "light",
+): PortableSpec {
   return {
-    ...benchmarkBarsSpec(libsByAscendingValue(input.bars)),
+    ...benchmarkBarsSpec(libsByAscendingValue(input.bars), mode),
     data: { values: input.bars.map((bar) => ({ ...bar })) },
     labs: { title: input.title, subtitle: input.subtitle, x: "" },
   };
 }
 
-function benchmarkBarsSpec(libs: readonly string[], labelSize = 12): PortableSpec {
+/** Bars start at the panel edge. `room` is the space past the longest bar. */
+function timeScale(room: number): NonNullable<NonNullable<PortableSpec["scales"]>["y"]> {
+  return { type: "linear", zero: true, nice: false, expand: { mult: [0, room] } };
+}
+
+function benchmarkBarsSpec(libs: readonly string[], mode: BenchmarkMode): PortableSpec {
+  const colors = BENCHMARK_COLORS[mode];
   return {
     aes: { x: { field: "lib" }, y: { field: "value" } },
     layers: [
       {
         geom: "col",
         aes: { fill: { field: "kind" } },
-        params: { width: 0.62 },
+        params: { width: 0.6 },
       },
       {
         geom: "text",
         aes: { label: { field: "label" } },
         // Under coord flip, pre-flip dy pushes the label past the bar end.
-        params: { anchor: "start", dx: 0, dy: -6, size: labelSize },
+        params: { anchor: "start", dx: 0, dy: -LABEL_GAP, size: LABEL_SIZE },
       },
     ],
     scales: {
       // Coord flip paints the first band at the bottom.
       x: { type: "band", domain: [...libs], reverse: true },
-      // Start bars next to the library labels and leave room for end labels.
-      y: { type: "linear", zero: true, expand: { mult: [0, 0.49] } },
+      y: timeScale(0),
       fill: {
         type: "manual",
         domain: ["ggsvelte", "peer"],
-        range: [BENCH_GGSVELTE_FILL, BENCH_PEER_FILL],
+        range: [colors.subject, colors.peer],
       },
     },
     coord: { type: "flip" },
     guides: { fill: { type: "none" }, y: { type: "none" } },
-    theme: BENCH_THEME,
+    theme: benchmarkTheme(mode),
   };
 }
 
 export function benchmarkGridSpec(
   panels: readonly { chart: BenchmarkChartInput; facetLabel: string }[],
   libs: readonly string[],
+  mode: BenchmarkMode = "light",
 ): PortableSpec {
-  const bars = benchmarkBarsSpec(libs, 14);
   return {
-    ...bars,
+    ...benchmarkBarsSpec(libs, mode),
     data: {
       values: panels.flatMap(({ chart, facetLabel }) =>
         chart.bars.map((bar) => ({ ...bar, workload: facetLabel })),
@@ -162,8 +195,25 @@ export function benchmarkGridSpec(
       subtitle: "Median time including paint · Lower is better",
       x: "",
     },
-    theme: { ...BENCH_THEME, axisTextSize: 14, stripSize: 14, stripWeight: 650, ticksY: false },
+    theme: { ...benchmarkTheme(mode), stripSize: 13, stripWeight: 650 },
   };
+}
+
+const measurer = new MetricsTableMeasurer(FONT_METRICS);
+
+/**
+ * The part of the time axis past the longest bar, as a share of that bar, that
+ * fits every value label in the panel.
+ */
+function labelRoom(charts: readonly BenchmarkChartInput[], panelWidth: number): number {
+  const rooms = charts.flatMap(({ bars }) => {
+    const longest = Math.max(...bars.map((bar) => bar.value));
+    return bars.map((bar) => {
+      const label = LABEL_GAP + measurer.measureWidth(bar.label, LABEL_SIZE) + LABEL_END_GAP;
+      return (panelWidth * (bar.value / longest)) / (panelWidth - label) - 1;
+    });
+  });
+  return Math.max(0, ...rooms);
 }
 
 export function benchmarkGridLabel(
@@ -192,26 +242,100 @@ function escapeXml(text: string): string {
  */
 export function benchmarkChartSvg(
   input: BenchmarkChartInput,
-  options: { readonly width: number; readonly height: number },
+  options: BenchmarkSvgOptions,
 ): string {
-  return renderBenchmarkSvg(benchmarkChartSpec(input), input.id, input.ariaLabel, options);
+  return renderBenchmarkSvg(
+    benchmarkChartSpec(input, options.mode),
+    [input],
+    input.id,
+    input.ariaLabel,
+    options,
+  );
 }
 
-export function renderBenchmarkSvg(
+export function benchmarkGridSvg(
+  panels: readonly { chart: BenchmarkChartInput; facetLabel: string }[],
+  libs: readonly string[],
+  mode: BenchmarkMode,
+): string {
+  return renderBenchmarkSvg(
+    benchmarkGridSpec(panels, libs, mode),
+    panels.map((panel) => panel.chart),
+    "core-svg-grid",
+    benchmarkGridLabel(panels),
+    { ...BENCHMARK_GRID, mode },
+  );
+}
+
+interface BenchmarkSvgOptions {
+  readonly width: number;
+  readonly height: number;
+  readonly mode: BenchmarkMode;
+}
+
+function renderBenchmarkSvg(
   spec: PortableSpec,
+  charts: readonly BenchmarkChartInput[],
   id: string,
   ariaLabel: string,
-  options: { readonly width: number; readonly height: number },
+  { width, height, mode }: BenchmarkSvgOptions,
 ): string {
-  const result = validate(spec);
-  if (!result.ok) {
+  const size = {
+    width: width - FRAME_INSET.left - FRAME_INSET.right,
+    height: height - FRAME_INSET.top - FRAME_INSET.bottom,
+  };
+  const checked = (candidate: PortableSpec): PortableSpec => {
+    const result = validate(candidate);
+    if (result.ok) return candidate;
     const first = result.errors[0];
     throw new Error(
       `benchmark chart "${id}" failed validation: ${first?.code} at ${first?.path}: ${first?.message}`,
     );
-  }
-  const label = escapeXml(ariaLabel);
-  return renderToSVGString(spec, options)
-    .replace(/aria-label="[^"]*"/, `aria-label="${label}"`)
-    .replace(/<title>[^<]*<\/title>/, `<title>${label}</title>`);
+  };
+  // The time axis has no guide, so its expansion does not change the panel width.
+  const { scene } = runPipeline(checked(spec), size);
+  const room = labelRoom(charts, Math.min(...scene.panels.map((panel) => panel.width)));
+  const svg = renderToSVGString(
+    checked({
+      ...spec,
+      scales: {
+        ...spec.scales,
+        y: timeScale(room),
+      },
+    }),
+    size,
+  );
+  return framed(svg, { width, height }, BENCHMARK_COLORS[mode], escapeXml(ariaLabel));
+}
+
+function replaceIn(source: string, pattern: RegExp, next: string): string {
+  if (source.search(pattern) < 0) throw new Error(`benchmark SVG has no match for ${pattern}`);
+  return source.replace(pattern, next);
+}
+
+/**
+ * Replace the chart's own paper with a bordered card. Start each panel title at
+ * its bars, and give the library labels the same gap as the value labels.
+ */
+function framed(
+  svg: string,
+  { width, height }: { readonly width: number; readonly height: number },
+  colors: BenchmarkColors,
+  label: string,
+): string {
+  const { left, top } = FRAME_INSET;
+  const card = `<rect class="bench-frame" x="${0.5 - left}" y="${0.5 - top}" width="${width - 1}" height="${height - 1}" rx="${FRAME_RADIUS}" fill="${colors.paper}" stroke="${colors.frame}"/>`;
+  let out = replaceIn(
+    svg,
+    / width="[^"]*" height="[^"]*" viewBox="[^"]*"/,
+    ` width="${width}" height="${height}" viewBox="${-left} ${-top} ${width} ${height}"`,
+  );
+  out = replaceIn(out, /aria-label="[^"]*"/, `aria-label="${label}"`);
+  out = replaceIn(out, /<title>[^<]*<\/title>/, `<title>${label}</title>`);
+  out = replaceIn(out, /<rect class="gg-paper"[^>]*\/>/, card);
+  out = replaceIn(out, /<text x="-3" /g, `<text x="${-LABEL_GAP}" `);
+  return out.replaceAll(
+    /(<g class="gg-strip"[^>]*><rect [^>]*\/><text) x="[^"]*"([^>]*) text-anchor="middle"/g,
+    '$1 x="0"$2 text-anchor="start"',
+  );
 }
