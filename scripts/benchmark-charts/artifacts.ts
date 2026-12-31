@@ -55,14 +55,16 @@ export async function benchmarkChartArtifacts(
   publish = false,
 ): Promise<ArtifactGroup> {
   const committed = readSnapshot(root);
-  const snapshot = publish
-    ? validateSnapshot({
-        ...committed,
-        browser: readJson("browser.json", root) as BrowserResults,
-        bundles: readJson("bundles.json", root) as BundleResults,
-        ssr: readJson("ssr.json", root) as SsrResults,
-      })
-    : committed;
+  const snapshot = validateSnapshot(
+    publish
+      ? {
+          ...committed,
+          browser: readJson("browser.json", root) as BrowserResults,
+          bundles: readJson("bundles.json", root) as BundleResults,
+          ssr: readJson("ssr.json", root) as SsrResults,
+        }
+      : committed,
+  );
   const { files, cards, generatedAt, gridLabel } = build(snapshot);
   const output = join(root, "apps/docs/static/benchmarks");
   const readmePath = join(root, "README.md");

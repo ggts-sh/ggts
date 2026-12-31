@@ -245,7 +245,9 @@ describe("published chart cards", () => {
           expect(label.start - bar.end).toBeCloseTo(7, 1);
           expect(Math.abs(label.middle - bar.middle)).toBeLessThanOrEqual(0.5);
         }
-        const steps = bars.slice(1).map((bar, index) => bar.middle - bars[index]!.middle);
+        // The bars are in the order of their values. The panels of the grid share one order of rows.
+        const rows = bars.map((bar) => bar.middle).toSorted((x, y) => x - y);
+        const steps = rows.slice(1).map((middle, index) => middle - rows[index]!);
         for (const step of steps) expect(step).toBeCloseTo(steps[0]!, 1);
         return (
           width -
@@ -376,7 +378,13 @@ describe("benchmark claim integrity", () => {
           })),
         ),
       },
-      bundles: { generatedAt: browser.generatedAt, provenance: browser.provenance, results: [] },
+      bundles: {
+        generatedAt: browser.generatedAt,
+        provenance: browser.provenance,
+        results: LIBS.filter((lib) => lib.bundle).flatMap((lib) =>
+          lib.scenarios.map((scenario) => ({ lib: lib.id, scenario, ok: true, gzipKB: 1 })),
+        ),
+      },
       ssr: {
         generatedAt: browser.generatedAt,
         provenance: browser.provenance,
@@ -409,6 +417,12 @@ describe("benchmark claim integrity", () => {
         },
       }),
     ).toThrow(/SVG adapter/);
+    for (const lib of ["ggsvelte-ggplot-lean", "ggsvelte-react-static"]) {
+      const results = snapshot.bundles.results.filter((cell) => cell.lib !== lib);
+      expect(() =>
+        validateSnapshot({ ...snapshot, bundles: { ...snapshot.bundles, results } }),
+      ).toThrow(`Published bundle matrix is incomplete: ${lib}/scatter-color`);
+    }
     expect(() =>
       validateSnapshot({
         ...snapshot,

@@ -134,6 +134,17 @@ export function validateSnapshot(snapshot: PublishedSnapshot): PublishedSnapshot
       }
     }
   }
+  for (const lib of LIBS.filter((entry) => entry.bundle)) {
+    for (const scenario of lib.scenarios) {
+      if (
+        !snapshot.bundles.results.some(
+          (entry) => entry.lib === lib.id && entry.scenario === scenario && entry.ok,
+        )
+      ) {
+        throw new Error(`Published bundle matrix is incomplete: ${lib.id}/${scenario}`);
+      }
+    }
+  }
   if (snapshot.renderer) validateRendererSnapshot(snapshot.renderer);
   return snapshot;
 }
@@ -158,14 +169,15 @@ function validateRendererSnapshot(renderer: BrowserResults): void {
   }
 }
 
+/** The committed snapshot, not validated: a publish replaces its measurements first. */
 export function readSnapshot(root = ROOT): PublishedSnapshot {
   const competitive = join(root, "benchmarks", "competitive");
-  return validateSnapshot({
+  return {
     ...(JSON.parse(readFileSync(join(competitive, "published.json"), "utf8")) as PublishedSnapshot),
     renderer: JSON.parse(
       readFileSync(join(competitive, "published-svg.json"), "utf8"),
     ) as BrowserResults,
-  });
+  };
 }
 
 export function timingMs(
