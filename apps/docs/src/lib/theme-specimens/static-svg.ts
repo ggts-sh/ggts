@@ -1,7 +1,4 @@
-/**
- * The static charts of the Themes and Palettes pages. The live charts load when the
- * reader asks for one, because the chart code blocks the page for some time.
- */
+/** The static charts of the Themes and Palettes pages. */
 import { registerAll, renderToSVGString } from "@ggts-sh/core";
 import { aes, gg, type ThemeName } from "@ggts-sh/spec";
 

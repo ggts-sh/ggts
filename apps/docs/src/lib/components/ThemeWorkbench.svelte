@@ -22,7 +22,7 @@
   let scheme = $state<Theme["scheme"]>("observable10");
   let Chart = $state<typeof import("./ThemeWorkbenchChart.svelte").default>();
 
-  /** Each theme has a palette that agrees with its paper. */
+  /** Selects a theme and the palette of that theme. */
   function choose(name: string): void {
     theme = THEME_OPTIONS.find((option) => option.name === name)!;
     scheme = theme.scheme;
@@ -37,14 +37,20 @@
     });
   }
 
+  /** A text selection that ends on the backdrop does not close the dialog. */
+  let pressedBackdrop = false;
+
   function closeFromBackdrop(event: MouseEvent): void {
-    if (event.target === dialog) dialog?.close();
+    if (pressedBackdrop && event.target === dialog) dialog?.close();
   }
 </script>
 
 <dialog
   bind:this={dialog}
   aria-labelledby="theme-workbench-heading"
+  onpointerdown={(event) => {
+    pressedBackdrop = event.target === dialog;
+  }}
   onclick={closeFromBackdrop}
   onclose={() => trigger?.focus()}
 >
@@ -87,7 +93,7 @@
               </select>
             </div>
           </div>
-          <CodeTabs tabs={themeSnippets(theme.name, scheme)} height="25.5rem" />
+          <CodeTabs tabs={themeSnippets(theme.name, scheme)} height="28.5rem" />
         </div>
       </div>
     </div>
@@ -114,12 +120,16 @@
   }
 
   .panel {
-    padding: 0.5rem 1.25rem 1.25rem;
+    padding: 0 1.25rem 1.25rem;
   }
 
   header {
+    position: sticky;
+    z-index: 1;
+    top: 0;
     display: flex;
-    min-height: 3rem;
+    min-height: 3.5rem;
+    background: var(--site-paper);
     align-items: center;
     justify-content: space-between;
   }

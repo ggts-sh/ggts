@@ -22,5 +22,8 @@ export function themeComparisonChart(theme: ThemeName, scheme: SchemeName) {
 
 /** The paper color of an SVG chart, for the card around it. A theme without paper gets white. */
 export function paperOf(svg: string): string {
-  return /class="gg-paper"[^>]* fill="var\(--gg-paper, (#\w+)\)"/.exec(svg)?.[1] ?? "#ffffff";
+  if (!svg.includes('class="gg-paper"')) return "#ffffff";
+  const color = /var\(--gg-paper, (#\w+)\)/.exec(svg)?.[1];
+  if (color === undefined) throw new Error("The chart has paper without a color");
+  return color;
 }

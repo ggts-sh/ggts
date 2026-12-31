@@ -1,6 +1,10 @@
 import { THEME_GROUPS, THEME_OPTIONS } from "$lib/catalog/themes";
 import { paperOf } from "$lib/theme-specimens/comparison";
 
+/**
+ * The HTML has each chart two times, as markup and as page data. Brotli makes
+ * the page of 510 KB a transfer of 25 KB, less than 32 requests for images.
+ */
 const CHARTS = import.meta.glob<string>("$lib/generated/theme-cards/*.svg", {
   eager: true,
   import: "default",

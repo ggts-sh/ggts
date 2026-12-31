@@ -40,12 +40,14 @@ const PRICES = `const prices = [
   { year: 1820, index: 69, series: "Stocks" },
   { year: 1800, index: 47, series: "Bread" },
   { year: 1820, index: 48, series: "Bread" },
+  { year: 1800, index: 38, series: "Exports" },
+  { year: 1820, index: 50, series: "Exports" },
 ];`;
 
 /** One chart with a theme and a palette, in each language. */
 export function themeSnippets(theme: ThemeName, scheme: SchemeName) {
   const svelte = `<script lang="ts">
-  import { GeomLine, GGPlot, ScaleColorDiscrete, Theme } from "@ggts-sh/svelte";
+  import { GeomLine, GGPlot, Labs, ScaleColorDiscrete, Theme } from "@ggts-sh/svelte";
 
   ${PRICES.replaceAll("\n", "\n  ")}
 </script>
@@ -54,8 +56,9 @@ export function themeSnippets(theme: ThemeName, scheme: SchemeName) {
   <GeomLine />
   <ScaleColorDiscrete scheme="${scheme}" />
   <Theme name="${theme}" />
+  <Labs title="Stocks, bread, and exports" />
 </GGPlot>`;
-  const react = `import { GeomLine, GGPlot, ScaleColorDiscrete, Theme } from "@ggts-sh/react";
+  const react = `import { GeomLine, GGPlot, Labs, ScaleColorDiscrete, Theme } from "@ggts-sh/react";
 
 ${PRICES}
 
@@ -65,6 +68,7 @@ export function Chart() {
       <GeomLine />
       <ScaleColorDiscrete scheme="${scheme}" />
       <Theme name="${theme}" />
+      <Labs title="Stocks, bread, and exports" />
     </GGPlot>
   );
 }`;
@@ -76,6 +80,7 @@ export const chart = gg(prices, aes({ x: "year", y: "index", color: "series" }))
   .geomLine()
   .scaleColorDiscrete({ scheme: "${scheme}" })
   .theme("${theme}")
+  .labs({ title: "Stocks, bread, and exports" })
   .spec();`;
   return [
     { label: "Svelte", code: svelte, language: "svelte" },

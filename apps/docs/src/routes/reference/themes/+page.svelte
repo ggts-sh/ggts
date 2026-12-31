@@ -40,8 +40,8 @@
     <a href={`${base}/reference/palettes`}>palette schemes on color scales</a>.
   </p>
   <p>
-    Visual portraits of every built-in live on the
-    <a href={`${base}/themes`}>Themes showcase</a>.
+    The <a href={`${base}/themes`}>Themes page</a> shows one chart in each built-in
+    theme.
   </p>
 
   <h2 id="components">Components</h2>
@@ -195,8 +195,7 @@
   <h2 id="see-also">See also</h2>
   <ul>
     <li>
-      <a href={`${base}/themes`}>Themes showcase</a> — one chart in each built-in
-      theme
+      <a href={`${base}/themes`}>Themes</a> — one chart in each built-in theme
     </li>
     <li>
       <a href={`${base}/reference/palettes`}>Palettes reference</a> — scheme names

@@ -174,6 +174,24 @@ describe("React host parity", () => {
     expect(result.queryByText("Record b")).toBeNull();
   });
 
+  it("uses Escape only when it closes a tooltip, so a dialog around the chart can close", () => {
+    const result = render(
+      <GGPlot data={rows} aes={aes} width={480} height={320}>
+        <GeomPoint />
+        <Inspect pin contentMode="interactive" content={() => <button>Details</button>} />
+      </GGPlot>,
+    );
+    const capture = result.container.querySelector(".gg-capture")!;
+    // `fireEvent` returns false when a handler prevents the default action.
+    expect(fireEvent.keyDown(capture, { key: "Escape" })).toBe(true);
+    fireEvent.keyDown(capture, { key: "Home" });
+    expect(fireEvent.keyDown(capture, { key: "Escape" })).toBe(false);
+    fireEvent.keyDown(capture, { key: "Home" });
+    fireEvent.keyDown(capture, { key: "Enter" });
+    expect(fireEvent.keyDown(result.getByText("Details"), { key: "Escape" })).toBe(false);
+    expect(fireEvent.keyDown(capture, { key: "Escape" })).toBe(true);
+  });
+
   it("persists keyboard interval selections in a shared controller", () => {
     const interaction = createPlotInteraction();
     const scope = { keys: "rows", x: "x", y: "y" };

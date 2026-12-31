@@ -395,7 +395,8 @@ export function usePlotInteractions(input: {
   };
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === "Escape") {
-      event.preventDefault();
+      // A chart with nothing to close leaves the key to a dialog around it.
+      if (brushRef.current !== null || inspectionRef.current !== null) event.preventDefault();
       cancelBrush();
       closeInspection("keyboard");
       return;

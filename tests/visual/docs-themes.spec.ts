@@ -114,7 +114,7 @@ test("a theme card opens a chart, a palette choice, and code to copy", async ({
   await expect(card).toBeFocused();
 });
 
-test("the live chart shows the values at the pointer", async ({ page }) => {
+test("Escape closes the tooltip of the chart, and then the dialog", async ({ page }) => {
   await page.goto("/themes");
   await waitForHydration(page);
   await themeButton(page, "Dark").click();
@@ -122,6 +122,30 @@ test("the live chart shows the values at the pointer", async ({ page }) => {
   await chart.focus({ timeout: 60_000 });
   await page.keyboard.press("ArrowRight");
   await expect(page.getByRole("tooltip")).toContainText("Exports");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(themeButton(page, "Dark")).toBeFocused();
+});
+
+test("a click on the backdrop closes the dialog, and a text selection does not", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/themes");
+  await waitForHydration(page);
+  await themeButton(page, "Economist").click();
+  const dialog = page.getByRole("dialog");
+  const code = (await dialog.getByRole("region", { name: "Code example" }).boundingBox())!;
+  await page.mouse.move(code.x + 40, code.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(5, 400, { steps: 5 });
+  await page.mouse.up();
+  await expect(dialog).toBeVisible();
+  await page.mouse.click(5, 400);
+  await expect(dialog).toHaveCount(0);
 });
 
 test("the themes page loads the chart code when a card opens", async ({ page }) => {
@@ -167,7 +191,12 @@ for (const mode of ["light", "dark"]) {
         expect(box.y + box.height).toBeLessThanOrEqual(height);
         expect(await dialog.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
         expect(await wcagViolations(page), name).toEqual([]);
-        await dialog.getByRole("button", { name: "Close" }).click();
+        await dialog.evaluate((node) => {
+          node.scrollTo(0, node.scrollHeight);
+        });
+        const close = dialog.getByRole("button", { name: "Close" });
+        expect((await close.boundingBox())!.y).toBeGreaterThanOrEqual(0);
+        await close.click();
         await expect(dialog).toHaveCount(0);
       }
     });

@@ -245,6 +245,7 @@ function PlotTooltip({
       onPointerLeave={onLeave}
       onKeyDown={(event) => {
         if (event.key === "Escape") {
+          event.preventDefault();
           event.stopPropagation();
           onClose("keyboard");
         }

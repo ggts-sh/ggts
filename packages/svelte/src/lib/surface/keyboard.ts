@@ -208,7 +208,8 @@ export function resolveSurfaceKeyAction(input: SurfaceKeyboardInput): SurfaceKey
 
   if (key === "Escape") {
     return {
-      preventDefault: true,
+      // A chart with nothing to close leaves the key to a dialog around it.
+      preventDefault: hasDraft || input.hasInspection,
       action: {
         type: "escape",
         // Without a built-in tool rail, Escape must never switch an idle area
