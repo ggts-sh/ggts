@@ -81,6 +81,11 @@ jobs:
       - name: tsrs examples corpus
         if: steps.content_hash.outputs.hit != 'true'
         run: bun run check:examples
+      # knip resolves $lib, $scripts, and ./$types through the generated
+      # apps/docs/.svelte-kit files. Without them it reports unresolved imports.
+      - name: svelte-kit sync (apps/docs paths for knip)
+        if: steps.content_hash.outputs.hit != 'true'
+        run: cd apps/docs && bun x svelte-kit sync
       - name: knip
         if: steps.content_hash.outputs.hit != 'true'
         run: bun run knip

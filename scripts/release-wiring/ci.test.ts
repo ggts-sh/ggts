@@ -392,6 +392,11 @@ describe("R0 release wiring — CI lanes", () => {
     expect(syncAt).toBeGreaterThan(-1);
     expect(typeAwareAt).toBeGreaterThan(syncAt);
     expect(lintJob).toContain("execution: type_aware_lint");
+    // knip resolves $lib, $scripts, and ./$types through the same generated files.
+    const buildJob = ciJob(ci, "build");
+    const buildSyncAt = buildJob.indexOf("svelte-kit sync");
+    expect(buildSyncAt).toBeGreaterThan(-1);
+    expect(buildJob.indexOf("run: bun run knip")).toBeGreaterThan(buildSyncAt);
 
     // actions-security scans composites after extraction (zizmor path scope).
     const actionsSecurity = ciJob(ci, "actions-security");

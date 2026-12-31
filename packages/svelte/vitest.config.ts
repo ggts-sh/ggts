@@ -1,6 +1,8 @@
 // Component tests: vitest 4 browser mode, Playwright's three browser engines —
 // the same harness pattern as the retired spikes/browser suites. Versions are
 // pinned together with the CI Playwright container (asserted in CI).
+import { fileURLToPath } from "node:url";
+
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { coverageBase } from "./vitest.coverage.js";
 import { playwright } from "@vitest/browser-playwright";
@@ -11,7 +13,19 @@ import { ggplotSsrEndpoint } from "./tests/helpers/ggplot-ssr-endpoint.js";
 
 export default defineConfig({
   plugins: [svelte(), ggplotSsrEndpoint()],
-  resolve: { dedupe: ["svelte"] },
+  resolve: {
+    dedupe: ["svelte"],
+    // tests/legend/color-example.test.ts renders a file from examples/, which
+    // imports the published name. Resolve that name to the source: this suite
+    // tests the source, and dist/ is not built in its CI jobs. An unresolved
+    // import also stops Vite's dependency scan for every other test.
+    alias: [
+      {
+        find: /^@ggts-sh\/svelte$/,
+        replacement: fileURLToPath(new URL("./src/lib/index.ts", import.meta.url)),
+      },
+    ],
+  },
   // Every test file loads its modules again in a new iframe, so module requests
   // are most of the run time. Pre-bundle each entry that the tests or
   // src/lib import: an entry that is not in this list adds its relative imports
@@ -42,6 +56,10 @@ export default defineConfig({
       "svelte/reactivity",
       "svelte/store",
       "@testing-library/svelte-core",
+      // A package that Vite finds during the run makes it reload the page, and
+      // the test file that is loading fails to import.
+      "@total-typescript/shoehorn",
+      "axe-core",
     ],
   },
   test: {

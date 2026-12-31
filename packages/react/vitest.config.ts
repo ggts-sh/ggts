@@ -20,6 +20,7 @@ export default defineConfig({
       "@ggts-sh/core/export",
       "@ggts-sh/core/interaction",
       "@ggts-sh/core/svg-live",
+      "@ggts-sh/core/temporal",
       "@ggts-sh/spec",
     ],
   },
