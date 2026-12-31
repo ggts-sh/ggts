@@ -6,6 +6,7 @@
 @import "./styles/base.css";
 @import "./styles/shell.css";
 @import "./styles/code.css";
+@import "./styles/switch.css";
 
 .app-contents {
   display: contents;

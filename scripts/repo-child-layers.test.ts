@@ -6,9 +6,8 @@
  * scales, guides, legend, theme, labs) in favour of declaration-only child
  * layers, and shipped `ggts-codemod` to migrate them. Documentation that
  * still passes them is the loudest possible counter-argument, so this asserts
- * two surfaces are on the child form: the docs app's own Svelte sources plus
- * the getting-started page the guide builds line by line (slice 8), and every
- * Svelte fence in the guide itself (slice 9).
+ * two surfaces are on the child form: the docs app's own Svelte sources
+ * (slice 8), and every Svelte fence in the guide itself (slice 9).
  *
  * For the sources, the check IS the codemod: a file is migrated when running
  * it over that file rewrites nothing (`changes`) and refuses nothing
@@ -25,7 +24,6 @@ import { migratePlotProps } from "../packages/svelte/src/lib/codemod/migrate-plo
 import { deprecatedGrammarPropPattern } from "../packages/compose/src/grammar-families.ts";
 import { GUIDE_PAGES } from "./guide-files.ts";
 import { codeBlocks } from "./guide-code-contract.ts";
-import { foldSakura, QUICKSTART_PAGE_FILENAME, SAKURA_STEPS } from "./quickstart.ts";
 import { SEQUENTIAL_RASTER_SNIPPET } from "../apps/docs/src/lib/theme-specimens/snippets.ts";
 
 const ROOT = join(import.meta.dir, "..");
@@ -57,18 +55,6 @@ describe("the repo's own charts use child layers, not deprecated grammar props",
       expect({
         rewritable: result.changes.map((c) => `${c.prop} (line ${String(c.line)})`),
         manual: result.skipped.map((s) => `${s.prop} (line ${String(s.line)})`),
-      }).toEqual({ rewritable: [], manual: [] });
-    });
-  }
-
-  // Every fold, not just the first and last: the getting-started page shows
-  // one of these per step, and a reader types whichever one is on screen.
-  for (let step = 0; step <= SAKURA_STEPS.length; step += 1) {
-    it(`the ${QUICKSTART_PAGE_FILENAME} at step ${String(step)} needs no migration`, () => {
-      const result = migratePlotProps(foldSakura(step).source);
-      expect({
-        rewritable: result.changes.map((c) => c.prop),
-        manual: result.skipped.map((s) => s.prop),
       }).toEqual({ rewritable: [], manual: [] });
     });
   }

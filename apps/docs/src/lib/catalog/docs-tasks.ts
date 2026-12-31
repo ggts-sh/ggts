@@ -7,7 +7,7 @@ export interface DocsTask {
 export const DOCS_TASKS = [
   {
     label: "Getting started",
-    description: "Install @ggts-sh/svelte and render one chart from a Svelte file.",
+    description: "Draw a first chart in React, Svelte, TypeScript, or an agent sandbox.",
     hrefs: ["/guide/getting-started"],
   },
   {

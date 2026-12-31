@@ -48,14 +48,6 @@ export const DOCS_CONTENT_SCRIPT_PATTERNS: readonly string[] = [
   "scripts/guide-markdown.test.ts",
   "scripts/guide-pages.ts",
   "scripts/guide-pages.test.ts",
-  // sakura-lesson.test.ts split units (content-only unit tests next to the
-  // quickstart generators).
-  "scripts/quickstart/fold.test.ts",
-  "scripts/quickstart/axis.test.ts",
-  "scripts/quickstart/annotations.test.ts",
-  "scripts/quickstart/trend.test.ts",
-  "scripts/quickstart/epochs.test.ts",
-  "scripts/quickstart/layout.test.ts",
   "scripts/docs-seo.ts",
   "scripts/docs-seo-image.ts",
   "scripts/docs-seo.test.ts",
@@ -109,8 +101,6 @@ export const LANE_PATTERNS: Record<ChangeLane, readonly string[]> = {
     "scripts/docs-breadcrumbs.ts",
     "scripts/docs-breadcrumbs.test.ts",
     "scripts/diagnostic-docs.ts",
-    "scripts/quickstart.ts",
-    "scripts/quickstart/**",
     "scripts/cli-docs.ts",
     "scripts/check-guide-snippets.ts",
     "scripts/guide-code-contract.ts",
@@ -214,8 +204,6 @@ export const LANE_PATTERNS: Record<ChangeLane, readonly string[]> = {
     // Packed fixture snippets live here; consumer-compat imports them.
     "scripts/guide-code-contract.ts",
     "scripts/agent-quickstart.ts",
-    "scripts/quickstart.ts",
-    "scripts/quickstart/**",
     "scripts/quickstart-timing.ts",
     "scripts/quickstart-timing.test.ts",
     "scripts/support-matrix.ts",

@@ -8,8 +8,8 @@ Svelte can display the same spec in an application.
 
 In the sandbox project, install the CLI and skill at matching versions:
 
-```sh complete
-{{sandboxInstall}}
+```install complete
+{{sandboxPackages}}
 ```
 
 Keep package.json and the lockfile with the project. Install dependencies

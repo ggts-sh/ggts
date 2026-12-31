@@ -26,7 +26,7 @@ const winners = [
   ["GGPlotStatic", "/guide/production#static-charts"],
   ["palmerPenguins", "/guide/getting-started#bundled-data"],
   ["ThemeHrbr", "/reference/themes#components"],
-  ["renderToSVGString", "/guide/getting-started#headless-rendering"],
+  ["renderToSVGString", "/guide/getting-started#typescript-headless"],
   ["--max-marks", "/reference/cli#max-marks"],
   ["--id-prefix", "/reference/cli#id-prefix"],
   ["date axis", "/guide/scales-guides#date-and-time-axes"],

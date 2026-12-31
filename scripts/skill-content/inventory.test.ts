@@ -34,7 +34,7 @@ import {
   SEQUENTIAL_SCHEME_NAMES,
   THEME_NAMES,
 } from "@ggts-sh/spec";
-import { ROOT, SKILL_DIR, tableCellNames } from "./test-helpers.ts";
+import { SKILL_DIR, tableCellNames } from "./test-helpers.ts";
 
 /**
  * Product themes agents may name — every THEME_NAMES entry except the internal
@@ -46,7 +46,7 @@ const PRODUCT_THEME_NAMES = THEME_NAMES.filter((name) => name !== "test");
  * #1200 postmortem: an agent read PortableSpec.layers[] (marks only) plus a
  * false "are not layers" comment and filed issues claiming Scale/Theme/Guide/
  * Labs/Coord/Facet/Legend were "non-layer grammar components." They are Layer
- * kinds in Svelte. Keep the skill and quickstart from reintroducing that claim.
+ * kinds in Svelte. Keep the skill from reintroducing that claim.
  */
 describe("layer ontology (grammar families are layers)", () => {
   it("SKILL.md states Svelte Layer union and PortableSpec dual vocabulary", () => {
@@ -64,12 +64,6 @@ describe("layer ontology (grammar families are layers)", () => {
     const prose = readFileSync(join(SKILL_DIR, "references", "composition-surfaces.md"), "utf8");
     expect(prose).toMatch(/grammar layer/i);
     expect(prose).not.toMatch(/because they are not layers/i);
-  });
-
-  it("quickstart holds grammar children as plot layers, not non-layers", () => {
-    const steps = readFileSync(join(ROOT, "scripts", "quickstart", "steps.ts"), "utf8");
-    expect(steps).toMatch(/are\*\* plot layers|\*\*are\*\* plot layers|are plot layers/);
-    expect(steps).not.toMatch(/because they are not layers/);
   });
 });
 

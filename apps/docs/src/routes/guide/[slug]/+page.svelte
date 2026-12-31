@@ -3,6 +3,7 @@
   import { base } from "$app/paths";
 
   import CopyForAi from "$lib/components/CopyForAi.svelte";
+  import { attachSwitches } from "$lib/switch-controls";
 
   import type { PageProps } from "./$types";
 
@@ -14,10 +15,12 @@
   <link rel="alternate" type="text/markdown" href={markdownHref} />
 </svelte:head>
 
-{#key data.page.slug}<CopyForAi href={markdownHref} />{/key}
+{#key data.page.slug}
+  <CopyForAi href={markdownHref} />
 
-<!-- The Markdown is part of the repository, never user input. -->
-<article class="guide prose">
-  <!-- eslint-disable-next-line svelte/no-at-html-tags -->
-  {@html data.html}
-</article>
+  <!-- The Markdown is part of the repository, never user input. -->
+  <article class="guide prose" {@attach attachSwitches}>
+    <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+    {@html data.html}
+  </article>
+{/key}

@@ -1,0 +1,130 @@
+/*
+ * One panel at a time, chosen with radio inputs. The markup comes from
+ * `src/lib/code-block.ts`. It works without a script.
+ */
+.switch-panel {
+  display: none;
+}
+
+.switch:has(> .switch-options > :nth-child(1) > input:checked) > .switch-panel:nth-child(2),
+.switch:has(> .switch-options > :nth-child(2) > input:checked) > .switch-panel:nth-child(3),
+.switch:has(> .switch-options > :nth-child(3) > input:checked) > .switch-panel:nth-child(4),
+.switch:has(> .switch-options > :nth-child(4) > input:checked) > .switch-panel:nth-child(5),
+.switch:has(> .switch-options > :nth-child(5) > input:checked) > .switch-panel:nth-child(6) {
+  display: block;
+}
+
+.switch-options {
+  display: flex;
+  gap: 1.1rem;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--site-line);
+  scrollbar-width: none;
+}
+
+.switch-options label {
+  position: relative;
+  display: flex;
+  min-height: 44px;
+  flex: 0 0 auto;
+  align-items: center;
+  border-bottom: 2px solid transparent;
+  color: var(--site-muted);
+  cursor: pointer;
+  font: 500 0.82rem/1 var(--site-font);
+  white-space: nowrap;
+}
+
+/* The input covers its label, so the browser scrolls the label into view. */
+.switch-options input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+  opacity: 0;
+}
+
+.switch-options label:has(input:checked) {
+  border-bottom-color: var(--site-accent);
+  color: var(--site-ink);
+}
+
+/* The bar clips its content, so the focus ring stays inside. */
+.switch-options label:has(input:focus-visible) {
+  outline: 3px solid color-mix(in srgb, var(--site-accent) 72%, transparent);
+  outline-offset: -3px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .switch-options label:hover {
+    color: var(--site-ink);
+  }
+}
+
+/* A switch of sections stays below the site header while the reader scrolls. */
+.switch:not(.switch-code) > .switch-options {
+  position: sticky;
+  z-index: 3;
+  top: var(--site-header-height);
+  gap: 1.5rem;
+  background: var(--site-paper);
+}
+
+.switch:not(.switch-code) > .switch-options label {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+@media (max-width: 30rem) {
+  .switch:not(.switch-code) > .switch-options {
+    gap: 0.7rem;
+  }
+
+  .switch:not(.switch-code) > .switch-options label {
+    font-size: 0.82rem;
+  }
+}
+
+/* The selected option shows the text of this heading. The heading stays for links and for screen readers. */
+.switch-panel[aria-labelledby] > :first-child {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  clip-path: inset(50%);
+  scroll-margin-top: 3.5rem;
+  white-space: nowrap;
+}
+
+/* The options are the title bar of the code block below them. */
+.switch-code {
+  overflow: hidden;
+  margin: 1.5rem 0;
+  border: 1px solid var(--site-line);
+  border-radius: var(--site-card-radius);
+  background: var(--site-code-paper);
+}
+
+.switch-code > .switch-options {
+  padding-inline: 1rem;
+}
+
+.switch-code .code-block {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+/* Forced colors paint a transparent border, so every option would look selected. */
+@media (forced-colors: active) {
+  .switch-options label {
+    border-bottom-color: Canvas;
+  }
+
+  .switch-options label:has(input:checked) {
+    border-bottom-color: Highlight;
+  }
+}

@@ -14,7 +14,12 @@ export const GUIDE_CATALOG = [
   {
     slug: "getting-started",
     title: "Getting started",
-    description: "Render the same chart in an agent sandbox, React, or Svelte.",
+    description: "Draw a first chart in React, Svelte, TypeScript, or an agent sandbox.",
+  },
+  {
+    slug: "coming-from-ggplot2",
+    title: "Coming from ggplot2",
+    description: "The ggts form of ggplot2 aesthetics, geoms, stats, scales, facets, and themes.",
   },
   {
     slug: "statistics-positions",

@@ -13,7 +13,8 @@ same chart in React and Svelte.
 [Themes](https://ggts.sh/themes) ·
 [Interactions](https://ggts.sh/reference/interactions) ·
 [Agent setup](https://ggts.sh/guide/agents) ·
-[Quickstarts](https://ggts.sh/guide/getting-started)
+[Quickstarts](https://ggts.sh/guide/getting-started) ·
+[Coming from ggplot2](https://ggts.sh/guide/coming-from-ggplot2)
 
 ## Benchmarks
 

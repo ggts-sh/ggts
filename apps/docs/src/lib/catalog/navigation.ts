@@ -20,7 +20,10 @@ export const NAVIGATION: Readonly<Record<NavigationOwner, readonly NavigationGro
   docs: [
     {
       heading: "Start",
-      entries: [{ path: "/guide/getting-started", label: "Getting started" }],
+      entries: [
+        { path: "/guide/getting-started", label: "Getting started" },
+        { path: "/guide/coming-from-ggplot2", label: "Coming from ggplot2" },
+      ],
     },
     {
       heading: "Core grammar",

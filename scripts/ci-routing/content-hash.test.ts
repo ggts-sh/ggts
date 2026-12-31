@@ -79,7 +79,7 @@ describe("JOB_CONTENT_INPUTS (split build hashes)", () => {
       expect(inputs, execution).toContain("scripts/docs-seo-image.ts");
       expect(inputs, execution).toContain("scripts/docs-seo.test.ts");
       expect(inputs, execution).toContain("scripts/gen-og-home.ts");
-      expect(inputs, execution).toContain("scripts/quickstart.ts");
+      expect(inputs, execution).toContain("scripts/agent-quickstart.ts");
       expect(inputs, execution).toContain("scripts/guide-code-contract.ts");
       expect(inputs, execution).toContain("scripts/highlight-code.ts");
       for (const file of [
@@ -92,15 +92,15 @@ describe("JOB_CONTENT_INPUTS (split build hashes)", () => {
     }
   });
 
-  test("quickstart modules invalidate docs, journeys, and consumer content hashes", () => {
-    const nested = "scripts/quickstart/steps.ts";
+  test("the quickstart code invalidates docs, journeys, and consumer content hashes", () => {
+    const source = "scripts/agent-quickstart.ts";
     for (const execution of [
       "svelte_check",
       "docs_site",
       "component_journeys",
       "consumer",
     ] as const) {
-      expect(listJobContentPaths(execution, [nested]), execution).toContain(nested);
+      expect(listJobContentPaths(execution, [source]), execution).toContain(source);
     }
   });
 });

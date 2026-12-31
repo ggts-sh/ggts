@@ -46,9 +46,9 @@ test("the README sandbox chart runs through check and render without a framework
   }
 });
 
-test("the complete TypeScript quickstart renders the shared sales chart", () => {
+test("the complete TypeScript quickstart renders the penguin chart", () => {
   const result = Bun.spawnSync([process.execPath, "-e", TYPESCRIPT_QUICKSTART_SOURCE]);
   expect(result.exitCode).toBe(0);
   expect(result.stdout.toString()).toContain("<svg");
-  expect(result.stdout.toString()).toContain("Annual sales");
+  expect(result.stdout.toString()).toContain("Flipper length (mm)");
 });

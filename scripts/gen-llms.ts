@@ -8,6 +8,7 @@
  */
 import { CURRENT_EDITION, THEME_NAMES } from "@ggts-sh/spec";
 
+import { installCommands } from "../apps/docs/src/lib/install-commands";
 import sveltePackage from "../packages/svelte/package.json";
 import { REACT_SPEC_HOST_SOURCE } from "./agent-quickstart";
 import { buildAdvisoriesMd, buildErrorsMd } from "./diagnostic-guides";
@@ -149,6 +150,7 @@ export function buildLlmsIndex(
 const SKILL_REFERENCES: Readonly<Record<string, string>> = {
   agents: "SKILL.md",
   "getting-started": "SKILL.md",
+  "coming-from-ggplot2": "references/geoms-and-stats.md",
   "statistics-positions": "references/geoms-and-stats.md",
   "scales-guides": "references/scales-and-palettes.md",
   "facets-coordinates": "references/composition-surfaces.md",
@@ -167,7 +169,7 @@ export function buildGuideMarkdown(page: GuidePage, facts: DocsDiscoveryFacts): 
     ...body,
     "",
   ].join("\n");
-  return absoluteMarkdownLinks(plainFences(markdown), facts.canonicalBase);
+  return absoluteMarkdownLinks(plainFences(plainDirectives(markdown)), facts.canonicalBase);
 }
 
 /** Remove the flags that only this repository reads, such as `complete`. */
@@ -175,6 +177,16 @@ function plainFences(markdown: string): string {
   return markdown.replaceAll(/^```(\w+) .*$/gm, (_match, language: string) =>
     language === "prompt" ? "```text" : `\`\`\`${language}`,
   );
+}
+
+/** Remove the `:::` directives of the site, and write each `install` fence as its Bun command. */
+function plainDirectives(markdown: string): string {
+  return markdown
+    .replaceAll(/^:::.*\n+/gm, "")
+    .replaceAll(
+      /^```install .*\n(.*)$/gm,
+      (_match, packages: string) => `\`\`\`sh\n${installCommands(packages)[0]!.code}`,
+    );
 }
 
 /** A link between two skill files leads to the file on GitHub. */

@@ -8,24 +8,9 @@ async function expectNoDocumentOverflow(page: import("@playwright/test").Page): 
   );
 }
 
-test("Getting started is a markdown guide with install and a complete file", async ({ page }) => {
-  await page.goto("/guide/getting-started?theme=light");
-
-  const guide = page.locator("article.guide.prose");
-  await expect(guide.getByRole("heading", { level: 1 })).toHaveText("Getting started");
-  await expect(guide.getByRole("heading", { level: 2, name: "Choose your surface" })).toBeVisible();
-  await expect(
-    guide.getByRole("heading", { level: 2, name: "A complete Svelte file" }),
-  ).toBeVisible();
-  await expect(guide.locator("pre code").first()).toContainText("npm install @ggts-sh/react");
-  await expect(guide.locator("pre code").filter({ hasText: "kyotoSakura" }).first()).toContainText(
-    'import { kyotoSakura } from "@ggts-sh/core/data"',
-  );
-  await expectNoDocumentOverflow(page);
-});
-
 const DOCS_PAGES = [
   "Getting started",
+  "Coming from ggplot2",
   "Statistics & positions",
   "Scales & guides",
   "Dates",
@@ -143,10 +128,7 @@ test("prerendered Docs and getting-started remain useful without JavaScript", as
   );
   await page.goto("/guide/getting-started?theme=light");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Getting started");
-  await expect(page.locator("pre code").first()).toContainText("npm install @ggts-sh/react");
-  await expect(page.locator("pre code").filter({ hasText: "kyotoSakura" }).first()).toContainText(
-    'import { kyotoSakura } from "@ggts-sh/core/data"',
-  );
+  await expect(page.locator("pre code").first()).toContainText("bun add @ggts-sh/react");
   await context.close();
 });
 

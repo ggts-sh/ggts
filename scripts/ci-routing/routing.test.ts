@@ -209,9 +209,9 @@ describe("docs surface membership gates (#784)", () => {
       docsSourceScriptImports(`
         import { x } from "$scripts/gen-llms";
         import type { Y } from "$scripts/cli-docs";
-        import { z } from "$scripts/quickstart.ts";
+        import { z } from "$scripts/agent-quickstart.ts";
       `),
-    ).toEqual(["scripts/cli-docs.ts", "scripts/gen-llms.ts", "scripts/quickstart.ts"]);
+    ).toEqual(["scripts/agent-quickstart.ts", "scripts/cli-docs.ts", "scripts/gen-llms.ts"]);
   });
 
   test("every apps/docs package.json-invoked script is on the docs lane and docs surface hash", () => {

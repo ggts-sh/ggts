@@ -14,7 +14,7 @@ import {
   writeConsumerFixture,
 } from "./consumer-compat.js";
 import { writeReactConsumerFixture } from "./consumer-compat-react-fixture.js";
-import { QUICKSTART_PAGE_SVELTE } from "./quickstart.js";
+import { SVELTE_QUICKSTART_SOURCE } from "./agent-quickstart.js";
 import { loadSupportMatrix } from "./support-matrix.js";
 
 describe("packed consumer compatibility harness", () => {
@@ -118,7 +118,7 @@ describe("packed consumer compatibility harness", () => {
         "npm",
       );
       expect(readFileSync(join(directory, "src", "routes", "+page.svelte"), "utf8")).toBe(
-        `${QUICKSTART_PAGE_SVELTE}\n`,
+        `${SVELTE_QUICKSTART_SOURCE}\n`,
       );
       const tsconfig = JSON.parse(readFileSync(join(directory, "tsconfig.json"), "utf8")) as {
         compilerOptions: { lib: string[] };

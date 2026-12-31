@@ -1,6 +1,6 @@
 /**
  * Catalog-driven guide sections: each built page must cover its source
- * catalog (errors, advisories, editions, quickstart embed, temporal,
+ * catalog (errors, advisories, editions, temporal,
  * production support matrix, interactions) — zero manual upkeep, the pages
  * cannot drift from the catalogs they document.
  */
@@ -15,7 +15,6 @@ import { ERROR_CATALOG } from "../packages/spec/src/error-catalog.ts";
 import { LINT_CATALOG } from "../packages/spec/src/lint-catalog.ts";
 import { PIPELINE_ERROR_CATALOG } from "../packages/spec/src/pipeline-error-catalog.ts";
 import { INTERACTION_DIAGNOSTIC_CATALOG } from "../packages/svelte/src/lib/interaction/interaction.ts";
-import { QUICKSTART_PAGE_SVELTE, SAKURA_STEPS } from "./quickstart.ts";
 import { INTERACTION_REFERENCE_INDEX } from "../apps/docs/src/lib/catalog/interaction-index.ts";
 import { buildAdvisoriesMd, buildErrorsMd } from "./diagnostic-guides.ts";
 import { buildDiagnosticDocs } from "./diagnostic-docs.ts";
@@ -23,7 +22,6 @@ import { guideMarkdown } from "./guide-files.ts";
 import { renderMarkdown } from "./guide-markdown.ts";
 import { insertValues } from "./guide-pages.ts";
 
-const GETTING_STARTED_MD = guideMarkdown("getting-started");
 const INTERACTION_REFERENCE_MD = guideMarkdown("interaction-reference");
 const INTERACTIONS_MD = guideMarkdown("interactions");
 const PRODUCTION_MD = guideMarkdown("production");
@@ -91,44 +89,6 @@ describe("guide sections cover their catalogs", () => {
     expect(PRODUCTION_MD).toContain("## Defaults editions");
     expect(PRODUCTION_MD).toContain(`edition: ${CURRENT_EDITION}`);
     expect(PRODUCTION_MD).toContain("`unknown-edition`");
-  });
-
-  it("carries the exact complete SvelteKit page", () => {
-    expect(GETTING_STARTED_MD).toContain(QUICKSTART_PAGE_SVELTE);
-    expect(GETTING_STARTED_MD.match(/```svelte complete/g)).toHaveLength(2);
-    expect(QUICKSTART_PAGE_SVELTE).toContain("GeomPoint");
-    expect(QUICKSTART_PAGE_SVELTE).toContain("GGPlot");
-    expect(QUICKSTART_PAGE_SVELTE).toContain("ScaleXContinuous");
-    expect(QUICKSTART_PAGE_SVELTE).toContain("Labs");
-    expect(QUICKSTART_PAGE_SVELTE).toContain('import { kyotoSakura } from "@ggts-sh/core/data"');
-    expect(QUICKSTART_PAGE_SVELTE).toContain('aes={{ x: "year", y: "bloomDate" }}');
-    // ariaLabel is production polish; the basic plot stays bare.
-    expect(QUICKSTART_PAGE_SVELTE).not.toMatch(/ariaLabel=/);
-    expect(QUICKSTART_PAGE_SVELTE).not.toMatch(/\bwidth=/);
-    expect(QUICKSTART_PAGE_SVELTE).not.toMatch(/\bheight=/);
-  });
-
-  it("leads with install, PortableSpec, and the validate loop", () => {
-    const order = [
-      "## Choose your surface",
-      "## React",
-      "## Svelte",
-      "## The PortableSpec contract",
-      "## The validate loop",
-    ];
-    let previous = -1;
-    for (const heading of order) {
-      const at = GETTING_STARTED_MD.indexOf(heading);
-      expect(at, `missing ${heading}`).toBeGreaterThan(previous);
-      previous = at;
-    }
-    expect(GETTING_STARTED_MD).toContain("renderToSVGString");
-    expect(GETTING_STARTED_MD).toContain("ggts render");
-
-    // Progressive walkthrough step titles stay out of the published guide.
-    for (const step of SAKURA_STEPS) {
-      expect(GETTING_STARTED_MD).not.toContain(step.title);
-    }
   });
 
   it("documents zero-config years, strict temporal overrides, and inspection", () => {

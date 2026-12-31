@@ -162,6 +162,77 @@ kbd {
   overflow-wrap: anywhere;
 }
 
+.prose table {
+  width: 100%;
+  margin: 1.25rem 0;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+/* Two columns of code: equal widths, and long names break on a phone. */
+.prose table:not(:has(th:nth-child(3))) {
+  table-layout: fixed;
+}
+
+.prose tr:has(> :nth-child(3)) > td > code {
+  overflow-wrap: normal;
+}
+
+.prose :is(th, td) {
+  padding: 0.55rem 0.9rem 0.55rem 0;
+  border-bottom: 1px solid var(--site-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.prose th {
+  color: var(--site-muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* Long function names fit in half the width of a phone. */
+@media (max-width: 30rem) {
+  .prose :is(th, td) {
+    padding-right: 0.6rem;
+  }
+
+  .prose td > code {
+    font-size: 0.75rem;
+  }
+}
+
+/* The charts keep their paper color in dark mode. */
+.guide-chart {
+  margin: 1.5rem 0;
+  padding: 0.75rem;
+  border: 1px solid var(--site-line);
+  border-radius: var(--site-card-radius);
+  background: #ffffff;
+  container-type: inline-size;
+}
+
+.guide-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.guide-chart .wide {
+  display: none;
+}
+
+@container (min-width: 520px) {
+  .guide-chart .wide {
+    display: block;
+  }
+
+  .guide-chart .narrow {
+    display: none;
+  }
+}
+
 @media (max-width: 47.99rem) {
   html {
     scroll-padding-top: 5rem;

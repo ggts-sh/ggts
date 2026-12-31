@@ -1,12 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import {
-  JOB_CONTENT_INPUTS,
-  classifyChangedPaths,
-  matchPathPattern,
-  planJobs,
-  type JobName,
-} from "../ci-routing";
+import { JOB_CONTENT_INPUTS, classifyChangedPaths, planJobs, type JobName } from "../ci-routing";
 
 describe("planJobs", () => {
   test("docs render shell changes run unit+build+vr+pages+docs_journeys", () => {
@@ -251,7 +245,7 @@ describe("planJobs", () => {
       "scripts/consumer-compat-plan.ts",
       "scripts/consumer-compat-fixture.ts",
       "scripts/guide-code-contract.ts",
-      "scripts/quickstart.ts",
+      "scripts/agent-quickstart.ts",
       "scripts/quickstart-timing.ts",
     ]) {
       const plan = planJobs(classifyChangedPaths([path]));
@@ -260,11 +254,8 @@ describe("planJobs", () => {
     }
   });
 
-  test("quickstart implementation modules schedule docs + consumer (not scripts-only)", () => {
-    // After the lesson was split under scripts/quickstart/, edits must not land
-    // on the scripts lane alone — same false-green class as missing ci-routing/**.
-    const nested = "scripts/quickstart/steps.ts";
-    const flags = classifyChangedPaths([nested]);
+  test("the quickstart code schedules docs + consumer (not scripts-only)", () => {
+    const flags = classifyChangedPaths(["scripts/agent-quickstart.ts"]);
     expect(flags.docs).toBe(true);
     expect(flags.scripts).toBe(true);
     const plan = planJobs(flags);
@@ -272,8 +263,6 @@ describe("planJobs", () => {
     expect(plan.docs_site).toBe(true);
     expect(plan.svelte_check).toBe(true);
     expect(plan.docs_journeys).toBe(true);
-    // Sibling timing harness stays outside the module tree.
-    expect(matchPathPattern("scripts/quickstart/**", "scripts/quickstart-timing.ts")).toBe(false);
   });
 
   test("guide-code-contract changes invalidate the consumer content-hash surface", () => {

@@ -13,7 +13,7 @@ const labels = (owner: NavigationOwner) =>
 describe("docs navigation", () => {
   it("groups the guides by task", () => {
     expect(labels("docs")).toEqual([
-      ["Start", ["Getting started"]],
+      ["Start", ["Getting started", "Coming from ggplot2"]],
       [
         "Core grammar",
         ["Statistics & positions", "Scales & guides", "Dates", "Facets & coordinates"],
@@ -68,7 +68,7 @@ describe("docs navigation", () => {
 
   it("follows the order of one sidebar and stops at its ends", () => {
     expect(neighbors("/guide/getting-started")).toEqual({
-      next: { path: "/guide/statistics-positions", label: "Statistics & positions" },
+      next: { path: "/guide/coming-from-ggplot2", label: "Coming from ggplot2" },
     });
     expect(neighbors("/guide/temporal-scales")).toEqual({
       previous: { path: "/guide/scales-guides", label: "Scales & guides" },

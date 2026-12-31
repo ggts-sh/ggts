@@ -6,8 +6,7 @@ import {
   COMPLETE_SVELTE_SNIPPETS,
 } from "./guide-code-contract.ts";
 import { GUIDE_PAGES } from "./guide-files.ts";
-import { QUICKSTART_PAGE_SVELTE } from "./quickstart.ts";
-import { SVELTE_QUICKSTART_SOURCE } from "./agent-quickstart.ts";
+import { FUEL_ECONOMY_SVELTE_SOURCE, SVELTE_QUICKSTART_SOURCE } from "./agent-quickstart.ts";
 
 describe("guide code truth contract", () => {
   it("rejects unclassified, doubly classified, and unknown complete Svelte blocks", () => {
@@ -40,13 +39,10 @@ describe("guide code truth contract", () => {
     }
   });
 
-  it("keeps the complete Quickstart byte-identical to the packed registry", () => {
+  it("builds each complete Svelte file of the guides in the packed consumer", () => {
     expect(COMPLETE_SVELTE_SNIPPETS).toEqual([
-      { filename: "src/lib/SandboxChart.svelte", source: SVELTE_QUICKSTART_SOURCE },
-      {
-        filename: "src/routes/+page.svelte",
-        source: QUICKSTART_PAGE_SVELTE,
-      },
+      { filename: "src/routes/+page.svelte", source: SVELTE_QUICKSTART_SOURCE },
+      { filename: "src/routes/ggplot2/+page.svelte", source: FUEL_ECONOMY_SVELTE_SOURCE },
     ]);
   });
 });
