@@ -52,6 +52,7 @@ describe("deployment HTTP smoke assertions", () => {
       "preview home",
       "preview deep route",
       "preview schema",
+      "preview schema v0 alias",
       "preview llms",
       "preview sitemap",
       "preview robots",
@@ -61,6 +62,7 @@ describe("deployment HTTP smoke assertions", () => {
     for (const expectation of plan) {
       expect(expectation.headers?.["x-robots-tag"]).toBe("noindex");
     }
+    expect(plan.find(({ name }) => name === "preview schema")?.url).toEndWith("/schema/v1.json");
   });
 
   it("covers the apex, exact redirects, and /ggsvelte cleanup without GitHub Pages", () => {
@@ -75,6 +77,7 @@ describe("deployment HTTP smoke assertions", () => {
       "apex home",
       "apex deep route",
       "apex schema",
+      "apex schema v0 alias",
       "apex llms",
       "apex sitemap",
       "apex robots",
@@ -86,6 +89,14 @@ describe("deployment HTTP smoke assertions", () => {
       "old www path and query redirect",
       "legacy-base cleanup redirect",
     ]);
+    expect(plan.find(({ name }) => name === "apex schema")).toMatchObject({
+      url: "https://ggts.sh/schema/v1.json",
+      status: 200,
+    });
+    expect(plan.find(({ name }) => name === "apex schema v0 alias")).toMatchObject({
+      url: "https://ggts.sh/schema/v0.json",
+      status: 200,
+    });
     expect(plan.find(({ name }) => name === "www path and query redirect")?.redirectTo).toBe(
       "https://ggts.sh/guide/getting-started?from=www",
     );

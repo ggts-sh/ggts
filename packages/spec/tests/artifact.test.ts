@@ -1,5 +1,5 @@
 /**
- * Schema artifact guards: the committed schema/v0.json must match a fresh
+ * Schema artifact guards: the committed schema/v1.json must match a fresh
  * build, must compile under ajv (draft 2020-12), and ajv verdicts must match
  * the TypeBox runtime (one artifact, no drift — decision 0004).
  */
@@ -13,12 +13,27 @@ import { Ajv2020 } from "ajv/dist/2020.js";
 import { schemaArtifactJSON } from "../src/artifact.ts";
 import { PlotSpecSchema, THEME_NAMES } from "../src/schema.ts";
 
-const artifactPath = join(import.meta.dir, "..", "schema", "v0.json");
+const artifactPath = join(import.meta.dir, "..", "schema", "v1.json");
 const committed = readFileSync(artifactPath, "utf8");
 
-describe("schema/v0.json artifact", () => {
+describe("schema/v1.json artifact", () => {
   it("is current (regenerate with `bun run schema:emit` when this fails)", () => {
     expect(committed).toBe(schemaArtifactJSON());
+  });
+
+  it("states version v1 and does not call itself unstable", () => {
+    const { description } = JSON.parse(committed) as { description: string };
+
+    expect(description).toContain("schema v1");
+    expect(committed).not.toMatch(/unstable|until schema hosting/i);
+  });
+
+  it("returns the v1 document for the v0 import path", async () => {
+    const v1: unknown = (await import("@ggts-sh/spec/schema/v1.json")).default;
+    const v0: unknown = (await import("@ggts-sh/spec/schema/v0.json")).default;
+
+    expect(v1).toEqual(JSON.parse(committed));
+    expect(v0).toEqual(v1);
   });
 
   it("describes every registered theme name in the published schema", () => {

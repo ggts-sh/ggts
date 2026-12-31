@@ -31,7 +31,7 @@ describe("llms surfaces", () => {
     const txt = buildLlmsIndex(pages, EXAMPLES);
     expect(txt.startsWith("# ggts\n")).toBe(true);
     for (const page of pages) expect(txt).toContain(`(https://ggts.sh/guide/${page.slug})`);
-    expect(txt).toContain("(https://ggts.sh/schema/v0.json)");
+    expect(txt).toContain("(https://ggts.sh/schema/v1.json)");
     expect(txt).not.toContain("(https://ggts.sh/playground)");
     expect(txt).toContain("(https://ggts.sh/reference/interactions)");
     for (const ex of EXAMPLES) {

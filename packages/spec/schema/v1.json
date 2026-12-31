@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "ggts PortableSpec",
-  "description": "A ggts plot specification (schema v0 — UNSTABLE; served from the repo until schema hosting exists).",
+  "description": "ggts plot specification (PortableSpec), schema v1. One JSON document describes one chart: data, aesthetics, layers, scales, facets, coordinates, guides, labels, and theme.",
   "$defs": {
     "CellValue": {
       "anyOf": [

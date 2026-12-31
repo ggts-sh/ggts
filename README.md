@@ -65,7 +65,7 @@ and advisories), `1` render or pipeline failure, `2` bad input or flags, `3`
 invalid spec. Neither command needs a browser or UI framework.
 
 [Sandbox setup and repair loop](https://ggts.sh/guide/agents) ·
-[Schema](https://ggts.sh/schema/v0.json) · [llms.txt](https://ggts.sh/llms.txt) ·
+[Schema](https://ggts.sh/schema/v1.json) · [llms.txt](https://ggts.sh/llms.txt) ·
 [llms-full.txt](https://ggts.sh/llms-full.txt)
 
 ## React and Svelte
@@ -95,7 +95,7 @@ in a browser for callbacks, keyboard navigation, and hydration.
   `gg()` builder in `@ggts-sh/spec`, and React or Svelte `<GGPlot>` children
   normalize to one spec.
 - **Schema validation with fixes**: `validate(spec)` checks a spec against
-  the `PortableSpec` schema (`v0.json`) and returns
+  the `PortableSpec` schema (`v1.json`) and returns
   `{ ok, spec?, errors?, advisories? }` (pass `{ profile }` for data-aware
   checks); each error reports `code`, `path`, `message`, and optional `fix`
   examples. `lintSpec()` flags chart-quality mistakes without blocking

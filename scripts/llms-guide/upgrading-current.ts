@@ -45,14 +45,14 @@ import { assemblePortableSpec } from "@ggts-sh/compose";
 import { sceneToSVGString } from "@ggts-sh/core/headless";
 import { normalizeInteractionConfig } from "@ggts-sh/core/interaction";
 import { planTemporalAxis } from "@ggts-sh/core/temporal";
-import schema from "@ggts-sh/spec/schema/v0.json";
+import schema from "@ggts-sh/spec/schema/v1.json";
 import { parseTemporalColumn } from "@ggts-sh/spec/temporal-core";
 \`\`\`
 
 Replace these groups of names:
 
 - **TypeBox schemas**, such as \`PlotSpecSchema\` and \`SpecModule\`: call
-  \`validate()\`, or read the JSON Schema in \`@ggts-sh/spec/schema/v0.json\`.
+  \`validate()\`, or read the JSON Schema in \`@ggts-sh/spec/schema/v1.json\`.
 - **Pipeline steps**, such as \`trainColor()\` and \`buildCandidateStore()\`: call
   \`runPipeline()\` and read \`scales\`, \`scene\`, or \`candidates\`.
 - **Diagnostic predicates**, such as \`isDuplicateScaleChannelDiagnostic()\`:

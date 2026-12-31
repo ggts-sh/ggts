@@ -95,7 +95,7 @@ those. (Removed from this package in 0.27.0.)
 
 Emit PortableSpec JSON, run `validate()`, apply `fix.example` at `path`,
 re-validate, then render with `<GGPlot spec={…} />`, `renderToSVGString`, or
-`ggts render`. Schema: [schema/v0.json](https://ggts.sh/schema/v0.json).
+`ggts render`. Schema: [schema/v1.json](https://ggts.sh/schema/v1.json).
 
 ## Migrating old code
 

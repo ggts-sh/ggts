@@ -1,5 +1,5 @@
 /**
- * Emit the published JSON Schema artifact to packages/spec/schema/v0.json.
+ * Emit the published JSON Schema artifact to packages/spec/schema/v1.json.
  *
  * Run from the repo root:  bun run schema:emit
  * The artifact-staleness test (tests/artifact.test.ts) fails when the

@@ -279,3 +279,18 @@ test("public metadata exposes social cards and truthful route-local structured d
   await page.goto("/examples");
   await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(0);
 });
+
+test("both schema addresses return the v1 JSON Schema", async ({ page, request }) => {
+  const v1 = await request.get("/schema/v1.json");
+  expect(v1.status()).toBe(200);
+  expect(v1.headers()["content-type"]).toContain("application/json");
+  const schema = (await v1.json()) as Record<string, unknown>;
+  expect(schema).toMatchObject({ title: "ggts PortableSpec", $ref: "#/$defs/PlotSpec" });
+
+  const v0 = await request.get("/schema/v0.json");
+  expect(v0.status()).toBe(200);
+  expect(await v0.json()).toEqual(schema);
+
+  await page.goto("/reference");
+  await expect(page.locator('main a[href="/schema/v1.json"]')).toHaveCount(1);
+});

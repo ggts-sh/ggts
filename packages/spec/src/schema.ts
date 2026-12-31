@@ -2,7 +2,7 @@
  * The ggts spec schema — TypeBox is the source of truth (decision 0004).
  *
  * These definitions ARE the published JSON Schema (via `Type.Cyclic` for named
- * `$defs`, emitted to `schema/v0.json` by `scripts/emit-schema.ts`) AND the TS
+ * `$defs`, emitted to `schema/v1.json` by `scripts/emit-schema.ts`) AND the TS
  * types (via `Static<>`) AND the runtime validator input (`Value.Check`).
  * One artifact, no drift.
  *
@@ -26,7 +26,7 @@
  * public Static type bag (`schema-types.ts`). This module is a pure
  * re-export facade.
  * `$defs` key **insertion order** in the declarations bag is load-bearing for
- * the byte-stable `schema/v0.json` artifact.
+ * the byte-stable `schema/v1.json` artifact.
  */
 export {
   CATEGORICAL_SCHEME_NAMES,

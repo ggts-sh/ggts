@@ -252,7 +252,8 @@ console.log("prerendered Quickstart verified");
     join(directory, "smoke.mjs"),
     `import { strict as assert } from "node:assert";
 import { coord_equal, coord_fixed, coord_transform, coordEqual, coordFixed, coordTransform, guideColorsteps, guideLegend, guide_legend, normalize, scaleColorBinned, scaleColourBinned, scaleShapeDiscrete, scaleSizeContinuous, scaleXBinned, scaleXLog10, scale_colour_binned, scale_shape_discrete, scale_x_log10, validate } from "@ggts-sh/spec";
-import schema from "@ggts-sh/spec/schema/v0.json" with { type: "json" };
+import schema from "@ggts-sh/spec/schema/v1.json" with { type: "json" };
+import schemaV0 from "@ggts-sh/spec/schema/v0.json" with { type: "json" };
 import { registerAll, renderToSVGString, runPipeline } from "@ggts-sh/core";
 
 // Headless full-grammar rendering (#1420): explicit opt-in.
@@ -265,6 +266,8 @@ import {
   mpg,
   palmerPenguins,
 } from "@ggts-sh/core/data";
+
+assert.deepEqual(schemaV0, schema);
 
 // Bundled datasets resolve from the packed tarball's subpath export, which is
 // what makes a copy-pasted quickstart file build in a bare app.

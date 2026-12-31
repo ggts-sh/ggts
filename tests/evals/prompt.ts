@@ -4,7 +4,7 @@
  * The system prompt carries: the role, the emit-JSON-only contract, a compact
  * grammar cheat-sheet (canonical channel forms, geoms, stat/position
  * defaults, facet/coord/scales shapes), the graceful-refusal contract, and
- * the repair instruction. The full JSON Schema (packages/spec/schema/v0.json)
+ * the repair instruction. The full JSON Schema (packages/spec/schema/v1.json)
  * is deliberately NOT inlined — it is too large for an eval prompt; the
  * cheat-sheet plus validator repair round covers the same ground.
  *
@@ -21,7 +21,7 @@ export function buildSystemPrompt(): string {
 
 OUTPUT CONTRACT
 - Reply with a single JSON object and NOTHING else: no prose, no markdown fences.
-- The spec is strict JSON. A JSON Schema for it exists (ggts spec v0), but this cheat-sheet is authoritative for you.
+- The spec is strict JSON. A JSON Schema for it exists (ggts spec v1), but this cheat-sheet is authoritative for you.
 - Reference the caller's data with "data": {"name": "main"} — the harness supplies the rows out of band.
 
 GRAMMAR CHEAT-SHEET

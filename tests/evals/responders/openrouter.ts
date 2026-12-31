@@ -11,7 +11,7 @@
  * STRUCTURED-OUTPUT MODE: schema-in-prompt + validate-and-repair, NOT
  * json_schema response_format. Rationale: (1) a reply is a UNION of
  * PortableSpec | the refusal shape, so a strict schema would need a
- * top-level union of the full v0 spec schema, whose keywords are exactly
+ * top-level union of the full v1 spec schema, whose keywords are exactly
  * what provider structured-output implementations choke on (see
  * docs/decisions/0004-schema-source.md); (2) OpenRouter routes across
  * providers with uneven response_format support, while plain text works
