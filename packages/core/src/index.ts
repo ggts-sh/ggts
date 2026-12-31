@@ -1,7 +1,6 @@
 // @ggts-sh/core — PURE entrypoint (Node/edge/workers; no DOM globals).
 // Lean entry: `@ggts-sh/core/render`. DOM half: `@ggts-sh/core/dom`.
 // Dependency direction: spec <- core <- svelte.
-// @lifecycle-default experimental
 
 // Panel routing shared by every renderer (SVG string, canvas, Svelte scene).
 export { groupBatchesByPanel } from "./group-batches-by-panel.js";
@@ -423,10 +422,7 @@ export { planStrata, type Stratum } from "./strata.js";
 export { countMarks } from "./render-svg-marks.js";
 export { sceneToSVGString } from "./render-svg-scene.js";
 export { collectPaintResources, sceneChromeSVG, sceneLabel } from "./render-svg-chrome.js";
-export {
-  renderToSVGString, // @lifecycle stable-intent
-} from "./render-svg-full.js";
-/** @lifecycle stable-intent */
+export { renderToSVGString } from "./render-svg-full.js";
 export type { RenderSVGOptions } from "./render-svg.js";
 
 // Shared SVG mark-attribute rules (static SVG, svg-live, Svelte)

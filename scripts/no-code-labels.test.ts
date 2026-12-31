@@ -13,8 +13,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "bun:test";
 
-import lifecycle from "../lifecycle.json";
-import { guidePages, type LifecycleDoc, renderMarkdown } from "./gen-llms.ts";
+import { guidePages, renderMarkdown } from "./gen-llms.ts";
 
 const LABEL_CLASS = "guide-code-classification";
 const LABEL_TEXTS = /<p[^>]*>(Fragment|Complete file|Complete command|Complete example)<\/p>/;
@@ -36,7 +35,7 @@ function walk(directory: string): string[] {
 
 describe("code blocks carry no classification label", () => {
   it("renders every guide page without a label", () => {
-    const pages = guidePages(lifecycle as unknown as LifecycleDoc);
+    const pages = guidePages();
     expect(pages.length).toBeGreaterThan(5);
     for (const page of pages) {
       const html = renderMarkdown(page.markdown);

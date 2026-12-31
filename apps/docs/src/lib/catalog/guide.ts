@@ -152,13 +152,6 @@ export const GUIDE_CATALOG = [
     navigationOrder: 65,
   },
   {
-    slug: "lifecycle",
-    title: "Lifecycle & editions",
-    description: "API stability tags per export, and the defaults-edition mechanism.",
-    section: "Reference",
-    navigationOrder: 66,
-  },
-  {
     slug: "upgrading",
     title: "Upgrade guide",
     description: "Check versions, apply fixture-backed changes, and verify each 0.x transition.",

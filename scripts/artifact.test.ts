@@ -489,12 +489,4 @@ describe("docs generator freshness gates stay individually invokable", () => {
       }
     }
   });
-
-  test("root check chains lifecycle:check (script gate, not only unit assertion)", () => {
-    const pkg = JSON.parse(readFileSync(join(import.meta.dir, "..", "package.json"), "utf8")) as {
-      scripts: Record<string, string>;
-    };
-    expect(pkg.scripts["check"]).toContain("lifecycle:check");
-    expect(pkg.scripts["lifecycle:check"]).toContain("gen-lifecycle.ts --check");
-  });
 });

@@ -7,7 +7,7 @@
     <h1 id="reference-heading">Reference</h1>
     <p>
       Public contracts for geoms, guides, labs, axes, labels, interactions, CLI,
-      diagnostics, lifecycle, and schema.
+      diagnostics, and schema.
     </p>
   </header>
 
@@ -100,9 +100,9 @@
       <strong>Advisories</strong>
       <span>Valid-but-questionable specs and disclosed heuristics.</span>
     </a>
-    <a href={`${base}/guide/lifecycle`}>
-      <strong>Lifecycle and editions</strong>
-      <span>Stability tags and defaults-edition behavior.</span>
+    <a href={`${base}/guide/production#defaults-editions`}>
+      <strong>Defaults editions</strong>
+      <span>How a stored spec keeps its default look.</span>
     </a>
     <a href={`${base}/kyoto-sakura.json`}>
       <strong><code>@ggts-sh/core/data</code></strong>

@@ -10,11 +10,7 @@
  * temporal paths call {@link ensureTemporalPolyfill} (via `installTemporal` /
  * agent `validate()`) before parsing non-UTC zones when `globalThis.Temporal`
  * is absent.
- *
- * Lifecycle (Hadley lesson 13; meanings in CONTRIBUTING.md): tags collected
- * into lifecycle.json by scripts/gen-lifecycle.ts.
  */
-// @lifecycle-default experimental
 import { registerTemporalBoundResolver } from "./scale-temporal-config.js";
 import { parseTemporalBoundForConfig } from "./scale-temporal-rules.js";
 import { daysInMonth, parseUtcOffsetMs, utcEpochFields } from "./temporal-iso.js";

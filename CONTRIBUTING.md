@@ -193,7 +193,7 @@ a tag main never publishes). The lockstep test encodes that inequality.
 
 | Command                                                           | What it does                                                                                                                                                           |
 | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bun run check`                                                   | Emits spec, core, compose, CLI, and React `dist/`; checks type contracts, scripts, and lifecycle                                                                       |
+| `bun run check`                                                   | Emits spec, core, compose, CLI, and React `dist/`; checks type contracts and scripts                                                                                   |
 | `bun run build`                                                   | `bun run check` + Svelte and React package builds (everything the publish shape needs)                                                                                 |
 | `bun run check:svelte`                                            | svelte-check `--fail-on-warnings` in packages/svelte (needs `bun run check` first: dist types)                                                                         |
 | `bun run lint`                                                    | oxlint over the repo (`.oxlintrc.json`; spikes excluded)                                                                                                               |
@@ -211,7 +211,6 @@ a tag main never publishes). The lockstep test encodes that inequality.
 | `bun run manifest:gen` / `bun run manifest:check`                 | (re)generate / staleness-check `examples/manifest.ts` from the corpus                                                                                                  |
 | `bun run test:visual`                                             | Playwright VR suite against `apps/docs/build` (see the VR workflow section)                                                                                            |
 | `bun run schema:emit`                                             | regenerate `packages/spec/schema/v0.json` (staleness-guarded by a spec test)                                                                                           |
-| `bun run lifecycle:gen` / `bun run lifecycle:check`               | (re)generate / staleness-check `lifecycle.json` from the index-file lifecycle tags                                                                                     |
 | `bun run validator:gen` / `bun run validator:check`               | (re)generate / staleness-check `packages/spec/src/generated/plot-spec-validator.ts` (precompiled PlotSpecSchema validator; regenerate after schema or TypeBox changes) |
 | `bun run scale:children:gen` / `bun run scale:children:check`     | (re)generate / staleness-check `<Scale*>` shells + the index region from the scale-children manifest (#659)                                                            |
 | `bun run builder:scales:gen` / `bun run builder:scales:check`     | (re)generate / staleness-check `packages/spec/src/builder-scales.ts` from SCALE_CAPABILITIES (#1081)                                                                   |
@@ -563,7 +562,7 @@ level among pending changesets wins.
 
 | Level     | Use for                                                                                                                                                                            |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **major** | Breaking change after 1.0 (pre-1.0, breakings ride **minor** — ADR 0013).                                                                                                          |
+| **major** | Breaking change after 1.0 (before 1.0.0, a breaking change is **minor** — decision 0027).                                                                                          |
 | **minor** | Additive public surface: new theme or scheme names, new exports, new props/options, new geom/stat/scale helpers, new Svelte shells, schema enum widenings. Also pre-1.0 breakings. |
 | **patch** | Bug fixes, performance, internal refactors, docs-in-package, skill text, and “dead API now works” repairs that do not add names.                                                   |
 
@@ -573,43 +572,35 @@ not patch. A changeset that says `Migration: none — additive` must bump
 Internal-only work should say so (`Migration: none — internal …`) and stay
 patch.
 
-## Lifecycle policy (Hadley lesson 13)
+## Stability policy
 
-Every public export of `@ggts-sh/spec`, `@ggts-sh/core` (both entries), and
-`@ggts-sh/svelte` carries a lifecycle tag, annotated in the package index files
-(file default `// @lifecycle-default`, statement-level one-line
-`@lifecycle` JSDoc markers, per-name trailing `// @lifecycle` comments) and
-collected into the generated `lifecycle.json` (`bun run lifecycle:gen`;
-staleness-tested). The docs lifecycle page and llms surfaces render from it.
+The packages follow [Semantic Versioning](https://semver.org). From 1.0.0,
+every export of a package entry point is stable, and a change that breaks one
+needs a major release. Before 1.0.0, such a change needs a minor release and a
+migration note.
 
-- **experimental** — may change or disappear in any 0.x release without
-  ceremony. The default for everything not explicitly promoted.
-- **stable-intent** — committed enough that changes pay the migration tax.
-  Two independent reasons to tag a surface (either is enough):
-  1. **Agent core path** — `PortableSpec`, `normalize`, `validate`
-     (+ `ValidateResult`/`SpecError` contracts), `renderToSVGString`,
-     `GGPlot`.
-  2. **Recommended Svelte composition children** — declaration-only
-     `Geom*` shells and the grammar children from #659 (theme / scale /
-     coord / facet / labs / guides / legend). Registry and factory helpers
-     stay experimental.
-     Not frozen pre-1.0, but changes are treated as breaking: they get a
-     changeset with a `Migration:` marker, an upgrading-guide section, and a
-     deprecation window of at least one full minor release. The precise rules
-     (windows, fixtures, runtime checks, codemod bar) are decision 0013
-     (`docs/decisions/0013-post-0-1-migration-policy.md`).
-     Promote when the surface is on the recommended public path, its contract
-     is tested, and you accept that tax — not by calendar age alone, and not
-     only because a live docs `/qa` pass looked fine.
-- **stable** — committed API under semver. Nothing is `stable` pre-1.0.
-- **superseded** — keeps working but stops being recommended; docs point at
-  the replacement. This tag exists to protect agent-generated code from
-  silent breakage (superseded surfaces are removed only at a major).
+Two JSDoc tags mark an exception. Put the tag on the declaration, so that
+editors show it:
 
-Related: `normalize()` stamps the current defaults edition (`edition: 4`) on
-every unstamped spec (defaults-edition mechanism, decision 0012) — default aesthetics are keyed by edition in
-`@ggts-sh/core`'s `EDITION_DEFAULTS`, so improving defaults later never
-restyles existing specs.
+- `@experimental` — the export can change in a minor release. State in the
+  comment what can change. Use the tag for an export that needs use in real
+  charts before its contract is fixed.
+- `@deprecated` — the export works, and a replacement exists. From 1.0.0, only a
+  major release can remove it. The comment carries `since <version>` and the URL
+  of the migration section (`scripts/deprecation-wiring.test.ts` checks both).
+
+If only another ggts package needs a helper, keep it out of the entry point. Do
+not export it with an `@experimental` tag.
+
+A change that deprecates, reshapes, or removes an export ships the migration
+material of decision 0013: a changeset with a `Migration:` marker, a
+before/after section in the upgrade guide, and a type-checked fixture. Decision
+0027 records why this policy replaced per-export lifecycle tags.
+
+`normalize()` stamps the current defaults edition (`edition: 4`) on every spec
+that has none (decision 0012). `EDITION_DEFAULTS` in `@ggts-sh/core` holds the
+default look of each edition. To change a default look, add an edition: a
+stamped spec then keeps the look that its author saw.
 
 ## No time estimates
 
@@ -696,8 +687,8 @@ M3 (decision 0012) added: the audited error catalogs (`ERROR_CATALOG` in
 spec; `PIPELINE_ERROR_CATALOG`/`PIPELINE_WARNING_CATALOG`/`ADVISORY_CATALOG`/
 `CLI_DIAGNOSTIC_CATALOG` in core — completeness enforced by tests that scan
 the sources); `lintSpec()` spec-lint advisories (wired into
-`validate(spec, { lint: true })` and the CLI); lifecycle tags + generated
-`lifecycle.json`; defaults editions (`spec.edition`, stamped by normalize);
+`validate(spec, { lint: true })` and the CLI); defaults editions
+(`spec.edition`, stamped by normalize);
 the docs guide pages GENERATED from those catalogs (`scripts/gen-llms.ts` is
 the one source for guide markdown, `/llms.txt`, and `/llms-full.txt` — the
 docs pages and llms endpoints cannot drift from the code); `/schema/v0.json`

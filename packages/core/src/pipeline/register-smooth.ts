@@ -2,8 +2,6 @@
  * Granular registration (#1420): geom smooth + stat smooth. Imported by the matching <Geom*>
  * shell or by spec-driven apps opting into this family without registerAll().
  * Composed by the register-all modules.
- *
- * @lifecycle experimental
  */
 import { smoothBatches } from "./geometry-smooth.js";
 import { buildSmoothFrame } from "./frame-stats-smooth.js";

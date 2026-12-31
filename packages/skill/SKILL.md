@@ -213,9 +213,9 @@ writing interactive or linked-view code.
   `import schema from "@ggts-sh/spec/schema/v0.json"`.
 - Full corpus for models: `/llms-full.txt` on the docs site (all guide prose
   plus every example with spec JSON and Svelte source); index at `/llms.txt`.
-- Error catalog: `/guide/errors`; advisories: `/guide/advisories`;
-  lifecycle/editions: `/guide/lifecycle` (specs are stamped with the current
-  appearance edition, currently 4). Upgrading off deprecated props:
+- Error catalog: `/guide/errors`; advisories: `/guide/advisories`; defaults
+  editions: `/guide/production#defaults-editions` (specs are stamped with the
+  current appearance edition, currently 4). Upgrading off deprecated props:
   `/guide/upgrading`.
 - References in this skill — read the one that matches the task:
   [geoms-and-stats.md](references/geoms-and-stats.md) (all 49 geoms, 28 stats,

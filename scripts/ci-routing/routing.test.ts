@@ -109,7 +109,6 @@ describe("classifyChangedPaths", () => {
     for (const file of [
       "scripts/gen-llms.ts",
       "scripts/llms-diagnostic-docs.ts",
-      "scripts/llms-lifecycle-docs.ts",
       "scripts/llms-markdown.ts",
       "scripts/llms-guide-content.ts",
       "scripts/llms-guide/getting-started.ts",

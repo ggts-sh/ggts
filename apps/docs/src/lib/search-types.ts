@@ -1,11 +1,4 @@
-export type DocsSearchKind =
-  | "page"
-  | "heading"
-  | "example"
-  | "api"
-  | "diagnostic"
-  | "cli"
-  | "lifecycle";
+export type DocsSearchKind = "page" | "heading" | "example" | "api" | "diagnostic" | "cli";
 
 export interface DocsSearchEntry {
   id: string;

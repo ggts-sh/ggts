@@ -1,6 +1,6 @@
 /**
  * Catalog-driven guide sections: each built page must cover its source
- * catalog (errors, advisories, lifecycle, quickstart embed, temporal,
+ * catalog (errors, advisories, editions, quickstart embed, temporal,
  * production support matrix, interactions) — zero manual upkeep, the pages
  * cannot drift from the catalogs they document.
  */
@@ -21,7 +21,6 @@ import {
   buildAdvisoriesMd,
   buildDiagnosticDocs,
   buildErrorsMd,
-  buildLifecycleMd,
   GETTING_STARTED_MD,
   INTERACTION_REFERENCE_INDEX,
   INTERACTION_REFERENCE_MD,
@@ -31,12 +30,7 @@ import {
   STATISTICS_POSITIONS_MD,
   TEMPORAL_SCALES_MD,
   UPGRADING_MD,
-  type LifecycleDoc,
 } from "../gen-llms.ts";
-
-const lifecycle = JSON.parse(
-  readFileSync(join(import.meta.dir, "..", "..", "lifecycle.json"), "utf8"),
-) as LifecycleDoc;
 
 describe("guide sections cover their catalogs", () => {
   it("errors page presents every source-qualified diagnostic with stable anchors", () => {
@@ -85,13 +79,10 @@ describe("guide sections cover their catalogs", () => {
     for (const code of Object.keys(ADVISORY_CATALOG)) expect(md).toContain(`\`${code}\``);
   });
 
-  it("lifecycle page covers every surface and the stable-intent set", () => {
-    const md = buildLifecycleMd(lifecycle);
-    for (const s of lifecycle.surfaces) expect(md).toContain(s.package);
-    expect(md).toContain("`normalize`");
-    expect(md).toContain("stable-intent");
-    expect(md).toContain(`edition: ${CURRENT_EDITION}`);
-    expect(md).not.toContain("stamps `edition: 1`");
+  it("production page states the current defaults edition and its precedence", () => {
+    expect(PRODUCTION_MD).toContain("## Defaults editions");
+    expect(PRODUCTION_MD).toContain(`edition: ${CURRENT_EDITION}`);
+    expect(PRODUCTION_MD).toContain("`unknown-edition`");
   });
 
   it("carries the exact complete SvelteKit page", () => {

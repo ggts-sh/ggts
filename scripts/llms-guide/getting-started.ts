@@ -220,5 +220,4 @@ as JSON under the same name on the docs site):
 - [Themes reference](/reference/themes) and [palettes reference](/reference/palettes) — props, tokens, scheme → scale helpers
 - [Interactions](/guide/interactions) — inspect, pin, selection, zoom, linked views
 - [Production](/guide/production) — sizing, SVG/canvas, SSR, export, support matrix
-- [Lifecycle](/guide/lifecycle) — what is stable and what is not
 `;

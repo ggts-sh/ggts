@@ -65,9 +65,3 @@ describe("renderMarkdown", () => {
     expect(html).toContain('<h2 id="onselect-event-2"><code>onselect</code> event</h2>');
   });
 });
-
-it("preserves pre-rename lifecycle package anchors", () => {
-  const html = renderMarkdown("## @ggts-sh/svelte");
-  expect(html).toContain('id="ggts-sh-svelte"');
-  expect(html).toContain('id="ggsvelte-svelte"');
-});

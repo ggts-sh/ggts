@@ -2,8 +2,6 @@
  * Granular registration for polar/radial coordinate projection, annular sector
  * geometry, and radial scale remapping. Calls registerCoordTransform().
  * <CoordPolar>/<CoordRadial> self-register.
- *
- * @lifecycle experimental
  */
 import { buildPolarProjector, polarProjectPanelPoint, polarUnproject } from "../coord-polar.js";
 

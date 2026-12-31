@@ -1,16 +1,27 @@
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
+import * as spec from "@ggts-sh/spec";
+
 import { DOCS_ROUTES } from "../apps/docs/src/lib/generated/routes.ts";
+import { THEME_SHELLS } from "../apps/docs/src/lib/catalog/theme-reference.ts";
 import type { DocsRouteMetadata } from "../apps/docs/src/lib/route-types.ts";
 import type { DocsSearchEntry } from "../apps/docs/src/lib/search-types.ts";
 import { EXAMPLES } from "../examples/manifest.ts";
-import lifecycle from "../lifecycle.json";
+import * as datasets from "../packages/core/src/data/index.ts";
+import { coordReferenceList } from "../packages/spec/src/coord-reference.ts";
+import { geomReferenceList } from "../packages/spec/src/geom-reference.ts";
+import { guideReferenceList } from "../packages/spec/src/guide-reference.ts";
+import { positionReferenceList } from "../packages/spec/src/position-reference.ts";
+import {
+  scaleReferenceList,
+  scaleReferencePrimaries,
+} from "../packages/spec/src/scale-reference.ts";
+import { statReferenceList } from "../packages/spec/src/stat-reference.ts";
 import { defineArtifact, formatGeneratedSource } from "./artifact.ts";
 import { CLI_REFERENCE_OPTIONS } from "./cli-docs.ts";
 import { buildDiagnosticDocs } from "./diagnostic-docs.ts";
 import { docsRoutesArtifact } from "./gen-docs-routes.ts";
-import { lifecycleArtifact } from "./gen-lifecycle.ts";
 import { manifestArtifact } from "./gen-manifest.ts";
 
 export type { DocsSearchEntry } from "../apps/docs/src/lib/search-types.ts";
@@ -27,6 +38,112 @@ const SEARCH_EXACT_ALIASES: Readonly<Record<string, readonly string[]>> = {
   "/reference/axes#guide-axis": ["showTicks", "collision"],
 };
 
+/** Exports without a reference page of their own, and the section that documents each one. */
+const API_SEARCH_TARGETS: readonly { names: readonly string[]; summary: string; href: string }[] = [
+  {
+    names: ["GGPlot"],
+    summary: "Chart component of @ggts-sh/react and @ggts-sh/svelte.",
+    href: "/guide/getting-started",
+  },
+  {
+    names: ["GGPlotStatic"],
+    summary: "Chart component without the interaction code.",
+    href: "/guide/production#static-charts",
+  },
+  {
+    names: ["gg", "aes"],
+    summary: "Build a PortableSpec in TypeScript with @ggts-sh/spec.",
+    href: "/guide/getting-started#building-specs-in-typescript",
+  },
+  {
+    names: ["PortableSpec", "normalize"],
+    summary: "The JSON contract that each authoring surface produces.",
+    href: "/guide/getting-started#the-portablespec-contract",
+  },
+  {
+    names: ["validate"],
+    summary: "Check a spec and get a list of errors.",
+    href: "/guide/getting-started#the-validate-loop",
+  },
+  {
+    names: ["lintSpec"],
+    summary: "Find valid specs that make misleading charts.",
+    href: "/guide/advisories#spec-lint-advisories-ggts-sh-spec-lintspec",
+  },
+  {
+    names: ["renderToSVGString"],
+    summary: "Render a spec to an SVG string without a DOM.",
+    href: "/guide/getting-started#headless-rendering",
+  },
+  {
+    names: ["registerAll", "registerBasic"],
+    summary: "Register the geoms, stats, and scale kinds that a chart needs.",
+    href: "/guide/production#bundle-size",
+  },
+  {
+    names: ["Facet", "FacetWrap"],
+    summary: "Repeat a chart in one panel for each group.",
+    href: "/guide/facets-coordinates#facet-a-comparison",
+  },
+  {
+    names: ["FacetGrid"],
+    summary: "Put the panels in rows and columns, one field for each direction.",
+    href: "/guide/facets-coordinates#size-grid-panels-by-scale-length",
+  },
+  {
+    names: ["Scale"],
+    summary: "Component that takes a scales object as its value.",
+    href: "/guide/scales-guides#categorical-color",
+  },
+  {
+    names: ["Coord"],
+    summary: "Component that takes a coordinate object as its value.",
+    href: "/reference/coords#escape-hatch",
+  },
+  {
+    names: ["Guides"],
+    summary: "Component that takes a guides object as its value.",
+    href: "/reference/guides#how-to-set",
+  },
+  {
+    names: [
+      "scaleDiscreteManual",
+      "scale_discrete_manual",
+      "scaleDiscreteIdentity",
+      "scale_discrete_identity",
+      "scaleContinuousIdentity",
+      "scale_continuous_identity",
+    ],
+    summary: "Set one manual or identity scale on several aesthetics.",
+    href: "/guide/scales-guides#continuous-binned-manual-and-identity-color",
+  },
+  {
+    names: ["scaleType", "scale_type"],
+    summary: "Get the default scale type for an aesthetic and a kind of data.",
+    href: "/guide/scales-guides#continuous-binned-manual-and-identity-color",
+  },
+  {
+    names: ["Inspect", "Tooltip"],
+    summary: "Show the data of a mark on hover and focus.",
+    href: "/guide/interactions#inspection",
+  },
+  {
+    names: ["createPlotInteraction"],
+    summary: "Share selection, emphasis, and zoom between charts.",
+    href: "/guide/interactions#shared-controlled-state",
+  },
+  {
+    names: ["Theme", ...THEME_SHELLS.map((shell) => shell.component)],
+    summary: "Theme component: pass role overrides as props.",
+    href: "/reference/themes#components",
+  },
+  {
+    names: Object.keys(datasets).filter((name) => !name.endsWith("_CITATION")),
+    summary: "Bundled dataset in @ggts-sh/core/data.",
+    href: "/guide/getting-started#bundled-data",
+  },
+];
+
 const OUTPUT_PATH = join(
   import.meta.dir,
   "..",
@@ -38,15 +155,6 @@ const OUTPUT_PATH = join(
   "search-index.ts",
 );
 
-function slug(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize("NFKD")
-    .replaceAll(/[\u0300-\u036F]/g, "")
-    .replaceAll(/[^a-z0-9]+/g, "-")
-    .replaceAll(/^-|-$/g, "");
-}
-
 function routeId(path: string): string {
   return path === "/" ? "home" : path.slice(1).replaceAll("/", "-");
 }
@@ -55,23 +163,72 @@ function cleanTitle(title: string): string {
   return title.replace(/ — ggts(?: gallery)?$/, "");
 }
 
-function lifecycleAnchor(packageName: string, entry: string): string {
-  return slug(`${packageName}${entry === "." ? "" : ` ${entry}`}`);
+/**
+ * Helper names that find each scale page: the documented helper, its ggplot2
+ * spelling, and every export of the package that is the same function
+ * (`scale_size` for `scaleSizeContinuous`, `scaleColorGray` for `scaleColorGrey`).
+ */
+function scaleSearchNames(): (readonly [path: string, names: readonly string[]])[] {
+  const namesBySlug = new Map(
+    scaleReferenceList().map((scale) => [scale.slug, [scale.helper, `scale_${scale.slug}`]]),
+  );
+  const documented = new Set([...namesBySlug.values()].flat());
+  const helpers: Readonly<Record<string, unknown>> = spec;
+  const slugByHelper = new Map(
+    scaleReferencePrimaries().map((scale) => [helpers[scale.helper], scale.slug]),
+  );
+  for (const [name, helper] of Object.entries(helpers)) {
+    const slug = slugByHelper.get(helper);
+    if (slug !== undefined && !documented.has(name)) namesBySlug.get(slug)!.push(name);
+  }
+  return [...namesBySlug].map(([slug, names]) => [`/reference/scales/${slug}`, names] as const);
+}
+
+/** Helper names and ggplot2 spellings that find each reference detail page. */
+function referenceSearchNames(): ReadonlyMap<string, readonly string[]> {
+  return new Map<string, readonly string[]>([
+    ...geomReferenceList().map(
+      (geom) => [`/reference/geoms/${geom.slug}`, [`geom_${geom.name}`]] as const,
+    ),
+    ...statReferenceList().map(
+      (stat) => [`/reference/stats/${stat.slug}`, [`stat_${stat.name}`]] as const,
+    ),
+    ...positionReferenceList().map(
+      (position) =>
+        [`/reference/positions/${position.slug}`, [`position_${position.name}`]] as const,
+    ),
+    ...scaleSearchNames(),
+    ...coordReferenceList().map(
+      (coord) =>
+        [
+          `/reference/coords/${coord.slug}`,
+          [coord.helper, coord.helperAlias, ...coord.alsoHelpers, ...coord.alsoExportedAs].filter(
+            (name) => name !== "",
+          ),
+        ] as const,
+    ),
+    ...guideReferenceList().map(
+      (guide) => [`/reference/guides/${guide.slug}`, [guide.helper, guide.helperAlias]] as const,
+    ),
+  ]);
 }
 
 function appendRouteEntries(entries: DocsSearchEntry[]): void {
   const routes: readonly DocsRouteMetadata[] = DOCS_ROUTES;
+  const searchNames = referenceSearchNames();
   for (const route of routes) {
     if (!route.index || route.kind !== "page" || route.path.startsWith("/examples/")) continue;
     const pageTitle = cleanTitle(route.title);
+    const apiNames = searchNames.get(route.path);
+    const kind = apiNames === undefined ? "page" : "api";
     entries.push({
-      id: `page:${routeId(route.path)}`,
-      kind: "page",
+      id: `${kind}:${routeId(route.path)}`,
+      kind,
       title: pageTitle,
       summary: route.description,
       href: route.path,
       keywords: route.navigation === undefined ? [] : [route.navigation.section],
-      exact: [pageTitle, ...(SEARCH_EXACT_ALIASES[route.path] ?? [])],
+      exact: [pageTitle, ...(apiNames ?? []), ...(SEARCH_EXACT_ALIASES[route.path] ?? [])],
     });
     for (const heading of route.headings ?? []) {
       if (route.path === "/reference/cli" && heading.level === 3) continue;
@@ -105,31 +262,19 @@ function appendExampleEntries(entries: DocsSearchEntry[]): void {
   }
 }
 
-function appendLifecycleEntries(entries: DocsSearchEntry[]): void {
-  for (const surface of lifecycle.surfaces) {
-    const anchor = lifecycleAnchor(surface.package, surface.entry);
-    for (const [name, metadata] of Object.entries(surface.exports)) {
+function appendApiSearchTargets(entries: DocsSearchEntry[]): void {
+  for (const { names, summary, href } of API_SEARCH_TARGETS) {
+    for (const name of names) {
       entries.push({
-        id: `api:${anchor}:${name}`,
+        id: `api:${name}`,
         kind: "api",
         title: name,
-        summary: `${surface.package}${surface.entry === "." ? "" : ` ${surface.entry}`} · ${metadata.kind} · ${metadata.lifecycle}.`,
-        href: `/guide/lifecycle#${anchor}`,
-        keywords: [surface.package, surface.entry, metadata.kind, metadata.lifecycle],
+        summary,
+        href,
+        keywords: [],
         exact: [name],
       });
     }
-  }
-  for (const tag of lifecycle.tags) {
-    entries.push({
-      id: `lifecycle:${tag}`,
-      kind: "lifecycle",
-      title: tag,
-      summary: `Public API lifecycle label: ${tag}.`,
-      href: "/guide/lifecycle#lifecycle-tags",
-      keywords: ["stability", "upgrade", "public API"],
-      exact: [tag],
-    });
   }
 }
 
@@ -165,7 +310,7 @@ export function createDocsSearchEntries(): DocsSearchEntry[] {
   const entries: DocsSearchEntry[] = [];
   appendRouteEntries(entries);
   appendExampleEntries(entries);
-  appendLifecycleEntries(entries);
+  appendApiSearchTargets(entries);
   appendDiagnosticEntries(entries);
   appendCliEntries(entries);
   return validateDocsSearchEntries(entries);
@@ -239,7 +384,7 @@ export function generateDocsSearchProjection(entries: readonly DocsSearchEntry[]
 }
 
 /**
- * Search projection depends on committed routes, manifest, and lifecycle
+ * Search projection depends on committed routes and the example manifest
  * (static imports). dependsOn attributes check failures to the true cause;
  * write refuses to cascade in-process (module graph would keep stale bindings).
  */
@@ -248,7 +393,7 @@ export const docsSearchArtifact = defineArtifact({
   path: OUTPUT_PATH,
   label: "apps/docs/src/lib/generated/search-index.ts",
   regenerateWith: "docs:search:gen",
-  dependsOn: [docsRoutesArtifact, manifestArtifact, lifecycleArtifact],
+  dependsOn: [docsRoutesArtifact, manifestArtifact],
   build: () => generateDocsSearchProjection(createDocsSearchEntries()),
 });
 

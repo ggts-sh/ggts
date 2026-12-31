@@ -1,5 +1,4 @@
 /** Shared interaction mechanics for framework hosts. */
-// @lifecycle-default experimental
 
 export type {
   InteractionSource,

@@ -1,4 +1,3 @@
-// @lifecycle-default experimental
 /**
  * Bundled teaching datasets — real, cited data for docs, examples and tests.
  *

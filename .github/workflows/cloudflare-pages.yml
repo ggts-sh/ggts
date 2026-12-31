@@ -17,7 +17,6 @@ on:
       - "packages/**"
       - "examples/**"
       - "scripts/**"
-      - "lifecycle.json"
       - "support-matrix.json"
       - "package.json"
       - "bun.lock"

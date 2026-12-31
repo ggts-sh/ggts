@@ -25,7 +25,6 @@ describe("public export surface (split-safe)", () => {
       "buildAdvisoriesMd",
       "buildDiagnosticDocs",
       "buildErrorsMd",
-      "buildLifecycleMd",
       "buildLlmsFull",
       "buildLlmsIndex",
       "docsDiscoveryFacts",

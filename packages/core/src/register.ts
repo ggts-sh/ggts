@@ -16,8 +16,6 @@
  *     for granular opt-in.
  *
  * All registration is idempotent.
- *
- * @lifecycle experimental
  */
 import { installCandidates } from "./install-candidates.js";
 import { installTemporal } from "./install-temporal.js";

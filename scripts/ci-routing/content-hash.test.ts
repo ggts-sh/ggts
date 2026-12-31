@@ -67,7 +67,6 @@ describe("JOB_CONTENT_INPUTS (split build hashes)", () => {
       expect(inputs, execution).toContain("scripts/docs-csp.ts");
       expect(inputs, execution).toContain("scripts/gen-llms.ts");
       expect(inputs, execution).toContain("scripts/llms-diagnostic-docs.ts");
-      expect(inputs, execution).toContain("scripts/llms-lifecycle-docs.ts");
       expect(inputs, execution).toContain("scripts/docs-seo.ts");
       expect(inputs, execution).toContain("scripts/docs-seo-image.ts");
       expect(inputs, execution).toContain("scripts/docs-seo.test.ts");
@@ -338,7 +337,6 @@ describe("component_journeys content inputs cover llms modules", () => {
     for (const file of [
       "scripts/gen-llms.ts",
       "scripts/llms-diagnostic-docs.ts",
-      "scripts/llms-lifecycle-docs.ts",
       "scripts/llms-markdown.ts",
       "scripts/highlight-code.ts",
       "scripts/highlight-code.test.ts",

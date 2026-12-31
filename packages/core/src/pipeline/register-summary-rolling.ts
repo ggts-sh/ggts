@@ -2,8 +2,6 @@
  * Granular registration: stat "summary_rolling". Imported by the matching
  * <Geom*> shell or by spec-driven apps opting into this stat without
  * registerAll(). Composed by frame-stats-register-all.ts.
- *
- * @lifecycle experimental
  */
 import { buildSummaryRollingFrame } from "./frame-stats-summary-rolling.js";
 import { registerInternalStatFrame } from "./frame-stats-registry.js";

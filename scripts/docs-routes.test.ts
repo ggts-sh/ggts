@@ -35,7 +35,7 @@ describe("runtime docs route projection helpers", () => {
     expect(guideSequence("/docs")).not.toBe(first);
     const last = guideSequence("/guide/upgrading");
     expect(Object.keys(last)).toEqual(["previous"]);
-    expect(last.previous?.path).toBe("/guide/lifecycle");
+    expect(last.previous?.path).toBe("/guide/advisories");
     for (const path of ["/docs/", "/themes", "/not-a-route"]) {
       expect(guideSequence(path)).toStrictEqual({});
     }

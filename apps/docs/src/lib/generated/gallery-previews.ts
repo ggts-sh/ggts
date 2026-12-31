@@ -528,7 +528,7 @@ export const GALLERY_PREVIEWS = [
     id: "showcase/kyoto-sakura",
     filename: "showcase-kyoto-sakura-light.png",
     path: "/previews/showcase-kyoto-sakura-light.png",
-    sha256: "1a14cfd51c78574ac291e801b3a02a6fd7bd04d15f9be723789432b5cac11c10",
+    sha256: "29b47c35a0c55c9400dc6bf526f5c2cb53d2bfbba93de6178de1def7e0f7e536",
   },
   {
     id: "smooth/loess-scatter",

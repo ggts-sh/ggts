@@ -2,24 +2,20 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 
 import { GUIDE_SECTIONS } from "../apps/docs/src/lib/catalog/guide.ts";
-import lifecycle from "../lifecycle.json";
 import { defineArtifact, defineArtifactGroup, formatGeneratedSource } from "./artifact.ts";
 import {
   createDocsRouteInventory,
   type DocsRouteRecord,
   type RouteHeading,
 } from "./docs-route-inventory.ts";
-import { lifecycleArtifact } from "./gen-lifecycle.ts";
-import { extractMarkdownHeadings, guidePages, type LifecycleDoc } from "./gen-llms.ts";
+import { extractMarkdownHeadings, guidePages } from "./gen-llms.ts";
 
 const GENERATED_DIR = join(import.meta.dir, "..", "apps", "docs", "src", "lib", "generated");
 const ROUTES_OUTPUT_PATH = join(GENERATED_DIR, "routes.ts");
 const GUIDE_NAV_OUTPUT_PATH = join(GENERATED_DIR, "guide-navigation.ts");
 
 function withGuideHeadings(inventory: readonly DocsRouteRecord[]): DocsRouteRecord[] {
-  const pages = new Map(
-    guidePages(lifecycle as unknown as LifecycleDoc).map((page) => [page.slug, page]),
-  );
+  const pages = new Map(guidePages().map((page) => [page.slug, page]));
   return inventory.map((route) => {
     if (!route.path.startsWith("/guide/")) return route;
     const page = pages.get(route.path.slice("/guide/".length));
@@ -81,8 +77,6 @@ export const docsRoutesArtifact = defineArtifact({
   path: ROUTES_OUTPUT_PATH,
   label: "apps/docs/src/lib/generated/routes.ts",
   regenerateWith: "docs:routes:gen",
-  // lifecycle.json feeds guide headings; stale lifecycle must not blame routes alone.
-  dependsOn: [lifecycleArtifact],
   build: () => generateDocsRouteProjection(createDocsRouteInventory()),
 });
 
@@ -91,7 +85,6 @@ export const docsGuideNavigationArtifact = defineArtifact({
   path: GUIDE_NAV_OUTPUT_PATH,
   label: "apps/docs/src/lib/generated/guide-navigation.ts",
   regenerateWith: "docs:routes:gen",
-  dependsOn: [lifecycleArtifact],
   build: () => generateDocsGuideNavigationProjection(createDocsRouteInventory()),
 });
 

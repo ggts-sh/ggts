@@ -2,8 +2,6 @@
  * Granular registration (#1420): geom polygon. Imported by the matching <Geom*>
  * shell or by spec-driven apps opting into this family without registerAll().
  * Composed by the register-all modules.
- *
- * @lifecycle experimental
  */
 import type { GeometryBatch } from "../scene.js";
 import { polygonBatch } from "./geometry-paths-polygon.js";

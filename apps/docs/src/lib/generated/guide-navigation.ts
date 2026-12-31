@@ -125,10 +125,6 @@ export const GUIDE_NAVIGATION = [
         path: "/guide/advisories",
         label: "Advisories",
       },
-      {
-        path: "/guide/lifecycle",
-        label: "Lifecycle & editions",
-      },
     ],
   },
   {

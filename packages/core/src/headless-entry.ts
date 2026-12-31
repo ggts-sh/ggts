@@ -1,4 +1,3 @@
-// @lifecycle-default experimental
 /**
  * Side-effect-free headless pipeline and pure renderers.
  *

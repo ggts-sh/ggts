@@ -121,6 +121,7 @@ guide](https://ggts.sh/guide/upgrading), never half-migrated.
 - [CLI (`@ggts-sh/cli`)](https://www.npmjs.com/package/@ggts-sh/cli)
 - [Repository](https://github.com/ggts-sh/ggts)
 
-Pre-1.0. Lifecycle and compatibility contracts are on the docs site.
+Pre-1.0. The [production guide](https://ggts.sh/guide/production#compatibility)
+lists the runtimes that CI tests.
 
 [MIT](https://github.com/ggts-sh/ggts/blob/main/LICENSE) © Liam O'Dea

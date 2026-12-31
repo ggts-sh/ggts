@@ -24,14 +24,12 @@ describe("generated Docs search index", () => {
   it("contains every approved source family with literal exact winners", () => {
     const entries = createDocsSearchEntries();
     expect(new Set(entries.map((entry) => entry.kind))).toEqual(
-      new Set(["page", "heading", "example", "api", "diagnostic", "cli", "lifecycle"]),
+      new Set(["page", "heading", "example", "api", "diagnostic", "cli"]),
     );
     expect(
       entries.find((entry) => entry.id === "diagnostic:validation:scale-scheme-type")?.href,
     ).toBe("/guide/errors#scale-scheme-type");
-    expect(entries.find((entry) => entry.id === "api:ggts-sh-svelte:GGPlot")?.href).toBe(
-      "/guide/lifecycle#ggts-sh-svelte",
-    );
+    expect(entries.find((entry) => entry.id === "api:GGPlot")?.href).toBe("/guide/getting-started");
     expect(entries.find((entry) => entry.id === "cli:max-marks")?.href).toBe(
       "/reference/cli#max-marks",
     );

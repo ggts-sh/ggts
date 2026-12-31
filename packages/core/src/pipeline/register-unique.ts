@@ -2,8 +2,6 @@
  * Granular registration: stat "unique" (#1420). Imported by the matching
  * <Geom*> shell or by spec-driven apps opting into this stat without
  * registerAll(). Composed by frame-stats-register-all.ts.
- *
- * @lifecycle experimental
  */
 import { buildUniqueFrame } from "./frame-stats-unique.js";
 import { registerStatFrame } from "./frame-stats-registry.js";

@@ -1,12 +1,32 @@
 import { describe, expect, it } from "bun:test";
 
+import * as spec from "@ggts-sh/spec";
+
 import { DOCS_SEARCH_INDEX } from "../apps/docs/src/lib/generated/search-index.ts";
 import { searchDocs } from "../apps/docs/src/lib/search.ts";
 import type { DocsSearchEntry } from "../apps/docs/src/lib/search-types.ts";
 
 const winners = [
   ["scale-scheme-type", "/guide/errors#scale-scheme-type"],
-  ["GGPlot", "/guide/lifecycle#ggts-sh-svelte"],
+  ["GGPlot", "/guide/getting-started"],
+  ["GeomPoint", "/reference/geoms/point"],
+  ["scale_x_log10", "/reference/scales/x_log10"],
+  ["scale_size", "/reference/scales/size_continuous"],
+  ["scaleShape", "/reference/scales/shape_discrete"],
+  ["scale_colour_gray", "/reference/scales/color_grey"],
+  ["scale_discrete_manual", "/guide/scales-guides#continuous-binned-manual-and-identity-color"],
+  ["Scale", "/guide/scales-guides#categorical-color"],
+  ["coord_fixed", "/reference/coords/fixed"],
+  ["Coord", "/reference/coords#escape-hatch"],
+  ["guide_legend", "/reference/guides/legend"],
+  ["Guides", "/reference/guides#how-to-set"],
+  ["FacetGrid", "/guide/facets-coordinates#size-grid-panels-by-scale-length"],
+  ["registerAll", "/guide/production#bundle-size"],
+  ["registerBasic", "/guide/production#bundle-size"],
+  ["GGPlotStatic", "/guide/production#static-charts"],
+  ["palmerPenguins", "/guide/getting-started#bundled-data"],
+  ["ThemeHrbr", "/reference/themes#components"],
+  ["renderToSVGString", "/guide/getting-started#headless-rendering"],
   ["--max-marks", "/reference/cli#max-marks"],
   ["--id-prefix", "/reference/cli#id-prefix"],
   ["date axis", "/guide/scales-guides#date-and-time-axes"],
@@ -25,6 +45,22 @@ describe("Docs search ranking", () => {
       expect(searchDocs(query, DOCS_SEARCH_INDEX)[0]?.href).toBe(href);
     });
   }
+
+  it("finds every public scale, coord, and guide helper by its exact name", () => {
+    // The barrel also exports functions that read the reference tables; they are not helpers.
+    const helpers = Object.entries(spec)
+      .filter(([, value]) => typeof value === "function")
+      .map(([name]) => name)
+      .filter(
+        (name) => /^(scale|coord|guide)[A-Z_]/.test(name) && !/Reference|Capability/.test(name),
+      );
+    expect(helpers).toContain("scale_x_continuous");
+    const missed = helpers.filter((name) => {
+      const first: DocsSearchEntry | undefined = searchDocs(name, DOCS_SEARCH_INDEX, 1)[0];
+      return first?.exact.some((term) => term.toLowerCase() === name.toLowerCase()) !== true;
+    });
+    expect(missed).toEqual([]);
+  });
 
   it("returns no fake results for empty input and applies a deterministic bound", () => {
     expect(searchDocs("", DOCS_SEARCH_INDEX)).toEqual([]);

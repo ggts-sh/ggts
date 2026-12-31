@@ -4,21 +4,15 @@
  * suite only walks JSDoc; runtime advisories would ship a wrong anchor silently.
  */
 import { describe, expect, it } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 import { GRAMMAR_DOC_URLS } from "../packages/svelte/src/lib/layers/grammar-families.ts";
-import type { LifecycleDoc } from "./gen-llms.ts";
 import { guidePages, renderMarkdown } from "./gen-llms.ts";
 
-const ROOT = join(import.meta.dir, "..");
 const GUIDE_URL_BASE = "https://ggts.sh/guide/";
-
-const lifecycle = JSON.parse(readFileSync(join(ROOT, "lifecycle.json"), "utf8")) as LifecycleDoc;
 
 function guideAnchors(): Map<string, Set<string>> {
   const anchors = new Map<string, Set<string>>();
-  for (const page of guidePages(lifecycle)) {
+  for (const page of guidePages()) {
     const ids = [...renderMarkdown(page.markdown).matchAll(/<h\d id="([^"]+)"/g)].map(
       (match) => match[1]!,
     );

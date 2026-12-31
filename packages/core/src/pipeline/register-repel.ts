@@ -1,8 +1,6 @@
 /**
  * Granular registration for position="repel" on text and label geoms.
  * Text/label shells self-register; spec-driven apps use this or registerAll().
- *
- * @lifecycle experimental
  */
 import { measureRepelRightMargins } from "./position-repel-layout.js";
 import { repelGlyphs } from "./position-repel.js";
