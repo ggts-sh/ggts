@@ -7,6 +7,7 @@
 
   let width = $state(0);
   let height = $state(0);
+  /** `InteractiveChart.svelte` changes its static chart at the same width. */
   const spec = $derived(kyotoChart({ narrow: width < 520 }));
 </script>
 
@@ -23,6 +24,6 @@
 
 <style>
   div {
-    height: var(--chart-height);
+    height: 100%;
   }
 </style>

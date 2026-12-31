@@ -1,8 +1,8 @@
 <script lang="ts">
   /**
    * One code panel with a tab for each representation. `height` or the first
-   * tab sets the height of the panel. The code scrolls inside it, so the page
-   * below does not move when the reader changes tabs.
+   * tab sets the height of the panel. Longer code scrolls inside it, so the
+   * page below does not move when the reader changes tabs.
    */
   import {
     COPY_CODE_CONTROL,

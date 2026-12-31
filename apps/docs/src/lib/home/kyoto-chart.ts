@@ -102,7 +102,7 @@ export function kyotoChart({ narrow }: { narrow: boolean }) {
     .labs({
       title: "Kyoto's cherry trees bloom earlier",
       subtitle: narrow
-        ? "Date of full bloom, 812 to 2026"
+        ? "Full bloom, 812 to 2026, 30-year rolling median"
         : "Date of full bloom, 812 to 2026, with a 30-year rolling median",
       x: "",
       y: "",

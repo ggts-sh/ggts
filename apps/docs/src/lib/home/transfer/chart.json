@@ -9,8 +9,14 @@
     { "geom": "point", "params": { "alpha": 0.7 } },
     { "geom": "smooth", "params": { "method": "lm", "se": false } }
   ],
-  "scales": { "color": { "type": "ordinal", "scheme": "wsj" } },
-  "theme": "wsj",
+  "scales": {
+    "color": {
+      "type": "ordinal",
+      "scheme": "Dark2",
+      "domain": ["Adelie", "Chinstrap", "Gentoo"]
+    }
+  },
+  "theme": "minimal",
   "labs": {
     "title": "Heavier penguins have longer flippers",
     "subtitle": "Adults on three Antarctic islands, 2007 to 2009",

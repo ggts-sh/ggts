@@ -5,8 +5,8 @@
     GGPlot,
     Inspect,
     Labs,
-    ScaleColorDiscrete,
-    ThemeWsj,
+    ScaleColorBrewer,
+    ThemeMinimal,
   } from "@ggts-sh/svelte";
   import { palmerPenguins } from "@ggts-sh/core/data";
 </script>
@@ -18,8 +18,11 @@
 >
   <GeomPoint alpha={0.7} />
   <GeomSmooth method="lm" se={false} />
-  <ScaleColorDiscrete scheme="wsj" />
-  <ThemeWsj />
+  <ScaleColorBrewer
+    palette="Dark2"
+    domain={["Adelie", "Chinstrap", "Gentoo"]}
+  />
+  <ThemeMinimal />
   <Labs
     title="Heavier penguins have longer flippers"
     subtitle="Adults on three Antarctic islands, 2007 to 2009"

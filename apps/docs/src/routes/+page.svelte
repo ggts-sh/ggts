@@ -7,7 +7,6 @@
   import ExampleCard from "$lib/components/ExampleCard.svelte";
   import InteractiveChart from "$lib/components/InteractiveChart.svelte";
   import UiButton from "$lib/components/UiButton.svelte";
-  import { TRANSFER_TABS } from "$lib/home/transfer-tabs";
 
   import type { PageProps } from "./$types";
 
@@ -40,14 +39,17 @@
 <section aria-labelledby="transfer-heading">
   <header>
     <h2 id="transfer-heading">From ggplot2 to TypeScript</h2>
-    <p>Aesthetics, geoms, and themes keep their ggplot2 names.</p>
+    <p>Aesthetics and geoms keep their ggplot2 names.</p>
   </header>
   <div class="transfer">
-    <CodeTabs tabs={TRANSFER_TABS} height="480px" />
-    <div class="chart-card penguins">
+    <CodeTabs
+      tabs={data.transfer.tabs}
+      height={`${String(data.transfer.chart.height.wide)}px`}
+    />
+    <div class="chart-card" style:background={data.transfer.paper}>
       <InteractiveChart
         title="Penguin flippers and body mass"
-        {...data.transfer}
+        {...data.transfer.chart}
         load={() => import("$lib/home/transfer/Chart.svelte")}
       />
     </div>
@@ -176,7 +178,6 @@
 
   /* The chart reads these variables, so it follows the mode of the page. */
   .kyoto {
-    --chart-height: 460px;
     --gg-paper: var(--site-card);
     --gg-panel: var(--site-card);
     --gg-ink: var(--site-ink);
@@ -202,19 +203,12 @@
 
   .transfer {
     display: grid;
-    align-items: start;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 1.25rem;
   }
 
   .transfer :global(.code-block) {
     margin: 0;
-  }
-
-  /* The paper of the WSJ theme. */
-  .penguins {
-    --chart-height: 480px;
-    background: #f8f2e4;
   }
 
   .themes {
@@ -270,10 +264,6 @@
   }
 
   @media (max-width: 42rem) {
-    .kyoto {
-      --chart-height: 360px;
-    }
-
     .chart-card {
       padding: 0.6rem;
     }

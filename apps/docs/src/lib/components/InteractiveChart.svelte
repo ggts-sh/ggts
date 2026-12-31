@@ -17,6 +17,7 @@
     title,
     wide,
     narrow,
+    height,
     load,
   }: {
     title: string;
@@ -24,6 +25,8 @@
     wide: string;
     /** SVG text for a smaller frame. */
     narrow: string;
+    /** Height in px of the static chart and of the live chart. */
+    height: { wide: number; narrow: number };
     load: () => Promise<{ default: Component }>;
   } = $props();
 
@@ -120,44 +123,55 @@
 
 <div
   class="interactive-chart"
+  style:--wide-height={`${String(height.wide)}px`}
+  style:--narrow-height={`${String(height.narrow)}px`}
   bind:this={host}
   onfocusin={onFocusIn}
   onfocusout={onFocusOut}
 >
-  {#if staticVisible}
-    <div class="static" class:fade-out={liveReady} ontransitionend={hideStatic}>
-      <!-- eslint-disable svelte/no-at-html-tags -- SVG text from renderToSVGString -->
-      <div class="wide">{@html wide}</div>
-      <div class="narrow">{@html narrow}</div>
-      <!-- eslint-enable svelte/no-at-html-tags -->
-    </div>
-  {/if}
-  {#if !liveReady}
-    <button
-      type="button"
-      class="load-interactive"
-      onclick={startLoad}
-      disabled={!mounted}
-      aria-disabled={!mounted || loadStarted}
-      aria-busy={loadStarted}
-      aria-label={`Load interactive chart: ${title}`}
-    >
-      {loadStarted ? "Loading…" : "Load interactive chart"}
-    </button>
-  {/if}
-  {#if Live !== null}
-    <div class="live" class:revealed={liveReady}>
-      <Live />
-    </div>
-  {/if}
+  <div class="frame">
+    {#if staticVisible}
+      <div
+        class="static"
+        class:fade-out={liveReady}
+        ontransitionend={hideStatic}
+      >
+        <!-- eslint-disable svelte/no-at-html-tags -- SVG text from renderToSVGString -->
+        <div class="wide">{@html wide}</div>
+        <div class="narrow">{@html narrow}</div>
+        <!-- eslint-enable svelte/no-at-html-tags -->
+      </div>
+    {/if}
+    {#if !liveReady}
+      <button
+        type="button"
+        class="load-interactive"
+        onclick={startLoad}
+        disabled={!mounted}
+        aria-disabled={!mounted || loadStarted}
+        aria-busy={loadStarted}
+        aria-label={`Load interactive chart: ${title}`}
+      >
+        {loadStarted ? "Loading…" : "Load interactive chart"}
+      </button>
+    {/if}
+    {#if Live !== null}
+      <div class="live" class:revealed={liveReady}>
+        <Live />
+      </div>
+    {/if}
+  </div>
 </div>
 
 <style>
   .interactive-chart {
-    position: relative;
-    height: var(--chart-height);
     min-width: 0;
     container-type: inline-size;
+  }
+
+  .frame {
+    position: relative;
+    height: var(--narrow-height);
   }
 
   .static {
@@ -172,17 +186,22 @@
     pointer-events: none;
   }
 
+  .static > div,
   .static :global(svg) {
-    display: block;
     width: 100%;
-    height: var(--chart-height);
+    height: 100%;
   }
 
   .wide {
     display: none;
   }
 
+  /* `KyotoPlot.svelte` changes its labels at the same width. */
   @container (min-width: 520px) {
+    .frame {
+      height: var(--wide-height);
+    }
+
     .wide {
       display: block;
     }
@@ -192,6 +211,10 @@
     }
   }
 
+  .live {
+    height: 100%;
+  }
+
   .live:not(.revealed) {
     position: absolute;
     inset: 0;
@@ -199,7 +222,6 @@
     pointer-events: none;
   }
 
-  /* A pointer loads the chart without the button. */
   .load-interactive {
     position: absolute;
     z-index: 2;
@@ -216,6 +238,7 @@
     transition: transform var(--site-duration-press) var(--site-ease-out);
   }
 
+  /* A pointer or a tap on the chart loads it without the button. */
   .load-interactive:not(:focus-visible) {
     opacity: 0;
   }

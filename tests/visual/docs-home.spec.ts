@@ -7,8 +7,8 @@ import { waitForHydration } from "./helpers/hydration";
 const DESKTOP = { width: 1440, height: 900 };
 const MOBILE = { width: 375, height: 812 };
 const LANGUAGES = ["R ggplot2", "React", "Svelte", "TypeScript", "Spec JSON"];
-const LOAD_KYOTO = "Load interactive chart: Kyoto cherry blossoms";
-const LOAD_PENGUINS = "Load interactive chart: Penguin flippers and body mass";
+/** The scripts of the homepage without the chart code, which has more than 1 MB. */
+const SCRIPT_BUDGET = 300_000;
 
 const section = (page: Page, name: string | RegExp): Locator => page.getByRole("region", { name });
 const hero = (page: Page) => section(page, "ggplot2’s grammar of graphics, in TypeScript");
@@ -57,7 +57,7 @@ for (const size of [DESKTOP, MOBILE]) {
     await page.evaluate(() => document.fonts.ready);
     const before = await layout(page);
     for (const [index, marker] of [
-      "theme_wsj()",
+      "theme_minimal()",
       "@ggts-sh/react",
       "@ggts-sh/svelte",
       "renderToSVGString",
@@ -76,46 +76,39 @@ for (const size of [DESKTOP, MOBILE]) {
     await waitForHydration(page);
     await page.evaluate(() => document.fonts.ready);
     const before = await layout(page);
-    for (const [area, name] of [
-      [hero(page), LOAD_KYOTO],
-      [transfer(page), LOAD_PENGUINS],
+    for (const [area, plot] of [
+      [hero(page), "Date of full bloom of the Kyoto cherry trees, 812 to 2026"],
+      [transfer(page), "Heavier penguins have longer flippers"],
     ] as const) {
-      const button = area.getByRole("button", { name });
+      const button = area.getByRole("button", { name: /^Load interactive chart/ });
       await button.focus();
-      await expect(area.locator('.gg-plot-root[data-gg-ready="true"]')).toBeVisible({
-        timeout: 60_000,
-      });
-      await expect(button).toHaveCount(0);
       // The button had the focus, so the plot receives it.
-      await expect(area.locator(".gg-capture")).toBeFocused();
-      expect(await layout(page), name).toEqual(before);
+      await expect(area.getByRole("group", { name: plot })).toBeFocused({ timeout: 60_000 });
+      await expect(button).toHaveCount(0);
+      expect(await layout(page), plot).toEqual(before);
       await page.keyboard.press("ArrowRight");
-      await expect(area.locator(".gg-tooltip")).toBeVisible();
+      await expect(area.getByRole("tooltip")).toBeVisible();
     }
   });
 }
 
-test("the homepage loads no chart code before the reader uses a chart", async ({ page }) => {
-  const scripts: string[] = [];
-  page.on("request", (request) => {
-    if (request.resourceType() === "script") scripts.push(request.url());
+test("the homepage loads the chart code when the reader points at a chart", async ({ page }) => {
+  const sizes: Promise<number>[] = [];
+  page.on("response", (response) => {
+    if (response.request().resourceType() === "script")
+      sizes.push(response.body().then((body) => body.length));
   });
+  const loaded = async () => (await Promise.all(sizes)).reduce((sum, size) => sum + size, 0);
   await page.setViewportSize(DESKTOP);
   await page.goto("/");
   await waitForHydration(page);
   await page.waitForLoadState("networkidle");
-  const chartCode = async () => {
-    const sources = await Promise.all(
-      scripts.map(async (url) => (await page.request.get(url)).text()),
-    );
-    return sources.some((source) => source.includes("gg-crosshair"));
-  };
-  expect(await chartCode()).toBe(false);
+  expect(await loaded()).toBeLessThan(SCRIPT_BUDGET);
   await transfer(page).locator("svg:visible", { hasText: "penguins" }).hover();
-  await expect(transfer(page).locator('.gg-plot-root[data-gg-ready="true"]')).toBeVisible({
-    timeout: 60_000,
-  });
-  expect(await chartCode()).toBe(true);
+  await expect(
+    transfer(page).getByRole("group", { name: "Heavier penguins have longer flippers" }),
+  ).toBeVisible({ timeout: 60_000 });
+  expect(await loaded()).toBeGreaterThan(SCRIPT_BUDGET);
 });
 
 test("Copy prompt copies a prompt for an agent", async ({ page, context }) => {
