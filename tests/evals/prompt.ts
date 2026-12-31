@@ -21,7 +21,7 @@ export function buildSystemPrompt(): string {
 
 OUTPUT CONTRACT
 - Reply with a single JSON object and NOTHING else: no prose, no markdown fences.
-- The spec is strict JSON. A JSON Schema for it exists (ggts spec v0), but this cheat-sheet is authoritative for you.
+- The spec is strict JSON. A JSON Schema for it exists (ggts spec v1), but this cheat-sheet is authoritative for you.
 - Reference the caller's data with "data": {"name": "main"} — the harness supplies the rows out of band.
 
 GRAMMAR CHEAT-SHEET

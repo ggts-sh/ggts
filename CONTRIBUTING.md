@@ -603,8 +603,8 @@ entries.
 
 The path of the PortableSpec JSON Schema carries its version: `schema/v1.json`.
 From 1.0.0, a change that rejects a spec that `v1` accepts needs a major release
-and a new schema version. `schema/v0.json` is an alias of `v1` for links from
-before 1.0.0.
+and a new schema version. `schema/v0.json` is an alias of `v1` for imports and
+links that use the earlier name.
 
 A change that deprecates, reshapes, or removes an export ships the migration
 material of decision 0013: a changeset with a `Migration:` marker, a

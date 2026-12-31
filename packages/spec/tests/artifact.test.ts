@@ -21,14 +21,14 @@ describe("schema/v1.json artifact", () => {
     expect(committed).toBe(schemaArtifactJSON());
   });
 
-  it("states its version and makes no reservation about stability or hosting", () => {
+  it("states version v1 and does not call itself unstable", () => {
     const { description } = JSON.parse(committed) as { description: string };
 
     expect(description).toContain("schema v1");
     expect(committed).not.toMatch(/unstable|until schema hosting/i);
   });
 
-  it("answers to the v0 import path with the v1 document", async () => {
+  it("returns the v1 document for the v0 import path", async () => {
     const v1: unknown = (await import("@ggts-sh/spec/schema/v1.json")).default;
     const v0: unknown = (await import("@ggts-sh/spec/schema/v0.json")).default;
 

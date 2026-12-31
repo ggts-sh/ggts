@@ -51,8 +51,9 @@ function transform(node: unknown, defNames: ReadonlySet<string>): unknown {
 }
 
 /**
- * Version in the path of the published schema (`schema/v1.json`). A change that
- * rejects a valid spec needs a new version (CONTRIBUTING.md, "Stability policy").
+ * Version in the path of the published schema (`schema/v1.json`). From 1.0.0, a
+ * change that rejects a valid spec needs a new version (CONTRIBUTING.md,
+ * "Stability policy").
  */
 export const SCHEMA_VERSION = "v1";
 
