@@ -6,9 +6,7 @@
  * that ggplot2 snake_case aliases are binding-identical to their camelCase
  * source, that each helper normalizes to its declared canonical family, and
  * that the ledger distinguishes canonical families from accepted authoring
- * aliases (`type: "log"`) and pre-stat transform capabilities. The
- * "appears in generated agent docs" arm lives in scripts/guide-pages.test.ts,
- * which can import the generated guide content.
+ * aliases (`type: "log"`) and pre-stat transform capabilities.
  */
 import { describe, expect, it } from "bun:test";
 

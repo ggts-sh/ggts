@@ -52,6 +52,14 @@ describe("JOB_CONTENT_INPUTS (split build hashes)", () => {
     }
   });
 
+  test("docs_site hashes the skill text, and svelte_check hashes the packages of the guide snippets", () => {
+    const skill = "packages/skill/references/themes.md";
+    const react = "packages/react/src/index.ts";
+    const versions = "support-matrix.json";
+    expect(listJobContentPaths("docs_site", [skill, versions])).toEqual([skill, versions]);
+    expect(listJobContentPaths("svelte_check", [react, versions])).toEqual([react, versions]);
+  });
+
   test("svelte_check and docs_site hash docs generators and $scripts imports", () => {
     for (const execution of ["svelte_check", "docs_site"] as const) {
       const inputs = JOB_CONTENT_INPUTS[execution];

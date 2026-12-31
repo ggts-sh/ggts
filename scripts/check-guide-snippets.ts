@@ -2,11 +2,13 @@
  * Typechecks the React, Svelte, and TypeScript snippets of the guide pages
  * against the built packages.
  *
- * A snippet can leave out its imports and the declaration of its data. This
- * script adds the import of each component and helper that the snippet uses,
- * and `PRELUDE` declares the data. Any other unknown name is an error.
+ * A `complete` snippet must compile as the reader sees it. A `fragment` can
+ * leave out its imports and the declaration of its data: this script adds the
+ * import of each component and helper that the fragment uses, and `PRELUDE`
+ * declares the data. Any other unknown name is an error.
  *
- * The upgrade guide shows old code. `migration-fixtures.test.ts` checks it.
+ * The upgrade guide shows old code, so it is not here.
+ * `migration-fixtures.test.ts` checks its Svelte blocks.
  */
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -21,55 +23,86 @@ interface Snippet {
   name: string;
   language: string;
   source: string;
+  complete: boolean;
 }
 
 /** `examples` depends on every package that a snippet can import. */
 const EXAMPLES_DIR = join(import.meta.dir, "..", "examples");
 const OUT_DIR = join(EXAMPLES_DIR, ".guide-snippets");
 
-const PRELUDE = `import type { GuidesSpec, PortableSpec } from "@ggts-sh/spec";
-declare global {
-  type Row = Record<string, string | number>;
-  const data: Row[];
-  const rows: Row[];
-  const cars: Row[];
-  const mpg: Row[];
-  const grid: Row[];
-  const scatter: Row[];
-  const regions: Row[];
-  const rates: Row[];
-  const fortified: Row[];
-  const spec: PortableSpec;
-  const guides: GuidesSpec;
-  let selectedKeys: readonly PropertyKey[];
-  let selectedDomain: unknown;
-}
-`;
+const ROWS = "Record<string, string | number>[]";
+/** The type of each value that a fragment can use without a declaration. */
+const PRELUDE = {
+  data: ROWS,
+  rows: ROWS,
+  cars: ROWS,
+  mpg: ROWS,
+  grid: ROWS,
+  scatter: ROWS,
+  regions: ROWS,
+  rates: ROWS,
+  fortified: ROWS,
+  spec: 'import("@ggts-sh/spec").PortableSpec',
+  guides: 'import("@ggts-sh/spec").GuidesSpec',
+  selectedKeys: "readonly PropertyKey[]",
+  selectedDomain: "unknown",
+};
+type PreludeName = keyof typeof PRELUDE;
 
 /** Snippets with a type error. The run fails if the typecheck accepts one. */
 const CONTROLS: readonly Snippet[] = [
-  { name: "control-props", language: "svelte", source: '<GeomPoint alpha="wide" />' },
-  { name: "control-component", language: "svelte", source: "<GeomNoSuchMark />" },
-  { name: "control-ts", language: "ts", source: "gg(rows, aes({ x: 1 })).spec();" },
+  {
+    name: "control-props",
+    language: "svelte",
+    source: '<GeomPoint alpha="wide" />',
+    complete: false,
+  },
+  {
+    name: "control-component",
+    language: "svelte",
+    source: "<GeomNoSuchMark />",
+    complete: false,
+  },
+  {
+    name: "control-ts",
+    language: "ts",
+    source: "gg(rows, aes({ x: 1 })).spec();",
+    complete: false,
+  },
+  {
+    name: "control-complete",
+    language: "ts",
+    source: 'import { gg } from "@ggts-sh/spec";\ngg(rows).spec();',
+    complete: true,
+  },
   {
     name: "control-tsx",
     language: "tsx",
     source: 'import { GGPlot } from "@ggts-sh/react";\nexport const chart = <GGPlot spec={1} />;',
+    complete: true,
   },
 ];
 
 function guideSnippets(): Snippet[] {
   return GUIDE_PAGES.filter((page) => page.slug !== "upgrading").flatMap((page) =>
-    codeBlocks(page.markdown).flatMap(({ language, source }, index) =>
+    codeBlocks(page.markdown).flatMap(({ language, source, classification }, index) =>
       ["ts", "tsx", "svelte"].includes(language)
-        ? [{ name: `${page.slug}-${String(index + 1)}`, language, source }]
+        ? [
+            {
+              name: `${page.slug}-${String(index + 1)}`,
+              language,
+              source,
+              complete: classification === "complete",
+            },
+          ]
         : [],
     ),
   );
 }
 
-/** Adds imports on the first line, so the line numbers of the snippet do not change. */
-function withImports({ language, source }: Snippet): string {
+/** Adds code to the first line, so the line numbers of the snippet do not change. */
+function program({ language, source, complete }: Snippet): string {
+  if (complete) return source;
   const declared = new Set(
     [...source.matchAll(/import (?:type )?\{([^}]*)\}|(?:const|let|snippet) (\w+)/g)].flatMap(
       ([, imported, local]) =>
@@ -84,19 +117,22 @@ function withImports({ language, source }: Snippet): string {
     );
   const helpers = missing(/\b([a-z]\w*)\(/g).filter((name) => name in spec);
   const components = language === "svelte" ? missing(/<([A-Z]\w*)/g) : [];
-  const imports =
+  const values = (Object.keys(PRELUDE) as PreludeName[]).filter(
+    (name) => !declared.has(name) && new RegExp(`\\b${name}\\b`).test(source),
+  );
+  const added =
     (helpers.length > 0 ? `import { ${helpers.join(", ")} } from "@ggts-sh/spec"; ` : "") +
-    (components.length > 0 ? `import { ${components.join(", ")} } from "@ggts-sh/svelte"; ` : "");
-  if (language !== "svelte") return `${imports}export {}; ${source}\n`;
+    (components.length > 0 ? `import { ${components.join(", ")} } from "@ggts-sh/svelte"; ` : "") +
+    values.map((name) => `let ${name} = null! as ${PRELUDE[name]}; `).join("");
+  if (language !== "svelte") return `${added}export {}; ${source}\n`;
   return source.startsWith('<script lang="ts">')
-    ? source.replace('<script lang="ts">', `<script lang="ts">${imports}`)
-    : `<script lang="ts">${imports}</script>${source}\n`;
+    ? source.replace('<script lang="ts">', `<script lang="ts">${added}`)
+    : `<script lang="ts">${added}</script>${source}\n`;
 }
 
 const snippets = [...guideSnippets(), ...CONTROLS];
 rmSync(OUT_DIR, { recursive: true, force: true });
 mkdirSync(OUT_DIR);
-writeFileSync(join(OUT_DIR, "prelude.d.ts"), PRELUDE);
 writeFileSync(
   join(OUT_DIR, "tsconfig.json"),
   JSON.stringify({
@@ -111,7 +147,7 @@ writeFileSync(
   }),
 );
 for (const snippet of snippets) {
-  writeFileSync(join(OUT_DIR, `${snippet.name}.${snippet.language}`), withImports(snippet));
+  writeFileSync(join(OUT_DIR, `${snippet.name}.${snippet.language}`), program(snippet));
 }
 
 const check = Bun.spawnSync(

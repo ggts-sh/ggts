@@ -211,8 +211,9 @@ writing interactive or linked-view code.
 - JSON Schema (constrained decoding): `packages/spec/schema/v1.json` in the
   repo, `/schema/v1.json` on the docs site, or
   `import schema from "@ggts-sh/spec/schema/v1.json"`.
-- Full corpus for models: `/llms-full.txt` on the docs site (all guide prose
-  plus every example with spec JSON and Svelte source); index at `/llms.txt`.
+- Docs site for models: `/llms-full.txt` has this skill, every diagnostic, and
+  every example with its spec JSON and Svelte source. `/llms.txt` lists the
+  guides, and each guide has a Markdown copy at `/guide/<slug>.md`.
 - Error catalog: `/guide/errors`; advisories: `/guide/advisories`; defaults
   editions: `/guide/production#defaults-editions` (specs are stamped with the
   current appearance edition, currently 4). Upgrading off deprecated props:

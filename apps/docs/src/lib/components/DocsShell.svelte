@@ -88,7 +88,7 @@
       <span>{owner === "docs" ? "Docs" : "Reference"}</span>
       <button
         type="button"
-        aria-label="Close docs navigation"
+        aria-label={`Close ${owner} navigation`}
         onclick={closeChapters}>Close</button
       >
     </div>

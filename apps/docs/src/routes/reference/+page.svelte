@@ -6,7 +6,7 @@
   const { data }: PageProps = $props();
 </script>
 
-<article class="reference-landing" aria-labelledby="reference-heading">
+<article aria-labelledby="reference-heading">
   <h1 id="reference-heading">Reference</h1>
   <PageIndex groups={data.groups} label="Reference sections" />
 </article>

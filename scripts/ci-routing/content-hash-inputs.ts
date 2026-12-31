@@ -68,6 +68,8 @@ const DOCS_SURFACE_CONTENT_INPUTS: readonly string[] = [
   "scripts/diagnostic-docs.ts",
   "scripts/cli-docs.ts",
   "scripts/check-guide-snippets.ts",
+  // The Production guide shows the supported versions.
+  "support-matrix.json",
   "scripts/guide-code-contract.ts",
   "scripts/agent-quickstart.ts",
   "scripts/example-source-tabs.ts",
