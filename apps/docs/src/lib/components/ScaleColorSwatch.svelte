@@ -34,12 +34,12 @@
     overflow-x: auto;
     list-style: none;
     border-radius: 0.35rem;
-    border: 1px solid var(--line);
+    border: 1px solid var(--site-line);
   }
 
   .scale-swatch[data-kind="discrete"] .strip {
     gap: 2px;
-    background: var(--paper, transparent);
+    background: var(--site-paper, transparent);
     border: none;
   }
 
@@ -69,7 +69,7 @@
 
   figcaption {
     margin-top: 0.4rem;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.82rem;
   }
 </style>

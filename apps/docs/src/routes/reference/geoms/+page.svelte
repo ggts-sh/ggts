@@ -136,21 +136,21 @@
   input[type="search"] {
     width: min(100%, 28rem);
     padding: 0.55rem 0.75rem;
-    border: 1px solid var(--line);
+    border: 1px solid var(--site-line);
     border-radius: 0.4rem;
-    background: var(--surface, transparent);
-    color: var(--ink);
+    background: var(--site-wash, transparent);
+    color: var(--site-ink);
     font: inherit;
   }
 
   .count {
     margin: 0.75rem 0 0;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.9rem;
   }
 
   .empty {
-    color: var(--muted);
+    color: var(--site-muted);
   }
 
   .results {
@@ -159,21 +159,13 @@
     padding: 0;
   }
 
-  .results li {
-    border-top: 1px solid var(--line);
-  }
-
-  .results li:last-child {
-    border-bottom: 1px solid var(--line);
-  }
-
   .results a {
     display: grid;
     grid-template-columns: 5.5rem minmax(0, 1fr);
     gap: 0.9rem 1rem;
     align-items: start;
     padding: 0.9rem 0;
-    color: var(--ink);
+    color: var(--site-ink);
     text-decoration: none;
   }
 
@@ -186,9 +178,9 @@
     width: 5.5rem;
     aspect-ratio: 1;
     overflow: hidden;
-    border: 1px solid var(--line);
+    border: 1px solid var(--site-line);
     border-radius: 0.45rem;
-    background: color-mix(in srgb, var(--ink) 3%, transparent);
+    background: color-mix(in srgb, var(--site-ink) 3%, transparent);
   }
 
   .thumb img {
@@ -207,13 +199,13 @@
   }
 
   .meta {
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.88rem;
   }
 
   .summary {
     max-width: 44rem;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.92rem;
   }
 
@@ -236,12 +228,7 @@
     display: grid;
     grid-template-columns: minmax(7rem, 0.28fr) minmax(0, 1fr);
     gap: 1rem;
-    padding: 0.85rem 0;
-    border-top: 1px solid var(--line);
-  }
-
-  .shared-props > div:last-child {
-    border-bottom: 1px solid var(--line);
+    padding: 0.5rem 0;
   }
 
   .shared-props dt {
@@ -254,7 +241,7 @@
 
   .shared-props .type {
     margin: 0 0 0.35rem;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.88rem;
   }
 

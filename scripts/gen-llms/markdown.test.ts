@@ -1,6 +1,6 @@
 /**
  * The minimal markdown renderer backing every guide surface: heading
- * fragments, HTML escaping, link prefixing, and the allowlisted copy fences.
+ * fragments, HTML escaping, link prefixing, code blocks, and prompt callouts.
  */
 import { describe, expect, it } from "bun:test";
 
@@ -14,7 +14,7 @@ describe("renderMarkdown", () => {
     expect(html).toContain('<h1 id="t">T</h1>');
     expect(html).toContain('<p>para with <code>code</code> and <a href="/y">x</a></p>');
     expect(html).toContain("<ul><li>a</li><li>b</li></ul>");
-    expect(html).toContain('<pre><code class="hljs language-ts">');
+    expect(html).toContain('<code class="hljs language-ts"');
     expect(html).toContain('hljs-keyword">const</span>');
     expect(html).toContain('hljs-number">1</span>');
     expect(html).toContain("&lt;");
@@ -33,21 +33,24 @@ describe("renderMarkdown", () => {
     expect(html).toContain('href="https://example.com"');
   });
 
-  it("renders allowlisted copy fences with accessible icon controls and status", () => {
-    const html = renderMarkdown('```json fragment copy\n{"x": 1}\n```');
-    expect(html).toContain('<button type="button" data-copy-code="guide-code-1"');
-    expect(html).toContain('aria-label="Copy code"');
-    expect(html).toContain('aria-describedby="guide-code-1-status"');
-    expect(html).toContain("<svg");
-    expect(html).not.toContain(">Copy code</button>");
-    expect(html).toContain('<pre id="guide-code-1"><code class="hljs language-json">');
-    expect(html).toContain("hljs-");
-    expect(html).toContain('<span id="guide-code-1-status" role="status" class="visually-hidden">');
+  it("gives every code fence a copy control, a status, and keyboard access", () => {
+    const html = renderMarkdown('```json fragment\n{"x": 1}\n```\n\n```sh\nbunx ggts\n```');
+    expect(html.match(/<button type="button"[^>]*aria-label="Copy code"/g)).toHaveLength(2);
+    expect(html.match(/role="status"/g)).toHaveLength(2);
+    expect(html.match(/<pre tabindex="0">/g)).toHaveLength(2);
+  });
+
+  it("renders a prompt fence as a labelled callout, not as code", () => {
+    const html = renderMarkdown("```prompt\nPlot <sales> by year.\n```");
+    expect(html).toContain('role="group" aria-label="Agent prompt"');
+    expect(html).toContain('aria-label="Copy prompt"');
+    expect(html).toContain("Plot &lt;sales&gt; by year.");
+    expect(html).not.toMatch(/<pre|<code/);
   });
 
   it("never stamps a classification label over a code block", () => {
     for (const fence of [
-      '```json fragment copy\n{"x": 1}\n```',
+      '```json fragment\n{"x": 1}\n```',
       "```svelte complete\n<script></script>\n```",
       "```sh complete\nbun add @ggts-sh/svelte\n```",
       "```ts\nconst x = 1;\n```",

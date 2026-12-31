@@ -405,9 +405,9 @@ test("sequential color compares direction, custom stops, and a pinned domain on 
   expect(Number(lastLabel)).toBeLessThanOrEqual(100);
 
   // One section-level authoring fragment only (not four per-ramp code blocks).
-  await expect(region.getByRole("button", { name: /Copy sequential/ })).toHaveCount(1);
-  await expect(region.locator(".copy-code code")).toContainText('scheme: "viridis"');
-  await expect(region.locator(".copy-code code")).toContainText("GeomRaster");
+  await expect(region.getByRole("button", { name: "Copy code" })).toHaveCount(1);
+  await expect(region.locator("pre code")).toContainText('scheme: "viridis"');
+  await expect(region.locator("pre code")).toContainText("GeomRaster");
 });
 
 // One navigation per page, then resize — five separate gotos re-hydrated every

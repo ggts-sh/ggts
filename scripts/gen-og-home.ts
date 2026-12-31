@@ -1,14 +1,13 @@
 /**
  * Render the site-wide Open Graph / Twitter large-image card for ggts.sh.
  *
- * Layout mirrors the homepage hero (headline + sandbox example),
- * framed for the standard 1200×630 social card crop used by WhatsApp, Slack,
- * iMessage, Discord, Facebook, LinkedIn, and X.
+ * The card shows the mark, the headline, and the sandbox example. The size is
+ * the standard 1200×630 social card.
  *
- *   bun scripts/gen-og-home.ts          # rewrite apps/docs/static/og/home-v7.png
+ *   bun scripts/gen-og-home.ts          # rewrite apps/docs/static/og/home-v8.png
  *   bun scripts/gen-og-home.ts --check  # assert committed PNG dimensions + IHDR
  *
- * Bump OG_HOME_FILENAME in docs-seo-image.ts (home-v7.png …) when iterating the
+ * Bump OG_HOME_FILENAME in docs-seo-image.ts (home-v8.png …) when iterating the
  * design so scrapers cannot serve a stale cached card after deploy.
  */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -18,7 +17,11 @@ import { pathToFileURL } from "node:url";
 
 import { chromium } from "@playwright/test";
 import { registerAll, renderToSVGString } from "@ggts-sh/core";
-import { BRAND_MARK_PATHS, BRAND_MARK_VIEWBOX } from "../apps/docs/src/lib/brand-mark";
+import {
+  BRAND_MARK_AXES,
+  BRAND_MARK_POINTS,
+  BRAND_MARK_SIZE,
+} from "../apps/docs/src/lib/brand-mark";
 import { SANDBOX_SPEC } from "./agent-quickstart";
 
 import {
@@ -31,152 +34,112 @@ import {
 
 const ROOT = resolve(import.meta.dir, "..");
 const OUT_FILE = join(ROOT, "apps", "docs", "static", "og", OG_HOME_FILENAME);
-const FONTS_DIR = join(ROOT, "packages", "svelte", "src", "lib", "fonts");
+const CHART_FONTS_DIR = join(ROOT, "packages", "svelte", "src", "lib", "fonts");
+const SITE_FONTS_DIR = join(ROOT, "apps", "docs", "src", "lib", "fonts");
 
-function loadFontDataUri(filename: string): string {
-  const bytes = readFileSync(join(FONTS_DIR, filename));
-  return `data:font/woff2;base64,${bytes.toString("base64")}`;
+function fontFace(family: string, weight: string, file: string): string {
+  const bytes = readFileSync(file);
+  return `@font-face {
+      font-family: "${family}";
+      font-weight: ${weight};
+      font-display: block;
+      src: url("data:font/woff2;base64,${bytes.toString("base64")}") format("woff2");
+    }`;
 }
 
-const BRAND_MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="${BRAND_MARK_VIEWBOX}" fill="currentColor" aria-hidden="true">${BRAND_MARK_PATHS.map((d) => `<path d="${d}"/>`).join("")}</svg>`;
+const FONT_FACES = [
+  fontFace("Inter", "100 900", join(SITE_FONTS_DIR, "inter-latin-wght-normal.woff2")),
+  fontFace("IBM Plex Mono", "400", join(SITE_FONTS_DIR, "ibm-plex-mono-latin-400-normal.woff2")),
+  ...["Light:300", "Regular:400", "Bold:700"].map((face) => {
+    const [name, weight] = face.split(":");
+    return fontFace(
+      "Roboto Condensed",
+      weight!,
+      join(CHART_FONTS_DIR, `RobotoCondensed-${name}.woff2`),
+    );
+  }),
+].join("\n    ");
+
+/** The light docs shell tokens (`apps/docs/src/styles/tokens.css`). */
+const INK = "#1d2530";
+const MUTED = "#565f6b";
+const ACCENT = "#3558b8";
+
+const BRAND_MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 ${String(BRAND_MARK_SIZE)} ${String(BRAND_MARK_SIZE)}" fill="${INK}" aria-hidden="true"><path d="${BRAND_MARK_AXES}"/>${BRAND_MARK_POINTS.map(
+  ({ cx, cy, r }, i) =>
+    `<circle cx="${String(cx)}" cy="${String(cy)}" r="${String(r)}"${i === BRAND_MARK_POINTS.length - 1 ? ` fill="${ACCENT}"` : ""}/>`,
+).join("")}</svg>`;
 
 function cardHtml(chartSvg: string): string {
-  const rcLight = loadFontDataUri("RobotoCondensed-Light.woff2");
-  const rcRegular = loadFontDataUri("RobotoCondensed-Regular.woff2");
-  const rcBold = loadFontDataUri("RobotoCondensed-Bold.woff2");
-  // Render the same complete chart used in the sandbox quickstart.
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <style>
-    @font-face {
-      font-family: "Roboto Condensed";
-      font-style: normal;
-      font-weight: 300;
-      font-display: block;
-      src: url("${rcLight}") format("woff2");
-    }
-    @font-face {
-      font-family: "Roboto Condensed";
-      font-style: normal;
-      font-weight: 400;
-      font-display: block;
-      src: url("${rcRegular}") format("woff2");
-    }
-    @font-face {
-      font-family: "Roboto Condensed";
-      font-style: normal;
-      font-weight: 700;
-      font-display: block;
-      src: url("${rcBold}") format("woff2");
-    }
+    ${FONT_FACES}
     * { box-sizing: border-box; }
     html, body {
       margin: 0;
-      padding: 0;
       width: ${String(OG_HOME_WIDTH)}px;
       height: ${String(OG_HOME_HEIGHT)}px;
       overflow: hidden;
-      background: #ffffff;
-      color: #1a1a1a;
-      font-family: "Roboto Condensed", "Arial Narrow", Arial, sans-serif;
+      background: #faf9f6;
+      color: ${INK};
+      font-family: "Inter", Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
     }
     .card {
       display: grid;
-      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      grid-template-columns: 500px minmax(0, 1fr);
       align-items: center;
-      gap: 48px;
-      width: 100%;
+      gap: 56px;
       height: 100%;
       padding: 56px 64px;
     }
     .brand {
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 8px;
-      font-size: 28px;
+      gap: 16px;
+      margin: 0 0 44px;
+      font-size: 44px;
       font-weight: 700;
-      letter-spacing: -0.02em;
+      letter-spacing: -0.035em;
       line-height: 1;
-      margin: 0 0 28px;
-      color: #172033;
-    }
-    .brand svg {
-      display: block;
-      flex-shrink: 0;
-    }
-    .brand span {
-      display: inline-block;
-      transform: translateY(-0.04em);
     }
     h1 {
       margin: 0;
-      font-size: 52px;
-      line-height: 1.05;
+      font-size: 60px;
+      font-weight: 650;
       letter-spacing: -0.035em;
-      font-weight: 700;
-      max-width: 14ch;
+      line-height: 1.08;
     }
-    .fast {
-      color: #4269d0;
-      font-style: italic;
-    }
-    .url {
-      margin-top: 36px;
-      font-size: 20px;
-      font-weight: 600;
-      color: #5c6570;
-      letter-spacing: -0.01em;
+    .meta {
+      margin: 44px 0 0;
+      color: ${MUTED};
+      font: 400 21px/1.6 "IBM Plex Mono", monospace;
     }
     .panel {
-      border: 1px solid #d8dee6;
-      border-radius: 16px;
-      padding: 20px 18px 12px;
+      padding: 22px 22px 14px;
+      border: 1px solid #e3e0d8;
+      border-radius: 12px;
       background: #ffffff;
-      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04);
-    }
-    .tabs {
-      display: flex;
-      gap: 22px;
-      margin: 0 0 14px 6px;
-      font-size: 15px;
-      font-weight: 600;
-      color: #8a93a0;
-    }
-    .tabs .active {
-      color: #4269d0;
-      border-bottom: 2px solid #4269d0;
-      padding-bottom: 4px;
-    }
-    .chart {
-      width: 100%;
       line-height: 0;
     }
-    .chart svg {
+    .panel svg {
+      display: block;
       width: 100%;
       height: auto;
-      display: block;
     }
   </style>
 </head>
 <body>
   <div class="card">
-    <div class="copy">
+    <div>
       <p class="brand">${BRAND_MARK_SVG}<span>ggts</span></p>
-      <h1>ggplot2’s grammar for <span class="fast">TypeScript</span></h1>
-      <p class="url">Built for coding agents.<br>CLI · React · Svelte<br><br>ggts.sh</p>
+      <h1>ggplot2’s grammar for TypeScript</h1>
+      <p class="meta">React, Svelte, CLI<br>ggts.sh</p>
     </div>
-    <div class="visual">
-      <div class="tabs" aria-hidden="true">
-        <span class="active">One spec</span>
-        <span>Every surface</span>
-      </div>
-      <div class="panel">
-        <div class="chart">${chartSvg}</div>
-      </div>
-    </div>
+    <div class="panel">${chartSvg}</div>
   </div>
 </body>
 </html>`;

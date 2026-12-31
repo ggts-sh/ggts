@@ -74,7 +74,7 @@
 
   .eyebrow {
     margin: 0;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.76rem;
     font-weight: 700;
     letter-spacing: 0.08em;
@@ -91,21 +91,21 @@
     width: min(100%, 40rem);
     min-height: 44px;
     margin-top: 0.4rem;
-    border: 1px solid var(--border);
+    border: 1px solid var(--site-line);
     border-radius: 0.45rem;
-    background: var(--surface);
+    background: var(--site-wash);
     color: inherit;
     padding: 0.65rem 0.75rem;
     font: inherit;
   }
 
   input:focus-visible {
-    outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    outline: 3px solid color-mix(in srgb, var(--site-accent) 45%, transparent);
     outline-offset: 2px;
   }
 
   .count {
-    color: var(--muted);
+    color: var(--site-muted);
   }
 
   .results {
@@ -120,7 +120,7 @@
     display: grid;
     gap: 0.3rem;
     height: 100%;
-    border: 1px solid var(--border);
+    border: 1px solid var(--site-line);
     border-radius: 0.55rem;
     padding: 0.9rem;
     color: inherit;
@@ -128,12 +128,12 @@
   }
 
   .results a:hover {
-    border-color: var(--accent);
+    border-color: var(--site-accent);
   }
 
   .results span,
   .empty {
-    color: var(--muted);
+    color: var(--site-muted);
   }
 
   @media (max-width: 38rem) {

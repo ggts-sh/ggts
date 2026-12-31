@@ -58,6 +58,15 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["Sequential color ramps"],
   },
   {
+    id: "page:roadmap",
+    kind: "page",
+    title: "Roadmap",
+    summary: "Work planned for the ggts 1.x releases, in order.",
+    href: "/roadmap",
+    keywords: [],
+    exact: ["Roadmap"],
+  },
+  {
     id: "page:reference",
     kind: "page",
     title: "Reference",

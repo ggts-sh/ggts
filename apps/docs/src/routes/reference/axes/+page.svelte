@@ -147,11 +147,7 @@ const guides = {
       </dd>
     </div>
   </dl>
-  <CopyCode
-    language="svelte"
-    accessibleLabel="Copy GuideAxis Svelte example"
-    code={guideAxisExample}
-  />
+  <CopyCode language="svelte" code={guideAxisExample} />
 
   <h2 id="scale-breaks-labels">Scale breaks and label formats</h2>
   <p>
@@ -185,11 +181,7 @@ const guides = {
       <code>labels: ",.1f"</code> as <code>22.500,5</code>.
     </li>
   </ul>
-  <CopyCode
-    language="svelte"
-    accessibleLabel="Copy scale breaks example"
-    code={scaleBreaksExample}
-  />
+  <CopyCode language="svelte" code={scaleBreaksExample} />
   <p>
     Explicit breaks outside the trained domain are omitted with
     <a href={`${base}/guide/errors#scale-break-outside-domain`}
@@ -215,11 +207,7 @@ const guides = {
       <code>"wrap"</code>
     </li>
   </ul>
-  <CopyCode
-    language="svelte"
-    accessibleLabel="Copy band axis guide example"
-    code={bandGuideExample}
-  />
+  <CopyCode language="svelte" code={bandGuideExample} />
   <p>
     Top-level guide children still replace a scale-local guide on the same
     channel whole. The shells carry no scale knowledge: wrong guide types fail
@@ -230,11 +218,7 @@ const guides = {
   <p>
     Portable helpers from <code>@ggts-sh/spec</code> match the Svelte shells:
   </p>
-  <CopyCode
-    language="ts"
-    accessibleLabel="Copy guideAxis builder example"
-    code={builderGuidesExample}
-  />
+  <CopyCode language="ts" code={builderGuidesExample} />
   <p>
     Attach with fluent <code>.guides(guides)</code> or a
     <code>&lt;Guides value=&#123;guides&#125; /&gt;</code> child. Top-level
@@ -293,13 +277,8 @@ const guides = {
   .param-list > div {
     display: grid;
     grid-template-columns: minmax(8rem, 0.3fr) minmax(0, 1fr);
-    padding: 0.85rem 0;
-    border-top: 1px solid var(--line);
+    padding: 0.5rem 0;
     gap: 1rem;
-  }
-
-  .param-list > div:last-child {
-    border-bottom: 1px solid var(--line);
   }
 
   dt,

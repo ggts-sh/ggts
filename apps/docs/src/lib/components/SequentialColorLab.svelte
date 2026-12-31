@@ -48,23 +48,19 @@
 
   <div class="section-code">
     <p class="fragment-label">Authoring fragment</p>
-    <CopyCode
-      code={SEQUENTIAL_RASTER_SNIPPET}
-      language="svelte"
-      accessibleLabel="Copy sequential raster authoring fragment"
-    />
+    <CopyCode code={SEQUENTIAL_RASTER_SNIPPET} language="svelte" />
   </div>
 </section>
 
 <style>
   .sequential-lab {
     padding-block: clamp(2.5rem, 6vw, 4.5rem);
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--site-line);
   }
 
   .eyebrow {
     margin: 0;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.7rem;
     font-weight: 650;
     letter-spacing: 0.08em;
@@ -91,7 +87,7 @@
   .lede {
     margin: 0 0 1.5rem;
     max-width: 40rem;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.95rem;
     line-height: 1.45;
   }
@@ -124,7 +120,7 @@
 
   .fragment-label {
     margin: 0 0 0.5rem;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.78rem;
     font-weight: 650;
     letter-spacing: 0.06em;

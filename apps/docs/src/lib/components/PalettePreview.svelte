@@ -95,7 +95,7 @@
 
   .capacity {
     margin-left: 0.5rem;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
   }
@@ -114,7 +114,7 @@
 
   .plot-shell {
     width: 100%;
-    background: var(--wash);
-    border: 1px solid var(--line);
+    background: var(--site-wash);
+    border: 1px solid var(--site-line);
   }
 </style>

@@ -1,7 +1,7 @@
 /**
  * Mobile On this page <details> popover: enter already uses @starting-style.
  * Exit needs discrete content-visibility on ::details-content so the card
- * stays painted for --duration-popover-exit. * does not match that pseudo.
+ * stays painted for --site-duration-popover-exit. * does not match that pseudo.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -21,13 +21,13 @@ describe("On this page popover exit", () => {
       /\.docs-mobile-tools\s+details::details-content\s*\{[^}]*content-visibility\s*:\s*hidden/s,
     );
     expect(shell).toMatch(
-      /\.docs-mobile-tools\s+details::details-content\s*\{[^}]*content-visibility\s+var\(--duration-popover-exit\)\s+allow-discrete/s,
+      /\.docs-mobile-tools\s+details::details-content\s*\{[^}]*content-visibility\s+var\(--site-duration-popover-exit\)\s+allow-discrete/s,
     );
     expect(shell).toMatch(
       /\.docs-mobile-tools\s+details\[open\]::details-content\s*\{[^}]*content-visibility\s*:\s*visible/s,
     );
     expect(shell).toMatch(
-      /\.docs-mobile-tools\s+details\[open\]::details-content\s*\{[^}]*content-visibility\s+var\(--duration-popover\)\s+allow-discrete/s,
+      /\.docs-mobile-tools\s+details\[open\]::details-content\s*\{[^}]*content-visibility\s+var\(--site-duration-popover\)\s+allow-discrete/s,
     );
   });
 

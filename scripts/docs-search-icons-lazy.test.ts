@@ -38,13 +38,4 @@ describe("docs search + icons lazy path (PR2)", () => {
     expect(header).not.toMatch(/import\s+SiteSearch\s+from\s*["']\.\/SiteSearch\.svelte["']/);
     expect(header).toContain('import("./SiteSearch.svelte")');
   });
-
-  it("shares inline copy icons for CopyCode and guide fences", () => {
-    const icons = readFileSync(path.join(docsSrc, "lib/copy-icons.ts"), "utf8");
-    expect(icons).toContain("COPY_ICON_SVG");
-    expect(icons).toContain("CHECK_ICON_SVG");
-    const copyCode = readFileSync(path.join(docsSrc, "lib/components/CopyCode.svelte"), "utf8");
-    expect(copyCode).toContain("$lib/copy-icons");
-    expect(copyCode).not.toContain("phosphor-svelte");
-  });
 });

@@ -1,10 +1,10 @@
-# Design System — ggsvelte
+# Design System — ggts
 
 ## Product context
 
-ggsvelte is a layered grammar of graphics for JavaScript. It gives Svelte developers,
-data practitioners, and coding agents the composability of ggplot2 with contained,
-responsive browser rendering. The memorable quality is simple: a chart should look
+ggts is a layered grammar of graphics for TypeScript. It gives React and Svelte
+developers, data practitioners, and coding agents the composability of ggplot2 with
+contained, responsive browser rendering. The memorable quality is simple: a chart should look
 publication-ready before its author tunes it.
 
 This document is the visual and interaction rationale. The executable source of truth
@@ -33,16 +33,41 @@ never become chart-theme defaults or alter an explicitly selected chart theme. E
 frames retain a compatibility boundary for chart-adjacent controls while chart visuals
 continue to resolve only from `ThemeTokens` and `--gg-*` properties.
 
-The site uses self-hosted Noto Sans Display for reading text and Roboto Condensed for
-headlines and compact labels. Documentation pages use an editorial three-rail layout:
-chapter navigation, a readable article column, and an on-this-page rail. The right rail
-collapses first; on narrow screens both navigation rails become explicit native-dialog
-controls. Wide code and data stay in local scroll regions rather than widening the page.
+Site tokens live in [`apps/docs/src/styles/tokens.css`](apps/docs/src/styles/tokens.css).
 
-Prefer rules, whitespace, and typographic hierarchy to cards, shadows, or pill-shaped
-chrome. Light and dark appearances are user-selectable and stored locally. Forced-colors
-mode preserves native controls, focus outlines, boundaries, and current navigation
-without relying on color alone.
+**Type.** The site self-hosts Inter for reading text and headings, and IBM Plex Mono for
+code, breadcrumbs, and the version. Charts keep Roboto Condensed.
+
+**Surfaces.** The page is warm off-white in light mode and charcoal in dark mode. A card
+is one step lighter than the page. Code and the footer sit on a wash, one step darker in
+light mode and one step lighter in dark mode. Cards have a hairline border, an 8px radius,
+and no shadow.
+
+**Color.** The site has one accent. It marks the current page, links in prose, focus, the
+selected tab, and the primary action. A link keeps its color after a visit. Text and code
+colors have a contrast of 4.5:1 or more on each surface that they use.
+
+**Spacing.** Space and headings separate sections. Do not put a rule between sections, and
+do not stack rules in a list. An article is 42.5rem (680px) wide or less.
+
+**Layout.** Documentation pages have three columns: chapter navigation, the article, and
+the contents of the page. The right column collapses first. On narrow screens a native
+dialog holds the chapter navigation. Wide code and data scroll in their own region.
+
+**Brand mark.** Two axes and three rising points, the last in the accent. The favicon is
+the same mark on a 16px grid.
+
+**Code.** Each code block has a copy control in the same corner, with the same label and
+the same status message. Code tabs keep the height of the first tab, so a change of tab
+does not move the page.
+
+**Prompt callout.** A prompt for an agent is reading text on a card with an accent border
+and the label `Agent prompt`. It has no code surface and no monospace type, so it does not
+look like a command.
+
+Light and dark appearances are user-selectable and stored locally. Forced-colors mode
+preserves native controls, focus outlines, boundaries, and current navigation without
+relying on color alone.
 
 ## Typography
 
@@ -251,8 +276,8 @@ pill shapes.
   `scale(0.97)` from center on wide viewports; opacity only on the full-viewport dialog),
   press scale on controls (`scale(0.97)`), outgoing static chart-shell fade (live
   plots snap in; marks do not fade), and opacity icon crossfades. Shared tokens live
-  under `:root` in `apps/docs/src/styles/tokens.css` (`--ease-out`, `--ease-drawer`,
-  duration tokens). Under `prefers-reduced-motion: reduce` (and VR / visual-test),
+  under `:root` in `apps/docs/src/styles/tokens.css` (`--site-ease-*` and
+  `--site-duration-*`). Under `prefers-reduced-motion: reduce` (and VR / visual-test),
   durations collapse — including `::backdrop`, which is not matched by `*`. Meaning never
   depends on motion.
 
@@ -262,6 +287,8 @@ Do not ship:
 
 - thick default axes, heavy panel frames, or ticks that overpower data;
 - generic system fonts, blurry rasterized labels, or network-only font loading;
+- rules between page sections, or a list with a rule under each row;
+- a purple visited link, or a second accent on the site;
 - pill-button toolbars, icon-only modes, hidden recovery actions, or controls over marks;
 - decorative gradients, large rounded chart cards, or heavy default shadows;
 - dashed or animated “marching ants” selection rectangles;
@@ -281,11 +308,12 @@ release evidence, not optional decoration.
 
 ## Decisions log
 
-| Date       | Decision                                                 | Rationale                                                                                                      |
-| ---------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| 2026-12-22 | Limit the floating tooltip by the viewport, not the plot | The tooltip changed side in the middle of small charts; it now follows the pointer                             |
-| 2026-08-16 | Allow click-opened search dialog motion                  | Centered scale on wide viewports; opacity only when the dialog is full-viewport; no keyboard toggle            |
-| 2026-08-06 | Allow restrained functional docs-shell motion only       | Spatial drawers, press feedback, and opacity state crossfades; chart marks stay motion-free                    |
-| 2026-07-14 | Establish quiet editorial data graphics as the system    | Matches the audited ggplot2/hrbrthemes/ggthemes references and makes good defaults the product advantage       |
-| 2026-07-14 | Keep `theme.ts` as executable token truth                | Prevents prose from becoming a parallel styling implementation                                                 |
-| 2026-07-14 | Derive ten interaction roles from each theme foundation  | Keeps controls and overlays coherent across light, dark, and custom themes without hard-coded universal colors |
+| Date       | Decision                                                    | Rationale                                                                                                      |
+| ---------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| 2026-12-31 | Move the site to Inter, IBM Plex Mono, and stepped surfaces | The site and the charts shared a type family and a white ground, so a chart did not stand out from the page    |
+| 2026-12-22 | Limit the floating tooltip by the viewport, not the plot    | The tooltip changed side in the middle of small charts; it now follows the pointer                             |
+| 2026-08-16 | Allow click-opened search dialog motion                     | Centered scale on wide viewports; opacity only when the dialog is full-viewport; no keyboard toggle            |
+| 2026-08-06 | Allow restrained functional docs-shell motion only          | Spatial drawers, press feedback, and opacity state crossfades; chart marks stay motion-free                    |
+| 2026-07-14 | Establish quiet editorial data graphics as the system       | Matches the audited ggplot2/hrbrthemes/ggthemes references and makes good defaults the product advantage       |
+| 2026-07-14 | Keep `theme.ts` as executable token truth                   | Prevents prose from becoming a parallel styling implementation                                                 |
+| 2026-07-14 | Derive ten interaction roles from each theme foundation     | Keeps controls and overlays coherent across light, dark, and custom themes without hard-coded universal colors |

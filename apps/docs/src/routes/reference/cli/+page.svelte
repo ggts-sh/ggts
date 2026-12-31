@@ -25,21 +25,14 @@
     sandbox, install the CLI in that sandbox: it is how the agent sees
     validation errors and chart-quality warnings before a chart ships.
   </p>
-  <CopyCode
-    class="cli-command"
-    language="bash"
-    accessibleLabel="Copy command"
-    code="npm install -g @ggts-sh/cli"
-  />
+  <CopyCode language="bash" code="npm install -g @ggts-sh/cli" />
 
   <h2 id="input-and-output">Input and output</h2>
   <p>
     Pass one JSON file or omit it to read stdin. SVG is the only stdout output.
   </p>
   <CopyCode
-    class="cli-command"
     language="bash"
-    accessibleLabel="Copy command"
     code="ggts render spec.json > chart.svg 2> diagnostics.jsonl"
   />
   <p>Errors, warnings, and advisories are JSON Lines on stderr.</p>
@@ -104,14 +97,8 @@
   .exit-codes > div {
     display: grid;
     grid-template-columns: minmax(8rem, 0.35fr) minmax(0, 1fr);
-    padding: 1rem 0;
-    border-top: 1px solid var(--line);
+    padding: 0.5rem 0;
     gap: 1rem;
-  }
-
-  .cli-options > div:last-child,
-  .exit-codes > div:last-child {
-    border-bottom: 1px solid var(--line);
   }
 
   dt,

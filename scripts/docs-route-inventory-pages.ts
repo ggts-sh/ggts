@@ -75,6 +75,16 @@ export const TOP_LEVEL_ROUTES: readonly DocsRouteRecord[] = [
     shell: "site",
   },
   {
+    path: "/roadmap",
+    title: "Roadmap — ggts",
+    description: "Work planned for the ggts 1.x releases, in order.",
+    canonicalPath: "/roadmap",
+    kind: "page",
+    index: true,
+    sitemap: true,
+    shell: "site",
+  },
+  {
     path: "/reference",
     title: "Reference — ggts",
     description:

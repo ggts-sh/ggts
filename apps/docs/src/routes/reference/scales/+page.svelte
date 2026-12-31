@@ -1,5 +1,7 @@
 <script lang="ts">
   import { base } from "$app/paths";
+
+  import CopyCode from "$lib/components/CopyCode.svelte";
   import {
     SCALE_FAMILY_LABELS,
     scaleReferenceByFamily,
@@ -129,8 +131,8 @@
     <code>scales</code>
     object. Channels not configured are inferred from data.
   </p>
-  <pre class="snippet"><code
-      >{`import {
+  <CopyCode
+    code={`import {
   GGPlot,
   GeomPoint,
   ScaleColorContinuous,
@@ -141,8 +143,9 @@
   <GeomPoint />
   <ScaleXContinuous labels="d" />
   <ScaleColorContinuous scheme="viridis" />
-</GGPlot>`}</code
-    ></pre>
+</GGPlot>`}
+    language="svelte"
+  />
 </main>
 
 <style>
@@ -158,11 +161,11 @@
   .lede {
     max-width: 44rem;
     margin: 0 0 1.25rem;
-    color: var(--muted);
+    color: var(--site-muted);
   }
 
   .lede a {
-    color: var(--ink);
+    color: var(--site-ink);
   }
 
   h2 {
@@ -178,25 +181,25 @@
   input[type="search"] {
     width: min(100%, 28rem);
     padding: 0.55rem 0.75rem;
-    border: 1px solid var(--line);
+    border: 1px solid var(--site-line);
     border-radius: 0.4rem;
-    background: var(--surface, transparent);
-    color: var(--ink);
+    background: var(--site-wash, transparent);
+    color: var(--site-ink);
     font: inherit;
   }
 
   .count {
     margin: 0.75rem 0 0;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.9rem;
   }
 
   .count .muted {
-    color: var(--muted);
+    color: var(--site-muted);
   }
 
   .empty {
-    color: var(--muted);
+    color: var(--site-muted);
   }
 
   .results {
@@ -205,19 +208,11 @@
     padding: 0;
   }
 
-  .results li {
-    border-top: 1px solid var(--line);
-  }
-
-  .results li:last-child {
-    border-bottom: 1px solid var(--line);
-  }
-
   .results a {
     display: grid;
     gap: 0.25rem;
     padding: 0.9rem 0;
-    color: var(--ink);
+    color: var(--site-ink);
     text-decoration: none;
   }
 
@@ -226,23 +221,13 @@
   }
 
   .meta {
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.88rem;
   }
 
   .summary {
     max-width: 44rem;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.92rem;
-  }
-
-  .snippet {
-    overflow-x: auto;
-    padding: 1rem 1.1rem;
-    border-radius: 0.5rem;
-    background: var(--code-bg, #1a1b26);
-    color: var(--code-fg, #c0caf5);
-    font-size: 0.88rem;
-    line-height: 1.45;
   }
 </style>

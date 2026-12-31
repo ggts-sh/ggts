@@ -102,7 +102,7 @@ export const THEME_STATIC_SHELLS = [
     id: "theme-void-dark-site",
     filename: "theme-void-dark-site.svg",
     path: "/theme-shells/theme-void-dark-site.svg",
-    sha256: "8668a222dd506331c891483b916440f6084ff6cde3c706d00a96bbfdd9605981",
+    sha256: "036ab91dd83f4e36154890800efbc6e8837b6413512ed34ff5c13925ac518f44",
   },
   {
     id: "theme-sparkline",
@@ -198,7 +198,7 @@ export const THEME_STATIC_SHELLS = [
     id: "theme-map-dark-site",
     filename: "theme-map-dark-site.svg",
     path: "/theme-shells/theme-map-dark-site.svg",
-    sha256: "1f576517d135c9229253afb5c7863c0a57899cbfb0e19902ceac7becd4bbbf96",
+    sha256: "88b6bcab342ecce40ed49962a311833d7b50f784d8792bf8a2404d9d0cfec88e",
   },
   {
     id: "theme-solid",
@@ -210,7 +210,7 @@ export const THEME_STATIC_SHELLS = [
     id: "theme-solid-dark-site",
     filename: "theme-solid-dark-site.svg",
     path: "/theme-shells/theme-solid-dark-site.svg",
-    sha256: "3a731d96ec4c043ea0cf0efca3f07b22bbc1bd9c7a2876b5b1a01f8dd3b10d40",
+    sha256: "940875afcbb445806310990c1db36f91ca8ea09c58be803892dde5436b70afc8",
   },
   {
     id: "theme-test",

@@ -89,17 +89,9 @@
     declare two theme children, the last one wins. Role overrides merge onto the
     named base — unset roles keep the built-in values.
   </p>
-  <CopyCode
-    language="svelte"
-    accessibleLabel="Copy theme override example"
-    code={namedExample}
-  />
+  <CopyCode language="svelte" code={namedExample} />
   <p>Reactive base name:</p>
-  <CopyCode
-    language="svelte"
-    accessibleLabel="Copy generic Theme example"
-    code={genericExample}
-  />
+  <CopyCode language="svelte" code={genericExample} />
 
   <h2 id="color-and-interaction-roles">Color and interaction roles</h2>
   <p>
@@ -244,20 +236,14 @@
     text-align: left;
     vertical-align: top;
     padding: 0.55rem 0.65rem 0.55rem 0;
-    border-top: 1px solid var(--line);
   }
 
   thead th {
-    border-top: none;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.78rem;
     font-weight: 650;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-  }
-
-  tbody tr:last-child td {
-    border-bottom: 1px solid var(--line);
   }
 
   td code {

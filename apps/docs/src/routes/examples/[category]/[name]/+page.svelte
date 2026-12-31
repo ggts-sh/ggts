@@ -42,7 +42,6 @@
     <p class="crumbs">
       <a href={`${base}/examples`}>Gallery</a> / {data.entry.docsSection}
     </p>
-    <p class="eyebrow">{data.entry.category}</p>
     <h1>{data.entry.title}</h1>
     {#if data.entry.description.trim() !== ""}
       <p class="proof">{data.entry.description}</p>
@@ -91,12 +90,7 @@
     class="example-prose code-section"
     aria-labelledby="example-code-heading"
   >
-    <div class="section-heading">
-      <div>
-        <p class="eyebrow">Source</p>
-        <h2 id="example-code-heading">{codeHeading}</h2>
-      </div>
-    </div>
+    <h2 id="example-code-heading">{codeHeading}</h2>
     <CodeTabs {tabs} />
   </section>
 
@@ -104,10 +98,7 @@
     class="example-prose implementation"
     aria-labelledby="implementation-heading"
   >
-    <div>
-      <p class="eyebrow">Meta</p>
-      <h2 id="implementation-heading">Details</h2>
-    </div>
+    <h2 id="implementation-heading">Details</h2>
     <dl>
       <div>
         <dt>Family</dt>
@@ -144,10 +135,7 @@
   {#if related.length > 0}
     <section class="example-prose related" aria-labelledby="related-heading">
       <div class="section-heading">
-        <div>
-          <p class="eyebrow">Related</p>
-          <h2 id="related-heading">More examples</h2>
-        </div>
+        <h2 id="related-heading">More examples</h2>
         <a href={`${base}/examples`}>All {galleryEntries.length}</a>
       </div>
       <ul>
@@ -172,10 +160,6 @@
 </article>
 
 <style>
-  .example-page {
-    padding-block: clamp(2rem, 6vw, 5rem);
-  }
-
   .example-prose {
     max-width: 68rem;
   }
@@ -184,43 +168,39 @@
     max-width: 52rem;
   }
 
-  .crumbs,
-  .eyebrow {
-    color: var(--muted);
-    font-size: 0.78rem;
+  .crumbs {
+    margin: 0 0 1.5rem;
+    color: var(--site-muted);
+    font: 400 0.78rem/1.6 var(--site-code-font);
   }
 
-  .eyebrow {
-    margin: 0;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+  .crumbs a {
+    color: inherit;
   }
 
   h1 {
-    margin: 0.25rem 0 0.75rem;
-    font-size: clamp(1.9rem, 3.4vw, 3.1rem);
-    line-height: 1.04;
-    letter-spacing: -0.035em;
+    margin: 0 0 0.75rem;
+  }
+
+  h2 {
+    margin: 0;
   }
 
   .proof {
     max-width: 40rem;
     margin: 0;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 1rem;
     line-height: 1.45;
   }
 
   .try-it {
     margin-top: 2rem;
-    padding-block: 1rem;
-    border-block: 1px solid var(--line);
   }
 
   .try-it h2 {
     margin: 0 0 0.75rem;
-    font-size: 1.15rem;
+    font-size: 1.12rem;
   }
 
   .try-it dl {
@@ -236,39 +216,30 @@
 
   .try-it dd {
     margin: 0.25rem 0 0;
-    color: var(--muted);
+    color: var(--site-muted);
   }
 
   .code-section,
   .implementation,
   .related {
-    margin-top: clamp(4rem, 8vw, 7rem);
+    margin-top: 3.5rem;
   }
 
   .section-heading {
     display: flex;
-    align-items: end;
+    align-items: baseline;
     justify-content: space-between;
     gap: 1.5rem;
-    padding-bottom: 1rem;
-    border-bottom: 1px solid var(--line);
   }
 
   .code-section :global(.code-tabs) {
-    margin-top: 1.25rem;
-  }
-
-  .section-heading h2,
-  .implementation h2 {
-    margin: 0.25rem 0 0;
+    margin-top: 1rem;
   }
 
   .implementation {
     display: grid;
     grid-template-columns: minmax(14rem, 0.6fr) minmax(0, 1.4fr);
-    gap: 2rem;
-    padding-block: 2rem;
-    border-block: 1px solid var(--line);
+    gap: 1rem 2rem;
   }
 
   .implementation dl {
@@ -279,10 +250,8 @@
   }
 
   .implementation dt {
-    color: var(--muted);
-    font-size: 0.75rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    color: var(--site-muted);
+    font-size: 0.85rem;
   }
 
   .implementation dd {
@@ -291,7 +260,7 @@
 
   .references {
     grid-column: 2;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.9rem;
   }
 
@@ -299,7 +268,7 @@
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1rem;
-    margin: 1.5rem 0 0;
+    margin: 1rem 0 0;
     padding: 0;
     list-style: none;
   }
@@ -316,7 +285,8 @@
     aspect-ratio: 4 / 3;
     place-items: center;
     overflow: hidden;
-    border: 1px solid var(--line);
+    border: 1px solid var(--site-line);
+    border-radius: var(--site-card-radius);
     background: #fff;
   }
 
@@ -336,11 +306,6 @@
 
     .references {
       grid-column: 1;
-    }
-
-    .section-heading {
-      align-items: start;
-      flex-direction: column;
     }
   }
 </style>

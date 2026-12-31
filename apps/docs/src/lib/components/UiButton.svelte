@@ -45,9 +45,9 @@
     justify-content: center;
     gap: 0.4rem;
     border: 1px solid transparent;
-    border-radius: var(--radius);
+    border-radius: var(--site-radius);
     padding: 0.5rem 0.9rem;
-    font: 600 0.875rem/1.2 var(--body-font);
+    font: 600 0.875rem/1.2 var(--site-font);
     letter-spacing: -0.01em;
     text-decoration: none;
     cursor: pointer;
@@ -57,11 +57,11 @@
       border-color 120ms ease,
       color 120ms ease,
       opacity 120ms ease,
-      transform var(--duration-press) var(--ease-out);
+      transform var(--site-duration-press) var(--site-ease-out);
   }
 
   :global(.ui-button:focus-visible) {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--site-accent);
     outline-offset: 2px;
   }
 
@@ -75,49 +75,43 @@
     transform: scale(0.97);
   }
 
-  :global(.ui-button--primary),
-  :global(a.ui-button--primary:visited) {
-    border-color: var(--accent);
-    background: var(--accent);
-    color: #fff;
+  :global(.ui-button--primary) {
+    border-color: var(--site-accent);
+    background: var(--site-accent);
+    color: var(--site-on-accent);
   }
 
   @media (hover: hover) and (pointer: fine) {
     :global(
       .ui-button--primary:hover:not(:disabled):not([aria-disabled="true"])
     ) {
-      background: color-mix(in srgb, var(--accent) 88%, var(--ink));
-      border-color: color-mix(in srgb, var(--accent) 88%, var(--ink));
+      background: color-mix(in srgb, var(--site-accent) 88%, var(--site-ink));
+      border-color: color-mix(in srgb, var(--site-accent) 88%, var(--site-ink));
     }
 
     :global(
       .ui-button--secondary:hover:not(:disabled):not([aria-disabled="true"])
     ) {
-      border-color: color-mix(in srgb, var(--ink) 22%, var(--line));
-      background: var(--wash);
+      border-color: color-mix(in srgb, var(--site-ink) 22%, var(--site-line));
+      background: var(--site-wash);
     }
 
     :global(
       .ui-button--ghost:hover:not(:disabled):not([aria-disabled="true"])
     ) {
-      background: color-mix(in srgb, var(--ink) 6%, transparent);
+      background: color-mix(in srgb, var(--site-ink) 6%, transparent);
     }
   }
 
   :global(.ui-button--secondary) {
-    border-color: var(--line);
-    background: var(--paper);
-    color: var(--ink);
+    border-color: var(--site-control-line);
+    background: var(--site-card);
+    color: var(--site-ink);
   }
 
   :global(.ui-button--ghost) {
     border-color: transparent;
     background: transparent;
-    color: var(--ink);
-  }
-
-  :root[data-theme="dark"] :global(.ui-button--primary),
-  :root[data-theme="dark"] :global(a.ui-button--primary:visited) {
-    color: #0b1020;
+    color: var(--site-ink);
   }
 </style>

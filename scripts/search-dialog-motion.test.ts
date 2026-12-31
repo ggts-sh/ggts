@@ -23,8 +23,8 @@ describe("search dialog motion", () => {
   const design = readFileSync(DESIGN, "utf8");
 
   it("defines modal enter/exit duration tokens", () => {
-    expect(tokens).toMatch(/--duration-modal-enter\s*:\s*200ms/);
-    expect(tokens).toMatch(/--duration-modal-exit\s*:\s*150ms/);
+    expect(tokens).toMatch(/--site-duration-modal-enter\s*:\s*200ms/);
+    expect(tokens).toMatch(/--site-duration-modal-exit\s*:\s*150ms/);
   });
 
   it("opens the wide dialog from center scale 0.97 with discrete display", () => {
@@ -33,7 +33,7 @@ describe("search dialog motion", () => {
     expect(head).toMatch(/\.site-search\s*\{[^}]*transform-origin:\s*center/s);
     expect(head).toMatch(/\.site-search\[open\]\s*\{[^}]*transform:\s*scale\(1\)/s);
     expect(head).toMatch(
-      /\.site-search\s*\{[^}]*display\s+var\(--duration-modal-exit\)\s+allow-discrete/s,
+      /\.site-search\s*\{[^}]*display\s+var\(--site-duration-modal-exit\)\s+allow-discrete/s,
     );
     expect(head).toMatch(/\.site-search::backdrop\s*\{[^}]*opacity:\s*0/s);
     expect(head).toMatch(/\.site-search\[open\]::backdrop\s*\{[^}]*opacity:\s*1/s);

@@ -88,11 +88,11 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    border-top: 1px solid var(--line);
+    border-top: 1px solid var(--site-line);
   }
 
   li {
-    border-bottom: 1px solid var(--line);
+    border-bottom: 1px solid var(--site-line);
   }
 
   button {
@@ -113,7 +113,7 @@
 
   button:hover,
   button[aria-pressed="true"] {
-    background: var(--wash);
+    background: var(--site-wash);
   }
 
   button[aria-pressed="true"] .name {
@@ -121,7 +121,7 @@
   }
 
   button:focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--site-accent);
     outline-offset: -2px;
   }
 
@@ -148,7 +148,7 @@
   .detail {
     display: block;
     margin-top: 0.1rem;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.72rem;
     font-variant-numeric: tabular-nums;
   }

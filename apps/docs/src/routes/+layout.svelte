@@ -4,6 +4,7 @@
   import DocsShell from "$lib/components/DocsShell.svelte";
   import SiteFooter from "$lib/components/SiteFooter.svelte";
   import SiteHeader from "$lib/components/SiteHeader.svelte";
+  import { attachCopyControls } from "$lib/copy-controls";
 
   import type { LayoutProps } from "./$types";
 
@@ -63,6 +64,7 @@
   class:docs-main={data.route?.shell === "docs"}
   class="site-main"
   data-build-mode={data.site.mode}
+  {@attach attachCopyControls}
 >
   {#if data.route?.shell === "docs"}
     <DocsShell
