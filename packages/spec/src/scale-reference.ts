@@ -18,7 +18,7 @@ import { SCALE_REFERENCE_DATA } from "./generated/scale-reference-data.js";
 // Public types
 // ---------------------------------------------------------------------------
 
-export interface ScaleParamDoc {
+interface ScaleParamDoc {
   readonly name: string;
   readonly description: string;
   readonly typeSummary: string;
@@ -28,7 +28,7 @@ export interface ScaleParamDoc {
 export type ScaleFamily = ScaleCapability["family"];
 
 /** Canonical aesthetic channel(s) this Scale* component configures. */
-export type ScaleAesthetic =
+type ScaleAesthetic =
   | "x"
   | "y"
   | "color"

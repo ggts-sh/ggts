@@ -20886,6 +20886,26 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["Five-minute path"],
   },
   {
+    id: "heading:guide-upgrading:0-64-to-0-65",
+    kind: "heading",
+    title: "0.64 to 0.65",
+    summary:
+      "0.64 to 0.65 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+    href: "/guide/upgrading#0-64-to-0-65",
+    keywords: ["Upgrade guide", "Release"],
+    exact: ["0.64 to 0.65"],
+  },
+  {
+    id: "heading:guide-upgrading:root-entries-export-only-the-public-api",
+    kind: "heading",
+    title: "Root entries export only the public API",
+    summary:
+      "Root entries export only the public API in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+    href: "/guide/upgrading#root-entries-export-only-the-public-api",
+    keywords: ["Upgrade guide", "Release"],
+    exact: ["Root entries export only the public API"],
+  },
+  {
     id: "heading:guide-upgrading:0-63-to-0-64",
     kind: "heading",
     title: "0.63 to 0.64",

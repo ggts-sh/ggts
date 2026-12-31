@@ -3,9 +3,10 @@ import {
   isContainerWidthProp,
   plotLabel,
   type ResolvedLegendFocusCapability,
-} from "@ggts-sh/compose";
+} from "@ggts-sh/compose/internal";
 import type { PortableSpec } from "@ggts-sh/spec";
-import { sceneLabel, type GeometryBatch, type PlotRect, type RenderModel } from "@ggts-sh/core";
+import { sceneLabel } from "@ggts-sh/core/internal";
+import { type GeometryBatch, type PlotRect, type RenderModel } from "@ggts-sh/core";
 import { isPlotReady, type PlotExportInput } from "@ggts-sh/core/dom";
 import {
   hasImplicitStepsPreviewLegend,

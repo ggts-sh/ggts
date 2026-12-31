@@ -1,7 +1,8 @@
 /** `paintStratum` of core on real canvases. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { buildInteractionMasks, type RenderModel } from "@ggts-sh/core";
+import { buildInteractionMasks } from "../../../core/src/interaction-mask.js";
+import { type RenderModel } from "@ggts-sh/core";
 import { paintStratum } from "@ggts-sh/core/dom";
 import { collectSemanticMarks } from "@ggts-sh/core/interaction";
 import type { PortableSpec } from "@ggts-sh/spec";

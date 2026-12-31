@@ -8,9 +8,9 @@
 import {
   MAX_TEMPORAL_MINOR_TICKS,
   parseTemporalInterval,
-  TemporalIntervalError,
   temporalIntervalTicks,
-} from "@ggts-sh/spec";
+} from "@ggts-sh/spec/internal";
+import { TemporalIntervalError } from "@ggts-sh/spec";
 
 import {
   automaticCandidate,

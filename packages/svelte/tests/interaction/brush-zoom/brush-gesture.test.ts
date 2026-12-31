@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { withGrammarAsSpec } from "../../helpers/ggplot-input.js";
 
-import { encodeKey, type RenderModel } from "@ggts-sh/core";
+import { encodeKey } from "@ggts-sh/spec/internal";
+import { type RenderModel } from "@ggts-sh/core";
 import GGPlot from "../../../src/lib/GGPlot.svelte";
 import "../../../src/lib/host-init.js";
 import { createPlotInteraction } from "../../../src/lib/interaction/controller.svelte.js";

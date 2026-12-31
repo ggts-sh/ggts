@@ -6,7 +6,7 @@
     scaleReferenceList,
     type ScaleFamily,
     type ScaleReferenceEntry,
-  } from "@ggts-sh/spec";
+  } from "$spec/scale-reference.js";
 
   let query = $state("");
   /** Full catalog (primaries + Colour/Ordinal aliases) for search. */

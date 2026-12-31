@@ -1,12 +1,7 @@
 import { error } from "@sveltejs/kit";
 
-import {
-  GEOM_DEFAULTS,
-  POSITION_REFERENCE,
-  type GeomName,
-  type PositionName,
-  KNOWN_POSITIONS,
-} from "@ggts-sh/spec";
+import { GEOM_DEFAULTS, type GeomName, type PositionName, KNOWN_POSITIONS } from "@ggts-sh/spec";
+import { POSITION_REFERENCE } from "$spec/position-reference.js";
 
 import { EXAMPLES } from "$lib/examples-manifest";
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { humanizeFieldTitle, spaceFieldName } from "../src/index.ts";
+import { humanizeFieldTitle, spaceFieldName } from "../src/humanize-field.js";
 
 describe("spaceFieldName", () => {
   it("returns empty string unchanged", () => {

@@ -8,7 +8,7 @@
 import { KNOWN_POSITIONS, type GeomName, type PositionName } from "./schema-catalog.js";
 import { POSITION_REFERENCE_DATA } from "./generated/position-reference-data.js";
 
-export interface PositionParamDoc {
+interface PositionParamDoc {
   readonly name: string;
   readonly description: string;
   readonly typeSummary: string;

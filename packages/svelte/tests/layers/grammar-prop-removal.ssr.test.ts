@@ -8,7 +8,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { GRAMMAR_PROP_NAMES } from "../../src/lib/layers/grammar-families.js";
+import { GRAMMAR_PROP_NAMES } from "../../../compose/src/grammar-families.js";
 
 const root = join(import.meta.dirname, "../../src/lib");
 

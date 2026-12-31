@@ -7,9 +7,9 @@ import { describe, expect, it } from "bun:test";
 import {
   MAX_TEMPORAL_MAJOR_TICKS,
   MAX_TEMPORAL_MINOR_TICKS,
-  temporalIntervalTicks,
   temporalLocaleConfigurationError,
-} from "../src/index.ts";
+} from "../src/temporal-interval.js";
+import { temporalIntervalTicks } from "../src/temporal-ticks.js";
 
 describe("temporal interval stepping", () => {
   it("aligns month, quarter, and leap-day ranges to civil boundaries", () => {

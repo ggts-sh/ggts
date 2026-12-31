@@ -11,7 +11,7 @@
  * during Svelte SSR, and the factory's $effect registrations are no-ops on
  * the server path anyway.
  */
-import { splitPlotLook } from "@ggts-sh/compose";
+import { splitPlotLook } from "@ggts-sh/compose/internal";
 import { aes, gg, type PortableSpec } from "@ggts-sh/spec";
 import { runPipeline } from "@ggts-sh/core";
 import { render } from "svelte/server";

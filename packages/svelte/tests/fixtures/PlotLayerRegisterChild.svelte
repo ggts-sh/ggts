@@ -5,7 +5,8 @@
    */
   import { untrack } from "svelte";
 
-  import { registerPlotLayer, type Layer } from "../../src/lib/index.js";
+  import { registerPlotLayer } from "../../src/lib/geoms/registry.svelte.js";
+  import { type Layer } from "@ggts-sh/compose/internal";
 
   const {
     layer,

@@ -26,7 +26,7 @@
     px,
     sceneChromeSVG,
     sceneLabel,
-  } from "@ggts-sh/core";
+  } from "@ggts-sh/core/internal";
 
   import Batch from "./Batch.svelte";
   import { syncPaintDefs, trusted } from "./batch-presentation.svelte.js";

@@ -8,8 +8,8 @@ import {
   isDuplicateMergeKeyDiagnostic,
   isDuplicatePlotLayerDiagnostic,
   isDuplicateScaleChannelDiagnostic,
-  type PlotLayerLike,
-} from "../src/index.js";
+} from "../src/composition-diagnostics.js";
+import { type PlotLayerLike } from "../src/index.js";
 
 describe("collectCompositionDiagnostics", () => {
   it("emits scale, merge-key, and replace advisories in deterministic family order", () => {

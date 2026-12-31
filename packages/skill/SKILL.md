@@ -65,7 +65,7 @@ imports.
 
 **Everything that composes a plot is a layer in component composition.** Marks _and_ the
 seven grammar families (scale, theme, coord, facet, labs, guides, legend)
-register as `Layer` kinds via `createPlotLayer` / geom factories. Never call
+register with the nearest `<GGPlot>`. Never call
 Scale/Theme/Guide/Labs/Coord/Facet/Legend “non-layers.”
 
 Two serializations of the same grammar:

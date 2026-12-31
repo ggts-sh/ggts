@@ -22,7 +22,7 @@ import {
   collectCompositionDiagnostics,
   compositionAdvisoryDedupKey,
   type CompositionDiagnostic,
-} from "./composition.js";
+} from "@ggts-sh/compose/internal";
 import { deprecatedPropDiagnostic, type PlotDiagnostic } from "./deprecation.js";
 import type { LayerRegistry } from "../geoms/registry.svelte.js";
 import {

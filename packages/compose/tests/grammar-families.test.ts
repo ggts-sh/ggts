@@ -1,10 +1,8 @@
 /**
  * #785: GRAMMAR_FAMILIES is the single metadata home for grammar families.
  * Cross-checks against known constants and partitions — not self-tautologies.
- *
- * Browser lane: CI coverage is browser-only (SSR vitest does not collect).
  */
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 
 import {
   GGPLOT_PROP_ORDER,
@@ -16,8 +14,8 @@ import {
   deprecatedGrammarPropPattern,
   grammarCodemodRules,
   grammarDocUrl,
-} from "../../src/lib/layers/grammar-families.js";
-import type { GrammarLayerKind, Layer } from "../../src/lib/layers/types.js";
+} from "../src/grammar-families.js";
+import type { GrammarLayerKind, Layer } from "../src/types.js";
 
 const ALL_KINDS = Object.keys(GRAMMAR_FAMILIES) as GrammarLayerKind[];
 

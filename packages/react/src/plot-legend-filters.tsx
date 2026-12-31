@@ -6,7 +6,10 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { filterEntriesByChannels, type ResolvedLegendCapabilities } from "@ggts-sh/compose";
+import {
+  filterEntriesByChannels,
+  type ResolvedLegendCapabilities,
+} from "@ggts-sh/compose/internal";
 import type { RenderModel } from "@ggts-sh/core";
 import {
   activeLegendFilterBindings,

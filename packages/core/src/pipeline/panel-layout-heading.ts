@@ -1,4 +1,5 @@
-import { humanizeFieldTitle, type PortableSpec } from "@ggts-sh/spec";
+import { humanizeFieldTitle } from "@ggts-sh/spec/internal";
+import { type PortableSpec } from "@ggts-sh/spec";
 
 import type { TextMeasurer } from "../layout/measure.js";
 import { wrapTextLines } from "../legend-build-shared.js";

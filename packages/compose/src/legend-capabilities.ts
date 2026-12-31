@@ -9,12 +9,12 @@
 import type { LegendFilterLayerValue, LegendFocusLayerValue } from "./types.js";
 
 export type LegendChannelSet = ReadonlySet<string> | "all";
-export type LegendFilterMode = "include" | "exclude";
+type LegendFilterMode = "include" | "exclude";
 
 type FocusInput = boolean | { readonly preview?: boolean };
 type FilterInput = boolean | { readonly mode?: LegendFilterMode; readonly multiple?: boolean };
 
-export type ResolvedLegendChannelCapability<TInput> = {
+type ResolvedLegendChannelCapability<TInput> = {
   readonly requested: TInput | false;
   readonly configInput: TInput | false;
   readonly channels: LegendChannelSet;

@@ -8,7 +8,7 @@ import {
   resolveLegendCapabilities,
   resolveLegendFilterCapability,
   resolveLegendFocusCapability,
-} from "../src/index.js";
+} from "../src/legend-capabilities.js";
 import type { LegendFilterLayerValue, LegendFocusLayerValue, PlotLayerLike } from "../src/index.js";
 
 function focusLayer(value: LegendFocusLayerValue): PlotLayerLike {

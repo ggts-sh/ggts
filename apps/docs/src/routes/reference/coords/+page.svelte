@@ -1,6 +1,9 @@
 <script lang="ts">
   import { base } from "$app/paths";
-  import { coordReferenceList, type CoordReferenceEntry } from "@ggts-sh/spec";
+  import {
+    coordReferenceList,
+    type CoordReferenceEntry,
+  } from "$spec/coord-reference.js";
 
   let query = $state("");
   const all = coordReferenceList();

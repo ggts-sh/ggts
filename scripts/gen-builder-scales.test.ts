@@ -10,7 +10,7 @@ import {
   STYLE_ORDINAL_SCALE_HELPERS,
   builderScaleHelperNames,
   scaleCapabilityCamelHelpers,
-} from "@ggts-sh/spec";
+} from "../packages/spec/src/capabilities-helpers.ts";
 
 import {
   BUILDER_SCALES_PATH,

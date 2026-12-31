@@ -1,15 +1,14 @@
 /**
  * The core diagnostics surface — render-time errors, warnings, and advisories
  * (M3 error-catalog audit). Error *prose* for pipeline codes lives in
- * @ggts-sh/spec (`PIPELINE_ERROR_CATALOG`, #987); this package re-exports it
- * and owns warnings, advisories, CLI diagnostics, and every emission site.
+ * packages/spec/src/pipeline-error-catalog.ts (#987). This package owns
+ * warnings, advisories, CLI diagnostics, and every emission site.
  * Catalog completeness is primary via typed emission registries
  * (`diagnostics-emission-registry.ts`, #628). Dual-channel rich diagnostics
  * project lean + rich from structured facts in `pipeline/diagnostics-emit.ts`
  * — never by parsing human-readable messages.
  *
  * Large tables:
- * - diagnostics-error-catalog.ts — re-exports PIPELINE_ERROR_CATALOG from spec
  * - diagnostics-warning-catalog.ts — PIPELINE_WARNING_CATALOG
  * - diagnostics-emission-registry.ts — checked catalog↔emission membership
  * This file keeps advisories, CLI diagnostics, and re-exports the public surface.
@@ -23,17 +22,13 @@
  * diagnostic (the CLI's own --max-marks check).
  */
 
-export {
-  PIPELINE_ERROR_CATALOG,
-  type PipelineErrorCatalogEntry,
-  type PipelineErrorCode,
-} from "./diagnostics-error-catalog.js";
+export type { PipelineErrorCode } from "@ggts-sh/spec";
 export {
   PIPELINE_WARNING_CATALOG,
   type PipelineWarningCode,
 } from "./diagnostics-warning-catalog.js";
 
-import type { PipelineErrorCode } from "./diagnostics-error-catalog.js";
+import type { PipelineErrorCode } from "@ggts-sh/spec";
 import type { PipelineWarningCode } from "./diagnostics-warning-catalog.js";
 
 /**

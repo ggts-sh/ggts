@@ -21,11 +21,5 @@ export type {
  */
 export type { ParsedColumnView } from "./table-types.js";
 export type { TransformedColumnView } from "./table-types.js";
-export {
-  cellToNumber,
-  cellsToNumeric,
-  discretenessOf,
-  inferFieldType,
-  isISODateString,
-} from "./table-coerce.js";
+export { cellToNumber, inferFieldType, isISODateString } from "./table-coerce.js";
 export { ColumnTable } from "./table-column.js";

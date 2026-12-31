@@ -6,7 +6,7 @@
  * that render the default field rows should collapse identical *display*
  * payloads so users never see the same period/value block twice.
  */
-import { spaceFieldName } from "@ggts-sh/spec";
+import { spaceFieldName } from "@ggts-sh/spec/internal";
 
 import type { CellValue } from "./table.js";
 

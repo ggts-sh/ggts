@@ -9,8 +9,9 @@
    * the interaction runtime, candidate store, tooltip, legend chrome, or
    * export helpers.
    */
-  import { isContainerWidthProp, plotLabel } from "@ggts-sh/compose";
-  import { sceneLabel, type CellValue } from "@ggts-sh/core";
+  import { isContainerWidthProp, plotLabel } from "@ggts-sh/compose/internal";
+  import { sceneLabel } from "@ggts-sh/core/internal";
+  import { type CellValue } from "@ggts-sh/core";
 
   import { plotRootInlineStyle } from "./assembly/root-style.js";
   import { themeTokensToCss } from "./chrome/theme-css.js";

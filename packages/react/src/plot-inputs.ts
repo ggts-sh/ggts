@@ -8,7 +8,7 @@ import {
   sameValue,
   splitPlotLook,
   type DatumKey,
-} from "@ggts-sh/compose";
+} from "@ggts-sh/compose/internal";
 import type { RenderModel, PlotRect } from "@ggts-sh/core";
 import { observeContainerWidth } from "@ggts-sh/core/dom";
 import {

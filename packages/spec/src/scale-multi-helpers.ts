@@ -56,7 +56,7 @@ const DISCRETE_IDENTITY_AES = new Set<MultiScaleChannel>([
   "linetype",
 ]);
 
-export function canonicalMultiScaleChannel(aesthetic: MultiScaleAesthetic): MultiScaleChannel {
+function canonicalMultiScaleChannel(aesthetic: MultiScaleAesthetic): MultiScaleChannel {
   if (aesthetic === "colour") return "color";
   return aesthetic;
 }

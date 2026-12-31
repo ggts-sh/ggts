@@ -1,12 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import {
-  cellToNumber,
-  encodeKey,
-  KNOWN_STATS,
-  STAT_COLOR_COLUMNS,
-  STAT_Y_COLUMNS,
-} from "../src/index.js";
+import { cellToNumber, encodeKey, STAT_COLOR_COLUMNS, STAT_Y_COLUMNS } from "../src/primitives.js";
+import { KNOWN_STATS } from "../src/index.js";
 
 describe("shared spec primitives", () => {
   it("coerces cells with cellToNumber consistently", () => {

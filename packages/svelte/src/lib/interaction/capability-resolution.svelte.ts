@@ -19,7 +19,7 @@ import {
   resolveLegendFocusCapability,
   type ResolvedLegendFilterCapability,
   type ResolvedLegendFocusCapability,
-} from "@ggts-sh/compose";
+} from "@ggts-sh/compose/internal";
 import type { LayerRegistry } from "../geoms/registry.svelte.js";
 import {
   readLegacyPlotLegendFilter,

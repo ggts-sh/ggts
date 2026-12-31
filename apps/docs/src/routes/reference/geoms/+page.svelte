@@ -4,7 +4,7 @@
     SHARED_LAYER_PROPS,
     geomReferenceList,
     type GeomReferenceEntry,
-  } from "@ggts-sh/spec";
+  } from "$spec/geom-reference.js";
 
   import { thumbnailPathForGeom } from "$lib/geom-thumbnails";
 

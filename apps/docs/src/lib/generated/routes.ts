@@ -12606,6 +12606,16 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
+        id: "0-64-to-0-65",
+        title: "0.64 to 0.65",
+        level: 2,
+      },
+      {
+        id: "root-entries-export-only-the-public-api",
+        title: "Root entries export only the public API",
+        level: 3,
+      },
+      {
         id: "0-63-to-0-64",
         title: "0.63 to 0.64",
         level: 2,

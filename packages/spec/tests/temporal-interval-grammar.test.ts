@@ -4,7 +4,10 @@
  */
 import { describe, expect, it } from "bun:test";
 
-import { parseTemporalInterval, temporalLabelConfigurationError } from "../src/index.ts";
+import {
+  parseTemporalInterval,
+  temporalLabelConfigurationError,
+} from "../src/temporal-interval.js";
 
 describe("temporal interval grammar", () => {
   it("canonicalizes positive integer calendar intervals", () => {

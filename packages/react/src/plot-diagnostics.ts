@@ -4,13 +4,13 @@ import {
   compositionAdvisoryDedupKey,
   hasPlotLegendFilterIntent,
   hasPlotLegendIntent,
-} from "@ggts-sh/compose";
+} from "@ggts-sh/compose/internal";
 import {
   collectInspectIntentDiagnostics,
   discreteColorFillDomainSizes,
   inspectHighCardinalityDiagnostics,
-  type RenderModel,
-} from "@ggts-sh/core";
+} from "@ggts-sh/core/internal";
+import { type RenderModel } from "@ggts-sh/core";
 import {
   INTERACTION_DIAGNOSTIC_CATALOG,
   collectWiringDiagnostics,

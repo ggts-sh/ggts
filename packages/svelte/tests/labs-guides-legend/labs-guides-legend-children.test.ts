@@ -11,7 +11,7 @@ import {
   duplicateMergeKeyDiagnostic,
   isCompositionDiagnostic,
   isDuplicateMergeKeyDiagnostic,
-} from "../../src/lib/index.js";
+} from "../../../compose/src/composition-diagnostics.js";
 import LabsGuidesLegendPlot from "../fixtures/LabsGuidesLegendPlot.svelte";
 import { render } from "../helpers/render.js";
 

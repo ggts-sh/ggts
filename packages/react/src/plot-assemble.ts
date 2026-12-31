@@ -1,4 +1,5 @@
-import { assemblePortableSpec, isHostPlotLayer, toLayerInput } from "@ggts-sh/compose";
+import { assemblePortableSpec } from "@ggts-sh/compose";
+import { isHostPlotLayer, toLayerInput } from "@ggts-sh/compose/internal";
 import type { PortableSpec } from "@ggts-sh/spec";
 
 import type { GGPlotProps } from "./plot-props.js";

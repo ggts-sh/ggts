@@ -1,5 +1,7 @@
-import { CLI_DIAGNOSTIC_CATALOG, PIPELINE_WARNING_CATALOG } from "@ggts-sh/core";
-import { ERROR_CATALOG, PIPELINE_ERROR_CATALOG } from "@ggts-sh/spec";
+import { CLI_DIAGNOSTIC_CATALOG } from "../packages/core/src/diagnostics.js";
+import { PIPELINE_WARNING_CATALOG } from "../packages/core/src/diagnostics-warning-catalog.js";
+import { ERROR_CATALOG } from "../packages/spec/src/error-catalog.js";
+import { PIPELINE_ERROR_CATALOG } from "../packages/spec/src/pipeline-error-catalog.js";
 import { INTERACTION_DIAGNOSTIC_CATALOG } from "../packages/svelte/src/lib/interaction/interaction.js";
 
 export type DiagnosticDocSource = "validation" | "pipeline" | "warning" | "interaction" | "cli";

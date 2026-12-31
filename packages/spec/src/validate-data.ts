@@ -121,4 +121,4 @@ export {
   type FieldEvidenceMap,
 } from "./validate-data-evidence.js";
 
-export { dataChecks, STAT_COLUMNS } from "./validate-data-checks.js";
+export { dataChecks } from "./validate-data-checks.js";

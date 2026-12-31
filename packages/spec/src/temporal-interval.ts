@@ -1,11 +1,11 @@
 /**
  * Portable temporal interval grammar, label token contract, and locale checks.
- * Tick generation lives in temporal-ticks.ts; facade re-exports in temporal-guides.ts.
+ * Tick generation lives in temporal-ticks.ts.
  */
 
 import type { TemporalScaleKind } from "./temporal-parse-core.js";
 
-export const TEMPORAL_INTERVAL_UNITS = [
+const TEMPORAL_INTERVAL_UNITS = [
   "millisecond",
   "second",
   "minute",
@@ -38,7 +38,6 @@ export interface TemporalInterval {
   key: string;
 }
 
-export const MAX_TEMPORAL_CANDIDATES = 128;
 export const MAX_TEMPORAL_MAJOR_TICKS = 64;
 export const MAX_TEMPORAL_MINOR_TICKS = 256;
 export const MIN_TEMPORAL_LABEL_GAP_PX = 6;

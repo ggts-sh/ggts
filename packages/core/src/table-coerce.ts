@@ -6,7 +6,7 @@
  * `@ggts-sh/spec/temporal-core`; full temporal registry parsing lives behind
  * the optional temporal runtime (`installTemporal`).
  */
-import { cellToNumber } from "@ggts-sh/spec";
+import { cellToNumber } from "@ggts-sh/spec/internal";
 import { classifyLeanTemporalColumn, isoEpochMs } from "@ggts-sh/spec/temporal-core";
 import { getTemporalRuntime } from "./temporal-runtime.js";
 import type { CellValue, Discreteness, FieldType } from "./table-types.js";
@@ -64,13 +64,6 @@ export function discretenessOf(type: FieldType): Discreteness {
 }
 
 export { cellToNumber };
-
-/** Numeric view of a plain column (post-stat data outside a ColumnTable). */
-export function cellsToNumeric(column: readonly CellValue[]): Float64Array {
-  const out = new Float64Array(column.length);
-  for (let index = 0; index < column.length; index++) out[index] = cellToNumber(column[index]!);
-  return out;
-}
 
 /** Strict quantitative coercion for one cell (numbers, Dates, numeric strings). */
 export function quantitativeCellValue(value: CellValue): number {

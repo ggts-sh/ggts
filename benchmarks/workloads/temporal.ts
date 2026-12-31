@@ -1,4 +1,7 @@
-import { FONT_METRICS, MetricsTableMeasurer, planTemporalAxis, runPipeline } from "@ggts-sh/core";
+import { FONT_METRICS } from "../../packages/core/src/layout/font-metrics.ts";
+import { MetricsTableMeasurer } from "../../packages/core/src/layout/measure.ts";
+import { planTemporalAxis } from "../../packages/core/src/layout/temporal-guide.ts";
+import { runPipeline } from "@ggts-sh/core";
 
 import { temporalFreeFacetSpec, temporalLineSpec } from "../workload-specs";
 import { fmtK, opts, type Workload } from "./shared";

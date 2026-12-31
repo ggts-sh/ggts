@@ -11,7 +11,8 @@
  * share one scale space, or points drift off their own axis.
  */
 import { describe, expect, it, spyOn } from "bun:test";
-import { MONTH_DAY_REFERENCE_YEAR, aes, gg, scaleXMonthDay, scaleYMonthDay } from "@ggts-sh/spec";
+import { MONTH_DAY_REFERENCE_YEAR } from "../../../spec/src/temporal-parse-core.js";
+import { aes, gg, scaleXMonthDay, scaleYMonthDay } from "@ggts-sh/spec";
 
 import { ColumnTable } from "../../src/table.ts";
 import { runPipeline } from "../../src/pipeline.ts";

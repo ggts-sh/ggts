@@ -5,7 +5,7 @@
  * completion and typos fail at `tsc`, not via the retired source scanner.
  */
 import type { AdvisoryCode } from "../diagnostics.js";
-import type { PipelineErrorCode } from "../diagnostics-error-catalog.js";
+import type { PipelineErrorCode } from "@ggts-sh/spec";
 import type { PipelineWarningCode } from "../diagnostics-warning-catalog.js";
 
 import type { ScaleDiagnostic } from "./types-scale-diagnostics.js";

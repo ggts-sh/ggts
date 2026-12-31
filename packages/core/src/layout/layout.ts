@@ -14,7 +14,6 @@ import {
 
 export {
   DEFAULT_LAYOUT_THEME,
-  type AxisResult,
   type BandLayoutDomainContext,
   type Domain,
   type LayoutAxisPresentation,
@@ -24,7 +23,6 @@ export {
   type Margins,
   type PassResult,
   type TemporalLayoutDomainContext,
-  type Tick,
   type TickFormatter,
 } from "./layout-types.js";
 

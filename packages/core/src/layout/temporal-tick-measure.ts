@@ -1,5 +1,5 @@
 /** Measured temporal-label overlap and margin evaluation. */
-import { MIN_TEMPORAL_LABEL_GAP_PX } from "@ggts-sh/spec";
+import { MIN_TEMPORAL_LABEL_GAP_PX } from "@ggts-sh/spec/internal";
 
 import { neighbourOverlap } from "./axis-overlap.js";
 import type { AxisGuideTick } from "./guide-plan-types.js";

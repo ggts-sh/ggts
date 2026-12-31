@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "bun:test";
 
-import { GRAMMAR_DOC_URLS } from "../packages/svelte/src/lib/layers/grammar-families.ts";
+import { GRAMMAR_DOC_URLS } from "../packages/compose/src/grammar-families.ts";
 import { guidePages, renderMarkdown } from "./gen-llms.ts";
 
 const GUIDE_URL_BASE = "https://ggts.sh/guide/";

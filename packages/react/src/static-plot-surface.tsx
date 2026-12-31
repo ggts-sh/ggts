@@ -1,5 +1,5 @@
+import { assemblePortableSpec } from "@ggts-sh/compose";
 import {
-  assemblePortableSpec,
   isContainerWidthProp,
   isHostPlotLayer,
   plotLabel,
@@ -7,11 +7,10 @@ import {
   sameValue,
   splitPlotLook,
   toLayerInput,
-} from "@ggts-sh/compose";
+} from "@ggts-sh/compose/internal";
+import { planStrata, sceneLabel } from "@ggts-sh/core/internal";
 import {
-  planStrata,
   preparePipeline,
-  sceneLabel,
   type GeometryBatch,
   type RenderModel,
   type ScaleState,

@@ -1,5 +1,5 @@
 /** Copy and comparison of grammar props, which run on each parent update. */
-import { sameValue, snapshotValue } from "@ggts-sh/compose";
+import { sameValue, snapshotValue } from "@ggts-sh/compose/internal";
 import { describe, expect, it, vi } from "vitest";
 
 const mapLayer = (rows: number) => ({

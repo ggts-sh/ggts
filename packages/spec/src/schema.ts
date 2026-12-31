@@ -22,7 +22,7 @@
  *
  * Layout: name registries (`schema-names.ts`), ordered `$defs` bag
  * (`schema-declarations.ts`), pipeline catalogs (`schema-catalog.ts`), the
- * Cyclic/Module assembly + imported schemas (`schema-imports.ts`), and the
+ * Cyclic/Module assembly + root schema (`schema-imports.ts`), and the
  * public Static type bag (`schema-types.ts`). This module is a pure
  * re-export facade.
  * `$defs` key **insertion order** in the declarations bag is load-bearing for
@@ -34,8 +34,6 @@ export {
   CYCLIC_SCHEME_NAMES,
   LINETYPE_NAMES,
   MAX_BINNED_BREAKS,
-  MAX_GLOW_RADIUS,
-  MAX_PAINT_STOPS,
   POINT_SHAPE_NAMES,
   SEQUENTIAL_SCHEME_NAMES,
   THEME_NAMES,
@@ -44,10 +42,8 @@ export {
 export type { LinetypeName, PointShapeName } from "./schema-names.js";
 
 export {
-  ALIAS_GEOMS,
   CHANNELS,
   CURRENT_EDITION,
-  GEOM_ALIASES,
   GEOM_DEFAULTS,
   KNOWN_GEOMS,
   KNOWN_POSITIONS,
@@ -62,75 +58,7 @@ export type {
   StatName,
 } from "./schema-catalog.js";
 
-export {
-  AesSchema,
-  AblineLayerSchema,
-  AreaLayerSchema,
-  BarLayerSchema,
-  Bin2dLayerSchema,
-  BlankLayerSchema,
-  BoxplotLayerSchema,
-  ChannelValueSchema,
-  ColLayerSchema,
-  ContourLayerSchema,
-  CoordFixedSpecSchema,
-  CoordRadialSpecSchema,
-  CoordSfSpecSchema,
-  CoordSpecSchema,
-  CoordTransformAxisSpecSchema,
-  CoordTransformSpecSchema,
-  CountLayerSchema,
-  CrossbarLayerSchema,
-  CurveLayerSchema,
-  DataRefSchema,
-  Density2dFilledLayerSchema,
-  Density2dLayerSchema,
-  DensityLayerSchema,
-  DotplotLayerSchema,
-  ErrorbarLayerSchema,
-  FacetFieldRefSchema,
-  FacetSpecSchema,
-  FacetStripSpecSchema,
-  FreqpolyLayerSchema,
-  FunctionLayerSchema,
-  HexLayerSchema,
-  HistogramLayerSchema,
-  HlineLayerSchema,
-  JitterLayerSchema,
-  LabelLayerSchema,
-  LayerSpecSchema,
-  LinerangeLayerSchema,
-  LineLayerSchema,
-  MapLayerSchema,
-  PathLayerSchema,
-  PlotSpecSchema,
-  PointLayerSchema,
-  PointrangeLayerSchema,
-  PolygonLayerSchema,
-  QuantileLayerSchema,
-  QqLayerSchema,
-  QqLineLayerSchema,
-  RasterLayerSchema,
-  RectLayerSchema,
-  RibbonLayerSchema,
-  RuleLayerSchema,
-  RugLayerSchema,
-  ScalesSchema,
-  SegmentLayerSchema,
-  SfLabelLayerSchema,
-  SfLayerSchema,
-  SfTextLayerSchema,
-  SmoothLayerSchema,
-  SpokeLayerSchema,
-  StepLayerSchema,
-  TemporalParserSpecSchemaRef,
-  TextLayerSchema,
-  TileLayerSchema,
-  VlineLayerSchema,
-  ViolinLayerSchema,
-  SpecModule,
-} from "./schema-imports.js";
-export type { SpecImportSchema } from "./schema-imports.js";
+export { PlotSpecSchema, SpecModule } from "./schema-imports.js";
 
 export type {
   A11yMode,
@@ -141,7 +69,6 @@ export type {
   AreaLayer,
   AreaParams,
   AxisGuideSpec,
-  BandAxisGuideSpec,
   BarLayer,
   BarParams,
   Bin2dLayer,

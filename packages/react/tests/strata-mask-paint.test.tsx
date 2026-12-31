@@ -1,7 +1,7 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { act } from "react";
 import { fireEvent, render } from "@testing-library/react";
-import { sceneToSVGString } from "@ggts-sh/core";
+import { sceneToSVGString } from "@ggts-sh/core/internal";
 import { registerCanvasPainter } from "@ggts-sh/core/dom";
 
 import {
@@ -23,8 +23,8 @@ afterAll(() => {
   registerCanvasPainter(null);
 });
 
-vi.mock("@ggts-sh/core", async (importOriginal) => {
-  const core = await importOriginal<typeof import("@ggts-sh/core")>();
+vi.mock("@ggts-sh/core/internal", async (importOriginal) => {
+  const core = await importOriginal<typeof import("@ggts-sh/core/internal")>();
   return { ...core, sceneToSVGString: vi.fn(core.sceneToSVGString) };
 });
 

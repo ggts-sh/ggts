@@ -7,7 +7,7 @@ import { describe, expect, it } from "bun:test";
 
 import * as spec from "../src/index.ts";
 import { normalize } from "../src/normalize.ts";
-import type { PositionScaleSpec } from "../src/schema.ts";
+import { MAX_BINNED_BREAKS, type PositionScaleSpec } from "../src/schema.ts";
 import { validate } from "../src/validate.ts";
 
 function validateScale(x: unknown, y?: unknown) {
@@ -93,7 +93,7 @@ describe("PositionScaleSpec new fields — TypeBox/runtime parity", () => {
   });
 
   it("caps explicit breaks only when they are binned boundaries", () => {
-    const denseBreaks = Array.from({ length: spec.MAX_BINNED_BREAKS + 2 }, (_, index) => index);
+    const denseBreaks = Array.from({ length: MAX_BINNED_BREAKS + 2 }, (_, index) => index);
     expect(accepts({ type: "linear", breaks: denseBreaks })).toBe(true);
     expect(accepts({ type: "time", breaks: denseBreaks })).toBe(true);
     expect(accepts({ type: "binned", breaks: denseBreaks })).toBe(false);

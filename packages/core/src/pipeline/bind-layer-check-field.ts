@@ -2,7 +2,7 @@
  * Field presence / all-null checks for aes channel resolution.
  */
 import type { ChannelValue, NormalizedGeomName } from "@ggts-sh/spec";
-import { didYouMean } from "@ggts-sh/spec";
+import { didYouMean } from "@ggts-sh/spec/internal";
 
 import type { CellValue } from "../table.js";
 import type { ColumnTable } from "../table.js";

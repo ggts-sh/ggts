@@ -1,6 +1,6 @@
 /** Temporal preflight for mapped field columns (parse, infer, mutate binding conversions). */
+import { TEMPORAL_PARSER_NAMES } from "@ggts-sh/spec/internal";
 import {
-  TEMPORAL_PARSER_NAMES,
   type PositionScaleSpec,
   type TemporalDecision,
   type TemporalParserName,

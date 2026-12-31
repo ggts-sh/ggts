@@ -2,31 +2,13 @@
 // fluent builder. Zero d3, zero DOM. TypeBox is the schema source of truth
 // (decision 0004): the same definitions provide the TS types (Static<>), the
 // runtime validator, and the published JSON Schema artifact (schema/v0.json).
+// Helpers that only the ggts packages use: `@ggts-sh/spec/internal`.
 
-// Schemas + Static types
-export { AesSchema, AreaLayerSchema, BarLayerSchema, BoxplotLayerSchema } from "./schema.js";
+// Name lists + Static types
 export { CATEGORICAL_SCHEME_NAMES, CHANNELS, COLOR_SCHEME_NAMES } from "./schema.js";
-export { CYCLIC_SCHEME_NAMES, ChannelValueSchema, ColLayerSchema } from "./schema.js";
-export { CoordSpecSchema, CoordFixedSpecSchema, CoordSfSpecSchema } from "./schema.js";
-export { CoordRadialSpecSchema, CoordTransformAxisSpecSchema } from "./schema.js";
-export { CoordTransformSpecSchema, CURRENT_EDITION, DataRefSchema } from "./schema.js";
-export { DensityLayerSchema, DotplotLayerSchema, ErrorbarLayerSchema } from "./schema.js";
-export { LinerangeLayerSchema, PointrangeLayerSchema, CrossbarLayerSchema } from "./schema.js";
-export { RectLayerSchema, TileLayerSchema, Bin2dLayerSchema, RasterLayerSchema } from "./schema.js";
-export { HexLayerSchema, RibbonLayerSchema, SegmentLayerSchema } from "./schema.js";
-export { CountLayerSchema, ViolinLayerSchema, FunctionLayerSchema } from "./schema.js";
-export { PolygonLayerSchema, AblineLayerSchema, CurveLayerSchema } from "./schema.js";
-export { RugLayerSchema, StepLayerSchema, QqLayerSchema, QqLineLayerSchema } from "./schema.js";
-export { FacetFieldRefSchema, FacetStripSpecSchema, FacetSpecSchema } from "./schema.js";
-export { ALIAS_GEOMS, GEOM_ALIASES, GEOM_DEFAULTS, HistogramLayerSchema } from "./schema.js";
-export { FreqpolyLayerSchema, HlineLayerSchema, JitterLayerSchema, KNOWN_GEOMS } from "./schema.js";
-export { KNOWN_POSITIONS, KNOWN_STATS, LayerSpecSchema, LineLayerSchema } from "./schema.js";
-export { PathLayerSchema, LINETYPE_NAMES, MAX_BINNED_BREAKS, MAX_GLOW_RADIUS } from "./schema.js";
-export { MAX_PAINT_STOPS, POINT_SHAPE_NAMES, PlotSpecSchema, PointLayerSchema } from "./schema.js";
-export { RuleLayerSchema, VlineLayerSchema, ScalesSchema } from "./schema.js";
-export { SEQUENTIAL_SCHEME_NAMES, TemporalParserSpecSchemaRef } from "./schema.js";
-export { SmoothLayerSchema, SpecModule, TextLayerSchema, LabelLayerSchema } from "./schema.js";
-export { THEME_NAMES, THEME_NAME_ALIASES } from "./schema.js";
+export { CURRENT_EDITION, CYCLIC_SCHEME_NAMES, GEOM_DEFAULTS, KNOWN_GEOMS } from "./schema.js";
+export { KNOWN_POSITIONS, KNOWN_STATS, LINETYPE_NAMES, POINT_SHAPE_NAMES } from "./schema.js";
+export { SEQUENTIAL_SCHEME_NAMES, THEME_NAMES, THEME_NAME_ALIASES } from "./schema.js";
 export type { A11yMode, Aes, AreaLayer, AreaParams, BarLayer, BarParams } from "./schema.js";
 export type { BoxplotLayer, BoxplotParams, CellValue, ChannelName } from "./schema.js";
 export type { ChannelValue, ColorStop, ColLayer, ColorScaleSpec, GradientPaint } from "./schema.js";
@@ -73,60 +55,24 @@ export { guide_colorsteps, guide_legend, guide_none } from "./guide-helpers.js";
 export type { AxisGuideOptions, ColorbarGuideOptions } from "./guide-helpers.js";
 export type { ColorstepsGuideOptions, LegendGuideOptions } from "./guide-helpers.js";
 
-// Checked public capability ledger
-export { buildGreyPalette, buildHuePalette, GREY_PALETTE_10 } from "./hue-grey-palettes.js";
-export { HUE_PALETTE_10, hslToHex } from "./hue-grey-palettes.js";
-export { SCALE_CAPABILITIES, STYLE_AESTHETIC_GEOMS } from "./capabilities.js";
-export { STYLE_ORDINAL_SCALE_HELPERS, scaleCapabilityCamelHelpers } from "./capabilities.js";
-export { builderScaleHelperNames } from "./capabilities.js";
-export type { ScaleCapability, StyleAesthetic } from "./capabilities.js";
-export { GEOM_PARAM_KEYS } from "./geom-params.js";
-export { GEOM_REFERENCE, SHARED_LAYER_PROPS, componentNameForGeom } from "./geom-reference.js";
-export { geomReferenceList } from "./geom-reference.js";
-export type { GeomParamDoc, GeomReferenceEntry, SharedLayerPropDoc } from "./geom-reference.js";
-export { STAT_REFERENCE, statReferenceList } from "./stat-reference.js";
-export type { StatReferenceEntry } from "./stat-reference.js";
-export { POSITION_REFERENCE, positionReferenceList } from "./position-reference.js";
-export type { PositionParamDoc, PositionReferenceEntry } from "./position-reference.js";
-export { COORD_REFERENCE, KNOWN_COORD_TYPES, coordReferenceList } from "./coord-reference.js";
-export type { CoordParamDoc, CoordReferenceEntry, CoordTypeName } from "./coord-reference.js";
-export { SCALE_FAMILY_LABELS, SCALE_REFERENCE, allScaleHelpers } from "./scale-reference.js";
-export { componentNameForScaleHelper, knownScaleSlugs } from "./scale-reference.js";
-export { primaryScaleHelpers, scaleReferenceByFamily } from "./scale-reference.js";
-export { scaleReferenceList, scaleReferencePrimaries } from "./scale-reference.js";
-export { slugForScaleHelper } from "./scale-reference.js";
-export type { ScaleAesthetic, ScaleFamily, ScaleParamDoc } from "./scale-reference.js";
-export type { ScaleReferenceEntry } from "./scale-reference.js";
-export { GUIDE_CHANNELS, GUIDE_REFERENCE, KNOWN_GUIDE_TYPES } from "./guide-reference.js";
-export { guideReferenceList } from "./guide-reference.js";
-export type { GuideChannelName, GuideParamDoc, GuideReferenceEntry } from "./guide-reference.js";
-export type { GuideTypeName } from "./guide-reference.js";
+// Which geoms read each style aesthetic
+export { STYLE_AESTHETIC_GEOMS } from "./capabilities.js";
+export type { StyleAesthetic } from "./capabilities.js";
 
 // Temporal parsing, inference, and authoring conversions
-export { canonicalTemporalParserKey, dmy, dmy_hm, dmy_hms, dym, dym_hm } from "./temporal.js";
+export { dmy, dmy_hm, dmy_hms, dym, dym_hm } from "./temporal.js";
 export { dym_hms, fromEpochMilliseconds, fromEpochSeconds } from "./temporal.js";
-export { inferTemporalColumn, mdy, mdy_hm, mdy_hms, my, myd, myd_hm, myd_hms } from "./temporal.js";
-export { parseTemporal, parseTemporalColumn, parseTemporalFormat } from "./temporal.js";
-export { TEMPORAL_PARSER_NAMES, temporalParserConfigurationError } from "./temporal.js";
-export { TemporalParseError, TemporalParserSpecSchema, ydm, ydm_hm, ydm_hms } from "./temporal.js";
+export { mdy, mdy_hm, mdy_hms, my, myd, myd_hm, myd_hms } from "./temporal.js";
+export { parseTemporal, parseTemporalFormat, TemporalParseError } from "./temporal.js";
+export { ydm, ydm_hm, ydm_hms } from "./temporal.js";
 export { ym, ymd, ymd_hm, ymd_hms, yq } from "./temporal.js";
 export type { TemporalDecision, TemporalDisambiguation, TemporalFailure } from "./temporal.js";
 export type { TemporalKind, TemporalScaleKind, ParsedTemporalColumn } from "./temporal.js";
 export type { TemporalParseOptions, TemporalParseResult, TemporalParserName } from "./temporal.js";
 export type { TemporalPrecision } from "./temporal.js";
-export { MONTH_DAY_REFERENCE_YEAR } from "./temporal.js";
-/** Registers the built-in Intl Temporal fallback for full temporal graphs (not lean render). */
-export { ensureTemporalPolyfill } from "./temporal-polyfill.js";
-export { MAX_TEMPORAL_CANDIDATES, MAX_TEMPORAL_MAJOR_TICKS } from "./temporal-guides.js";
-export { MAX_TEMPORAL_MINOR_TICKS, MIN_TEMPORAL_LABEL_GAP_PX } from "./temporal-guides.js";
-export { parseTemporalInterval, TEMPORAL_INTERVAL_UNITS } from "./temporal-guides.js";
-export { TEMPORAL_LABEL_TOKENS, TEMPORAL_WEEKDAYS } from "./temporal-guides.js";
-export { TemporalIntervalError, TemporalIntervalSpecSchema } from "./temporal-guides.js";
-export { TemporalLabelSpecSchema, temporalIntervalTicks } from "./temporal-guides.js";
-export { temporalLabelConfigurationError } from "./temporal-guides.js";
-export { temporalLocaleConfigurationError, TemporalWeekStartSchema } from "./temporal-guides.js";
-export type { TemporalInterval, TemporalIntervalSpec } from "./temporal-guides.js";
-export type { TemporalIntervalUnit, TemporalWeekStart } from "./temporal-guides.js";
+export { TemporalIntervalError } from "./temporal-interval.js";
+export type { TemporalInterval, TemporalIntervalSpec } from "./temporal-interval.js";
+export type { TemporalIntervalUnit, TemporalWeekStart } from "./temporal-interval.js";
 
 // Coordinate helpers
 export { coord_equal, coord_fixed, coord_polar, coord_radial, coord_sf } from "./coord-helpers.js";
@@ -137,7 +83,6 @@ export type { CoordRadialReverse, CoordRadialTheta, CoordSfOptions } from "./coo
 export type { CoordTransformAxisOptions, CoordTransformName } from "./coord-helpers.js";
 export type { CoordTransformOptions } from "./coord-helpers.js";
 // Scale helpers
-export { configuredColorScaleType, canonicalMultiScaleChannel } from "./scale-helpers.js";
 export { scaleContinuousIdentity, scaleDiscreteIdentity } from "./scale-helpers.js";
 export { scaleDiscreteManual, scaleType, scale_continuous_identity } from "./scale-helpers.js";
 export { scale_discrete_identity, scale_discrete_manual, scale_type } from "./scale-helpers.js";
@@ -295,7 +240,6 @@ export type { RuntimeBin2dLayer, RuntimeVlineLayer } from "./runtime.js";
 
 // Canonicalizer
 export { normalize } from "./normalize.js";
-export { normalizeChannel } from "./normalize.js";
 export type { AesInput, AreaLayerInput, BarLayerInput, BoxplotLayerInput } from "./normalize.js";
 export type { ChannelInput, ColLayerInput, DensityLayerInput } from "./normalize.js";
 export type { ErrorbarLayerInput, LinerangeLayerInput, PointrangeLayerInput } from "./normalize.js";
@@ -318,32 +262,17 @@ export type { LabelLayerInput, VlineLayerInput } from "./normalize.js";
 // Validation + agent error contract
 export { validate } from "./validate.js";
 export type { ValidateResult } from "./validate.js";
-/** TypeBox-free structural gate used by the render pipeline. */
-export {
-  assertStructuralGate,
-  structuralGateErrors,
-  temporalGuideTypeMismatchError,
-} from "./structural-gate.js";
-export { humanizeFieldTitle, spaceFieldName } from "./humanize-field.js";
-export { cellToNumber, encodeKey, STAT_COLOR_COLUMNS, STAT_Y_COLUMNS } from "./primitives.js";
-export { LINT_CATALOG, lintSpec } from "./lint.js";
-export type { LintAdvisoryCode, LintCatalogEntry, SpecAdvisory } from "./lint.js";
-export { ERROR_CATALOG } from "./errors.js";
-export type { ErrorCatalogEntry } from "./errors.js";
-export { PIPELINE_ERROR_CATALOG } from "./pipeline-error-catalog.js";
-export type { PipelineErrorCatalogEntry, PipelineErrorCode } from "./pipeline-error-catalog.js";
-export { DEFAULT_VALIDATE_LIMITS, effectiveChannel, STAT_COLUMNS } from "./validate-data.js";
+export { lintSpec } from "./lint.js";
+export type { LintAdvisoryCode, SpecAdvisory } from "./lint.js";
+export type { PipelineErrorCode } from "./pipeline-error-catalog.js";
 export type { DataProfile, DataProfileField, ProfileFieldType } from "./validate-data.js";
 export type { ValidateLimits, ValidateOptions } from "./validate-data.js";
-export { didYouMean, ERROR_CODES, levenshtein } from "./errors.js";
-export { SpecValidationError } from "./errors.js";
+export { ERROR_CODES, SpecValidationError } from "./errors.js";
 export type { SpecError, SpecErrorCode, SpecErrorFix } from "./errors.js";
 
 // Fluent builder
 export { aes } from "./aes.js";
 export { gg, GGBuilder } from "./builder.js";
-/** Authoring data snapshot + portable Date→ISO (shared by builder + assemble). */
-export { calendarDateFields, toAuthoringDataRef, toDataRef } from "./builder-data.js";
 export type { AuthoringCellValue, AuthoringColumns, AuthoringDataRef } from "./builder.js";
 export type { AuthoringRows, DataInput, GeomAreaOptions, GeomBarOptions } from "./builder.js";
 export type { GeomBoxplotOptions, GeomColOptions, GeomDensityOptions } from "./builder.js";
@@ -368,6 +297,3 @@ export { fillPaintLinear, fillPaintRadial, glow, strokePaintLinear } from "./pai
 export { strokePaintRadial } from "./paint-helpers.js";
 export type { ColorStopInput, GlowOptions, LinearPaintOptions } from "./paint-helpers.js";
 export type { RadialPaintOptions } from "./paint-helpers.js";
-
-// Schema artifact (schema/v0.json)
-export { buildSchemaArtifact, SCHEMA_VERSION, schemaArtifactJSON } from "./artifact.js";

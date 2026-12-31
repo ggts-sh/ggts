@@ -9,10 +9,17 @@ export { GGPlotStatic } from "./GGPlotStatic.js";
 export type { GGPlotStaticHandle, GGPlotStaticProps } from "./static-plot-props.js";
 export type { GGPlotHandle, GGPlotProps } from "./plot-props.js";
 export { createPlotInteraction } from "./interaction.js";
-export {
-  INTERACTION_DIAGNOSTIC_CATALOG,
-  normalizeInteractionConfig,
-} from "@ggts-sh/core/interaction";
+export { INTERACTION_DIAGNOSTIC_CATALOG } from "@ggts-sh/core/interaction";
+export { COMPOSITION_DIAGNOSTIC_CATALOG } from "@ggts-sh/compose/internal";
+export type {
+  CompositionDiagnostic,
+  CompositionDiagnosticCode,
+  DuplicateMergeKeyDiagnostic,
+  DuplicateMergeKeyKind,
+  DuplicatePlotLayerDiagnostic,
+  DuplicatePlotLayerKind,
+  DuplicateScaleChannelDiagnostic,
+} from "@ggts-sh/compose/internal";
 export type {
   InteractionDiagnosticCode,
   InteractionDiagnostic,
@@ -33,9 +40,7 @@ export type {
   ScopedInteractionKeys,
   SemanticIntervalAxis,
   FacetIntervalPreset,
-  ResolvedInspectMode,
   TooltipTotal,
-  ResolvedInteractionConfig,
 } from "./interaction.js";
 export type {
   AreaMode,
@@ -312,19 +317,11 @@ export {
   ThemeTest,
 } from "./themes.js";
 
-export {
-  assemblePortableSpec,
-  isFacetedPlotIntent,
-  resolveInteractionScope,
-  toLayerInput,
-} from "@ggts-sh/compose";
-
 export { aes, gg, normalize, validate, lintSpec, toPortable, isPortable } from "@ggts-sh/spec";
 export type { AesInput, LayerInput, PortableSpec, SpecInput } from "@ggts-sh/spec";
 
 export {
   installTemporal,
-  planStrata,
   registerAbline,
   registerAll,
   registerAlign,
@@ -394,4 +391,4 @@ export {
   runPipeline,
 } from "@ggts-sh/core";
 export { registerCanvas } from "@ggts-sh/core/canvas";
-export type { RenderModel, RunOptions, Scene, ScaleState, Stratum } from "@ggts-sh/core";
+export type { RenderModel, RunOptions, Scene, ScaleState } from "@ggts-sh/core";

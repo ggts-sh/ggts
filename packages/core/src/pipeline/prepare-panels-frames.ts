@@ -1,7 +1,8 @@
 /**
  * Build per-panel LayerFrames: bind layers, stats, position, remap source rows.
  */
-import { configuredColorScaleType, type NormalizedSpec, type PortableSpec } from "@ggts-sh/spec";
+import { configuredColorScaleType } from "@ggts-sh/spec/internal";
+import { type NormalizedSpec, type PortableSpec } from "@ggts-sh/spec";
 
 import type { RuntimeRowFilterClause } from "../runtime-filter.js";
 import type { ColumnTable } from "../table.js";

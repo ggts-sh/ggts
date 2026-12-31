@@ -19,6 +19,8 @@
   import {
     isLegendFilterPropEnabled,
     isLegendFocusPropEnabled,
+  } from "@ggts-sh/compose/internal";
+  import {
     type LegendFilterLayerValue,
     type LegendFocusLayerValue,
   } from "@ggts-sh/compose";

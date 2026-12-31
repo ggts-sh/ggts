@@ -3,12 +3,9 @@
  */
 import { describe, expect, it } from "bun:test";
 
-import {
-  rampColor,
-  sampleSequentialPalette,
-  trainColor,
-  VIRIDIS_RAMP_10,
-} from "../../src/index.js";
+import { rampColor } from "../../src/scales/color.js";
+import { sampleSequentialPalette, trainColor } from "../../src/scales/train-color.js";
+import { VIRIDIS_RAMP_10 } from "../../src/scales/viridis-ramp.js";
 
 describe("sampleSequentialPalette / trainColor sequential discrete (#828)", () => {
   it("samples exact midpoints for known k values", () => {

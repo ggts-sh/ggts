@@ -10,7 +10,7 @@ import type { PlotDiagnostic } from "../../src/lib/diagnostics/deprecation.js";
 import {
   isCompositionDiagnostic,
   isDuplicatePlotLayerDiagnostic,
-} from "../../src/lib/diagnostics/composition.js";
+} from "../../../compose/src/composition-diagnostics.js";
 import type { LayerRegistry } from "../../src/lib/geoms/registry.svelte.js";
 import CoordFacetChildrenPlot from "../fixtures/CoordFacetChildrenPlot.svelte";
 import { render } from "../helpers/render.js";

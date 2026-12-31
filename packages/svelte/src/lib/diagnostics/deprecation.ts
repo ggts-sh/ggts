@@ -17,7 +17,7 @@
  * not an oversight.
  */
 import type { InteractionDiagnostic } from "../interaction/interaction-diagnostics.js";
-import type { CompositionDiagnostic } from "./composition.js";
+import type { CompositionDiagnostic } from "@ggts-sh/compose/internal";
 
 export type DeprecationDiagnosticCode = "DEPRECATED_PLOT_PROP";
 
