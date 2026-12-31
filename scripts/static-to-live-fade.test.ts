@@ -22,7 +22,7 @@ describe("static-to-live shell fade", () => {
   it("fades the example preview, not the live host", () => {
     const css = styleBlock(frame);
     expect(css).toMatch(
-      /\.example-preview[^{]*\{[^}]*opacity\s+var\(--duration-popover\)\s+var\(--ease-out\)/s,
+      /\.example-preview[^{]*\{[^}]*opacity\s+var\(--site-duration-popover\)\s+var\(--site-ease-out\)/s,
     );
     expect(css).toMatch(/\.example-preview\.fade-out[^{]*\{[^}]*opacity:\s*0/s);
     expect(css).toMatch(/\.example-preview\.fade-out[^{]*\{[^}]*pointer-events:\s*none/s);
@@ -38,7 +38,7 @@ describe("static-to-live shell fade", () => {
   it("overlaps GrammarDemo static and live without fading marks", () => {
     const css = styleBlock(grammar);
     expect(css).toMatch(
-      /\.grammar-static-wrap[^{]*\{[^}]*opacity\s+var\(--duration-popover\)\s+var\(--ease-out\)/s,
+      /\.grammar-static-wrap[^{]*\{[^}]*opacity\s+var\(--site-duration-popover\)\s+var\(--site-ease-out\)/s,
     );
     expect(css).toMatch(/\.grammar-static-wrap\.fade-out[^{]*\{[^}]*opacity:\s*0/s);
     expect(css).not.toMatch(/\.grammar-live[^{]*\{[^}]*transition/s);

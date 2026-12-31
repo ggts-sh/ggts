@@ -31,7 +31,7 @@ one shared grammar and separate React/Svelte references.
 
 ## Give the agent a complete task
 
-\`\`\`text fragment
+\`\`\`prompt fragment
 ${SANDBOX_PROMPT}
 \`\`\`
 

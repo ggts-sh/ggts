@@ -28,24 +28,25 @@ interface BenchmarkColors {
 
 /**
  * An SVG in an `<img>` cannot read the page's CSS, so each mode is a separate
- * file with its own colors. All but `peer` match the docs shell tokens.
+ * file with its own colors. All but `peer` match the docs shell tokens
+ * (`paper` is `--site-card`).
  */
 export const BENCHMARK_COLORS: Readonly<Record<BenchmarkMode, BenchmarkColors>> = {
   light: {
     paper: "#ffffff",
-    frame: "#d9dee8",
-    ink: "#172033",
-    mutedInk: "#5e6878",
-    subject: "#4269d0",
-    peer: "#c3cad6",
+    frame: "#e3e0d8",
+    ink: "#1d2530",
+    mutedInk: "#565f6b",
+    subject: "#3558b8",
+    peer: "#cbc8bf",
   },
   dark: {
-    paper: "#11151d",
-    frame: "#394354",
-    ink: "#e9edf4",
-    mutedInk: "#aab4c4",
-    subject: "#86a5ff",
-    peer: "#4d586b",
+    paper: "#1e2126",
+    frame: "#32363d",
+    ink: "#eceae5",
+    mutedInk: "#a9adb5",
+    subject: "#8fabf5",
+    peer: "#555b65",
   },
 };
 

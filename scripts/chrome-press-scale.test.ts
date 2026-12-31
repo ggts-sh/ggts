@@ -13,7 +13,8 @@ const SEARCH = join(ROOT, "apps/docs/src/lib/components/SiteSearch.svelte");
 const GRAMMAR = join(ROOT, "apps/docs/src/lib/components/GrammarDemo.svelte");
 const EXAMPLE = join(ROOT, "apps/docs/src/lib/components/ExampleLiveFrame.svelte");
 
-const PRESS_TRANSITION = /transition:\s*transform\s+var\(--duration-press\)\s+var\(--ease-out\)/;
+const PRESS_TRANSITION =
+  /transition:\s*transform\s+var\(--site-duration-press\)\s+var\(--site-ease-out\)/;
 const PRESS_SCALE = /:active[^{]*\{[^}]*transform:\s*scale\(0\.97\)/s;
 
 function styleBlock(source: string): string {
@@ -45,14 +46,16 @@ describe("docs chrome press scale", () => {
 
   it("search close button presses", () => {
     const css = styleBlock(readFileSync(SEARCH, "utf8"));
-    expect(css).toMatch(/header button[^{]*\{[^}]*transform\s+var\(--duration-press\)/s);
+    expect(css).toMatch(/header button[^{]*\{[^}]*transform\s+var\(--site-duration-press\)/s);
     expect(css).toMatch(PRESS_SCALE);
   });
 
   it("load-interactive buttons press unless aria-disabled", () => {
     for (const path of [GRAMMAR, EXAMPLE]) {
       const css = styleBlock(readFileSync(path, "utf8"));
-      expect(css).toMatch(/\.load-interactive[^{]*\{[^}]*transform\s+var\(--duration-press\)/s);
+      expect(css).toMatch(
+        /\.load-interactive[^{]*\{[^}]*transform\s+var\(--site-duration-press\)/s,
+      );
       expect(css).toMatch(
         /\.load-interactive:active:not\(\[aria-disabled="true"\]\)[^{]*\{[^}]*scale\(0\.97\)/s,
       );

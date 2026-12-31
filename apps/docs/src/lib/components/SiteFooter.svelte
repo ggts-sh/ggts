@@ -1,33 +1,40 @@
 <script lang="ts">
   import { base } from "$app/paths";
 
+  import { primaryNavLinks } from "$lib/primary-nav-links";
+
   import BrandMark from "./BrandMark.svelte";
+
+  const repository = "https://github.com/ggts-sh/ggts";
 </script>
 
 <footer class="site-footer site-chrome">
   <div class="site-footer__inner">
     <div>
-      <a
-        class="site-brand site-brand--footer"
-        href={`${base}/`}
-        aria-label="ggts home"
-      >
-        <BrandMark size={24} class="site-brand__mark" />
-        <span class="site-brand__wordmark">ggts</span>
+      <a class="site-brand" href={`${base}/`} aria-label="ggts home">
+        <BrandMark />
+        <span>ggts</span>
       </a>
-      <p>
-        ggts is a fast agent-native implementation of the layered grammar of
-        graphics, inspired by ggplot2
-      </p>
+      <p>The grammar of graphics for TypeScript, inspired by ggplot2.</p>
     </div>
     <nav aria-label="Footer">
-      <a href={`${base}/docs`}>Docs</a>
-      <a href={`${base}/examples`}>Gallery</a>
-      <a href={`${base}/themes`}>Themes</a>
-      <a href={`${base}/palettes`}>Palettes</a>
-      <a href={`${base}/reference`}>Reference</a>
-      <a href={`${base}/schema/v1.json`}>JSON Schema</a>
-      <a href="https://github.com/ggts-sh/ggts" rel="external">GitHub ↗</a>
+      <ul>
+        {#each primaryNavLinks("") as link (link.href)}
+          <li><a href={`${base}${link.href}`}>{link.label}</a></li>
+        {/each}
+      </ul>
+      <ul>
+        <li><a href={`${base}/guide/upgrading`}>Changelog</a></li>
+        <li><a href={`${base}/roadmap`}>Roadmap</a></li>
+        <li><a href={`${base}/llms.txt`}>llms.txt</a></li>
+        <li><a href={`${base}/schema/v1.json`}>Schema</a></li>
+        <li><a href={repository} rel="external">GitHub</a></li>
+        <li>
+          <a href={`${repository}/blob/main/LICENSE`} rel="external"
+            >MIT license</a
+          >
+        </li>
+      </ul>
     </nav>
   </div>
 </footer>

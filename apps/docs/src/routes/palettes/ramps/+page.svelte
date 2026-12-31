@@ -56,27 +56,27 @@
 
   .ramps-intro > p:not(.eyebrow, .guide-link) {
     margin: 0;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 1.02rem;
   }
 
   .ramps-intro a {
-    color: var(--ink);
+    color: var(--site-ink);
   }
 
   .guide-link {
     margin: 0.85rem 0 0;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.92rem;
   }
 
   .guide-link a {
-    color: var(--ink);
+    color: var(--site-ink);
   }
 
   .eyebrow {
     margin: 0;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.75rem;
     font-weight: 650;
     letter-spacing: 0.08em;

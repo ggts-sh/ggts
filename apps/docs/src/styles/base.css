@@ -4,15 +4,15 @@
 
 html {
   scroll-padding-top: 6rem;
-  background: var(--paper);
+  background: var(--site-paper);
 }
 
 body {
   min-width: 20rem;
   margin: 0;
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--body-font);
+  background: var(--site-paper);
+  color: var(--site-ink);
+  font-family: var(--site-font);
   font-size: 1rem;
   line-height: 1.65;
   text-rendering: optimizeLegibility;
@@ -31,13 +31,9 @@ a {
 }
 
 a {
-  color: var(--accent);
+  color: var(--site-accent);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.16em;
-}
-
-a:visited:not(.site-brand) {
-  color: var(--visited);
 }
 
 a:hover {
@@ -45,7 +41,7 @@ a:hover {
 }
 
 :focus-visible {
-  outline: 3px solid color-mix(in srgb, var(--accent) 72%, transparent);
+  outline: 3px solid color-mix(in srgb, var(--site-accent) 72%, transparent);
   outline-offset: 3px;
 }
 
@@ -53,24 +49,26 @@ h1,
 h2,
 h3,
 h4 {
-  color: var(--ink);
-  font-family: var(--display-font);
-  font-weight: 700;
-  line-height: 1.1;
+  color: var(--site-ink);
+  font-weight: 650;
+  line-height: 1.2;
   text-wrap: balance;
 }
 
 h1 {
-  font-size: clamp(2.35rem, 6vw, 3.75rem);
-  letter-spacing: -0.025em;
+  font-size: clamp(1.9rem, 4vw, 2.6rem);
+  letter-spacing: -0.028em;
+  line-height: 1.1;
 }
 
 h2 {
-  font-size: clamp(1.65rem, 3vw, 2.1rem);
+  font-size: 1.45rem;
+  letter-spacing: -0.018em;
 }
 
 h3 {
-  font-size: 1.25rem;
+  font-size: 1.12rem;
+  letter-spacing: -0.01em;
 }
 
 p,
@@ -85,13 +83,10 @@ canvas {
 }
 
 code,
-pre {
-  font-family: var(--code-font);
-  font-size: 0.9em;
-}
-
-pre {
-  max-width: 100%;
+pre,
+kbd {
+  font-family: var(--site-code-font);
+  font-size: 0.92em;
 }
 
 .visually-hidden {
@@ -113,10 +108,10 @@ pre {
   z-index: 1000;
   padding: 0.65rem 0.85rem;
   transform: translateY(-150%);
-  border: 1px solid var(--ink);
-  border-radius: var(--radius);
-  background: var(--paper);
-  color: var(--ink);
+  border: 1px solid var(--site-ink);
+  border-radius: var(--site-radius);
+  background: var(--site-paper);
+  color: var(--site-ink);
   font-weight: 600;
 }
 
@@ -125,7 +120,7 @@ pre {
 }
 
 .site-main {
-  width: min(100%, var(--content-max));
+  width: min(100%, var(--site-content-max));
   min-height: 62vh;
   margin: 0 auto;
   padding: 3rem clamp(1rem, 4vw, 4rem) 5rem;
@@ -139,7 +134,7 @@ pre {
 
 .prose {
   min-width: 0;
-  max-width: var(--article-max);
+  max-width: var(--site-article-max);
 }
 
 .prose > :first-child {
@@ -147,172 +142,22 @@ pre {
 }
 
 .prose h1 {
-  margin: 0 0 1.25rem;
+  margin: 0 0 1.1rem;
 }
 
+/* Space groups the sections: more above a heading than below it, no rules. */
 .prose h2 {
-  margin: 3rem 0 1rem;
-  padding-top: 0.25rem;
-  border-top: 1px solid var(--line);
+  margin: 2.75rem 0 0.75rem;
 }
 
 .prose h3 {
-  margin: 2rem 0 0.75rem;
+  margin: 1.9rem 0 0.5rem;
 }
 
-.prose p,
-.prose li {
-  max-width: 44rem;
-}
-
-/*
- * Shared host code surface (#696): one radius/type/padding for docs pre
- * blocks (CopyCode and CodeTabs draw their own card chrome on top of the
- * same tokens). Layout-only extras (max-height, margin, white-space) stay
- * local.
- */
-.code-surface,
-.prose pre {
-  overflow-x: auto;
-  padding: 1rem;
-  border: 1px solid color-mix(in srgb, var(--code-ink) 10%, transparent);
-  border-radius: var(--code-radius);
-  background: var(--code-paper);
-  color: var(--code-ink);
-  font-family: var(--code-font);
-  font-size: 0.85rem;
-  line-height: 1.6;
-}
-
-.prose pre {
-  margin: 1.5rem 0;
-}
-
-/* highlight.js: keep our dark code surface, keep theme tokens */
-.prose pre code.hljs,
-.prose pre.hljs,
-.copy-code pre.hljs,
-.guide-code-copy pre code.hljs,
-.scroll-region pre.hljs {
-  background: transparent !important;
-}
-
-/*
- * atom-one-dark comment/quote greys fail WCAG against --code-paper. Lift them
- * so axe on example/detail pages (which include CodeTabs) stays clean.
- */
-.hljs-comment,
-.hljs-quote {
-  color: #a8b0bd !important;
-  font-style: italic;
-}
-
-/*
- * atom-one-dark's #e06c75 group (section/name/selector-tag/deletion/subst)
- * sits at 4.4:1 on the softened --code-paper (#282c34). Lift to ~5:1 so axe
- * color-contrast stays clean.
- */
-.hljs-section,
-.hljs-name,
-.hljs-selector-tag,
-.hljs-deletion,
-.hljs-subst,
-.hljs-tag {
-  color: #ec767f !important;
-}
-
-/* Wide fences scroll locally; never expand the document width. */
-.copy-code,
-.guide-code-copy,
-.code-tabs .scroll-region {
-  max-width: 100%;
-  min-width: 0;
-}
-
-.copy-code .code-body,
-.guide-code-copy pre,
-.code-tabs .scroll-region {
-  max-width: 100%;
-  overflow-x: auto;
-}
-
-.copy-code pre,
-.guide-code-copy pre,
-.code-tabs pre {
-  max-width: 100%;
-  white-space: pre;
-  word-break: normal;
-  overflow-wrap: normal;
-}
-
-.guide-code-copy {
-  position: relative;
-  margin: 1.5rem 0;
-}
-
-.guide-code-copy pre {
-  margin: 0;
-  padding: 1rem 2.75rem 1rem 1rem;
-}
-
-.guide-code-copy button {
-  position: absolute;
-  z-index: 1;
-  top: 0.5rem;
-  right: 0.5rem;
-  display: grid;
-  place-items: center;
-  width: 2rem;
-  height: 2rem;
-  min-width: 2rem;
-  min-height: 2rem;
-  padding: 0;
-  border: 0;
-  border-radius: var(--radius);
-  background: transparent;
-  color: color-mix(in srgb, var(--code-ink) 55%, transparent);
-  cursor: pointer;
-  transition:
-    background-color 120ms ease,
-    color 120ms ease,
-    transform var(--duration-press) var(--ease-out);
-}
-
-.guide-code-copy button:active {
-  transform: scale(0.97);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .guide-code-copy button:hover {
-    background: color-mix(in srgb, var(--code-ink) 12%, transparent);
-    color: var(--code-ink);
-  }
-}
-
-/* 32px visual, 44px hit region (DESIGN.md hit-region floor). */
-.guide-code-copy button::after {
-  content: "";
-  position: absolute;
-  inset: -6px;
-}
-
-.guide-code-copy button svg {
-  display: block;
-  pointer-events: none;
-}
-
-.guide-code-copy [role="status"]:not(.visually-hidden) {
-  display: block;
-  min-height: 1.4em;
-  margin-top: 0.4rem;
-  color: var(--muted);
-  font-size: 0.82rem;
-}
-
-.prose :is(p, li, h3) code {
-  padding: 0.08em 0.28em;
-  border-radius: 2px;
-  background: var(--wash);
+.prose :is(p, li, h3, dd, td) > code {
+  padding: 0.1em 0.3em;
+  border-radius: 3px;
+  background: var(--site-wash);
   box-decoration-break: clone;
   overflow-wrap: anywhere;
 }
@@ -322,27 +167,15 @@ pre {
     scroll-padding-top: 5rem;
   }
 
-  body {
-    font-size: 0.98rem;
-  }
-
   .site-main,
   .site-main.docs-main {
     padding: 2rem 1rem 4rem;
-  }
-
-  .prose h1 {
-    font-size: clamp(2.2rem, 12vw, 3rem);
   }
 }
 
 @media (forced-colors: active) {
   :focus-visible {
     outline-color: Highlight;
-  }
-
-  .prose h2 {
-    border-color: CanvasText;
   }
 }
 

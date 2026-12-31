@@ -227,14 +227,12 @@
     align-items: end;
     gap: 0.75rem;
     margin-bottom: 2rem;
-    padding: 1rem 0;
-    border-block: 1px solid var(--line);
   }
 
   .filters label {
     display: grid;
     gap: 0.35rem;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.78rem;
     font-weight: 600;
   }
@@ -242,10 +240,10 @@
   .filters :is(input, select, button),
   .zero-results button {
     min-height: 44px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--site-control-line);
     border-radius: 4px;
-    background: var(--paper);
-    color: var(--ink);
+    background: var(--site-paper);
+    color: var(--site-ink);
     font: inherit;
   }
 
@@ -266,7 +264,7 @@
   }
 
   .zero-results {
-    border-left: 3px solid var(--accent);
+    border-left: 3px solid var(--site-accent);
     padding: 1rem 1.25rem;
   }
 

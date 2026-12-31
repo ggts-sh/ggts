@@ -3,20 +3,13 @@
  * code, inline code, links, unordered lists). Shared by docs pages and llms
  * surfaces via gen-llms.
  */
-import { GUIDE_COPY_ICON_SVG } from "../apps/docs/src/lib/guide-code-copy";
-import { highlightCodeToHtml } from "./highlight-code";
+import { codeBlockHtml, promptCalloutHtml } from "../apps/docs/src/lib/code-block";
+import { escapeHtml } from "./highlight-code";
 
 // Minimal markdown renderer (headings, paragraphs, fenced code, inline code,
 // links, unordered lists) — enough for the guide sections below, nothing more.
 // ---------------------------------------------------------------------------
 
-function escapeHtml(s: string): string {
-  return s
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
 function inline(s: string, base: string): string {
   let out = escapeHtml(s);
   out = out.replaceAll(/`([^`]+)`/g, (_m, code: string) => `<code>${code}</code>`);
@@ -80,8 +73,6 @@ export function renderMarkdown(md: string, base = ""): string {
   let list: string[] | null = null;
   let code: string[] | null = null;
   let codeLang = "";
-  let codeCopy = false;
-  let copyCodeCount = 0;
   const headingId = createHeadingId();
 
   const flushParagraph = () => {
@@ -96,14 +87,8 @@ export function renderMarkdown(md: string, base = ""): string {
       list = null;
     }
   };
-  const renderCode = (source: string): string => {
-    const languageClass = codeLang === "" ? ' class="hljs"' : ` class="hljs language-${codeLang}"`;
-    const highlighted = highlightCodeToHtml(source, codeLang);
-    const pre = `<pre><code${languageClass}>${highlighted}</code></pre>`;
-    if (!codeCopy) return pre;
-    const id = `guide-code-${String(++copyCodeCount)}`;
-    return `<div class="guide-code-copy"><button type="button" data-copy-code="${id}" aria-label="Copy code" aria-describedby="${id}-status">${GUIDE_COPY_ICON_SVG}</button><pre id="${id}"><code${languageClass}>${highlighted}</code></pre><span id="${id}-status" role="status" class="visually-hidden"></span></div>`;
-  };
+  const renderCode = (source: string): string =>
+    codeLang === "prompt" ? promptCalloutHtml(source) : codeBlockHtml(source, codeLang);
 
   for (const line of lines) {
     if (code !== null) {
@@ -118,9 +103,8 @@ export function renderMarkdown(md: string, base = ""): string {
     if (line.startsWith("```")) {
       flushParagraph();
       flushList();
-      const [language = "", ...flags] = line.slice(3).trim().split(/\s+/);
+      const [language = ""] = line.slice(3).trim().split(/\s+/);
       codeLang = /^[a-z0-9-]*$/i.test(language) ? language : "";
-      codeCopy = flags.includes("copy");
       code = [];
       continue;
     }

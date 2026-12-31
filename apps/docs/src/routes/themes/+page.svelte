@@ -97,17 +97,17 @@
   .themes-intro .lede {
     max-width: 42rem;
     margin: 0.85rem 0 0;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 1.02rem;
   }
 
   .themes-intro .lede a {
-    color: var(--ink);
+    color: var(--site-ink);
   }
 
   .eyebrow {
     margin: 0;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.75rem;
     font-weight: 650;
     letter-spacing: 0.08em;
@@ -116,7 +116,6 @@
 
   .theme-collection {
     padding-block: clamp(2.5rem, 6vw, 4.5rem);
-    border-top: 1px solid var(--line);
   }
 
   .section-heading {
@@ -140,7 +139,6 @@
 
   .learning-path {
     padding-block: clamp(2rem, 5vw, 3.5rem);
-    border-top: 1px solid var(--line);
   }
 
   .learning-path ul {
@@ -152,6 +150,6 @@
   }
 
   .learning-path a {
-    color: var(--ink);
+    color: var(--site-ink);
   }
 </style>

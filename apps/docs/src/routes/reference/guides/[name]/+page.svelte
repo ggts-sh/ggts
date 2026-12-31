@@ -1,6 +1,7 @@
 <script lang="ts">
   import { base } from "$app/paths";
 
+  import CopyCode from "$lib/components/CopyCode.svelte";
   import ReferenceLede from "$lib/components/ReferenceLede.svelte";
 
   import type { PageProps } from "./$types";
@@ -139,11 +140,11 @@
   {/if}
 
   <h2 id="svelte">Svelte component</h2>
-  <pre class="snippet"><code>{svelteSnippet}</code></pre>
+  <CopyCode code={svelteSnippet} language="svelte" />
 
   <h2 id="json">JSON and helpers</h2>
-  <pre class="snippet"><code>{helperSnippet}</code></pre>
-  <pre class="snippet"><code>{jsonSnippet}</code></pre>
+  <CopyCode code={helperSnippet} language="ts" />
+  <CopyCode code={jsonSnippet} language="json" />
   <p class="meta-note">
     Helper: <code>{entry.helper}</code> (alias
     <code>{entry.helperAlias}</code>). Schema type:
@@ -238,23 +239,9 @@
     margin: 0 0 0.5rem;
   }
 
-  .snippet {
-    overflow-x: auto;
-    padding: 1rem 1.1rem;
-    border-radius: 0.5rem;
-    background: var(--code-bg, #1a1b26);
-    color: var(--code-fg, #c0caf5);
-    font-size: 0.88rem;
-    line-height: 1.45;
-  }
-
-  .snippet + .snippet {
-    margin-top: 0.75rem;
-  }
-
   .meta-note {
     margin-top: 0.75rem;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.9rem;
   }
 
@@ -266,12 +253,7 @@
     display: grid;
     grid-template-columns: minmax(8rem, 0.28fr) minmax(0, 1fr);
     gap: 1rem;
-    padding: 0.85rem 0;
-    border-top: 1px solid var(--line);
-  }
-
-  .param-list > div:last-child {
-    border-bottom: 1px solid var(--line);
+    padding: 0.5rem 0;
   }
 
   .param-list dt {
@@ -284,7 +266,7 @@
 
   .param-list .type {
     margin: 0 0 0.35rem;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.88rem;
   }
 
@@ -297,8 +279,8 @@
     margin-left: 0.35rem;
     padding: 0.05rem 0.4rem;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--ink) 8%, transparent);
-    color: var(--muted);
+    background: color-mix(in srgb, var(--site-ink) 8%, transparent);
+    color: var(--site-muted);
     font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -317,8 +299,6 @@
 
   .back {
     margin-top: 2.5rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--line);
-    color: var(--muted);
+    color: var(--site-muted);
   }
 </style>

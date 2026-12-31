@@ -5,8 +5,7 @@
 @import "./styles/tokens.css";
 @import "./styles/base.css";
 @import "./styles/shell.css";
-/* Code blocks are always dark (see --code-paper); atom-one-dark token colors. */
-@import "highlight.js/styles/atom-one-dark.css";
+@import "./styles/code.css";
 
 .app-contents {
   display: contents;

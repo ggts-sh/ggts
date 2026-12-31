@@ -1,3 +1,9 @@
+/*
+ * Docs shell tokens. Every name starts with `--site-`. Chart themes use the
+ * `--gg-*` tokens and never read these.
+ */
+
+/* Chart type only: the default typeface of the ggts themes. */
 @font-face {
   font-family: "Roboto Condensed";
   src: url("../../../../packages/svelte/src/lib/fonts/RobotoCondensed-Regular.woff2")
@@ -16,77 +22,93 @@
 }
 
 @font-face {
-  font-family: "Noto Sans Display";
-  src: url("../lib/fonts/noto-sans-display-latin-400.woff2") format("woff2");
+  font-family: "Inter";
+  src: url("../lib/fonts/inter-latin-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IBM Plex Mono";
+  src: url("../lib/fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2");
   font-style: normal;
   font-weight: 400;
   font-display: swap;
 }
 
 @font-face {
-  font-family: "Noto Sans Display";
-  src: url("../lib/fonts/noto-sans-display-latin-600.woff2") format("woff2");
+  font-family: "IBM Plex Mono";
+  src: url("../lib/fonts/ibm-plex-mono-latin-600-normal.woff2") format("woff2");
   font-style: normal;
   font-weight: 600;
   font-display: swap;
 }
 
 :root {
-  --paper: #ffffff;
-  --wash: #f5f7fa;
-  --ink: #172033;
-  --muted-ink: #5e6878;
-  --line: #d9dee8;
-  --accent: #4269d0;
-  --success: #237a57;
-  --warning: #8a5a00;
-  --error: #b42318;
-  --visited: #665980;
-  --code-paper: #282c34;
-  --code-ink: #f4f6fa;
-  --display-font: "Roboto Condensed", "Arial Narrow", Arial, sans-serif;
-  --body-font: "Noto Sans Display", Arial, sans-serif;
-  --code-font: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
-  --content-max: 90rem;
-  --article-max: 48rem;
-  --sidebar-width: 15.5rem;
-  --contents-width: 14rem;
-  --radius: 4px;
-  /* Docs-site code surfaces borrow the softer, rounded bun.com block look. */
-  --code-radius: 10px;
-  --bg: var(--paper);
-  --fg: var(--ink);
-  --muted: var(--muted-ink);
-  --surface: var(--wash);
-  --border: var(--line);
+  /* `paper` is the page. `wash` is darker than the page in light mode and lighter in dark mode. */
+  --site-paper: #faf9f6;
+  --site-card: #ffffff;
+  --site-wash: #f2f0ea;
+  --site-line: #e3e0d8;
+  /* Borders of controls: 3:1 or more against the page, the wash, and the card. */
+  --site-control-line: #858990;
+  --site-ink: #1d2530;
+  --site-muted: #565f6b;
+  --site-accent: #3558b8;
+  --site-on-accent: #ffffff;
+
+  --site-code-paper: #f3f1eb;
+  --site-code-ink: var(--site-ink);
+  --site-code-comment: #5c646e;
+  --site-code-keyword: #a02f45;
+  --site-code-string: #2c6a3c;
+  --site-code-number: #8a4b00;
+  --site-code-title: #2f50a8;
+  --site-code-type: #1c666e;
+
+  --site-font: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --site-code-font:
+    "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+  --site-content-max: 90rem;
+  --site-article-max: 42.5rem;
+  --site-sidebar-width: 15rem;
+  --site-contents-width: 14rem;
+  --site-radius: 4px;
+  --site-card-radius: 8px;
+
   /* Motion — Emil curves; UI stays under 300ms except drawers */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --duration-press: 140ms;
-  --duration-popover: 160ms;
-  --duration-popover-exit: 120ms;
-  --duration-drawer-enter: 320ms;
-  --duration-drawer-exit: 220ms;
-  --duration-backdrop: 250ms;
-  --duration-icon: 140ms;
-  --duration-modal-enter: 200ms;
-  --duration-modal-exit: 150ms;
+  --site-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --site-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --site-duration-press: 140ms;
+  --site-duration-popover: 160ms;
+  --site-duration-popover-exit: 120ms;
+  --site-duration-drawer-enter: 320ms;
+  --site-duration-drawer-exit: 220ms;
+  --site-duration-backdrop: 250ms;
+  --site-duration-modal-enter: 200ms;
+  --site-duration-modal-exit: 150ms;
   color-scheme: light;
 }
 
 :root[data-theme="dark"] {
-  --paper: #11151d;
-  --wash: #181e28;
-  --ink: #e9edf4;
-  --muted-ink: #aab4c4;
-  --line: #394354;
-  --accent: #86a5ff;
-  --success: #62c99a;
-  --warning: #efc46d;
-  --error: #ff8a80;
-  --visited: #c2afe8;
-  --code-paper: #1a1f29;
-  --code-ink: #f0f3f8;
+  --site-paper: #16181c;
+  --site-card: #1e2126;
+  --site-wash: #22252b;
+  --site-line: #32363d;
+  --site-control-line: #737982;
+  --site-ink: #eceae5;
+  --site-muted: #a9adb5;
+  --site-accent: #8fabf5;
+  --site-on-accent: #10131a;
+
+  --site-code-paper: #1e2126;
+  --site-code-comment: #9ba1aa;
+  --site-code-keyword: #f0959f;
+  --site-code-string: #98cf9f;
+  --site-code-number: #e8b878;
+  --site-code-title: #9db8f7;
+  --site-code-type: #7fcbd1;
   color-scheme: dark;
 }

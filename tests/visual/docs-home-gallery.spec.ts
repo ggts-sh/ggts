@@ -58,7 +58,7 @@ test("homepage restores the product description and hero benchmark tabs", async 
     0,
   );
   await expect(page.locator(".site-footer p")).toHaveText(
-    "ggts is a fast agent-native implementation of the layered grammar of graphics, inspired by ggplot2",
+    "The grammar of graphics for TypeScript, inspired by ggplot2.",
   );
   await expect(page.locator(".home-featured ol li")).toHaveCount(6);
   await expect(page.locator(".home-featured header a")).toHaveText("Gallery");
@@ -185,8 +185,8 @@ test("code tabs share the manual-copy fallback", async ({ page }) => {
   await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
   await expect(codePath.getByRole("tabpanel")).toContainText("@ggts-sh/svelte");
   await codePath.getByRole("button", { name: "Copy code" }).click();
-  await expect(page.locator(".code-path [role=status]")).toHaveText(
-    "Clipboard unavailable. Code selected for manual copy.",
+  await expect(codePath.getByRole("status")).toHaveText(
+    "Clipboard unavailable. Text selected for manual copy.",
   );
 });
 

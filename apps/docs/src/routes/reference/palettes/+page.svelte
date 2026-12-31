@@ -63,16 +63,8 @@
     with continuous, binned, or discrete-sampled viridis shells. A scheme from
     the wrong family is a validation error (<code>scale-scheme-type</code>).
   </p>
-  <CopyCode
-    language="svelte"
-    accessibleLabel="Copy discrete palette example"
-    code={discreteExample}
-  />
-  <CopyCode
-    language="svelte"
-    accessibleLabel="Copy sequential palette example"
-    code={sequentialExample}
-  />
+  <CopyCode language="svelte" code={discreteExample} />
+  <CopyCode language="svelte" code={sequentialExample} />
 
   <h2 id="helper-map">Scale helpers</h2>
   {#each PALETTE_HELPER_GROUPS as group (group.id)}
@@ -251,20 +243,14 @@
     text-align: left;
     vertical-align: top;
     padding: 0.55rem 0.65rem 0.55rem 0;
-    border-top: 1px solid var(--line);
   }
 
   thead th {
-    border-top: none;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.78rem;
     font-weight: 650;
     letter-spacing: 0.04em;
     text-transform: uppercase;
-  }
-
-  tbody tr:last-child td {
-    border-bottom: 1px solid var(--line);
   }
 
   td code {
@@ -278,7 +264,7 @@
   }
 
   .more {
-    color: var(--muted);
+    color: var(--site-muted);
     margin-left: 0.25rem;
   }
 

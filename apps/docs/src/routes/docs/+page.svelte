@@ -135,54 +135,28 @@
 </article>
 
 <style>
-  /*
-   * One border between content regions (guides / Also).
-   * No divider under the bare title — that read as intro chrome.
-   */
   .docs-landing > * + * {
     margin-top: 2.5rem;
-    padding-top: 2rem;
-    border-top: 1px solid var(--line);
   }
 
   .docs-landing > h1 + * {
-    margin-top: 2rem;
-    padding-top: 0;
-    border-top: none;
+    margin-top: 1.75rem;
   }
 
   h1 {
-    max-width: 13ch;
     margin: 0;
-    font-size: clamp(2.7rem, 7vw, 5.75rem);
-    line-height: 0.94;
-    letter-spacing: -0.035em;
   }
 
   h2 {
-    margin: 0 0 0.65rem;
-    font-family: var(--display-font);
-    font-size: 0.95rem;
-    font-weight: 700;
-    letter-spacing: 0.02em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-
-  .docs-next h2 {
-    margin: 0 0 1rem;
-    font-size: 1.35rem;
-    letter-spacing: -0.02em;
-    text-transform: none;
-    font-weight: inherit;
-    color: inherit;
+    margin: 0 0 0.5rem;
+    font-size: 1.12rem;
   }
 
   .chapter-group + .chapter-group,
   .chapter-flat + .chapter-group,
   .chapter-group + .chapter-flat,
   .chapter-flat + .chapter-flat {
-    margin-top: 1.75rem;
+    margin-top: 2.25rem;
   }
 
   .docs-chapters ul {
@@ -191,17 +165,13 @@
     list-style: none;
   }
 
-  .docs-chapters li + li {
-    border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
-  }
-
   .docs-chapters a {
     display: grid;
     grid-template-columns: minmax(10rem, 0.42fr) minmax(0, 1fr);
     align-items: baseline;
     gap: 1rem;
-    padding: 0.7rem 0;
-    color: var(--ink);
+    padding: 0.45rem 0;
+    color: var(--site-ink);
     text-decoration: none;
   }
 
@@ -210,18 +180,13 @@
   }
 
   .docs-chapters a strong {
-    font-family: var(--display-font);
-    font-size: 1.1rem;
+    font-weight: 600;
   }
 
   .docs-chapters a span {
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.95rem;
     line-height: 1.4;
-  }
-
-  .docs-next h2 {
-    margin-top: 0;
   }
 
   .docs-next p {

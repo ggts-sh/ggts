@@ -1,0 +1,258 @@
+/*
+ * Code surfaces: one panel, one copy control, one status message. The markup
+ * comes from `src/lib/code-block.ts`.
+ */
+.code-block {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  margin: 1.5rem 0;
+  overflow: hidden;
+  border: 1px solid var(--site-line);
+  border-radius: var(--site-card-radius);
+  background: var(--site-code-paper);
+  color: var(--site-code-ink);
+}
+
+.code-block pre {
+  margin: 0;
+  padding: 1rem 0;
+  overflow-x: auto;
+  font-size: 0.84rem;
+  line-height: 1.6;
+  white-space: pre;
+}
+
+/* The panel clips its corners, so the focus ring stays inside. */
+.code-block pre:focus-visible {
+  outline-offset: -3px;
+}
+
+/* The end padding is part of the code, so it scrolls with a wide line. */
+.code-block code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  padding: 0 3.25rem 0 1rem;
+  font-size: inherit;
+}
+
+/* A tab panel is the scroller of its code. */
+.code-tabs pre {
+  overflow: visible;
+}
+
+.code-tabs code {
+  padding-right: 1rem;
+}
+
+.code-block-title {
+  overflow: hidden;
+  padding: 0.7rem 3.25rem 0.7rem 1rem;
+  border-bottom: 1px solid var(--site-line);
+  color: var(--site-muted);
+  font: 400 0.78rem/1.4 var(--site-code-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.copy-button {
+  position: relative;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--site-radius);
+  background: var(--site-code-paper);
+  color: var(--site-muted);
+  cursor: pointer;
+  transition:
+    color 120ms ease,
+    transform var(--site-duration-press) var(--site-ease-out);
+}
+
+/* 32px visual, 44px hit region (DESIGN.md hit-region floor). */
+.copy-button::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+}
+
+.copy-button:focus-visible {
+  outline-offset: -1px;
+}
+
+.copy-button:active,
+.prompt-callout-copy:active {
+  transform: scale(0.97);
+}
+
+/* Over the first line of a block; in the bar of a tab set. */
+.code-block > .copy-button {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: 0;
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.code-block > .copy-button::after {
+  inset: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .copy-button:hover {
+    color: var(--site-code-ink);
+  }
+}
+
+.copy-button svg,
+.prompt-callout-copy svg {
+  display: block;
+  pointer-events: none;
+}
+
+/* The live region stays in the accessibility tree while it is empty. */
+.copy-status {
+  position: absolute;
+  z-index: 2;
+  max-width: none;
+  margin: 0;
+  border-radius: var(--site-radius);
+  background: var(--site-ink);
+  color: var(--site-paper);
+  font: 500 0.75rem/1.4 var(--site-font);
+  pointer-events: none;
+}
+
+.copy-status:not(:empty) {
+  padding: 0.25rem 0.5rem;
+}
+
+.code-block .copy-status {
+  top: 0.6rem;
+  right: 2.9rem;
+}
+
+/*
+ * Prompt callout: a request to an agent in reading type. It has no code surface
+ * and no monospace type, so it does not look like a command.
+ */
+.prompt-callout {
+  position: relative;
+  margin: 1.5rem 0;
+  padding: 0.35rem 1.15rem 1.1rem;
+  border: 1px solid color-mix(in srgb, var(--site-accent) 45%, var(--site-line));
+  border-radius: var(--site-card-radius);
+  background: var(--site-card);
+}
+
+.prompt-callout-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.prompt-callout-label {
+  color: var(--site-accent);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.prompt-callout-copy {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--site-muted);
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 500;
+  transition: transform var(--site-duration-press) var(--site-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .prompt-callout-copy:hover {
+    color: var(--site-ink);
+  }
+}
+
+.prompt-callout .copy-status {
+  top: 0.9rem;
+  right: 8.25rem;
+}
+
+/* The reader must see the text to copy, so this message goes below it. */
+.copy-status.copy-status-manual {
+  position: static;
+  border-radius: 0;
+}
+
+.prompt-callout .copy-status-manual:not(:empty) {
+  margin-top: 0.75rem;
+  border-radius: var(--site-radius);
+}
+
+.prompt-callout p[data-copy-source] {
+  max-width: none;
+  margin: 0;
+  white-space: pre-line;
+}
+
+/* highlight.js tokens. Each pair has a contrast of 5.3:1 or more. */
+.hljs-comment,
+.hljs-quote,
+.hljs-meta {
+  color: var(--site-code-comment);
+}
+
+.hljs-keyword,
+.hljs-name,
+.hljs-selector-tag,
+.hljs-doctag,
+.hljs-deletion {
+  color: var(--site-code-keyword);
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-addition {
+  color: var(--site-code-string);
+}
+
+.hljs-number,
+.hljs-literal,
+.hljs-symbol,
+.hljs-bullet {
+  color: var(--site-code-number);
+}
+
+.hljs-title,
+.hljs-section,
+.hljs-attr,
+.hljs-attribute,
+.hljs-link {
+  color: var(--site-code-title);
+}
+
+.hljs-built_in,
+.hljs-type,
+.hljs-selector-class,
+.hljs-selector-id {
+  color: var(--site-code-type);
+}
+
+@media (forced-colors: active) {
+  .code-block,
+  .prompt-callout {
+    border-color: CanvasText;
+  }
+}

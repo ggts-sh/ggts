@@ -194,27 +194,27 @@
 
   .palettes-intro > p:not(.eyebrow, .guide-link) {
     margin: 0;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 1.02rem;
   }
 
   .palettes-intro a {
-    color: var(--ink);
+    color: var(--site-ink);
   }
 
   .guide-link {
     margin: 0.85rem 0 0;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.92rem;
   }
 
   .guide-link a {
-    color: var(--ink);
+    color: var(--site-ink);
   }
 
   .eyebrow {
     margin: 0;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.75rem;
     font-weight: 650;
     letter-spacing: 0.08em;
@@ -240,15 +240,15 @@
       top: 0;
       z-index: 2;
       padding-block: 0.75rem;
-      background: var(--paper);
-      border-bottom: 1px solid var(--line);
+      background: var(--site-paper);
+      border-bottom: 1px solid var(--site-line);
     }
   }
 
   .footnote {
     margin: 0;
     max-width: 52rem;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.75rem;
   }
 
@@ -271,15 +271,15 @@
     display: grid;
     gap: 0.3rem;
     font-size: 0.85rem;
-    color: var(--muted);
+    color: var(--site-muted);
   }
 
   .field select {
     font: inherit;
-    color: var(--fg);
-    background: var(--paper);
-    border: 1px solid var(--line);
-    border-radius: 0;
+    color: var(--site-ink);
+    background: var(--site-paper);
+    border: 1px solid var(--site-control-line);
+    border-radius: var(--site-radius);
     padding: 0.45rem 0.6rem;
     min-height: 44px;
   }
@@ -290,14 +290,14 @@
     align-items: center;
     min-height: 44px;
     font-size: 0.85rem;
-    color: var(--muted);
+    color: var(--site-muted);
     cursor: pointer;
   }
 
   .check input {
     width: 1.05rem;
     height: 1.05rem;
-    accent-color: var(--accent);
+    accent-color: var(--site-accent);
   }
 
   .visually-hidden {
@@ -314,7 +314,6 @@
 
   .learning-path {
     padding-block: clamp(2rem, 5vw, 3.5rem);
-    border-top: 1px solid var(--line);
   }
 
   .learning-path ul {
@@ -324,12 +323,12 @@
     display: grid;
     gap: 0.55rem;
     max-width: 42rem;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.95rem;
     line-height: 1.45;
   }
 
   .learning-path a {
-    color: var(--ink);
+    color: var(--site-ink);
   }
 </style>

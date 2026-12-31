@@ -127,7 +127,7 @@
   .caption {
     margin: 0.25rem 0 0;
     max-width: 40rem;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.9rem;
     line-height: 1.4;
   }

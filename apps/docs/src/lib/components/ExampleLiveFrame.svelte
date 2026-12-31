@@ -297,7 +297,7 @@
     width: 100%;
     height: auto;
     background: #fff;
-    transition: opacity var(--duration-popover) var(--ease-out);
+    transition: opacity var(--site-duration-popover) var(--site-ease-out);
   }
 
   .example-preview.fade-out {
@@ -321,14 +321,14 @@
     z-index: 2;
     margin: 0;
     padding: 0.4rem 0.7rem;
-    border: 1px solid var(--line, #ccc);
+    border: 1px solid var(--site-line, #ccc);
     border-radius: 0.35rem;
-    background: color-mix(in srgb, var(--paper, #fff) 92%, transparent);
-    color: var(--ink, #111);
+    background: color-mix(in srgb, var(--site-paper, #fff) 92%, transparent);
+    color: var(--site-ink, #111);
     font: inherit;
     font-size: 0.85rem;
     cursor: pointer;
-    transition: transform var(--duration-press) var(--ease-out);
+    transition: transform var(--site-duration-press) var(--site-ease-out);
   }
 
   .load-interactive:active:not([aria-disabled="true"]) {
@@ -336,7 +336,7 @@
   }
 
   .load-interactive:focus-visible {
-    outline: 2px solid var(--ink, #111);
+    outline: 2px solid var(--site-ink, #111);
     outline-offset: 2px;
   }
 

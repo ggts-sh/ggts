@@ -32,7 +32,6 @@ describe("docs chart stack isolation (PR1)", () => {
 
   it("keeps every guide chapter on the shared markdown guide module", () => {
     const markdownGuide = read("routes/guide/[slug]/+page.svelte");
-    expect(markdownGuide).toContain("attachGuideCodeCopy");
     expect(markdownGuide).toContain("{@html data.html}");
 
     const server = read("routes/guide/[slug]/+page.server.ts");

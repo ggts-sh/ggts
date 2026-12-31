@@ -72,9 +72,9 @@ test("errors deep links expose source-qualified recovery and copy safe recipes",
   await waitForHydration(page);
   await expect(page.locator("#unknown-field")).toBeVisible();
   await expect(page.locator("#unknown-field-pipeline")).toHaveCount(1);
-  const recipe = page.locator("#unknown-field ~ .guide-code-copy").first();
+  const recipe = page.locator("#unknown-field ~ [data-copy-block]").first();
   await recipe.getByRole("button", { name: "Copy code" }).click();
-  await expect(recipe.getByRole("status")).toHaveText("Copied.");
+  await expect(recipe.getByRole("status")).toHaveText("Copied");
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toContain('"field": "weight"');
@@ -87,7 +87,7 @@ test("errors deep links expose source-qualified recovery and copy safe recipes",
 
   await page.goto("/guide/errors#invalid-json");
   await expect(page.locator("#invalid-json")).toBeVisible();
-  await expect(page.locator("#invalid-json ~ .guide-code-copy").first()).toContainText("ggts");
+  await expect(page.locator("#invalid-json ~ [data-copy-block]").first()).toContainText("ggts");
 });
 
 test("guide code copy falls back to selecting text when clipboard access is denied", async ({
@@ -103,11 +103,13 @@ test("guide code copy falls back to selecting text when clipboard access is deni
   });
   await page.goto("/guide/errors#unknown-field");
   await waitForHydration(page);
-  const recipe = page.locator("#unknown-field ~ .guide-code-copy").first();
+  const recipe = page.locator("#unknown-field ~ [data-copy-block]").first();
   await recipe.getByRole("button", { name: "Copy code" }).click();
-  await expect(recipe.getByRole("status")).toHaveText(
-    "Clipboard unavailable. Code selected for manual copy.",
-  );
+  const status = recipe.getByRole("status");
+  await expect(status).toHaveText("Clipboard unavailable. Text selected for manual copy.");
+  // The message must not cover the text that the reader copies.
+  const code = (await recipe.locator("pre").boundingBox())!;
+  expect((await status.boundingBox())!.y).toBeGreaterThanOrEqual(code.y + code.height);
   expect(await page.evaluate(() => window.getSelection()?.toString())).toContain(
     '"field": "weight"',
   );

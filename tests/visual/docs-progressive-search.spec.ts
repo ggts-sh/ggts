@@ -170,8 +170,7 @@ test("global search implements the combobox/listbox keyboard contract", async ({
   const input = dialog.getByRole("combobox", { name: "Search docs" });
   await expect(input).toBeFocused();
   await expect(input).toHaveAttribute("aria-haspopup", "listbox");
-  await expect(input).toHaveAttribute("aria-controls", "docs-search-results");
-  await expect(dialog.locator("#docs-search-results")).toHaveAttribute("role", "listbox");
+  await expect(dialog.getByRole("listbox")).toHaveCount(0);
   await expect(dialog.getByRole("link", { name: "Getting started" })).toBeVisible();
   await expect(dialog.getByRole("link", { name: "Getting started" })).not.toHaveAttribute(
     "role",
@@ -182,6 +181,8 @@ test("global search implements the combobox/listbox keyboard contract", async ({
   const options = dialog.getByRole("option");
   await expect(options.first()).toHaveAttribute("href", /\/guide\/errors#scale-scheme-type$/);
   await expect(input).toHaveAttribute("aria-expanded", "true");
+  const listId = await dialog.getByRole("listbox", { name: "Results" }).getAttribute("id");
+  await expect(input).toHaveAttribute("aria-controls", listId!);
   const firstId = await options.first().getAttribute("id");
   await expect(input).toHaveAttribute("aria-activedescendant", firstId!);
   await input.press("End");

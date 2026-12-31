@@ -30,11 +30,11 @@ const MARKS_ONLY = new Set<string>(MARKS_ONLY_THEME_NAMES);
  * tooltipPaper made hover/zoom axis labels white-on-white.
  */
 export const MARKS_ONLY_DARK_SITE_ROLES = {
-  ink: "#e9edf4",
-  stripText: "#e9edf4",
-  axisText: "#aab4c4",
-  axisLine: "#e9edf4",
-  tickColor: "#e9edf4",
+  ink: "#eceae5",
+  stripText: "#eceae5",
+  axisText: "#a9adb5",
+  axisLine: "#eceae5",
+  tickColor: "#eceae5",
 } as const satisfies Pick<ThemeSpec, "ink" | "stripText" | "axisText" | "axisLine" | "tickColor">;
 
 export type MarksOnlyDarkSiteRoles = typeof MARKS_ONLY_DARK_SITE_ROLES;

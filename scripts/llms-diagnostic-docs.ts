@@ -63,7 +63,7 @@ function renderDiagnosticEntry(entry: DiagnosticDocEntry): string {
     lines.push(
       "**Minimal illustration — copy only the relevant fragment:**",
       "",
-      `\`\`\`${entry.recipe.language} fragment copy`,
+      `\`\`\`${entry.recipe.language} fragment`,
       entry.recipe.code,
       "```",
       "",

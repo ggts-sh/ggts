@@ -139,10 +139,10 @@
     width: 100%;
     min-height: 44px;
     padding: 0.6rem 2.5rem 0.6rem 0.75rem;
-    border: 1px solid var(--line-strong, var(--line));
-    border-radius: 2px;
-    background: var(--paper);
-    color: var(--ink);
+    border: 1px solid var(--site-control-line);
+    border-radius: var(--site-radius);
+    background: var(--site-paper);
+    color: var(--site-ink);
     font: inherit;
   }
 </style>

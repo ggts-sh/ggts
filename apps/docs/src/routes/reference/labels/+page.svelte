@@ -71,11 +71,7 @@
     Schema-derived defaults, params, and allowed stats:
     <a href={`${base}/reference/geoms/text`}><code>GeomText</code></a>.
   </p>
-  <CopyCode
-    language="svelte"
-    accessibleLabel="Copy GeomText example"
-    code={geomTextExample}
-  />
+  <CopyCode language="svelte" code={geomTextExample} />
 
   <h2 id="geom-label"><code>GeomLabel</code></h2>
   <p>
@@ -88,11 +84,7 @@
     Full reference:
     <a href={`${base}/reference/geoms/label`}><code>GeomLabel</code></a>.
   </p>
-  <CopyCode
-    language="svelte"
-    accessibleLabel="Copy GeomLabel example"
-    code={geomLabelExample}
-  />
+  <CopyCode language="svelte" code={geomLabelExample} />
 
   <h2 id="sf-labels">Simple-features labels</h2>
   <ul>
@@ -169,13 +161,8 @@
   .param-list > div {
     display: grid;
     grid-template-columns: minmax(8rem, 0.3fr) minmax(0, 1fr);
-    padding: 0.85rem 0;
-    border-top: 1px solid var(--line);
+    padding: 0.5rem 0;
     gap: 1rem;
-  }
-
-  .param-list > div:last-child {
-    border-bottom: 1px solid var(--line);
   }
 
   dt,

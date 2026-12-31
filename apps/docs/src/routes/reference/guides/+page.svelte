@@ -1,5 +1,7 @@
 <script lang="ts">
   import { base } from "$app/paths";
+
+  import CopyCode from "$lib/components/CopyCode.svelte";
   import {
     guideReferenceList,
     type GuideReferenceEntry,
@@ -87,24 +89,26 @@
     channel; the value at a channel is replaced whole. Top-level guide children
     win over a scale-local <code>guide</code> on the same aesthetic.
   </p>
-  <pre class="snippet"><code
-      >{`import { GGPlot, GeomPoint, GuideLegend } from "@ggts-sh/svelte";
+  <CopyCode
+    code={`import { GGPlot, GeomPoint, GuideLegend } from "@ggts-sh/svelte";
 
 <GGPlot data={rows} aes={{ x: "displ", y: "hwy", color: "class" }}>
   <GeomPoint />
   <GuideLegend channel="color" position="bottom" direction="horizontal" />
-</GGPlot>`}</code
-    ></pre>
+</GGPlot>`}
+    language="svelte"
+  />
   <p>
     Portable helpers assemble the same JSON for the builder or
     <code>normalize()</code>:
   </p>
-  <pre class="snippet"><code
-      >{`import { guideLegend, guides } from "@ggts-sh/spec";
+  <CopyCode
+    code={`import { guideLegend, guides } from "@ggts-sh/spec";
 
 guides({ color: guideLegend({ position: "bottom" }) })
-// → { guides: { color: { type: "legend", position: "bottom" } } }`}</code
-    ></pre>
+// → { guides: { color: { type: "legend", position: "bottom" } } }`}
+    language="ts"
+  />
   <p>
     For a computed multi-channel bag, use the escape hatch
     <code>&lt;Guides value=&#123;…&#125; /&gt;</code>. Suppress one channel with
@@ -144,7 +148,7 @@ guides({ color: guideLegend({ position: "bottom" }) })
 
   .intro {
     max-width: 44rem;
-    color: var(--muted);
+    color: var(--site-muted);
   }
 
   h2 {
@@ -160,21 +164,21 @@ guides({ color: guideLegend({ position: "bottom" }) })
   input[type="search"] {
     width: min(100%, 28rem);
     padding: 0.55rem 0.75rem;
-    border: 1px solid var(--line);
+    border: 1px solid var(--site-control-line);
     border-radius: 0.4rem;
-    background: var(--surface, transparent);
-    color: var(--ink);
+    background: var(--site-wash, transparent);
+    color: var(--site-ink);
     font: inherit;
   }
 
   .count {
     margin: 0.75rem 0 0;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.9rem;
   }
 
   .empty {
-    color: var(--muted);
+    color: var(--site-muted);
   }
 
   .results {
@@ -183,19 +187,11 @@ guides({ color: guideLegend({ position: "bottom" }) })
     padding: 0;
   }
 
-  .results li {
-    border-top: 1px solid var(--line);
-  }
-
-  .results li:last-child {
-    border-bottom: 1px solid var(--line);
-  }
-
   .results a {
     display: grid;
     gap: 0.25rem;
     padding: 0.9rem 0;
-    color: var(--ink);
+    color: var(--site-ink);
     text-decoration: none;
   }
 
@@ -204,23 +200,13 @@ guides({ color: guideLegend({ position: "bottom" }) })
   }
 
   .meta {
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.88rem;
   }
 
   .summary {
     max-width: 44rem;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.92rem;
-  }
-
-  .snippet {
-    overflow-x: auto;
-    padding: 1rem 1.1rem;
-    border-radius: 0.5rem;
-    background: var(--code-bg, #1a1b26);
-    color: var(--code-fg, #c0caf5);
-    font-size: 0.88rem;
-    line-height: 1.45;
   }
 </style>

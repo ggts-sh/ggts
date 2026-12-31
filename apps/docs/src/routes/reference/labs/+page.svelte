@@ -118,22 +118,14 @@
   </dl>
 
   <h2 id="svelte">Svelte</h2>
-  <CopyCode
-    language="svelte"
-    accessibleLabel="Copy Labs Svelte example"
-    code={svelteExample}
-  />
+  <CopyCode language="svelte" code={svelteExample} />
 
   <h2 id="json">PortableSpec JSON</h2>
   <p>
     The same strings live on the top-level <code>labs</code> object. The fluent
     builder merges with <code>.labs(&#123;…&#125;)</code>.
   </p>
-  <CopyCode
-    language="json"
-    accessibleLabel="Copy Labs JSON example"
-    code={jsonExample}
-  />
+  <CopyCode language="json" code={jsonExample} />
 
   <h2 id="merge">Keyed merge</h2>
   <p>
@@ -141,11 +133,7 @@
     children that set different keys both survive. Two children that set the same
     key emit a <code>DUPLICATE_MERGE_KEY</code> advisory; the later value wins.
   </p>
-  <CopyCode
-    language="svelte"
-    accessibleLabel="Copy Labs merge example"
-    code={mergeExample}
-  />
+  <CopyCode language="svelte" code={mergeExample} />
 
   <h2 id="related">Related surfaces</h2>
   <ul>
@@ -183,13 +171,8 @@
   .param-list > div {
     display: grid;
     grid-template-columns: minmax(8rem, 0.3fr) minmax(0, 1fr);
-    padding: 0.85rem 0;
-    border-top: 1px solid var(--line);
+    padding: 0.5rem 0;
     gap: 1rem;
-  }
-
-  .param-list > div:last-child {
-    border-bottom: 1px solid var(--line);
   }
 
   dt,

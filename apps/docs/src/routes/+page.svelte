@@ -80,9 +80,7 @@
 </section>
 
 <section class="evidence" aria-labelledby="evidence-heading">
-  <header>
-    <h2 id="evidence-heading">Docs</h2>
-  </header>
+  <h2 id="evidence-heading">Docs</h2>
   <dl>
     <div>
       <dt>Getting started</dt>
@@ -132,17 +130,16 @@
 
   .hero-fast {
     margin-right: 0.1em;
-    color: var(--accent);
     font-style: italic;
   }
 
   .benchmark-source {
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.85rem;
   }
 
   .home-featured {
-    padding-block: clamp(2.5rem, 6vw, 5rem) clamp(4rem, 8vw, 7rem);
+    padding-block: clamp(2.5rem, 5vw, 4rem) 0;
   }
 
   .home-featured header {
@@ -151,27 +148,13 @@
     margin-bottom: 1rem;
   }
 
-  .evidence header {
-    display: flex;
-    align-items: end;
-    justify-content: space-between;
-    gap: 2rem;
-    margin-bottom: 2rem;
-  }
-
   .evidence h2 {
-    max-width: 13ch;
-    margin: 0.25rem 0 0;
-    font-size: clamp(2.5rem, 5vw, 4.75rem);
-    line-height: 0.94;
+    margin: 0 0 1.25rem;
   }
 
   .code-path h2 {
-    max-width: 14ch;
-    margin: 0.25rem 0 0;
-    font-size: clamp(1.9rem, 3.4vw, 3.1rem);
-    line-height: 1.04;
-    letter-spacing: -0.035em;
+    max-width: 18ch;
+    margin: 0 0 0.75rem;
   }
 
   .home-featured ol {
@@ -221,8 +204,7 @@
       "copy tabs";
     grid-template-columns: minmax(16rem, 0.65fr) minmax(0, 1.35fr);
     gap: clamp(1.5rem, 4vw, 3rem) clamp(2rem, 6vw, 6rem);
-    padding-block: clamp(4rem, 9vw, 8rem);
-    border-top: 1px solid var(--line);
+    padding-top: clamp(3rem, 6vw, 5rem);
   }
 
   .code-path-chart {
@@ -240,33 +222,27 @@
   }
 
   .code-path-copy > p:last-child {
-    color: var(--muted);
+    color: var(--site-muted);
   }
 
   .evidence {
-    padding-block: clamp(4rem, 8vw, 7rem);
-    border-top: 1px solid var(--line);
+    padding-block: clamp(3rem, 6vw, 5rem);
   }
 
   .evidence dl {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.25rem 2rem;
     margin: 0;
-    border-top: 1px solid var(--line);
-  }
-
-  .evidence dl > div {
-    padding: 1.5rem 1.5rem 1.5rem 0;
-    border-bottom: 1px solid var(--line);
   }
 
   .evidence dt {
-    font: 700 1.4rem/1.1 var(--display-font);
+    font-weight: 600;
   }
 
   .evidence dd {
-    margin: 0.5rem 0 0;
-    color: var(--muted);
+    margin: 0.15rem 0 0;
+    color: var(--site-muted);
   }
 
   @media (max-width: 64rem) {

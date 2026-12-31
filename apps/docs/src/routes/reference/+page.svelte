@@ -122,53 +122,31 @@
 </article>
 
 <style>
-  header {
-    padding-bottom: 2rem;
-    border-bottom: 1px solid var(--line);
-  }
-
   h1 {
     margin: 0;
-    font-size: clamp(3rem, 7vw, 6rem);
-    line-height: 0.9;
-    letter-spacing: -0.04em;
   }
 
   header p {
     max-width: 42rem;
-    margin: 1.25rem 0 0;
-    color: var(--muted);
-    font-size: 1.05rem;
+    margin: 1rem 0 0;
+    color: var(--site-muted);
   }
 
   nav {
     display: grid;
-    margin-top: 2rem;
+    margin-top: 1.5rem;
   }
 
-  /*
-   * Borders between list rows only. The last link must not draw a bottom
-   * rule — DocsShell's .prev-next already has border-top, and a trailing
-   * row border stacked a second separator under PortableSpec (and every
-   * other final reference entry).
-   */
   nav a {
     display: grid;
-    min-height: 5rem;
-    align-content: center;
-    padding: 1rem 0;
-    color: var(--ink);
+    padding: 0.5rem 0;
+    color: var(--site-ink);
     text-decoration: none;
-    gap: 0.35rem;
-  }
-
-  nav a + a {
-    border-top: 1px solid var(--line);
+    gap: 0.15rem;
   }
 
   nav strong {
-    font-family: var(--display-font);
-    font-size: 1.1rem;
+    font-weight: 600;
   }
 
   nav a:hover strong {
@@ -176,6 +154,7 @@
   }
 
   nav span {
-    color: var(--muted);
+    color: var(--site-muted);
+    font-size: 0.95rem;
   }
 </style>

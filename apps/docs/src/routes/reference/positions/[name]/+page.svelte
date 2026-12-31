@@ -1,6 +1,7 @@
 <script lang="ts">
   import { base } from "$app/paths";
 
+  import CopyCode from "$lib/components/CopyCode.svelte";
   import { componentNameForGeom } from "$lib/component-name-for-geom";
   import ReferenceLede from "$lib/components/ReferenceLede.svelte";
   import { plotAesLiteral } from "$lib/reference-snippets";
@@ -36,8 +37,8 @@
   <ReferenceLede text={entry.summary} />
 
   <h2 id="usage">Usage</h2>
-  <pre class="snippet"><code>{svelteSnippet}</code></pre>
-  <pre class="snippet"><code>{jsonSnippet}</code></pre>
+  <CopyCode code={svelteSnippet} language="svelte" />
+  <CopyCode code={jsonSnippet} language="json" />
 
   <h2 id="params">positionParams</h2>
   {#if entry.params.length === 0}
@@ -125,20 +126,6 @@
     margin: 0 0 0.5rem;
   }
 
-  .snippet {
-    overflow-x: auto;
-    padding: 1rem 1.1rem;
-    border-radius: 0.5rem;
-    background: var(--code-bg, #1a1b26);
-    color: var(--code-fg, #c0caf5);
-    font-size: 0.88rem;
-    line-height: 1.45;
-  }
-
-  .snippet + .snippet {
-    margin-top: 0.75rem;
-  }
-
   .param-list {
     margin: 1rem 0 0;
   }
@@ -147,12 +134,7 @@
     display: grid;
     grid-template-columns: minmax(8rem, 0.28fr) minmax(0, 1fr);
     gap: 1rem;
-    padding: 0.85rem 0;
-    border-top: 1px solid var(--line);
-  }
-
-  .param-list > div:last-child {
-    border-bottom: 1px solid var(--line);
+    padding: 0.5rem 0;
   }
 
   .param-list dt {
@@ -165,7 +147,7 @@
 
   .param-list .type {
     margin: 0 0 0.35rem;
-    color: var(--muted);
+    color: var(--site-muted);
     font-size: 0.88rem;
   }
 
@@ -178,8 +160,8 @@
     margin-left: 0.35rem;
     padding: 0.05rem 0.4rem;
     border-radius: 999px;
-    background: color-mix(in srgb, var(--ink) 8%, transparent);
-    color: var(--muted);
+    background: color-mix(in srgb, var(--site-ink) 8%, transparent);
+    color: var(--site-muted);
     font-size: 0.72rem;
     font-weight: 700;
     letter-spacing: 0.04em;
@@ -203,8 +185,6 @@
 
   .back {
     margin-top: 2.5rem;
-    padding-top: 1rem;
-    border-top: 1px solid var(--line);
-    color: var(--muted);
+    color: var(--site-muted);
   }
 </style>

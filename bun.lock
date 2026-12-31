@@ -41,7 +41,6 @@
         "@ggts-sh/spec": "workspace:*",
         "@ggts-sh/svelte": "workspace:*",
         "bits-ui": "^2.18.1",
-        "highlight.js": "^11.12.0",
       },
       "devDependencies": {
         "@sveltejs/adapter-static": "^3.0.11",
