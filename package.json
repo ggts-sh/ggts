@@ -112,7 +112,7 @@
     "oxc-parser": "0.150.0",
     "oxfmt": "0.85.0",
     "oxlint": "1.100.0",
-    "oxlint-tsgolint": "7.0.2005",
+    "oxlint-tsgolint": "7.1.2000",
     "pnpm": "11.13.0",
     "prettier": "3.9.10",
     "prettier-plugin-svelte": "4.1.1",

@@ -236,7 +236,7 @@ describe("assertPreviewProvenance", () => {
         error = e;
       }
       expect(error).toBeInstanceOf(Error);
-      if (!(error instanceof Error)) throw new Error("expected Error");
+      if (!(error instanceof Error)) throw new TypeError("expected Error");
       expect(error.message).toContain("a/one");
       expect(error.message).toContain("b/two");
       expect(error.message).toContain("source files changed");
@@ -284,7 +284,7 @@ describe("assertPreviewProvenance", () => {
         error = e;
       }
       expect(error).toBeInstanceOf(Error);
-      if (!(error instanceof Error)) throw new Error("expected Error");
+      if (!(error instanceof Error)) throw new TypeError("expected Error");
       expect(error.message).toContain("x/y");
       expect(error.message).toContain("PNG bytes");
     } finally {

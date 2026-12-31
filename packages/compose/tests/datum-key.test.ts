@@ -80,7 +80,7 @@ describe("resolveDatumKey", () => {
       ],
     });
     expect(typeof key).toBe("function");
-    if (typeof key !== "function") throw new Error("expected index accessor");
+    if (typeof key !== "function") throw new TypeError("expected index accessor");
     expect(key({ manufacturer: "audi", model: "a4", hwy: 29 }, 0)).toBe(0);
     expect(key({ manufacturer: "audi", model: "a4", hwy: 29 }, 1)).toBe(1);
   });
@@ -97,7 +97,7 @@ describe("resolveDatumKey", () => {
     expect(typeof empty).toBe("function");
     expect(typeof missing).toBe("function");
     if (typeof empty !== "function" || typeof missing !== "function")
-      throw new Error("expected index accessors");
+      throw new TypeError("expected index accessors");
     expect(empty({}, 3)).toBe(3);
     expect(missing({}, 7)).toBe(7);
   });

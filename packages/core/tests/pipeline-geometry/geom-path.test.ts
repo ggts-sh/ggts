@@ -12,7 +12,7 @@ const viewport = { width: 200, height: 200 };
 
 function pathPositions(geom: "line" | "path"): Float32Array {
   // x order is 3, 1, 2 — path should follow that; line should sort to 1,2,3.
-  const spec = fromAny({
+  const spec: PortableSpec = fromAny({
     data: {
       values: [
         { x: 3, y: 30 },
@@ -22,7 +22,7 @@ function pathPositions(geom: "line" | "path"): Float32Array {
     },
     aes: { x: { field: "x" }, y: { field: "y" } },
     layers: [{ geom }],
-  }) as PortableSpec;
+  });
   const model = runPipeline(spec, viewport);
   const paths = model.scene.batches.find((b) => b.kind === "paths");
   if (paths?.kind !== "paths") throw new Error("expected paths batch");

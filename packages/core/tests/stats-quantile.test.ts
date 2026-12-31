@@ -196,12 +196,10 @@ describe("fitLinearQuantileRegression", () => {
     const fit = fitLinearQuantileRegression(x, y, tau)!;
     let below = 0;
     let equal = 0;
-    let above = 0;
     for (let i = 0; i < x.length; i++) {
       const r = y[i]! - (fit.intercept + fit.slope * x[i]!);
       if (r < -1e-9) below++;
-      else if (r > 1e-9) above++;
-      else equal++;
+      else if (r <= 1e-9) equal++;
     }
     const n = x.length;
     // #{r < 0} ≤ τn ≤ #{r ≤ 0}

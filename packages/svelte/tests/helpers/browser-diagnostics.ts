@@ -10,7 +10,7 @@
  */
 import { readFileSync, readdirSync } from "node:fs";
 
-import { playwright, type PlaywrightBrowserProvider } from "@vitest/browser-playwright";
+import { playwright, PlaywrightBrowserProvider } from "@vitest/browser-playwright";
 import type { Page } from "playwright";
 
 function log(sessionId: string, ...message: unknown[]): void {
@@ -87,7 +87,9 @@ export function diagnosticPlaywright(): ReturnType<typeof playwright> {
   return {
     ...provider,
     providerFactory(project) {
-      const instance = provider.providerFactory(project) as PlaywrightBrowserProvider;
+      const instance = provider.providerFactory(project);
+      if (!(instance instanceof PlaywrightBrowserProvider))
+        throw new TypeError("expected a Playwright browser provider");
       const openPage = instance.openPage.bind(instance);
       instance.openPage = async (sessionId, url, options) => {
         await openPage(sessionId, url, options);
