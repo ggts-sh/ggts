@@ -142,9 +142,11 @@ describe("content-hash inputs", () => {
   test("component shards are distinct cacheable executions", () => {
     expect(CACHEABLE_EXECUTIONS).toContain("component_svelte");
     expect(CACHEABLE_EXECUTIONS).toContain("component_svelte_fx");
-    expect(CACHEABLE_EXECUTIONS).toContain("component_spikes");
+    expect(CACHEABLE_EXECUTIONS).toContain("component_react");
+    expect(CACHEABLE_EXECUTIONS).toContain("component_ssr");
     expect(CACHEABLE_EXECUTIONS).toContain("component_journeys");
-    expect(JOB_CONTENT_INPUTS.component_spikes).toContain("spikes/**");
+    // The component-react job also runs the spike suites.
+    expect(JOB_CONTENT_INPUTS.component_react).toContain("spikes/**");
     expect(JOB_CONTENT_INPUTS.component_svelte).not.toContain("spikes/**");
     // chromium and firefox+webkit share the packages/svelte input surface but
     // must cache independently (parallel jobs, distinct execution keys).

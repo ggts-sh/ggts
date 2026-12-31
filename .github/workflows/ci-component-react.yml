@@ -1,0 +1,145 @@
+# Reusable CI domain job(s) — called from ci.yml (issue #392).
+# Do not trigger on push/PR directly; the orchestrator owns concurrency + routing.
+name: CI · component-react
+
+on:
+  workflow_call:
+    inputs:
+      bypass_content_cache:
+        description: Bypass content-hash short-circuit
+        type: string
+        required: false
+        default: "false"
+      playwright_container_tag:
+        description: ci-runner image tag (Playwright)
+        type: string
+        required: false
+        default: "v1.61.1-noble"
+
+permissions: {}
+
+env:
+  PLAYWRIGHT_CONTAINER_TAG: ${{ inputs.playwright_container_tag }}
+
+jobs:
+  # Both jobs run next to the Svelte browser shards. Do not move them into the
+  # Svelte coverage job: that job starts after the last shard, so the whole run
+  # would wait for them.
+  component-react:
+    name: component-react (chromium + firefox + webkit, spikes)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      # GitHub runs the container as root, while /github/home belongs to
+      # pwuser. Firefox refuses that ownership mismatch.
+      HOME: /root
+    container:
+      # Keep in sync with inputs.playwright_container_tag above.
+      image: ghcr.io/ggts-sh/ggts/ci-runner:${{ inputs.playwright_container_tag }}
+    defaults:
+      run:
+        # The container's /bin/sh is dash, which rejects `set -o pipefail`.
+        shell: bash
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-setup-bun
+      - uses: ./.github/actions/ci-content-hash-restore
+        id: content_hash
+        with:
+          execution: component_react
+          bypass: ${{ inputs.bypass_content_cache }}
+          disable: ${{ vars.CI_DISABLE_CONTENT_HASH }}
+          container_tag: ${{ inputs.playwright_container_tag }}
+      - uses: ./.github/actions/ci-bun-install
+        if: steps.content_hash.outputs.hit != 'true'
+      - name: build spec/core/compose dist (package exports point at dist/)
+        if: steps.content_hash.outputs.hit != 'true'
+        run: bun run build:ts
+      - name: assert playwright npm/container version sync (packages/react)
+        if: steps.content_hash.outputs.hit != 'true'
+        uses: ./.github/actions/ci-assert-playwright-version-sync
+        with:
+          working_directory: packages/react
+          package: playwright
+          scope: packages/react
+          container_tag: ${{ inputs.playwright_container_tag }}
+      - name: component tests (packages/react, all browsers)
+        if: steps.content_hash.outputs.hit != 'true'
+        working-directory: packages/react
+        run: bun run --bun test
+      # The spike suites take 3 s and need the same three browsers, so they do
+      # not get a runner of their own. !cancelled(): report both suites.
+      - name: assert playwright npm/container version sync (spikes/browser)
+        if: ${{ !cancelled() && steps.content_hash.outputs.hit != 'true' }}
+        uses: ./.github/actions/ci-assert-playwright-version-sync
+        with:
+          working_directory: spikes/browser
+          package: playwright
+          scope: spikes/browser
+          container_tag: ${{ inputs.playwright_container_tag }}
+      - name: retired spike suites (browser + ssr projects)
+        if: ${{ !cancelled() && steps.content_hash.outputs.hit != 'true' }}
+        working-directory: spikes/browser
+        run: bun run --bun test
+      - uses: ./.github/actions/ci-content-hash-write
+        if: success() && steps.content_hash.outputs.hit != 'true' && steps.content_hash.outputs.bypass != 'true'
+        with:
+          execution: component_react
+          hash: ${{ steps.content_hash.outputs.hash }}
+      - name: upload packages/react and spikes failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: component-react-failure-artifacts
+          path: |
+            packages/react/tests/**/__screenshots__/
+            packages/react/.vitest-attachments/
+            spikes/browser/test-results/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # Server rendering of both component packages. No browser, so no container.
+  component-ssr:
+    name: component-ssr (packages/react + packages/svelte)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-setup-bun
+      - uses: ./.github/actions/ci-content-hash-restore
+        id: content_hash
+        with:
+          execution: component_ssr
+          bypass: ${{ inputs.bypass_content_cache }}
+          disable: ${{ vars.CI_DISABLE_CONTENT_HASH }}
+      - uses: ./.github/actions/ci-bun-install
+        if: steps.content_hash.outputs.hit != 'true'
+      - name: build spec/core/compose dist (package exports point at dist/)
+        if: steps.content_hash.outputs.hit != 'true'
+        run: bun run build:ts
+      - name: component tests (packages/react, SSR)
+        if: steps.content_hash.outputs.hit != 'true'
+        working-directory: packages/react
+        run: bun run --bun test:ssr
+      # SSR runs under bun without --coverage: @vitest/coverage-v8 needs Node
+      # inspector Coverage APIs that bun does not implement ("Coverage APIs are
+      # not supported"). Local `test:coverage` can still collect SSR lcov under
+      # node for offline use.
+      - name: component tests (packages/svelte, SSR)
+        if: steps.content_hash.outputs.hit != 'true'
+        working-directory: packages/svelte
+        run: bunx --bun vitest run --config vitest.ssr.config.ts
+      - uses: ./.github/actions/ci-content-hash-write
+        if: success() && steps.content_hash.outputs.hit != 'true' && steps.content_hash.outputs.bypass != 'true'
+        with:
+          execution: component_ssr
+          hash: ${{ steps.content_hash.outputs.hash }}

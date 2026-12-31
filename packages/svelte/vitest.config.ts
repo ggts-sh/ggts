@@ -1,6 +1,8 @@
 // Component tests: vitest 4 browser mode, Playwright's three browser engines —
 // the same harness pattern as the retired spikes/browser suites. Versions are
 // pinned together with the CI Playwright container (asserted in CI).
+import { fileURLToPath } from "node:url";
+
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { coverageBase } from "./vitest.coverage.js";
 import { playwright } from "@vitest/browser-playwright";
@@ -11,12 +13,27 @@ import { ggplotSsrEndpoint } from "./tests/helpers/ggplot-ssr-endpoint.js";
 
 export default defineConfig({
   plugins: [svelte(), ggplotSsrEndpoint()],
-  // One svelte runtime only: without these, vite prebundles the svelte
-  // runtime for the component imports while @testing-library/svelte-core
-  // loads the source copy -> two runtimes -> effect_orphan errors.
-  resolve: { dedupe: ["svelte"] },
-  // Include every browser-used core entry: root-only pre-bundling leaves the
-  // subpath entries and their relative imports as hundreds of separate modules.
+  resolve: {
+    dedupe: ["svelte"],
+    // tests/legend/color-example.test.ts renders a file from examples/, which
+    // imports the published name. Resolve that name to the source: this suite
+    // tests the source, and dist/ is not built in its CI jobs. An unresolved
+    // import also stops Vite's dependency scan for every other test.
+    alias: [
+      {
+        find: /^@ggts-sh\/svelte$/,
+        replacement: fileURLToPath(new URL("./src/lib/index.ts", import.meta.url)),
+      },
+    ],
+  },
+  // Every test file loads its modules again in a new iframe, so module requests
+  // are most of the run time. Pre-bundle each entry that the tests or
+  // src/lib import: an entry that is not in this list adds its relative imports
+  // as separate requests.
+  // One svelte runtime only: list the svelte entries and
+  // @testing-library/svelte-core together, so they share the pre-bundled
+  // chunks. If one of them loads the source copy, there are two runtimes and
+  // effect_orphan errors.
   optimizeDeps: {
     include: [
       "@ggts-sh/core",
@@ -30,8 +47,24 @@ export default defineConfig({
       "@ggts-sh/core/internal",
       "@ggts-sh/core/svg-live",
       "@ggts-sh/core/temporal",
+      "@ggts-sh/compose",
+      "@ggts-sh/compose/internal",
+      "@ggts-sh/spec",
+      "@ggts-sh/spec/internal",
+      "@ggts-sh/spec/portable",
+      "svelte",
+      "svelte/internal/client",
+      "svelte/internal/disclose-version",
+      "svelte/internal/flags/async",
+      "svelte/internal/flags/legacy",
+      "svelte/reactivity",
+      "svelte/store",
+      "@testing-library/svelte-core",
+      // A package that Vite finds during the run makes it reload the page, and
+      // the test file that is loading fails to import.
+      "@total-typescript/shoehorn",
+      "axe-core",
     ],
-    exclude: ["svelte", "@testing-library/svelte-core"],
   },
   test: {
     include: ["tests/**/*.test.ts"],

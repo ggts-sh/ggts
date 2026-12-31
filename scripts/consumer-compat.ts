@@ -7,7 +7,7 @@
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 
 import {
   commandInvocation,
@@ -35,24 +35,57 @@ export {
 } from "./consumer-compat-plan.js";
 export { fixtureManifest, writeConsumerFixture } from "./consumer-compat-fixture.js";
 
-function run(step: CommandStep, cwd: string, root: string): void {
-  console.log(`consumer-compat: ${step.label}`);
-  const invocation = commandInvocation(step.command, step.args, root);
-  const result = spawnSync(invocation.command, invocation.args, {
-    cwd,
-    encoding: "utf8",
-    input: step.input,
-    stdio: step.input === undefined ? ["ignore", "pipe", "pipe"] : ["pipe", "pipe", "pipe"],
-    shell: false,
+interface CommandResult {
+  readonly status: number | null;
+  readonly stdout: string;
+  readonly stderr: string;
+}
+
+function runCommand(
+  command: string,
+  args: readonly string[],
+  cwd: string,
+  input: string | undefined,
+): Promise<CommandResult> {
+  return new Promise((resolveResult, reject) => {
+    const child = spawn(command, args, {
+      cwd,
+      stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
+      shell: false,
+    });
+    let stdout = "";
+    let stderr = "";
+    child.stdout?.setEncoding("utf8").on("data", (chunk: string) => {
+      stdout += chunk;
+    });
+    child.stderr?.setEncoding("utf8").on("data", (chunk: string) => {
+      stderr += chunk;
+    });
+    child.on("error", reject);
+    child.on("close", (status) => {
+      resolveResult({ status, stdout, stderr });
+    });
+    child.stdin?.end(input);
   });
+}
+
+/** Run one step, then print its output together, because two consumers run at the same time. */
+async function run(consumer: string, step: CommandStep, cwd: string, root: string): Promise<void> {
+  const invocation = commandInvocation(step.command, step.args, root);
+  const result = await runCommand(invocation.command, invocation.args, cwd, step.input);
+  console.log(`consumer-compat (${consumer}): ${step.label}`);
   if (result.stdout && step.expect === undefined) process.stdout.write(result.stdout);
   if (result.stderr) process.stderr.write(result.stderr);
   if (result.status !== 0)
-    throw new Error(`${step.label} failed with exit ${String(result.status)}`);
+    throw new Error(`${consumer}: ${step.label} failed with exit ${String(result.status)}`);
   if (step.expect !== undefined && !result.stdout.includes(step.expect)) {
-    throw new Error(`${step.label} output did not include ${JSON.stringify(step.expect)}`);
+    throw new Error(
+      `${consumer}: ${step.label} output did not include ${JSON.stringify(step.expect)}`,
+    );
   }
-  if (step.expect !== undefined) console.log(`consumer-compat: ${step.label} output verified`);
+  if (step.expect !== undefined) {
+    console.log(`consumer-compat (${consumer}): ${step.label} output verified`);
+  }
 }
 
 function verifyPackageManagerVersion(
@@ -116,7 +149,7 @@ function pack(root: string, artifacts: string): string[] {
   return tarballs;
 }
 
-function main(): void {
+async function main(): Promise<void> {
   const { packageManager, svelteVersion, reactVersion, packageManagerVersion } =
     resolveConsumerOptions(process.argv.slice(2), process.env);
   if (!["npm", "pnpm", "bun"].includes(packageManager)) {
@@ -133,22 +166,30 @@ function main(): void {
     writeConsumerFixture(fixture, svelteVersion, tarballs, packageManager);
     verifyPackageManagerVersion(packageManager, packageManagerVersion, fixture, root);
     const expectedCliPackageVersion = packageVersion(root, "cli");
-    for (const step of commandPlan(packageManager, expectedCliPackageVersion)) {
-      run(step, fixture, root);
-      if (step.label === "install packed consumer") writeInstalledSkillExamples(fixture, "svelte");
-    }
-    console.log(`consumer-compat: PASS (${packageManager}, Svelte ${svelteVersion})`);
     const reactFixture = join(temporaryRoot, "react consumer space ü");
     writeReactConsumerFixture(reactFixture, reactVersion, tarballs, packageManager);
-    for (const step of commandPlan(packageManager, expectedCliPackageVersion, "react")) {
-      run(step, reactFixture, root);
-      if (step.label === "install packed consumer")
-        writeInstalledSkillExamples(reactFixture, "react");
-    }
-    console.log(`consumer-compat: PASS (${packageManager}, React ${reactVersion})`);
+
+    const consume = async (framework: "svelte" | "react", cwd: string): Promise<void> => {
+      for (const step of commandPlan(packageManager, expectedCliPackageVersion, framework)) {
+        await run(framework, step, cwd, root);
+        if (step.label === "install packed consumer") writeInstalledSkillExamples(cwd, framework);
+      }
+      const version = framework === "svelte" ? svelteVersion : reactVersion;
+      console.log(`consumer-compat: PASS (${packageManager}, ${framework} ${version})`);
+    };
+    // The consumers share only the packed tarballs, so they run at the same time.
+    // Wait for both before cleanup, and report each failure.
+    const outcomes = await Promise.allSettled([
+      consume("svelte", fixture),
+      consume("react", reactFixture),
+    ]);
+    const failures = outcomes.flatMap((outcome) =>
+      outcome.status === "rejected" ? [outcome.reason as unknown] : [],
+    );
+    if (failures.length > 0) throw new AggregateError(failures, failures.map(String).join("\n"));
   } finally {
     rmSync(temporaryRoot, { recursive: true, force: true });
   }
 }
 
-if (import.meta.main) main();
+if (import.meta.main) await main();

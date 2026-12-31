@@ -13,28 +13,28 @@ const read = (path: string) => readFileSync(join(root, path), "utf8");
 
 const SETUP_BUN = ".github/actions/ci-setup-bun/action.yml";
 const BUN_INSTALL = ".github/actions/ci-bun-install/action.yml";
+const INSTALL_CHROMIUM = ".github/actions/ci-install-chromium/action.yml";
 const DOWNLOAD_DIST = ".github/actions/ci-download-packages-dist/action.yml";
 const ASSERT_PW_SYNC = ".github/actions/ci-assert-playwright-version-sync/action.yml";
 
 /** Jobs that assert npm Playwright vs PLAYWRIGHT_CONTAINER_TAG. */
 const PLAYWRIGHT_VERSION_SYNC_JOBS = [
-  "component-svelte",
   "component-svelte-fx",
-  "component-spikes",
+  "component-react",
   "component-journeys",
 ] as const;
 
-/** Jobs that download the shared packages-dist artifact. */
-const PACKAGES_DIST_CONSUMERS = [
-  "consumer-compat",
+/** Jobs that download the shared packages-dist artifact: they need the dist of every package. */
+const PACKAGES_DIST_CONSUMERS = ["consumer-compat", "interaction-perf"] as const;
+
+/** Jobs that build only the TypeScript packages, so they do not wait for packages-dist. */
+const TYPESCRIPT_BUILD_JOBS = [
   "component-svelte",
-  // The collect job runs the SSR lane and resolves the config for the coverage
-  // merge, so it needs packages/*/dist just as its shards do (issue #1035).
   "component-svelte-coverage",
   "component-svelte-fx",
-  "component-spikes",
-  "component-journeys",
-  "interaction-perf",
+  "component-react",
+  "component-ssr",
+  "bench-smoke",
 ] as const;
 
 /** Jobs that run setup-bun (every Linux CI job except pure aggregators that still set it up). */
@@ -43,14 +43,15 @@ const SETUP_BUN_JOBS = [
   "packages-dist",
   "checks",
   "unit",
-  "compatibility-matrix",
   "consumer-compat",
   "component-svelte",
   "component-svelte-coverage",
   "component-svelte-fx",
-  "component-spikes",
+  "component-react",
+  "component-ssr",
   "component-journeys",
   "interaction-perf",
+  "type-aware-lint",
   "build",
   "svelte-check",
   "docs-site",
@@ -60,7 +61,7 @@ const SETUP_BUN_JOBS = [
   "ci-gate",
 ] as const;
 
-/** Jobs that use the cache+install composite (not consumer-compat — install without actions/cache). */
+/** Jobs that use the install composite (not consumer-compat, which also runs on Windows and macOS). */
 const BUN_INSTALL_JOBS = [
   "packages-dist",
   "checks",
@@ -68,24 +69,17 @@ const BUN_INSTALL_JOBS = [
   "component-svelte",
   "component-svelte-coverage",
   "component-svelte-fx",
-  "component-spikes",
+  "component-react",
+  "component-ssr",
   "component-journeys",
   "interaction-perf",
+  "type-aware-lint",
   "build",
   "svelte-check",
   "docs-site",
   "actions-security",
   "bench-smoke",
 ] as const;
-
-const CONTAINER_BUN_INSTALL_JOBS = new Set([
-  "component-svelte",
-  "component-svelte-coverage",
-  "component-svelte-fx",
-  "component-spikes",
-  "component-journeys",
-  "interaction-perf",
-]);
 
 /** Orchestrator + every reusable domain workflow (issue #392). */
 function readCiSurface(): string {
@@ -134,7 +128,7 @@ describe("ci-download-packages-dist composite", () => {
     expect(action).toContain("shell: bash");
   });
 
-  it("is the sole packages-dist download path for the six consumer jobs", () => {
+  it("is the sole packages-dist download path for the jobs that need every dist", () => {
     const ci = readCiSurface();
     for (const jobId of PACKAGES_DIST_CONSUMERS) {
       const job = jobSlice(ci, jobId);
@@ -144,10 +138,51 @@ describe("ci-download-packages-dist composite", () => {
         /download-artifact@[0-9a-f]+[\s\S]{0,120}name:\s*packages-dist/,
       );
     }
-    // One use per consumer, and no others: component-svelte is chromium shards
-    // plus a coverage-merge collect job, alongside fx / spikes / journeys.
+    // One use per consumer, and no others.
     const uses = ci.match(/uses: \.\/\.github\/actions\/ci-download-packages-dist/g) ?? [];
     expect(uses.length).toBe(PACKAGES_DIST_CONSUMERS.length);
+  });
+
+  it("starts every browser suite right after routing", () => {
+    const ci = readCiSurface();
+    for (const jobId of TYPESCRIPT_BUILD_JOBS) {
+      const job = jobSlice(ci, jobId);
+      expect(job, jobId).toContain("run: bun run build:ts\n");
+      expect(job, jobId).not.toContain("ci-download-packages-dist");
+    }
+    const orchestrator = read(".github/workflows/ci.yml");
+    for (const jobId of [
+      "component-svelte",
+      "component-svelte-fx",
+      "component-react",
+      "component-journeys",
+    ]) {
+      const start = orchestrator.indexOf(`\n  ${jobId}:\n`);
+      const caller = orchestrator.slice(start, orchestrator.indexOf("uses:", start));
+      expect(caller, jobId).toContain("needs: detect-changes\n");
+    }
+  });
+});
+
+describe("ci-install-chromium composite", () => {
+  it("keys the browser cache on the exact npm Playwright version", () => {
+    const action = read(INSTALL_CHROMIUM);
+    expect(action).toMatch(/actions\/cache@[0-9a-f]{40}\b/);
+    expect(action).toContain('require("playwright/package.json").version');
+    expect(action).toContain("steps.playwright.outputs.version }}");
+    expect(action).not.toContain("restore-keys:");
+    expect(action).toContain("playwright install --only-shell chromium");
+  });
+
+  it("serves the chromium shards, which must not start the ci-runner container", () => {
+    const ci = readCiSurface();
+    const shards = jobSlice(ci, "component-svelte");
+    expect(shards).toContain("uses: ./.github/actions/ci-install-chromium");
+    // The blob reports hold absolute file names, so the shards and the coverage
+    // merge must run in the same workspace path: both on the host.
+    for (const jobId of ["component-svelte", "component-svelte-coverage"]) {
+      expect(jobSlice(ci, jobId), jobId).not.toContain("container:");
+    }
   });
 });
 
@@ -174,30 +209,21 @@ describe("ci-setup-bun composite", () => {
 });
 
 describe("ci-bun-install composite", () => {
-  it("exists with private runner.temp cache + frozen install", () => {
+  it("runs a frozen install with a private runner.temp directory and no actions/cache", () => {
     expect(existsSync(join(root, BUN_INSTALL))).toBe(true);
     const action = read(BUN_INSTALL);
-    expect(action).toContain("actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9");
-    expect(action).toContain("path: ${{ runner.temp }}/bun-install-cache");
+    // To restore the cache took longer than to install from the registry, and
+    // its copies evicted the content-hash markers from the repository quota.
+    expect(action).not.toContain("uses:");
     expect(action).toContain("BUN_INSTALL_CACHE_DIR: ${{ runner.temp }}/bun-install-cache");
     expect(action).toContain("bun install --frozen-lockfile");
-    expect(action).not.toContain("path: ~/.bun/install/cache");
-    // Host vs container key prefix via input.
-    expect(action).toMatch(/cache_key_prefix|cache-key-prefix/);
   });
 
-  it("wires host vs container cache prefixes for the cache+install jobs", () => {
+  it("is the install path of every job except consumer-compat", () => {
     const ci = readCiSurface();
     for (const jobId of BUN_INSTALL_JOBS) {
-      const job = jobSlice(ci, jobId);
-      expect(job, jobId).toContain("uses: ./.github/actions/ci-bun-install");
-      if (CONTAINER_BUN_INSTALL_JOBS.has(jobId)) {
-        expect(job, jobId).toMatch(/cache_key_prefix:\s*bun-container/);
-      } else {
-        expect(job, jobId).toMatch(/cache_key_prefix:\s*bun\b/);
-      }
+      expect(jobSlice(ci, jobId), jobId).toContain("uses: ./.github/actions/ci-bun-install");
     }
-    // consumer-compat keeps install without actions/cache (matrix OS diversity).
     const consumer = jobSlice(ci, "consumer-compat");
     expect(consumer).not.toContain("uses: ./.github/actions/ci-bun-install");
     expect(consumer).toContain("bun install --frozen-lockfile");
@@ -231,22 +257,24 @@ describe("ci-assert-playwright-version-sync composite", () => {
         /require\(["'](?:playwright|@playwright\/test)\/package\.json["']\)/,
       );
     }
-    // svelte + svelte-fx + spikes + journeys root + journeys apps/docs (#991).
+    // svelte-fx + react + spikes + journeys root + journeys apps/docs (#991).
     const uses = ci.match(/uses: \.\/\.github\/actions\/ci-assert-playwright-version-sync/g) ?? [];
     expect(uses.length).toBe(5);
   });
 
-  it("wires scope/package inputs for svelte, spikes, VR root, and docs components", () => {
+  it("wires scope/package inputs for svelte, react, spikes, VR root, and docs components", () => {
     const ci = readCiSurface();
-    const svelte = jobSlice(ci, "component-svelte");
+    const svelte = jobSlice(ci, "component-svelte-fx");
     expect(svelte).toMatch(/working_directory:\s*packages\/svelte/);
     expect(svelte).toMatch(/package:\s*playwright/);
     expect(svelte).toMatch(/scope:\s*packages\/svelte/);
 
-    const spikes = jobSlice(ci, "component-spikes");
-    expect(spikes).toMatch(/working_directory:\s*spikes\/browser/);
-    expect(spikes).toMatch(/package:\s*playwright/);
-    expect(spikes).toMatch(/scope:\s*spikes\/browser/);
+    const react = jobSlice(ci, "component-react");
+    expect(react).toMatch(/working_directory:\s*packages\/react/);
+    expect(react).toMatch(/scope:\s*packages\/react/);
+    expect(react).toMatch(/working_directory:\s*spikes\/browser/);
+    expect(react).toMatch(/scope:\s*spikes\/browser/);
+    expect(react.match(/package:\s*playwright/g)).toHaveLength(2);
 
     const journeys = jobSlice(ci, "component-journeys");
     expect(journeys).toMatch(/working_directory:\s*\./);
@@ -267,6 +295,7 @@ describe("Dependabot covers new CI composites", () => {
       '"/.github/actions/ci-content-hash-write"',
       '"/.github/actions/ci-setup-bun"',
       '"/.github/actions/ci-bun-install"',
+      '"/.github/actions/ci-install-chromium"',
       '"/.github/actions/ci-download-packages-dist"',
       '"/.github/actions/ci-assert-playwright-version-sync"',
     ]) {

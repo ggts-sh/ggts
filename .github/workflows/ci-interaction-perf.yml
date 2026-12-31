@@ -36,8 +36,6 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/ci-setup-bun
       - uses: ./.github/actions/ci-bun-install
-        with:
-          cache_key_prefix: bun-container
       - uses: ./.github/actions/ci-download-packages-dist
       - name: build docs for interaction performance fixtures
         run: DOCS_BUILD_MODE=cloudflare-preview bun run build:docs
@@ -63,9 +61,3 @@ jobs:
           path: tests/performance/test-results/
           if-no-files-found: ignore
           retention-days: 7
-
-  # Former monolithic "build" is three concurrent jobs (fail-fast / no serial wait):
-  #   build        — packages + knip + type-aware + publint (scripts tests land here)
-  #   svelte-check — packages/svelte + apps/docs svelte-check (product surface only)
-  #   docs-site    — vite adapter-static + pages-links (product surface only)
-  # scripts/**/*.test.ts schedules build + unit only — never docs site.

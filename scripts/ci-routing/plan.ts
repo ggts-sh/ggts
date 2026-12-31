@@ -126,16 +126,13 @@ export function planJobs(changes: ChangeFlags, options: PlanOptions = {}): JobPl
   // Non-pixel docs structure/a11y Playwright — content and render both need it.
   const docsJourneys = anyTrue(docsSurface, packageSurface, changes.visual);
 
-  // Shared packages/*/dist artifact for jobs that previously each ran
-  // `bun run build`. Unit/bench-smoke stay on the cheaper `bun run check`
-  // (spec/core only) and do not wait on the full Svelte package build.
-  // packages_dist must follow vr and docs_journeys so artifact consumers never skip.
-  const packagesDist = anyTrue(
-    packageSurface,
-    anyChanged(changes, ["spikes", "visual", "performance", "consumer_tools"]),
-    vr,
-    docsJourneys,
-  );
+  const consumer = anyTrue(packageSurface, changes.consumer_tools);
+  // Informational only; path-gated and independent of the component job.
+  const interactionPerf = browserSurface;
+
+  // Shared packages/*/dist artifact. It must follow every job that downloads it,
+  // so that such a job never skips. The other jobs build what they read.
+  const packagesDist = anyTrue(consumer, interactionPerf);
 
   return {
     // Cheap format/lint parity — always on so markdown-only PRs still get oxfmt/prettier.
@@ -161,7 +158,7 @@ export function planJobs(changes: ChangeFlags, options: PlanOptions = {}): JobPl
       forceProduct,
     ),
     component: browserSurface,
-    consumer: anyTrue(packageSurface, changes.consumer_tools, forceProduct),
+    consumer,
     build: staticAnalysisSurface,
     svelte_check: svelteCheckSurface,
     docs_site: docsSiteSurface,
@@ -173,8 +170,7 @@ export function planJobs(changes: ChangeFlags, options: PlanOptions = {}): JobPl
       anyChanged(changes, ["benchmarks", "spec", "core", "svelte", "cli"]),
       forceProduct,
     ),
-    // Informational only; path-gated and independent of the component job.
-    interaction_perf: browserSurface,
+    interaction_perf: interactionPerf,
     packages_dist: packagesDist,
     vr,
     pages: anyTrue(packageSurface, docsSurface, forceProduct),

@@ -33,17 +33,13 @@ jobs:
           disable: ${{ vars.CI_DISABLE_CONTENT_HASH }}
       - uses: ./.github/actions/ci-bun-install
         if: steps.content_hash.outputs.hit != 'true'
-        with:
-          cache_key_prefix: bun
       - name: build packages (svelte-check imports package types)
         if: steps.content_hash.outputs.hit != 'true'
-        run: bun run build
-      - name: svelte-check (packages/svelte)
+        # Types only: this job does not read the production bundle of core.
+        run: bun run build:ts && bun run build:svelte
+      - name: svelte-check (packages/svelte and apps/docs)
         if: steps.content_hash.outputs.hit != 'true'
-        run: bun run check:svelte
-      - name: svelte-check (apps/docs)
-        if: steps.content_hash.outputs.hit != 'true'
-        run: bun run check:docs
+        run: bun run --parallel --no-exit-on-error check:svelte check:docs
       - uses: ./.github/actions/ci-content-hash-write
         if: steps.content_hash.outputs.hit != 'true' && steps.content_hash.outputs.bypass != 'true'
         with:

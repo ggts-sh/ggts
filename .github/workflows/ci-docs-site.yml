@@ -33,11 +33,9 @@ jobs:
           disable: ${{ vars.CI_DISABLE_CONTENT_HASH }}
       - uses: ./.github/actions/ci-bun-install
         if: steps.content_hash.outputs.hit != 'true'
-        with:
-          cache_key_prefix: bun
       - name: build packages (docs import workspace packages)
         if: steps.content_hash.outputs.hit != 'true'
-        run: bun run build
+        run: bun run build:dist
       - name: build static docs site (adapter-static; the deployable/VR target)
         if: steps.content_hash.outputs.hit != 'true'
         run: bun run build:docs

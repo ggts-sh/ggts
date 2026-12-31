@@ -183,7 +183,7 @@ function runCiGateCli(): void {
     componentShardResults: [
       env["COMPONENT_SVELTE_RES"],
       env["COMPONENT_SVELTE_FX_RES"],
-      env["COMPONENT_SPIKES_RES"],
+      env["COMPONENT_REACT_RES"],
     ],
     vrBaselineGuardResult: env["VR_GUARD_RES"],
   });

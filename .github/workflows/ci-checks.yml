@@ -23,9 +23,11 @@ jobs:
           fetch-depth: 0
       - uses: ./.github/actions/ci-setup-bun
       - uses: ./.github/actions/ci-bun-install
-        with:
-          cache_key_prefix: bun
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          # The cache key hashes files under **/, and that search took 22 s
+          # in node_modules. The tool itself installs in less than 1 s.
+          enable-cache: false
       - run: uv tool install pre-commit
       # Pre-commit stage only. Pre-push parity (build, unit, svelte-check, knip,
       # type-aware lint, examples/docs check) is covered by dedicated jobs so we

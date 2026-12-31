@@ -23,16 +23,16 @@ env:
 
 jobs:
   component-svelte-fx:
-    # Sharded fan-out (issue #1035). 122 test files x 2 engines = 244 file-runs,
-    # and vitest --shard splits that (file x project) task list, so a leg runs
-    # ~61 file-runs of mixed firefox/webkit. Coverage-free, so no merge step.
-    name: component-svelte-fx (firefox + webkit ${{ matrix.shard }}/4)
+    # Sharded fan-out (issue #1035). vitest --shard splits the (file x project)
+    # task list, so each leg runs about 130 file-runs of mixed firefox/webkit in
+    # 40 s, after about 50 s of setup. Coverage-free, so no merge step.
+    name: component-svelte-fx (firefox + webkit ${{ matrix.shard }}/3)
     strategy:
       # Report every failing leg in one run: a shard that dies on a browser
       # harness flake must not hide a real failure in a sibling.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2, 3]
 
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -64,13 +64,12 @@ jobs:
           # No collect job aggregates these legs, so each shard owns its own
           # marker. A shared one would let a passing leg green-cache a failing
           # sibling on the next run with identical content.
-          shard: ${{ matrix.shard }}/4
+          shard: ${{ matrix.shard }}/3
       - uses: ./.github/actions/ci-bun-install
         if: steps.content_hash.outputs.hit != 'true'
-        with:
-          cache_key_prefix: bun-container
-      - uses: ./.github/actions/ci-download-packages-dist
+      - name: build spec/core/compose dist (package exports point at dist/)
         if: steps.content_hash.outputs.hit != 'true'
+        run: bun run build:ts
       - name: assert playwright npm/container version sync (packages/svelte)
         if: steps.content_hash.outputs.hit != 'true'
         uses: ./.github/actions/ci-assert-playwright-version-sync
@@ -82,13 +81,13 @@ jobs:
       - name: component tests (packages/svelte, firefox + webkit)
         if: steps.content_hash.outputs.hit != 'true'
         working-directory: packages/svelte
-        run: bunx --bun vitest run --project firefox --project webkit --shard=${{ matrix.shard }}/4
+        run: bunx --bun vitest run --project firefox --project webkit --shard=${{ matrix.shard }}/3
       - uses: ./.github/actions/ci-content-hash-write
         if: success() && steps.content_hash.outputs.hit != 'true' && steps.content_hash.outputs.bypass != 'true'
         with:
           execution: component_svelte_fx
           hash: ${{ steps.content_hash.outputs.hash }}
-          shard: ${{ matrix.shard }}/4
+          shard: ${{ matrix.shard }}/3
       - name: upload packages/svelte-fx failure artifacts
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

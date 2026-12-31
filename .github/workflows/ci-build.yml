@@ -13,9 +13,57 @@ on:
 
 permissions: {}
 
+# Former monolithic "build" is four concurrent jobs (fail-fast / no serial wait):
+#   build           — packages + knip + publint (this file)
+#   type-aware-lint — oxlint with type information (this file)
+#   svelte-check    — packages/svelte + apps/docs svelte-check (product surface only)
+#   docs-site       — vite adapter-static + pages-links (product surface only)
+# scripts/**/*.test.ts schedules this file + unit only — never the docs site.
 jobs:
+  # A separate runner, because oxlint --type-aware uses every core for longer
+  # than all the other static checks together. `lint:type-aware` skips
+  # apps/docs/src/lib/generated/search-index.ts: type rules on that 1 MB data
+  # literal took a third of the lint time. Plain oxlint (checks job),
+  # svelte-check, and docs:search:check still cover the file.
+  type-aware-lint:
+    name: type-aware-lint (oxlint --type-aware)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/ci-setup-bun
+      - uses: ./.github/actions/ci-content-hash-restore
+        id: content_hash
+        with:
+          execution: type_aware_lint
+          bypass: ${{ inputs.bypass_content_cache }}
+          disable: ${{ vars.CI_DISABLE_CONTENT_HASH }}
+      - uses: ./.github/actions/ci-bun-install
+        if: steps.content_hash.outputs.hit != 'true'
+      # Types only: lint does not read the production bundle of core.
+      - name: build packages (lint resolves package types from dist/)
+        if: steps.content_hash.outputs.hit != 'true'
+        run: bun run build:ts && bun run build:svelte
+      # apps/docs/tsconfig.json extends ./.svelte-kit/tsconfig.json, which
+      # svelte-kit sync writes. Without it, lint fails with Invalid tsconfig.
+      - name: svelte-kit sync (apps/docs tsconfig for type-aware oxlint)
+        if: steps.content_hash.outputs.hit != 'true'
+        run: cd apps/docs && bun x svelte-kit sync
+      - name: oxlint --type-aware
+        if: steps.content_hash.outputs.hit != 'true'
+        run: bun run lint:type-aware
+      - uses: ./.github/actions/ci-content-hash-write
+        if: steps.content_hash.outputs.hit != 'true' && steps.content_hash.outputs.bypass != 'true'
+        with:
+          execution: type_aware_lint
+          hash: ${{ steps.content_hash.outputs.hash }}
+
   build:
-    name: build (packages + knip + type-aware + publint)
+    name: build (packages + knip + publint)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -33,25 +81,17 @@ jobs:
           disable: ${{ vars.CI_DISABLE_CONTENT_HASH }}
       - uses: ./.github/actions/ci-bun-install
         if: steps.content_hash.outputs.hit != 'true'
-        with:
-          cache_key_prefix: bun
       - name: build packages (tsrs -b + svelte-package)
         if: steps.content_hash.outputs.hit != 'true'
         run: bun run build
       - name: tsrs examples corpus
         if: steps.content_hash.outputs.hit != 'true'
         run: bun run check:examples
-      # apps/docs/tsconfig.json extends ./.svelte-kit/tsconfig.json. Pre-split,
-      # check:docs (svelte-kit sync) ran in this job before oxlint; keep the
-      # sync here so type-aware lint does not fail with Invalid tsconfig when
-      # svelte-check runs as a concurrent sibling (pre-commit documents the
-      # same order dependency).
-      - name: svelte-kit sync (apps/docs tsconfig for type-aware oxlint)
+      # knip resolves $lib, $scripts, and ./$types through the generated
+      # apps/docs/.svelte-kit files. Without them it reports unresolved imports.
+      - name: svelte-kit sync (apps/docs paths for knip)
         if: steps.content_hash.outputs.hit != 'true'
         run: cd apps/docs && bun x svelte-kit sync
-      - name: oxlint --type-aware
-        if: steps.content_hash.outputs.hit != 'true'
-        run: bun run lint:type-aware
       - name: knip
         if: steps.content_hash.outputs.hit != 'true'
         run: bun run knip
@@ -68,4 +108,4 @@ jobs:
           hash: ${{ steps.content_hash.outputs.hash }}
       # packages/*/dist for consumers is produced by packages-dist (issue #241).
       # This job keeps an independent build so publint/attw always re-validate
-      # a fresh tree alongside knip/type-aware analysis.
+      # a fresh tree alongside knip.
