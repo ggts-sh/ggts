@@ -1,5 +1,32 @@
 # @ggts-sh/svelte
 
+## 0.64.1
+
+### Patch Changes
+
+- 298de67: Charts that do not install the temporal runtime no longer include the code that only the runtime can reach: planned date axis ticks, and the reports for values that an explicit date parser rejects. A scatter chart is about 1.1 KB smaller (gzip) in the default, lean, and headless entries. Behavior does not change.
+- a41a34f: Load band-axis tick layout, forced identity legends, and facet row partitioning only in builds that register them. A lean scatter chart shrinks by about 2 KB gzip. Charts, errors, and the registration API do not change.
+
+  Migration: none.
+
+- 88fd382: Make production bundles smaller with short error text and short private names. Bundlers that set the `production` export condition, such as Vite and webpack, now load a second build of `@ggts-sh/core`. That build has short text for render-time errors, warnings, and diagnostics. The text is a link to the errors reference and the values, for example `https://ggts.sh/guide/errors#invalid-aesthetic-constant size`. The build also has short names for private properties, which a debugger shows. A lean scatter chart shrinks by about 4 KB gzip, and a chart with the default registration by about 6 KB.
+
+  Public names, types, chart output, `code`, `path`, and advisories do not change. Registration errors, spec validation errors, and the CLI keep their full text, and so do development servers and Node. Do not match on `message`; match on `code`.
+
+  Migration: none.
+
+- 53a0ee6: Ship the Roboto Condensed chart fonts as WOFF2 in place of TTF. The three files shrink from 379 KB to 145 KB with the same glyphs, hints, and metrics.
+
+  Migration: none.
+
+- Updated dependencies [298de67]
+- Updated dependencies [a41a34f]
+- Updated dependencies [88fd382]
+- Updated dependencies [1198905]
+  - @ggts-sh/core@0.64.1
+  - @ggts-sh/spec@0.64.1
+  - @ggts-sh/compose@0.64.1
+
 ## 0.64.0
 
 ### Minor Changes

@@ -1,5 +1,13 @@
 # @ggts-sh/spec
 
+## 0.64.1
+
+### Patch Changes
+
+- 1198905: Let bundlers drop color palettes and name tables that a chart does not use. A lean React scatter chart shrinks by about 3 KB gzip with esbuild, and by about 50 bytes with Vite.
+
+  Migration: none.
+
 ## 0.64.0
 
 No changes in this release.
