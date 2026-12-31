@@ -3,8 +3,8 @@
  * scripts/gen-geom-children.ts (#1039).
  *
  * Manifest-driven: component order matches the pre-generation index export
- * order (lifecycle.json is order-sensitive). Naming is derived
- * (snake_case → GeomPascal); the manifest asserts that derivation.
+ * order. Naming is derived (snake_case → GeomPascal); the manifest asserts
+ * that derivation.
  *
  * Emission / FS generate stay in gen-geom-children.ts.
  */
@@ -178,7 +178,7 @@ export const SHELL_REGISTRATION: Partial<Record<GeomName, string>> = {
 };
 
 /**
- * Export order matches the pre-#1039 index (lifecycle.json is order-sensitive).
+ * Export order matches the pre-#1039 index.
  * Every KNOWN_GEOMS entry appears exactly once.
  */
 const EXPORT_ORDER: readonly GeomName[] = [

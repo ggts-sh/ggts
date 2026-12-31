@@ -2,6 +2,7 @@
  * Production guide section (docs pages + llms surfaces).
  */
 
+import { CURRENT_EDITION } from "@ggts-sh/spec";
 import supportMatrix from "../../support-matrix.json";
 
 export const PRODUCTION_MD = `# Production
@@ -87,6 +88,17 @@ ggts render spec.json > chart.svg
 
 SVG on stdout; JSON Lines diagnostics on stderr — the agent feedback loop.
 [CLI reference](/reference/cli).
+
+## Defaults editions
+
+\`normalize()\` writes \`edition: ${String(CURRENT_EDITION)}\` into each spec that has no edition. The
+edition selects the default theme tokens, categorical palette, and sequential
+ramp. A later release can add an edition with new defaults, and a spec that
+carries its edition keeps its look.
+
+\`theme\`, \`scales.*.range\`, and \`scales.*.scheme\` take precedence over the
+edition. If the installed version does not know an edition, it renders with its
+latest defaults and adds an \`unknown-edition\` warning.
 
 ## Compatibility
 

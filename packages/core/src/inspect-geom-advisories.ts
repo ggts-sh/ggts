@@ -13,7 +13,6 @@
  * Auto/exact modes never fire the axis-guide codes: auto already picks exact
  * for bar/col and for violin/boxplot/interval geoms (candidateAutoMode).
  */
-// @lifecycle experimental
 
 import { GEOM_ALIASES } from "@ggts-sh/spec";
 

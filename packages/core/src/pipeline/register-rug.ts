@@ -2,8 +2,6 @@
  * Granular registration (#1420): geom rug. Imported by the matching <Geom*>
  * shell or by spec-driven apps opting into this family without registerAll().
  * Composed by the register-all modules.
- *
- * @lifecycle experimental
  */
 import type { GeometryBatch } from "../scene.js";
 import { rugBatch } from "./geometry-rug.js";

@@ -2,8 +2,6 @@
  * Granular registration (#1420): geom boxplot + stat boxplot. Imported by the matching <Geom*>
  * shell or by spec-driven apps opting into this family without registerAll().
  * Composed by the register-all modules.
- *
- * @lifecycle experimental
  */
 import { boxplotBatches } from "./geometry-boxplot.js";
 import { buildBoxplotFrame } from "./frame-stats-boxplot.js";

@@ -138,9 +138,7 @@ in a browser for callbacks, keyboard navigation, and hydration.
 ## Release status and license
 
 Pre-1.0; package manifests hold the current version. See
-[`lifecycle.json`](lifecycle.json),
-[Lifecycle](https://ggts.sh/guide/lifecycle),
-[Production](https://ggts.sh/guide/production), and
+[Production](https://ggts.sh/guide/production) and
 [Upgrading](https://ggts.sh/guide/upgrading) (including
 [migrating from `ggsvelte`](https://ggts.sh/guide/upgrading#0-42-to-0-43)).
 

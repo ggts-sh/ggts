@@ -78,7 +78,7 @@ export const TOP_LEVEL_ROUTES: readonly DocsRouteRecord[] = [
     path: "/reference",
     title: "Reference — ggts",
     description:
-      "Geom, guide, labs, axes, labels, interaction, CLI, diagnostic, lifecycle, and PortableSpec contracts.",
+      "Geom, guide, labs, axes, labels, interaction, CLI, diagnostic, and PortableSpec contracts.",
     canonicalPath: "/reference",
     kind: "page",
     index: true,

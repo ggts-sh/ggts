@@ -17,9 +17,8 @@ migration note here.
 - Run strict type, build, render, and visual checks before deploying.
 - Follow a stable diagnostic anchor if blocked; roll package versions back together if needed.
 
-The accepted lifecycle and deprecation policy remains in
-[Lifecycle and editions](/guide/lifecycle#lifecycle-tags); this page applies it
-rather than creating a second policy.
+A spec that carries an \`edition\` keeps its default look after an upgrade: see
+[Defaults editions](/guide/production#defaults-editions).
 
 ## 0.63 to 0.64
 

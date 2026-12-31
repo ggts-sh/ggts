@@ -1,6 +1,5 @@
 /**
  * Catalog-driven errors and advisories guide markdown for gen-llms.
- * Lifecycle guide markdown lives in llms-lifecycle-docs.ts.
  */
 import { ADVISORY_CATALOG } from "@ggts-sh/core";
 import { LINT_CATALOG } from "@ggts-sh/spec";

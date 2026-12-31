@@ -1,9 +1,8 @@
 import { describe, expect, it } from "bun:test";
 
 import { DOCS_ROUTES } from "../apps/docs/src/lib/generated/routes.ts";
-import lifecycle from "../lifecycle.json";
 import { createDocsRouteInventory } from "./docs-route-inventory.ts";
-import { GETTING_STARTED_MD, guidePages, type LifecycleDoc } from "./gen-llms.ts";
+import { GETTING_STARTED_MD, guidePages } from "./gen-llms.ts";
 import {
   QUICKSTART_BUILDER_FRAGMENT,
   QUICKSTART_CLI_FRAGMENT,
@@ -23,9 +22,7 @@ describe("progressive Docs journey", () => {
       sitemap: true,
       navigation: { section: "Start", label: "Getting started", order: 1 },
     });
-    const page = guidePages(lifecycle as unknown as LifecycleDoc).find(
-      (entry) => entry.slug === "getting-started",
-    );
+    const page = guidePages().find((entry) => entry.slug === "getting-started");
     expect(page?.markdown).toContain("# Getting started");
     expect(page?.markdown).toContain("/reference/geoms");
   });
@@ -36,7 +33,7 @@ describe("progressive Docs journey", () => {
       ["/guide/production", "Production", 30, "/reference/cli"],
     ] as const;
     const inventory = createDocsRouteInventory();
-    const pages = guidePages(lifecycle as unknown as LifecycleDoc);
+    const pages = guidePages();
     for (const [path, section, order, evidence] of expected) {
       const route = inventory.find((entry) => entry.path === path);
       expect(route?.navigation).toMatchObject({ section, order });

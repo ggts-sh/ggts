@@ -4,10 +4,6 @@
 // Browser-only for canvas/DOM observers; renderToSVGString never touches this
 // module (always all-SVG).
 //
-// Lifecycle (Hadley lesson 13; meanings in CONTRIBUTING.md): tags collected
-// into lifecycle.json by scripts/gen-lifecycle.ts.
-// @lifecycle-default experimental
-//
 // Implementation split (same package surface):
 //   canvas-dom.ts      — cssColorResolver / sizeCanvasForDpr / drawClippedToPanel
 //   canvas-entry.ts    — @ggts-sh/core/canvas lazy-loaded canvas drawer entrypoint

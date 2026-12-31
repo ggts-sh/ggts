@@ -1,6 +1,7 @@
 # 0013 — Post-0.1 migration policy: upgrade checks, migrations, codemods
 
-- **Status:** accepted
+- **Status:** accepted; "Versioning and support windows" superseded for 1.x
+  releases by decision 0027
 - **Date:** 2026-07-18
 - **Scope:** issue #7 — versioned migration policy, deprecated-surface and
   ambiguous-capability checks, codemod evaluation, migration docs wiring.
@@ -22,6 +23,9 @@ artifacts, and defers machinery that has no real case yet to trigger-bound
 follow-up issues rather than shipping it dormant.
 
 ## Versioning and support windows
+
+These rules apply to 0.x releases. From 1.0.0, decision 0027 applies: a
+deprecated export works until the next major release.
 
 - Pre-1.0, breaking changes ride **minor** releases. The linked changeset
   group (`spec`/`core`/`svelte`) versions together.

@@ -7,7 +7,6 @@
  * - `llms-markdown.ts` — minimal markdown renderer
  * - `llms-guide-content.ts` — guide prose constants + interaction reference
  * - `llms-diagnostic-docs.ts` — errors + advisories catalog builders
- * - `llms-lifecycle-docs.ts` — lifecycle guide builder + LifecycleDoc
  * - this file — guidePages, llms surfaces, public re-exports
  *
  * Everything here is pure (data in, string out) and unit-tested in
@@ -32,7 +31,6 @@ import {
   UPGRADING_MD,
 } from "./llms-guide-content";
 import { buildAdvisoriesMd, buildErrorsMd } from "./llms-diagnostic-docs";
-import { buildLifecycleMd, type LifecycleDoc } from "./llms-lifecycle-docs";
 
 export { buildDiagnosticDocs } from "./diagnostic-docs";
 export { extractMarkdownHeadings, renderMarkdown, type MarkdownHeading } from "./llms-markdown";
@@ -51,7 +49,6 @@ export {
   type InteractionReferenceEntry,
 } from "./llms-guide-content";
 export { buildAdvisoriesMd, buildErrorsMd } from "./llms-diagnostic-docs";
-export { buildLifecycleMd, type LifecycleDoc } from "./llms-lifecycle-docs";
 
 export interface LlmsExampleEntry {
   id: string;
@@ -78,7 +75,7 @@ export interface GuidePage {
   markdown: string;
 }
 
-export function guidePages(lifecycle: LifecycleDoc): GuidePage[] {
+export function guidePages(): GuidePage[] {
   const markdownBySlug: Record<GuideSlug, string> = {
     agents: AGENTS_MD,
     "getting-started": GETTING_STARTED_MD,
@@ -91,7 +88,6 @@ export function guidePages(lifecycle: LifecycleDoc): GuidePage[] {
     "interaction-reference": INTERACTION_REFERENCE_MD,
     errors: buildErrorsMd(),
     advisories: buildAdvisoriesMd(),
-    lifecycle: buildLifecycleMd(lifecycle),
     upgrading: UPGRADING_MD,
   };
 

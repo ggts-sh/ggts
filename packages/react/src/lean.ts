@@ -3,10 +3,9 @@
 // spec/core so one install is enough. `@ggts-sh/react` re-exports this file
 // after it calls registerBasic(); here apps call the register functions for
 // the geoms and scale kinds they use.
-// @lifecycle-default experimental
 
-/** @lifecycle stable-intent */ export { GGPlot } from "./GGPlot.js";
-/** @lifecycle experimental */ export { GGPlotStatic } from "./GGPlotStatic.js";
+export { GGPlot } from "./GGPlot.js";
+export { GGPlotStatic } from "./GGPlotStatic.js";
 export type { GGPlotStaticHandle, GGPlotStaticProps } from "./static-plot-props.js";
 export type { GGPlotHandle, GGPlotProps } from "./plot-props.js";
 export { createPlotInteraction } from "./interaction.js";

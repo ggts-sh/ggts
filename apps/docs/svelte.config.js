@@ -28,11 +28,9 @@ export default {
       // The shared example corpus (plan: "one source, three uses"). The docs
       // site is one consumer; tests/visual and llms-full.txt are the others.
       $examples: "../../examples",
-      // Shared doc-content generators (guide markdown + llms surfaces) and
-      // the generated lifecycle artifact — single sources, bun-tested at the
-      // repo root (scripts/gen-llms/, scripts/gen-lifecycle.test.ts).
+      // Shared doc-content generators (guide markdown + llms surfaces),
+      // bun-tested at the repo root (scripts/gen-llms/).
       $scripts: "../../scripts",
-      $lifecycle: "../../lifecycle.json",
     },
   },
 };

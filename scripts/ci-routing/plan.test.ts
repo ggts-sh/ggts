@@ -47,7 +47,6 @@ describe("planJobs", () => {
     for (const path of [
       "scripts/gen-llms.ts",
       "scripts/llms-diagnostic-docs.ts",
-      "scripts/llms-lifecycle-docs.ts",
       "scripts/docs-seo.ts",
       "scripts/docs-seo-image.ts",
       "scripts/docs-seo.test.ts",
@@ -79,14 +78,6 @@ describe("planJobs", () => {
     );
     expect(plan.pages).toBe(true);
     expect(plan.vr).toBe(true);
-  });
-
-  test("lifecycle.json schedules pages without VR", () => {
-    const plan = planJobs(classifyChangedPaths(["lifecycle.json"]));
-    expect(plan.pages).toBe(true);
-    expect(plan.vr).toBe(false);
-    expect(plan.unit).toBe(true);
-    expect(plan.docs_journeys).toBe(true);
   });
 
   test("examples schedule VR and docs_journeys and packages_dist", () => {
@@ -223,7 +214,7 @@ describe("planJobs", () => {
     expect(plan.consumer).toBe(true);
   });
 
-  test("svelte-only changes run unit (lifecycle) and bench_smoke (retained-memory)", () => {
+  test("svelte-only changes run unit (generated shells) and bench_smoke (retained-memory)", () => {
     const plan = planJobs(classifyChangedPaths(["packages/svelte/src/lib/index.ts"]));
     expect(plan.unit).toBe(true);
     expect(plan.bench_smoke).toBe(true);
@@ -240,7 +231,9 @@ describe("planJobs", () => {
   });
 
   test("packages_dist follows component/consumer/interaction_perf consumers, not unit-only", () => {
-    expect(planJobs(classifyChangedPaths(["scripts/gen-lifecycle.ts"])).packages_dist).toBe(false);
+    expect(planJobs(classifyChangedPaths(["scripts/gen-geom-children.ts"])).packages_dist).toBe(
+      false,
+    );
     expect(planJobs(classifyChangedPaths(["packages/core/src/x.ts"])).packages_dist).toBe(true);
     expect(planJobs(classifyChangedPaths(["spikes/browser/foo.ts"])).packages_dist).toBe(true);
     expect(planJobs(classifyChangedPaths(["scripts/consumer-compat.ts"])).packages_dist).toBe(true);

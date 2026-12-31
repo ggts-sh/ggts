@@ -6,7 +6,13 @@ import type { DocsSearchEntry } from "../apps/docs/src/lib/search-types.ts";
 
 const winners = [
   ["scale-scheme-type", "/guide/errors#scale-scheme-type"],
-  ["GGPlot", "/guide/lifecycle#ggts-sh-svelte"],
+  ["GGPlot", "/guide/getting-started"],
+  ["GeomPoint", "/reference/geoms/point"],
+  ["scale_x_log10", "/reference/scales/x_log10"],
+  ["coord_fixed", "/reference/coords/fixed"],
+  ["guide_legend", "/reference/guides/legend"],
+  ["ThemeHrbr", "/reference/themes#components"],
+  ["renderToSVGString", "/guide/getting-started#headless-rendering"],
   ["--max-marks", "/reference/cli#max-marks"],
   ["--id-prefix", "/reference/cli#id-prefix"],
   ["date axis", "/guide/scales-guides#date-and-time-axes"],

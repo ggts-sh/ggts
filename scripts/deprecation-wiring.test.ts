@@ -17,18 +17,15 @@ import { describe, expect, it } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import type { LifecycleDoc } from "./gen-llms.ts";
 import { guidePages, renderMarkdown } from "./gen-llms.ts";
 
 const ROOT = join(import.meta.dir, "..");
 const GUIDE_URL_BASE = "https://ggts.sh/guide/";
 
-const lifecycle = JSON.parse(readFileSync(join(ROOT, "lifecycle.json"), "utf8")) as LifecycleDoc;
-
 /** slug → set of heading anchors rendered by the docs site. */
 function guideAnchors(): Map<string, Set<string>> {
   const anchors = new Map<string, Set<string>>();
-  for (const page of guidePages(lifecycle)) {
+  for (const page of guidePages()) {
     const ids = [...renderMarkdown(page.markdown).matchAll(/<h\d id="([^"]+)"/g)].map(
       (match) => match[1]!,
     );

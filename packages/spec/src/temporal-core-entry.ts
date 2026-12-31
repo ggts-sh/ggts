@@ -4,11 +4,7 @@
  * Owns fast-reject ISO/UTC parsing, shared temporal constants and rules,
  * timezone validity caching, and single-pass lean column classification
  * without loading `temporal-polyfill` or `typebox`.
- *
- * Lifecycle (Hadley lesson 13; meanings in CONTRIBUTING.md): tags collected
- * into lifecycle.json by scripts/gen-lifecycle.ts.
  */
-// @lifecycle-default experimental
 
 export { canonicalTemporalParserKey, isLeapYear, isoEpochMs } from "./temporal-iso.js";
 export {

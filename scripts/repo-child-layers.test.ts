@@ -21,10 +21,9 @@ import { describe, expect, it } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
-import lifecycle from "../lifecycle.json";
 import { migratePlotProps } from "../packages/svelte/src/lib/codemod/migrate-plot-props.ts";
 import { deprecatedGrammarPropPattern } from "../packages/svelte/src/lib/layers/grammar-families.ts";
-import { guidePages, type LifecycleDoc } from "./gen-llms.ts";
+import { guidePages } from "./gen-llms.ts";
 import { codeBlocks } from "./guide-code-contract.ts";
 import { foldSakura, QUICKSTART_PAGE_FILENAME, SAKURA_STEPS } from "./quickstart.ts";
 import { SEQUENTIAL_RASTER_SNIPPET } from "../apps/docs/src/lib/theme-specimens/snippets.ts";
@@ -107,7 +106,7 @@ const DEPRECATED_PROP = deprecatedGrammarPropPattern();
 const SHOWS_THE_OLD_FORM = new Set(["upgrading"]);
 
 describe("the guide teaches child layers, not deprecated grammar props", () => {
-  const pages = guidePages(lifecycle as unknown as LifecycleDoc);
+  const pages = guidePages();
 
   it("finds guide pages to check", () => {
     expect(pages.length).toBeGreaterThan(10);

@@ -2,8 +2,6 @@
  * Granular registration for post-stat coordinate transforms, path projection,
  * and adaptive segment tessellation.
  * <CoordTransform> (Svelte) and registerPolar() call this.
- *
- * @lifecycle experimental
  */
 import { buildPanelCoordProjector, scalesForCoordExpand } from "../coord-projector.js";
 

@@ -7,9 +7,6 @@
  * hosts embedding the CLI (test harnesses, sandbox runners) can call it
  * without spawning a process.
  */
-// Every export needs a lifecycle tag; the header default is read
-// into lifecycle.json by scripts/gen-lifecycle.ts.
-// @lifecycle-default experimental
 export { runCLI } from "@ggts-sh/core";
 export type { CLIIO } from "@ggts-sh/core";
 

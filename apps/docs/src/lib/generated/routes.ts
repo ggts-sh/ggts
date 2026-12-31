@@ -74,7 +74,7 @@ export const DOCS_ROUTES = [
     path: "/reference",
     title: "Reference — ggts",
     description:
-      "Geom, guide, labs, axes, labels, interaction, CLI, diagnostic, lifecycle, and PortableSpec contracts.",
+      "Geom, guide, labs, axes, labels, interaction, CLI, diagnostic, and PortableSpec contracts.",
     canonicalPath: "/reference",
     kind: "page",
     index: true,
@@ -10946,6 +10946,11 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
+        id: "defaults-editions",
+        title: "Defaults editions",
+        level: 2,
+      },
+      {
         id: "compatibility",
         title: "Compatibility",
         level: 2,
@@ -12571,233 +12576,6 @@ export const DOCS_ROUTES = [
       {
         id: "percent-labels-out-of-range",
         title: "percent-labels-out-of-range",
-        level: 3,
-      },
-    ],
-  },
-  {
-    path: "/guide/lifecycle",
-    title: "Lifecycle & editions — ggts",
-    description: "API stability tags per export, and the defaults-edition mechanism.",
-    canonicalPath: "/guide/lifecycle",
-    kind: "page",
-    index: true,
-    sitemap: true,
-    shell: "docs",
-    navigation: {
-      section: "Reference",
-      label: "Lifecycle & editions",
-      order: 66,
-    },
-    headings: [
-      {
-        id: "lifecycle-tags",
-        title: "Lifecycle tags",
-        level: 2,
-      },
-      {
-        id: "defaults-editions",
-        title: "Defaults editions",
-        level: 2,
-      },
-      {
-        id: "ggts-sh-spec",
-        title: "@ggts-sh/spec",
-        level: 2,
-      },
-      {
-        id: "experimental-934",
-        title: "experimental (934)",
-        level: 3,
-      },
-      {
-        id: "stable-intent-8",
-        title: "stable-intent (8)",
-        level: 3,
-      },
-      {
-        id: "ggts-sh-spec-portable",
-        title: "@ggts-sh/spec (./portable)",
-        level: 2,
-      },
-      {
-        id: "experimental-21",
-        title: "experimental (21)",
-        level: 3,
-      },
-      {
-        id: "ggts-sh-spec-temporal-core",
-        title: "@ggts-sh/spec (./temporal-core)",
-        level: 2,
-      },
-      {
-        id: "experimental-32",
-        title: "experimental (32)",
-        level: 3,
-      },
-      {
-        id: "ggts-sh-core",
-        title: "@ggts-sh/core",
-        level: 2,
-      },
-      {
-        id: "experimental-430",
-        title: "experimental (430)",
-        level: 3,
-      },
-      {
-        id: "stable-intent-2",
-        title: "stable-intent (2)",
-        level: 3,
-      },
-      {
-        id: "ggts-sh-core-interaction",
-        title: "@ggts-sh/core (./interaction)",
-        level: 2,
-      },
-      {
-        id: "experimental-316",
-        title: "experimental (316)",
-        level: 3,
-      },
-      {
-        id: "ggts-sh-core-data",
-        title: "@ggts-sh/core (./data)",
-        level: 2,
-      },
-      {
-        id: "experimental-21-2",
-        title: "experimental (21)",
-        level: 3,
-      },
-      {
-        id: "ggts-sh-core-render",
-        title: "@ggts-sh/core (./render)",
-        level: 2,
-      },
-      {
-        id: "experimental-43",
-        title: "experimental (43)",
-        level: 3,
-      },
-      {
-        id: "ggts-sh-core-headless",
-        title: "@ggts-sh/core (./headless)",
-        level: 2,
-      },
-      {
-        id: "experimental-42",
-        title: "experimental (42)",
-        level: 3,
-      },
-      {
-        id: "ggts-sh-core-headless-register",
-        title: "@ggts-sh/core (./headless/register)",
-        level: 2,
-      },
-      {
-        id: "experimental-24",
-        title: "experimental (24)",
-        level: 3,
-      },
-      {
-        id: "ggts-sh-core-temporal",
-        title: "@ggts-sh/core (./temporal)",
-        level: 2,
-      },
-      {
-        id: "experimental-11",
-        title: "experimental (11)",
-        level: 3,
-      },
-      {
-        id: "ggts-sh-core-dom",
-        title: "@ggts-sh/core (./dom)",
-        level: 2,
-      },
-      {
-        id: "experimental-35",
-        title: "experimental (35)",
-        level: 3,
-      },
-      {
-        id: "ggts-sh-core-canvas",
-        title: "@ggts-sh/core (./canvas)",
-        level: 2,
-      },
-      {
-        id: "experimental-10",
-        title: "experimental (10)",
-        level: 3,
-      },
-      {
-        id: "ggts-sh-core-export",
-        title: "@ggts-sh/core (./export)",
-        level: 2,
-      },
-      {
-        id: "experimental-5",
-        title: "experimental (5)",
-        level: 3,
-      },
-      {
-        id: "ggts-sh-core-svg-live",
-        title: "@ggts-sh/core (./svg-live)",
-        level: 2,
-      },
-      {
-        id: "experimental-7",
-        title: "experimental (7)",
-        level: 3,
-      },
-      {
-        id: "ggts-sh-compose",
-        title: "@ggts-sh/compose",
-        level: 2,
-      },
-      {
-        id: "experimental-82",
-        title: "experimental (82)",
-        level: 3,
-      },
-      {
-        id: "ggts-sh-svelte",
-        title: "@ggts-sh/svelte",
-        level: 2,
-      },
-      {
-        id: "experimental-557",
-        title: "experimental (557)",
-        level: 3,
-      },
-      {
-        id: "stable-intent-239",
-        title: "stable-intent (239)",
-        level: 3,
-      },
-      {
-        id: "ggts-sh-react",
-        title: "@ggts-sh/react",
-        level: 2,
-      },
-      {
-        id: "experimental-383",
-        title: "experimental (383)",
-        level: 3,
-      },
-      {
-        id: "stable-intent-1",
-        title: "stable-intent (1)",
-        level: 3,
-      },
-      {
-        id: "ggts-sh-cli",
-        title: "@ggts-sh/cli",
-        level: 2,
-      },
-      {
-        id: "experimental-3",
-        title: "experimental (3)",
         level: 3,
       },
     ],

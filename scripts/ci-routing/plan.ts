@@ -76,7 +76,7 @@ function anyTrue(...values: readonly boolean[]): boolean {
  * - unit also covers docs/examples/workflows/svelte (script tests live only there)
  * - consumer follows consumer harness scripts as well as packages
  * - bench_smoke follows svelte (retained-memory imports inspection)
- * - docs generators (gen-llms / lifecycle.json) sit on the docs lane → pages
+ * - docs generators (gen-llms) sit on the docs lane → pages
  * - pixel VR follows package surface, examples, visual tests, or docs_render only
  * - docs_journeys covers non-pixel Playwright structure/a11y for docs content PRs
  * - workers run unit (own bun suite when present) + build (type-aware lint / knip)

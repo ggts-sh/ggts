@@ -139,8 +139,8 @@ function wrapDepFailure(
   self: { path: string; regenerateWith: string; label: string },
 ): never {
   if (error instanceof ArtifactError) {
-    // Keep the immediate dependency so multi-hop DAGs retain the full chain
-    // (search → routes → lifecycle). Flattening dropped intermediate gens.
+    // Keep the immediate dependency so multi-hop DAGs retain the full chain.
+    // Flattening dropped intermediate gens.
     throw new ArtifactError({
       status: error.status,
       path: self.path,

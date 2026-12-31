@@ -7,7 +7,6 @@ const KIND_PRIORITY: Record<DocsSearchKind, number> = {
   page: 70,
   heading: 70,
   example: 40,
-  lifecycle: 30,
 };
 
 function normalize(value: string): string {

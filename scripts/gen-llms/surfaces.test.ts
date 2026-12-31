@@ -4,18 +4,12 @@
  * release facts come from the code, not hand-edited prose.
  */
 import { describe, expect, it } from "bun:test";
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
 
 import { EXAMPLES } from "../../examples/manifest.ts";
-import { buildLlmsFull, buildLlmsIndex, guidePages, type LifecycleDoc } from "../gen-llms.ts";
-
-const lifecycle = JSON.parse(
-  readFileSync(join(import.meta.dir, "..", "..", "lifecycle.json"), "utf8"),
-) as LifecycleDoc;
+import { buildLlmsFull, buildLlmsIndex, guidePages } from "../gen-llms.ts";
 
 describe("llms surfaces", () => {
-  const pages = guidePages(lifecycle);
+  const pages = guidePages();
 
   it("publishes absolute canonical links and implementation-derived release facts", () => {
     const txt = buildLlmsIndex(pages.slice(0, 1), EXAMPLES.slice(0, 1), {
@@ -49,6 +43,7 @@ describe("llms surfaces", () => {
     expect(pages.map((page) => page.slug)).toContain("upgrading");
     expect(pages.map((page) => page.slug)).toContain("production");
     expect(pages.map((page) => page.slug)).not.toContain("compatibility");
+    expect(pages.map((page) => page.slug)).not.toContain("lifecycle");
     expect(pages.map((page) => page.slug)).not.toContain("themes-color");
     expect(pages.map((page) => page.slug)).not.toContain("data-mappings");
   });

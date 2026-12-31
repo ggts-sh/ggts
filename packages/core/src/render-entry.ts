@@ -6,11 +6,7 @@
  * geoms. Identity charts (scatter, line, bar, area) stay on this graph.
  *
  * Full grammar: import from `@ggts-sh/core` instead.
- *
- * Lifecycle (Hadley lesson 13; meanings in CONTRIBUTING.md): tags collected
- * into lifecycle.json by scripts/gen-lifecycle.ts.
  */
-// @lifecycle-default experimental
 // Side-effect contract of this subpath: importing `@ggts-sh/core/render`
 // registers basic geom batches, basic stat frames, facets, coord transforms,
 // and polar coordinates (identity charts).

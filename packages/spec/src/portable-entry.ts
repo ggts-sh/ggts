@@ -4,11 +4,7 @@
  * Exports the fluent builder without TypeBox: `.spec()` is an alias of
  * `.toPortable()` (normalize only). Use this from chart render bundles;
  * keep `@ggts-sh/spec` + `.spec()` / `validate()` for agent authoring.
- *
- * Lifecycle (Hadley lesson 13; meanings in CONTRIBUTING.md): tags collected
- * into lifecycle.json by scripts/gen-lifecycle.ts.
  */
-// @lifecycle-default experimental
 
 export type {
   AuthoringCellValue,

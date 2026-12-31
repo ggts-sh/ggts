@@ -19,8 +19,8 @@ import { defineConfig } from "vite";
  */
 export default defineConfig({
   plugins: [sveltekit()],
-  // The example corpus, shared doc generators (scripts/), and lifecycle.json
-  // live outside the app root at the repo level.
+  // The example corpus and shared doc generators (scripts/) live outside the
+  // app root at the repo level.
   server: { fs: { allow: ["../.."] } },
   build: {
     rolldownOptions: {

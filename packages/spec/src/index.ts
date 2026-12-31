@@ -2,13 +2,6 @@
 // fluent builder. Zero d3, zero DOM. TypeBox is the schema source of truth
 // (decision 0004): the same definitions provide the TS types (Static<>), the
 // runtime validator, and the published JSON Schema artifact (schema/v0.json).
-//
-// Lifecycle (Hadley lesson 13; meanings in CONTRIBUTING.md): every export
-// carries a lifecycle tag, collected into the generated lifecycle.json by
-// scripts/gen-lifecycle.ts. Untagged exports inherit the file default below;
-// statements tag themselves with a one-line "@lifecycle <tag>" JSDoc marker;
-// individual names use a trailing "@lifecycle <tag>" line comment.
-// @lifecycle-default experimental
 
 // Schemas + Static types
 export { AesSchema, AreaLayerSchema, BarLayerSchema, BoxplotLayerSchema } from "./schema.js";
@@ -56,9 +49,7 @@ export type { HistogramLayer, FreqpolyLayer, HlineLayer, HlineParams } from "./s
 export type { InlineData, JitterLayer, Labs, LayerSpec, LegendSpec, LineLayer } from "./schema.js";
 export type { LineParams, PathParams, PathLayer, StepLayer, StepParams } from "./schema.js";
 export type { PointLayer, PointParams, PointPosition } from "./schema.js";
-export type {
-  PortableSpec, // @lifecycle stable-intent
-} from "./schema.js";
+export type { PortableSpec } from "./schema.js";
 export type { PositionName, PositionParams, PositionScaleSpec } from "./schema.js";
 export type { PositiveStyleScaleSpec, ShapeScaleSpec, LinetypeScaleSpec } from "./schema.js";
 export type { LinetypeName, PointShapeName, RenderBackend, RuleLayer } from "./schema.js";
@@ -89,47 +80,26 @@ export { SCALE_CAPABILITIES, STYLE_AESTHETIC_GEOMS } from "./capabilities.js";
 export { STYLE_ORDINAL_SCALE_HELPERS, scaleCapabilityCamelHelpers } from "./capabilities.js";
 export { builderScaleHelperNames } from "./capabilities.js";
 export type { ScaleCapability, StyleAesthetic } from "./capabilities.js";
-/** @lifecycle experimental */
 export { GEOM_PARAM_KEYS } from "./geom-params.js";
-/** @lifecycle experimental */
 export { GEOM_REFERENCE, SHARED_LAYER_PROPS, componentNameForGeom } from "./geom-reference.js";
-/** @lifecycle experimental */
 export { geomReferenceList } from "./geom-reference.js";
-/** @lifecycle experimental */
 export type { GeomParamDoc, GeomReferenceEntry, SharedLayerPropDoc } from "./geom-reference.js";
-/** @lifecycle experimental */
 export { STAT_REFERENCE, statReferenceList } from "./stat-reference.js";
-/** @lifecycle experimental */
 export type { StatReferenceEntry } from "./stat-reference.js";
-/** @lifecycle experimental */
 export { POSITION_REFERENCE, positionReferenceList } from "./position-reference.js";
-/** @lifecycle experimental */
 export type { PositionParamDoc, PositionReferenceEntry } from "./position-reference.js";
-/** @lifecycle experimental */
 export { COORD_REFERENCE, KNOWN_COORD_TYPES, coordReferenceList } from "./coord-reference.js";
-/** @lifecycle experimental */
 export type { CoordParamDoc, CoordReferenceEntry, CoordTypeName } from "./coord-reference.js";
-/** @lifecycle experimental */
 export { SCALE_FAMILY_LABELS, SCALE_REFERENCE, allScaleHelpers } from "./scale-reference.js";
-/** @lifecycle experimental */
 export { componentNameForScaleHelper, knownScaleSlugs } from "./scale-reference.js";
-/** @lifecycle experimental */
 export { primaryScaleHelpers, scaleReferenceByFamily } from "./scale-reference.js";
-/** @lifecycle experimental */
 export { scaleReferenceList, scaleReferencePrimaries } from "./scale-reference.js";
-/** @lifecycle experimental */
 export { slugForScaleHelper } from "./scale-reference.js";
-/** @lifecycle experimental */
 export type { ScaleAesthetic, ScaleFamily, ScaleParamDoc } from "./scale-reference.js";
-/** @lifecycle experimental */
 export type { ScaleReferenceEntry } from "./scale-reference.js";
-/** @lifecycle experimental */
 export { GUIDE_CHANNELS, GUIDE_REFERENCE, KNOWN_GUIDE_TYPES } from "./guide-reference.js";
-/** @lifecycle experimental */
 export { guideReferenceList } from "./guide-reference.js";
-/** @lifecycle experimental */
 export type { GuideChannelName, GuideParamDoc, GuideReferenceEntry } from "./guide-reference.js";
-/** @lifecycle experimental */
 export type { GuideTypeName } from "./guide-reference.js";
 
 // Temporal parsing, inference, and authoring conversions
@@ -324,7 +294,6 @@ export type { RuntimeTextLayer, RuntimeLabelLayer, RuntimeTileLayer } from "./ru
 export type { RuntimeBin2dLayer, RuntimeVlineLayer } from "./runtime.js";
 
 // Canonicalizer
-/** @lifecycle stable-intent */
 export { normalize } from "./normalize.js";
 export { normalizeChannel } from "./normalize.js";
 export type { AesInput, AreaLayerInput, BarLayerInput, BoxplotLayerInput } from "./normalize.js";
@@ -347,9 +316,7 @@ export type { TileLayerInput, Bin2dLayerInput, SpecInput, TextLayerInput } from 
 export type { LabelLayerInput, VlineLayerInput } from "./normalize.js";
 
 // Validation + agent error contract
-/** @lifecycle stable-intent */
 export { validate } from "./validate.js";
-/** @lifecycle stable-intent */
 export type { ValidateResult } from "./validate.js";
 /** TypeBox-free structural gate used by the render pipeline. */
 export {
@@ -369,10 +336,7 @@ export { DEFAULT_VALIDATE_LIMITS, effectiveChannel, STAT_COLUMNS } from "./valid
 export type { DataProfile, DataProfileField, ProfileFieldType } from "./validate-data.js";
 export type { ValidateLimits, ValidateOptions } from "./validate-data.js";
 export { didYouMean, ERROR_CODES, levenshtein } from "./errors.js";
-export {
-  SpecValidationError, // @lifecycle stable-intent
-} from "./errors.js";
-/** @lifecycle stable-intent */
+export { SpecValidationError } from "./errors.js";
 export type { SpecError, SpecErrorCode, SpecErrorFix } from "./errors.js";
 
 // Fluent builder

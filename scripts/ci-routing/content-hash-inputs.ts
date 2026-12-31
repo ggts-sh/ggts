@@ -32,7 +32,6 @@ const UNIVERSAL_CONTENT_INPUTS: readonly string[] = [
 const DOCS_SURFACE_CONTENT_INPUTS: readonly string[] = [
   "apps/docs/**",
   "examples/**",
-  "lifecycle.json",
   // apps/docs package.json build/check invoke these generators.
   "scripts/gen-docs-routes.ts",
   "scripts/docs-route-inventory.ts",
@@ -55,7 +54,6 @@ const DOCS_SURFACE_CONTENT_INPUTS: readonly string[] = [
   // $scripts imports used by docs routes / layout (typecheck + published site).
   "scripts/gen-llms.ts",
   "scripts/llms-diagnostic-docs.ts",
-  "scripts/llms-lifecycle-docs.ts",
   "scripts/llms-guide-content.ts",
   "scripts/llms-guide/**",
   "scripts/llms-markdown.ts",
@@ -113,7 +111,6 @@ export const JOB_CONTENT_INPUTS: Record<CacheableExecution, readonly string[]> =
     ".github/DISCUSSION_TEMPLATE/**",
     ".changeset/**",
     "packages/skill/**",
-    "lifecycle.json",
     "apps/docs/**",
     "examples/**",
     ".github/workflows/**",
@@ -156,7 +153,6 @@ export const JOB_CONTENT_INPUTS: Record<CacheableExecution, readonly string[]> =
     // build re-enters `bun run check` plus repo-wide type-aware lint + knip.
     "workers/**",
     "packages/skill/**",
-    "lifecycle.json",
     "support-matrix.json",
     ".oxlintrc.json",
     ".oxfmtrc.json",
@@ -257,12 +253,10 @@ export const JOB_CONTENT_INPUTS: Record<CacheableExecution, readonly string[]> =
     "examples/**",
     "tests/visual/**",
     "packages/skill/**",
-    "lifecycle.json",
     // Docs generators that schedule docs_journeys must bust this cache
     // (Codex P2: content-only scripts were omitting gen-docs-search / gallery).
     "scripts/gen-llms.ts",
     "scripts/llms-diagnostic-docs.ts",
-    "scripts/llms-lifecycle-docs.ts",
     "scripts/gen-llms/**",
     "scripts/llms-markdown.ts",
     // llms-markdown imports highlight-code for fenced-block HTML; hash it or
@@ -300,7 +294,6 @@ export const JOB_CONTENT_INPUTS: Record<CacheableExecution, readonly string[]> =
     "scripts/quickstart.ts",
     "scripts/quickstart/**",
     "scripts/gen-manifest.ts",
-    "scripts/gen-lifecycle.ts",
   ],
   consumer: [
     ...UNIVERSAL_CONTENT_INPUTS,

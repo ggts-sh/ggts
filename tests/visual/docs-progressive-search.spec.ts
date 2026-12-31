@@ -53,7 +53,7 @@ test("Docs landing and sidebar expose the full path without duplicate Reference"
   await expect(sidebar.getByRole("heading", { name: "Start" })).toHaveCount(0);
   await expect(sidebar.getByRole("heading", { name: "Core grammar" })).toHaveCount(0);
   // Overview + consolidated guide/reference chapters (Scales + Coords + Labs/Axes/Labels + Themes/Palettes).
-  await expect(sidebar.getByRole("link")).toHaveCount(27);
+  await expect(sidebar.getByRole("link")).toHaveCount(26);
   await expect(sidebar.getByRole("link", { name: "Dates without preprocessing" })).toBeVisible();
   await expectNoDocumentOverflow(page);
 
@@ -143,7 +143,7 @@ for (const chapter of [
     group: "release",
     path: "/guide/upgrading",
     heading: "Upgrade guide",
-    evidence: "/guide/lifecycle#lifecycle-tags",
+    evidence: "/guide/production#defaults-editions",
   },
 ] as const) {
   test(`${chapter.group} chapter keeps evidence and sequence navigation`, async ({ page }) => {

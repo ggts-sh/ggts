@@ -433,8 +433,8 @@
     },
     "showcase/kyoto-sakura": {
       "filename": "showcase-kyoto-sakura-light.png",
-      "sourceSha256": "ba2a39b63587d32bf8bb0c40041024110ab8256aed8ed9b4afea2d3725860e51",
-      "pngSha256": "1a14cfd51c78574ac291e801b3a02a6fd7bd04d15f9be723789432b5cac11c10"
+      "sourceSha256": "2a0ba4b8397857b5af6f31433e4cc5487b18a076d14e1fb294e10a943b4f8fc6",
+      "pngSha256": "29b47c35a0c55c9400dc6bf526f5c2cb53d2bfbba93de6178de1def7e0f7e536"
     },
     "smooth/loess-scatter": {
       "filename": "smooth-loess-scatter-light.png",

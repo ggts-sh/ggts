@@ -2,8 +2,6 @@
  * Granular registration for facet partitioning, grid/wrap layout, free-scale
  * axis sharing, strip measurement, and strip contrast diagnostics.
  * Facet shells self-register; spec-driven apps call this, registerBasic(), or registerAll().
- *
- * @lifecycle experimental
  */
 import { facetLayoutTable } from "./facet-layout-table.js";
 import { installFacetRuntime } from "./facet-registry.js";

@@ -48,6 +48,9 @@
 
 ## Lifecycle tags + defaults editions (Hadley #13)
 
+Decision 0027 removed the lifecycle tags, the generator, `lifecycle.json`, and
+the docs page. Defaults editions stay.
+
 - Index files of spec / core / core-dom / svelte carry lifecycle annotations
   (`// @lifecycle-default experimental` per file; one-line
   `/** @lifecycle ... */` statement markers; trailing `// @lifecycle ...`

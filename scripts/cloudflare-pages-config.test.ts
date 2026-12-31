@@ -72,7 +72,6 @@ describe("Cloudflare Pages project contract", () => {
       "packages/**",
       "examples/**",
       "scripts/**",
-      "lifecycle.json",
       "support-matrix.json",
       "package.json",
       "bun.lock",
