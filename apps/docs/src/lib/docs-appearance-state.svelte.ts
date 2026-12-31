@@ -17,12 +17,3 @@ if (browser) {
     docsAppearance.current = appearance;
   });
 }
-
-/**
- * Chart theme for homepage hero / grammar demo plots.
- * Light site → fivethirtyeight (light paper, editorial chrome).
- * Dark site → light (so the plot still reads as a chart on a dark frame).
- */
-export function contrastChartTheme(): "fivethirtyeight" | "light" {
-  return docsAppearance.current === "light" ? "fivethirtyeight" : "light";
-}

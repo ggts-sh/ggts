@@ -1,6 +1,7 @@
 /**
- * Guards: marketing / multi-specimen docs pages must not auto-import the
- * chart stack on mount. Intent (hover/focus/click) upgrades static shells.
+ * Guards: multi-specimen docs pages must not auto-import the chart stack on
+ * mount. Intent (hover/focus/click) upgrades static shells. The browser test
+ * `tests/visual/docs-home.spec.ts` checks the homepage.
  */
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -14,27 +15,6 @@ function read(rel: string): string {
 }
 
 describe("docs chart intent-gated load", () => {
-  it("homepage has no live chart stack import on the hero", () => {
-    const page = read("routes/+page.svelte");
-    // Title + featured examples only — no Guerry hero plot or HomeHeroPlot.
-    expect(page).not.toContain("heroStaticSvg");
-    expect(page).not.toContain("HomeHeroPlot");
-    expect(page).not.toMatch(/onMount\s*\(/);
-  });
-
-  it("loads GrammarDemoPlot only after user intent", () => {
-    const demo = read("lib/components/GrammarDemo.svelte");
-    expect(demo).toContain("observeUserIntent");
-    expect(demo).toContain("ensureLive");
-    // Static SVG has no tab stops — button is the keyboard wake path.
-    expect(demo).toContain("Load interactive chart");
-    // Restore focus into the plot after the load button unmounts (#1362).
-    expect(demo).toContain("restoreKeyboardFocus");
-    expect(demo).toContain("focusAfterUpgrade");
-    expect(demo).toContain(".gg-capture");
-    expect(demo).not.toMatch(/onMount\(\s*\(\)\s*=>\s*\{\s*void import/);
-  });
-
   it("loads ChartThemeLab and ThemeSpecimen only after user intent", () => {
     const lab = read("lib/components/ChartThemeLab.svelte");
     expect(lab).toContain("observeUserIntent");

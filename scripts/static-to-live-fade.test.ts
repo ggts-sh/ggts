@@ -8,7 +8,6 @@ import { describe, expect, it } from "bun:test";
 
 const ROOT = join(import.meta.dir, "..");
 const FRAME = join(ROOT, "apps/docs/src/lib/components/ExampleLiveFrame.svelte");
-const GRAMMAR = join(ROOT, "apps/docs/src/lib/components/GrammarDemo.svelte");
 
 function styleBlock(source: string): string {
   const match = source.match(/<style[^>]*>([\s\S]*?)<\/style>/);
@@ -17,7 +16,6 @@ function styleBlock(source: string): string {
 
 describe("static-to-live shell fade", () => {
   const frame = readFileSync(FRAME, "utf8");
-  const grammar = readFileSync(GRAMMAR, "utf8");
 
   it("fades the example preview, not the live host", () => {
     const css = styleBlock(frame);
@@ -33,16 +31,5 @@ describe("static-to-live shell fade", () => {
     expect(frame).toMatch(/shellVisible/);
     expect(frame).toMatch(/ontransitionend/);
     expect(frame).toMatch(/\{#if shellVisible\}/);
-  });
-
-  it("overlaps GrammarDemo static and live without fading marks", () => {
-    const css = styleBlock(grammar);
-    expect(css).toMatch(
-      /\.grammar-static-wrap[^{]*\{[^}]*opacity\s+var\(--site-duration-popover\)\s+var\(--site-ease-out\)/s,
-    );
-    expect(css).toMatch(/\.grammar-static-wrap\.fade-out[^{]*\{[^}]*opacity:\s*0/s);
-    expect(css).not.toMatch(/\.grammar-live[^{]*\{[^}]*transition/s);
-    expect(grammar).toMatch(/liveReady/);
-    expect(grammar).toMatch(/if \(!liveReady\) restoreKeyboardFocus = true/);
   });
 });

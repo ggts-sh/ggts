@@ -26,6 +26,14 @@ export const SANDBOX_PROMPT = `Read node_modules/@ggts-sh/skill/SKILL.md. The Po
 Run npm exec -- ggts check chart.json, read its diagnostics, and fix any errors.
 Render chart.svg with npm exec -- ggts render chart.json and inspect the chart.`;
 
+/** For an agent in a project that does not have ggts. */
+export const PROJECT_PROMPT = `Add ggts to this project. ggts draws charts from a JSON spec, with ggplot2's grammar of graphics.
+Install the CLI and the skill: bun add --dev @ggts-sh/cli @ggts-sh/skill
+Read node_modules/@ggts-sh/skill/SKILL.md. The PortableSpec schema is https://ggts.sh/schema/v1.json.
+Ask me which data to chart. Save the PortableSpec to chart.json.
+Run bunx ggts check chart.json, read its diagnostics, and fix any errors.
+Render chart.svg with bunx ggts render chart.json > chart.svg and inspect the chart.`;
+
 export const REACT_QUICKSTART_SOURCE = `"use client";
 
 import { GGPlot, registerAll, type PortableSpec } from "@ggts-sh/react";

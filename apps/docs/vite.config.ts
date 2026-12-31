@@ -35,6 +35,13 @@ export default defineConfig({
               test: /[\\/]node_modules[\\/]svelte[\\/]/,
               priority: 30,
             },
+            // Every page uses this helper of Vite for its dynamic imports. In a
+            // chart chunk, it makes every page load all the chart code.
+            {
+              name: "vite-preload-helper",
+              test: /vite[\\/]preload-helper/,
+              priority: 30,
+            },
             // Pure teaching datasets — not the GGPlot runtime.
             {
               name: "ggsvelte-data",

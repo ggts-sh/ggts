@@ -2,302 +2,287 @@
   import { base } from "$app/paths";
 
   import CodeTabs from "$lib/CodeTabs.svelte";
-  import { FEATURED_EXAMPLES, galleryCatalog } from "$lib/catalog/gallery";
   import BenchmarkTabs from "$lib/components/BenchmarkTabs.svelte";
-  import GrammarDemo from "$lib/components/GrammarDemo.svelte";
-  import { EXAMPLES } from "$lib/examples-manifest";
-  import { HOME_CODE_PATH_TABS } from "$lib/home-code-path";
+  import CopyPrompt from "$lib/components/CopyPrompt.svelte";
+  import ExampleCard from "$lib/components/ExampleCard.svelte";
+  import InteractiveChart from "$lib/components/InteractiveChart.svelte";
+  import UiButton from "$lib/components/UiButton.svelte";
 
   import type { PageProps } from "./$types";
 
   const { data }: PageProps = $props();
-
-  const entries = galleryCatalog(EXAMPLES);
-  const featured = FEATURED_EXAMPLES.map((item) =>
-    entries.find((entry) => entry.id === item.id)!,
-  );
-  const tabs = HOME_CODE_PATH_TABS;
 </script>
 
-<section class="home-hero" aria-labelledby="home-heading">
-  <h1 id="home-heading">
-    ggts is a <span class="hero-fast">fast</span> agent-native implementation of the
-    grammar of graphics in TypeScript
-  </h1>
-  <div>
-    <BenchmarkTabs />
-    <p class="benchmark-source">
+<section class="hero split" aria-labelledby="home-heading">
+  <div class="pitch">
+    <h1 id="home-heading">ggplot2’s grammar of graphics, in TypeScript</h1>
+    <p>
+      ggts draws fast SVG and canvas charts in React and Svelte, and it checks
+      the JSON specs that agents write.
+    </p>
+    <div class="actions" role="group" aria-label="Start">
+      <UiButton variant="primary" href={`${base}/guide/getting-started`}
+        >Get started</UiButton
+      >
+      <CopyPrompt prompt={data.prompt} />
+    </div>
+  </div>
+  <div class="chart-card kyoto">
+    <InteractiveChart
+      title="Kyoto cherry blossoms"
+      {...data.kyoto}
+      load={() => import("$lib/home/KyotoPlot.svelte")}
+    />
+  </div>
+</section>
+
+<section aria-labelledby="transfer-heading">
+  <header>
+    <h2 id="transfer-heading">From ggplot2 to TypeScript</h2>
+    <p>Aesthetics and geoms keep their ggplot2 names.</p>
+  </header>
+  <div class="transfer">
+    <CodeTabs
+      tabs={data.transfer.tabs}
+      height={`${String(data.transfer.chart.height.wide)}px`}
+    />
+    <div class="chart-card" style:background={data.transfer.paper}>
+      <InteractiveChart
+        title="Penguin flippers and body mass"
+        {...data.transfer.chart}
+        load={() => import("$lib/home/transfer/Chart.svelte")}
+      />
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="themes-heading">
+  <header>
+    <h2 id="themes-heading">Themes</h2>
+    <p><a href={`${base}/themes`}>All themes</a></p>
+  </header>
+  <ul class="themes">
+    {#each data.themes as { theme, paper, svg } (theme)}
+      <li>
+        <a href={`${base}/themes`} aria-label={`${theme} theme`}>
+          <span class="theme-chart" style:background={paper}>
+            <!-- eslint-disable-next-line svelte/no-at-html-tags -- SVG text from renderToSVGString -->
+            {@html svg}
+          </span>
+          <strong>{theme}</strong>
+        </a>
+      </li>
+    {/each}
+  </ul>
+</section>
+
+<section aria-labelledby="gallery-heading">
+  <header>
+    <h2 id="gallery-heading">Gallery</h2>
+    <p><a href={`${base}/examples`}>All examples</a></p>
+  </header>
+  <ul class="examples">
+    {#each data.examples as example (example.id)}
+      <li><ExampleCard {...example} /></li>
+    {/each}
+  </ul>
+</section>
+
+<section class="split" aria-labelledby="benchmarks-heading">
+  <div class="pitch">
+    <h2 id="benchmarks-heading">Benchmarks</h2>
+    <p>Median time to draw or update an SVG chart in Chromium.</p>
+    <p>
       <a href="https://github.com/ggts-sh/ggts/tree/main/benchmarks/competitive"
         >Benchmarks on GitHub</a
       >
     </p>
   </div>
-</section>
-
-<section class="home-featured" aria-label="Examples">
-  <header>
-    <a href={`${base}/examples`}>Gallery</a>
-  </header>
-  <ol>
-    {#each featured as entry (entry.id)}
-      <li>
-        <a href={`${base}/examples/${entry.id}`} aria-label={entry.title}>
-          <figure>
-            <div class="preview-paper">
-              <img
-                src={`${base}${entry.previewPath}`}
-                alt=""
-                width="640"
-                height={entry.vrHeight ?? 400}
-              />
-            </div>
-          </figure>
-        </a>
-      </li>
-    {/each}
-  </ol>
-</section>
-
-<section class="code-path" aria-labelledby="code-path-heading">
-  <div class="code-path-chart">
-    <GrammarDemo
-      staticSvgLightSite={data.grammarStaticSvgLightSite}
-      staticSvgDarkSite={data.grammarStaticSvgDarkSite}
-    />
-  </div>
-  <div class="code-path-copy">
-    <h2 id="code-path-heading">
-      Frameworks for builders, JSON for embedded agents.
-    </h2>
-    <p>
-      Frameworks for when humans need them. CLI validation for when embedded
-      agents need to write JSON specs.
-    </p>
-  </div>
-  <div class="code-path-tabs">
-    <CodeTabs {tabs} />
-  </div>
-</section>
-
-<section class="evidence" aria-labelledby="evidence-heading">
-  <h2 id="evidence-heading">Docs</h2>
-  <dl>
-    <div>
-      <dt>Getting started</dt>
-      <dd>
-        <a href={`${base}/guide/getting-started`}>Install and render a chart</a>
-      </dd>
-    </div>
-    <div>
-      <dt>Themes</dt>
-      <dd>
-        <a href={`${base}/themes`}>Built-in chart themes</a>
-      </dd>
-    </div>
-    <div>
-      <dt>Palettes</dt>
-      <dd>
-        <a href={`${base}/palettes`}
-          >Categorical palettes and sequential scales</a
-        >
-      </dd>
-    </div>
-    <div>
-      <dt>Headless SVG</dt>
-      <dd>
-        <a href={`${base}/guide/production`}>No-DOM renderer and CLI</a>
-      </dd>
-    </div>
-  </dl>
+  <BenchmarkTabs />
 </section>
 
 <style>
-  .home-hero {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: center;
-    gap: clamp(2rem, 5vw, 4.5rem);
-    min-width: 0;
-    padding: clamp(2rem, 5vw, 4rem) 0 0;
+  section {
+    padding-top: clamp(3.5rem, 7vw, 6rem);
   }
 
-  .home-hero h1 {
-    margin: 0;
-    font-size: clamp(1.9rem, 3.4vw, 3.1rem);
-    line-height: 1.04;
-    letter-spacing: -0.035em;
-  }
-
-  .hero-fast {
-    margin-right: 0.1em;
-    font-style: italic;
-  }
-
-  .benchmark-source {
-    color: var(--site-muted);
-    font-size: 0.85rem;
-  }
-
-  .home-featured {
-    padding-block: clamp(2.5rem, 5vw, 4rem) 0;
-  }
-
-  .home-featured header {
+  header {
     display: flex;
-    justify-content: flex-end;
-    margin-bottom: 1rem;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 2rem;
+    margin-bottom: 1.5rem;
   }
 
-  .evidence h2 {
-    margin: 0 0 1.25rem;
+  h2,
+  header p {
+    margin: 0;
   }
 
-  .code-path h2 {
-    max-width: 18ch;
-    margin: 0 0 0.75rem;
+  header p {
+    color: var(--site-muted);
   }
 
-  .home-featured ol {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.25rem;
+  ul {
     margin: 0;
     padding: 0;
     list-style: none;
   }
 
-  figure {
+  .split {
+    display: grid;
+    align-items: center;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+    gap: 2rem clamp(2rem, 4vw, 4rem);
+  }
+
+  .hero {
+    padding-top: clamp(1.5rem, 4vw, 3.5rem);
+  }
+
+  .pitch p {
+    max-width: 34rem;
+    margin: 0.75rem 0 0;
+    color: var(--site-muted);
+  }
+
+  .hero .pitch p {
+    margin-top: 1.25rem;
+    font-size: 1.15rem;
+    line-height: 1.55;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(2.2rem, 4.2vw, 3.6rem);
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+    text-wrap: balance;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.75rem;
+  }
+
+  .chart-card {
+    min-width: 0;
+    padding: 1.25rem;
+    border: 1px solid var(--site-line);
+    border-radius: var(--site-card-radius);
+    background: var(--site-card);
+  }
+
+  /* The chart reads these variables, so it follows the mode of the page. */
+  .kyoto {
+    --gg-paper: var(--site-card);
+    --gg-panel: var(--site-card);
+    --gg-ink: var(--site-ink);
+    --gg-subtitleColor: var(--site-muted);
+    --gg-axisText: var(--site-muted);
+    --gg-grid: var(--site-line);
+    --kyoto-warm: #faf6e2;
+    --kyoto-cold: #eaf1f8;
+    --kyoto-industrial: #f9eae9;
+    --kyoto-epoch: var(--site-muted);
+    --kyoto-dot: #4a5568;
+    --kyoto-line: var(--site-ink);
+    --kyoto-record: #b3452f;
+  }
+
+  :global(:root[data-theme="dark"]) .kyoto {
+    --kyoto-warm: #302e24;
+    --kyoto-cold: #1f2c38;
+    --kyoto-industrial: #382729;
+    --kyoto-dot: #a5aebb;
+    --kyoto-record: #f0866a;
+  }
+
+  .transfer {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .transfer :global(.code-block) {
     margin: 0;
   }
 
-  .home-featured a {
-    color: inherit;
+  .themes {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1.25rem;
+  }
+
+  .themes a {
+    display: block;
+    overflow: hidden;
+    border: 1px solid var(--site-control-line);
+    border-radius: var(--site-card-radius);
+    background: var(--site-card);
+    color: var(--site-ink);
     text-decoration: none;
   }
 
-  .home-featured header a {
-    font-weight: 600;
-    text-decoration: underline;
+  .theme-chart {
+    display: block;
+    padding: 0.75rem 0.6rem 0.4rem;
   }
 
-  .preview-paper {
-    display: grid;
-    aspect-ratio: 4 / 3;
-    place-items: center;
-    overflow: hidden;
-  }
-
-  .preview-paper img {
+  .theme-chart :global(svg) {
+    display: block;
     width: 100%;
-    height: 100%;
-    object-fit: contain;
+    height: auto;
   }
 
-  /*
-   * One section: live/static penguins chart on top, then title + code tabs.
-   * Chart spans full width; copy and tabs sit side by side below.
-   */
-  .code-path {
+  .themes strong {
+    display: block;
+    padding: 0.7rem 0.9rem;
+    border-top: 1px solid var(--site-line);
+    font: 600 0.85rem/1.4 var(--site-code-font);
+  }
+
+  .examples {
     display: grid;
-    grid-template-areas:
-      "chart chart"
-      "copy tabs";
-    grid-template-columns: minmax(16rem, 0.65fr) minmax(0, 1.35fr);
-    gap: clamp(1.5rem, 4vw, 3rem) clamp(2rem, 6vw, 6rem);
-    padding-top: clamp(3rem, 6vw, 5rem);
-  }
-
-  .code-path-chart {
-    grid-area: chart;
-    min-width: 0;
-  }
-
-  .code-path-copy {
-    grid-area: copy;
-  }
-
-  .code-path-tabs {
-    grid-area: tabs;
-    min-width: 0;
-  }
-
-  .code-path-copy > p:last-child {
-    color: var(--site-muted);
-  }
-
-  .evidence {
-    padding-block: clamp(3rem, 6vw, 5rem);
-  }
-
-  .evidence dl {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.25rem 2rem;
-    margin: 0;
-  }
-
-  .evidence dt {
-    font-weight: 600;
-  }
-
-  .evidence dd {
-    margin: 0.15rem 0 0;
-    color: var(--site-muted);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
   }
 
   @media (max-width: 64rem) {
-    .home-hero {
+    .split,
+    .transfer {
       grid-template-columns: minmax(0, 1fr);
-      align-items: start;
     }
 
-    .home-featured ol {
+    .themes,
+    .examples {
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 
   @media (max-width: 42rem) {
-    .home-hero {
-      padding-top: 1.5rem;
+    .chart-card {
+      padding: 0.6rem;
     }
 
-    .home-hero h1 {
-      font-size: clamp(1.8rem, 7.5vw, 2.5rem);
-    }
-
-    .home-featured {
-      margin-inline: -1rem;
-    }
-
-    .home-featured header {
-      align-items: start;
-      margin-inline: 1rem;
-    }
-
-    .home-featured ol {
-      grid-auto-columns: min(85vw, 21rem);
-      grid-template-columns: none;
+    /* A row that the reader scrolls: small charts would not be readable. */
+    .themes,
+    .examples {
+      grid-auto-columns: min(82vw, 20rem);
       grid-auto-flow: column;
-      gap: 1rem;
+      grid-template-columns: none;
+      margin-inline: -1rem;
+      padding-inline: 1rem;
       overflow-x: auto;
       scroll-snap-type: x mandatory;
-      padding-inline: 1rem;
+      scroll-padding-inline: 1rem;
     }
 
-    .home-featured li {
+    li {
       scroll-snap-align: start;
-    }
-
-    .code-path {
-      grid-template-areas:
-        "chart"
-        "copy"
-        "tabs";
-      grid-template-columns: 1fr;
-    }
-
-    .evidence dl {
-      grid-template-columns: 1fr;
     }
   }
 </style>

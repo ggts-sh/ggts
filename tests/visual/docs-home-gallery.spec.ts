@@ -6,13 +6,10 @@ import {
 } from "../fixtures/gallery-filter-journey";
 import { waitForHydration } from "./helpers/hydration";
 
-async function expectNoOverflow(page: import("@playwright/test").Page): Promise<void> {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
-    true,
-  );
-}
-
-for (const route of ["/", "/examples/interactions/inspection"]) {
+for (const [route, name] of [
+  ["/", "Load interactive chart: Kyoto cherry blossoms"],
+  ["/examples/interactions/inspection", "Load interactive chart"],
+] as const) {
   test(`${route} chart load waits for page hydration`, async ({ page }) => {
     let releaseBootstrap!: () => void;
     const bootstrap = new Promise<void>((resolve) => {
@@ -23,7 +20,7 @@ for (const route of ["/", "/examples/interactions/inspection"]) {
       await request.continue();
     });
     await page.goto(route, { waitUntil: "commit" });
-    const button = page.getByRole("button", { name: "Load interactive chart" });
+    const button = page.getByRole("button", { name });
     try {
       await expect(button).toBeDisabled();
     } finally {
@@ -39,181 +36,6 @@ for (const route of ["/", "/examples/interactions/inspection"]) {
     });
   });
 }
-
-test("homepage restores the product description and hero benchmark tabs", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/?theme=light");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-    "ggts is a fast agent-native implementation of the grammar of graphics in TypeScript",
-  );
-  const hero = page.locator(".home-hero");
-  await expect(hero.getByRole("tab", { name: "10k points", exact: true })).toHaveAttribute(
-    "aria-selected",
-    "true",
-  );
-  await expect(hero.locator("select, .code-tabs")).toHaveCount(0);
-  await expect(page.getByText("Built for coding agents.", { exact: false })).toHaveCount(0);
-  await expect(page.getByText("The grammar you want.", { exact: false })).toHaveCount(0);
-  await expect(page.getByText("Render thousands of points without", { exact: false })).toHaveCount(
-    0,
-  );
-  await expect(page.locator(".site-footer p")).toHaveText(
-    "The grammar of graphics for TypeScript, inspired by ggplot2.",
-  );
-  await expect(page.locator(".home-featured ol li")).toHaveCount(6);
-  await expect(page.locator(".home-featured header a")).toHaveText("Gallery");
-  await expect(hero.locator("img:visible")).toHaveCount(1);
-  await expectNoOverflow(page);
-});
-
-async function expectHomeSectionOrder(page: import("@playwright/test").Page): Promise<void> {
-  const boxes = await page.evaluate(() =>
-    [".home-hero h1", ".home-hero .bench-tabs", ".home-featured", ".code-path"].map((selector) => {
-      const rect = document.querySelector(selector)!.getBoundingClientRect();
-      return { top: rect.top, bottom: rect.bottom };
-    }),
-  );
-  for (let index = 1; index < boxes.length; index += 1) {
-    expect(boxes[index]!.top).toBeGreaterThan(boxes[index - 1]!.bottom - 1);
-  }
-}
-
-test("homepage puts benchmark tabs before the gallery and code path", async ({ page }) => {
-  await page.setViewportSize({ width: 960, height: 900 });
-  await page.goto("/?theme=light");
-  await expectHomeSectionOrder(page);
-  await expectNoOverflow(page);
-});
-
-test("homepage code-path section SSRs heading and a static chart shell", async ({ request }) => {
-  const response = await request.get("/");
-  const html = await response.text();
-  // Section chrome is not gated on the dynamic plot import.
-  expect(html).toContain("Frameworks for builders, JSON for embedded agents.");
-  expect(html).toContain('id="code-path-heading"');
-  // Static shell ships before live GGPlot hydrates.
-  expect(html).toContain("grammar-static");
-  expect(html).toContain("Flipper length mm");
-});
-
-test("homepage grammar chart upgrades to full interactive layers on intent", async ({ page }) => {
-  // Full palmerPenguins (333) + loess is heavier than a small specimen; cold CI
-  // hydrate already sits near the 60s project budget.
-  test.setTimeout(120_000);
-  await page.goto("/");
-  // Code-path chrome is SSR'd immediately — not blocked on the plot chunk.
-  await expect(
-    page.getByRole("heading", { name: "Frameworks for builders, JSON for embedded agents." }),
-  ).toBeVisible();
-  const output = page.locator(".grammar-output");
-  const plot = output.locator(".gg-plot-root");
-  // Keyboard path: static SVG has no tab stops; the load button is the focus
-  // affordance (hover still works via observeUserIntent).
-  await page.getByRole("button", { name: "Load interactive chart" }).click();
-  await expect(plot).toHaveAttribute("data-gg-ready", "true", {
-    timeout: 60_000,
-  });
-  // Full chart: points, legend, smooth paths, and inspect capture.
-  await expect(output.locator(".gg-points")).toHaveCount(1);
-  await expect(output.locator(".gg-legend")).toHaveCount(1);
-  await expect(output.locator(".gg-paths")).toHaveCount(1);
-  await expect(output.locator(".gg-capture")).toBeVisible();
-  // Labs match the SSR shell — no flash of raw field names on the axes.
-  // After keyboard upgrade, focus lands in .gg-capture (may open inspect UI
-  // that lists field tokens elsewhere); only axis titles are the flash risk.
-  await expect(output.locator(".gg-axis-title", { hasText: "Flipper length mm" })).toBeVisible();
-  await expect(output.locator(".gg-axis-title", { hasText: "Body mass g" })).toBeVisible();
-  await expect(output.locator(".gg-axis-title", { hasText: "flipperLengthMm" })).toHaveCount(0);
-});
-
-test("homepage grammar inspect draws xy crosshair and supports legend focus", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/?theme=dark");
-  const output = page.locator(".grammar-output");
-  // Intent-gated: load button pulls the chart stack for keyboard users.
-  await page.getByRole("button", { name: "Load interactive chart" }).click();
-  await expect(output.locator(".gg-plot-root")).toHaveAttribute("data-gg-ready", "true", {
-    timeout: 60_000,
-  });
-  await expect(output.locator(".gg-capture")).toBeVisible();
-
-  const capture = output.locator(".gg-capture");
-  await capture.focus();
-  await capture.press("ArrowRight");
-  const tooltip = output.locator(".gg-tooltip");
-  await expect(tooltip).toBeVisible();
-  // Species is carried on identity points; blank "-" means we hit the smooth
-  // path under auto mode "x" instead of a point.
-  await expect(tooltip.getByText("species")).toBeVisible();
-  await expect(tooltip.getByText("-")).toHaveCount(0);
-  // mode "xy": full numeric crosshair — each axis is gapped at the hover ring
-  // (two segments per axis when the focus is interior).
-  await expect(output.locator(".gg-crosshair")).toHaveCount(4);
-
-  // legendFocus: discrete color entries are keyboard-reachable targets.
-  const legendTarget = output.locator("[data-gg-legend-target]").first();
-  await expect(legendTarget).toBeVisible();
-  await legendTarget.focus();
-  await expect(legendTarget).toBeFocused();
-});
-
-test("homepage mobile order puts benchmark tabs before examples", async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/?theme=light");
-  await expectHomeSectionOrder(page);
-  await expect(page.locator(".home-featured ol li")).toHaveCount(6);
-  await expectNoOverflow(page);
-});
-
-test("code tabs share the manual-copy fallback", async ({ page }) => {
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "clipboard", {
-      configurable: true,
-      value: {
-        writeText: () => Promise.reject(new DOMException("Denied", "NotAllowedError")),
-      },
-    });
-  });
-  await page.goto("/");
-  await waitForHydration(page);
-  const codePath = page.locator(".code-path");
-  const tabs = codePath.getByRole("tablist", { name: "Code representations" }).getByRole("tab");
-  await expect(codePath.locator(".code-path-copy p")).toHaveText(
-    "Frameworks for when humans need them. CLI validation for when embedded agents need to write JSON specs.",
-  );
-  await expect(tabs).toHaveText(["Svelte", "React", "Spec (JSON)"]);
-  await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
-  await expect(codePath.getByRole("tabpanel")).toContainText("@ggts-sh/svelte");
-  await codePath.getByRole("button", { name: "Copy code" }).click();
-  await expect(codePath.getByRole("status")).toHaveText(
-    "Clipboard unavailable. Text selected for manual copy.",
-  );
-});
-
-test("home grammar chart keeps static dimensions through live upgrade", async ({ page }) => {
-  // Wider than the 832px shell cap so an uncapped container-responsive live
-  // plot would visibly stretch (the default 800px viewport cannot show it).
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
-  await waitForHydration(page);
-  const shell = page.locator(".grammar-output");
-  await expect(shell).toBeVisible();
-  const column = await page.locator(".code-path-chart").boundingBox();
-  const before = await shell.boundingBox();
-  expect(before).not.toBeNull();
-  expect(column).not.toBeNull();
-  expect(column!.width).toBeGreaterThan(832);
-  // Cap is DOCS_STATIC_PLOT_WIDTH_PX (832); static svg renders at exactly that.
-  expect(Math.round(before!.width)).toBe(832);
-  // pointerenter intent upgrades the shell to the live plot.
-  await shell.hover();
-  await expect(shell.locator(".gg-plot-root")).toBeVisible({ timeout: 15_000 });
-  const after = await shell.boundingBox();
-  expect(after).not.toBeNull();
-  expect(Math.round(after!.width)).toBe(Math.round(before!.width));
-  expect(Math.round(after!.height)).toBe(Math.round(before!.height));
-  expect(after!.width).toBeLessThan(column!.width);
-});
 
 test("gallery exposes every generated preview exactly once", async ({ page }) => {
   await page.goto("/examples");
@@ -281,60 +103,6 @@ test("detail shows a React tab after Svelte only when Example.tsx exists", async
   await expect(tabs).toHaveText(["Svelte", "React", "Builder (TS)", "Spec (JSON)"]);
   await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("heading", { name: "Svelte, React, builder, JSON" })).toBeVisible();
-});
-
-test("homepage switches four benchmark tabs and sends details to GitHub", async ({
-  page,
-  request,
-}) => {
-  for (const theme of ["light", "dark"]) {
-    await page.goto(`/?theme=${theme}`);
-    await waitForHydration(page);
-    const section = page.locator(".home-hero");
-    await expect(section.locator("select")).toHaveCount(0);
-    const tabs = section.getByRole("tablist", { name: "Benchmark scenarios" }).getByRole("tab");
-    await expect(tabs).toHaveText(["10k points", "1k points", "10k update", "30k line update"]);
-    const paths = [
-      "scatter-10k-mount",
-      "scatter-1k-mount",
-      "scatter-10k-update",
-      "line-30k-update",
-    ];
-    for (let index = 0; index < paths.length; index += 1) {
-      await tabs.nth(index).click();
-      await expect(tabs.nth(index)).toHaveAttribute("aria-selected", "true");
-      await expect(section.getByRole("tabpanel")).toHaveCount(1);
-      const chart = section.locator("img:visible");
-      await expect(chart).toHaveCount(1);
-      await expect(chart).toHaveAttribute(
-        "src",
-        new RegExp(`bench-core-${paths[index]}${theme === "dark" ? "-dark-site" : ""}\\.svg\\?v=`),
-      );
-      for (const library of ["ggts", "LayerCake", "TanStack", "Unovis"]) {
-        await expect(chart).toHaveAttribute("alt", new RegExp(`${library} [\\d.,]+ ms`));
-      }
-      await expect(chart).not.toHaveAttribute("alt", /D3|SveltePlot/);
-      await expect
-        .poll(() =>
-          chart.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
-        )
-        .toBe(true);
-    }
-    await tabs.first().focus();
-    await tabs.first().press("ArrowRight");
-    await expect(tabs.nth(1)).toBeFocused();
-    await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
-    await tabs.nth(1).press("End");
-    await expect(tabs.last()).toHaveAttribute("aria-selected", "true");
-    await tabs.last().press("Home");
-    await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
-    await expect(section.getByRole("link", { name: "Benchmarks on GitHub" })).toHaveAttribute(
-      "href",
-      "https://github.com/ggts-sh/ggts/tree/main/benchmarks/competitive",
-    );
-    await expectNoOverflow(page);
-  }
-  expect((await request.get("/benchmarks")).status()).toBe(404);
 });
 
 test("gallery React tab exposes the authored inspection example", async ({ page }) => {

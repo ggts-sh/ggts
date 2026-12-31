@@ -8,6 +8,7 @@ import bash from "highlight.js/lib/languages/bash";
 import css from "highlight.js/lib/languages/css";
 import javascript from "highlight.js/lib/languages/javascript";
 import json from "highlight.js/lib/languages/json";
+import r from "highlight.js/lib/languages/r";
 import typescript from "highlight.js/lib/languages/typescript";
 import xml from "highlight.js/lib/languages/xml";
 
@@ -19,6 +20,7 @@ function ensureRegistered(): void {
   hljs.registerLanguage("css", css);
   hljs.registerLanguage("javascript", javascript);
   hljs.registerLanguage("json", json);
+  hljs.registerLanguage("r", r);
   hljs.registerLanguage("typescript", typescript);
   // Svelte/HTML fences: tag-aware highlighting via the XML grammar.
   hljs.registerLanguage("xml", xml);
@@ -35,6 +37,7 @@ const LANGUAGE_ALIASES: Record<string, string> = {
   js: "javascript",
   javascript: "javascript",
   json: "json",
+  r: "r",
   ts: "typescript",
   tsx: "typescript",
   jsx: "javascript",

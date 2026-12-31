@@ -24,8 +24,7 @@ describe("generated docs SEO", () => {
 
     expect(seo).toMatchObject({
       title: "ggts — grammar of graphics in TypeScript",
-      description:
-        "ggts is a fast agent-native implementation of the grammar of graphics in TypeScript.",
+      description: home.description,
       canonical: "https://ggts.sh/",
       image: {
         url: `https://ggts.sh${OG_HOME_PATH}`,
@@ -48,8 +47,7 @@ describe("generated docs SEO", () => {
         "@type": "WebSite",
         name: "ggts",
         url: "https://ggts.sh/",
-        description:
-          "ggts is a fast agent-native implementation of the grammar of graphics in TypeScript.",
+        description: home.description,
       },
       {
         "@context": "https://schema.org",

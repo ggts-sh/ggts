@@ -684,7 +684,7 @@
   }
 }
 
-/* Hero benchmark tabs. Keep styles external for the site's CSP. */
+/* Homepage benchmark tabs. Keep styles external for the site's CSP. */
 .bench-tabs {
   min-width: 0;
   max-width: 100%;
@@ -694,7 +694,6 @@
 .bench-tabs-list {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   gap: 0.1rem 1.25rem;
   border-bottom: 1px solid var(--site-line);
 }
@@ -749,8 +748,7 @@
 }
 
 /* Dark shell swaps to the dark-site portrait (data-theme, not OS scheme —
- * the docs toggle is independent of prefers-color-scheme). Mirrors
- * GrammarDemo's grammar-static--light/dark-site. */
+ * the docs toggle is independent of prefers-color-scheme). */
 .bench-chart--dark {
   display: none;
 }

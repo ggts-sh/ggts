@@ -33,6 +33,10 @@ never become chart-theme defaults or alter an explicitly selected chart theme. E
 frames retain a compatibility boundary for chart-adjacent controls while chart visuals
 continue to resolve only from `ThemeTokens` and `--gg-*` properties.
 
+The first chart of the homepage is the exception. The page sets the `--gg-*` properties of
+that chart from site tokens, as an application can do, so one chart serves light and dark
+mode.
+
 Site tokens live in [`apps/docs/src/styles/tokens.css`](apps/docs/src/styles/tokens.css).
 
 **Type.** The site self-hosts Inter for reading text and headings, and IBM Plex Mono for
@@ -59,8 +63,8 @@ dialog holds the chapter navigation. Wide code and data scroll in their own regi
 the same mark on a 16px grid.
 
 **Code.** Each code block has a copy control in the same corner, with the same label and
-the same status message. Code tabs keep the height of the first tab, so a change of tab
-does not move the page.
+the same status message. Code tabs keep the height of the first tab, or a set height
+beside a chart, so a change of tab does not move the page.
 
 **Prompt callout.** A prompt for an agent is reading text on a card with an accent border
 and the label `Agent prompt`. It has no code surface and no monospace type, so it does not

@@ -1,6 +1,6 @@
 /**
- * Typechecks the React, Svelte, and TypeScript snippets of the guide pages
- * against the built packages.
+ * Typechecks the React, Svelte, and TypeScript snippets of the guide pages and
+ * of the homepage against the built packages.
  *
  * A `complete` snippet must compile as the reader sees it. A `fragment` can
  * leave out its imports and the declaration of its data: this script adds the
@@ -10,8 +10,8 @@
  * The upgrade guide shows old code, so it is not here.
  * `migration-fixtures.test.ts` checks its Svelte blocks.
  */
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { extname, join } from "node:path";
 
 import * as spec from "@ggts-sh/spec";
 
@@ -19,7 +19,7 @@ import { codeBlocks } from "./guide-code-contract.ts";
 import { GUIDE_PAGES } from "./guide-files.ts";
 
 interface Snippet {
-  /** The guide, and the position of the snippet in it. */
+  /** The page, and the position or the language of the snippet. */
   name: string;
   language: string;
   source: string;
@@ -100,6 +100,22 @@ function guideSnippets(): Snippet[] {
   );
 }
 
+/** The chart that the homepage shows in each language. */
+function homeSnippets(): Snippet[] {
+  const dir = join(import.meta.dir, "../apps/docs/src/lib/home/transfer");
+  return readdirSync(dir)
+    .filter((file) => /\.(?:ts|tsx|svelte)$/.test(file))
+    .map((file) => {
+      const language = extname(file).slice(1);
+      return {
+        name: `home-${language}`,
+        language,
+        source: readFileSync(join(dir, file), "utf8"),
+        complete: true,
+      };
+    });
+}
+
 /** Adds code to the first line, so the line numbers of the snippet do not change. */
 function program({ language, source, complete }: Snippet): string {
   if (complete) return source;
@@ -130,7 +146,7 @@ function program({ language, source, complete }: Snippet): string {
     : `<script lang="ts">${added}</script>${source}\n`;
 }
 
-const snippets = [...guideSnippets(), ...CONTROLS];
+const snippets = [...guideSnippets(), ...homeSnippets(), ...CONTROLS];
 rmSync(OUT_DIR, { recursive: true, force: true });
 mkdirSync(OUT_DIR);
 writeFileSync(
@@ -199,4 +215,4 @@ for (const { filename, start, message } of problems) {
 }
 if (problems.length > 0) process.exit(1);
 rmSync(OUT_DIR, { recursive: true });
-console.log(`${String(snippets.length - CONTROLS.length)} guide snippets pass the typecheck`);
+console.log(`${String(snippets.length - CONTROLS.length)} snippets pass the typecheck`);

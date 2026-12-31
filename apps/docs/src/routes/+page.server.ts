@@ -1,23 +1,22 @@
-import { palmerPenguins } from "@ggts-sh/core/data";
+import { PROJECT_PROMPT } from "$scripts/agent-quickstart";
 
-import { homeGrammarStaticSvgFromData } from "$lib/theme-specimens/static-svg";
+import { FEATURED_EXAMPLES, galleryCatalog } from "$lib/catalog/gallery";
+import { EXAMPLES } from "$lib/examples-manifest";
+import { kyotoCharts, themeCharts, transferCharts } from "$lib/home/static-charts";
 
-/**
- * Prerender grammar shells so the home client does not need @ggts-sh/core
- * for first paint. Matches `contrastChartTheme()`: fivethirtyeight on the
- * light site, light on dark. CSS picks the shell from `data-theme` set by
- * static/theme.js before first paint.
- */
+/** The page has static charts, so the browser loads no chart code for the first view. */
 export function load() {
-  const penguins = palmerPenguins as readonly Record<string, unknown>[];
+  const catalog = galleryCatalog(EXAMPLES);
   return {
-    grammarStaticSvgLightSite: homeGrammarStaticSvgFromData(penguins, {
-      theme: "fivethirtyeight",
-      height: 400,
-    }),
-    grammarStaticSvgDarkSite: homeGrammarStaticSvgFromData(penguins, {
-      theme: "light",
-      height: 400,
+    prompt: PROJECT_PROMPT,
+    kyoto: kyotoCharts(),
+    transfer: transferCharts(),
+    themes: themeCharts(),
+    examples: FEATURED_EXAMPLES.map(({ id }) => {
+      const entry = catalog.find((candidate) => candidate.id === id);
+      if (entry === undefined) throw new Error(`The gallery has no example ${id}`);
+      const { title, previewPath, vrWidth = 640, vrHeight = 400 } = entry;
+      return { id, title, previewPath, width: vrWidth, height: vrHeight };
     }),
   };
 }
