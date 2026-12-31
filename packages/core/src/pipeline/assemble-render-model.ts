@@ -115,7 +115,7 @@ function bandGuideDiagnostic(
         },
         keepEveryFix,
       ],
-      documentationUrl: "/guide/discrete-scales#categorical-axis-labels",
+      documentationUrl: "/guide/scales-guides#categorical-axis-labels",
     };
   }
   if (code === "band-label-margin-overflow" && !plan.marginOverflow) {
@@ -130,7 +130,7 @@ function bandGuideDiagnostic(
         { description: "Use shorter category labels or allocate more chart width." },
         keepEveryFix,
       ],
-      documentationUrl: "/guide/discrete-scales#categorical-axis-labels",
+      documentationUrl: "/guide/scales-guides#categorical-axis-labels",
     };
   }
   const margin = code === "band-label-margin-overflow";
@@ -169,7 +169,7 @@ function bandGuideDiagnostic(
       },
       ...(vertical ? [] : [COORD_FLIP_FIX]),
     ],
-    documentationUrl: "/guide/discrete-scales#categorical-axis-labels",
+    documentationUrl: "/guide/scales-guides#categorical-axis-labels",
   };
 }
 

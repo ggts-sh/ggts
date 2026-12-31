@@ -152,9 +152,8 @@ small `clear` event. The same object is included in `oninteraction`.
 ### `onlegendfilter`
 
 Receives `LegendFilterEvent`: a `change` with one typed
-`LegendFilterClause`, or `clear` with `clause: null`. Legend filtering
-changes pipeline input and is not folded into the presentation interaction
-union.
+`LegendFilterClause`, or `clear` with `clause: null`. `oninteraction` receives
+the same object.
 
 ### `oninteraction`
 

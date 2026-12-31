@@ -37,7 +37,7 @@ function preflightStyleScales(spec: PortableSpec): void {
           { description: `Use scales.${aesthetic}.type = "binned".` },
           { description: `Map a categorical field and use type: "ordinal".` },
         ],
-        documentationUrl: "/guide/aesthetic-scales#finite-styles",
+        documentationUrl: "/guide/scales-guides#size-shape-and-line-styles",
       },
     );
   }

@@ -90,7 +90,7 @@ function assertFixedFacetScales(input: { freeX: boolean; freeY: boolean }, name:
       { description: 'Use facet.scales = "fixed".' },
       { description: `Remove the ${name} coordinate.` },
     ],
-    documentationUrl: "/guide/coordinate-systems#fixed-aspect",
+    documentationUrl: "/guide/facets-coordinates#fixed-aspect",
   });
 }
 
@@ -108,7 +108,7 @@ function invalidAspect(
     problem: `${name} ${problem}`,
     cause,
     fixes,
-    documentationUrl: "/guide/coordinate-systems#fixed-aspect",
+    documentationUrl: "/guide/facets-coordinates#fixed-aspect",
   });
 }
 

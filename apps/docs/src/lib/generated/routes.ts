@@ -10535,113 +10535,63 @@ export const DOCS_ROUTES = [
     shell: "docs",
     headings: [
       {
-        id: "statistical-summaries",
-        title: "Statistical summaries",
+        id: "choose-a-layer",
+        title: "Choose a layer",
         level: 2,
       },
       {
-        id: "binned-y-summaries-summary-bin",
-        title: "Binned y summaries (summary_bin)",
+        id: "groups",
+        title: "Groups",
         level: 2,
       },
       {
-        id: "quantile-regression-lines",
-        title: "Quantile regression lines",
+        id: "map-a-computed-column",
+        title: "Map a computed column",
         level: 2,
       },
       {
-        id: "contour-isolines",
-        title: "Contour isolines",
+        id: "bins",
+        title: "Bins",
         level: 2,
       },
       {
-        id: "2d-density-isolines",
-        title: "2D density isolines",
+        id: "summaries",
+        title: "Summaries",
         level: 2,
       },
       {
-        id: "2d-density-filled-bands",
-        title: "2D density filled bands",
+        id: "fits",
+        title: "Fits",
         level: 2,
       },
       {
-        id: "dotplot-histodot",
-        title: "Dotplot (histodot)",
+        id: "contours-and-2d-density",
+        title: "Contours and 2D density",
         level: 2,
       },
       {
-        id: "simple-features-geom-sf",
-        title: "Simple features (geom_sf)",
+        id: "maps",
+        title: "Maps",
         level: 2,
       },
       {
-        id: "sf-text-labels-geom-sf-text",
-        title: "SF text labels (geom_sf_text)",
-        level: 3,
-      },
-      {
-        id: "sf-boxed-labels-geom-sf-label",
-        title: "SF boxed labels (geom_sf_label)",
-        level: 3,
-      },
-      {
-        id: "ellipse-confidence-rings",
-        title: "Ellipse confidence rings",
-        level: 2,
-      },
-      {
-        id: "frequency-polygon",
-        title: "Frequency polygon",
-        level: 2,
-      },
-      {
-        id: "unique-first-wins-aesthetic-dedupe",
-        title: "Unique (first-wins aesthetic dedupe)",
-        level: 2,
-      },
-      {
-        id: "blank-scale-training-without-marks",
-        title: "Blank (scale training without marks)",
-        level: 2,
-      },
-      {
-        id: "convenience-geoms-jitter-hline-vline",
-        title: "Convenience geoms (jitter, hline, vline)",
-        level: 2,
-      },
-      {
-        id: "manual-portable-named-per-group-transforms",
-        title: "Manual (portable named per-group transforms)",
-        level: 2,
-      },
-      {
-        id: "align-shared-continuous-x-grid-for-stack",
-        title: "Align (shared continuous-x grid for stack)",
-        level: 2,
-      },
-      {
-        id: "connect-named-path-joins",
-        title: "Connect (named path joins)",
-        level: 2,
-      },
-      {
-        id: "curve-connectors",
-        title: "Curve connectors",
-        level: 2,
-      },
-      {
-        id: "spoke-origin-angle-radius",
-        title: "Spoke (origin + angle + radius)",
-        level: 2,
-      },
-      {
-        id: "map-fortified-choropleth",
-        title: "Map (fortified choropleth)",
+        id: "change-the-rows-without-a-summary",
+        title: "Change the rows without a summary",
         level: 2,
       },
       {
         id: "positions",
         title: "Positions",
+        level: 2,
+      },
+      {
+        id: "stacked-areas-with-missing-x-values",
+        title: "Stacked areas with missing x values",
+        level: 3,
+      },
+      {
+        id: "reference-lines-and-annotations",
+        title: "Reference lines and annotations",
         level: 2,
       },
     ],
@@ -10657,13 +10607,23 @@ export const DOCS_ROUTES = [
     shell: "docs",
     headings: [
       {
-        id: "continuous-position-scales",
-        title: "Continuous position scales",
+        id: "limits",
+        title: "Limits",
         level: 2,
       },
       {
-        id: "limits-missing-values-and-oob-policy",
-        title: "Limits, missing values, and OOB policy",
+        id: "log-and-square-root-axes",
+        title: "Log and square root axes",
+        level: 2,
+      },
+      {
+        id: "breaks-and-labels",
+        title: "Breaks and labels",
+        level: 2,
+      },
+      {
+        id: "date-and-time-axes",
+        title: "Date and time axes",
         level: 2,
       },
       {
@@ -10672,8 +10632,8 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "breaks-and-labels",
-        title: "Breaks and labels",
+        id: "categorical-axis-labels",
+        title: "Categorical axis labels",
         level: 2,
       },
       {
@@ -10687,18 +10647,23 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "size-linewidth-alpha-shape-and-linetype",
-        title: "Size, linewidth, alpha, shape, and linetype",
+        id: "size-shape-and-line-styles",
+        title: "Size, shape, and line styles",
         level: 2,
+      },
+      {
+        id: "layers-for-each-style",
+        title: "Layers for each style",
+        level: 3,
+      },
+      {
+        id: "set-a-style-for-all-marks",
+        title: "Set a style for all marks",
+        level: 3,
       },
       {
         id: "responsive-guide-presentation",
         title: "Responsive guide presentation",
-        level: 2,
-      },
-      {
-        id: "date-and-time-axes",
-        title: "Date and time axes",
         level: 2,
       },
     ],
@@ -10719,23 +10684,38 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
+        id: "panel-scales",
+        title: "Panel scales",
+        level: 3,
+      },
+      {
+        id: "panel-titles",
+        title: "Panel titles",
+        level: 3,
+      },
+      {
         id: "size-grid-panels-by-scale-length",
         title: "Size grid panels by scale length",
         level: 2,
       },
       {
-        id: "coordinates",
-        title: "Coordinates",
+        id: "horizontal-bars",
+        title: "Horizontal bars",
         level: 2,
       },
       {
-        id: "scale-transforms-versus-coordinate-transforms",
-        title: "Scale transforms versus coordinate transforms",
+        id: "scale-transforms-and-coordinate-transforms",
+        title: "Scale transforms and coordinate transforms",
         level: 2,
       },
       {
-        id: "preserve-physical-data-unit-ratios",
-        title: "Preserve physical data-unit ratios",
+        id: "fixed-aspect",
+        title: "Fixed aspect",
+        level: 2,
+      },
+      {
+        id: "polar-coordinates-and-maps",
+        title: "Polar coordinates and maps",
         level: 2,
       },
     ],
@@ -10751,13 +10731,13 @@ export const DOCS_ROUTES = [
     shell: "docs",
     headings: [
       {
-        id: "let-the-default-work",
-        title: "Let the default work",
+        id: "values-that-become-dates",
+        title: "Values that become dates",
         level: 2,
       },
       {
-        id: "inspect-the-choice",
-        title: "Inspect the choice",
+        id: "name-the-format",
+        title: "Name the format",
         level: 2,
       },
       {
@@ -10766,13 +10746,23 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "override-one-choice",
-        title: "Override one choice",
+        id: "explicit-intervals",
+        title: "Explicit intervals",
         level: 2,
       },
       {
-        id: "portablespec-boundary",
-        title: "PortableSpec boundary",
+        id: "formatting",
+        title: "Formatting",
+        level: 2,
+      },
+      {
+        id: "read-the-decision",
+        title: "Read the decision",
+        level: 2,
+      },
+      {
+        id: "dates-in-a-json-spec",
+        title: "Dates in a JSON spec",
         level: 2,
       },
     ],
@@ -10793,13 +10783,18 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
+        id: "identity",
+        title: "Identity",
+        level: 2,
+      },
+      {
         id: "point-and-interval-selection",
         title: "Point and interval selection",
         level: 2,
       },
       {
-        id: "shared-controlled-state",
-        title: "Shared controlled state",
+        id: "brush-zoom",
+        title: "Brush zoom",
         level: 2,
       },
       {
@@ -10813,53 +10808,18 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "brush-zoom",
-        title: "Brush zoom",
+        id: "shared-controlled-state",
+        title: "Shared controlled state",
         level: 2,
       },
       {
-        id: "recovery-and-external-controls",
-        title: "Recovery and external controls",
+        id: "events",
+        title: "Events",
         level: 2,
       },
       {
-        id: "event-reference",
-        title: "Event reference",
-        level: 2,
-      },
-      {
-        id: "oninspect-event-plotinspection",
-        title: "oninspect(event: PlotInspection)",
-        level: 3,
-      },
-      {
-        id: "onselect-event-plotselection",
-        title: "onselect(event: PlotSelection)",
-        level: 3,
-      },
-      {
-        id: "onzoom-event-zoomevent",
-        title: "onzoom(event: ZoomEvent)",
-        level: 3,
-      },
-      {
-        id: "onlegendfocus-event-legendfocusevent",
-        title: "onlegendfocus(event: LegendFocusEvent)",
-        level: 3,
-      },
-      {
-        id: "onlegendfilter-event-legendfilterevent",
-        title: "onlegendfilter(event: LegendFilterEvent)",
-        level: 3,
-      },
-      {
-        id: "keyboard-and-accessibility-defaults",
-        title: "Keyboard and accessibility defaults",
-        level: 2,
-      },
-      {
-        id: "identity-and-diagnostics",
-        title: "Identity and diagnostics",
+        id: "keyboard-and-screen-readers",
+        title: "Keyboard and screen readers",
         level: 2,
       },
     ],

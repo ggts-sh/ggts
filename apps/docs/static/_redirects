@@ -3,6 +3,10 @@
 /guide/data-mappings /guide/getting-started 301
 /guide/layers-marks /guide/getting-started 301
 /guide/themes-color /themes 301
+/guide/aesthetic-scales /guide/scales-guides 301
+/guide/discrete-scales /guide/scales-guides 301
+/guide/coordinate-systems /guide/facets-coordinates 301
+/guide/color-scales /guide/errors 301
 /guide/inspect-pin /guide/interactions 301
 /guide/selection-zoom /guide/interactions 301
 /guide/linked-views /guide/interactions 301

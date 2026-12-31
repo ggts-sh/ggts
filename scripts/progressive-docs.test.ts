@@ -39,7 +39,6 @@ describe("progressive Docs journey", () => {
 
 const PRODUCTION_EVIDENCE = [
   "/guide/errors#quickstart-troubleshooting",
-  "/examples/point/scatter-color",
   "/reference/cli",
   "support-matrix.json",
 ] as const;

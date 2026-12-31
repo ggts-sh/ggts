@@ -167,7 +167,7 @@ for (const chapter of [
     group: "core grammar",
     path: "/guide/scales-guides",
     heading: "Scales and guides",
-    evidence: "/examples/line/time-axis",
+    evidence: "/examples/bar/horizontal",
   },
   {
     group: "interaction",

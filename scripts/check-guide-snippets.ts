@@ -44,6 +44,7 @@ const PRELUDE = {
   grid: ROWS,
   scatter: ROWS,
   regions: ROWS,
+  sales: ROWS,
   rates: ROWS,
   fortified: ROWS,
   spec: 'import("@ggts-sh/spec").PortableSpec',
