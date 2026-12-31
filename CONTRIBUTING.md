@@ -210,7 +210,7 @@ a tag main never publishes). The lockstep test encodes that inequality.
 | `bun run build:docs`                                              | static docs site → `apps/docs/build/` (needs `bun run build` first; the VR target)                                                                                     |
 | `bun run manifest:gen` / `bun run manifest:check`                 | (re)generate / staleness-check `examples/manifest.ts` from the corpus                                                                                                  |
 | `bun run test:visual`                                             | Playwright VR suite against `apps/docs/build` (see the VR workflow section)                                                                                            |
-| `bun run schema:emit`                                             | regenerate `packages/spec/schema/v0.json` (staleness-guarded by a spec test)                                                                                           |
+| `bun run schema:emit`                                             | regenerate `packages/spec/schema/v1.json` (staleness-guarded by a spec test)                                                                                           |
 | `bun run validator:gen` / `bun run validator:check`               | (re)generate / staleness-check `packages/spec/src/generated/plot-spec-validator.ts` (precompiled PlotSpecSchema validator; regenerate after schema or TypeBox changes) |
 | `bun run scale:children:gen` / `bun run scale:children:check`     | (re)generate / staleness-check `<Scale*>` shells + the index region from the scale-children manifest (#659)                                                            |
 | `bun run builder:scales:gen` / `bun run builder:scales:check`     | (re)generate / staleness-check `packages/spec/src/builder-scales.ts` from SCALE_CAPABILITIES (#1081)                                                                   |
@@ -601,6 +601,11 @@ Keep a root entry to the names that a user needs:
 Decision 0028 records the reasons. `scripts/root-exports.test.ts` checks the root
 entries.
 
+The path of the PortableSpec JSON Schema carries its version: `schema/v1.json`.
+From 1.0.0, a change that rejects a spec that `v1` accepts needs a major release
+and a new schema version. `schema/v0.json` is an alias of `v1` for imports and
+links that use the earlier name.
+
 A change that deprecates, reshapes, or removes an export ships the migration
 material of decision 0013: a changeset with a `Migration:` marker, a
 before/after section in the upgrade guide, and a type-checked fixture. Decision
@@ -637,7 +642,7 @@ Consequences:
 - `@ggts-sh/spec`: TypeBox schemas (decision 0004) + `Static<>` types,
   `normalize()`, tier-1 `validate()` with the agent error contract, the
   `gg()/aes()` builder, portability (`isPortable`/`toPortable`/
-  `toPortableLossy`), and the JSON Schema artifact `schema/v0.json`
+  `toPortableLossy`), and the JSON Schema artifact `schema/v1.json`
   (generated — `bun run schema:emit`; oxfmt-ignored; staleness-tested).
 - `@ggts-sh/core`: column tables, grouping (decision 0005),
   value-stable scale state (decision 0002), two-pass layout (decision 0003),
@@ -702,7 +707,7 @@ the sources); `lintSpec()` spec-lint advisories (wired into
 (`spec.edition`, stamped by normalize);
 the docs guide pages GENERATED from those catalogs (`scripts/gen-llms.ts` is
 the one source for guide markdown, `/llms.txt`, and `/llms-full.txt` — the
-docs pages and llms endpoints cannot drift from the code); `/schema/v0.json`
+docs pages and llms endpoints cannot drift from the code); `/schema/v1.json`
 served from the docs build; the agent skill published as `@ggts-sh/skill`
 (`packages/skill/`, inventory completeness enforced by skill-content tests); the held-out eval harness (`tests/evals/`,
 44 cases, dry-run mock without a key); benchmark budgets

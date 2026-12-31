@@ -127,7 +127,7 @@ Rules that matter when generating specs:
   fits in the pipeline; do not precompute a trend column and pass it off as
   raw data.
 
-The full machine-readable contract is /schema/v0.json.
+The full machine-readable contract is /schema/v1.json.
 
 ## The validate loop
 

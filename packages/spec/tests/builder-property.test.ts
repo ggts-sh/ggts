@@ -99,7 +99,7 @@ describe("builder property test", () => {
     "every builder output validates against the emitted JSON Schema (ajv + TypeBox), 250 seeded cases",
     () => {
       const artifact = JSON.parse(
-        readFileSync(join(import.meta.dir, "..", "schema", "v0.json"), "utf8"),
+        readFileSync(join(import.meta.dir, "..", "schema", "v1.json"), "utf8"),
       ) as object;
       const ajv = new Ajv2020({ strict: false });
       const validateAjv = ajv.compile(artifact);

@@ -4,7 +4,7 @@
  *
  * Tier-1 mechanism (decision 0004): compiled `$defs` validator and compact
  * error collector generated from the same TypeBox schemas that emit
- * `schema/v0.json` — one artifact, no drift.
+ * `schema/v1.json` — one artifact, no drift.
  * Layer/plot shape walks: validate-schema-shape.ts (shared GEOM_BRANCHES;
  * also hands per-layer branch-ok indices to the tier-2 structural gate).
  * Union and keyword errors map to the agent error contract in

@@ -208,9 +208,9 @@ writing interactive or linked-view code.
 
 ## Pointers
 
-- JSON Schema (constrained decoding): `packages/spec/schema/v0.json` in the
-  repo, `/schema/v0.json` on the docs site, or
-  `import schema from "@ggts-sh/spec/schema/v0.json"`.
+- JSON Schema (constrained decoding): `packages/spec/schema/v1.json` in the
+  repo, `/schema/v1.json` on the docs site, or
+  `import schema from "@ggts-sh/spec/schema/v1.json"`.
 - Full corpus for models: `/llms-full.txt` on the docs site (all guide prose
   plus every example with spec JSON and Svelte source); index at `/llms.txt`.
 - Error catalog: `/guide/errors`; advisories: `/guide/advisories`; defaults

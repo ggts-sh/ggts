@@ -74,7 +74,7 @@ export default defineConfig({
             // Only the schema endpoint needs the published JSON artifact.
             {
               name: "ggsvelte-spec-schema-artifact",
-              test: /(?:packages[\\/]spec[\\/]|@ggts-sh[\\/]spec[\\/])schema[\\/]v0\.json$/,
+              test: /(?:packages[\\/]spec[\\/]|@ggts-sh[\\/]spec[\\/])schema[\\/]v1\.json$/,
               priority: 40,
             },
             // TypeBox schema + validate/lint/artifact — agent/LLM path.

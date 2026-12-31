@@ -20,7 +20,7 @@ re-exports this package.
 ```ts
 import { gg, aes, validate } from "@ggts-sh/spec";
 // constrained decoding / tool schemas
-import schema from "@ggts-sh/spec/schema/v0.json";
+import schema from "@ggts-sh/spec/schema/v1.json";
 
 const spec = gg(
   [
@@ -68,7 +68,7 @@ if (!result.ok) {
 - Svelte 5:
   [`@ggts-sh/svelte`](https://www.npmjs.com/package/@ggts-sh/svelte)
 
-Schema: [schema/v0.json](https://ggts.sh/schema/v0.json) · Docs:
+Schema: [schema/v1.json](https://ggts.sh/schema/v1.json) · Docs:
 [ggts.sh](https://ggts.sh/) · Repo:
 [github.com/ggts-sh/ggts](https://github.com/ggts-sh/ggts)
 

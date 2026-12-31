@@ -86,9 +86,9 @@ describe("docs chart stack isolation (PR1)", () => {
       expect(reference.test(prefix + "scale-x-continuous.js")).toBe(false);
       expect(reference.test(prefix + "generated/plot-spec-validator.js")).toBe(false);
     }
-    expect(schema.test("/repo/packages/spec/schema/v0.json")).toBe(true);
-    expect(schema.test("/repo/node_modules/@ggts-sh/spec/schema/v0.json")).toBe(true);
-    expect(schema.test(String.raw`C:\repo\packages\spec\schema\v0.json`)).toBe(true);
+    expect(schema.test("/repo/packages/spec/schema/v1.json")).toBe(true);
+    expect(schema.test("/repo/node_modules/@ggts-sh/spec/schema/v1.json")).toBe(true);
+    expect(schema.test(String.raw`C:\repo\packages\spec\schema\v1.json`)).toBe(true);
     expect(schema.test("/repo/packages/spec/dist/schema-names.js")).toBe(false);
   });
 
