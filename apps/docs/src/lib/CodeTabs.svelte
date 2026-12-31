@@ -1,8 +1,8 @@
 <script lang="ts">
   /**
-   * One code panel with a tab for each representation. The first tab sets the
-   * height of the panel. The other tabs scroll inside it, so the page below
-   * does not move when the reader changes tabs.
+   * One code panel with a tab for each representation. `height` or the first
+   * tab sets the height of the panel. The code scrolls inside it, so the page
+   * below does not move when the reader changes tabs.
    */
   import {
     COPY_CODE_CONTROL,
@@ -17,7 +17,14 @@
     language: string;
   }
 
-  const { tabs }: { tabs: Tab[] } = $props();
+  const {
+    tabs,
+    height,
+  }: {
+    tabs: readonly Tab[];
+    /** CSS height of the panel, for a panel beside other content. */
+    height?: string;
+  } = $props();
 
   let active = $state(0);
   const tabsetId = $props.id();
@@ -75,13 +82,14 @@
     id={panelId}
     role="tabpanel"
     aria-labelledby={`${tabsetId}-tab-${String(active)}`}
+    style:height
   >
     <!-- A new element for each tab, so that the code starts at its first line. -->
     {#key active}
       <!-- svelte-ignore a11y_no_noninteractive_tabindex (scrollable code must be keyboard reachable) -->
       <div
         class="code"
-        class:over={active !== 0}
+        class:over={height !== undefined || active !== 0}
         role="region"
         aria-label="Code example"
         tabindex="0"
@@ -91,7 +99,7 @@
         {@html activeHtml}
       </div>
     {/key}
-    {#if active !== 0}
+    {#if height === undefined && active !== 0}
       <div class="code height" aria-hidden="true">
         <!-- eslint-disable-next-line svelte/no-at-html-tags -- code-block.ts escapes the source -->
         {@html firstHtml}

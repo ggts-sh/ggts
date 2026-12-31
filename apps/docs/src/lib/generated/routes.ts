@@ -6,7 +6,7 @@ export const DOCS_ROUTES = [
     path: "/",
     title: "ggts — grammar of graphics in TypeScript",
     description:
-      "ggts is a fast agent-native implementation of the grammar of graphics in TypeScript.",
+      "ggplot2's grammar of graphics in TypeScript: SVG and canvas charts for React and Svelte, and JSON chart specs for agents.",
     canonicalPath: "/",
     kind: "page",
     index: true,

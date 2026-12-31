@@ -10,7 +10,7 @@ import { describe, expect, it } from "bun:test";
 const ROOT = join(import.meta.dir, "..");
 const SHELL = join(ROOT, "apps/docs/src/styles/shell.css");
 const SEARCH = join(ROOT, "apps/docs/src/lib/components/SiteSearch.svelte");
-const GRAMMAR = join(ROOT, "apps/docs/src/lib/components/GrammarDemo.svelte");
+const CHART = join(ROOT, "apps/docs/src/lib/components/InteractiveChart.svelte");
 const EXAMPLE = join(ROOT, "apps/docs/src/lib/components/ExampleLiveFrame.svelte");
 
 const PRESS_TRANSITION =
@@ -51,7 +51,7 @@ describe("docs chrome press scale", () => {
   });
 
   it("load-interactive buttons press unless aria-disabled", () => {
-    for (const path of [GRAMMAR, EXAMPLE]) {
+    for (const path of [CHART, EXAMPLE]) {
       const css = styleBlock(readFileSync(path, "utf8"));
       expect(css).toMatch(
         /\.load-interactive[^{]*\{[^}]*transform\s+var\(--site-duration-press\)/s,

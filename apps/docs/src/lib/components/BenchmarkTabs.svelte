@@ -26,7 +26,6 @@
             alt={card.alt}
             width={card.width}
             height={card.height}
-            loading="lazy"
           />
           <img
             class="bench-chart-img bench-chart--dark"
@@ -34,7 +33,6 @@
             alt={card.alt}
             width={card.width}
             height={card.height}
-            loading="lazy"
           />
         </div>
       </Tabs.Content>

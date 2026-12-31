@@ -1,45 +1,29 @@
 <script lang="ts">
   /** Copies the Markdown copy of a page, and links to it. */
   import { CHECK_ICON_SVG, COPY_ICON_SVG } from "$lib/copy-icons";
+  import { CopyText } from "$lib/copy-text.svelte";
 
   const { href }: { href: string } = $props();
 
-  let status = $state<"idle" | "copied" | "failed">("idle");
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const copyText = new CopyText();
 
-  async function pageText(): Promise<Blob> {
+  async function pageText(): Promise<string> {
     const response = await fetch(href);
     if (!response.ok) throw new Error(`${href}: ${String(response.status)}`);
-    return new Blob([await response.text()], { type: "text/plain" });
+    return response.text();
   }
-
-  async function copy(): Promise<void> {
-    clearTimeout(timer);
-    try {
-      // Safari permits a write after a request only if the item holds the promise.
-      await navigator.clipboard.write([
-        new ClipboardItem({ "text/plain": pageText() }),
-      ]);
-      status = "copied";
-    } catch {
-      status = "failed";
-    }
-    timer = setTimeout(() => (status = "idle"), 8000);
-  }
-
-  $effect(() => () => clearTimeout(timer));
 </script>
 
 <div class="copy-for-ai">
-  <button type="button" onclick={copy}>
+  <button type="button" onclick={() => copyText.copy(pageText())}>
     <!-- eslint-disable-next-line svelte/no-at-html-tags -- repository-owned icon -->
-    {@html status === "copied" ? CHECK_ICON_SVG : COPY_ICON_SVG}
+    {@html copyText.status === "copied" ? CHECK_ICON_SVG : COPY_ICON_SVG}
     Copy for AI
   </button>
   <a {href} data-sveltekit-reload>Markdown</a>
   <p role="status">
-    {#if status === "copied"}Copied{:else if status === "failed"}Copy failed.
-      Open the Markdown page.{/if}
+    {#if copyText.status === "copied"}Copied{:else if copyText.status === "failed"}Copy
+      failed. Open the Markdown page.{/if}
   </p>
 </div>
 

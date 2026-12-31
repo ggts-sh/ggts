@@ -21,12 +21,12 @@ import {
 describe("gallery editorial catalog", () => {
   test("curates exactly six unique real examples in the approved order", () => {
     expect(FEATURED_EXAMPLES.map((entry) => entry.id)).toEqual([
-      "line/multi-series",
       "path/trajectory",
-      "density/kde-2d-filled",
-      "density/overlay",
-      "path/ellipse-rings",
-      "color/binned",
+      "hex/basic",
+      "area/stacked",
+      "boxplot/violin",
+      "sf/labels",
+      "facet/ordered-side-strips",
     ]);
     expect(new Set(FEATURED_EXAMPLES.map((entry) => entry.id)).size).toBe(6);
     const ids = new Set(EXAMPLES.map((entry) => entry.id));

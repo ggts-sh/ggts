@@ -6,7 +6,8 @@ export const DOCS_SEARCH_INDEX = [
     id: "page:home",
     kind: "page",
     title: "ggts — grammar of graphics in TypeScript",
-    summary: "ggts is a fast agent-native implementation of the grammar of graphics in TypeScript.",
+    summary:
+      "ggplot2's grammar of graphics in TypeScript: SVG and canvas charts for React and Svelte, and JSON chart specs for agents.",
     href: "/",
     keywords: [],
     exact: ["ggts — grammar of graphics in TypeScript"],

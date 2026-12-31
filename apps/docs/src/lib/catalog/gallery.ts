@@ -9,12 +9,12 @@ export interface GalleryEntry extends ExampleManifestEntry {
 
 /** Featured strip order on home and gallery. Identity only — titles come from the manifest. */
 export const FEATURED_EXAMPLES = [
-  { id: "line/multi-series" },
   { id: "path/trajectory" },
-  { id: "density/kde-2d-filled" },
-  { id: "density/overlay" },
-  { id: "path/ellipse-rings" },
-  { id: "color/binned" },
+  { id: "hex/basic" },
+  { id: "area/stacked" },
+  { id: "boxplot/violin" },
+  { id: "sf/labels" },
+  { id: "facet/ordered-side-strips" },
 ] as const;
 
 const featuredIds = new Set<string>(FEATURED_EXAMPLES.map((entry) => entry.id));

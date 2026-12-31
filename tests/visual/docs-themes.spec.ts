@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { waitForHydration } from "./helpers/hydration";
 
-test("themes is a first-class route from site navigation and the homepage", async ({ page }) => {
+test("themes is a first-class route from site navigation", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/themes?theme=light");
   await expect(
@@ -11,15 +11,9 @@ test("themes is a first-class route from site navigation and the homepage", asyn
   await expect(
     page.getByRole("navigation", { name: "Footer" }).getByRole("link", { name: "Themes" }),
   ).toBeVisible();
-
-  await page.goto("/?theme=light");
-  await expect(page.getByRole("link", { name: "Built-in chart themes" })).toHaveAttribute(
-    "href",
-    /\/themes$/,
-  );
 });
 
-test("palettes is a first-class route from site navigation and the homepage", async ({ page }) => {
+test("palettes is a first-class route from site navigation", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/palettes?theme=light");
   await expect(
@@ -38,11 +32,6 @@ test("palettes is a first-class route from site navigation and the homepage", as
   expect(themesIdx).toBeGreaterThanOrEqual(0);
   expect(palettesIdx).toBe(themesIdx + 1);
   expect(referenceIdx).toBe(palettesIdx + 1);
-
-  await page.goto("/?theme=light");
-  await expect(
-    page.getByRole("link", { name: "Categorical palettes and sequential scales" }),
-  ).toHaveAttribute("href", /\/palettes$/);
 });
 
 test("themes compares all built-in chart themes as full-width interactive portraits", async ({

@@ -16,18 +16,12 @@ function read(rel: string): string {
 }
 
 describe("docs chart stack isolation (PR1)", () => {
-  it("keeps gallery and pure list pages on the thin examples manifest", () => {
+  it("keeps the gallery on the thin examples manifest", () => {
     const gallery = read("routes/examples/+page.svelte");
-    const home = read("routes/+page.svelte");
-    for (const [label, source] of [
-      ["gallery", gallery],
-      ["home", home],
-    ] as const) {
-      expect(source, label).toContain("$lib/examples-manifest");
-      expect(source, label).not.toMatch(
-        /from\s*["']\$lib\/examples["']|from\s*["']\$lib\/examples\.js["']/,
-      );
-    }
+    expect(gallery).toContain("$lib/examples-manifest");
+    expect(gallery).not.toMatch(
+      /from\s*["']\$lib\/examples["']|from\s*["']\$lib\/examples\.js["']/,
+    );
   });
 
   it("keeps every guide chapter on the shared markdown guide module", () => {
@@ -114,7 +108,7 @@ describe("docs chart stack isolation (PR1)", () => {
       "lib/components/ThemeSpecimen.svelte",
       "lib/components/PalettePreview.svelte",
       "lib/components/PaletteIndex.svelte",
-      "lib/components/GrammarDemo.svelte",
+      "lib/components/InteractiveChart.svelte",
       "lib/components/ChartThemeLab.svelte",
       "lib/components/SequentialDeferredPlot.svelte",
     ] as const) {
