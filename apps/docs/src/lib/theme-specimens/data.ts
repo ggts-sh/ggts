@@ -176,58 +176,103 @@ export const prices: { series: string; year: number; index: number }[] = [
 ];
 
 /**
- * Macdonell (1902) criminals: left middle finger length × stature frequency counts.
- * HistData::Macdonell (see NOTICE). Complete 8×6 sub-rectangle (48 cells) from the
- * denser centre of the table; axes are index positions into the finger/height window,
- * `z` is the man-count in that cell.
+ * Deaths from cholera per 10,000 people in the districts of London, 1848–49.
+ * HistData::Cholera (see NOTICE); 24 districts, highest rate first.
  */
-export const grid: { x: number; y: number; z: number }[] = [
-  { x: 0, y: 0, z: 31 },
-  { x: 1, y: 0, z: 26 },
-  { x: 2, y: 0, z: 30 },
-  { x: 3, y: 0, z: 24 },
-  { x: 4, y: 0, z: 29 },
-  { x: 5, y: 0, z: 17 },
-  { x: 6, y: 0, z: 13 },
-  { x: 7, y: 0, z: 17 },
-  { x: 0, y: 1, z: 37 },
-  { x: 1, y: 1, z: 24 },
-  { x: 2, y: 1, z: 38 },
-  { x: 3, y: 1, z: 26 },
-  { x: 4, y: 1, z: 56 },
-  { x: 5, y: 1, z: 33 },
-  { x: 6, y: 1, z: 37 },
-  { x: 7, y: 1, z: 30 },
-  { x: 0, y: 2, z: 27 },
-  { x: 1, y: 2, z: 26 },
-  { x: 2, y: 2, z: 29 },
-  { x: 3, y: 2, z: 39 },
-  { x: 4, y: 2, z: 58 },
-  { x: 5, y: 2, z: 57 },
-  { x: 6, y: 2, z: 39 },
-  { x: 7, y: 2, z: 37 },
-  { x: 0, y: 3, z: 17 },
-  { x: 1, y: 3, z: 24 },
-  { x: 2, y: 3, z: 27 },
-  { x: 3, y: 3, z: 26 },
-  { x: 4, y: 3, z: 26 },
-  { x: 5, y: 3, z: 38 },
-  { x: 6, y: 3, z: 48 },
-  { x: 7, y: 3, z: 48 },
-  { x: 0, y: 4, z: 10 },
-  { x: 1, y: 4, z: 7 },
-  { x: 2, y: 4, z: 20 },
-  { x: 3, y: 4, z: 24 },
-  { x: 4, y: 4, z: 22 },
-  { x: 5, y: 4, z: 34 },
-  { x: 6, y: 4, z: 38 },
-  { x: 7, y: 4, z: 45 },
-  { x: 0, y: 5, z: 6 },
-  { x: 1, y: 5, z: 4 },
-  { x: 2, y: 5, z: 4 },
-  { x: 3, y: 5, z: 7 },
-  { x: 4, y: 5, z: 10 },
-  { x: 5, y: 5, z: 25 },
-  { x: 6, y: 5, z: 27 },
-  { x: 7, y: 5, z: 24 },
+export const districts: { district: string; deaths: number }[] = [
+  { district: "Rotherhithe", deaths: 205 },
+  { district: "St Olave", deaths: 181 },
+  { district: "Bermondsey", deaths: 164 },
+  { district: "St George Southwark", deaths: 161 },
+  { district: "St Saviour", deaths: 153 },
+  { district: "Newington", deaths: 144 },
+  { district: "Lambeth", deaths: 120 },
+  { district: "Wandsworth", deaths: 100 },
+  { district: "Camberwell", deaths: 97 },
+  { district: "West London", deaths: 96 },
+  { district: "Bethnal Green", deaths: 90 },
+  { district: "Shoreditch", deaths: 76 },
+  { district: "Greenwich", deaths: 75 },
+  { district: "Poplar", deaths: 71 },
+  { district: "Westminster", deaths: 68 },
+  { district: "Whitechapel", deaths: 64 },
+  { district: "St Giles", deaths: 53 },
+  { district: "Stepney", deaths: 47 },
+  { district: "Chelsea", deaths: 46 },
+  { district: "East London", deaths: 45 },
+  { district: "St George East", deaths: 42 },
+  { district: "London City", deaths: 38 },
+  { district: "St Martin-in-the-Fields", deaths: 37 },
+  { district: "Strand", deaths: 35 },
+];
+
+/**
+ * Maunga Whau, Auckland: metres above sea level on a grid of 40 m. The first row is
+ * the south edge. R `datasets::volcano` (see NOTICE), each fourth line of the survey.
+ */
+export const heights: readonly (readonly number[])[] = [
+  [
+    100, 104, 107, 110, 118, 122, 123, 117, 113, 108, 107, 111, 113, 114, 111, 113, 115, 117, 109,
+    101, 99, 98,
+  ],
+  [
+    101, 105, 109, 114, 122, 130, 136, 129, 118, 114, 113, 116, 118, 118, 115, 116, 118, 120, 113,
+    104, 101, 99,
+  ],
+  [
+    100, 104, 108, 115, 125, 135, 144, 140, 129, 120, 119, 120, 123, 122, 121, 123, 125, 125, 116,
+    106, 103, 101,
+  ],
+  [
+    102, 105, 110, 124, 132, 143, 154, 149, 141, 132, 128, 130, 132, 135, 138, 140, 138, 132, 124,
+    109, 102, 99,
+  ],
+  [
+    103, 107, 118, 140, 153, 162, 168, 163, 150, 147, 144, 144, 145, 146, 146, 149, 150, 143, 123,
+    105, 103, 100,
+  ],
+  [
+    101, 109, 127, 155, 170, 177, 181, 177, 165, 160, 157, 154, 161, 156, 151, 150, 150, 144, 129,
+    107, 101, 100,
+  ],
+  [
+    104, 115, 134, 161, 182, 190, 185, 180, 176, 178, 171, 166, 170, 159, 151, 150, 150, 137, 127,
+    111, 106, 102,
+  ],
+  [
+    107, 121, 142, 167, 185, 191, 174, 164, 169, 179, 173, 165, 169, 157, 148, 143, 139, 128, 122,
+    115, 111, 108,
+  ],
+  [
+    110, 129, 151, 172, 189, 188, 164, 151, 158, 170, 168, 156, 159, 150, 141, 136, 131, 123, 117,
+    112, 107, 102,
+  ],
+  [
+    110, 132, 148, 171, 189, 191, 166, 154, 161, 166, 158, 146, 146, 145, 140, 138, 128, 119, 112,
+    108, 100, 99,
+  ],
+  [
+    108, 128, 143, 161, 175, 189, 176, 174, 173, 157, 145, 135, 135, 138, 140, 140, 126, 114, 107,
+    100, 98, 97,
+  ],
+  [
+    107, 115, 131, 143, 162, 177, 180, 180, 176, 158, 137, 129, 127, 125, 126, 130, 116, 107, 100,
+    96, 96, 96,
+  ],
+  [
+    108, 110, 117, 131, 145, 158, 170, 175, 164, 149, 131, 123, 120, 117, 110, 109, 108, 100, 97,
+    96, 96, 95,
+  ],
+  [
+    107, 109, 114, 118, 125, 140, 144, 148, 140, 127, 119, 116, 114, 110, 106, 103, 103, 100, 97,
+    96, 96, 94,
+  ],
+  [
+    105, 107, 109, 110, 110, 115, 121, 123, 121, 115, 110, 110, 108, 106, 104, 103, 102, 99, 96, 96,
+    95, 94,
+  ],
+  [
+    103, 105, 107, 105, 104, 107, 107, 110, 110, 109, 107, 106, 104, 104, 103, 101, 100, 98, 96, 96,
+    95, 94,
+  ],
 ];

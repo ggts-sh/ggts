@@ -24,7 +24,7 @@ import { migratePlotProps } from "../packages/svelte/src/lib/codemod/migrate-plo
 import { deprecatedGrammarPropPattern } from "../packages/compose/src/grammar-families.ts";
 import { GUIDE_PAGES } from "./guide-files.ts";
 import { codeBlocks } from "./guide-code-contract.ts";
-import { SEQUENTIAL_RASTER_SNIPPET } from "../apps/docs/src/lib/theme-specimens/snippets.ts";
+import { themeSnippets } from "../apps/docs/src/lib/theme-specimens/snippets.ts";
 
 const ROOT = join(import.meta.dir, "..");
 
@@ -59,11 +59,11 @@ describe("the repo's own charts use child layers, not deprecated grammar props",
     });
   }
 
-  // Whole files the palettes page offers for copying, assembled as strings so
+  // The file that the Themes page offers for copying, assembled as strings so
   // the Svelte compiler never sees their literal </script> tags — which also
   // puts them out of reach of the .svelte walk above.
   const SNIPPETS: readonly (readonly [string, string])[] = [
-    ["SEQUENTIAL_RASTER_SNIPPET", SEQUENTIAL_RASTER_SNIPPET],
+    ["code of the Themes page", themeSnippets("economist", "economist")[0]!.code],
   ];
 
   for (const [name, source] of SNIPPETS) {

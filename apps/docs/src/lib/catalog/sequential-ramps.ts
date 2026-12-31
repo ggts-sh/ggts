@@ -1,5 +1,5 @@
 /**
- * Sequential ramp strips for /palettes/ramps.
+ * The ramps of /palettes/ramps.
  *
  * Bundle isolation (guarded by scripts/docs-chart-stack-isolation.test.ts):
  * - The deep core source imports below match the higher-priority
@@ -13,6 +13,7 @@
 import { colorBrewerStops } from "../../../../../packages/core/src/scales/colorbrewer-palettes.js";
 import { crameriRampStops } from "../../../../../packages/core/src/scales/crameri-ramps.js";
 import { sequentialSchemeRamp } from "../../../../../packages/core/src/scales/sequential-schemes.js";
+import type { PaletteRow, RampType } from "./palette-chooser.js";
 
 /** Mirrors SEQUENTIAL_SCHEME_NAMES in @ggts-sh/spec (registry order). */
 const SEQUENTIAL_SCHEME_NAME_LIST = [
@@ -77,9 +78,22 @@ const SEQUENTIAL_SCHEME_NAME_LIST = [
   "vikO",
 ] as const;
 
-export interface SequentialRampRow {
-  readonly name: string;
-  readonly colors: readonly string[];
+/** Each other ramp is sequential. */
+const TYPES = {
+  Cyclic: "bamO brocO corkO romaO vikO",
+  "Multi-sequential": "bukavu fes oleron",
+  Diverging:
+    "RdYlBu RdBu BrBG Spectral PuOr bam berlin broc cork lisbon managua roma tofino vanimo vik",
+};
+
+const TYPE_BY_NAME = new Map<string, RampType>(
+  (Object.keys(TYPES) as (keyof typeof TYPES)[]).flatMap((type) =>
+    TYPES[type].split(" ").map((name) => [name, type] as const),
+  ),
+);
+
+export interface SequentialRampRow extends PaletteRow {
+  readonly type: RampType;
 }
 
 /** Same resolution chain as the core scale engine (engine.ts). */
@@ -92,6 +106,6 @@ export const SEQUENTIAL_RAMP_ROWS: readonly SequentialRampRow[] = SEQUENTIAL_SCH
     if (ramp === undefined) {
       throw new Error(`Missing sequential ramp for scheme "${name}"`);
     }
-    return { name, colors: ramp };
+    return { name, label: name, colors: ramp, type: TYPE_BY_NAME.get(name) ?? "Sequential" };
   },
 );

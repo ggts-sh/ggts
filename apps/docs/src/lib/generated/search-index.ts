@@ -42,21 +42,21 @@ export const DOCS_SEARCH_INDEX = [
   {
     id: "page:palettes",
     kind: "page",
-    title: "Color palettes",
-    summary: "Categorical palettes for discrete series: browse, compare, and preview every scheme.",
+    title: "Categorical palettes",
+    summary: "Compare the categorical palettes on a chart, and copy the scale for one.",
     href: "/palettes",
     keywords: [],
-    exact: ["Color palettes"],
+    exact: ["Categorical palettes"],
   },
   {
     id: "page:palettes-ramps",
     kind: "page",
-    title: "Sequential color ramps",
+    title: "Sequential and diverging ramps",
     summary:
-      "Sequential color ramps for continuous fill, and how reverse, range, and domain read on a chart.",
+      "Compare the sequential, diverging, and cyclic ramps on a map, and copy the scale for one.",
     href: "/palettes/ramps",
     keywords: [],
-    exact: ["Sequential color ramps"],
+    exact: ["Sequential and diverging ramps"],
   },
   {
     id: "page:roadmap",

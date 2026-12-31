@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import axe from "axe-core";
 
 import { waitForHydration } from "./helpers/hydration";
+import { countScriptBytes } from "./helpers/scripts";
 import { wcagViolations } from "./helpers/wcag";
 
 const WIDTHS = [375, 768, 1024, 1280, 1600] as const;
@@ -149,12 +150,7 @@ test("a click on the backdrop closes the dialog, and a text selection does not",
 });
 
 test("the themes page loads the chart code when a card opens", async ({ page }) => {
-  const sizes: Promise<number>[] = [];
-  page.on("response", (response) => {
-    if (response.request().resourceType() === "script")
-      sizes.push(response.body().then((body) => body.length));
-  });
-  const loaded = async () => (await Promise.all(sizes)).reduce((sum, size) => sum + size, 0);
+  const loaded = countScriptBytes(page);
   await page.goto("/themes");
   await waitForHydration(page);
   await themeButton(page, "Economist").hover();

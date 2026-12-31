@@ -130,9 +130,8 @@ export const LANE_PATTERNS: Record<ChangeLane, readonly string[]> = {
     // Homepage benchmark charts (build/check run gen-benchmark-charts --check).
     "scripts/gen-benchmark-charts.ts",
     "scripts/benchmark-charts/**",
-    // Themes/palettes shell externalization (HTML shrink).
-    "scripts/gen-theme-static-shells.ts",
-    "scripts/docs-html-shell-external.test.ts",
+    // The charts of the Themes page.
+    "scripts/gen-theme-cards.ts",
     "scripts/docs-csp.ts",
     "scripts/docs-csp.test.ts",
     // Deployment generators and smoke contracts change the published artifact.

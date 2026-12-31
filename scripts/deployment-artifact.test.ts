@@ -38,10 +38,6 @@ const S_MAXAGE_HEADERS = `/*
 /_app/immutable/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
-
-/theme-shells/*
-  ! Cache-Control
-  Cache-Control: public, max-age=0, s-maxage=86400, must-revalidate
 `;
 
 const PRODUCTION_REDIRECTS = `/ggsvelte https://ggts.sh/ 301
