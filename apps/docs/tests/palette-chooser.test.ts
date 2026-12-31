@@ -65,10 +65,10 @@ describe("PaletteChooser", () => {
   it("filters by the number of colors and by the colorblind-safe declaration", () => {
     const { set, toggle, names } = chooser(PALETTES, "palettes");
     set("Colors", "12");
-    expect(names().toSorted()).toEqual(["ptol", "stata", "tableau20", "tableau_hue_circle"]);
+    expect(new Set(names())).toEqual(new Set(["ptol", "stata", "tableau20", "tableau_hue_circle"]));
     set("Colors", "0");
     toggle("Colorblind-safe");
-    expect(names().toSorted()).toEqual([...COLORBLIND_SAFE_SCHEMES].toSorted());
+    expect(new Set(names())).toEqual(new Set(COLORBLIND_SAFE_SCHEMES));
     set("Colors", "10");
     expect(names()).toEqual(["tableau_colorblind"]);
   });

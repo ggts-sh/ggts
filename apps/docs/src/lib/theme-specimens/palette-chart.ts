@@ -19,8 +19,8 @@ export interface PaletteChartOptions {
 const GRID_METRES = 40;
 
 function heightAt(column: number, row: number): number {
-  const line = heights[Math.min(heights.length - 1, Math.max(0, row))];
-  return line[Math.min(line.length - 1, Math.max(0, column))];
+  const line = heights.at(Math.min(heights.length - 1, Math.max(0, row)))!;
+  return line.at(Math.min(line.length - 1, Math.max(0, column)))!;
 }
 
 /** The compass direction of the slope, downhill, in degrees from north. */
