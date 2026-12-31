@@ -64,12 +64,20 @@ export function paletteDetail({ colors, type, colorblindSafe }: PaletteRow): str
 }
 
 /**
- * The domain that a type of ramp needs. The center of a diverging ramp is zero, and a
- * cyclic ramp covers one period.
+ * The domain of a ramp for the data of the Palettes page: metres above or below a
+ * height, or the degrees of one turn.
  */
 export function rampDomain(type: RampType): [number, number] | undefined {
   if (type === "Sequential") return undefined;
   return type === "Cyclic" ? [0, 360] : [-60, 60];
+}
+
+/** What the reader changes in the domain. */
+export function domainNote(type: RampType | undefined): string | undefined {
+  if (type === "Cyclic") return "Set the domain to one period of your data.";
+  if (type === "Diverging" || type === "Multi-sequential")
+    return "Set the domain to the limits of your data, with the middle value at the center.";
+  return undefined;
 }
 
 /** The scale component of a palette. It is the same in Svelte and React. */

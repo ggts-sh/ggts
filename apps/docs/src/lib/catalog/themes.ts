@@ -221,7 +221,6 @@ export const CATEGORICAL_PALETTES = (
     return {
       name,
       label: PALETTE_LABELS[name],
-      capacity: colors.length,
       colors,
     };
   });

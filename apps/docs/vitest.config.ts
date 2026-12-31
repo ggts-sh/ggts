@@ -17,6 +17,7 @@ export default defineConfig({
     alias: {
       $lib: path.join(root, "src/lib"),
       "$app/paths": path.join(root, "tests/mocks/app-paths.ts"),
+      "$app/state": path.join(root, "tests/mocks/app-state.ts"),
     },
     dedupe: ["svelte"],
   },

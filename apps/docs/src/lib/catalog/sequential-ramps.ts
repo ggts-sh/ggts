@@ -78,19 +78,33 @@ const SEQUENTIAL_SCHEME_NAME_LIST = [
   "vikO",
 ] as const;
 
-/** Each other ramp is sequential. */
-const TYPES = {
-  Cyclic: "bamO brocO corkO romaO vikO",
-  "Multi-sequential": "bukavu fes oleron",
-  Diverging:
-    "RdYlBu RdBu BrBG Spectral PuOr bam berlin broc cork lisbon managua roma tofino vanimo vik",
-};
+type RampName = (typeof SEQUENTIAL_SCHEME_NAME_LIST)[number];
 
-const TYPE_BY_NAME = new Map<string, RampType>(
-  (Object.keys(TYPES) as (keyof typeof TYPES)[]).flatMap((type) =>
-    TYPES[type].split(" ").map((name) => [name, type] as const),
-  ),
-);
+const CYCLIC: readonly RampName[] = ["bamO", "brocO", "corkO", "romaO", "vikO"];
+const MULTI_SEQUENTIAL: readonly RampName[] = ["bukavu", "fes", "oleron"];
+const DIVERGING: readonly RampName[] = [
+  "RdYlBu",
+  "RdBu",
+  "BrBG",
+  "Spectral",
+  "PuOr",
+  "bam",
+  "berlin",
+  "broc",
+  "cork",
+  "lisbon",
+  "managua",
+  "roma",
+  "tofino",
+  "vanimo",
+  "vik",
+];
+
+function rampType(name: RampName): RampType {
+  if (CYCLIC.includes(name)) return "Cyclic";
+  if (MULTI_SEQUENTIAL.includes(name)) return "Multi-sequential";
+  return DIVERGING.includes(name) ? "Diverging" : "Sequential";
+}
 
 export interface SequentialRampRow extends PaletteRow {
   readonly type: RampType;
@@ -106,6 +120,6 @@ export const SEQUENTIAL_RAMP_ROWS: readonly SequentialRampRow[] = SEQUENTIAL_SCH
     if (ramp === undefined) {
       throw new Error(`Missing sequential ramp for scheme "${name}"`);
     }
-    return { name, label: name, colors: ramp, type: TYPE_BY_NAME.get(name) ?? "Sequential" };
+    return { name, label: name, colors: ramp, type: rampType(name) };
   },
 );

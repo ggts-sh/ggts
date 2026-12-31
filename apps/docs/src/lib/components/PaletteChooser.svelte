@@ -3,10 +3,12 @@
    * A list of palettes or ramps with filters, beside a chart of one of them.
    * On a narrow screen the chart opens below the row that the reader selects.
    */
+  import { page } from "$app/state";
   import { onDestroy, onMount, tick } from "svelte";
   import { MediaQuery } from "svelte/reactivity";
 
   import {
+    domainNote,
     filterPalettes,
     paletteDetail,
     paletteUsage,
@@ -19,19 +21,16 @@
   const {
     rows,
     staticChart,
-    requested = null,
     noun,
   }: {
     rows: readonly PaletteRow[];
     /** SVG text of the chart of the first row, for the time before the chart code loads. */
     staticChart: string;
-    /** The name of a palette from the address of the page. */
-    requested?: string | null;
     noun: "palettes" | "ramps";
   } = $props();
 
-  /** A pointer that moves across the list rests on no row for this time. */
-  const HOVER_INTENT_MS = 150;
+  /** A pointer that rests on a row for this time selects it. */
+  const REST_MS = 150;
 
   const uid = $props.id();
   const narrow = new MediaQuery("(width < 64rem)", false);
@@ -50,36 +49,35 @@
   // svelte-ignore state_referenced_locally (the first palette is the default)
   const first = rows[0]!.name;
   let selected = $state(first);
-  let hovered = $state<string | null>(null);
   /** On a narrow screen no chart is open before the reader selects a row. */
   let open = $state(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
 
+  const ramps = $derived(noun === "ramps");
   const types = $derived([...new Set(rows.flatMap((row) => row.type ?? []))]);
   const visible = $derived(
     filterPalettes(rows, { query, minimum, colorblindSafe, type, sort }),
   );
-  const shown = $derived(
-    rows.find(({ name }) => name === (hovered ?? selected))!,
-  );
+  const shown = $derived(rows.find(({ name }) => name === selected)!);
+  const note = $derived(domainNote(shown.type));
   const hasStaticChart = $derived(
     shown.name === first && !reverse && paper === "light",
   );
 
-  /** Shows a palette when the pointer rests. `null` shows the selected palette again. */
-  function hover(event: PointerEvent, name: string | null): void {
+  /** Each movement starts the time again. A page that scrolls below the pointer does not. */
+  function movePointer(event: PointerEvent, name: string): void {
+    if (event.movementX === 0 && event.movementY === 0) return;
     clearTimeout(timer);
     if (event.pointerType === "touch" || narrow.current) return;
     timer = setTimeout(() => {
-      hovered = name;
-    }, HOVER_INTENT_MS);
+      selected = name;
+    }, REST_MS);
   }
 
   /** Another chart can close above the row, so the page scrolls to keep the row in place. */
   async function select(name: string, input: HTMLElement): Promise<void> {
     clearTimeout(timer);
     const { top } = input.getBoundingClientRect();
-    hovered = null;
     selected = name;
     open = true;
     if (!narrow.current) return;
@@ -96,17 +94,17 @@
     });
   }
 
+  // The address can select a palette, for example `?scheme=viridis`.
   $effect(() => {
-    const name = requested;
+    const name = page.url.searchParams.get("scheme");
     if (name === null || !rows.some((row) => row.name === name)) return;
     selected = name;
-    hovered = null;
     open = true;
     loadChart();
     void tick().then(() => {
       document
         .querySelector(`#${CSS.escape(`${uid}-${name}`)}`)
-        ?.scrollIntoView({ block: "center" });
+        ?.scrollIntoView({ block: narrow.current ? "start" : "end" });
     });
   });
 
@@ -147,6 +145,9 @@
       </label>
     </div>
     <CopyCode language="svelte" code={paletteUsage(shown, reverse)} />
+    {#if note !== undefined}
+      <p class="note">{note}</p>
+    {/if}
   </section>
 {/snippet}
 
@@ -157,7 +158,7 @@
         <label for={`${uid}-search`}>Search</label>
         <input id={`${uid}-search`} type="search" bind:value={query} />
       </div>
-      {#if types.length > 0}
+      {#if ramps}
         <div>
           <label for={`${uid}-type`}>Type</label>
           <select id={`${uid}-type`} bind:value={type}>
@@ -183,12 +184,12 @@
         <select id={`${uid}-sort`} bind:value={sort}>
           <option value="source">Source</option>
           <option value="name">Name</option>
-          {#if types.length === 0}
+          {#if !ramps}
             <option value="colors">Number of colors</option>
           {/if}
         </select>
       </div>
-      {#if types.length === 0}
+      {#if !ramps}
         <label class="check">
           <input type="checkbox" bind:checked={colorblindSafe} />
           Colorblind-safe
@@ -208,15 +209,15 @@
 
     <fieldset>
       <legend class="visually-hidden">
-        {noun === "ramps" ? "Ramps" : "Palettes"}
+        {ramps ? "Ramps" : "Palettes"}
       </legend>
-      <ul onpointerleave={(event) => hover(event, null)}>
+      <ul onpointerleave={() => clearTimeout(timer)}>
         {#each visible as row (row.name)}
           <li>
             <label
               id={`${uid}-${row.name}`}
               class="row"
-              onpointerenter={(event) => hover(event, row.name)}
+              onpointermove={(event) => movePointer(event, row.name)}
             >
               <input
                 type="radio"
@@ -228,7 +229,7 @@
               <span class="name">{row.label}</span>
               <span class="detail">{paletteDetail(row)}</span>
               <span class="strip" aria-hidden="true">
-                {#if row.type === undefined}
+                {#if !ramps}
                   {#each reverse ? row.colors.toReversed() : row.colors as color, index (index)}
                     <span style:background={color} title={color}></span>
                   {/each}
@@ -331,6 +332,7 @@
   }
 
   .row {
+    scroll-margin: calc(var(--site-header-height) + 1rem) 0 1rem;
     display: grid;
     min-height: 3.25rem;
     grid-template-columns: auto minmax(0, 13rem) minmax(0, 1fr);
@@ -400,6 +402,10 @@
     margin: 0.15rem 0 0.75rem;
     color: var(--site-muted);
     font-size: 0.88rem;
+  }
+
+  .preview .note {
+    margin: 0.5rem 0 0;
   }
 
   .chart {

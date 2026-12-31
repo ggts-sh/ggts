@@ -1,21 +1,14 @@
 <script lang="ts">
-  import { browser } from "$app/environment";
   import { base } from "$app/paths";
-  import { page } from "$app/state";
 
   import PaletteChooser from "$lib/components/PaletteChooser.svelte";
 
   import type { PageProps } from "./$types";
 
   const { data }: PageProps = $props();
-
-  /** The address has no query while the site builds. */
-  const requested = $derived(
-    browser ? page.url.searchParams.get("scheme") : null,
-  );
 </script>
 
-<PaletteChooser {...data} {requested} noun="palettes" />
+<PaletteChooser {...data} noun="palettes" />
 
 <p class="footnote">
   A palette is colorblind-safe here if its author declares it. An audit of the

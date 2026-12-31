@@ -57,7 +57,7 @@ test("the chart stays beside the list on a desktop", async ({ page }) => {
   }
 });
 
-test("a pointer changes the chart when it rests, not when it crosses rows", async ({ page }) => {
+test("a pointer selects a palette when it rests, not when it moves", async ({ page }) => {
   await open(page, "/palettes");
   await expect(status(page)).toContainText("Observable 10, 10 colors");
   await status(page).evaluate((node) => {
@@ -65,34 +65,39 @@ test("a pointer changes the chart when it rests, not when it crosses rows", asyn
     Object.assign(globalThis, { changes });
     new MutationObserver(() => {
       changes.push(node.textContent);
-    }).observe(node, {
-      characterData: true,
-      childList: true,
-      subtree: true,
-    });
+    }).observe(node, { characterData: true, childList: true, subtree: true });
   });
+  const changes = () =>
+    page.evaluate(() => (globalThis as unknown as { changes: string[] }).changes);
   const first = (await list(page).getByRole("listitem").first().boundingBox())!;
-  await page.mouse.move(first.x + 200, first.y + 5);
-  await page.mouse.move(first.x + 200, first.y + 5 * first.height, { steps: 25 });
-  await page.mouse.move(first.x + 200, first.y - 100);
+  const x = first.x + 200;
+
+  // A fast pass, and a slow pass with a movement every 40 ms.
+  await page.mouse.move(x, first.y + 5);
+  await page.mouse.move(x, first.y + 5 * first.height, { steps: 25 });
+  for (let y = first.y + 5 * first.height; y > first.y - 20; y -= 8) {
+    await page.mouse.move(x, y);
+    await page.waitForTimeout(40);
+  }
   await page.waitForTimeout(400);
-  expect(
-    await page.evaluate(() => (globalThis as unknown as { changes: string[] }).changes),
-  ).toEqual([]);
+  expect(await changes()).toEqual([]);
 
   await list(page).getByText("Colorblind", { exact: true }).hover();
   await expect(status(page)).toContainText("Colorblind, 8 colors, colorblind-safe");
+  await expect(row(page, "Colorblind")).toBeChecked();
   await expect(preview(page).getByRole("heading", { name: "Colorblind" })).toBeVisible();
   await expect(preview(page).locator("svg [fill='#E69F00' i]").first()).toBeVisible();
 
-  // The selected palette comes back when the pointer leaves the list.
-  await page.mouse.move(first.x + 200, first.y - 100);
-  await expect(status(page)).toContainText("Observable 10, 10 colors");
-
-  await list(page).getByText("Economist", { exact: true }).click();
-  await page.mouse.move(first.x + 200, first.y - 100);
+  // The palette stays when the pointer goes to the chart, and when the page scrolls.
+  const box = (await preview(page).boundingBox())!;
+  await page.mouse.move(box.x + 100, box.y + 100, { steps: 20 });
   await page.waitForTimeout(400);
+  await expect(status(page)).toContainText("Colorblind, 8 colors");
+  await list(page).getByText("Economist", { exact: true }).click();
+  await page.mouse.wheel(0, 700);
+  await page.waitForTimeout(500);
   await expect(status(page)).toContainText("Economist, 9 colors");
+  await expect(row(page, "Economist")).toBeChecked();
 });
 
 test("the keyboard selects a palette, and the chart and the code follow", async ({ page }) => {
@@ -164,9 +169,13 @@ test("the address selects a palette, also without a new page", async ({ page }) 
   await page.getByRole("link", { name: "Pander link" }).click();
   await expect(row(page, "Pander")).toBeChecked();
 
-  await open(page, "/palettes/ramps?scheme=vik");
-  await expect(row(page, "vik")).toBeChecked();
-  await expect(preview(page).getByText("Height above or below 140 m")).toBeVisible();
+  // The last row: the chart is still below the header.
+  await open(page, "/palettes/ramps?scheme=vikO");
+  await expect(row(page, "vikO")).toBeChecked();
+  await expect(row(page, "vikO")).toBeInViewport();
+  await expect(preview(page).getByText("Direction of the slope")).toBeVisible();
+  const header = (await page.getByRole("banner").boundingBox())!;
+  expect((await preview(page).boundingBox())!.y).toBeGreaterThanOrEqual(header.height);
 });
 
 test("the chart opens below the selected row on a phone, and the row does not move", async ({

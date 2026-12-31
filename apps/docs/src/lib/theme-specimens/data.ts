@@ -209,6 +209,7 @@ export const districts: { district: string; deaths: number }[] = [
 /**
  * Maunga Whau, Auckland: metres above sea level on a grid of 40 m. The first row is
  * the south edge. R `datasets::volcano` (see NOTICE), each fourth line of the survey.
+ * R notes that these heights should not be regarded as accurate.
  */
 export const heights: readonly (readonly number[])[] = [
   [
