@@ -69,7 +69,7 @@ function finiteIdentityResolution(input: FiniteContext): StyleResolution {
     naValue,
     unknownValue,
     valueOf(value: unknown): PointShape | Linetype {
-      return typeof value === "string" && valid.has(value as never)
+      return typeof value === "string" && valid.has(value)
         ? (value as PointShape | Linetype)
         : value === null || value === undefined
           ? naValue

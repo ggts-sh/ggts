@@ -31,6 +31,11 @@
     // `as` narrowing at unknown/JSON boundaries is what a validator package
     // does; typescript-eslint ships this rule off even in `strict`.
     "typescript/no-unsafe-type-assertion": "off",
+    // From oxlint-tsgolint 7.0.2009 this rule rejects `void` on every operand
+    // that is not a call, and it has no option for that check. Here `void x;`
+    // is deliberate: it reads a reactive value to register a dependency, or it
+    // marks a compile-only value as used.
+    "typescript/no-meaningless-void-operator": "off",
     // Deliberate default-fallback switches over `typeof`/enum inputs.
     "typescript/switch-exhaustiveness-check": "off",
     // Math.trunc() is NOT equivalent to `>>> 0` / `| 0` in uint32 bit math —

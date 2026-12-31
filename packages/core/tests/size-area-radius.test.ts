@@ -11,7 +11,7 @@ import { runPipeline } from "../src/pipeline.js";
 const viewport = { width: 640, height: 400 };
 
 function sizesFor(amounts: readonly number[], sizeScale: Record<string, unknown>): number[] {
-  const spec = fromAny({
+  const spec: PortableSpec = fromAny({
     data: {
       values: amounts.map((amount, i) => ({ x: i, y: 1, amount })),
     },
@@ -22,7 +22,7 @@ function sizesFor(amounts: readonly number[], sizeScale: Record<string, unknown>
     },
     layers: [{ geom: "point" }],
     scales: { size: sizeScale },
-  }) as PortableSpec;
+  });
   const model = runPipeline(spec, viewport);
   const points = model.scene.batches.find((batch) => batch.kind === "points");
   if (points?.kind !== "points") throw new Error("expected points batch");

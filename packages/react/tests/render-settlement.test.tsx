@@ -339,7 +339,7 @@ describe("React render error settlement (#2069)", () => {
           {withInspect && (
             <Inspect
               identity={(row: Row) => {
-                if (typeof row["oldKey"] !== "string") throw new Error("missing oldKey");
+                if (typeof row["oldKey"] !== "string") throw new TypeError("missing oldKey");
                 return row["oldKey"];
               }}
             />

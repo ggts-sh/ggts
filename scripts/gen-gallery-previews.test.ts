@@ -56,7 +56,7 @@ describe("generated gallery previews", () => {
         missingError = error;
       }
       expect(missingError).toBeInstanceOf(Error);
-      if (!(missingError instanceof Error)) throw new Error("Expected generation to fail");
+      if (!(missingError instanceof Error)) throw new TypeError("Expected generation to fail");
       expect(missingError.message).toContain(canonicalPreviewFilename(sample[1]!.id));
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -121,7 +121,7 @@ describe("generated gallery previews", () => {
         staleError = error;
       }
       expect(staleError).toBeInstanceOf(Error);
-      if (!(staleError instanceof Error)) throw new Error("expected check to fail");
+      if (!(staleError instanceof Error)) throw new TypeError("expected check to fail");
       expect(staleError.message).toContain(sample[0]!.id);
       expect(staleError.message).toContain("source files changed");
       // gen alone must not rewrite provenance and silence the gate
@@ -146,7 +146,7 @@ describe("generated gallery previews", () => {
         stillStale = error;
       }
       expect(stillStale).toBeInstanceOf(Error);
-      if (!(stillStale instanceof Error)) throw new Error("expected check still fail");
+      if (!(stillStale instanceof Error)) throw new TypeError("expected check still fail");
       expect(stillStale.message).toContain(sample[0]!.id);
     } finally {
       rmSync(root, { recursive: true, force: true });
