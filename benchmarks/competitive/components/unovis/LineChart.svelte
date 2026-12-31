@@ -25,10 +25,6 @@
   export function setRows(next: WideRow[]) {
     rows = next;
   }
-  const onRenderComplete = $derived.by(() => {
-    void rows;
-    return () => {};
-  });
   const x = (d: WideRow) => d.x;
   // Accessors closed over stable series names (fixed at mount for a case).
   const y = $derived(seriesNames.map((name) => (d: WideRow) => d[name] ?? 0));
@@ -36,7 +32,7 @@
 </script>
 
 <div style="width:{width}px; height:{height}px; position:relative;">
-  <VisXYContainer data={rows} {width} {height} duration={0} {onRenderComplete}>
+  <VisXYContainer data={rows} {width} {height} duration={0}>
     <VisLine {x} {y} {color} lineWidth={1.5} duration={0} />
     <VisAxis type="x" duration={0} />
     <VisAxis type="y" duration={0} />

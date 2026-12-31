@@ -3,7 +3,7 @@
  *
  * Matches the four-library SVG benchmark cohort (ggts, TanStack, Unovis,
  * LayerCake). Peer cells lock the researched verdicts against
- * @tanstack/charts@0.14, @unovis/svelte@1.6, and layercake@10.
+ * @tanstack/charts@1.7, @unovis/svelte@1.9, and layercake@11.
  */
 import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";

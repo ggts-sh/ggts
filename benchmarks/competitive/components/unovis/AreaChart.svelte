@@ -29,13 +29,6 @@
   export function setRows(next: WideRow[]) {
     rows = next;
   }
-  // @unovis/svelte sets changed data with preventRender=true. Changing a
-  // non-visual container callback makes that wrapper schedule the same chart's
-  // render after it has installed the new rows.
-  const onRenderComplete = $derived.by(() => {
-    void rows;
-    return () => {};
-  });
   const x = (d: WideRow) => d.x;
   const series = $derived(
     seriesNames.map((name, i) => ({
@@ -47,7 +40,7 @@
 </script>
 
 <div style="width:{width}px; height:{height}px; position:relative;">
-  <VisXYContainer data={rows} {width} {height} duration={0} {onRenderComplete}>
+  <VisXYContainer data={rows} {width} {height} duration={0}>
     {#each series as s (s.name)}
       <VisArea {x} y={s.y} color={s.color} opacity={0.4} duration={0} />
     {/each}

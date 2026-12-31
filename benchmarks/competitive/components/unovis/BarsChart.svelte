@@ -26,17 +26,13 @@
   export function setRows(next: WideRow[]) {
     rows = next;
   }
-  const onRenderComplete = $derived.by(() => {
-    void rows;
-    return () => {};
-  });
   const x = (d: WideRow) => d.x;
   const y = $derived(stackNames.map((name) => (d: WideRow) => d[name] ?? 0));
   const color = (_d: WideRow, i: number) => COLORS[i % COLORS.length]!;
 </script>
 
 <div style="width:{width}px; height:{height}px; position:relative;">
-  <VisXYContainer data={rows} {width} {height} duration={0} {onRenderComplete}>
+  <VisXYContainer data={rows} {width} {height} duration={0}>
     <VisStackedBar {x} {y} {color} duration={0} />
     <VisAxis type="x" duration={0} />
     <VisAxis type="y" duration={0} />

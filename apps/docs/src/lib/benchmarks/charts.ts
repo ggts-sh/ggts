@@ -28,7 +28,7 @@ interface BenchmarkColors {
 
 /**
  * An SVG in an `<img>` cannot read the page's CSS, so each mode is a separate
- * file with its own colors. They match the docs shell tokens.
+ * file with its own colors. All but `peer` match the docs shell tokens.
  */
 export const BENCHMARK_COLORS: Readonly<Record<BenchmarkMode, BenchmarkColors>> = {
   light: {
@@ -61,6 +61,8 @@ const LABEL_GAP = 7;
 /** Space after the longest value label; in the grid, the next panel starts there. */
 const LABEL_END_GAP = 8;
 const LABEL_SIZE = 13;
+/** The x position that the renderer gives a y-axis label when ticks are hidden. */
+const RENDERED_AXIS_LABEL_X = -3;
 
 function benchmarkTheme(mode: BenchmarkMode): ThemeSpec {
   const colors = BENCHMARK_COLORS[mode];
@@ -102,12 +104,17 @@ export interface BenchmarkChartInput {
   readonly ariaLabel: string;
 }
 
-export const BENCHMARK_GRID = {
-  filename: "bench-core-svg-grid.svg",
-  darkFilename: "bench-core-svg-grid-dark-site.svg",
-  width: 720,
-  height: 370,
-};
+/** One panel of the grid. */
+export interface BenchmarkPanel {
+  readonly chart: BenchmarkChartInput;
+  readonly facetLabel: string;
+}
+
+export const BENCHMARK_GRID = { id: "core-svg-grid", width: 720, height: 370 };
+
+export function benchmarkFilename(id: string, mode: BenchmarkMode): string {
+  return `bench-${id}${mode === "dark" ? "-dark-site" : ""}.svg`;
+}
 
 /** Library names in ascending mount time. Ties break on the library name. */
 function libsByAscendingValue(bars: readonly BenchmarkBar[]): readonly string[] {
@@ -172,7 +179,7 @@ function benchmarkBarsSpec(libs: readonly string[], mode: BenchmarkMode): Portab
 }
 
 export function benchmarkGridSpec(
-  panels: readonly { chart: BenchmarkChartInput; facetLabel: string }[],
+  panels: readonly BenchmarkPanel[],
   libs: readonly string[],
   mode: BenchmarkMode = "light",
 ): PortableSpec {
@@ -216,9 +223,7 @@ function labelRoom(charts: readonly BenchmarkChartInput[], panelWidth: number): 
   return Math.max(0, ...rooms);
 }
 
-export function benchmarkGridLabel(
-  panels: readonly { chart: BenchmarkChartInput; facetLabel: string }[],
-): string {
+export function benchmarkGridLabel(panels: readonly BenchmarkPanel[]): string {
   return `SVG chart benchmarks. Median time including paint. Lower is better. ${panels
     .map(
       ({ chart, facetLabel }) =>
@@ -254,16 +259,22 @@ export function benchmarkChartSvg(
 }
 
 export function benchmarkGridSvg(
-  panels: readonly { chart: BenchmarkChartInput; facetLabel: string }[],
+  panels: readonly BenchmarkPanel[],
   libs: readonly string[],
   mode: BenchmarkMode,
 ): string {
-  return renderBenchmarkSvg(
+  const svg = renderBenchmarkSvg(
     benchmarkGridSpec(panels, libs, mode),
     panels.map((panel) => panel.chart),
-    "core-svg-grid",
+    BENCHMARK_GRID.id,
     benchmarkGridLabel(panels),
     { ...BENCHMARK_GRID, mode },
+  );
+  // Start each panel title at its bars.
+  return replaceIn(
+    svg,
+    /(<g class="gg-strip"[^>]*><rect [^>]*\/><text) x="[^"]*"([^>]*) text-anchor="middle"/g,
+    '$1 x="0"$2 text-anchor="start"',
   );
 }
 
@@ -314,8 +325,8 @@ function replaceIn(source: string, pattern: RegExp, next: string): string {
 }
 
 /**
- * Replace the chart's own paper with a bordered card. Start each panel title at
- * its bars, and give the library labels the same gap as the value labels.
+ * Replace the chart's own paper with a bordered card, and give the library
+ * labels the same gap as the value labels.
  */
 function framed(
   svg: string,
@@ -333,9 +344,9 @@ function framed(
   out = replaceIn(out, /aria-label="[^"]*"/, `aria-label="${label}"`);
   out = replaceIn(out, /<title>[^<]*<\/title>/, `<title>${label}</title>`);
   out = replaceIn(out, /<rect class="gg-paper"[^>]*\/>/, card);
-  out = replaceIn(out, /<text x="-3" /g, `<text x="${-LABEL_GAP}" `);
-  return out.replaceAll(
-    /(<g class="gg-strip"[^>]*><rect [^>]*\/><text) x="[^"]*"([^>]*) text-anchor="middle"/g,
-    '$1 x="0"$2 text-anchor="start"',
+  return replaceIn(
+    out,
+    new RegExp(`<text x="${RENDERED_AXIS_LABEL_X}" `, "g"),
+    `<text x="${-LABEL_GAP}" `,
   );
 }

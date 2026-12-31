@@ -10,6 +10,7 @@ import {
 import {
   BENCHMARK_GRID,
   benchmarkChartSvg,
+  benchmarkFilename,
   benchmarkGridLabel,
   benchmarkGridSvg,
 } from "../../apps/docs/src/lib/benchmarks/charts.ts";
@@ -31,17 +32,14 @@ function build(snapshot: PublishedSnapshot) {
   const { browser } = snapshot;
   const cards = buildCards(snapshot.renderer ?? browser);
   const libs = BENCHMARK_LIBRARIES.map(([, label]) => label);
-  const modes = [
-    ["light", ""],
-    ["dark", "-dark-site"],
-  ] as const;
-  const files: ShellFile[] = modes.flatMap(([mode, suffix]) => [
+  const modes = ["light", "dark"] as const;
+  const files: ShellFile[] = modes.flatMap((mode) => [
     ...cards.map((card) => ({
-      filename: `bench-${card.id}${suffix}.svg`,
+      filename: benchmarkFilename(card.id, mode),
       body: benchmarkChartSvg(card.chart, { width: card.width, height: card.height, mode }),
     })),
     {
-      filename: mode === "light" ? BENCHMARK_GRID.filename : BENCHMARK_GRID.darkFilename,
+      filename: benchmarkFilename(BENCHMARK_GRID.id, mode),
       body: benchmarkGridSvg(cards, libs, mode),
     },
   ]);

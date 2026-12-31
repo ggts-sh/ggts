@@ -6,7 +6,6 @@ import { describe, expect, it } from "bun:test";
 
 import { benchmarkChartSrc } from "../apps/docs/src/lib/benchmarks/asset-url.ts";
 import {
-  BENCHMARK_GRID,
   benchmarkChartSpec,
   benchmarkChartSvg,
   benchmarkGridLabel,
@@ -26,6 +25,8 @@ import { CASES } from "../benchmarks/competitive/scenarios";
 import { BENCHMARK_CHART_CARDS } from "../apps/docs/src/lib/generated/benchmark-charts.ts";
 
 const measurer = new MetricsTableMeasurer(FONT_METRICS);
+const GRID_FILE = "bench-core-svg-grid.svg";
+const GRID_DARK_FILE = "bench-core-svg-grid-dark-site.svg";
 const STATIC_BENCHMARKS = join(import.meta.dir, "..", "apps", "docs", "static", "benchmarks");
 
 /** Tick titles from top to bottom (`translate(0, y)` on `.gg-tick`). */
@@ -123,7 +124,7 @@ describe("committed bench SVGs", () => {
   });
 
   it("renders the README grid as four panels with the same four libraries in each", () => {
-    const svg = readFileSync(join(STATIC_BENCHMARKS, BENCHMARK_GRID.filename), "utf8");
+    const svg = readFileSync(join(STATIC_BENCHMARKS, GRID_FILE), "utf8");
     const strips = [
       ...svg.matchAll(/class="gg-strip" transform="translate\(([\d.]+),([\d.]+)\)"/g),
     ];
@@ -193,7 +194,7 @@ function file(name: string): string {
 describe("published chart cards", () => {
   const pairs = [
     ...BENCHMARK_CHART_CARDS.map((card) => [card.path, card.darkPath]),
-    [BENCHMARK_GRID.filename, BENCHMARK_GRID.darkFilename],
+    [GRID_FILE, GRID_DARK_FILE],
   ].map(([light, dark]) => [light!, dark!].map((path) => path.replace("/benchmarks/", "")));
 
   it.each(pairs)("%s and %s are framed cards with readable text", (...names) => {
@@ -336,12 +337,10 @@ describe("benchmark claim integrity", () => {
     expect(rendered).toContain("## Why ggts?");
     expect(rendered.match(/<img /g)).toHaveLength(1);
     expect(rendered).toMatch(
-      new RegExp(
-        `<img[^>]*alt="[^"]*30,000-point line · Data update[^"]*"[^>]*${BENCHMARK_GRID.filename}`,
-      ),
+      new RegExp(`<img[^>]*alt="[^"]*30,000-point line · Data update[^"]*"[^>]*${GRID_FILE}`),
     );
     expect(rendered).toMatch(
-      new RegExp(`<source[^>]*prefers-color-scheme: dark[^>]*${BENCHMARK_GRID.darkFilename}`),
+      new RegExp(`<source[^>]*prefers-color-scheme: dark[^>]*${GRID_DARK_FILE}`),
     );
     expect(rendered).not.toContain("SveltePlot");
     expect(rendered).not.toContain("bench-react");

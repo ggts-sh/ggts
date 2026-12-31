@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { format, resolveConfig } from "prettier";
 
-import { BENCHMARK_GRID } from "../../apps/docs/src/lib/benchmarks/charts.ts";
+import { BENCHMARK_GRID, benchmarkFilename } from "../../apps/docs/src/lib/benchmarks/charts.ts";
 import { formatGeneratedSource } from "../artifact.ts";
 import type { ChartCard } from "./cards";
 import { PROJECTION } from "./results";
@@ -15,12 +15,12 @@ export function projectionSource(
   generatedAt: string,
 ): Promise<string> {
   const entries = cards.map((card) => {
-    const light = files.find((file) => file.filename === `bench-${card.id}.svg`)!;
+    const light = files.find((file) => file.filename === benchmarkFilename(card.id, "light"))!;
     return {
       id: card.id,
       tab: card.tab,
-      path: `/benchmarks/bench-${card.id}.svg`,
-      darkPath: `/benchmarks/bench-${card.id}-dark-site.svg`,
+      path: `/benchmarks/${benchmarkFilename(card.id, "light")}`,
+      darkPath: `/benchmarks/${benchmarkFilename(card.id, "dark")}`,
       sha256: createHash("sha256").update(light.body).digest("hex"),
       alt: card.chart.ariaLabel,
       width: card.width,
@@ -51,8 +51,8 @@ export async function readmeSource(
     `<!-- framework-benchmark-charts:start -->
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="${directory}/${BENCHMARK_GRID.darkFilename}">
-  <img alt="${gridLabel}" src="${directory}/${BENCHMARK_GRID.filename}" width="${BENCHMARK_GRID.width}">
+  <source media="(prefers-color-scheme: dark)" srcset="${directory}/${benchmarkFilename(BENCHMARK_GRID.id, "dark")}">
+  <img alt="${gridLabel}" src="${directory}/${benchmarkFilename(BENCHMARK_GRID.id, "light")}" width="${BENCHMARK_GRID.width}">
 </picture>
 
 <!-- framework-benchmark-charts:end -->`,

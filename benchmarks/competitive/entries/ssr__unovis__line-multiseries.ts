@@ -6,6 +6,7 @@ import { render } from "svelte/server";
 
 import LineChart from "../components/unovis/LineChart.svelte";
 import { makeMultiSeries, PLOT_HEIGHT, PLOT_WIDTH } from "../scenarios";
+import { ssrRender, type SsrRender } from "./ssr-render";
 
 const cols = makeMultiSeries(3, 1000);
 const seriesNames: string[] = [];
@@ -28,10 +29,9 @@ for (let i = 0; i < cols.x.length; i++) {
 }
 const rows = [...byX.values()];
 
-export function renderOnce(): { bytes: number; marks: number; head: string } {
+export function renderOnce(): SsrRender {
   const { body } = render(LineChart, {
     props: { rows, seriesNames, width: PLOT_WIDTH, height: PLOT_HEIGHT },
   });
-  const marks = (body.match(/<path[\s>]/g) ?? []).length;
-  return { bytes: body.length, marks, head: body.slice(0, 300) };
+  return ssrRender(body, "path");
 }

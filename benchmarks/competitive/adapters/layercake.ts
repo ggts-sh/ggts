@@ -4,8 +4,8 @@
  *
  * Update scoreboard: update() calls the component's setRows() + flushSync(),
  * and <LayerCake> passes the new rows to the mark components through its
- * context — no remount. The Canvas layout repaints the canvas marks when their
- * draw function reads new data (see components/layercake/*Canvas.svelte).
+ * context — no remount. The Canvas layout repaints the canvas marks when a value
+ * that their draw function reads changes (see components/layercake/*Canvas.svelte).
  */
 import { stack as d3Stack } from "d3-shape";
 import { flushSync, mount, unmount } from "svelte";
