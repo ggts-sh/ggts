@@ -141,7 +141,7 @@ describe("Delete / Backspace clear", () => {
 describe("Escape", () => {
   it("keeps the active area tool when idle (no tool rail to switch back)", () => {
     expect(resolveSurfaceKeyAction(base({ key: "Escape", activeTool: "select-area" }))).toEqual({
-      preventDefault: true,
+      preventDefault: false,
       action: { type: "escape", returnToInspect: false },
     });
   });
@@ -162,7 +162,9 @@ describe("Escape", () => {
   });
 
   it("does not return to inspect for non-area tools", () => {
-    expect(resolveSurfaceKeyAction(base({ key: "Escape", activeTool: "inspect" }))).toEqual({
+    expect(
+      resolveSurfaceKeyAction(base({ key: "Escape", activeTool: "inspect", hasInspection: true })),
+    ).toEqual({
       preventDefault: true,
       action: { type: "escape", returnToInspect: false },
     });

@@ -44,23 +44,6 @@ export function isMarksOnlyTheme(name: string): name is MarksOnlyThemeName {
 }
 
 /**
- * Role overrides for a marks-only theme on the dark docs shell.
- * Empty object when the theme has its own paper or the site is light.
- */
-export function marksOnlyThemeRoles(
-  name: ThemeName,
-  appearance: DocsAppearance,
-): Partial<MarksOnlyDarkSiteRoles> {
-  if (appearance !== "dark" || !isMarksOnlyTheme(name)) return {};
-  return { ...MARKS_ONLY_DARK_SITE_ROLES };
-}
-
-/** Static shell path for a theme's dark-site portrait (marks-only only). */
-export function marksOnlyDarkSiteShellPath(themeName: MarksOnlyThemeName): string {
-  return `/theme-shells/theme-${themeName}-dark-site.svg`;
-}
-
-/**
  * CSS custom properties for gallery ExampleLiveFrame when a marks-only theme
  * sits on the dark docs shell. Empty when light or the theme has opaque paper.
  * Host vars override `var(--gg-*, fallback)` on the rendered SVG.

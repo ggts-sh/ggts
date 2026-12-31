@@ -1,155 +1,167 @@
 <script lang="ts">
   import { base } from "$app/paths";
 
-  import ChartThemeLab from "$lib/components/ChartThemeLab.svelte";
-  import ThemeSpecimen from "$lib/components/ThemeSpecimen.svelte";
+  import ThemeWorkbench from "$lib/components/ThemeWorkbench.svelte";
 
   import type { PageProps } from "./$types";
 
   const { data }: PageProps = $props();
+
+  let workbench = $state<ThemeWorkbench>();
+  const papers = $derived(
+    Object.fromEntries(
+      data.groups.flatMap(({ cards }) =>
+        cards.map(({ name, paper }) => [name, paper]),
+      ),
+    ),
+  );
 </script>
 
 <main class="themes-page">
-  <header class="themes-intro">
-    <p class="eyebrow">Themes</p>
-    <h1>Chart themes</h1>
-    <p class="lede">
-      Live portraits of paper, grids, axes, and type. Props, role tokens, and
-      CSS variables:
-      <a href={`${base}/reference/themes`}>Themes reference</a>.
+  <header>
+    <h1>Themes</h1>
+    <p>
+      One chart in each built-in theme. Select a theme to pair it with a palette
+      and copy the code. The <a href={`${base}/reference/themes`}
+        >themes reference</a
+      > lists the components and the tokens.
     </p>
   </header>
 
-  <ChartThemeLab initialStaticSrc={data.labStaticSrc} />
+  {#each data.groups as { label, cards }, index (label)}
+    <section aria-labelledby={`theme-group-${String(index)}`}>
+      <h2 id={`theme-group-${String(index)}`}>{label}</h2>
+      <ul>
+        {#each cards as card (card.name)}
+          <li>
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              onclick={(event) =>
+                workbench?.open(card.name, event.currentTarget)}
+            >
+              <span
+                class="chart"
+                aria-hidden="true"
+                style:background={card.paper}
+              >
+                <!-- eslint-disable-next-line svelte/no-at-html-tags -- a file from gen-theme-static-shells.ts -->
+                {@html card.svg}
+              </span>
+              <span class="name">
+                <strong>{card.label}</strong>
+                <code>{card.name}</code>
+              </span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/each}
 
-  <section class="theme-collection" aria-labelledby="built-in-themes-heading">
-    <header class="section-heading">
-      <p class="eyebrow">Built-in</p>
-      <h2 id="built-in-themes-heading">Chart themes</h2>
-    </header>
-    <ol aria-label="Built-in chart themes">
-      {#each data.themeSpecimens as specimen (specimen.name)}
-        <li>
-          <ThemeSpecimen
-            name={specimen.name}
-            label={specimen.label}
-            caption={specimen.caption}
-            kind={specimen.kind}
-            scheme={specimen.scheme}
-            legendFocus={specimen.legendFocus}
-            staticSrc={specimen.staticSrc}
-          />
-        </li>
-      {/each}
-    </ol>
-  </section>
-
-  <nav class="learning-path" aria-label="Next steps">
-    <p class="eyebrow">Next</p>
-    <ul>
-      <li>
-        <a href={`${base}/reference/themes`}>Themes reference</a>
-        — components, role tokens, CSS variables
-      </li>
-      <li>
-        <a href={`${base}/palettes`}>Palettes</a>
-        — categorical schemes and sequential ramps
-      </li>
-      <li>
-        <a href={`${base}/guide/scales-guides`}>Scales and guides</a>
-        — position, color, and legend channels
-      </li>
-      <li>
-        <a href={`${base}/examples/line/multi-series`}>Multi-series line</a>,
-        <a href={`${base}/examples/area/stacked`}>stacked area</a>,
-        <a href={`${base}/examples/bar/dodged`}>dodged bars</a>
-        — gallery sources for these charts
-      </li>
-      <li>
-        <a href={`${base}/examples/interaction/tooltip`}>Inspect</a>
-        and
-        <a href={`${base}/examples/interaction/legend-focus`}>legend focus</a>
-        — interaction props used on this page
-      </li>
-    </ul>
-  </nav>
+  <ThemeWorkbench bind:this={workbench} {papers} />
 </main>
 
 <style>
   .themes-page {
     min-width: 0;
-    max-width: 100%;
     padding-bottom: clamp(3rem, 7vw, 6rem);
   }
 
-  .themes-intro {
-    max-width: 42rem;
-    padding: clamp(2rem, 5vw, 3.5rem) 0 1.5rem;
+  header {
+    max-width: 42.5rem;
+    padding: clamp(2rem, 5vw, 3.5rem) 0 0.5rem;
   }
 
-  .themes-intro h1 {
-    margin: 0.25rem 0 0;
-    font-size: clamp(2.25rem, 5vw, 3.5rem);
-    line-height: 0.95;
+  h1 {
+    margin: 0;
+    font-size: clamp(2rem, 4vw, 2.75rem);
     letter-spacing: -0.03em;
+    line-height: 1.1;
   }
 
-  .themes-intro .lede {
-    max-width: 42rem;
+  header p {
     margin: 0.85rem 0 0;
     color: var(--site-muted);
     font-size: 1.02rem;
   }
 
-  .themes-intro .lede a {
-    color: var(--site-ink);
+  h2 {
+    margin: 2.5rem 0 1rem;
+    font-size: 1.35rem;
+    letter-spacing: -0.01em;
   }
 
-  .eyebrow {
+  ul {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.25rem;
     margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  button {
+    display: block;
+    width: 100%;
+    overflow: hidden;
+    padding: 0;
+    border: 1px solid var(--site-control-line);
+    border-radius: var(--site-card-radius);
+    background: var(--site-card);
+    color: var(--site-ink);
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    button:hover {
+      border-color: var(--site-accent);
+    }
+  }
+
+  .chart {
+    display: block;
+    padding: 0.75rem 0.6rem 0.4rem;
+  }
+
+  .chart :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .name {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 0.75rem;
+    padding: 0.7rem 0.9rem;
+    border-top: 1px solid var(--site-line);
+    font-size: 0.9rem;
+    line-height: 1.4;
+  }
+
+  .name strong {
+    font-weight: 600;
+  }
+
+  .name code {
     color: var(--site-muted);
-    font-size: 0.75rem;
-    font-weight: 650;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-size: 0.8rem;
   }
 
-  .theme-collection {
-    padding-block: clamp(2.5rem, 6vw, 4.5rem);
+  @media (max-width: 64rem) {
+    ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
-  .section-heading {
-    margin-bottom: 1.5rem;
-  }
-
-  .section-heading h2 {
-    margin: 0.2rem 0 0;
-    font-size: clamp(1.75rem, 3.5vw, 2.5rem);
-    line-height: 1;
-    letter-spacing: -0.02em;
-  }
-
-  ol {
-    display: grid;
-    gap: clamp(2.5rem, 5vw, 4rem);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .learning-path {
-    padding-block: clamp(2rem, 5vw, 3.5rem);
-  }
-
-  .learning-path ul {
-    margin: 0.75rem 0 0;
-    padding: 0;
-    list-style: none;
-    display: grid;
-    gap: 0.65rem;
-  }
-
-  .learning-path a {
-    color: var(--site-ink);
+  @media (max-width: 42rem) {
+    ul {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>

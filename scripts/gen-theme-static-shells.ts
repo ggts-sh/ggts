@@ -1,10 +1,9 @@
 /**
- * Emit static SVG shells for themes / palettes pages as separate files.
+ * Writes the static charts of the Themes and Palettes pages.
  *
- * Inlining every shell into +page.server load data bloated prerendered HTML
- * (~475 KB themes, ~390 KB palettes) because each SVG was also duplicated into
- * the SvelteKit data payload. Files under apps/docs/static are one request
- * each and stay off the HTML critical path until the browser paints them.
+ * The Themes page has its charts in the HTML: an image file cannot use the
+ * chart typeface of the site, and a reader compares the type of the themes.
+ * The Palettes charts are image files.
  *
  *   bun scripts/gen-theme-static-shells.ts
  *   bun scripts/gen-theme-static-shells.ts --check
@@ -15,22 +14,18 @@ import { join, resolve } from "node:path";
 
 import type { ColorScaleSpec } from "@ggts-sh/spec";
 
-import { CATEGORICAL_PALETTES } from "../apps/docs/src/lib/catalog/themes.js";
-import {
-  isMarksOnlyTheme,
-  MARKS_ONLY_DARK_SITE_ROLES,
-} from "../apps/docs/src/lib/marks-only-theme-contrast.js";
-import { RASTER_Z_DOMAIN, THEME_SPECIMENS } from "../apps/docs/src/lib/theme-specimens/catalog.js";
+import { CATEGORICAL_PALETTES, THEME_OPTIONS } from "../apps/docs/src/lib/catalog/themes.js";
+import { RASTER_Z_DOMAIN } from "../apps/docs/src/lib/theme-specimens/catalog.js";
 import {
   paletteSpecimenStaticSvg,
   sequentialRasterStaticSvg,
-  temperaturesStaticSvg,
-  themeSpecimenStaticSvg,
+  themeCardSvg,
 } from "../apps/docs/src/lib/theme-specimens/static-svg.js";
 import { formatGeneratedSource } from "./artifact.ts";
 
 const ROOT = resolve(import.meta.dir, "..");
 const OUTPUT_DIR = join(ROOT, "apps", "docs", "static", "theme-shells");
+const CARDS_DIR = join(ROOT, "apps", "docs", "src", "lib", "generated", "theme-cards");
 const PROJECTION = join(ROOT, "apps", "docs", "src", "lib", "generated", "theme-static-shells.ts");
 
 const SEQUENTIAL_EXAMPLES: readonly {
@@ -73,41 +68,15 @@ function sha256(body: string): string {
   return createHash("sha256").update(body).digest("hex");
 }
 
+function buildCards(): ShellFile[] {
+  return THEME_OPTIONS.map(({ name, scheme }) => ({
+    filename: `${name}.svg`,
+    body: themeCardSvg(name, scheme),
+  }));
+}
+
 function buildShells(): ShellFile[] {
   const files: ShellFile[] = [];
-  for (const specimen of THEME_SPECIMENS) {
-    files.push({
-      filename: `theme-${specimen.name}.svg`,
-      body: themeSpecimenStaticSvg({
-        name: specimen.name,
-        kind: specimen.kind,
-        scheme: specimen.scheme,
-        height: 380,
-      }),
-    });
-    // Transparent-paper themes need a second portrait for the dark docs shell
-    // (dark ink on transparent paper vanishes into the page background).
-    if (isMarksOnlyTheme(specimen.name)) {
-      files.push({
-        filename: `theme-${specimen.name}-dark-site.svg`,
-        body: themeSpecimenStaticSvg({
-          name: specimen.name,
-          kind: specimen.kind,
-          scheme: specimen.scheme,
-          height: 380,
-          themeRoles: MARKS_ONLY_DARK_SITE_ROLES,
-        }),
-      });
-    }
-  }
-  files.push({
-    filename: "theme-lab-default.svg",
-    body: temperaturesStaticSvg({
-      theme: "default",
-      scheme: "observable10",
-      height: 400,
-    }),
-  });
   for (const palette of CATEGORICAL_PALETTES) {
     files.push({
       filename: `palette-${palette.name}.svg`,
@@ -160,58 +129,49 @@ export const THEME_STATIC_SHELL_BY_ID: Readonly<Record<string, string>> =
   return formatGeneratedSource(PROJECTION, raw);
 }
 
-async function check(files: readonly ShellFile[]): Promise<void> {
-  if (!existsSync(OUTPUT_DIR) || !existsSync(PROJECTION)) {
-    throw new Error("theme-static-shells is MISSING. Run: bun scripts/gen-theme-static-shells.ts");
+const REGENERATE = "Run: bun scripts/gen-theme-static-shells.ts";
+
+/** Compares the SVG files of a directory with the charts of this version. */
+function checkDirectory(directory: string, files: readonly ShellFile[]): void {
+  const have = existsSync(directory)
+    ? readdirSync(directory).filter((name) => name.endsWith(".svg"))
+    : [];
+  const want = new Map(files.map(({ filename, body }) => [filename, body]));
+  const orphan = have.find((name) => !want.has(name));
+  if (orphan !== undefined) {
+    throw new Error(`theme-static-shells STALE (orphan ${orphan}). ${REGENERATE}`);
   }
-  const wantNames = new Set(files.map((f) => f.filename));
-  const haveNames = new Set(readdirSync(OUTPUT_DIR).filter((n) => n.endsWith(".svg")));
-  for (const name of wantNames) {
-    if (!haveNames.has(name)) {
-      throw new Error(
-        `theme-static-shells STALE (missing ${name}). Run: bun scripts/gen-theme-static-shells.ts`,
-      );
+  for (const [name, body] of want) {
+    if (!have.includes(name)) {
+      throw new Error(`theme-static-shells STALE (missing ${name}). ${REGENERATE}`);
     }
-    const onDisk = readFileSync(join(OUTPUT_DIR, name), "utf8");
-    const want = files.find((f) => f.filename === name)!.body;
-    if (onDisk !== want) {
-      throw new Error(
-        `theme-static-shells STALE (${name} content). Run: bun scripts/gen-theme-static-shells.ts`,
-      );
-    }
-  }
-  for (const name of haveNames) {
-    if (!wantNames.has(name)) {
-      throw new Error(
-        `theme-static-shells STALE (orphan ${name}). Run: bun scripts/gen-theme-static-shells.ts`,
-      );
+    if (readFileSync(join(directory, name), "utf8") !== body) {
+      throw new Error(`theme-static-shells STALE (${name} content). ${REGENERATE}`);
     }
   }
-  const wantProj = await projectionSource(files);
-  const haveProj = readFileSync(PROJECTION, "utf8");
-  if (haveProj !== wantProj) {
-    throw new Error(
-      "theme-static-shells projection STALE. Run: bun scripts/gen-theme-static-shells.ts",
-    );
-  }
-  console.log("theme:static-shells artifacts are current.");
 }
 
-async function write(files: readonly ShellFile[]): Promise<void> {
-  rmSync(OUTPUT_DIR, { recursive: true, force: true });
-  mkdirSync(OUTPUT_DIR, { recursive: true });
-  for (const file of files) {
-    writeFileSync(join(OUTPUT_DIR, file.filename), file.body);
-  }
-  writeFileSync(PROJECTION, await projectionSource(files));
-  console.log(`wrote ${String(files.length)} theme/palette shells to ${OUTPUT_DIR}`);
+function writeDirectory(directory: string, files: readonly ShellFile[]): void {
+  rmSync(directory, { recursive: true, force: true });
+  mkdirSync(directory, { recursive: true });
+  for (const { filename, body } of files) writeFileSync(join(directory, filename), body);
+  console.log(`wrote ${String(files.length)} charts to ${directory}`);
 }
 
 if (import.meta.main) {
-  const files = buildShells();
+  const cards = buildCards();
+  const shells = buildShells();
+  const projection = await projectionSource(shells);
   if (process.argv.includes("--check")) {
-    await check(files);
+    checkDirectory(CARDS_DIR, cards);
+    checkDirectory(OUTPUT_DIR, shells);
+    if (!existsSync(PROJECTION) || readFileSync(PROJECTION, "utf8") !== projection) {
+      throw new Error(`theme-static-shells projection STALE. ${REGENERATE}`);
+    }
+    console.log("theme:static-shells artifacts are current.");
   } else {
-    await write(files);
+    writeDirectory(CARDS_DIR, cards);
+    writeDirectory(OUTPUT_DIR, shells);
+    writeFileSync(PROJECTION, projection);
   }
 }

@@ -30,9 +30,10 @@ describe("R0 tooltip-zoom evidence", () => {
     surface.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     await expect.poll(() => container.querySelector(".gg-tooltip")).not.toBeNull();
     container.querySelector<HTMLElement>(".gg-tooltip")!.focus();
-    container
-      .querySelector(".gg-tooltip")!
-      .dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
+    container.querySelector(".gg-tooltip")!.dispatchEvent(escape);
+    // The key closed the tooltip, so a dialog around the chart stays open.
+    expect(escape.defaultPrevented).toBe(true);
     await expect.poll(() => container.querySelector(".gg-tooltip")).toBeNull();
     expect(document.activeElement).toBe(surface);
 

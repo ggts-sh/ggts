@@ -4,7 +4,7 @@ import { palmerPenguins } from "@ggts-sh/core/data";
 import type { PortableSpec, ThemeName } from "@ggts-sh/spec";
 
 import type { SchemeName } from "$lib/theme-specimens/catalog";
-import { themeComparisonChart } from "$lib/theme-specimens/comparison";
+import { paperOf, themeComparisonChart } from "$lib/theme-specimens/comparison";
 
 import { kyotoChart } from "./kyoto-chart";
 import chartJson from "./transfer/chart.json?raw";
@@ -19,13 +19,6 @@ registerAll();
 /** Each SVG on a page needs its own id prefix. */
 function svg(spec: PortableSpec, id: string, width: number, height: number): string {
   return renderToSVGString(spec, { idPrefix: `home-${id}`, width, height });
-}
-
-/** The paper color of a chart, for the card around it. */
-function paper(chart: string): string {
-  const color = /var\(--gg-paper, (#\w+)\)/.exec(chart)?.[1];
-  if (color === undefined) throw new Error("The chart has no paper color");
-  return color;
 }
 
 export function kyotoCharts() {
@@ -46,7 +39,7 @@ export function transferCharts() {
   const wide = svg(spec, "transfer-wide", 620, height.wide);
   return {
     chart: { height, wide, narrow: svg(spec, "transfer-narrow", 330, height.narrow) },
-    paper: paper(wide),
+    paper: paperOf(wide),
     tabs: [
       { label: "R ggplot2", code: r, language: "r" },
       { label: "React", code: react, language: "tsx" },
@@ -67,6 +60,6 @@ const THEMES: readonly { theme: ThemeName; scheme: SchemeName }[] = [
 export function themeCharts() {
   return THEMES.map(({ theme, scheme }) => {
     const chart = svg(themeComparisonChart(theme, scheme), `theme-${theme}`, 290, 250);
-    return { theme, paper: paper(chart), svg: chart };
+    return { theme, paper: paperOf(chart), svg: chart };
   });
 }

@@ -1,44 +1,16 @@
-/**
- * Static SVG shells for /themes multi-plot pages.
- *
- * Live <GGPlot> trees are expensive to hydrate (full interaction controllers).
- * SSR + first client paint use these strings so the page is readable and
- * full-width immediately; user intent (hover/focus) upgrades to interactive.
- */
+/** The static charts of the Themes and Palettes pages. */
 import { registerAll, renderToSVGString } from "@ggts-sh/core";
+import { aes, gg, type ThemeName } from "@ggts-sh/spec";
 
-// Headless full-grammar rendering (#1420): explicit opt-in.
-registerAll();
-import {
-  aes,
-  gg,
-  scaleFillContinuous,
-  scaleXDate,
-  scaleXLog10,
-  type ThemeName,
-  type ThemeSpec,
-} from "@ggts-sh/spec";
-
-import { MONTH_BREAKS, type SchemeName, type ThemeSpecimenKind } from "./catalog.js";
-import {
-  attendees,
-  cities,
-  countries,
-  generation,
-  grid,
-  longRunSeries,
-  penguins,
-  revenue,
-  ridership,
-  sohoNeighbourhoodDeaths,
-  sohoPumpNeighbourhoods,
-  temperaturesKeyed,
-} from "./data.js";
+import type { SchemeName } from "./catalog.js";
+import { themeComparisonChart } from "./comparison.js";
+import { grid } from "./data.js";
 import { paletteSpecimenChart } from "./palette-bars.js";
-import { TEMPERATURES_CHART } from "./temperatures-chart.js";
+
+registerAll();
 
 /** Matches packages/svelte DEFAULT_PLOT_WIDTH_PX and docs .plot-panel max. */
-export const DOCS_STATIC_PLOT_WIDTH_PX = 832;
+const DOCS_STATIC_PLOT_WIDTH_PX = 832;
 
 const cache = new Map<string, string>();
 
@@ -48,202 +20,12 @@ const cache = new Map<string, string>();
  */
 const shellIdPrefix = (key: string): string => `s${key}`;
 
-export type ThemeStaticSvgInput = {
-  readonly name: ThemeName;
-  readonly kind: ThemeSpecimenKind;
-  readonly scheme: SchemeName;
-  readonly width?: number;
-  readonly height?: number;
-  /**
-   * Role overrides merged onto the named theme (e.g. dark-site ink for
-   * marks-only void/map/solid portraits).
-   */
-  readonly themeRoles?: Readonly<
-    Partial<Pick<ThemeSpec, "ink" | "axisText" | "axisLine" | "tickColor">>
-  >;
-};
-
-function colorScale(scheme: SchemeName) {
-  return { type: "ordinal" as const, scheme };
-}
-
-/** Named theme, or ThemeSpec object when role overrides are present. */
-function themeArg(input: ThemeStaticSvgInput): ThemeName | ThemeSpec {
-  const roles = input.themeRoles;
-  if (roles === undefined || Object.keys(roles).length === 0) return input.name;
-  return { name: input.name, ...roles };
-}
-
-function buildThemeSpec(input: ThemeStaticSvgInput) {
-  const { kind, scheme } = input;
-  const color = colorScale(scheme);
-  const theme = themeArg(input);
-
-  switch (kind) {
-    case "temps-line": {
-      const chart = TEMPERATURES_CHART;
-      return gg(temperaturesKeyed, aes(chart.aes))
-        .geomLine({ linewidth: chart.geomLine.linewidth })
-        .geomPoint({ size: chart.geomPoint.size })
-        .scales({
-          x: { breaks: [...chart.monthBreaks] },
-          color,
-        })
-        .theme(theme)
-        .labs({ ...chart.labs })
-        .spec();
-    }
-    case "ridership-line":
-      return gg(ridership, aes({ x: "month", y: "riders", color: "mode" }))
-        .geomLine({ linewidth: 2 })
-        .geomPoint({ size: 2.8 })
-        .scales({ color })
-        .theme(theme)
-        .labs({
-          title: "Wheat price and a mechanic's weekly wage",
-          subtitle: "One quarter of wheat (~8 bushels) vs a week's pay — both in shillings",
-          x: "Year",
-          y: "Shillings",
-          color: "Series",
-        })
-        .spec();
-    case "attendees-dodge":
-      return gg(attendees, aes({ x: "track", fill: "level", weight: "deaths" }))
-        .geomBar({ position: "dodge" })
-        .scales({ fill: color })
-        .theme(theme)
-        .labs({
-          title: "Edgeworth county deaths, 1876–82",
-          x: "Year",
-          y: "Deaths per million",
-          fill: "County",
-        })
-        .spec();
-    case "generation-area":
-      // ISO month dates + scaleXDate: same contract as examples/area/stacked.
-      // Do not re-encode months as year+month/12 linear numbers — that paints
-      // axes/tooltips as decimals (1855.9) and silently mislabels the unit.
-      return gg(generation, aes({ x: "year", y: "twh", fill: "source" }))
-        .geomArea({ alpha: 0.9 })
-        .scales({ ...scaleXDate({ labels: "%b %Y" }), fill: color })
-        .theme(theme)
-        .labs({
-          title: "Crimean deaths by cause, 1854–56",
-          x: "Month",
-          y: "Deaths per 1,000 per year",
-          fill: "Cause",
-        })
-        .spec();
-    case "long-run-line":
-      return gg(longRunSeries, aes({ x: "year", y: "value" }))
-        .geomLine({ linewidth: 1.5 })
-        .theme(theme)
-        .labs({
-          title: "British exports, 1855–1899",
-          x: "Year",
-          y: "£ millions",
-        })
-        .spec();
-    case "penguins-scatter":
-      return gg(penguins, aes({ x: "flipper", y: "mass", color: "species" }))
-        .geomPoint({ size: 3.5, alpha: 0.9 })
-        .scales({ color })
-        .theme(theme)
-        .labs({
-          title: "Penguin flipper length and body mass",
-          x: "Flipper length (mm)",
-          y: "Body mass (g)",
-          color: "Species",
-        })
-        .spec();
-    case "countries-scatter":
-      return gg(countries, aes({ x: "gdp", y: "lifeExp", color: "region" }))
-        .geomPoint({ size: 3.5 })
-        .geomSmooth({ method: "lm", se: false })
-        .scales({ ...scaleXLog10({ labels: "~s" }), color })
-        .theme(theme)
-        .labs({
-          title: "Cholera death rate vs density, 1849",
-          x: "People per acre (log scale)",
-          y: "Death rate per 10,000",
-          color: "Water supply",
-        })
-        .spec();
-    case "revenue-cols":
-      return gg(revenue, aes({ x: "quarter", y: "amount" }))
-        .geomCol({ width: 0.7 })
-        .geomText({ aes: { label: "label" }, dy: -8, size: 11 })
-        .theme(theme)
-        .labs({
-          title: "Salk trial paralytic polio rates",
-          x: "Group",
-          y: "Cases per 100,000",
-        })
-        .spec();
-    case "cities-labels":
-      return gg(cities, aes({ x: "rent", y: "livability" }))
-        .geomPoint({ size: 3 })
-        .geomText({ aes: { label: "city" }, dy: -9, size: 10 })
-        .scales({ x: { labels: ".1f" } })
-        .theme(theme)
-        .labs({
-          title: "Van Langren longitude estimates, 1644",
-          x: "Toledo–Rome longitude (°)",
-          y: "Estimate rank",
-        })
-        .spec();
-    case "soho-choropleth":
-      // Marks-only map theme needs a map-shaped mark: geom_map choropleth, not a scatter.
-      return gg(sohoNeighbourhoodDeaths, aes({ map_id: "pump", fill: "deaths" }))
-        .geomMap({
-          map: { values: sohoPumpNeighbourhoods },
-          mapId: "pump",
-          linewidth: 1.2,
-          alpha: 0.95,
-        })
-        .scales(scaleFillContinuous({ scheme: "viridis" }))
-        .coordFixed()
-        .theme(theme)
-        .labs({
-          title: "1854 Soho cholera deaths by pump neighbourhood",
-          fill: "Deaths",
-        })
-        .spec();
-    default: {
-      const exhaustive: never = kind;
-      throw new Error(`unhandled theme specimen kind: ${String(exhaustive)}`);
-    }
-  }
-}
-
-export function themeSpecimenStaticSvg(input: ThemeStaticSvgInput): string {
-  const width = input.width ?? DOCS_STATIC_PLOT_WIDTH_PX;
-  const height = input.height ?? 380;
-  const rolesKey = input.themeRoles === undefined ? "" : `:${JSON.stringify(input.themeRoles)}`;
-  const key = `${input.name}:${input.kind}:${input.scheme}:${String(width)}x${String(height)}${rolesKey}`;
-  const hit = cache.get(key);
-  if (hit !== undefined) return hit;
-  const svg = renderToSVGString(buildThemeSpec(input), {
-    width,
-    height,
-    idPrefix: shellIdPrefix(key),
-  });
-  cache.set(key, svg);
-  return svg;
-}
-
-export function temperaturesStaticSvg(input: {
-  readonly theme: ThemeName;
-  readonly scheme: SchemeName;
-  readonly height?: number;
-  readonly width?: number;
-}): string {
-  return themeSpecimenStaticSvg({
-    name: input.theme,
-    kind: "temps-line",
-    scheme: input.scheme,
-    height: input.height ?? 400,
-    ...(input.width === undefined ? {} : { width: input.width }),
+/** The chart on the card of a theme. */
+export function themeCardSvg(theme: ThemeName, scheme: SchemeName): string {
+  return renderToSVGString(themeComparisonChart(theme, scheme), {
+    width: 400,
+    height: 280,
+    idPrefix: `theme-${theme}`,
   });
 }
 
@@ -281,9 +63,6 @@ export function paletteSpecimenStaticSvg(input: {
   cache.set(key, svg);
   return svg;
 }
-
-// Keep MONTH_BREAKS referenced so static temps stay aligned with live chart.
-void MONTH_BREAKS;
 
 /** Sequential Macdonell raster — static shell before SequentialColorLabLive hydrates. */
 export function sequentialRasterStaticSvg(input: {

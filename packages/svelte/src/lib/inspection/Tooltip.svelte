@@ -173,6 +173,7 @@
     ? undefined
     : (event) => {
         if (event.key === "Escape") {
+          event.preventDefault();
           event.stopPropagation();
           onclose?.("keyboard");
         }
