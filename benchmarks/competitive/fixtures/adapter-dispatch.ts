@@ -11,14 +11,8 @@ import {
   registerOrdinalColor,
 } from "@ggts-sh/core/headless/register";
 
-import {
-  LIBS,
-  type LibId,
-  type LibMeta,
-  type ScenarioCase,
-  type ScenarioId,
-  type UpdateColumns,
-} from "../scenarios";
+import { LIBS, type LibId, type LibMeta } from "../libraries";
+import type { ScenarioCase, ScenarioId, UpdateColumns } from "../scenarios";
 import type { MountHandle } from "./lifecycle";
 
 type MountAdapter = (
@@ -95,7 +89,7 @@ export function mountSync(
   if (selected !== null || lib === "ggsvelte-ggplot" || lib === "ggsvelte-react") {
     throw new Error(`${lib} is not loaded`);
   }
-  throw new Error(`lib ${lib} has no browser harness (bundle-only peer — see scenarios.ts LIBS)`);
+  throw new Error(`lib ${lib} has no browser harness (bundle-only peer — see libraries.ts LIBS)`);
 }
 
 /** Check the fixture catalog and scope before beginning a timed mount. */

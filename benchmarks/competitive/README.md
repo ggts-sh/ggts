@@ -121,15 +121,16 @@ the committed snapshot. `measure:browser:100k-peers` remains a separate report.
 9. **Each library×case cell gets a fresh page.** Chromium and the production preview server stay alive, but page-local framework state, detached DOM, and garbage-collection pressure do not leak from one peer into the next.
 10. **Browser timing reports both total and sync medians from the same samples.** Total time includes the existing double animation-frame wait. Sync time stops when the adapter returns, excluding deterministic data generation and the frame wait; it separates pipeline/draw work from compositor and host scheduling. The relative CI gate requires both metrics to corroborate a loss, preventing frame-scheduling noise from failing a cell; deferred-render peers still keep total honest because their tiny sync return cannot rescue ggts.
 11. **Paint-inclusive timing** can still be noisy on small cases. Use denser cases (`line-3x10k`, `scatter-color-10k`, full matrix) to rank libraries, and use the paired sync result to attribute a total-time gap before changing runtime code.
-12. **SSR throughput (`measure:ssr`) is reported, not cherry-picked.** Each lib renders data -> SVG string with no browser: ggts via the headless SVG renderer, peers via Svelte 5 `render()` of the same fixture components (LayerCake with its documented `ssr` prop). Honest findings: **LayerCake out-renders ggts at 1k** (plain string concat beats the full grammar pipeline at small N — the cell is kept, not hidden); **SveltePlot and Unovis server-render empty shells** (marks live in client-side `$effect` / `onMount`), recorded as `ssrCapable: false` — never a 0 bar. Any _other_ lib regressing to an empty shell fails the run loudly (`minMarks`).
+12. **SSR throughput (`measure:ssr`) is reported, not cherry-picked.** Each lib renders data -> SVG string with no browser: ggts via the headless SVG renderer, peers via Svelte 5 `render()` of the same fixture components (LayerCake with its documented `ssr` prop and the container size as props). Honest findings: **LayerCake out-renders ggts at 1k** (plain string concat beats the full grammar pipeline at small N — the cell is kept, not hidden); **SveltePlot and Unovis do not draw a chart on the server**. SveltePlot writes its points at `translate(NaN, NaN)` and no line; Unovis writes no marks. Both are recorded as `ssrCapable: false` — never a 0 bar. Any _other_ lib regressing to an empty shell fails the run loudly (`minMarks`), and so does a chart that is not 800×500.
 13. **uPlot scatter** sorts x inside the timed adapter on a fresh mount and whenever x changes. Updates with matching x values reuse the sort order to keep `data[0]` ascending.
 14. **Every timed update proves it changed visible output and reached fresh-final parity.** Update variants include an index-dependent wave because an affine-only transform disappears when a chart retrains a linear scale. SVG output is compared after canonicalizing generated ids/references; canvas output uses exact pixel-buffer hashes.
 
 15. **Canvas `line-3x10k` totals include a join style that LayerCake canvas does not draw.** ggts strokes lines with round joins, the ggplot2 `geom_path` default. The LayerCake canvas fixture sets no join, so it draws the canvas default, miter. Round joins cost raster time after the synchronous phase. Total mount medians from 8 alternating-order rounds on a shared machine ([#1468](https://github.com/ggts-sh/ggts/issues/1468)): round 33.9 ms, bevel 23.8 ms, miter 25.8 ms, LayerCake canvas 28.4 ms. Each cheaper join changed at least 0.4% of the canvas pixels by 64 or more per channel. Round stays the default, and this gap is an accepted trade-off. Use the sync median to compare grammar cost on this cell.
+16. **LayerCake draws twice on mount.** LayerCake 11 measures its container in the browser. It draws the marks at its default size of 100×100, then draws them again at 800×500. The fixtures use the library as its documentation shows, so the mount times include both draws. An update draws once.
 
 ## Scenario catalog
 
-See `scenarios.ts` (`CASES`, `LIBS`). Stable case ids (e.g. `line-3x55k`, `scatter-color-10k`) are the keys in results JSON.
+See `scenarios.ts` (`CASES`) and `libraries.ts` (`LIBS`). Stable case ids (e.g. `line-3x55k`, `scatter-color-10k`) are the keys in results JSON.
 
 Default browser cells include at least:
 
@@ -140,7 +141,7 @@ Default browser cells include at least:
 
 ## Adding a lib or scenario
 
-1. Add data shape / case to `scenarios.ts`.
+1. Add the library to `libraries.ts`, or the data shape and case to `scenarios.ts`.
 2. Implement `adapters/<lib>.ts` mount.
 3. Wire `fixtures/main.ts` switch.
 4. Add `entries/<lib>__<scenario>.ts` for bundle graph.

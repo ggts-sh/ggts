@@ -20,7 +20,8 @@ import { measurementProvenance } from "./provenance";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import react from "@vitejs/plugin-react";
 
-import { CASES, casesForRun, LIBS, libSupports, type LibMeta } from "./scenarios";
+import { LIBS, libSupports, type LibMeta } from "./libraries";
+import { CASES, casesForRun } from "./scenarios";
 
 const root = import.meta.dirname;
 const resultsDir = path.join(root, "results");

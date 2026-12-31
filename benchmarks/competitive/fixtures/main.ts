@@ -32,7 +32,8 @@ import {
   type UpdateSlot,
 } from "./lifecycle";
 import { verifyUpdate } from "./verify-update";
-import { CASES, dataForCase, LIBS, perturbForUpdate, type LibId } from "../scenarios";
+import { LIBS, type LibId } from "../libraries";
+import { CASES, dataForCase, perturbForUpdate } from "../scenarios";
 
 async function mountLib(
   lib: string,

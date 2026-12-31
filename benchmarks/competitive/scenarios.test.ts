@@ -5,12 +5,11 @@ import { scatterPointsByClass } from "./adapters/echarts";
 import { scenarioSpec } from "./adapters/ggsvelte-svg";
 import { createScatterAligner, seriesFromLong as alignUplotSeries } from "./adapters/uplot";
 
+import { LIBS, libSupports } from "./libraries";
 import {
   CASES,
   casesForRun,
   dataForCase,
-  LIBS,
-  libSupports,
   makeMultiSeries,
   makeScatter,
   makeStackedBars,
@@ -182,6 +181,20 @@ describe("competitive scenario catalog", () => {
     expect(ids.has("layercake")).toBe(true);
     expect(ids.has("unovis")).toBe(true);
     expect(ids.has("tanstack-svelte")).toBe(true);
+  });
+
+  test("the bundle matrix measures the full, lean and static component in both frameworks", () => {
+    const bundled = LIBS.filter((lib) => lib.bundle).map((lib) => lib.id);
+    for (const host of ["ggsvelte-ggplot", "ggsvelte-react"]) {
+      expect(bundled).toEqual(expect.arrayContaining([host, `${host}-lean`, `${host}-static`]));
+    }
+  });
+
+  test("every library in the bundle matrix has an entry for each of its scenarios", () => {
+    const missing = LIBS.filter((lib) => lib.bundle)
+      .flatMap((lib) => lib.scenarios.map((scenario) => `./entries/${lib.id}__${scenario}.ts`))
+      .filter((entry) => !existsSync(new URL(entry, import.meta.url)));
+    expect(missing).toEqual([]);
   });
 
   test("both shipped GGPlot hosts cover every default scenario and have bundle entries", () => {

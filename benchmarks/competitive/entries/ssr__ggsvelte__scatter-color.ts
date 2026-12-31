@@ -8,14 +8,14 @@ import { renderToSVGString } from "@ggts-sh/core/render";
 import { aes, gg } from "@ggts-sh/spec/portable";
 
 import { makeScatter, PLOT_HEIGHT, PLOT_WIDTH } from "../scenarios";
+import { ssrRender, type SsrRender } from "./ssr-render";
 
 const data = makeScatter(1000);
 
-export function renderOnce(): { bytes: number; marks: number } {
+export function renderOnce(): SsrRender {
   const spec = gg(data, aes({ x: "x", y: "y", color: "cls" }))
     .geomPoint({ size: 1.5, alpha: 0.7 })
     .toPortable();
   const svg = renderToSVGString(spec, { width: PLOT_WIDTH, height: PLOT_HEIGHT });
-  const marks = (svg.match(/<circle[\s>]/g) ?? []).length;
-  return { bytes: svg.length, marks, head: svg.slice(0, 300) };
+  return ssrRender(svg, "circle");
 }

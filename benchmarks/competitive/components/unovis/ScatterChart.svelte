@@ -20,10 +20,6 @@
   export function setRows(next: Row[]) {
     rows = next;
   }
-  const onRenderComplete = $derived.by(() => {
-    void rows;
-    return () => {};
-  });
   const classColor = new Map<string, string>(
     ["series-0", "series-1", "series-2", "series-3", "series-4"].map(
       (name, i) => [name, COLORS[i % COLORS.length]!],
@@ -35,7 +31,7 @@
 </script>
 
 <div style="width:{width}px; height:{height}px; position:relative;">
-  <VisXYContainer data={rows} {width} {height} duration={0} {onRenderComplete}>
+  <VisXYContainer data={rows} {width} {height} duration={0}>
     <VisScatter {x} {y} {color} size={3} duration={0} />
     <VisAxis type="x" duration={0} />
     <VisAxis type="y" duration={0} />

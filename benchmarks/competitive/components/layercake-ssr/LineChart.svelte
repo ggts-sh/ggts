@@ -9,8 +9,8 @@
 <div style="width:{width}px; height:{height}px; position:relative;">
   <LayerCake
     ssr={true}
-    {width}
-    {height}
+    containerWidth={width}
+    containerHeight={height}
     data={rows}
     x="x"
     y="y"

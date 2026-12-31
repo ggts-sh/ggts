@@ -1,8 +1,8 @@
 <script>
   // SSR twin of components/layercake/ScatterChart.svelte: LayerCake only
-  // renders server-side when its documented `ssr` prop is set (and explicit
-  // width/height stand in for the client-size bindings it measures in the
-  // browser). Row shape matches the browser adapter exactly.
+  // renders server-side when its documented `ssr` prop is set.
+  // `containerWidth` and `containerHeight` replace the size that it measures
+  // in the browser; without them it draws at 100×100. Row shape matches the browser adapter exactly.
   import { LayerCake, Svg } from "layercake";
   import { scaleOrdinal } from "d3-scale";
   import ScatterSvg from "../layercake/ScatterSvg.svelte";
@@ -23,8 +23,8 @@
 <div style="width:{width}px; height:{height}px; position:relative;">
   <LayerCake
     ssr={true}
-    {width}
-    {height}
+    containerWidth={width}
+    containerHeight={height}
     data={rows}
     x="x"
     y="y"

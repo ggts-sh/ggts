@@ -9,11 +9,10 @@ import {
 } from "../artifact.ts";
 import {
   BENCHMARK_GRID,
-  benchmarkChartDarkSiteSvg,
   benchmarkChartSvg,
+  benchmarkFilename,
   benchmarkGridLabel,
-  benchmarkGridSpec,
-  renderBenchmarkSvg,
+  benchmarkGridSvg,
 } from "../../apps/docs/src/lib/benchmarks/charts.ts";
 import { buildCards } from "./cards.ts";
 import { projectionSource, readmeSource, type ShellFile } from "./projection.ts";
@@ -32,26 +31,19 @@ import {
 function build(snapshot: PublishedSnapshot) {
   const { browser } = snapshot;
   const cards = buildCards(snapshot.renderer ?? browser);
-  const files: ShellFile[] = cards.flatMap((card) => {
-    const light = benchmarkChartSvg(card.chart, { width: card.width, height: card.height });
-    return [
-      { filename: `bench-${card.id}.svg`, body: light },
-      { filename: `bench-${card.id}-dark-site.svg`, body: benchmarkChartDarkSiteSvg(light) },
-    ];
-  });
+  const libs = BENCHMARK_LIBRARIES.map(([, label]) => label);
+  const modes = ["light", "dark"] as const;
+  const files: ShellFile[] = modes.flatMap((mode) => [
+    ...cards.map((card) => ({
+      filename: benchmarkFilename(card.id, mode),
+      body: benchmarkChartSvg(card.chart, { width: card.width, height: card.height, mode }),
+    })),
+    {
+      filename: benchmarkFilename(BENCHMARK_GRID.id, mode),
+      body: benchmarkGridSvg(cards, libs, mode),
+    },
+  ]);
   const gridLabel = benchmarkGridLabel(cards);
-  files.push({
-    filename: BENCHMARK_GRID.filename,
-    body: renderBenchmarkSvg(
-      benchmarkGridSpec(
-        cards,
-        BENCHMARK_LIBRARIES.map(([, label]) => label),
-      ),
-      BENCHMARK_GRID.filename,
-      gridLabel,
-      BENCHMARK_GRID,
-    ),
-  });
   const renderer = snapshot.renderer ?? browser;
   const generatedAt = `${renderer.generatedAt}; commit ${renderer.provenance.commit}`;
   return { files, cards, generatedAt, gridLabel };

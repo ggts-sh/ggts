@@ -14,7 +14,8 @@
  * warmup 3, samples 15, median ms/render -> renders/sec.
  *
  * Every cell asserts a minimum mark count so an empty server render (e.g. a
- * component that only paints on mount) FAILS LOUDLY instead of "winning".
+ * component that only paints on mount) FAILS LOUDLY instead of "winning". A
+ * chart that is not PLOT_WIDTH × PLOT_HEIGHT fails for the same reason.
  *
  *   bun run measure-ssr.ts
  *   COMPETITIVE_LIBS=ggsvelte,layercake bun run measure-ssr.ts
@@ -25,7 +26,9 @@ import { pathToFileURL } from "node:url";
 
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { build } from "vite";
+import type { SsrRender } from "./entries/ssr-render";
 import { measurementProvenance } from "./provenance";
+import { PLOT_HEIGHT, PLOT_WIDTH } from "./scenarios";
 
 const root = import.meta.dirname;
 const outRoot = path.join(root, "results", "ssr");
@@ -47,7 +50,7 @@ const LIBS: {
   label: string;
   note: string;
   /** SveltePlot / Unovis paint marks from client-side lifecycle ($effect /
-   * onMount), so the server render is documentedly an empty shell: record
+   * onMount), so the server render has no usable marks: record
    * ssrCapable:false instead of failing. Any OTHER lib rendering an empty
    * shell still fails loudly — an unexpected regression must not become a
    * silent "win". */
@@ -182,7 +185,7 @@ for (const c of CASES) {
 
       const bundlePath = path.join(outDir, "bundle.mjs");
       const mod = (await import(`${pathToFileURL(bundlePath).href}?t=${Date.now()}`)) as {
-        renderOnce: () => { bytes: number; marks: number; head: string };
+        renderOnce: () => SsrRender;
       };
 
       for (let i = 0; i < 3; i++) mod.renderOnce(); // warmup
@@ -190,6 +193,7 @@ for (const c of CASES) {
       let bytes = 0;
       let marks = 0;
       let head = "";
+      let svgTag = "";
       for (let i = 0; i < 15; i++) {
         const t0 = performance.now();
         const out = mod.renderOnce();
@@ -197,6 +201,7 @@ for (const c of CASES) {
         bytes = out.bytes;
         marks = out.marks;
         head = out.head;
+        svgTag = out.svgTag;
       }
       if (marks < c.minMarks) {
         if (lib.expectEmptyShell === true) {
@@ -225,6 +230,22 @@ for (const c of CASES) {
           note: lib.note,
           head,
           error: `only ${marks} marks rendered (expected >= ${c.minMarks}) — server render produced an empty shell; refusing to report a meaningless throughput number`,
+        });
+        continue;
+      }
+      const sized =
+        svgTag.includes(`width="${PLOT_WIDTH}" height="${PLOT_HEIGHT}"`) ||
+        svgTag.includes(`viewBox="0 0 ${PLOT_WIDTH} ${PLOT_HEIGHT}"`);
+      if (!sized) {
+        results.push({
+          id,
+          lib: lib.id,
+          label: lib.label,
+          caseId: c.id,
+          ok: false,
+          note: lib.note,
+          head,
+          error: `the chart is not ${PLOT_WIDTH}×${PLOT_HEIGHT}: ${svgTag}`,
         });
         continue;
       }

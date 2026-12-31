@@ -7,7 +7,8 @@ import { mountSync } from "./adapter-dispatch";
 import { afterPaint, caseById, type MountHandle } from "./lifecycle";
 import { compareSvgDom } from "./parity-svg";
 import { verificationRoot, type UpdateVerification, visibleSnapshot } from "./snapshot";
-import { dataForCase, perturbForUpdate, type LibId } from "../scenarios";
+import type { LibId } from "../libraries";
+import { dataForCase, perturbForUpdate } from "../scenarios";
 
 export async function verifyUpdate(lib: string, caseId: string): Promise<UpdateVerification> {
   const c = caseById(caseId);
@@ -33,6 +34,9 @@ export async function verifyUpdate(lib: string, caseId: string): Promise<UpdateV
     const finalSnapshot = visibleSnapshot(updatedRoot);
     const freshMounted = mountSync(lib as LibId, c.scenario, final, freshRoot);
     fresh = freshMounted.handle;
+    await afterPaint();
+    // Unovis draws one frame later when the mount starts in a frame callback.
+    // The reference chart is not timed, so it can settle.
     await afterPaint();
     const freshSnapshot = visibleSnapshot(freshRoot);
     const mutated = firstSnapshot !== finalSnapshot;

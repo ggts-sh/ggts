@@ -3,10 +3,11 @@ import { renderToString } from "react-dom/server";
 import { GGPlot } from "@ggts-sh/react";
 import { scenarioSpec } from "../adapters/ggsvelte-svg";
 import { makeMultiSeries, PLOT_HEIGHT, PLOT_WIDTH } from "../scenarios";
+import { ssrRender, type SsrRender } from "./ssr-render";
 
 const data = makeMultiSeries(3, 1000);
 
-export function renderOnce(): { bytes: number; marks: number; head: string } {
+export function renderOnce(): SsrRender {
   const body = renderToString(
     createElement(GGPlot, {
       spec: { ...scenarioSpec("line-multiseries"), data: { columns: data } },
@@ -14,9 +15,5 @@ export function renderOnce(): { bytes: number; marks: number; head: string } {
       height: PLOT_HEIGHT,
     }),
   );
-  return {
-    bytes: body.length,
-    marks: (body.match(/<path[\s>]/g) ?? []).length,
-    head: body.slice(0, 300),
-  };
+  return ssrRender(body, "path");
 }

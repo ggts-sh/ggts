@@ -1,4 +1,5 @@
-import { CASES, LIBS, libSupports } from "../../benchmarks/competitive/scenarios";
+import { LIBS, libSupports } from "../../benchmarks/competitive/libraries";
+import { CASES } from "../../benchmarks/competitive/scenarios";
 /** Published benchmark snapshot plus machine-local inputs for --publish. */
 
 import { existsSync, readFileSync } from "node:fs";

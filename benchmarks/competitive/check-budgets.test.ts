@@ -27,7 +27,7 @@ function runGate({ ggsvelte, peer, knownGap = false, lib = "ggsvelte-svg" }: Gat
   const directory = mkdtempSync(path.join(tmpdir(), "ggsvelte-competitive-budget-"));
   temporaryDirectories.push(directory);
   cpSync(new URL("./check-budgets.ts", import.meta.url), path.join(directory, "check-budgets.ts"));
-  cpSync(new URL("./scenarios.ts", import.meta.url), path.join(directory, "scenarios.ts"));
+  cpSync(new URL("./libraries.ts", import.meta.url), path.join(directory, "libraries.ts"));
   const resultsDirectory = path.join(directory, "results");
   mkdirSync(resultsDirectory);
   writeFileSync(

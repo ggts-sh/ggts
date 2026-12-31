@@ -17,7 +17,8 @@ import { createServer } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import react from "@vitejs/plugin-react";
 
-import { CASES, LIBS, libSupports, type LibMeta } from "./scenarios";
+import { LIBS, libSupports, type LibMeta } from "./libraries";
+import { CASES } from "./scenarios";
 
 const root = import.meta.dirname;
 const resultsDir = path.join(root, "results");

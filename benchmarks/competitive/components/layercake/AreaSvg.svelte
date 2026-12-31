@@ -1,15 +1,15 @@
 <script>
-  import { getContext } from "svelte";
   import { area as d3Area } from "d3-shape";
+  import { getLayerCakeContext } from "layercake";
 
-  const { data, xGet, yGet, height } = getContext("LayerCake");
+  const k = getLayerCakeContext();
 
-  // IDENTITY position: baseline is the plot floor ($height), matching the raw
+  // IDENTITY position: baseline is the plot floor (k.height), matching the raw
   // d3 adapter's areaGen.y0(ih) — overlaid areas, NOT stacked (fair vs
   // competitors; see #1357).
   const grouped = $derived.by(() => {
     const bySeries = new Map();
-    for (const d of $data) {
+    for (const d of k.data) {
       let pts = bySeries.get(d.series);
       if (pts === undefined) {
         pts = [];
@@ -18,9 +18,9 @@
       pts.push(d);
     }
     const gen = d3Area()
-      .x((d) => $xGet(d))
-      .y0($height)
-      .y1((d) => $yGet(d));
+      .x((d) => k.xGet(d))
+      .y0(k.height)
+      .y1((d) => k.yGet(d));
     return [...bySeries.entries()].map(([series, pts]) => ({
       series,
       color: pts[0].color,

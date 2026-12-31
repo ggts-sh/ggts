@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { format, resolveConfig } from "prettier";
 
-import { BENCHMARK_GRID } from "../../apps/docs/src/lib/benchmarks/charts.ts";
+import { BENCHMARK_GRID, benchmarkFilename } from "../../apps/docs/src/lib/benchmarks/charts.ts";
 import { formatGeneratedSource } from "../artifact.ts";
 import type { ChartCard } from "./cards";
 import { PROJECTION } from "./results";
@@ -15,12 +15,12 @@ export function projectionSource(
   generatedAt: string,
 ): Promise<string> {
   const entries = cards.map((card) => {
-    const light = files.find((file) => file.filename === `bench-${card.id}.svg`)!;
+    const light = files.find((file) => file.filename === benchmarkFilename(card.id, "light"))!;
     return {
       id: card.id,
       tab: card.tab,
-      path: `/benchmarks/bench-${card.id}.svg`,
-      darkPath: `/benchmarks/bench-${card.id}-dark-site.svg`,
+      path: `/benchmarks/${benchmarkFilename(card.id, "light")}`,
+      darkPath: `/benchmarks/${benchmarkFilename(card.id, "dark")}`,
       sha256: createHash("sha256").update(light.body).digest("hex"),
       alt: card.chart.ariaLabel,
       width: card.width,
@@ -36,7 +36,7 @@ export const BENCHMARK_CHART_CARDS = ${JSON.stringify(entries)} as const;
   );
 }
 
-/** Embed the four selected comparisons as one faceted SVG. */
+/** Embed the four selected comparisons as one faceted SVG for each color scheme. */
 export async function readmeSource(
   source: string,
   gridLabel: string,
@@ -45,9 +45,17 @@ export async function readmeSource(
   const block =
     /<!-- framework-benchmark-charts:start -->[\s\S]*?<!-- framework-benchmark-charts:end -->/;
   if (!block.test(source)) throw new Error("README is missing framework benchmark markers");
+  const directory = "apps/docs/static/benchmarks";
   const updated = source.replace(
     block,
-    `<!-- framework-benchmark-charts:start -->\n\n![${gridLabel}](apps/docs/static/benchmarks/${BENCHMARK_GRID.filename})\n\n<!-- framework-benchmark-charts:end -->`,
+    `<!-- framework-benchmark-charts:start -->
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="${directory}/${benchmarkFilename(BENCHMARK_GRID.id, "dark")}">
+  <img alt="${gridLabel}" src="${directory}/${benchmarkFilename(BENCHMARK_GRID.id, "light")}" width="${BENCHMARK_GRID.width}">
+</picture>
+
+<!-- framework-benchmark-charts:end -->`,
   );
   return format(updated, { ...(await resolveConfig(path)), filepath: path });
 }
