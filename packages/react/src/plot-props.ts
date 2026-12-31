@@ -53,7 +53,10 @@ export interface GGPlotProps<Row extends Record<string, CellValue> = Record<stri
    * as a plot prop. Inspect / select / createPlotInteraction identity still win.
    */
   identity?: PropertyKey | ((row: Row, index: number) => PropertyKey);
-  /** @deprecated since 0.21.0 — React strips JSX `key`; use `identity`. */
+  /**
+   * @deprecated since 0.21.0 — React strips JSX `key`; use `identity`.
+   * Migration: https://ggts.sh/guide/upgrading#row-identity-on-interaction
+   */
   key?: PropertyKey | ((row: Row, index: number) => PropertyKey);
   inspect?: InspectInput<Row>;
   /** Legacy shorthand; prefer <GuideLegend focus>. */

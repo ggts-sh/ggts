@@ -562,7 +562,7 @@ level among pending changesets wins.
 
 | Level     | Use for                                                                                                                                                                            |
 | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **major** | Breaking change after 1.0 (before 1.0.0, breakings ride **minor** — decision 0027).                                                                                                |
+| **major** | Breaking change after 1.0 (before 1.0.0, a breaking change is **minor** — decision 0027).                                                                                          |
 | **minor** | Additive public surface: new theme or scheme names, new exports, new props/options, new geom/stat/scale helpers, new Svelte shells, schema enum widenings. Also pre-1.0 breakings. |
 | **patch** | Bug fixes, performance, internal refactors, docs-in-package, skill text, and “dead API now works” repairs that do not add names.                                                   |
 
@@ -576,7 +576,8 @@ patch.
 
 The packages follow [Semantic Versioning](https://semver.org). From 1.0.0,
 every export of a package entry point is stable, and a change that breaks one
-needs a major release. Before 1.0.0, such a change rides a minor release.
+needs a major release. Before 1.0.0, such a change needs a minor release and a
+migration note.
 
 Two JSDoc tags mark an exception. Put the tag on the declaration, so that
 editors show it:
@@ -584,12 +585,12 @@ editors show it:
 - `@experimental` — the export can change in a minor release. State in the
   comment what can change. Use the tag for an export that needs use in real
   charts before its contract is fixed.
-- `@deprecated` — the export works, and a replacement exists. Only a major
-  release can remove it. The comment carries `since <version>` and the URL of
-  the migration section (`scripts/deprecation-wiring.test.ts` checks both).
+- `@deprecated` — the export works, and a replacement exists. From 1.0.0, only a
+  major release can remove it. The comment carries `since <version>` and the URL
+  of the migration section (`scripts/deprecation-wiring.test.ts` checks both).
 
-An export with no tag is a commitment. Keep an internal helper out of the
-entry point instead of tagging it `@experimental`.
+If only another ggts package needs a helper, keep it out of the entry point. Do
+not export it with an `@experimental` tag.
 
 A change that deprecates, reshapes, or removes an export ships the migration
 material of decision 0013: a changeset with a `Migration:` marker, a

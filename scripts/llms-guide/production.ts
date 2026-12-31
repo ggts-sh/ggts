@@ -34,10 +34,12 @@ For a real-data scatter surface, see [scatter color](/examples/point/scatter-col
 
 ## Bundle size
 
-\`@ggts-sh/react\` and \`@ggts-sh/svelte\` register the basic geoms, stats, and
-color and style scale kinds on import. To ship only what your charts use, import
-from \`@ggts-sh/react/lean\` or \`@ggts-sh/svelte/lean\` and call the register
-functions once at startup:
+\`@ggts-sh/react\` and \`@ggts-sh/svelte\` call \`registerBasic()\` on import. It
+registers the basic geoms and stats, facets, and each kind of color and style
+scale. \`registerAll()\` registers the full grammar.
+
+To ship only what your charts use, import from \`@ggts-sh/react/lean\` or
+\`@ggts-sh/svelte/lean\` and call the register functions once at startup:
 
 \`\`\`ts fragment
 import { GGPlot, registerBasicPoints, registerDefaultOrdinalColor } from "@ggts-sh/react/lean";
@@ -49,6 +51,12 @@ registerDefaultOrdinalColor();
 If a chart needs a family that is not registered, \`GGPlot\` throws an error
 that names the register function to call. One import from \`@ggts-sh/react\` or
 \`@ggts-sh/svelte\` anywhere in the app brings back the full basic registration.
+
+### Static charts
+
+Use \`GGPlotStatic\` for a chart without inspection, selection, zoom, or legend
+controls. It draws the same marks, axes, and legends as \`GGPlot\` from a spec, from
+props, or from child components, and it does not load the interaction code.
 
 ### Error text in production
 
@@ -93,8 +101,8 @@ SVG on stdout; JSON Lines diagnostics on stderr — the agent feedback loop.
 
 \`normalize()\` writes \`edition: ${String(CURRENT_EDITION)}\` into each spec that has no edition. The
 edition selects the default theme tokens, categorical palette, and sequential
-ramp. A later release can add an edition with new defaults, and a spec that
-carries its edition keeps its look.
+ramp. A later release can add an edition with new defaults. A spec that carries
+its edition keeps its look.
 
 \`theme\`, \`scales.*.range\`, and \`scales.*.scheme\` take precedence over the
 edition. If the installed version does not know an edition, it renders with its
