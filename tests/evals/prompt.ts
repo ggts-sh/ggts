@@ -4,7 +4,7 @@
  * The system prompt carries: the role, the emit-JSON-only contract, a compact
  * grammar cheat-sheet (canonical channel forms, geoms, stat/position
  * defaults, facet/coord/scales shapes), the graceful-refusal contract, and
- * the repair instruction. The full JSON Schema (packages/spec/schema/v0.json)
+ * the repair instruction. The full JSON Schema (packages/spec/schema/v1.json)
  * is deliberately NOT inlined — it is too large for an eval prompt; the
  * cheat-sheet plus validator repair round covers the same ground.
  *

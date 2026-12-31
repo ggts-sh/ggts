@@ -27,7 +27,7 @@ interface SchemaDefs {
 }
 
 const schema = JSON.parse(
-  readFileSync(join(ROOT, "packages", "spec", "schema", "v0.json"), "utf8"),
+  readFileSync(join(ROOT, "packages", "spec", "schema", "v1.json"), "utf8"),
 ) as SchemaDefs;
 
 const readSkill = (rel: string): string => readFileSync(join(SKILL_DIR, rel), "utf8");
@@ -35,7 +35,7 @@ const readSkill = (rel: string): string => readFileSync(join(SKILL_DIR, rel), "u
 function schemaPropertyKeys(defName: string): string[] {
   const def = schema.$defs[defName];
   if (def?.properties === undefined) {
-    throw new Error(`Missing $defs.${defName}.properties in packages/spec/schema/v0.json`);
+    throw new Error(`Missing $defs.${defName}.properties in packages/spec/schema/v1.json`);
   }
   return Object.keys(def.properties);
 }

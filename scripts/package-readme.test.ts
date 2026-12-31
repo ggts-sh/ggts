@@ -110,7 +110,7 @@ describe("package README npm front doors", () => {
  */
 function rewriteImports(source: string): string {
   const dist = {
-    "@ggts-sh/spec/schema/v0.json": join(ROOT, "packages/spec/schema/v0.json"),
+    "@ggts-sh/spec/schema/v1.json": join(ROOT, "packages/spec/schema/v1.json"),
     "@ggts-sh/spec": join(ROOT, "packages/spec/dist/index.js"),
     "@ggts-sh/core/dom": join(ROOT, "packages/core/dist/dom/index.js"),
     "@ggts-sh/core": join(ROOT, "packages/core/dist/index.js"),

@@ -2,7 +2,7 @@
  * Ordered TypeBox named `$defs` for the ggts PortableSpec graph.
  *
  * Key **insertion order** is load-bearing: `Type.Cyclic` / the published
- * `schema/v0.json` serialize `$defs` in this order. The bag is split into
+ * `schema/v1.json` serialize `$defs` in this order. The bag is split into
  * family partial-record modules (`schema-decls-*.ts`); this aggregator
  * composes `SpecDeclarations` via spread in the EXACT original key order —
  * do not reorder spreads or edit field descriptions while relocating.

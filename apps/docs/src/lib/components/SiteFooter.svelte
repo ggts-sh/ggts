@@ -26,7 +26,7 @@
       <a href={`${base}/themes`}>Themes</a>
       <a href={`${base}/palettes`}>Palettes</a>
       <a href={`${base}/reference`}>Reference</a>
-      <a href={`${base}/schema/v0.json`}>JSON Schema</a>
+      <a href={`${base}/schema/v1.json`}>JSON Schema</a>
       <a href="https://github.com/ggts-sh/ggts" rel="external">GitHub ↗</a>
     </nav>
   </div>

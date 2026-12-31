@@ -70,7 +70,7 @@ chart narration, caveats, or notes from the build process.
 
 The [error catalog](/guide/errors), [advisories](/guide/advisories), and
 [CLI reference](/reference/cli) explain the machine-readable feedback.
-The schema is at [/schema/v0.json](/schema/v0.json); the documentation index
+The schema is at [/schema/v1.json](/schema/v1.json); the documentation index
 is at [/llms.txt](/llms.txt), with the corpus at [/llms-full.txt](/llms-full.txt).
 
 ## Bring the chart into an application

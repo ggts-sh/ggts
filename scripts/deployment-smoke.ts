@@ -41,6 +41,8 @@ const securityHeaders = {
   "x-frame-options": "DENY",
 } as const;
 
+const SCHEMA_TITLE = '"title": "ggts PortableSpec"';
+
 export function previewSmokePlan(baseUrl: string, sourceCommit: string): SmokeExpectation[] {
   const base = origin(baseUrl);
   const noindex = { "x-robots-tag": "noindex" } as const;
@@ -53,7 +55,20 @@ export function previewSmokePlan(baseUrl: string, sourceCommit: string): SmokeEx
       headers: noindex,
       bodyIncludes: ["Getting started"],
     },
-    { name: "preview schema", url: `${base}/schema/v0.json`, status: 200, headers: noindex },
+    {
+      name: "preview schema",
+      url: `${base}/schema/v1.json`,
+      status: 200,
+      headers: noindex,
+      bodyIncludes: [SCHEMA_TITLE],
+    },
+    {
+      name: "preview schema v0 alias",
+      url: `${base}/schema/v0.json`,
+      status: 200,
+      headers: noindex,
+      bodyIncludes: [SCHEMA_TITLE],
+    },
     {
       name: "preview llms",
       url: `${base}/llms.txt`,
@@ -112,9 +127,17 @@ export function cutoverSmokePlan(input: CutoverSmokeInput): SmokeExpectation[] {
     },
     {
       name: "apex schema",
+      url: `${apex}/schema/v1.json`,
+      status: 200,
+      headers: { "x-content-type-options": "nosniff" },
+      bodyIncludes: [SCHEMA_TITLE],
+    },
+    {
+      name: "apex schema v0 alias",
       url: `${apex}/schema/v0.json`,
       status: 200,
       headers: { "x-content-type-options": "nosniff" },
+      bodyIncludes: [SCHEMA_TITLE],
     },
     { name: "apex llms", url: `${apex}/llms.txt`, status: 200, bodyIncludes: ["# ggts"] },
     {

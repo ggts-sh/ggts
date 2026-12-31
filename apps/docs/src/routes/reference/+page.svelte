@@ -114,7 +114,7 @@
         JSON.
       </span>
     </a>
-    <a href={`${base}/schema/v0.json`}>
+    <a href={`${base}/schema/v1.json`}>
       <strong>PortableSpec JSON Schema</strong>
       <span>Machine-readable constrained specification.</span>
     </a>

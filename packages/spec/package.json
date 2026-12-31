@@ -47,7 +47,8 @@
       "types": "./dist/internal-entry.d.ts",
       "default": "./dist/internal-entry.js"
     },
-    "./schema/v0.json": "./schema/v0.json"
+    "./schema/v0.json": "./schema/v1.json",
+    "./schema/v1.json": "./schema/v1.json"
   },
   "publishConfig": {
     "access": "public",

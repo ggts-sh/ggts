@@ -11,7 +11,7 @@
  *     and inside the portable keyword set).
  *  3. Per-def `$id` markers removed (the artifact anchors defs under $defs).
  *
- * `scripts/emit-schema.ts` writes the result to `schema/v0.json`; a test
+ * `scripts/emit-schema.ts` writes the result to `schema/v1.json`; a test
  * asserts the committed artifact matches a fresh build (staleness guard).
  */
 import { PlotSpecSchema } from "./schema.js";
@@ -50,14 +50,13 @@ function transform(node: unknown, defNames: ReadonlySet<string>): unknown {
   return out;
 }
 
-/** Version tag of the published schema artifact (`schema/v0.json`). */
-export const SCHEMA_VERSION = "v0";
-
 /**
- * Build the publishable JSON Schema document (plain data, deterministic).
- * The v0 schema remains explicitly unstable; served from the repo until
- * hosting infrastructure exists (no $id URL is claimed yet).
+ * Version in the path of the published schema (`schema/v1.json`). A change that
+ * rejects a valid spec needs a new version (CONTRIBUTING.md, "Stability policy").
  */
+export const SCHEMA_VERSION = "v1";
+
+/** Build the publishable JSON Schema document (plain data, deterministic). */
 function buildSchemaArtifact(): Record<string, unknown> {
   // JSON round-trip drops TypeBox's symbol keys and proves JSON-plainness.
   const raw = JSON.parse(JSON.stringify(PlotSpecSchema)) as {
@@ -69,13 +68,12 @@ function buildSchemaArtifact(): Record<string, unknown> {
   return {
     $schema: "https://json-schema.org/draft/2020-12/schema",
     title: "ggts PortableSpec",
-    description:
-      "A ggts plot specification (schema v0 — UNSTABLE; served from the repo until schema hosting exists).",
+    description: `ggts plot specification (PortableSpec), schema ${SCHEMA_VERSION}. One JSON document describes one chart: data, aesthetics, layers, scales, facets, coordinates, guides, labels, and theme.`,
     ...transformed,
   };
 }
 
-/** The artifact serialized exactly as `schema/v0.json` is committed. */
+/** The artifact serialized exactly as `schema/v1.json` is committed. */
 export function schemaArtifactJSON(): string {
   return JSON.stringify(buildSchemaArtifact(), null, 2) + "\n";
 }

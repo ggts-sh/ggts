@@ -45,6 +45,8 @@ describe("packed Pages link checks", () => {
     "examples/interaction/linked-views.html",
     "examples/interactions/inspection.html",
     "examples/interactions/interval-selection.html",
+    "schema/v0.json",
+    "schema/v1.json",
     "llms.txt",
     "llms-full.txt",
     "robots.txt",

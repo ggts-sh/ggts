@@ -330,7 +330,8 @@ export const TOP_LEVEL_ROUTES: readonly DocsRouteRecord[] = [
 ];
 
 export const ENDPOINT_ROUTES: readonly DocsRouteRecord[] = [
-  ["/schema/v0.json", "PortableSpec JSON Schema", "Machine-readable ggts PortableSpec schema."],
+  ["/schema/v1.json", "PortableSpec JSON Schema", "Machine-readable ggts PortableSpec schema."],
+  ["/schema/v0.json", "PortableSpec JSON Schema (v0 address)", "Alias of /schema/v1.json."],
   ["/llms.txt", "ggts documentation index", "A concise machine-readable documentation index."],
   [
     "/llms-full.txt",

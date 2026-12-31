@@ -179,7 +179,7 @@ export function buildLlmsIndex(
     "- [Axes and ticks](/reference/axes): GuideAxis presentation, scale breaks/labels, band layout, and grids",
     "- [Labels](/reference/labels): plot chrome vs tick labels vs GeomText/GeomLabel/SF data labels",
     "- [Search interaction reference](/reference/interactions): filter interaction capabilities, events, diagnostics, and accessibility guidance",
-    "- [JSON Schema v0](/schema/v0.json): the PortableSpec schema (unstable in v0.1)",
+    "- [JSON Schema v1](/schema/v1.json): the PortableSpec schema",
     "- [llms-full.txt](/llms-full.txt): all docs prose plus every example (spec JSON, React host, and Svelte source)",
     "",
     "## Examples",
