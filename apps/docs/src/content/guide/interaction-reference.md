@@ -131,12 +131,16 @@ never renderer indices.
 ### `oninspect`
 
 Receives `PlotInspection`: `change` with transient or pinned focus and
-members, or `clear`.
+members, or `clear`. A `change` has the resolved `mode`, the `panelId`, and
+`axisLabels`. In the modes `x` and `y`, it also has the `axisValue`. Each member
+has `key`, `row`, `sourceKeys`, `lineageCount`, `layerIndex`, `panelId`,
+`fields`, and `anchor`, the position of the mark in pixels of the plot.
 
 ### `onselect`
 
 Receives `PlotSelection`. Point selection emits `end` and `clear`.
-Interval selection emits `start`, `change`, `end`, and `clear`.
+Interval selection emits `start`, `change`, `end`, and `clear`, with `mode`,
+`panelId`, `domain`, `pixels`, `keys`, and `lineageCount`.
 
 ### `onzoom`
 
@@ -152,9 +156,9 @@ small `clear` event. The same object is included in `oninteraction`.
 ### `onlegendfilter`
 
 Receives `LegendFilterEvent`: a `change` with one typed
-`LegendFilterClause`, or `clear` with `clause: null`. Legend filtering
-changes pipeline input and is not folded into the presentation interaction
-union.
+`LegendFilterClause`, `remove` when the field of a clause leaves the chart, or
+`clear` with `clause: null`. `oninteraction` receives
+the same object.
 
 ### `oninteraction`
 

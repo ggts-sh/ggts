@@ -23,10 +23,7 @@ import { renderMarkdown } from "./guide-markdown.ts";
 import { insertValues } from "./guide-pages.ts";
 
 const INTERACTION_REFERENCE_MD = guideMarkdown("interaction-reference");
-const INTERACTIONS_MD = guideMarkdown("interactions");
 const PRODUCTION_MD = guideMarkdown("production");
-const STATISTICS_POSITIONS_MD = guideMarkdown("statistics-positions");
-const TEMPORAL_SCALES_MD = guideMarkdown("temporal-scales");
 const UPGRADING_MD = guideMarkdown("upgrading");
 
 describe("values in a guide", () => {
@@ -91,23 +88,6 @@ describe("guide sections cover their catalogs", () => {
     expect(PRODUCTION_MD).toContain("`unknown-edition`");
   });
 
-  it("documents zero-config years, strict temporal overrides, and inspection", () => {
-    expect(TEMPORAL_SCALES_MD).toContain('year: "1835"');
-    expect(TEMPORAL_SCALES_MD).toContain("without preprocessing");
-    expect(TEMPORAL_SCALES_MD).toContain("scaleDecisions");
-    expect(TEMPORAL_SCALES_MD).toContain('.scaleXDate({ parse: "dmy" })');
-    expect(TEMPORAL_SCALES_MD).toContain("scale_x_discrete()");
-  });
-
-  it("documents multi-part SF labels: MultiPoint per point, LineString vertex mean", () => {
-    // #809 phase 5: MultiPoint emits one label per finite point (not a single mean).
-    // LineString still uses the vertex mean. The guide must not contradict itself.
-    expect(STATISTICS_POSITIONS_MD).toContain("### SF text labels");
-    expect(STATISTICS_POSITIONS_MD).toContain("one label per part");
-    expect(STATISTICS_POSITIONS_MD).toContain("LineString uses the vertex mean");
-    expect(STATISTICS_POSITIONS_MD).not.toContain("MultiPoint/LineString use the vertex mean");
-  });
-
   it("documents the machine-checked packed-consumer support contract", () => {
     type SupportMatrix = {
       node: { range: string };
@@ -118,36 +98,16 @@ describe("guide sections cover their catalogs", () => {
     const supportMatrix = JSON.parse(
       readFileSync(join(import.meta.dir, "..", "support-matrix.json"), "utf8"),
     ) as SupportMatrix;
-    expect(PRODUCTION_MD).toContain(`Node.js \`${supportMatrix.node.range}\``);
-    expect(PRODUCTION_MD).toContain(`Svelte \`${supportMatrix.svelte.range}\``);
-    expect(PRODUCTION_MD).toContain(`current ${supportMatrix.svelte.current}`);
-    expect(PRODUCTION_MD).toContain(`npm ${supportMatrix.packageManagers.npm}`);
-    expect(PRODUCTION_MD).toContain(`pnpm ${supportMatrix.packageManagers.pnpm}`);
-    expect(PRODUCTION_MD).toContain(`Bun ${supportMatrix.packageManagers.bun}`);
+    const row = (platform: string) =>
+      PRODUCTION_MD.split("\n").find((line) => line.startsWith(`| ${platform} `));
+    expect(row("Node.js")).toContain(`\`${supportMatrix.node.range}\``);
+    expect(row("Svelte")).toContain(`\`${supportMatrix.svelte.range}\``);
+    expect(row("Svelte")).toContain(supportMatrix.svelte.current);
+    expect(row("Package managers")).toContain(`npm ${supportMatrix.packageManagers.npm}`);
+    expect(row("Package managers")).toContain(`pnpm ${supportMatrix.packageManagers.pnpm}`);
+    expect(row("Package managers")).toContain(`Bun ${supportMatrix.packageManagers.bun}`);
     expect(PRODUCTION_MD).toContain(`Playwright ${supportMatrix.browsers.playwright}`);
     expect(PRODUCTION_MD).toContain("support-matrix.json");
-  });
-
-  it("documents the complete interaction capability and event contracts", () => {
-    expect(INTERACTIONS_MD).toContain("private to one chart");
-    expect(INTERACTIONS_MD).toContain("createPlotInteraction");
-    expect(INTERACTIONS_MD).toContain("stable semantic scope");
-    expect(INTERACTIONS_MD).toContain("required, stable semantic scope");
-    expect(INTERACTIONS_MD).toContain("Controlled plots never infer channel names");
-    expect(INTERACTIONS_MD).toContain("reconcileKeys");
-    expect(INTERACTIONS_MD).toContain("without retraining scales");
-    expect(INTERACTIONS_MD).toContain("/examples/interactions/inspection");
-    expect(INTERACTIONS_MD).toContain("/examples/interaction/linked-views");
-    expect(INTERACTIONS_MD).not.toContain("/playground");
-    expect(INTERACTIONS_MD).toContain('<Inspect mode="x" pin maxDistance={24} />');
-    expect(INTERACTIONS_MD).toContain('select={{ type: "interval", mode: "xy",');
-    expect(INTERACTIONS_MD).toContain('identity: "id"');
-    expect(INTERACTIONS_MD).toContain("oninspect");
-    expect(INTERACTIONS_MD).toContain("onselect");
-    expect(INTERACTIONS_MD).toContain("oninteraction");
-    expect(INTERACTIONS_MD).toContain('phase: "clear"');
-    expect(INTERACTIONS_MD).toContain('type: "zoom"');
-    expect(INTERACTIONS_MD).toContain("INTERACTION_INTERVAL_FACET_UNSUPPORTED");
   });
 
   it("publishes a dedicated interaction capability and event reference", () => {

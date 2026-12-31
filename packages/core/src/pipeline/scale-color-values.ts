@@ -37,7 +37,7 @@ function colorScaleError(
     problem,
     cause,
     fixes,
-    documentationUrl: `/guide/color-scales#${code}`,
+    documentationUrl: `/guide/errors#${code}`,
   });
 }
 

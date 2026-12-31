@@ -44,10 +44,10 @@ const PRELUDE = {
   grid: ROWS,
   scatter: ROWS,
   regions: ROWS,
+  sales: ROWS,
   rates: ROWS,
   fortified: ROWS,
   spec: 'import("@ggts-sh/spec").PortableSpec',
-  guides: 'import("@ggts-sh/spec").GuidesSpec',
   selectedKeys: "readonly PropertyKey[]",
   selectedDomain: "unknown",
 };

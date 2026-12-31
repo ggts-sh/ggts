@@ -2,118 +2,207 @@
 
 ## Responsive sizing
 
-Omit width: GGPlot observes its container. Positive-width block, no chart CSS.
-Omitted height: 400px default. Collapsed parent, hidden tab, or zero-width track
-→ not-ready until ResizeObserver reports positive width. Do not paper over that
-with a fake fixed width. [Troubleshooting](/guide/errors#quickstart-troubleshooting).
+A chart fills the width of its container and is 400 px high. `height` sets another height, and `width`
+sets a fixed width. When the container changes its width, ggts lays out the prepared plot run again. It
+does not read the data, compute the stats, or train the scales a second time.
 
-SSR uses an 832×400 deterministic fallback and stays not-ready in HTML until
-hydration measures the real container. Reserve layout space to avoid CLS.
+A chart in a container without a width, such as a closed tab, waits until the container has one. See
+[troubleshooting](/guide/errors#quickstart-troubleshooting).
+
+On the server, a chart is 832 px wide and 400 px high. In the browser, it takes the width of its
+container. Its height stays the same, so the page does not jump.
 
 ## Rendering
 
-Renderer follows mark density and interaction needs. Axes, legends, labels, and
-a11y chrome stay semantic regardless of SVG vs canvas.
+ggts draws each layer as SVG, or as canvas if the layer has more than 2,000 marks. The advisory
+`canvas-auto` reports the change. Axes, legends, and labels are SVG in both cases, and inspection and
+selection work the same.
 
-SVG: DOM marks. Canvas: dense strata. Auto: switches above the published
-threshold (`CANVAS_AUTO_THRESHOLD`) and emits `canvas-auto`. Force with
-layer `"render": "canvas"` or `render="canvas"`; axes, legends, and a11y
-chrome stay SVG.
+`render` sets the choice for one layer:
 
-Inspection and selection use the model-owned candidate store, not DOM hit tests.
-Stable keys keep identity across SVG/canvas; renderer indices never appear in
-public callbacks. Measure with repo fixtures before forcing canvas globally.
-For a real-data scatter surface, see [scatter color](/examples/point/scatter-color).
+```svelte fragment
+<GeomPoint render="canvas" />
+```
+
+A canvas has no element for each mark. `a11y="force-svg"` on `GGPlot` keeps every layer as SVG.
 
 ## Bundle size
 
-`@ggts-sh/react` and `@ggts-sh/svelte` call `registerBasic()` on import. It
-registers the basic geoms and stats, facets, and each kind of color and style
-scale. `registerAll()` registers the full grammar.
+`@ggts-sh/react` and `@ggts-sh/svelte` register the basic layers, stats, facets, and color and style
+scales when you import them. To ship only what your charts use, import from the `lean` entry and
+register each part:
 
-To ship only what your charts use, import from `@ggts-sh/react/lean` or
-`@ggts-sh/svelte/lean` and call the register functions once at startup:
+:::code
 
-```ts fragment
-import { GGPlot, registerBasicPoints, registerDefaultOrdinalColor } from "@ggts-sh/react/lean";
+```svelte fragment
+<script lang="ts">
+  import {
+    GeomPoint,
+    GGPlot,
+    registerBasicPoints,
+    registerDefaultOrdinalColor,
+  } from "@ggts-sh/svelte/lean";
+
+  registerBasicPoints();
+  registerDefaultOrdinalColor();
+</script>
+
+<GGPlot data={cars} aes={{ x: "weight", y: "economy", color: "vehicleClass" }}>
+  <GeomPoint />
+</GGPlot>
+```
+
+```tsx fragment
+import {
+  GeomPoint,
+  GGPlot,
+  registerBasicPoints,
+  registerDefaultOrdinalColor,
+} from "@ggts-sh/react/lean";
 
 registerBasicPoints();
 registerDefaultOrdinalColor();
+
+export const chart = (
+  <GGPlot data={cars} aes={{ x: "weight", y: "economy", color: "vehicleClass" }}>
+    <GeomPoint />
+  </GGPlot>
+);
 ```
 
-If a chart needs a family that is not registered, `GGPlot` throws an error
-that names the register function to call. One import from `@ggts-sh/react` or
-`@ggts-sh/svelte` anywhere in the app brings back the full basic registration.
+:::
+
+If a chart needs a part that is not registered, the error names the function to call. One import from
+`@ggts-sh/react` or `@ggts-sh/svelte` in the application registers all the basic parts again.
+`registerAll()` registers every layer, stat, and scale.
 
 ### Static charts
 
-Use `GGPlotStatic` for a chart without inspection, selection, zoom, or legend
-controls. It draws the same marks, axes, and legends as `GGPlot` from a spec, from
-props, or from child components, and it does not load the interaction code.
+`GGPlotStatic` draws the same chart as `GGPlot` without the code for interactions. It takes the same
+data, layers, and spec.
+
+```svelte fragment
+<GGPlotStatic data={cars} aes={{ x: "weight", y: "economy" }}>
+  <GeomPoint />
+</GGPlotStatic>
+```
 
 ### Error text in production
 
-Bundlers that set the `production` export condition, such as Vite and webpack,
-load a smaller build of `@ggts-sh/core`. Its render-time errors, warnings, and
-diagnostics show a link to the [errors reference](/guide/errors) and the values,
-not the full text:
+Vite and webpack load a smaller build of `@ggts-sh/core` in production. The errors and warnings of
+a render hold a link and the values, not the full text:
 
 ```text fragment
 https://ggts.sh/guide/errors#invalid-aesthetic-constant size
 ```
 
-`code`, `path`, and advisories are the same as in development. Registration
-errors, spec validation errors, and the CLI keep their full text, and so do
-development servers and Node. In a debugger, private properties have short names
-such as `$a`. To get the full text and names in a bundle, build with
+`code` and `path` stay the same. Registration errors, spec validation errors, and the CLI keep the full
+text. For the full text in a bundle, build with
 `NODE_ENV=development vite build`.
 
 ## Server and export
 
-One PortableSpec: React or Svelte SSR, pure `renderToSVGString`, CLI.
+React and Svelte render the chart to HTML on the server. Without a framework, `renderToSVGString`
+returns an SVG:
 
 ```ts fragment
 import { registerAll, renderToSVGString } from "@ggts-sh/core";
 
-// Headless full-grammar rendering (#1420): explicit opt-in.
 registerAll();
 
 const svg = renderToSVGString(spec, { width: 640, height: 400 });
 ```
 
-```sh fragment
-# npm install -g @ggts-sh/cli
-ggts check spec.json
-ggts render spec.json > chart.svg
+The CLI writes the same SVG from a JSON spec:
+
+```sh complete
+bun add --dev @ggts-sh/cli
+bunx ggts check spec.json
+bunx ggts render spec.json > chart.svg
 ```
 
-SVG on stdout; JSON Lines diagnostics on stderr — the agent feedback loop.
-[CLI reference](/reference/cli).
+Errors and warnings go to stderr as JSON. See the [CLI reference](/reference/cli).
+
+In the browser, the component instance has two async methods. `exportSvg()` returns the SVG text, and
+`exportPng()` returns a PNG `Blob`:
+
+:::code
+
+```svelte fragment
+<script lang="ts">
+  import { GeomPoint, GGPlot } from "@ggts-sh/svelte";
+
+  let chart: ReturnType<typeof GGPlot>;
+
+  async function download() {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(await chart.exportPng());
+    link.download = "chart.png";
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+</script>
+
+<GGPlot bind:this={chart} data={cars} aes={{ x: "weight", y: "economy" }}>
+  <GeomPoint />
+</GGPlot>
+<button onclick={download}>Download PNG</button>
+```
+
+```tsx fragment
+import { GeomPoint, GGPlot, type GGPlotHandle } from "@ggts-sh/react";
+import { useRef } from "react";
+
+export function ChartWithDownload() {
+  const chart = useRef<GGPlotHandle>(null);
+
+  async function download() {
+    if (chart.current === null) return;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(await chart.current.exportPng());
+    link.download = "chart.png";
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
+  return (
+    <>
+      <GGPlot ref={chart} data={cars} aes={{ x: "weight", y: "economy" }}>
+        <GeomPoint />
+      </GGPlot>
+      <button onClick={download}>Download PNG</button>
+    </>
+  );
+}
+```
+
+:::
+
+Both methods take `width` and `height`. A PNG has two pixels for each unit of the chart, and `scale` sets
+another number.
 
 ## Defaults editions
 
-`normalize()` writes `edition: {{edition}}` into each spec that has no edition. The
-edition selects the default theme tokens, categorical palette, and sequential
-ramp. A later release can add an edition with new defaults. A spec that carries
-its edition keeps its look.
+The edition of a spec selects the default theme, the default palette, and the default ramp. ggts writes
+`edition: {{edition}}` into a spec that has none. A later release can add an edition with other
+defaults, and a saved spec keeps its look.
 
-`theme`, `scales.*.range`, and `scales.*.scheme` take precedence over the
-edition. If the installed version does not know an edition, it renders with its
-latest defaults and adds an `unknown-edition` warning.
+`theme`, `scales.*.scheme`, and `scales.*.range` replace the defaults of the edition. If the installed
+version does not know an edition, it uses its latest defaults and gives the warning `unknown-edition`.
 
 ## Compatibility
 
-Every release is tested as an installed package: clean install, strict
-type-check, client build, server render, pure Node render, and the
-`ggts` CLI.
+CI installs the packages in a new project, then runs the typecheck, the client build, the server render,
+and the CLI with these versions:
 
-- Node.js `{{nodeRange}}` ({{nodeTested}} in CI; {{nodeCanary}} nightly)
-- React DOM `{{reactRange}}` (tested floor {{reactMinimum}}, current {{reactCurrent}})
-- Svelte `{{svelteRange}}` (tested floor {{svelteMinimum}}, current {{svelteCurrent}})
-- npm {{npmVersion}}, pnpm {{pnpmVersion}}, Bun {{bunVersion}}
-- Chromium, Firefox, and WebKit (Playwright {{playwrightVersion}})
-- Ubuntu and Windows in CI; macOS nightly
+| Platform         | Versions                                                                       |
+| ---------------- | ------------------------------------------------------------------------------ |
+| Node.js          | `{{nodeRange}}`, tested with {{nodeTested}} and each night with {{nodeCanary}} |
+| React DOM        | `{{reactRange}}`, tested with {{reactMinimum}} and {{reactCurrent}}            |
+| Svelte           | `{{svelteRange}}`, tested with {{svelteMinimum}} and {{svelteCurrent}}         |
+| Package managers | Bun {{bunVersion}}, pnpm {{pnpmVersion}}, npm {{npmVersion}}                   |
+| Systems          | Ubuntu and Windows, and macOS each night                                       |
 
-Exact machine-checked rows live in
+The component tests run in Chromium, Firefox, and WebKit of Playwright {{playwrightVersion}}. The versions
+come from
 [support-matrix.json](https://github.com/ggts-sh/ggts/blob/main/support-matrix.json).
-Bun is the contributor toolchain only; consumers can use any installer above.

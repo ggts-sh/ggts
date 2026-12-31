@@ -48,7 +48,7 @@ export function styleBinding(
           { description: `Move the mapping to a compatible ${compatible[0]} layer.` },
           { description: `Remove aes.${channelName} from this ${geom} layer.` },
         ],
-        documentationUrl: "/guide/aesthetic-scales#geom-capabilities",
+        documentationUrl: "/guide/scales-guides#layers-for-each-style",
       },
     );
   }

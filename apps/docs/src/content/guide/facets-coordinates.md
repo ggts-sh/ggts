@@ -1,9 +1,11 @@
 # Facets and coordinates
 
-Facets partition rows into panels before panel stats. Coordinates present
-trained scales (flip, etc.) without rewriting aesthetic mappings.
+A facet splits the rows into panels, one for each value of a field. Coordinates set how the two axes
+form the panel: flipped, with equal units, or round.
 
 ## Facet a comparison
+
+:::code
 
 ```svelte fragment
 <GGPlot data={cars} aes={{ x: "weight", y: "economy" }}>
@@ -12,120 +14,143 @@ trained scales (flip, etc.) without rewriting aesthetic mappings.
 </GGPlot>
 ```
 
-[facet wrap](/examples/facet/wrap), [free-y](/examples/facet/wrap-free-y).
+```tsx fragment
+<GGPlot data={cars} aes={{ x: "weight", y: "economy" }}>
+  <GeomPoint />
+  <FacetWrap field="vehicleClass" ncol={2} />
+</GGPlot>
+```
+
+```ts fragment
+gg(cars, aes({ x: "weight", y: "economy" }))
+  .geomPoint()
+  .facet({ wrap: "vehicleClass", ncol: 2 });
+```
+
+:::
+
+`FacetWrap` puts the panels in rows of `ncol`. `FacetGrid` crosses two fields:
+
+```svelte fragment
+<FacetGrid rows="year" cols="region" />
+```
+
+ggts computes the stats in each panel, so `GeomSmooth` fits one line per panel. A layer whose data does
+not have the facet field appears in every panel.
+
+### Panel scales
+
+All panels share both scales, so you can compare positions between panels. `scales="free_y"` gives each
+panel its own y scale. The other values are `free_x` and `free`. Colors stay the same in every panel.
+See [free y scales](/examples/facet/wrap-free-y).
+
+### Panel titles
+
+`strip={{ position: "left" }}` moves the titles of the panels, and `strip={{ show: false }}` removes
+them. To set the order and the text of the panels, use the object form of a field:
+
+```svelte fragment
+<FacetWrap field={{ field: "drive", levels: ["f", "r"], labels: { f: "Front", r: "Rear" } }} />
+```
+
+See [ordered panels with side titles](/examples/facet/ordered-side-strips).
 
 ## Size grid panels by scale length
 
-By default every panel has the same size. In the grid form, `space` sizes
-panels by the length of their scales, as in `facet_grid(space = ...)`:
-
-- `"free_x"` makes each column width proportional to its x scale;
-- `"free_y"` makes each row height proportional to its y scale;
-- `"free"` does both; `"fixed"` (the default) keeps equal sizes.
-
-A band scale's length is its category count, so each category gets the same
-width in every column. A continuous scale's length is its expanded range, so
-one data unit gets the same width. Use `space` with the matching free
-`scales`. With fixed scales, all panels share one scale and the sizes stay
-equal. If a column holds more than one panel, the longest scale in that column
-sets its width.
+In a grid, `space` makes the size of a panel follow the length of its scale. A column with six
+categories is twice as wide as a column with three. Use it with the matching free `scales`:
 
 ```svelte fragment
 <GGPlot data={mpg} aes={{ x: "class", y: "hwy" }}>
   <GeomPoint />
-  <GeomHline yintercept={23.4} linetype="dashed" />
   <FacetGrid cols="drv" scales="free_x" space="free_x" />
 </GGPlot>
 ```
 
-The PortableSpec form is
-`"facet": {"cols": {"field": "drv"}, "scales": "free_x", "space": "free_x"}`.
-The wrap form has no columns or rows to size, so `space` on `facet.wrap`
-fails with [facet-space-without-grid](/guide/errors#facet-space-without-grid).
-See the runnable [grid space example](/examples/facet/grid-space).
+`free_x` sets the widths, `free_y` sets the heights, and `free` sets both. `space` does not work with
+`FacetWrap`. See the [grid with free space](/examples/facet/grid-space).
 
-## Coordinates
+## Horizontal bars
 
-Prefer `coord flip` for horizontal bars over swapping x/y semantics.
-[Horizontal bar](/examples/bar/horizontal).
+`CoordFlip` draws x on the vertical axis. The mapping, the stats, and the stacking do not change.
 
-## Scale transforms versus coordinate transforms
+```svelte fragment
+<GGPlot data={sales} aes={{ x: "region", y: "total" }}>
+  <GeomCol />
+  <CoordFlip />
+</GGPlot>
+```
 
-A scale transform changes the values consumed by statistics and positions. A
-coordinate transform leaves those computations alone and projects the final
-geometry:
+## Scale transforms and coordinate transforms
+
+A scale transform changes the values before the stats. A coordinate transform changes the drawing after
+the stats:
 
 ```ts fragment
-// The linear fit consumes log10(exposure).
+// The fit is linear in log10(exposure).
 gg(rows, aes({ x: "exposure", y: "response" }))
   .geomSmooth({ method: "lm" })
   .scaleXLog10();
 
-// The fit consumes exposure; only its rendered geometry is curved.
+// The fit is linear in exposure, and the axis draws it as a curve.
 gg(rows, aes({ x: "exposure", y: "response" }))
   .geomSmooth({ method: "lm" })
   .coordTransform({ x: "log10" });
 ```
 
-The portable JSON form is strict and callback-free:
+The same rule holds for limits. The limits of a scale remove rows before the stats. The limits of the
+coordinates keep every row, so they zoom without a change to a fit:
 
-```json complete
-{
-  "type": "transform",
-  "x": {
-    "transform": "log10",
-    "limits": [1, 1000],
-    "reverse": false,
-    "expand": false
-  },
-  "clip": true
-}
-```
-
-Use `coordTransform` or its identical ggplot2-style alias
-`coord_transform`. In Svelte it is a `<CoordTransform>` child, which takes
-the same options (`<Coord value={coordTransform({ … })} />` is the escape
-hatch for a coordinate computed elsewhere):
+:::code
 
 ```svelte fragment
-<GGPlot data={rows} aes={{ x: "exposure", y: "response" }}>
-  <GeomPoint />
-  <GeomSmooth method="lm" />
-  <CoordTransform x="log10" y="sqrt" />
+<CoordTransform x={{ limits: [0, 50] }} />
+```
+
+```tsx fragment
+import { Coord } from "@ggts-sh/react";
+import { coordTransform } from "@ggts-sh/spec";
+
+export const zoom = <Coord value={coordTransform({ x: { limits: [0, 50] } })} />;
+```
+
+```ts fragment
+gg(rows, aes({ x: "exposure", y: "response" }))
+  .geomSmooth()
+  .coordTransform({ x: { limits: [0, 50] } });
+```
+
+:::
+
+`clip: false` lets marks draw outside the panel. A `log10` or `sqrt` coordinate transform needs a
+numeric axis.
+
+## Fixed aspect
+
+`CoordFixed` gives one unit the same length on both axes. `ratio` is the length of a y unit divided by
+the length of an x unit.
+
+```svelte fragment
+<CoordFixed ratio={1} />
+```
+
+ggts centers the largest panel with this ratio in the space that the titles, axes, and legends leave. In
+a container that is too small for the ratio, it draws fewer ticks and no minor grid lines, and gives the
+warning [`coord-fixed-degraded`](/guide/errors#coord-fixed-degraded). A fixed ratio needs fixed facet
+scales. See the [fixed ratio example](/examples/point/fixed-aspect).
+
+## Polar coordinates and maps
+
+`CoordRadial` maps one axis to the angle and the other to the radius. With `theta="y"`, a stacked bar
+becomes a ring for each x value, and a chart with one x value is a pie. `innerRadius` leaves a hole in
+the center.
+
+```svelte fragment
+<GGPlot data={sales} aes={{ x: "year", y: "total", fill: "region" }}>
+  <GeomCol />
+  <CoordRadial theta="y" innerRadius={0.5} expand={false} />
 </GGPlot>
 ```
 
-Coordinate limits create a post-stat viewport: they do not censor rows or
-recompute a fit. Coordinate inversion runs before scale inversion, so tooltip,
-interval, and brush-zoom values remain semantic. Nonlinear lines, smooths,
-areas, smooth confidence bands, and segments use bounded adaptive tessellation;
-synthetic render vertices never become inspectable data. Set `clip: false`
-only for intentional panel overflow.
-
-## Preserve physical data-unit ratios
-
-Use `coordFixed()` when equal data units must have equal physical lengths. The
-layout reserves titles, axes, and responsive guides first, then centers the
-largest exact-ratio data rectangle in the remaining allocation. Panel fill,
-grids, marks, clipping, axes, and facet strips occupy only that rectangle;
-letterbox gutters use the theme paper role by default.
-
-```ts fragment
-gg(rows, aes({ x: "x", y: "y" }))
-  .geomLine()
-  .coordFixed({ ratio: 1 });
-```
-
-`ratio` is physical y-unit length divided by physical x-unit length. The
-camelCase helper, builder `.coordFixed()`, `coord_fixed`, `coordEqual`, and
-`coord_equal` all emit the same strict JSON. Free positional facet scales are
-rejected with `coord-fixed-free-scales`; use fixed facet scales when panels must
-share one physical comparison. On an unusually constrained container the ratio
-is never stretched: minor furniture is removed, the SVG declares
-`data-gg-layout="degraded"`, and authors receive one `coord-fixed-degraded`
-warning. See the runnable [fixed-aspect example](/examples/point/fixed-aspect).
-
-Non-identity coordinate transforms reject band and temporal axes with
-`coord-transform-continuous` or `coord-transform-temporal`. Domains that
-cross log10/sqrt boundaries fail with `coord-transform-domain` and exact
-recovery guidance.
+`CoordSf` is `CoordFixed` for map layers. It does not project longitude and latitude: pass projected
+coordinates. The [coordinates reference](/reference/coords) lists every option.
