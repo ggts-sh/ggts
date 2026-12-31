@@ -11,9 +11,9 @@ import {
 
 describe("evaluateGate", () => {
   test("passes when required jobs succeed and others are skipped", () => {
-    // Docs-render change: unit+build+vr+pages+docs_journeys+packages_dist required.
+    // Docs-render change: unit+build+vr+pages+docs_journeys required.
     const required = planJobs(classifyChangedPaths(["apps/docs/src/app.css"]));
-    expect(required.packages_dist).toBe(true);
+    expect(required.packages_dist).toBe(false);
     expect(required.docs_journeys).toBe(true);
     const results: Record<JobName, string> = {
       checks: "success",
@@ -26,7 +26,7 @@ describe("evaluateGate", () => {
       actions_security: "skipped",
       bench_smoke: "skipped",
       interaction_perf: "skipped",
-      packages_dist: "success",
+      packages_dist: "skipped",
       vr: "success",
       pages: "success",
       docs_journeys: "success",

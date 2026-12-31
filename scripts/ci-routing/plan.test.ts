@@ -21,7 +21,7 @@ describe("planJobs", () => {
     expect(plan.vr).toBe(true);
     expect(plan.pages).toBe(true);
     expect(plan.docs_journeys).toBe(true);
-    expect(plan.packages_dist).toBe(true);
+    expect(plan.packages_dist).toBe(false);
     expect(plan.interaction_perf).toBe(false);
   });
 
@@ -37,7 +37,7 @@ describe("planJobs", () => {
       expect(plan.pages, path).toBe(true);
       expect(plan.build, path).toBe(true);
       expect(plan.docs_journeys, path).toBe(true);
-      expect(plan.packages_dist, path).toBe(true);
+      expect(plan.packages_dist, path).toBe(false);
       expect(plan.vr, path).toBe(false);
       expect(plan.component, path).toBe(false);
     }
@@ -80,25 +80,31 @@ describe("planJobs", () => {
     expect(plan.vr).toBe(true);
   });
 
-  test("examples schedule VR and docs_journeys and packages_dist", () => {
+  test("examples schedule VR and docs_journeys", () => {
     const plan = planJobs(classifyChangedPaths(["examples/bar/stacked/Example.svelte"]));
     expect(plan.vr).toBe(true);
     expect(plan.docs_journeys).toBe(true);
-    expect(plan.packages_dist).toBe(true);
     expect(plan.pages).toBe(true);
   });
 
-  test("packages_dist is true whenever vr is true", () => {
+  test("packages_dist follows the jobs that download it: consumer and interaction_perf", () => {
     for (const path of [
       "packages/core/src/x.ts",
+      "scripts/consumer-compat.ts",
+      "tests/visual/vr.spec.ts",
       "apps/docs/src/app.css",
       "examples/point/scatter-color/Example.svelte",
-      "tests/visual/vr.spec.ts",
+      "docs/guide/theming.md",
+      "README.md",
     ]) {
       const plan = planJobs(classifyChangedPaths([path]));
-      expect(plan.vr, path).toBe(true);
-      expect(plan.packages_dist, path).toBe(true);
+      expect(plan.packages_dist, path).toBe(plan.consumer || plan.interaction_perf);
     }
+    // VR and the docs journeys build their own packages.
+    const docs = planJobs(classifyChangedPaths(["apps/docs/src/app.css"]));
+    expect(docs.vr).toBe(true);
+    expect(docs.docs_journeys).toBe(true);
+    expect(docs.packages_dist).toBe(false);
   });
 
   test("spec changes pull core unit, component, consumer, build, bench, and vr", () => {

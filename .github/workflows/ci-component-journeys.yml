@@ -133,6 +133,3 @@ jobs:
             apps/docs/test-results/
           if-no-files-found: ignore
           retention-days: 7
-
-  # Informational only — not a required status check (excluded from ci-gate).
-  # Hard gate remains on `run-bench` PRs via bench.yml.

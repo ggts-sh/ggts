@@ -98,15 +98,8 @@ jobs:
           SVELTE_VERSION: ${{ matrix.svelte }}
           REACT_VERSION: ${{ matrix.react }}
         run: bun scripts/consumer-compat.ts
-
-      # Component surface is split for wall-clock (issue #243). All three schedule
-      # when routing sets component=true; ci-gate requires every shard to succeed.
       - uses: ./.github/actions/ci-content-hash-write
         if: steps.content_hash.outputs.hit != 'true' && steps.content_hash.outputs.bypass != 'true'
         with:
           execution: consumer
           hash: ${{ steps.content_hash.outputs.hash }}
-
-  # packages/svelte browser surface is two parallel jobs so chromium+coverage
-  # and firefox+webkit do not serialize (~90s wall-clock savings on the
-  # component path). Coverage + Codecov stay on the chromium job only.

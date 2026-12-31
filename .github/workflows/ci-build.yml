@@ -13,6 +13,12 @@ on:
 
 permissions: {}
 
+# Former monolithic "build" is four concurrent jobs (fail-fast / no serial wait):
+#   build           — packages + knip + publint (this file)
+#   type-aware-lint — oxlint with type information (this file)
+#   svelte-check    — packages/svelte + apps/docs svelte-check (product surface only)
+#   docs-site       — vite adapter-static + pages-links (product surface only)
+# scripts/**/*.test.ts schedules this file + unit only — never the docs site.
 jobs:
   # A separate runner, because oxlint --type-aware uses every core for longer
   # than all the other static checks together. `lint:type-aware` skips
@@ -102,4 +108,4 @@ jobs:
           hash: ${{ steps.content_hash.outputs.hash }}
       # packages/*/dist for consumers is produced by packages-dist (issue #241).
       # This job keeps an independent build so publint/attw always re-validate
-      # a fresh tree alongside knip/type-aware analysis.
+      # a fresh tree alongside knip.
