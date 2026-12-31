@@ -46,13 +46,16 @@ jobs:
         if: steps.content_hash.outputs.hit != 'true'
         run: bun run check
       # lcov for Codecov; text reporter still prints a summary in the log.
-      # One worker process for each runner core. --no-isolate keeps the module
-      # cache between files, as a run in one process does: to load the modules
-      # again for each file costs more than the four processes save.
+      # Two worker processes, one for each physical core (the runner has 4 vCPU).
+      # With four, tests that have a time limit ran up to 3.5 times slower, and
+      # the run does not end earlier, because other jobs take longer than this.
+      # --no-isolate keeps the module cache between files, as a run in one
+      # process does: to load the modules again for each file costs more than the
+      # processes save.
       - if: steps.content_hash.outputs.hit != 'true'
         run: >
           bun test --coverage --coverage-reporter=lcov
-          --coverage-dir=coverage/unit --parallel=4 --no-isolate
+          --coverage-dir=coverage/unit --parallel=2 --no-isolate
           packages/spec packages/core packages/compose packages/cli benchmarks scripts tests/evals
       - name: Upload unit coverage to Codecov
         # Keep the success gate; Dependabot and forks have no token, so skip
