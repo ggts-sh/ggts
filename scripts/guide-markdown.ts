@@ -1,9 +1,32 @@
 /**
- * Minimal markdown renderer for guide sections (headings, paragraphs, fenced
- * code, inline code, links, unordered lists).
+ * The Markdown renderer of the guides: headings, paragraphs, lists, tables,
+ * fenced code, inline code, links, and three directives.
+ *
+ * - `:::switch <label>` … `:::` shows one of its sections at a time. Each
+ *   heading at the level of the first one starts a section.
+ * - `:::code` … `:::` shows one of its code fences at a time.
+ * - `:::chart <name>` draws a chart of the site.
+ *
+ * An `install` fence holds package names and gives the command for each
+ * package manager.
  */
-import { codeBlockHtml, promptCalloutHtml } from "../apps/docs/src/lib/code-block";
+import {
+  codeBlockHtml,
+  codeSwitchHtml,
+  promptCalloutHtml,
+  switchOptionsHtml,
+  type CodeOption,
+  type SwitchOption,
+} from "../apps/docs/src/lib/code-block";
 import { escapeHtml } from "./highlight-code";
+import { INSTALL_LABEL, installCommands } from "../apps/docs/src/lib/install-commands";
+
+const LANGUAGE_LABELS: Readonly<Record<string, string>> = {
+  r: "R ggplot2",
+  tsx: "React",
+  svelte: "Svelte",
+  ts: "TypeScript",
+};
 
 function inline(s: string, base: string): string {
   let out = escapeHtml(s);
@@ -34,6 +57,13 @@ function createHeadingId(): (text: string) => string {
   };
 }
 
+function headingText(markdown: string): string {
+  return markdown
+    .replaceAll(/`([^`]+)`/g, "$1")
+    .replaceAll(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replaceAll("**", "");
+}
+
 export interface MarkdownHeading {
   level: number;
   id: string;
@@ -51,88 +81,191 @@ export function extractMarkdownHeadings(md: string): MarkdownHeading[] {
     headings.push({
       level: heading[1]!.length,
       id: headingId(rawTitle),
-      title: rawTitle
-        .replaceAll(/`([^`]+)`/g, "$1")
-        .replaceAll(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-        .replaceAll("**", ""),
+      title: headingText(rawTitle),
     });
   }
   return headings;
 }
 
-/** Render the markdown subset used by the guide sections to HTML. */
-export function renderMarkdown(md: string, base = ""): string {
-  const lines = md.split("\n");
-  const html: string[] = [];
-  let paragraph: string[] = [];
-  let list: string[] | null = null;
-  let code: string[] | null = null;
-  let codeLang = "";
-  const headingId = createHeadingId();
-
-  const flushParagraph = () => {
-    if (paragraph.length > 0) {
-      html.push(`<p>${inline(paragraph.join(" "), base)}</p>`);
-      paragraph = [];
-    }
-  };
-  const flushList = () => {
-    if (list !== null) {
-      html.push(`<ul>${list.map((li) => `<li>${inline(li, base)}</li>`).join("")}</ul>`);
-      list = null;
-    }
-  };
-  const renderCode = (source: string): string =>
-    codeLang === "prompt" ? promptCalloutHtml(source) : codeBlockHtml(source, codeLang);
-
-  for (const line of lines) {
-    if (code !== null) {
-      if (line.startsWith("```")) {
-        html.push(renderCode(code.join("\n")));
-        code = null;
-      } else {
-        code.push(line);
-      }
-      continue;
-    }
-    if (line.startsWith("```")) {
-      flushParagraph();
-      flushList();
-      const [language = ""] = line.slice(3).trim().split(/\s+/);
-      codeLang = /^[a-z0-9-]*$/i.test(language) ? language : "";
-      code = [];
-      continue;
-    }
-    const heading = /^(#{1,4}) (.*)$/.exec(line);
-    if (heading !== null) {
-      flushParagraph();
-      flushList();
-      const level = heading[1]!.length;
-      const id = headingId(heading[2]!);
-      html.push(`<h${level} id="${id}">${inline(heading[2]!, base)}</h${level}>`);
-      continue;
-    }
-    if (line.startsWith("- ")) {
-      flushParagraph();
-      list ??= [];
-      list.push(line.slice(2));
-      continue;
-    }
-    if (line.trim() === "") {
-      flushParagraph();
-      flushList();
-      continue;
-    }
-    if (list !== null && line.startsWith("  ")) {
-      list[list.length - 1] += " " + line.trim();
-      continue;
-    }
-    paragraph.push(line);
-  }
-  flushParagraph();
-  flushList();
-  if (code !== null) html.push(renderCode(code.join("\n")));
-  return html.join("\n");
+/** The cells of one table row. `\|` is a pipe in a cell. */
+function tableCells(line: string): string[] {
+  return line
+    .trim()
+    .replaceAll(/^\||\|$/g, "")
+    .split(/(?<!\\)\|/)
+    .map((cell) => cell.trim().replaceAll("\\|", "|"));
 }
 
-// ---------------------------------------------------------------------------
+function tableHtml(lines: readonly string[], base: string): string {
+  const [head = "", rule = "", ...body] = lines;
+  if (!/^[|\s:-]+$/.test(rule)) throw new Error(`A table needs a rule below its header: ${head}`);
+  const row = (line: string, open: string, close: string): string =>
+    `<tr>${tableCells(line)
+      .map((cell) => `${open}${inline(cell, base)}${close}`)
+      .join("")}</tr>`;
+  return `<table><thead>${row(head, '<th scope="col">', "</th>")}</thead><tbody>${body
+    .map((line) => row(line, "<td>", "</td>"))
+    .join("")}</tbody></table>`;
+}
+
+/** What the blocks of one page share. */
+interface PageContext {
+  base: string;
+  chart: (name: string) => string;
+  headingId: (text: string) => string;
+  /** The radio inputs of one group share a name. */
+  groupName: () => string;
+}
+
+/** The index of the line that closes the block at `start`. */
+function closingLine(lines: readonly string[], start: number, marker: string): number {
+  let depth = 0;
+  for (let index = start + 1; index < lines.length; index++) {
+    const line = lines[index]!.trimEnd();
+    if (line === marker) {
+      if (depth === 0) return index;
+      depth -= 1;
+    } else if (/^:::(?:switch|code)\b/.test(line) && marker === ":::") {
+      depth += 1;
+    }
+  }
+  throw new Error(`Not closed: ${lines[start]!}`);
+}
+
+function fenceLanguage(line: string): string {
+  const [language = ""] = line.slice(3).trim().split(/\s+/);
+  return /^[a-z0-9-]*$/i.test(language) ? language : "";
+}
+
+function fenceHtml(language: string, source: string, page: PageContext): string {
+  if (language === "prompt") return promptCalloutHtml(source);
+  if (language !== "install") return codeBlockHtml(source, language);
+  return codeSwitchHtml(page.groupName(), INSTALL_LABEL, installCommands(source), "install");
+}
+
+/** `:::code` holds code fences and blank lines. */
+function codeDirectiveHtml(lines: readonly string[], page: PageContext): string {
+  const options: CodeOption[] = [];
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index]!;
+    if (line.trim() === "") continue;
+    if (!line.startsWith("```")) throw new Error(`:::code holds code fences only: ${line}`);
+    const end = closingLine(lines, index, "```");
+    const language = fenceLanguage(line);
+    options.push({
+      value: language,
+      label: LANGUAGE_LABELS[language] ?? language,
+      language,
+      code: lines.slice(index + 1, end).join("\n"),
+    });
+    index = end;
+  }
+  if (options.length === 0) throw new Error(":::code holds no code fence");
+  return codeSwitchHtml(page.groupName(), "Language", options);
+}
+
+/** `:::switch` holds sections. Each heading at the level of the first one starts a section. */
+function switchDirectiveHtml(label: string, lines: readonly string[], page: PageContext): string {
+  const first = lines.find((line) => line.trim() !== "") ?? "";
+  const marker = /^#+ /.exec(first)?.[0];
+  if (marker === undefined) throw new Error(`:::switch starts with a heading, not with: ${first}`);
+  const starts = lines.flatMap((line, index) => (line.startsWith(marker) ? [index] : []));
+  const options: SwitchOption[] = [];
+  const panels = starts.map((start, position) => {
+    const html = blocksHtml(lines.slice(start, starts[position + 1]), page);
+    const id = /^<h\d id="([^"]+)"/.exec(html[0]!)![1]!;
+    options.push({ value: id, label: headingText(lines[start]!.slice(marker.length)) });
+    return `<section class="switch-panel" aria-labelledby="${id}">${html.join("\n")}</section>`;
+  });
+  return `<div class="switch">${switchOptionsHtml(page.groupName(), label, options)}${panels.join("")}</div>`;
+}
+
+type TextKind = "paragraph" | "list" | "table";
+
+function textKind(line: string, previous: TextKind | undefined): TextKind {
+  if (line.startsWith("- ") || (previous === "list" && line.startsWith("  "))) return "list";
+  return line.startsWith("|") ? "table" : "paragraph";
+}
+
+function textHtml(kind: TextKind, lines: readonly string[], base: string): string {
+  if (kind === "table") return tableHtml(lines, base);
+  if (kind === "paragraph") return `<p>${inline(lines.join(" "), base)}</p>`;
+  const items = lines
+    .map((line) => (line.startsWith("- ") ? `\n${line.slice(2)}` : ` ${line.trim()}`))
+    .join("")
+    .trim()
+    .split("\n");
+  return `<ul>${items.map((item) => `<li>${inline(item, base)}</li>`).join("")}</ul>`;
+}
+
+/** Consecutive lines of one kind: a paragraph, a list, or a table. */
+function textBlocksHtml(lines: readonly string[], base: string): string[] {
+  const blocks: { kind: TextKind; lines: string[] }[] = [];
+  for (const line of lines) {
+    const last = blocks.at(-1);
+    const kind = textKind(line, last?.kind);
+    if (last?.kind === kind) last.lines.push(line);
+    else blocks.push({ kind, lines: [line] });
+  }
+  return blocks.map((block) => textHtml(block.kind, block.lines, base));
+}
+
+function blocksHtml(lines: readonly string[], page: PageContext): string[] {
+  const html: string[] = [];
+  let text: string[] = [];
+  const flush = () => {
+    html.push(...textBlocksHtml(text, page.base));
+    text = [];
+  };
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index]!;
+    const [, marks, title] = /^(#{1,4}) (.*)$/.exec(line) ?? [];
+    const [, directive, argument = ""] = /^:::(\w*)\s*(.*)$/.exec(line) ?? [];
+    if (line.startsWith("```")) {
+      flush();
+      const end = closingLine(lines, index, "```");
+      html.push(fenceHtml(fenceLanguage(line), lines.slice(index + 1, end).join("\n"), page));
+      index = end;
+    } else if (directive === "chart") {
+      flush();
+      html.push(page.chart(argument));
+    } else if (directive === "switch" || directive === "code") {
+      flush();
+      const end = closingLine(lines, index, ":::");
+      const body = lines.slice(index + 1, end);
+      html.push(
+        directive === "code"
+          ? codeDirectiveHtml(body, page)
+          : switchDirectiveHtml(argument, body, page),
+      );
+      index = end;
+    } else if (directive !== undefined) {
+      throw new Error(`Unknown directive: ${line}`);
+    } else if (marks !== undefined && title !== undefined) {
+      flush();
+      const tag = `h${String(marks.length)}`;
+      html.push(`<${tag} id="${page.headingId(title)}">${inline(title, page.base)}</${tag}>`);
+    } else if (line.trim() === "") {
+      flush();
+    } else {
+      text.push(line);
+    }
+  }
+  flush();
+  return html;
+}
+
+/** Render the Markdown subset of the guides to HTML. Without `chart`, the HTML has no charts. */
+export function renderMarkdown(
+  md: string,
+  base = "",
+  chart: PageContext["chart"] = () => "",
+): string {
+  let groups = 0;
+  return blocksHtml(md.split("\n"), {
+    base,
+    chart,
+    headingId: createHeadingId(),
+    groupName: () => `switch-${String(++groups)}`,
+  }).join("\n");
+}

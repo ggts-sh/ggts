@@ -12,7 +12,7 @@
   grid-template-columns: auto 1fr auto;
   align-items: center;
   width: min(100%, var(--site-content-max));
-  min-height: 4rem;
+  min-height: var(--site-header-height);
   margin: 0 auto;
   padding: 0 clamp(1rem, 4vw, 4rem);
   gap: 2.5rem;
@@ -75,7 +75,7 @@
 
 .desktop-nav a {
   position: relative;
-  min-height: 4rem;
+  min-height: var(--site-header-height);
 }
 
 /* On the bottom border of the header. */
@@ -614,7 +614,7 @@
 
 @media (max-width: 63.99rem) {
   .site-header__inner {
-    min-height: 4rem;
+    min-height: var(--site-header-height);
     padding-inline: 1rem;
   }
 

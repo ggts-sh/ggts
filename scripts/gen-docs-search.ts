@@ -54,17 +54,17 @@ const API_SEARCH_TARGETS: readonly { names: readonly string[]; summary: string; 
   {
     names: ["gg", "aes"],
     summary: "Build a PortableSpec in TypeScript with @ggts-sh/spec.",
-    href: "/guide/getting-started#building-specs-in-typescript",
+    href: "/guide/getting-started#typescript-headless",
   },
   {
     names: ["PortableSpec", "normalize"],
     summary: "The JSON contract that each authoring surface produces.",
-    href: "/guide/getting-started#the-portablespec-contract",
+    href: "/guide/getting-started#check-a-spec",
   },
   {
     names: ["validate"],
     summary: "Check a spec and get a list of errors.",
-    href: "/guide/getting-started#the-validate-loop",
+    href: "/guide/getting-started#check-a-spec",
   },
   {
     names: ["lintSpec"],
@@ -74,7 +74,7 @@ const API_SEARCH_TARGETS: readonly { names: readonly string[]; summary: string; 
   {
     names: ["renderToSVGString"],
     summary: "Render a spec to an SVG string without a DOM.",
-    href: "/guide/getting-started#headless-rendering",
+    href: "/guide/getting-started#typescript-headless",
   },
   {
     names: ["registerAll", "registerBasic"],

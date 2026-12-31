@@ -41,7 +41,7 @@ describe("decideChangesetComment", () => {
     const decision = decideChangesetComment(
       [
         ".changeset/kyoto-annotation-polish.md",
-        "scripts/quickstart/steps.ts",
+        "scripts/agent-quickstart.ts",
         "tests/visual/docs-progressive-search.spec.ts",
       ],
       PACKAGES,

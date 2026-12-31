@@ -20,6 +20,7 @@ const ROUTES = [
   "/docs",
   "/guide/agents",
   "/guide/getting-started",
+  "/guide/coming-from-ggplot2",
   "/reference/stats/bin",
   "/reference/cli",
   "/examples/point/scatter-color",
@@ -243,7 +244,7 @@ test("wide code scrolls inside the article, and the copy control stays in view",
   await page.goto("/guide/agents");
   const article = (await page.locator("main article").boundingBox())!;
   expect(article.width).toBeLessThanOrEqual(680);
-  const block = page.locator("main pre").filter({ hasText: "npm install" });
+  const block = page.locator("main pre").filter({ hasText: "bun add" });
   const copy = page.getByRole("button", { name: "Copy code" }).first();
   const before = await copy.boundingBox();
   await block.evaluate((node) => {

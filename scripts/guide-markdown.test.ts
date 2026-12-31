@@ -48,6 +48,67 @@ describe("renderMarkdown", () => {
     expect(html).not.toMatch(/<pre|<code/);
   });
 
+  it("renders a table with a header row, and keeps an escaped pipe in a cell", () => {
+    const html = renderMarkdown("| R | ggts |\n| --- | --- |\n| `a \\| b` | [c](/c) |", "/docs");
+    expect(html).toContain(
+      '<thead><tr><th scope="col">R</th><th scope="col">ggts</th></tr></thead>',
+    );
+    expect(html).toContain("<td><code>a | b</code></td>");
+    expect(html).toContain('<td><a href="/docs/c">c</a></td>');
+  });
+
+  it("gives an install fence one command for each package manager, with bun first", () => {
+    const html = renderMarkdown("```install complete\n--dev --exact @ggts-sh/cli\n```");
+    expect(html).toContain('role="radiogroup" aria-label="Package manager"');
+    expect(html.match(/<input type="radio"[^>]*>/g)).toHaveLength(3);
+    expect(html.match(/ checked/g)).toHaveLength(1);
+    expect(html).toMatch(/value="bun"[^>]* checked/);
+    const text = html.replaceAll(/<[^>]+>/g, "\n");
+    expect(text).toContain("bun add --dev --exact @ggts-sh/cli");
+    expect(text).toContain("npm install --save-dev --save-exact @ggts-sh/cli");
+    expect(text).toContain("pnpm add --save-dev --save-exact @ggts-sh/cli");
+  });
+
+  it("renders a switch with one option for each section, and keeps the heading anchors", () => {
+    const html = renderMarkdown(
+      ":::switch Target\n## React\n\none\n\n## Type `Script`\n\n### Part\n\ntwo\n:::\n\n## After",
+    );
+    expect(html).toContain('role="radiogroup" aria-label="Target"');
+    expect(html).toMatch(/value="react" checked>.*React/);
+    expect(html).toMatch(/value="type-script">.*Type Script/);
+    expect(html.match(/<section class="switch-panel"/g)).toHaveLength(2);
+    expect(html).toContain('<h2 id="type-script">');
+    expect(html).toContain('<h3 id="part">Part</h3>');
+    expect(html.indexOf('<h2 id="after">')).toBeGreaterThan(html.lastIndexOf("</section>"));
+  });
+
+  it("renders a code group with one option for each language", () => {
+    const html = renderMarkdown(":::code\n```r\nx\n```\n```tsx\ny\n```\n:::");
+    expect(html).toContain('role="radiogroup" aria-label="Language"');
+    expect(html).toMatch(/value="r" checked>.*R ggplot2/);
+    expect(html).toMatch(/value="tsx">.*React/);
+    expect(html.match(/<pre /g)).toHaveLength(2);
+  });
+
+  it("gives each group of radio inputs its own name", () => {
+    const code = ":::code\n```r\nx\n```\n```ts\ny\n```\n:::";
+    const names = [...renderMarkdown(`${code}\n\n${code}`).matchAll(/name="([^"]+)"/g)];
+    expect(new Set(names.map((match) => match[1])).size).toBe(2);
+  });
+
+  it("draws a named chart", () => {
+    expect(renderMarkdown(":::chart cars", "", (name) => `<svg>${name}</svg>`)).toBe(
+      "<svg>cars</svg>",
+    );
+  });
+
+  it("rejects an unknown, an empty, and an unclosed directive", () => {
+    expect(() => renderMarkdown(":::video x")).toThrow("Unknown directive");
+    expect(() => renderMarkdown(":::switch Target\ntext\n## A\n:::")).toThrow("heading");
+    expect(() => renderMarkdown(":::switch Target\n## A")).toThrow("Not closed");
+    expect(() => renderMarkdown(":::code\ntext\n:::")).toThrow("code");
+  });
+
   it("never stamps a classification label over a code block", () => {
     for (const fence of [
       '```json fragment\n{"x": 1}\n```',

@@ -16,7 +16,7 @@ import { extname, join } from "node:path";
 import * as spec from "@ggts-sh/spec";
 
 import { codeBlocks } from "./guide-code-contract.ts";
-import { GUIDE_PAGES } from "./guide-files.ts";
+import { GUIDE_PAGES, guideMarkdown } from "./guide-files.ts";
 
 interface Snippet {
   /** The page, and the position or the language of the snippet. */
@@ -36,6 +36,7 @@ const PRELUDE = {
   data: ROWS,
   rows: ROWS,
   cars: ROWS,
+  suvs: ROWS,
   mpg: ROWS,
   grid: ROWS,
   scatter: ROWS,
@@ -76,6 +77,12 @@ const CONTROLS: readonly Snippet[] = [
     complete: true,
   },
   {
+    name: "control-fragment-tsx",
+    language: "tsx",
+    source: 'export const chart = <GGPlot data={rows}><FacetWrap by="class" /></GGPlot>;',
+    complete: false,
+  },
+  {
     name: "control-tsx",
     language: "tsx",
     source: 'import { GGPlot } from "@ggts-sh/react";\nexport const chart = <GGPlot spec={1} />;',
@@ -98,6 +105,32 @@ function guideSnippets(): Snippet[] {
         : [],
     ),
   );
+}
+
+/**
+ * The ggts column of each table in the ggplot2 guide. A cell is a child of
+ * `<GGPlot>` or its `aes` prop, and it must compile in React and in Svelte.
+ */
+function ggplot2TableSnippets(): Snippet[] {
+  const cells = [
+    ...guideMarkdown("coming-from-ggplot2").matchAll(/^\|.*\| `((?:<|aes=).*)`\s*\|$/gm),
+  ].map((match) => match[1]!);
+  if (cells.length === 0) throw new Error("The ggplot2 guide has no table cell with ggts code");
+  return cells.flatMap((cell, index) => {
+    const chart = cell.startsWith("aes=")
+      ? `<GGPlot data={rows} ${cell}><GeomPoint /></GGPlot>`
+      : `<GGPlot data={rows}>${cell}</GGPlot>`;
+    const name = `ggplot2-table-${String(index + 1)}`;
+    return [
+      { name: `${name}-svelte`, language: "svelte", source: chart, complete: false },
+      {
+        name: `${name}-tsx`,
+        language: "tsx",
+        source: `export const chart = ${chart};`,
+        complete: false,
+      },
+    ];
+  });
 }
 
 /** The chart that the homepage shows in each language. */
@@ -132,13 +165,14 @@ function program({ language, source, complete }: Snippet): string {
       (name) => !declared.has(name),
     );
   const helpers = missing(/\b([a-z]\w*)\(/g).filter((name) => name in spec);
-  const components = language === "svelte" ? missing(/<([A-Z]\w*)/g) : [];
+  const components = language === "ts" ? [] : missing(/<([A-Z]\w*)/g);
+  const adapter = language === "tsx" ? "@ggts-sh/react" : "@ggts-sh/svelte";
   const values = (Object.keys(PRELUDE) as PreludeName[]).filter(
     (name) => !declared.has(name) && new RegExp(`\\b${name}\\b`).test(source),
   );
   const added =
     (helpers.length > 0 ? `import { ${helpers.join(", ")} } from "@ggts-sh/spec"; ` : "") +
-    (components.length > 0 ? `import { ${components.join(", ")} } from "@ggts-sh/svelte"; ` : "") +
+    (components.length > 0 ? `import { ${components.join(", ")} } from "${adapter}"; ` : "") +
     values.map((name) => `let ${name} = null! as ${PRELUDE[name]}; `).join("");
   if (language !== "svelte") return `${added}export {}; ${source}\n`;
   return source.startsWith('<script lang="ts">')
@@ -146,7 +180,7 @@ function program({ language, source, complete }: Snippet): string {
     : `<script lang="ts">${added}</script>${source}\n`;
 }
 
-const snippets = [...guideSnippets(), ...homeSnippets(), ...CONTROLS];
+const snippets = [...guideSnippets(), ...ggplot2TableSnippets(), ...homeSnippets(), ...CONTROLS];
 rmSync(OUT_DIR, { recursive: true, force: true });
 mkdirSync(OUT_DIR);
 writeFileSync(

@@ -33,36 +33,6 @@ for (const route of [
   });
 }
 
-test("getting started presents install, a complete file, then PortableSpec", async ({ page }) => {
-  await page.goto(GUIDE_ROUTE);
-  const article = page.locator("article.guide");
-  const headings = await article.locator("h2").allTextContents();
-
-  const order = [
-    "Choose your surface",
-    "React",
-    "Svelte",
-    "A complete Svelte file",
-    "The PortableSpec contract",
-  ];
-  let previous = -1;
-  for (const heading of order) {
-    const at = headings.indexOf(heading);
-    expect(at, `missing "${heading}"`).toBeGreaterThan(previous);
-    previous = at;
-  }
-
-  const completeFile = article.locator("pre code").filter({ hasText: "GeomPoint" }).first();
-  await expect(completeFile).toContainText("GGPlot");
-  await expect(completeFile).toContainText('from "@ggts-sh/core/data"');
-  // Width follows the container and height defaults; neither belongs in the
-  // file a reader copies.
-  await expect(completeFile).not.toContainText("width=");
-  await expect(completeFile).not.toContainText("height=");
-
-  await expect(article.locator("pre code").filter({ hasText: '"geom": "point"' })).toBeVisible();
-});
-
 test("errors deep links expose source-qualified recovery and copy safe recipes", async ({
   context,
   page,

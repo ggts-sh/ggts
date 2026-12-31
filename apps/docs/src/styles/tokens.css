@@ -71,6 +71,7 @@
   --site-code-font:
     "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
 
+  --site-header-height: 4rem;
   --site-content-max: 90rem;
   --site-article-max: 42.5rem;
   --site-sidebar-width: 15rem;

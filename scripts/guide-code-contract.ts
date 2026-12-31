@@ -1,5 +1,4 @@
-import { SVELTE_QUICKSTART_SOURCE } from "./agent-quickstart";
-import { QUICKSTART_PAGE_FILENAME, QUICKSTART_PAGE_SVELTE } from "./quickstart.js";
+import { FUEL_ECONOMY_SVELTE_SOURCE, SVELTE_QUICKSTART_SOURCE } from "./agent-quickstart";
 
 export type CodeClassification = "complete" | "fragment";
 
@@ -10,8 +9,8 @@ export interface GuideCodeBlock {
 }
 
 export const COMPLETE_SVELTE_SNIPPETS = [
-  { filename: "src/lib/SandboxChart.svelte", source: SVELTE_QUICKSTART_SOURCE },
-  { filename: QUICKSTART_PAGE_FILENAME, source: QUICKSTART_PAGE_SVELTE },
+  { filename: "src/routes/+page.svelte", source: SVELTE_QUICKSTART_SOURCE },
+  { filename: "src/routes/ggplot2/+page.svelte", source: FUEL_ECONOMY_SVELTE_SOURCE },
 ] as const;
 
 const completeSvelteSources = new Set<string>(

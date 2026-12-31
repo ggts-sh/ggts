@@ -130,7 +130,7 @@ describe("month-day full pipeline", () => {
   });
 
   it("summarizes in the same space the marks are drawn in", () => {
-    // The lesson draws its trend as a binned median, and a stat reading the
+    // A trend can be a binned median, and a stat reading the
     // wrong space fails silently — the line renders, just in the wrong place.
     // With one observation per bin every median is its own observation, so the
     // summary marks have to land exactly on the points they summarize.

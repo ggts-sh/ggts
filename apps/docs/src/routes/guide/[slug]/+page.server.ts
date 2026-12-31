@@ -1,6 +1,7 @@
 import { error } from "@sveltejs/kit";
 
 import { GUIDE_PAGES } from "$lib/guide";
+import { guideChartHtml } from "$lib/guide-charts";
 import { docsBuildConfig } from "$lib/server/build-config";
 import { renderMarkdown } from "$scripts/guide-markdown";
 
@@ -16,6 +17,6 @@ export const load: PageServerLoad = ({ params }) => {
   }
   return {
     page: { slug: page.slug, title: page.title, description: page.description },
-    html: renderMarkdown(page.markdown, docsBuildConfig().base),
+    html: renderMarkdown(page.markdown, docsBuildConfig().base, guideChartHtml()),
   };
 };

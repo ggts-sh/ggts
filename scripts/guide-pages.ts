@@ -15,9 +15,10 @@ import { GUIDE_CATALOG, type GuideSlug } from "../apps/docs/src/lib/catalog/guid
 import { INTERACTION_DIAGNOSTIC_CATALOG } from "../packages/svelte/src/lib/interaction/interaction";
 import supportMatrix from "../support-matrix.json";
 import {
+  FUEL_ECONOMY_SVELTE_SOURCE,
   REACT_QUICKSTART_SOURCE,
   SANDBOX_COMMANDS,
-  SANDBOX_INSTALL,
+  SANDBOX_PACKAGES,
   SANDBOX_PROMPT,
   SANDBOX_SPEC_JSON,
   SVELTE_QUICKSTART_SOURCE,
@@ -25,14 +26,6 @@ import {
 } from "./agent-quickstart";
 import { buildAdvisoriesMd, buildErrorsMd } from "./diagnostic-guides";
 import { assertGuideCodeContract } from "./guide-code-contract";
-import {
-  QUICKSTART_BUILDER_FRAGMENT,
-  QUICKSTART_CLI_FRAGMENT,
-  QUICKSTART_HEADLESS_FRAGMENT,
-  QUICKSTART_PAGE_FILENAME,
-  QUICKSTART_PAGE_SVELTE,
-  QUICKSTART_PORTABLE_SPEC_FRAGMENT,
-} from "./quickstart";
 
 export interface GuidePage {
   slug: string;
@@ -55,19 +48,14 @@ ${entry.message}
   .join("\n\n");
 
 const VALUES: Readonly<Record<string, string>> = {
-  sandboxInstall: SANDBOX_INSTALL,
+  sandboxPackages: SANDBOX_PACKAGES,
   sandboxPrompt: SANDBOX_PROMPT,
   sandboxSpec: SANDBOX_SPEC_JSON,
   sandboxCommands: SANDBOX_COMMANDS,
   reactQuickstart: REACT_QUICKSTART_SOURCE,
   svelteQuickstart: SVELTE_QUICKSTART_SOURCE,
   typescriptQuickstart: TYPESCRIPT_QUICKSTART_SOURCE,
-  quickstartFile: QUICKSTART_PAGE_FILENAME,
-  quickstartPage: QUICKSTART_PAGE_SVELTE,
-  quickstartSpec: QUICKSTART_PORTABLE_SPEC_FRAGMENT,
-  quickstartHeadless: QUICKSTART_HEADLESS_FRAGMENT,
-  quickstartCli: QUICKSTART_CLI_FRAGMENT,
-  quickstartBuilder: QUICKSTART_BUILDER_FRAGMENT,
+  fuelEconomySvelte: FUEL_ECONOMY_SVELTE_SOURCE,
   interactionDiagnostics,
   edition: String(CURRENT_EDITION),
   temporalParsers: TEMPORAL_PARSER_NAMES.join("`, `"),

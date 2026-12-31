@@ -39,7 +39,9 @@
 <section aria-labelledby="transfer-heading">
   <header>
     <h2 id="transfer-heading">From ggplot2 to TypeScript</h2>
-    <p>Aesthetics and geoms keep their ggplot2 names.</p>
+    <p>
+      <a href={`${base}/guide/coming-from-ggplot2`}>Coming from ggplot2</a>
+    </p>
   </header>
   <div class="transfer">
     <CodeTabs

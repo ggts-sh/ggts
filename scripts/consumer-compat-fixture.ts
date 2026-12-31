@@ -79,7 +79,15 @@ export function writeConsumerFixture(
   mkdirSync(join(directory, "src", "routes", "agent"), { recursive: true });
   writeFileSync(
     join(directory, "src", "routes", "agent", "+page.svelte"),
-    SVELTE_QUICKSTART_SOURCE + "\n",
+    `<script lang="ts">
+  import { GGPlot, registerAll, type PortableSpec } from "@ggts-sh/svelte";
+
+  registerAll();
+  const spec: PortableSpec = ${JSON.stringify(SANDBOX_SPEC)};
+</script>
+
+<GGPlot {spec} height={400} />
+`,
   );
   const manifest = fixtureManifest(svelteVersion, tarballs, directory, packageManager);
   writeFileSync(join(directory, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);
@@ -223,7 +231,11 @@ export function writeConsumerFixture(
 </GGPlot>
 `,
   );
-  assertRecipeImports(SVELTE_QUICKSTART_SOURCE, ["@ggts-sh/svelte"], "Svelte quickstart");
+  assertRecipeImports(
+    SVELTE_QUICKSTART_SOURCE,
+    ["@ggts-sh/svelte", "@ggts-sh/core"],
+    "Svelte quickstart",
+  );
   writeFileSync(join(directory, "plot.json"), `${JSON.stringify(SANDBOX_SPEC)}\n`);
   writeFileSync(
     join(directory, "verify-prerender.mjs"),

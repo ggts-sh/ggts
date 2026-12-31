@@ -570,9 +570,8 @@ version in **fixed lockstep**, so one real (or spurious) changeset advances all
 seven package versions.
 
 **Do not** add a changeset for docs site, examples, scripts, tests, CI, or
-guide content alone (`apps/docs/**`, `examples/**`, `scripts/quickstart/**`,
-lesson SVGs, gallery previews, VR baselines, …). Those PRs must not bump
-packages. The Changeset check workflow fails with verdict `unwarranted` if they
+guide content alone (`apps/docs/**`, `examples/**`, gallery previews, VR
+baselines, …). Those PRs must not bump packages. The Changeset check workflow fails with verdict `unwarranted` if they
 do. The agent skill under `packages/skill/` _does_ ship and may
 warrant a patch. Missing changesets on package code stay advisory only.
 

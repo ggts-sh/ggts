@@ -65,17 +65,21 @@ export function writeReactConsumerFixture(
     "index.html",
     '<!doctype html><html lang="en"><head><title>Packed React chart</title></head><body><div id="root"></div><script type="module" src="/main.tsx"></script></body></html>\n',
   );
-  assertRecipeImports(REACT_QUICKSTART_SOURCE, ["@ggts-sh/react"], "React quickstart");
+  assertRecipeImports(
+    REACT_QUICKSTART_SOURCE,
+    ["@ggts-sh/react", "@ggts-sh/core"],
+    "React quickstart",
+  );
   write("Quickstart.tsx", REACT_QUICKSTART_SOURCE + "\n");
   write("chart.ts", TYPESCRIPT_QUICKSTART_SOURCE + "\n");
   write(
     "main.tsx",
     `import { createRoot } from "react-dom/client";
-import SalesChart from "./Quickstart.js";
+import PenguinChart from "./Quickstart.js";
 import { GGPlot, GeomPoint, type PortableSpec } from "@ggts-sh/react";
 const spec: PortableSpec = ${JSON.stringify(consumerPlotSpec)};
 createRoot(document.getElementById("root")!).render(<>
-  <SalesChart />
+  <PenguinChart />
   <GGPlot spec={spec} width={480} height={320} ariaLabel="Packed React chart" />
   <GGPlot data={[{ x: 1, y: 2 }]} aes={{ x: "x", y: "y" }} width={480} height={320}>
     <GeomPoint />

@@ -34,7 +34,7 @@ export function isDocsRenderPath(filePath: string): boolean {
  * is gated for free. Matches with or without trailing flags (`--check`).
  *
  * Scope: **direct invocation only**. Transitive helpers imported by those
- * scripts (e.g. docs-route-inventory, quickstart) still need hand lists or a
+ * scripts (e.g. docs-route-inventory, agent-quickstart) still need hand lists or a
  * future module-graph derivation (#783 / follow-up).
  */
 export function docsPackageInvokedScripts(scripts: Record<string, string>): string[] {

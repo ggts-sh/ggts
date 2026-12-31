@@ -29,3 +29,46 @@ export function codeBlockHtml(source: string, language = "", title?: string): st
 export function promptCalloutHtml(prompt: string): string {
   return `<div class="prompt-callout" role="group" aria-label="Agent prompt" data-copy-block><div class="prompt-callout-bar"><span class="prompt-callout-label" aria-hidden="true">Agent prompt</span><button type="button" class="prompt-callout-copy" data-copy="Copy prompt" aria-label="Copy prompt">${COPY_ICON_SVG}<span aria-hidden="true">Copy prompt</span></button></div><p data-copy-source>${escapeHtml(prompt)}</p>${COPY_STATUS}</div>`;
 }
+
+export interface SwitchOption {
+  /** The id of the section that the option shows, or the name of a tool or language. */
+  value: string;
+  label: string;
+}
+
+export interface CodeOption extends SwitchOption {
+  language: string;
+  code: string;
+}
+
+/**
+ * Radio inputs, so the arrow keys and the first choice work without a script.
+ * `switch.css` shows the panel at the position of the checked input.
+ */
+export function switchOptionsHtml(
+  name: string,
+  label: string,
+  options: readonly SwitchOption[],
+  sync?: string,
+): string {
+  if (options.length > 5) throw new Error("switch.css has rules for five options");
+  const shared = sync === undefined ? "" : ` data-sync="${escapeHtml(sync)}"`;
+  const inputs = options.map(
+    (option, index) =>
+      `<label><input type="radio" name="${name}" value="${escapeHtml(option.value)}"${shared}${index === 0 ? " checked" : ""}><span>${escapeHtml(option.label)}</span></label>`,
+  );
+  return `<div class="switch-options" role="radiogroup" aria-label="${escapeHtml(label)}">${inputs.join("")}</div>`;
+}
+
+/** One code block at a time. Groups with the same `sync` name change together. */
+export function codeSwitchHtml(
+  name: string,
+  label: string,
+  options: readonly CodeOption[],
+  sync?: string,
+): string {
+  const panels = options.map(
+    ({ code, language }) => `<div class="switch-panel">${codeBlockHtml(code, language)}</div>`,
+  );
+  return `<div class="switch switch-code">${switchOptionsHtml(name, label, options, sync)}${panels.join("")}</div>`;
+}

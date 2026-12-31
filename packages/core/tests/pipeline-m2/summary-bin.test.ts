@@ -53,7 +53,7 @@ describe("stat summary_bin (#817)", () => {
   });
 
   it("median summary_bin over a reversed date y yields finite step vertices", () => {
-    // Kyoto lesson contract (#1066): bloom days are ISO dates on a reversed
+    // #1066: the bloom days of `kyotoSakura` are ISO dates on a reversed
     // date scale. positionColumn only special-cases temporalKind "time", so
     // date y must still produce finite binned medians.
     const bloom = {
