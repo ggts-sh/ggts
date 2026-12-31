@@ -198,7 +198,7 @@ a tag main never publishes). The lockstep test encodes that inequality.
 | `bun run check:svelte`                                            | svelte-check `--fail-on-warnings` in packages/svelte (needs `bun run check` first: dist types)                                                                         |
 | `bun run lint`                                                    | oxlint over the repo (`.oxlintrc.json`; spikes excluded)                                                                                                               |
 | `bun run lint:md`                                                 | markdownlint-cli2 over `**/*.md` (`.markdownlint-cli2.jsonc`; spikes + node_modules ignored)                                                                           |
-| `bun run lint:type-aware`                                         | oxlint `--type-aware --deny-warnings` (tsgolint; permanent CI gate)                                                                                                    |
+| `bun run lint:type-aware`                                         | oxlint `--type-aware --deny-warnings` (tsgolint; permanent CI gate; skips the generated search index)                                                                  |
 | `bun run fmt` / `bun run fmt:check`                               | oxfmt (ts/js/json/css/toml) + prettier (.svelte/.md/.yaml)                                                                                                             |
 | `bun run test`                                                    | bun unit tests (spec + core + compose + CLI + benchmarks + scripts + evals harness; needs `bun run check` first)                                                       |
 | `bun run test:temporal-parser`                                    | focused strict-parser, schema/helper, Date.parse gate, and parsed-column cache loop                                                                                    |
@@ -357,7 +357,8 @@ That runs:
 
 CI (`.github/workflows/ci.yml`) runs chromium browser coverage on the
 `component-svelte` job (parallel with coverage-free `component-svelte-fx` for
-firefox + webkit, and `component-react` for the React and SSR suites) and unit-suite coverage (`bun test --coverage`) on the
+firefox + webkit, and `component-react` for the React, spike, and SSR suites)
+and unit-suite coverage (`bun test --coverage`) on the
 `unit` job, then uploads lcov to Codecov via `codecov/codecov-action` (flags
 `unit` / `svelte`, path components for package badges). SSR coverage is **not**
 collected in CI: `@vitest/coverage-v8` needs Node inspector Coverage APIs that
