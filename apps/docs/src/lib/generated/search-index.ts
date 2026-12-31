@@ -17465,6 +17465,16 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["Dates without preprocessing"],
   },
   {
+    id: "heading:guide-temporal-scales:load-the-date-code",
+    kind: "heading",
+    title: "Load the date code",
+    summary:
+      "Load the date code in Dates without preprocessing. Value-driven date inference, strict parsers, overrides, and diagnostics.",
+    href: "/guide/temporal-scales#load-the-date-code",
+    keywords: ["Dates without preprocessing", "Core grammar"],
+    exact: ["Load the date code"],
+  },
+  {
     id: "heading:guide-temporal-scales:values-that-become-dates",
     kind: "heading",
     title: "Values that become dates",

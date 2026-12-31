@@ -106,7 +106,7 @@ describe("guide sections cover their catalogs", () => {
     expect(row("Package managers")).toContain(`npm ${supportMatrix.packageManagers.npm}`);
     expect(row("Package managers")).toContain(`pnpm ${supportMatrix.packageManagers.pnpm}`);
     expect(row("Package managers")).toContain(`Bun ${supportMatrix.packageManagers.bun}`);
-    expect(row("Browsers")).toContain(`Playwright ${supportMatrix.browsers.playwright}`);
+    expect(PRODUCTION_MD).toContain(`Playwright ${supportMatrix.browsers.playwright}`);
     expect(PRODUCTION_MD).toContain("support-matrix.json");
   });
 

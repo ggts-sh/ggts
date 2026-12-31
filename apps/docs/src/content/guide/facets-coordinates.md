@@ -92,7 +92,7 @@ gg(rows, aes({ x: "exposure", y: "response" }))
   .geomSmooth({ method: "lm" })
   .scaleXLog10();
 
-// The fit is linear in exposure, and the axis bends it.
+// The fit is linear in exposure, and the axis draws it as a curve.
 gg(rows, aes({ x: "exposure", y: "response" }))
   .geomSmooth({ method: "lm" })
   .coordTransform({ x: "log10" });
@@ -108,7 +108,10 @@ coordinates keep every row, so they zoom without a change to a fit:
 ```
 
 ```tsx fragment
-<Coord value={coordTransform({ x: { limits: [0, 50] } })} />
+import { Coord } from "@ggts-sh/react";
+import { coordTransform } from "@ggts-sh/spec";
+
+export const zoom = <Coord value={coordTransform({ x: { limits: [0, 50] } })} />;
 ```
 
 ```ts fragment
@@ -132,14 +135,15 @@ the length of an x unit.
 ```
 
 ggts centers the largest panel with this ratio in the space that the titles, axes, and legends leave. In
-a container that is too small for the ratio, it removes tick labels and then titles, and gives the
+a container that is too small for the ratio, it draws fewer ticks and no minor grid lines, and gives the
 warning [`coord-fixed-degraded`](/guide/errors#coord-fixed-degraded). A fixed ratio needs fixed facet
 scales. See the [fixed ratio example](/examples/point/fixed-aspect).
 
 ## Polar coordinates and maps
 
-`CoordRadial` maps one axis to the angle and the other to the radius. With `theta="y"`, a chart with one
-stacked bar becomes a pie. `innerRadius` leaves a hole in the center.
+`CoordRadial` maps one axis to the angle and the other to the radius. With `theta="y"`, a stacked bar
+becomes a ring for each x value, and a chart with one x value is a pie. `innerRadius` leaves a hole in
+the center.
 
 ```svelte fragment
 <GGPlot data={sales} aes={{ x: "year", y: "total", fill: "region" }}>

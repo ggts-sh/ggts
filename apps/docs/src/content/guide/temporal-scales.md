@@ -1,7 +1,9 @@
 # Dates
 
-ggts reads dates from strings, so you pass the values as they are in your data. In this chart, the x
-axis is a time axis, and the space between the points follows the calendar:
+ggts reads dates from strings, so you pass the values as they are in your data. In this chart, the space
+between the points follows the calendar:
+
+:::code
 
 ```svelte fragment
 <GGPlot
@@ -13,8 +15,42 @@ axis is a time axis, and the space between the points follows the calendar:
   aes={{ x: "year", y: "value" }}
 >
   <GeomLine />
+  <ScaleXDate />
 </GGPlot>
 ```
+
+```tsx fragment
+<GGPlot
+  data={[
+    { year: "1835", value: 12 },
+    { year: "1900", value: 19 },
+    { year: "2026", value: 31 },
+  ]}
+  aes={{ x: "year", y: "value" }}
+>
+  <GeomLine />
+  <ScaleXDate />
+</GGPlot>
+```
+
+:::
+
+`ScaleXDate` is for dates, and `ScaleXDatetime` is for dates with a time. A scale that does not match the
+column is an error.
+
+## Load the date code
+
+A bundle contains the code for dates only if the application imports a date scale. To use dates without
+a date scale, call `installTemporal()` once before the first render:
+
+```ts fragment
+import { installTemporal } from "@ggts-sh/react";
+
+installTemporal();
+```
+
+`@ggts-sh/svelte` and `@ggts-sh/core` export the same function, and `registerAll()` calls it. Without the
+date code, ggts reads ISO dates only and labels them as `2026-03-04`. Other formats stay categorical.
 
 ## Values that become dates
 
@@ -49,11 +85,11 @@ gg(rows, aes({ x: "when", y: "value" }))
 `parse` takes one of these names: `{{temporalParsers}}`. For another format, pass
 `{ format: "%d.%m.%Y" }`. For numbers, pass `{ epoch: "seconds" }` or `{ epoch: "milliseconds" }`.
 
-`ScaleXDate` is for dates, and `ScaleXDatetime` is for dates with a time. A scale that does not match the
-column is an error.
-
-A value that does not fit `parse` is an error too. With `parseFailure: "censor"`, ggts drops the value and
+A value that does not fit `parse` is an error. With `parseFailure: "censor"`, ggts drops the value and
 gives a warning.
+
+To convert a value before the chart, call a function of `@ggts-sh/spec` such as
+`dmy("04/03/2026")` or `ymd_hms("2026-03-04 09:30:00")`. It returns a `Date`.
 
 To keep years as categories, for example `"2024"` as the name of a model, use `<ScaleXDiscrete />` or
 `.scaleXDiscrete()`.
@@ -65,21 +101,15 @@ seven labels, starts each one at a calendar unit such as a month or a week, and 
 overlap. When the container becomes narrow, the axis changes to a longer interval.
 
 Labels use the locale `en-US`, the zone UTC, and weeks that start on Monday. Set `locale`, `timezone`,
-and `weekStart` to change these values. A repeated year can be left out of a label; the full date is in
-the `<title>` of the tick.
+and `weekStart` to change these values. ggts leaves out a repeated year. The full date is in the
+`<title>` of the tick.
 
 ## Explicit intervals
 
 Set the interval with `dateBreaks` when the reader expects one, such as a tick for each quarter:
 
 ```svelte fragment
-<ScaleXDatetime
-  dateBreaks="2 weeks"
-  dateMinorBreaks="1 day"
-  dateLabels="%e %b"
-  locale="en-GB"
-  timezone="Europe/London"
-/>
+<ScaleXDate dateBreaks="1 quarter" dateMinorBreaks="1 month" dateLabels="%b %Y" locale="en-GB" />
 ```
 
 An interval is a whole number and a unit: `millisecond`, `second`, `minute`, `hour`, `day`, `week`,
@@ -108,7 +138,7 @@ than 64 labels is an error.
 ## Read the decision
 
 `onrender` gives you the model of the chart. `model.scaleDecisions` names the format, the number of
-values, and the domain of each scale, with a `portableOverride` that you can copy into the spec.
+values, and the domain of each date scale, with a `portableOverride` that you can copy into the spec.
 `model.guidePlans` lists the ticks and labels of each axis.
 
 ## Dates in a JSON spec

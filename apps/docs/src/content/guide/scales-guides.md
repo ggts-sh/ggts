@@ -86,8 +86,8 @@ flips the axis. `locale: "de-DE"` writes 15000 as `15.000` with the format `",d"
 
 ## Date and time axes
 
-A field with dates gets a time scale. [Dates](/guide/temporal-scales) covers formats, intervals, and
-time zones.
+`<ScaleXDate />` and `<ScaleXDatetime />` give a field with dates a time axis. [Dates](/guide/temporal-scales)
+covers formats, intervals, and time zones, and how to load the date code.
 
 ## Binned positions
 
@@ -100,7 +100,7 @@ keep the original value.
 
 ## Categorical axis labels
 
-If the labels of a categorical axis do not fit, ggts wraps or rotates them. If they still do not fit, it
+If the labels of a categorical axis do not fit, ggts wraps or rotates them. For labels that need more space, it
 hides some labels or shortens them, and gives a warning. To set the layout, pass `guide`:
 
 ```svelte fragment
@@ -112,8 +112,9 @@ axis: see [horizontal bars](/examples/bar/horizontal).
 
 ## Categorical color
 
-The default palette has 10 colors, and each category keeps its color when you filter or sort the rows.
-`scheme` names another [palette](/palettes):
+The default palette has 10 colors. ggts gives them to the categories in the order of the rows. While a
+chart is on the page, each category keeps its color when you filter or sort the rows. For the same colors
+in each render, set the order with `domain`. `scheme` names another [palette](/palettes):
 
 ```svelte fragment
 <ScaleColorDiscrete scheme="Dark2" />
@@ -164,16 +165,15 @@ both, such as `<ScaleShapeBinned />`.
 A layer rejects a style that it cannot draw, with the error
 [`unsupported-geom-aesthetic`](/guide/errors#unsupported-geom-aesthetic).
 
-| Style       | Layers                                                                |
-| ----------- | --------------------------------------------------------------------- |
-| `size`      | Points and text                                                       |
-| `shape`     | Points                                                                |
-| `linewidth` | Lines, intervals, box plots, violins, tiles, ribbons, and map regions |
-| `linetype`  | The same layers, without hexagons and 2D bins                         |
-| `alpha`     | All layers                                                            |
+| Style       | Layers                                                                                                                                                                                              |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `alpha`     | All layers                                                                                                                                                                                          |
+| `size`      | `GeomPoint`, `GeomJitter`, `GeomCount`, `GeomDotplot`, `GeomPointrange`, `GeomQq`, `GeomText`, `GeomLabel`, `GeomSf`, `GeomSfText`, `GeomSfLabel`                                                   |
+| `shape`     | `GeomPoint`, `GeomJitter`, `GeomCount`, `GeomDotplot`, `GeomPointrange`, `GeomQq`, `GeomSf`                                                                                                         |
+| `linewidth` | All except `GeomPoint`, `GeomJitter`, `GeomCount`, `GeomDotplot`, `GeomQq`, `GeomText`, `GeomSfText`, `GeomSfLabel`, `GeomCol`, `GeomBar`, `GeomHistogram`, `GeomArea`, `GeomDensity`, `GeomRaster` |
+| `linetype`  | The layers of `linewidth` except `GeomHex`, `GeomBin2d`, `GeomLabel`                                                                                                                                |
 
-Of these styles, bars and areas accept only `alpha`. The page of each layer in the
-[reference](/reference/geoms) lists its styles.
+The page of each layer in the [reference](/reference/geoms) lists its styles.
 
 ### Set a style for all marks
 
@@ -198,11 +198,24 @@ ggts puts the legend on the right. At a chart width of 480 px or less, or if the
 </GGPlot>
 ```
 
-| Layer                 | Sets                                                                         |
+The builder takes the same options in `.guides()`:
+
+```ts fragment
+import { aes, gg, guideAxis, guideLegend } from "@ggts-sh/spec";
+
+gg(cars, aes({ x: "weight", y: "economy", color: "vehicleClass" }))
+  .geomPoint()
+  .guides({
+    x: guideAxis({ showTicks: false }),
+    color: guideLegend({ position: "bottom", title: "Class" }),
+  });
+```
+
+| Grammar layer         | Sets                                                                         |
 | --------------------- | ---------------------------------------------------------------------------- |
 | `<GuideLegend />`     | The position, direction, title, and key size of one legend                   |
-| `<GuideColorbar />`   | The same options for a color bar                                             |
-| `<GuideColorsteps />` | The same options for a binned color                                          |
+| `<GuideColorbar />`   | The position, direction, title, ticks, and labels of a color bar             |
+| `<GuideColorsteps />` | The position, direction, title, and labels of a binned color                 |
 | `<GuideAxis />`       | The title, ticks, and labels of one axis                                     |
 | `<GuideNone />`       | No axis or legend for one channel                                            |
 | `<Legend />`          | The order of the entries: `stable-domain`, `present-first-seen`, or `sorted` |

@@ -89,14 +89,15 @@ data, layers, and spec.
 
 ### Error text in production
 
-Vite and webpack load a smaller build of `@ggts-sh/core` in production. Its errors and warnings hold a
-link and the values, not the full text:
+Vite and webpack load a smaller build of `@ggts-sh/core` in production. The errors and warnings of
+a render hold a link and the values, not the full text:
 
 ```text fragment
 https://ggts.sh/guide/errors#invalid-aesthetic-constant size
 ```
 
-`code` and `path` stay the same. For the full text in a bundle, build with
+`code` and `path` stay the same. Registration errors, spec validation errors, and the CLI keep the full
+text. For the full text in a bundle, build with
 `NODE_ENV=development vite build`.
 
 ## Server and export
@@ -122,8 +123,63 @@ bunx ggts render spec.json > chart.svg
 
 Errors and warnings go to stderr as JSON. See the [CLI reference](/reference/cli).
 
-In the browser, the component instance has two async methods: `exportSvg()` returns the SVG text, and
-`exportPng()` returns a PNG `Blob`.
+In the browser, the component instance has two async methods. `exportSvg()` returns the SVG text, and
+`exportPng()` returns a PNG `Blob`:
+
+:::code
+
+```svelte fragment
+<script lang="ts">
+  import { GeomPoint, GGPlot } from "@ggts-sh/svelte";
+
+  let chart: ReturnType<typeof GGPlot>;
+
+  async function download() {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(await chart.exportPng());
+    link.download = "chart.png";
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+</script>
+
+<GGPlot bind:this={chart} data={cars} aes={{ x: "weight", y: "economy" }}>
+  <GeomPoint />
+</GGPlot>
+<button onclick={download}>Download PNG</button>
+```
+
+```tsx fragment
+import { GeomPoint, GGPlot, type GGPlotHandle } from "@ggts-sh/react";
+import { useRef } from "react";
+
+export function ChartWithDownload() {
+  const chart = useRef<GGPlotHandle>(null);
+
+  async function download() {
+    if (chart.current === null) return;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(await chart.current.exportPng());
+    link.download = "chart.png";
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+
+  return (
+    <>
+      <GGPlot ref={chart} data={cars} aes={{ x: "weight", y: "economy" }}>
+        <GeomPoint />
+      </GGPlot>
+      <button onClick={download}>Download PNG</button>
+    </>
+  );
+}
+```
+
+:::
+
+Both methods take `width` and `height`. A PNG has two pixels for each unit of the chart, and `scale` sets
+another number.
 
 ## Defaults editions
 
@@ -145,8 +201,8 @@ and the CLI with these versions:
 | React DOM        | `{{reactRange}}`, tested with {{reactMinimum}} and {{reactCurrent}}            |
 | Svelte           | `{{svelteRange}}`, tested with {{svelteMinimum}} and {{svelteCurrent}}         |
 | Package managers | Bun {{bunVersion}}, pnpm {{pnpmVersion}}, npm {{npmVersion}}                   |
-| Browsers         | Chromium, Firefox, and WebKit of Playwright {{playwrightVersion}}              |
 | Systems          | Ubuntu and Windows, and macOS each night                                       |
 
-The source of this table is
+The component tests run in Chromium, Firefox, and WebKit of Playwright {{playwrightVersion}}. The versions
+come from
 [support-matrix.json](https://github.com/ggts-sh/ggts/blob/main/support-matrix.json).

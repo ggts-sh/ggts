@@ -48,8 +48,8 @@ the tooltip.
 
 Keep `auto` or `exact` for bars, box plots, violins, and intervals.
 
-- `inspect={false}` on a layer keeps the pointer from its marks. Use it for labels and backgrounds.
-- `maxDistance` is the reach of the pointer in CSS pixels.
+- With `inspect={false}` on a layer, the pointer ignores its marks. Use it for labels and backgrounds.
+- `maxDistance` is the largest distance from the pointer to a mark, in CSS pixels.
 - `muteSiblings` fades the other marks.
 - `tooltipTotal="bottom"` adds the total of a stack.
 - `crosshair` sets the guide lines, and `tooltip={false}` leaves only the crosshair.
@@ -133,8 +133,8 @@ data values and the keys of the rows inside.
 
 :::
 
-`multiple: true` lets a reader select more than one point. In a chart with facets, `preset` sets the
-panels that an interval covers:
+`select={{ type: "point", multiple: true }}` lets a reader select more than one point. In a chart with
+facets, `select={{ type: "interval", preset: "union" }}` sets the panels that an interval covers:
 
 | `preset`      | Effect                                                              |
 | ------------- | ------------------------------------------------------------------- |
@@ -148,7 +148,8 @@ See [interval selection](/examples/interactions/interval-selection) and
 ## Brush zoom
 
 `zoom` lets a reader drag over an area to zoom. `zoom={{ mode: "x" }}` keeps the y axis. A double click
-restores the axes, and so does `resetScales()` on the component instance.
+or `resetScales()` on the component instance restores the axes. The event holds the new domains in data
+values, because the semantic viewport of the chart maps pixels to data values.
 
 ```svelte fragment
 <GGPlot data={cars} aes={{ x: "weight", y: "economy" }} zoom={{ mode: "x" }}>
@@ -163,7 +164,7 @@ If a chart has both an interval selection and a zoom, one drag cannot do both. S
 
 `focus` on `GuideLegend` turns each legend entry into a button. A hover previews the group, and a click
 keeps it. The other groups fade, but the data, the scales, and the colors stay the same. Escape clears
-the focus. `GuideColorsteps` takes `focus` too. See the [example](/examples/interaction/legend-focus).
+the focus. `GuideColorsteps` has the same prop. See the [example](/examples/interaction/legend-focus).
 
 ```svelte fragment
 <GuideLegend channel="color" focus />
@@ -218,7 +219,7 @@ const scope = { keys: "penguin" };
 const link = { select: "point", interaction, interactionScope: scope } as const;
 
 export function LinkedCharts() {
-  const { revision } = useSyncExternalStore(
+  useSyncExternalStore(
     interaction.subscribe,
     () => interaction.snapshot,
     () => interaction.snapshot,
@@ -231,7 +232,7 @@ export function LinkedCharts() {
       <GGPlot data={data} aes={{ x: "bill", y: "mass" }} {...link}>
         <GeomPoint />
       </GGPlot>
-      <button key={revision} onClick={() => interaction.clearSelection({ scope })}>
+      <button onClick={() => interaction.clearSelection({ scope })}>
         Clear {interaction.selected(scope).length} rows
       </button>
     </>
@@ -244,7 +245,7 @@ export function LinkedCharts() {
 The scope names what the keys mean. Give two charts the same `keys` name if their keys name the same
 rows. To share a zoom, add a name for each axis: `{ keys: "penguin", x: "flipper-mm" }`.
 
-A highlight, a selection, or a legend focus changes the semantic projection: the look of the marks, not
+A highlight, a selection, or a legend focus changes how the marks look (the semantic projection), not
 the scales or the stats. Only the chart that the reader used sends an event. After you replace the data,
 call `reconcileKeys(keys, { scope })` to drop the keys that no longer exist. See
 [linked views](/examples/interaction/linked-views).
@@ -260,7 +261,7 @@ call `reconcileKeys(keys, { scope })` to drop the keys that no longer exist. See
 | `onselect`       | `start`, `change`, `end`, `clear` | `keys`, and for an interval `domain`, `pixels` |
 | `onzoom`         | `end`, `clear`                    | `domains`                                      |
 | `onlegendfocus`  | `change`, `clear`                 | `value`, `label`, `keys`, `state`              |
-| `onlegendfilter` | `change`, `clear`                 | `clause`                                       |
+| `onlegendfilter` | `change`, `remove`, `clear`       | `clause`                                       |
 
 `focus` and `members` hold the source `row`, its `key`, and the mapped `fields`. A bar that counts rows
 has no single row: `row` is `null`, and `sourceKeys` and `lineageCount` describe the rows behind it.
@@ -270,7 +271,6 @@ has no single row: `row` is `null`, and `sourceKeys` and `lineageCount` describe
 | Key                 | Action                                                       |
 | ------------------- | ------------------------------------------------------------ |
 | Arrow keys          | Move from mark to mark                                       |
-| Home or End         | Move to the first or the last mark                           |
 | Enter or Space      | Pin the tooltip, select the mark, or set a corner of an area |
 | Delete or Backspace | Clear the selection                                          |
 | Escape              | Close the tooltip, or cancel an area                         |

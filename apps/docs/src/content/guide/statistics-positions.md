@@ -48,7 +48,7 @@ it fits a line, then draws the fit and its 95% confidence band.
 The [stat reference](/reference/stats) lists each stat, its options, and its layers.
 
 A component registers its default stat. For another stat, such as `summary` or `ellipse`, call
-`registerAll()` once before the first render.
+`registerAll()` from `@ggts-sh/react` or `@ggts-sh/svelte` once before the first render.
 
 ## Groups
 
@@ -56,7 +56,7 @@ ggts splits the rows into groups before it computes a stat. A group is one combi
 discrete fields that you map, such as `color` or `fill`. With `color: "species"`, `GeomSmooth` fits one
 line for each species.
 
-A discrete x also makes groups. To draw one line across the categories, map `group`:
+A discrete x makes groups. To draw one line across the categories, map `group`:
 
 ```svelte fragment
 <GGPlot
@@ -126,7 +126,7 @@ gg(data, aes({ x: "x", y: "y" }))
 
 ## Fits
 
-`GeomSmooth` uses loess if the largest group has fewer than 1,000 rows, and a linear fit if it has more.
+`GeomSmooth` uses loess if the largest group has fewer than 1,000 rows, and a linear fit for 1,000 or more.
 `method="loess"` or `method="lm"` sets the choice. `span` is the share of the rows that each loess point
 uses, and `se={false}` removes the band.
 
@@ -165,7 +165,8 @@ ring that the edge of the grid cuts. See [filled density](/examples/density/kde-
 </GGPlot>
 ```
 
-`GeomSfText` puts a label on each part of a geometry, and `GeomSfLabel` adds a box behind it. One
+`GeomSfText` puts a label on each part of a geometry: at the centroid of a polygon, or at the mean of the
+vertices of a line. `GeomSfLabel` adds a box behind the text. One
 layer holds points, lines, or polygons, not a mix. See [region labels](/examples/sf/labels).
 
 `GeomMap` joins your values to a table of map outlines, with the columns `long`, `lat`, and `region`:
@@ -180,13 +181,13 @@ A region without an outline gives the warning `map-region-missing`.
 
 ## Change the rows without a summary
 
-| Stat      | Effect                                                          | Layers                  |
-| --------- | --------------------------------------------------------------- | ----------------------- |
-| `unique`  | Draws one mark for rows with the same x, y, and group           | Most layers             |
-| `connect` | Joins points with corners: `hv`, `vh`, or `mid`                 | Line, path              |
-| `align`   | Interpolates each group at the x values of all groups           | Line, area              |
-| `manual`  | Keeps the first or last row, or computes a mean, median, or sum | Point, line, path, text |
-| `ecdf`    | Computes the share of rows at or below each x. Map x and not y  | Line                    |
+| Stat      | Effect                                                                            | Layers                         |
+| --------- | --------------------------------------------------------------------------------- | ------------------------------ |
+| `unique`  | Draws one mark for rows with the same x, y, and group                             | Most layers                    |
+| `connect` | Joins points with corners: `hv`, `vh`, or `mid`                                   | Line, path                     |
+| `align`   | Interpolates each group at the x values of all groups                             | Line, area                     |
+| `manual`  | Keeps the first or last row, or computes a mean, median, minimum, maximum, or sum | Point, line, path, text, label |
+| `ecdf`    | Computes the share of rows at or below each x. Map x and not y                    | Line                           |
 
 ```svelte fragment
 <GeomPath stat="connect" connection="hv" />
@@ -195,15 +196,15 @@ A region without an outline gives the warning `map-region-missing`.
 
 ## Positions
 
-| Position   | Effect                                                | Default for                  |
-| ---------- | ----------------------------------------------------- | ---------------------------- |
-| `identity` | Leaves the marks in place                             | Most layers                  |
-| `stack`    | Puts the groups on top of each other                  | Bar, column, histogram, area |
-| `fill`     | Stacks the groups, then scales each stack to 1        |                              |
-| `dodge`    | Puts the groups side by side                          | Box plot, violin             |
-| `jitter`   | Moves each point by a random amount with a fixed seed | `GeomJitter`                 |
-| `nudge`    | Moves each mark by a fixed amount                     |                              |
-| `repel`    | Moves text labels apart until they do not overlap     |                              |
+| Position   | Effect                                                | Default for                                       |
+| ---------- | ----------------------------------------------------- | ------------------------------------------------- |
+| `identity` | Leaves the marks in place                             | Most layers                                       |
+| `stack`    | Puts the groups on top of each other                  | `GeomBar`, `GeomCol`, `GeomHistogram`, `GeomArea` |
+| `fill`     | Stacks the groups, then scales each stack to 1        |                                                   |
+| `dodge`    | Puts the groups side by side                          | `GeomBoxplot`, `GeomViolin`                       |
+| `jitter`   | Moves each point by a random amount with a fixed seed | `GeomJitter`                                      |
+| `nudge`    | Moves each mark by a fixed amount                     |                                                   |
+| `repel`    | Moves text labels apart until they do not overlap     |                                                   |
 
 ```svelte fragment
 <GeomBar position="dodge" />
@@ -216,8 +217,9 @@ The seed makes a jittered chart the same on each render, on the server and in th
 
 ### Stacked areas with missing x values
 
-A stack adds the groups at each x. If the groups have different x values, `GeomArea` interpolates each
-group first and gives the advisory `stack-align-applied`. A group is 0 outside its own x range. To
+A stack adds the groups at each x. If a group has no row at an x value inside its range, `GeomArea`
+interpolates the group first and gives the advisory `stack-align-applied`. A group is 0 outside its own x
+range. To
 control each value, add the missing rows to your data.
 
 ## Reference lines and annotations

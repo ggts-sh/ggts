@@ -10731,6 +10731,11 @@ export const DOCS_ROUTES = [
     shell: "docs",
     headings: [
       {
+        id: "load-the-date-code",
+        title: "Load the date code",
+        level: 2,
+      },
+      {
         id: "values-that-become-dates",
         title: "Values that become dates",
         level: 2,

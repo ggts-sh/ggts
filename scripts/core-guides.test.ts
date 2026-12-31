@@ -2,7 +2,15 @@
 import { beforeAll, describe, expect, it } from "bun:test";
 
 import { registerAll, runPipeline } from "@ggts-sh/core";
-import { aes, gg, KNOWN_POSITIONS, KNOWN_STATS, validate } from "@ggts-sh/spec";
+import {
+  aes,
+  gg,
+  KNOWN_GEOMS,
+  KNOWN_POSITIONS,
+  KNOWN_STATS,
+  STYLE_AESTHETIC_GEOMS,
+  validate,
+} from "@ggts-sh/spec";
 
 import { positionReferenceList } from "../packages/spec/src/position-reference.ts";
 import { STAT_REFERENCE } from "../packages/spec/src/stat-reference.ts";
@@ -29,6 +37,10 @@ function table(markdown: string, heading: string): string[][] {
         .map((cell) => cell.trim()),
     );
 }
+
+/** The component of a geom, for example `GeomBin2d` for `bin_2d`. */
+const geomComponent = (geom: string) =>
+  `Geom${geom.replaceAll(/(?:^|_)(\w)/g, (_match, letter: string) => letter.toUpperCase())}`;
 
 /** The text of each piece of code in a table cell. */
 const codeIn = (cell: string) => [...cell.matchAll(/`([^`]+)`/g)].map((match) => match[1]!);
@@ -104,14 +116,14 @@ describe("Statistics and positions", () => {
     expect(new Set(positions)).toEqual(new Set(KNOWN_POSITIONS));
   });
 
-  it("a position without a default layer is a position that no layer uses by default", () => {
-    const unused = table(markdown, "Position")
-      .filter((row) => row[2] === "")
-      .map((row) => codeIn(row[0]!)[0]!);
-    const expected = positionReferenceList()
-      .filter((entry) => entry.defaultForGeoms.length === 0)
-      .map((entry) => entry.name);
-    expect(new Set(unused)).toEqual(new Set(expected));
+  it("the table has the default layers of each position", () => {
+    for (const [name = "", , layers = ""] of table(markdown, "Position")) {
+      if (layers === "Most layers") continue;
+      const entry = positionReferenceList().find((position) => `\`${position.name}\`` === name);
+      expect(new Set(codeIn(layers)), name).toEqual(
+        new Set(entry?.defaultForGeoms.map((geom) => geomComponent(geom))),
+      );
+    }
   });
 
   it("each stat in the page exists, and a stat without a default layer has a place", () => {
@@ -122,6 +134,37 @@ describe("Statistics and positions", () => {
     );
     const manual = KNOWN_STATS.filter((stat) => STAT_REFERENCE[stat].defaultForGeoms.length === 0);
     expect(manual.filter((stat) => !named.has(stat))).toEqual([]);
+  });
+});
+
+/** The components in the row of a style, in the table of styles. */
+function componentsInRow(style: string): Set<string> {
+  const row = table(guideMarkdown("scales-guides"), "Style").find(
+    ([name]) => name === `\`${style}\``,
+  );
+  return new Set(codeIn(row?.[1] ?? ""));
+}
+
+const except = (names: Iterable<string>, removed: ReadonlySet<string>) =>
+  new Set([...names].filter((name) => !removed.has(name)));
+
+describe("Scales and guides", () => {
+  it("the table of styles has the layers that accept each style", () => {
+    const layers = KNOWN_GEOMS.filter((geom) => geom !== "blank");
+    const accepted = (style: keyof typeof STYLE_AESTHETIC_GEOMS) =>
+      new Set(
+        layers
+          .filter((geom) => STYLE_AESTHETIC_GEOMS[style].some((name) => name === geom))
+          .map((geom) => geomComponent(geom)),
+      );
+    const all = new Set(layers.map((geom) => geomComponent(geom)));
+    expect(accepted("alpha")).toEqual(all);
+    expect(componentsInRow("size")).toEqual(accepted("size"));
+    expect(componentsInRow("shape")).toEqual(accepted("shape"));
+    expect(except(all, componentsInRow("linewidth"))).toEqual(accepted("linewidth"));
+    expect(except(accepted("linewidth"), componentsInRow("linetype"))).toEqual(
+      accepted("linetype"),
+    );
   });
 });
 
