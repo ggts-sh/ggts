@@ -89,7 +89,7 @@
         <span>ggts</span>
       </a>
       <span class="site-version"
-        ><span class="visually-hidden">Documentation for version</span> v1.0</span
+        ><span class="visually-hidden">Documentation for</span> v1.0</span
       >
     </div>
 

@@ -116,7 +116,6 @@
 
   .theme-collection {
     padding-block: clamp(2.5rem, 6vw, 4.5rem);
-    border-top: 1px solid var(--site-line);
   }
 
   .section-heading {
@@ -140,7 +139,6 @@
 
   .learning-path {
     padding-block: clamp(2rem, 5vw, 3.5rem);
-    border-top: 1px solid var(--site-line);
   }
 
   .learning-path ul {

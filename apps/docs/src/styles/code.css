@@ -120,7 +120,8 @@
 .copy-status {
   position: absolute;
   z-index: 2;
-  max-width: calc(100% - 4rem);
+  max-width: none;
+  margin: 0;
   border-radius: var(--site-radius);
   background: var(--site-ink);
   color: var(--site-paper);
@@ -133,8 +134,8 @@
 }
 
 .code-block .copy-status {
-  top: 0.7rem;
-  right: 3rem;
+  top: 0.6rem;
+  right: 2.9rem;
 }
 
 /*
@@ -185,8 +186,19 @@
 }
 
 .prompt-callout .copy-status {
-  top: 0.65rem;
+  top: 0.9rem;
   right: 8.25rem;
+}
+
+/* The reader must see the text to copy, so this message goes below it. */
+.copy-status.copy-status-manual {
+  position: static;
+  border-radius: 0;
+}
+
+.prompt-callout .copy-status-manual:not(:empty) {
+  margin-top: 0.75rem;
+  border-radius: var(--site-radius);
 }
 
 .prompt-callout p[data-copy-source] {

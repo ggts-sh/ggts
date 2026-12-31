@@ -5,8 +5,9 @@
     <li>
       <h2>Web Component, Vue, and Solid</h2>
       <p>
-        A <code>&lt;gg-plot&gt;</code> custom element draws a PortableSpec on any
-        page. Vue and Solid adapters get the same components as React and Svelte.
+        A <code>&lt;gg-plot&gt;</code> custom element will draw a PortableSpec on
+        any page. Vue and Solid adapters will have the same components as React and
+        Svelte.
       </p>
     </li>
     <li>
@@ -18,7 +19,7 @@
     </li>
     <li>
       <h2>Online playground</h2>
-      <p>Edit a chart in the browser and see the result.</p>
+      <p>A page where a reader edits a chart and sees the result.</p>
     </li>
     <li>
       <h2>More grammar and schema</h2>

@@ -141,7 +141,7 @@
   place-items: center;
   gap: 4px;
   padding: 11px;
-  border: 1px solid var(--site-line);
+  border: 1px solid var(--site-control-line);
   border-radius: var(--site-radius);
   background: var(--site-paper);
   color: var(--site-ink);
@@ -276,7 +276,7 @@
   width: 100%;
   min-height: 48px;
   margin-top: 1.5rem;
-  border: 1px solid var(--site-line);
+  border: 1px solid var(--site-control-line);
   border-radius: var(--site-radius);
   background: var(--site-paper);
   color: var(--site-ink);
@@ -628,7 +628,7 @@
     height: 44px;
     align-items: center;
     justify-content: center;
-    border: 1px solid var(--site-line);
+    border: 1px solid var(--site-control-line);
     border-radius: var(--site-radius);
     background: var(--site-paper);
     color: var(--site-ink);

@@ -74,6 +74,7 @@ describe("copy controls", () => {
   });
 
   it.each(SURFACES)("%s selects its text without a clipboard", async (_, label, mount) => {
+    vi.useFakeTimers();
     const { button, status } = setup(mount, () =>
       Promise.reject(new DOMException("Denied", "NotAllowedError")),
     );
@@ -83,6 +84,19 @@ describe("copy controls", () => {
     });
     expect(window.getSelection()?.toString()).toBe("const a = 1;");
     expect(button.getAttribute("aria-label")).toBe(label);
+    await vi.advanceTimersByTimeAsync(8000);
+    expect(status.textContent).toBe("");
+  });
+
+  it("stops its timer when the page removes the controls", async () => {
+    vi.useFakeTimers();
+    const { button, status } = setup(SURFACES[0][2], () => Promise.resolve());
+    button.click();
+    await vi.waitFor(() => {
+      expect(status.textContent).toBe("Copied");
+    });
+    detach();
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it("copies the tab that is open", async () => {

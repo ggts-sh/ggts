@@ -55,7 +55,6 @@
 <style>
   .sequential-lab {
     padding-block: clamp(2.5rem, 6vw, 4.5rem);
-    border-top: 1px solid var(--site-line);
   }
 
   .eyebrow {

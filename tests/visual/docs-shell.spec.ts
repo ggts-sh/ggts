@@ -105,9 +105,11 @@ test("guide code copy falls back to selecting text when clipboard access is deni
   await waitForHydration(page);
   const recipe = page.locator("#unknown-field ~ [data-copy-block]").first();
   await recipe.getByRole("button", { name: "Copy code" }).click();
-  await expect(recipe.getByRole("status")).toHaveText(
-    "Clipboard unavailable. Text selected for manual copy.",
-  );
+  const status = recipe.getByRole("status");
+  await expect(status).toHaveText("Clipboard unavailable. Text selected for manual copy.");
+  // The message must not cover the text that the reader copies.
+  const code = (await recipe.locator("pre").boundingBox())!;
+  expect((await status.boundingBox())!.y).toBeGreaterThanOrEqual(code.y + code.height);
   expect(await page.evaluate(() => window.getSelection()?.toString())).toContain(
     '"field": "weight"',
   );

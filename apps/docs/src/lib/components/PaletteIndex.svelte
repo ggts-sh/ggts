@@ -88,11 +88,6 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    border-top: 1px solid var(--site-line);
-  }
-
-  li {
-    border-bottom: 1px solid var(--site-line);
   }
 
   button {

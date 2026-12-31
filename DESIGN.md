@@ -39,16 +39,17 @@ Site tokens live in [`apps/docs/src/styles/tokens.css`](apps/docs/src/styles/tok
 code, breadcrumbs, and the version. Charts keep Roboto Condensed.
 
 **Surfaces.** The page is warm off-white in light mode and charcoal in dark mode. A card
-is one step lighter than the page. Code and the footer sit on a wash, one step darker in
-light mode and one step lighter in dark mode. Cards have a hairline border, an 8px radius,
-and no shadow.
+is one step lighter than the page. Code sits on its own surface. The footer sits on a wash:
+darker than the page in light mode, lighter in dark mode. Cards have a hairline border, an
+8px radius, and no shadow.
 
-**Color.** The site has one accent. It marks the current page, links in prose, focus, the
-selected tab, and the primary action. A link keeps its color after a visit. Text and code
+**Color.** The site has one accent. It marks the current page in the header, links in
+prose, focus, the selected tab, the primary action, and the last point of the brand mark. A link keeps its color after a visit. Text and code
 colors have a contrast of 4.5:1 or more on each surface that they use.
 
 **Spacing.** Space and headings separate sections. Do not put a rule between sections, and
-do not stack rules in a list. An article is 42.5rem (680px) wide or less.
+do not put a rule under each row of a list. A prose article is 42.5rem (680px) wide or
+less.
 
 **Layout.** Documentation pages have three columns: chapter navigation, the article, and
 the contents of the page. The right column collapses first. On narrow screens a native

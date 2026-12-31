@@ -144,7 +144,7 @@
       aria-autocomplete="list"
       aria-haspopup="listbox"
       aria-expanded={expanded}
-      aria-controls="docs-search-results"
+      aria-controls={expanded ? "docs-search-results" : undefined}
       aria-activedescendant={activeId}
       autocomplete="off"
       placeholder="API, task, example, or diagnostic"
@@ -165,14 +165,14 @@
       {/if}
     </p>
 
-    <ul
-      id="docs-search-results"
-      class="search-results"
-      role="listbox"
-      aria-label="Results"
-    >
-      {#each results as result, index (result.id)}
-        <li>
+    {#if results.length > 0}
+      <div
+        id="docs-search-results"
+        class="search-results"
+        role="listbox"
+        aria-label="Results"
+      >
+        {#each results as result, index (result.id)}
           <a
             id={`docs-search-option-${result.id}`}
             role="option"
@@ -186,9 +186,9 @@
             <strong>{result.title}</strong>
             <small>{result.summary}</small>
           </a>
-        </li>
-      {/each}
-    </ul>
+        {/each}
+      </div>
+    {/if}
 
     {#if query.trim() === "" || results.length === 0}
       <nav
@@ -215,7 +215,7 @@
     max-height: min(44rem, calc(100vh - 2rem));
     padding: 0;
     border: 1px solid var(--site-line);
-    border-radius: 3px;
+    border-radius: var(--site-card-radius);
     background: var(--site-paper);
     color: var(--site-ink);
     box-shadow: 0 18px 60px color-mix(in srgb, #000 24%, transparent);
@@ -322,7 +322,7 @@
     width: 100%;
     min-height: 3.25rem;
     padding: 0.65rem 0.8rem;
-    border: 1px solid var(--site-line);
+    border: 1px solid var(--site-control-line);
     border-radius: var(--site-radius);
     background: var(--site-paper);
     color: var(--site-ink);
@@ -341,8 +341,6 @@
     margin: 0;
     padding: 0;
     overflow-y: auto;
-    border-top: 1px solid var(--site-line);
-    list-style: none;
   }
 
   .search-results a {
@@ -350,7 +348,6 @@
     min-height: 4.75rem;
     align-content: center;
     padding: 0.7rem 0.8rem;
-    border-bottom: 1px solid var(--site-line);
     color: var(--site-ink);
     text-decoration: none;
     gap: 0.15rem;
@@ -400,7 +397,6 @@
   .search-tasks a {
     min-height: 40px;
     padding: 0.55rem 0;
-    border-bottom: 1px solid var(--site-line);
     color: var(--site-ink);
   }
 

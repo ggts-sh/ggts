@@ -4,7 +4,11 @@
    * height of the panel. The other tabs scroll inside it, so the page below
    * does not move when the reader changes tabs.
    */
-  import { COPY_CODE_CONTROL, highlightedCode } from "$lib/code-block";
+  import {
+    COPY_CODE_CONTROL,
+    COPY_STATUS,
+    highlightedCode,
+  } from "$lib/code-block";
   import { nextRovingTabIndex } from "$lib/tab-roving";
 
   interface Tab {
@@ -81,6 +85,7 @@
         role="region"
         aria-label="Code example"
         tabindex="0"
+        data-copy-source
       >
         <!-- eslint-disable-next-line svelte/no-at-html-tags -- code-block.ts escapes the source -->
         {@html activeHtml}
@@ -93,6 +98,8 @@
       </div>
     {/if}
   </div>
+  <!-- eslint-disable-next-line svelte/no-at-html-tags -- static markup from code-block.ts -->
+  {@html COPY_STATUS}
 </div>
 
 <style>
@@ -141,6 +148,31 @@
   [role="tab"]:focus-visible,
   .code:focus-visible {
     outline-offset: -3px;
+  }
+
+  @media (max-width: 30rem) {
+    .bar {
+      padding: 0 0 0 0.75rem;
+    }
+
+    .tabs {
+      gap: 0.8rem;
+    }
+
+    [role="tab"] {
+      font-size: 0.78rem;
+    }
+  }
+
+  /* Forced colors paint a transparent border, so every tab would look selected. */
+  @media (forced-colors: active) {
+    [role="tab"] {
+      border-bottom-color: Canvas;
+    }
+
+    [role="tab"][aria-selected="true"] {
+      border-bottom-color: Highlight;
+    }
   }
 
   .panel {

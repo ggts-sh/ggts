@@ -5,19 +5,14 @@
 import { copyText } from "./clipboard";
 import { CHECK_ICON_SVG, COPY_ICON_SVG } from "./copy-icons";
 
-const RESET_MS = 2000;
-const COPIED = "Copied";
-const MANUAL = "Clipboard unavailable. Text selected for manual copy.";
+const COPIED = { message: "Copied", ms: 2000 };
+/** This message is in the flow of the page, so it does not cover the text to copy. */
+const MANUAL = { message: "Clipboard unavailable. Text selected for manual copy.", ms: 8000 };
 
-function show(
-  button: HTMLButtonElement,
-  status: Element,
-  { icon, label, message }: { icon: string; label: string; message: string },
-): void {
+function show(button: HTMLButtonElement, icon: string, label: string): void {
   const glyph = button.querySelector("svg");
   if (glyph !== null) glyph.outerHTML = icon;
   button.setAttribute("aria-label", label);
-  status.textContent = message;
 }
 
 /** Svelte attachment: copies the `[data-copy-source]` text of the clicked block. */
@@ -25,23 +20,25 @@ export function attachCopyControls(node: HTMLElement): () => void {
   const timers = new Map<HTMLButtonElement, ReturnType<typeof setTimeout>>();
 
   async function copy(button: HTMLButtonElement): Promise<void> {
+    const label = button.dataset["copy"];
     const block = button.closest("[data-copy-block]");
     const source = block?.querySelector("[data-copy-source]");
     const status = block?.querySelector('[role="status"]');
-    if (!source || !status) throw new Error("copy control outside a copy block");
+    if (label === undefined || !source || !status)
+      throw new Error("copy control outside a copy block");
 
     clearTimeout(timers.get(button));
-    const idle = { icon: COPY_ICON_SVG, label: button.dataset["copy"] ?? "", message: "" };
-    if ((await copyText(source.textContent ?? "", source)) === "manual") {
-      show(button, status, { ...idle, message: MANUAL });
-      return;
-    }
-    show(button, status, { icon: CHECK_ICON_SVG, label: COPIED, message: COPIED });
+    const copied = (await copyText(source.textContent, source)) === "copied";
+    const { message, ms } = copied ? COPIED : MANUAL;
+    show(button, copied ? CHECK_ICON_SVG : COPY_ICON_SVG, copied ? message : label);
+    status.classList.toggle("copy-status-manual", !copied);
+    status.textContent = message;
     timers.set(
       button,
       setTimeout(() => {
-        show(button, status, idle);
-      }, RESET_MS),
+        show(button, COPY_ICON_SVG, label);
+        status.textContent = "";
+      }, ms),
     );
   }
 

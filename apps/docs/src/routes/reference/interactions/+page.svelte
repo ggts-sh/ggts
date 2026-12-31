@@ -91,8 +91,8 @@
     width: min(100%, 40rem);
     min-height: 44px;
     margin-top: 0.4rem;
-    border: 1px solid var(--site-line);
-    border-radius: 0.45rem;
+    border: 1px solid var(--site-control-line);
+    border-radius: var(--site-radius);
     background: var(--site-wash);
     color: inherit;
     padding: 0.65rem 0.75rem;

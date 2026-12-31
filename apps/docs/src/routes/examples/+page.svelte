@@ -227,8 +227,6 @@
     align-items: end;
     gap: 0.75rem;
     margin-bottom: 2rem;
-    padding: 1rem 0;
-    border-block: 1px solid var(--site-line);
   }
 
   .filters label {
@@ -242,7 +240,7 @@
   .filters :is(input, select, button),
   .zero-results button {
     min-height: 44px;
-    border: 1px solid var(--site-line);
+    border: 1px solid var(--site-control-line);
     border-radius: 4px;
     background: var(--site-paper);
     color: var(--site-ink);

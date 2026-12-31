@@ -31,6 +31,7 @@ import {
   OG_HOME_WIDTH,
   readPngSize,
 } from "./docs-seo-image";
+import { siteColor } from "./site-tokens";
 
 const ROOT = resolve(import.meta.dir, "..");
 const OUT_FILE = join(ROOT, "apps", "docs", "static", "og", OG_HOME_FILENAME);
@@ -60,10 +61,8 @@ const FONT_FACES = [
   }),
 ].join("\n    ");
 
-/** The light docs shell tokens (`apps/docs/src/styles/tokens.css`). */
-const INK = "#1d2530";
-const MUTED = "#565f6b";
-const ACCENT = "#3558b8";
+const INK = siteColor("light", "ink");
+const ACCENT = siteColor("light", "accent");
 
 const BRAND_MARK_SVG = `<svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 ${String(BRAND_MARK_SIZE)} ${String(BRAND_MARK_SIZE)}" fill="${INK}" aria-hidden="true"><path d="${BRAND_MARK_AXES}"/>${BRAND_MARK_POINTS.map(
   ({ cx, cy, r }, i) =>
@@ -83,7 +82,7 @@ function cardHtml(chartSvg: string): string {
       width: ${String(OG_HOME_WIDTH)}px;
       height: ${String(OG_HOME_HEIGHT)}px;
       overflow: hidden;
-      background: #faf9f6;
+      background: ${siteColor("light", "paper")};
       color: ${INK};
       font-family: "Inter", Arial, sans-serif;
       -webkit-font-smoothing: antialiased;
@@ -115,14 +114,14 @@ function cardHtml(chartSvg: string): string {
     }
     .meta {
       margin: 44px 0 0;
-      color: ${MUTED};
+      color: ${siteColor("light", "muted")};
       font: 400 21px/1.6 "IBM Plex Mono", monospace;
     }
     .panel {
       padding: 22px 22px 14px;
-      border: 1px solid #e3e0d8;
+      border: 1px solid ${siteColor("light", "line")};
       border-radius: 12px;
-      background: #ffffff;
+      background: ${siteColor("light", "card")};
       line-height: 0;
     }
     .panel svg {

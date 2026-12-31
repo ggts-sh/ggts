@@ -144,46 +144,65 @@ test("the site uses Inter and IBM Plex Mono, and the charts do not", async ({ pa
   });
   expect(loaded).toContain("Inter");
   expect(loaded).toContain("IBM Plex Mono");
-  // No page style sets a chart token.
-  const chartTokens = await page.evaluate(() =>
-    [...document.styleSheets]
-      .flatMap((sheet) => [...sheet.cssRules])
-      .filter(
-        (rule) => rule instanceof CSSStyleRule && /^(:root|html|body)/.test(rule.selectorText),
-      )
-      .flatMap((rule) => [...(rule as CSSStyleRule).style])
-      .filter((name) => name.startsWith("--gg-")),
-  );
-  expect(chartTokens).toEqual([]);
 
   await page.goto("/examples/point/scatter-color");
   await waitForHydration(page);
   await settleVisualState(page);
-  expect(await family(".gg-plot-root svg text")).toBe("Roboto Condensed");
+  expect(await family("main svg text")).toBe("Roboto Condensed");
 });
 
 test("no style changes the color of a visited link", async ({ page }) => {
   // Browsers do not report the visited color, so read the style rules.
   for (const route of ["/", "/docs", "/examples", "/themes", "/palettes", "/reference"]) {
     await page.goto(route);
-    const rules = await page.evaluate(() => {
+    const visited = await page.evaluate(() => {
       const walk = (list: CSSRuleList): CSSRule[] =>
         [...list].flatMap((rule) =>
           "cssRules" in rule ? [rule, ...walk(rule.cssRules as CSSRuleList)] : [rule],
         );
       const all = [...document.styleSheets].flatMap((sheet) => walk(sheet.cssRules));
       const styles = all.filter((rule): rule is CSSStyleRule => rule instanceof CSSStyleRule);
-      return {
-        visited: styles
-          .filter((rule) => rule.selectorText.includes(":visited"))
-          .map((rule) => rule.cssText),
-        // The browser default for a visited link is purple; this rule replaces it.
-        link: styles.some((rule) => rule.selectorText === "a" && rule.style.color !== ""),
-      };
+      return styles
+        .filter((rule) => rule.selectorText.includes(":visited"))
+        .map((rule) => rule.cssText);
     });
-    expect(rules.visited, route).toEqual([]);
-    expect(rules.link, route).toBe(true);
+    expect(visited, route).toEqual([]);
+    // A link with the default blue of the browser gets its default purple, too.
+    const colors = await page
+      .getByRole("link")
+      .evaluateAll((links) => links.map((link) => getComputedStyle(link).color));
+    expect(colors, route).not.toContain("rgb(0, 0, 238)");
   }
+});
+
+test("site styles set no chart token on the page", async ({ page }) => {
+  await page.goto("/themes");
+  const tokens = await page.evaluate(() => {
+    const names = [...document.styleSheets]
+      .flatMap((sheet) => [...sheet.cssRules])
+      .flatMap((rule) => (rule instanceof CSSStyleRule ? [...rule.style] : []))
+      .filter((name) => name.startsWith("--gg-"));
+    const main = getComputedStyle(document.querySelector("main")!);
+    return names.filter((name) => main.getPropertyValue(name) !== "");
+  });
+  expect(tokens).toEqual([]);
+});
+
+test("the search dialog has no WCAG AA violation", async ({ page }) => {
+  await page.addInitScript({ content: axe.source });
+  await page.goto("/docs");
+  await waitForHydration(page);
+  await page.getByRole("button", { name: "Search documentation" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("combobox")).toBeFocused();
+  // axe reads the colors of the final state.
+  await dialog.evaluate((node) =>
+    Promise.all(node.getAnimations().map((animation) => animation.finished)),
+  );
+  expect(await violations(page)).toEqual([]);
+  await dialog.getByRole("combobox").fill("histogram");
+  await expect(dialog.getByRole("option").first()).toBeVisible();
+  expect(await violations(page)).toEqual([]);
 });
 
 test("the header shows the mark, the version, five tabs, and GitHub", async ({ page }) => {

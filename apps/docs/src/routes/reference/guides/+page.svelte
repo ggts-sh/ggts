@@ -164,7 +164,7 @@ guides({ color: guideLegend({ position: "bottom" }) })
   input[type="search"] {
     width: min(100%, 28rem);
     padding: 0.55rem 0.75rem;
-    border: 1px solid var(--site-line);
+    border: 1px solid var(--site-control-line);
     border-radius: 0.4rem;
     background: var(--site-wash, transparent);
     color: var(--site-ink);

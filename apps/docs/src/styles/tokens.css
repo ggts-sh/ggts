@@ -46,20 +46,17 @@
 }
 
 :root {
-  /* Surfaces: `paper` is the page, `card` sits above it, `wash` below it. */
+  /* `paper` is the page. `wash` is darker than the page in light mode and lighter in dark mode. */
   --site-paper: #faf9f6;
   --site-card: #ffffff;
   --site-wash: #f2f0ea;
   --site-line: #e3e0d8;
-  /* Borders of controls: 3:1 against the page. */
-  --site-control-line: #8b8f94;
+  /* Borders of controls: 3:1 or more against the page, the wash, and the card. */
+  --site-control-line: #858990;
   --site-ink: #1d2530;
   --site-muted: #565f6b;
   --site-accent: #3558b8;
   --site-on-accent: #ffffff;
-  --site-success: #1f6e4e;
-  --site-warning: #7d5200;
-  --site-error: #b42318;
 
   --site-code-paper: #f3f1eb;
   --site-code-ink: var(--site-ink);
@@ -83,7 +80,6 @@
 
   /* Motion — Emil curves; UI stays under 300ms except drawers */
   --site-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --site-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --site-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --site-duration-press: 140ms;
   --site-duration-popover: 160ms;
@@ -106,9 +102,6 @@
   --site-muted: #a9adb5;
   --site-accent: #8fabf5;
   --site-on-accent: #10131a;
-  --site-success: #6cc79c;
-  --site-warning: #e8bd6d;
-  --site-error: #ff8f85;
 
   --site-code-paper: #1e2126;
   --site-code-comment: #9ba1aa;

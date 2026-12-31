@@ -130,7 +130,6 @@
 
   .hero-fast {
     margin-right: 0.1em;
-    color: var(--site-accent);
     font-style: italic;
   }
 

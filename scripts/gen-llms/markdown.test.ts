@@ -37,7 +37,7 @@ describe("renderMarkdown", () => {
     const html = renderMarkdown('```json fragment\n{"x": 1}\n```\n\n```sh\nbunx ggts\n```');
     expect(html.match(/<button type="button"[^>]*aria-label="Copy code"/g)).toHaveLength(2);
     expect(html.match(/role="status"/g)).toHaveLength(2);
-    expect(html.match(/<pre tabindex="0">/g)).toHaveLength(2);
+    expect(html.match(/<pre tabindex="0"/g)).toHaveLength(2);
   });
 
   it("renders a prompt fence as a labelled callout, not as code", () => {

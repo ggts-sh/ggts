@@ -278,8 +278,8 @@
     font: inherit;
     color: var(--site-ink);
     background: var(--site-paper);
-    border: 1px solid var(--site-line);
-    border-radius: 0;
+    border: 1px solid var(--site-control-line);
+    border-radius: var(--site-radius);
     padding: 0.45rem 0.6rem;
     min-height: 44px;
   }
@@ -314,7 +314,6 @@
 
   .learning-path {
     padding-block: clamp(2rem, 5vw, 3.5rem);
-    border-top: 1px solid var(--site-line);
   }
 
   .learning-path ul {
