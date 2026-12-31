@@ -1,5 +1,35 @@
 # @ggts-sh/spec
 
+## 0.65.0
+
+### Minor Changes
+
+- 7450df8: Remove the exports that only ggts used from the root entries: TypeBox schemas,
+  reference tables, limit constants, palette arrays, single pipeline steps, and
+  helpers of the adapters. Components, builders, validators, `runPipeline()`,
+  `renderToSVGString()`, `registerAll()`, and the CLI are unchanged.
+
+  `@ggts-sh/react` now exports `COMPOSITION_DIAGNOSTIC_CATALOG` and the types of the
+  diagnostics that `ondiagnostic` receives.
+
+  Migration: <https://ggts.sh/guide/upgrading#root-entries-export-only-the-public-api>
+
+- 2d34ffd: Publish the `PortableSpec` JSON Schema as version 1. Import it from
+  `@ggts-sh/spec/schema/v1.json`, or read <https://ggts.sh/schema/v1.json>.
+  `schema/v0.json` returns the same document, so existing package
+  imports and ggts.sh links work.
+
+  Migration: none — additive
+
+### Patch Changes
+
+- e1bf885: Remove the `@lifecycle` comments from the package entry points. The packages
+  follow Semantic Versioning, and `@experimental` or `@deprecated` marks an
+  exception on the export itself. The skill links to the defaults-editions section
+  of the production guide.
+
+  Migration: none — internal comments and skill text; no export changes.
+
 ## 0.64.1
 
 ### Patch Changes
