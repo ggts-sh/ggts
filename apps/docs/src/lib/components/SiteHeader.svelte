@@ -9,16 +9,13 @@
     type DocsAppearance,
   } from "$lib/docs-appearance";
   import { primaryNavLinks } from "$lib/primary-nav-links";
-  import { primaryNavigationOwner } from "$lib/routes-nav";
-  import type { DocsRouteMetadata } from "$lib/route-types";
   import type { Component } from "svelte";
 
   import BrandMark from "./BrandMark.svelte";
 
   type SiteSearchApi = { open: (trigger: HTMLElement) => void };
 
-  const { path, route }: { path: string; route?: DocsRouteMetadata } = $props();
-  const owner = $derived(primaryNavigationOwner(route));
+  const { path }: { path: string } = $props();
 
   let menu = $state<HTMLDialogElement>();
   let search = $state<SiteSearchApi | undefined>();
@@ -28,7 +25,7 @@
   let pendingSearchTrigger = $state<HTMLElement | null>(null);
   let appearance = $state<DocsAppearance>("light");
 
-  const links = $derived(primaryNavLinks(path, owner));
+  const links = $derived(primaryNavLinks(path));
 
   function syncAppearance(): void {
     appearance = readDocsAppearance();

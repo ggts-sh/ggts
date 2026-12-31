@@ -1,53 +1,52 @@
 <script lang="ts">
   import { base } from "$app/paths";
 
-  import { guideNavBlocks, guideSectionDomId } from "$lib/catalog/guide";
-  import type { GuideNavigationGroup } from "$lib/route-types";
+  import {
+    headingPage,
+    NAVIGATION,
+    type NavigationEntry,
+    type NavigationOwner,
+  } from "$lib/catalog/navigation";
 
   const {
-    groups,
+    owner,
     path,
-    label = "Guide chapters",
     onNavigate,
   }: {
-    groups: readonly GuideNavigationGroup[];
+    owner: NavigationOwner;
     path: string;
-    label?: string;
     onNavigate?: () => void;
   } = $props();
 
-  const blocks = $derived(guideNavBlocks(groups));
+  // The rail and the dialog both hold a sidebar, so each heading id needs its own prefix.
+  const uid = $props.id();
 </script>
 
-<nav class="docs-sidebar" aria-label={label}>
-  {#each blocks as block (block.kind === "section" ? block.section : block.key)}
-    {#if block.kind === "section"}
-      <section aria-labelledby={guideSectionDomId(block.section)}>
-        <h2 id={guideSectionDomId(block.section)}>{block.section}</h2>
+{#snippet link(entry: NavigationEntry)}
+  <a
+    href={`${base}${entry.path}`}
+    aria-current={entry.path === path ? "page" : undefined}
+    onclick={onNavigate}>{entry.label}</a
+  >
+{/snippet}
+
+<nav
+  class="docs-sidebar"
+  aria-label={owner === "docs" ? "Docs pages" : "Reference pages"}
+>
+  {#each NAVIGATION[owner] as group, index (group.heading)}
+    {@const page = headingPage(group)}
+    <section aria-labelledby={`${uid}-${String(index)}`}>
+      <h2 id={`${uid}-${String(index)}`}>
+        {#if page}{@render link(page)}{:else}{group.heading}{/if}
+      </h2>
+      {#if !page}
         <ul>
-          {#each block.entries as entry (entry.path)}
-            <li>
-              <a
-                href={`${base}${entry.path}`}
-                aria-current={entry.path === path ? "page" : undefined}
-                onclick={onNavigate}>{entry.label}</a
-              >
-            </li>
+          {#each group.entries as entry (entry.path)}
+            <li>{@render link(entry)}</li>
           {/each}
         </ul>
-      </section>
-    {:else}
-      <ul>
-        {#each block.entries as entry (entry.path)}
-          <li>
-            <a
-              href={`${base}${entry.path}`}
-              aria-current={entry.path === path ? "page" : undefined}
-              onclick={onNavigate}>{entry.label}</a
-            >
-          </li>
-        {/each}
-      </ul>
-    {/if}
+      {/if}
+    </section>
   {/each}
 </nav>

@@ -24,52 +24,112 @@ test("Getting started is a markdown guide with install and a complete file", asy
   await expectNoDocumentOverflow(page);
 });
 
-test("Docs landing and sidebar expose the full path without duplicate Reference", async ({
+const DOCS_PAGES = [
+  "Getting started",
+  "Statistics & positions",
+  "Scales & guides",
+  "Dates",
+  "Facets & coordinates",
+  "Interactions",
+  "Production",
+  "Agent sandboxes",
+];
+
+const REFERENCE_PAGES = [
+  "Geoms",
+  "Stats",
+  "Positions",
+  "Scales",
+  "Guides",
+  "Axes",
+  "Labels",
+  "Labs",
+  "Coords",
+  "Themes",
+  "Palettes",
+  "Interactions",
+  "CLI",
+  "Errors",
+  "Advisories",
+];
+
+test("the Docs sidebar groups the guides by task, and Reference has its own sidebar", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/docs?theme=light");
 
-  // Flat chapter index — only Reference keeps a section heading.
   const index = page.getByRole("navigation", { name: "Documentation guides" });
-  await expect(index.getByRole("heading", { level: 2 })).toHaveText(["Reference"]);
-  await expect(index.getByRole("heading", { name: "Start" })).toHaveCount(0);
-  await expect(index.getByRole("heading", { name: "Core grammar" })).toHaveCount(0);
-  await expect(index.getByRole("heading", { name: "Interaction" })).toHaveCount(0);
-  await expect(index.getByRole("heading", { name: "Production" })).toHaveCount(0);
-  await expect(index.getByRole("heading", { name: "Release" })).toHaveCount(0);
-  await expect(index.getByRole("link", { name: /Getting started/ })).toBeVisible();
-  await expect(index.getByRole("link", { name: /Data and mappings/ })).toHaveCount(0);
-  await expect(index.getByRole("link", { name: /Dates without preprocessing/ })).toBeVisible();
-  // Accessible name includes the description span after the title.
-  await expect(index.getByRole("link", { name: /^Interactions\b/ })).toBeVisible();
-  await expect(index.getByRole("link", { name: /^Production\b/ })).toBeVisible();
-  await expect(index.getByRole("link", { name: /Errors reference/ })).toBeVisible();
-  await expect(index.getByRole("link", { name: /Upgrade guide/ })).toBeVisible();
-  await expect(index.getByRole("link", { name: /Migrating pre-0.1/ })).toHaveCount(0);
+  await expect(index.getByRole("heading", { level: 2 })).toHaveText([
+    "Start",
+    "Core grammar",
+    "Agents",
+  ]);
+  await expect(index.getByRole("link").locator("strong")).toHaveText(DOCS_PAGES);
 
-  const sidebar = page.getByRole("navigation", { name: "Guide chapters" });
-  await expect(sidebar.getByRole("heading", { level: 2 })).toHaveText(["Reference"]);
-  await expect(sidebar.getByRole("heading", { name: "Start" })).toHaveCount(0);
-  await expect(sidebar.getByRole("heading", { name: "Core grammar" })).toHaveCount(0);
-  // Overview + consolidated guide/reference chapters (Scales + Coords + Labs/Axes/Labels + Themes/Palettes).
-  await expect(sidebar.getByRole("link")).toHaveCount(26);
-  await expect(sidebar.getByRole("link", { name: "Dates without preprocessing" })).toBeVisible();
+  const docs = page.getByRole("navigation", { name: "Docs pages" });
+  await expect(docs.getByRole("heading", { level: 2 })).toHaveText([
+    "Start",
+    "Core grammar",
+    "Interactions",
+    "Production",
+    "Agents",
+  ]);
+  await expect(docs.getByRole("link")).toHaveText(DOCS_PAGES);
   await expectNoDocumentOverflow(page);
 
-  await page.goto("/guide/errors?theme=light");
-  await expect(
-    page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Reference" }),
-  ).toHaveAttribute("aria-current", "page");
-  await expect(
-    page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Docs" }),
-  ).not.toHaveAttribute("aria-current", "page");
+  await page.goto("/reference?theme=light");
+  const reference = page.getByRole("navigation", { name: "Reference pages" });
+  await expect(reference.getByRole("heading", { level: 2 })).toHaveText(["Reference"]);
+  await expect(reference.getByRole("link")).toHaveText(REFERENCE_PAGES);
+  await expect(docs).toHaveCount(0);
 
-  await page.goto("/guide/interaction-reference?theme=light");
+  const primary = page.getByRole("navigation", { name: "Primary" });
+  for (const path of ["/guide/errors", "/guide/interaction-reference"]) {
+    await page.goto(`${path}?theme=light`);
+    await expect(reference, path).toBeVisible();
+    await expect(primary.getByRole("link", { name: "Reference" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(primary.getByRole("link", { name: "Docs" })).not.toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Reference");
+  }
+});
+
+test("a guide has a Markdown copy, and Copy for AI writes it to the clipboard", async ({
+  page,
+  context,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "Only Chromium lets a test read the clipboard");
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.goto("/guide/scales-guides?theme=light");
+  await waitForHydration(page);
+
+  const link = page.getByRole("link", { name: "Markdown", exact: true });
+  const response = await page.request.get((await link.getAttribute("href"))!);
+  expect(response.ok()).toBe(true);
+  const markdown = await response.text();
+  expect(markdown).toMatch(/^# Scales and guides\n/);
+  expect(markdown).toContain("/schema/v1.json)");
+
+  await page.getByRole("button", { name: "Copy for AI" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Copied" })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(markdown);
+});
+
+test("Copy for AI points to the Markdown page when the request fails", async ({ page }) => {
+  await page.goto("/guide/scales-guides?theme=light");
+  await waitForHydration(page);
+  await page.route("**/guide/scales-guides.md", (route) => route.abort());
+  await page.getByRole("button", { name: "Copy for AI" }).click();
   await expect(
-    page.getByRole("navigation", { name: "Primary" }).getByRole("link", { name: "Reference" }),
-  ).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText("Reference");
+    page.getByRole("status").filter({ hasText: "Copy failed. Open the Markdown page." }),
+  ).toBeVisible();
 });
 
 test("prerendered Docs and getting-started remain useful without JavaScript", async ({
@@ -139,21 +199,13 @@ for (const chapter of [
     heading: "Production",
     evidence: "/reference/cli",
   },
-  {
-    group: "release",
-    path: "/guide/upgrading",
-    heading: "Upgrade guide",
-    evidence: "/guide/production#defaults-editions",
-  },
 ] as const) {
   test(`${chapter.group} chapter keeps evidence and sequence navigation`, async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`${chapter.path}?theme=light`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(chapter.heading);
     await expect(page.getByRole("navigation", { name: "On this page" }).first()).toBeVisible();
-    await expect(
-      page.getByRole("navigation", { name: "Previous and next chapters" }),
-    ).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Previous and next pages" })).toBeVisible();
     await expect(page.locator(`a[href$="${chapter.evidence}"]`).first()).toBeVisible();
     await expect(page.locator(".guide-code-classification")).toHaveCount(0);
     await expectNoDocumentOverflow(page);

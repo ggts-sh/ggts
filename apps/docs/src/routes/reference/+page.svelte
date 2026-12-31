@@ -1,160 +1,18 @@
 <script lang="ts">
-  import { base } from "$app/paths";
+  import PageIndex from "$lib/components/PageIndex.svelte";
+
+  import type { PageProps } from "./$types";
+
+  const { data }: PageProps = $props();
 </script>
 
-<article class="reference-landing" aria-labelledby="reference-heading">
-  <header>
-    <h1 id="reference-heading">Reference</h1>
-    <p>
-      Public contracts for geoms, guides, labs, axes, labels, interactions, CLI,
-      diagnostics, and schema.
-    </p>
-  </header>
-
-  <nav aria-label="Reference sections">
-    <a href={`${base}/reference/geoms`}>
-      <strong>Geoms</strong>
-      <span
-        >Every Geom* component: defaults, stats, positions, and params from the
-        schema.</span
-      >
-    </a>
-    <a href={`${base}/reference/stats`}>
-      <strong>Stats</strong>
-      <span
-        >Every statistical transform: after_stat columns and compatible geoms.</span
-      >
-    </a>
-    <a href={`${base}/reference/positions`}>
-      <strong>Positions</strong>
-      <span
-        >Every position adjustment: stack, dodge, jitter params, and compatible
-        geoms.</span
-      >
-    </a>
-    <a href={`${base}/reference/scales`}>
-      <strong>Scales</strong>
-      <span
-        >Every Scale* component: position, color/fill, and style channels with
-        params and guides.</span
-      >
-    </a>
-    <a href={`${base}/reference/coords`}>
-      <strong>Coords</strong>
-      <span
-        >Every Coord* shell: cartesian, flip, transform, fixed, and sf with
-        helpers and props.</span
-      >
-    </a>
-    <a href={`${base}/reference/guides`}>
-      <strong>Guides and legends</strong>
-      <span
-        >GuideLegend, GuideColorbar, GuideColorsteps, GuideAxis, and GuideNone:
-        channels, props, and helpers.</span
-      >
-    </a>
-    <a href={`${base}/reference/labs`}>
-      <strong>Labs</strong>
-      <span
-        >Title, subtitle, caption, and per-aesthetic axis/legend titles.</span
-      >
-    </a>
-    <a href={`${base}/reference/axes`}>
-      <strong>Axes and ticks</strong>
-      <span
-        >GuideAxis, scale breaks/labels, band layout, collision, and theme
-        grids.</span
-      >
-    </a>
-    <a href={`${base}/reference/labels`}>
-      <strong>Labels</strong>
-      <span
-        >Plot chrome vs tick labels vs GeomText / GeomLabel / SF label geoms.</span
-      >
-    </a>
-    <a href={`${base}/reference/interactions`}>
-      <strong>Interaction reference</strong>
-      <span>Capabilities, events, diagnostics, accessibility defaults.</span>
-    </a>
-    <a href={`${base}/reference/themes`}>
-      <strong>Themes</strong>
-      <span
-        >Theme* components, role tokens, CSS variables, and interaction chrome.</span
-      >
-    </a>
-    <a href={`${base}/reference/palettes`}>
-      <strong>Palettes</strong>
-      <span
-        >Named schemes as scale inputs: categorical and sequential catalogs.</span
-      >
-    </a>
-    <a href={`${base}/reference/cli`}>
-      <strong>CLI reference</strong>
-      <span>Flags, streams, diagnostics, exit classes.</span>
-    </a>
-    <a href={`${base}/guide/errors`}>
-      <strong>Errors reference</strong>
-      <span>Validation, pipeline, interaction, and CLI diagnostics.</span>
-    </a>
-    <a href={`${base}/guide/advisories`}>
-      <strong>Advisories</strong>
-      <span>Valid-but-questionable specs and disclosed heuristics.</span>
-    </a>
-    <a href={`${base}/guide/production#defaults-editions`}>
-      <strong>Defaults editions</strong>
-      <span>How a stored spec keeps its default look.</span>
-    </a>
-    <a href={`${base}/kyoto-sakura.json`}>
-      <strong><code>@ggts-sh/core/data</code></strong>
-      <span>
-        Bundled datasets. <code>kyotoSakura</code>, <code>palmerPenguins</code>,
-        <code>mpg</code>, <code>chocolateBars</code>,
-        <code>coffeeRatings</code>,
-        <code>beerProduction</code>, <code>fastfoodMenu</code>. Also served as
-        JSON.
-      </span>
-    </a>
-    <a href={`${base}/schema/v1.json`}>
-      <strong>PortableSpec JSON Schema</strong>
-      <span>Machine-readable constrained specification.</span>
-    </a>
-  </nav>
+<article aria-labelledby="reference-heading">
+  <h1 id="reference-heading">Reference</h1>
+  <PageIndex groups={data.groups} label="Reference sections" />
 </article>
 
 <style>
   h1 {
-    margin: 0;
-  }
-
-  header p {
-    max-width: 42rem;
-    margin: 1rem 0 0;
-    color: var(--site-muted);
-  }
-
-  nav {
-    display: grid;
-    margin-top: 1.5rem;
-  }
-
-  nav a {
-    display: grid;
-    padding: 0.5rem 0;
-    color: var(--site-ink);
-    text-decoration: none;
-    gap: 0.15rem;
-  }
-
-  nav strong {
-    font-weight: 600;
-  }
-
-  nav a:hover strong {
-    text-decoration: underline;
-  }
-
-  nav span {
-    color: var(--site-muted);
-    font-size: 0.95rem;
+    margin: 0 0 1.75rem;
   }
 </style>

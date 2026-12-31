@@ -1,14 +1,9 @@
 /**
  * Minimal markdown renderer for guide sections (headings, paragraphs, fenced
- * code, inline code, links, unordered lists). Shared by docs pages and llms
- * surfaces via gen-llms.
+ * code, inline code, links, unordered lists).
  */
 import { codeBlockHtml, promptCalloutHtml } from "../apps/docs/src/lib/code-block";
 import { escapeHtml } from "./highlight-code";
-
-// Minimal markdown renderer (headings, paragraphs, fenced code, inline code,
-// links, unordered lists) — enough for the guide sections below, nothing more.
-// ---------------------------------------------------------------------------
 
 function inline(s: string, base: string): string {
   let out = escapeHtml(s);

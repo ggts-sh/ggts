@@ -20,6 +20,7 @@
     "check:examples": "bun node_modules/.bin/tsrs -p examples --noEmit",
     "examples:compare": "bun run --bun --filter @ggts-sh/examples compare",
     "check:docs": "cd apps/docs && bun run --bun check",
+    "check:guide-snippets": "bun scripts/check-guide-snippets.ts",
     "check:pages-links": "bun scripts/check-pages-links.ts",
     "docs:routes:gen": "bun scripts/gen-docs-routes.ts",
     "docs:routes:check": "bun scripts/gen-docs-routes.ts --check",

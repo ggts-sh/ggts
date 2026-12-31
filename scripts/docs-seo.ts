@@ -1,3 +1,4 @@
+import { navigationLabel, navigationOwner } from "../apps/docs/src/lib/catalog/navigation";
 import sveltePackage from "../packages/svelte/package.json";
 
 import { buildDocsCrumbs } from "./docs-breadcrumbs";
@@ -11,8 +12,6 @@ export interface SeoRoute {
   description: string;
   canonicalPath: string;
   shell: "site" | "docs";
-  navigation?: { section: string; label: string };
-  primaryNavigationOwner?: "reference";
 }
 
 export interface SeoImage {
@@ -73,11 +72,8 @@ export function buildSeoDocument(route: SeoRoute, canonicalBase: string): SeoDoc
     );
   }
   if (route.shell === "docs") {
-    const reference =
-      route.primaryNavigationOwner === "reference" ||
-      route.path.startsWith("/reference") ||
-      route.navigation?.section === "Reference";
-    const title = route.navigation?.label ?? route.title.replace(" — ggts", "");
+    const reference = navigationOwner(route.path) === "reference";
+    const title = navigationLabel(route.path) ?? route.title.replace(" — ggts", "");
     const crumbs = buildDocsCrumbs(route.path, title, reference);
     // Single-crumb pages (e.g. /reference alone) skip BreadcrumbList.
     if (crumbs.length > 1) {

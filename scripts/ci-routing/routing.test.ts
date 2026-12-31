@@ -105,14 +105,12 @@ describe("classifyChangedPaths", () => {
     expect(plan.vr).toBe(false);
   });
 
-  test("llms module siblings stay on the docs lane (pages) without forcing VR", () => {
+  test("guide builders and agent feeds stay on the docs lane (pages) without forcing VR", () => {
     for (const file of [
       "scripts/gen-llms.ts",
-      "scripts/llms-diagnostic-docs.ts",
-      "scripts/llms-markdown.ts",
-      "scripts/llms-guide-content.ts",
-      "scripts/llms-guide/getting-started.ts",
-      "scripts/llms-guide/interactions.ts",
+      "scripts/diagnostic-guides.ts",
+      "scripts/guide-markdown.ts",
+      "scripts/guide-pages.ts",
     ]) {
       const flags = classifyChangedPaths([file]);
       expect(flags.docs, file).toBe(true);
@@ -131,7 +129,8 @@ describe("classifyChangedPaths", () => {
       "apps/docs/src/lib/guide.ts",
       "apps/docs/src/lib/catalog/docs-tasks.ts",
       "apps/docs/src/lib/generated/routes.ts",
-      "apps/docs/src/lib/generated/guide-navigation.ts",
+      "apps/docs/src/lib/catalog/navigation.ts",
+      "apps/docs/src/content/guide/getting-started.md",
       "apps/docs/src/lib/generated/search-index.ts",
       "apps/docs/src/lib/generated/gallery-previews.ts",
     ]) {
@@ -141,8 +140,8 @@ describe("classifyChangedPaths", () => {
     }
   });
 
-  test("guide-navigation projection schedules docs site without VR", () => {
-    const path = "apps/docs/src/lib/generated/guide-navigation.ts";
+  test("a sidebar change schedules docs site without VR", () => {
+    const path = "apps/docs/src/lib/catalog/navigation.ts";
     const plan = planJobs(classifyChangedPaths([path]));
     expect(plan.docs_site).toBe(true);
     expect(plan.svelte_check).toBe(true);

@@ -1,0 +1,202 @@
+/**
+ * Typechecks the React, Svelte, and TypeScript snippets of the guide pages
+ * against the built packages.
+ *
+ * A `complete` snippet must compile as the reader sees it. A `fragment` can
+ * leave out its imports and the declaration of its data: this script adds the
+ * import of each component and helper that the fragment uses, and `PRELUDE`
+ * declares the data. Any other unknown name is an error.
+ *
+ * The upgrade guide shows old code, so it is not here.
+ * `migration-fixtures.test.ts` checks its Svelte blocks.
+ */
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+import * as spec from "@ggts-sh/spec";
+
+import { codeBlocks } from "./guide-code-contract.ts";
+import { GUIDE_PAGES } from "./guide-files.ts";
+
+interface Snippet {
+  /** The guide, and the position of the snippet in it. */
+  name: string;
+  language: string;
+  source: string;
+  complete: boolean;
+}
+
+/** `examples` depends on every package that a snippet can import. */
+const EXAMPLES_DIR = join(import.meta.dir, "..", "examples");
+const OUT_DIR = join(EXAMPLES_DIR, ".guide-snippets");
+
+const ROWS = "Record<string, string | number>[]";
+/** The type of each value that a fragment can use without a declaration. */
+const PRELUDE = {
+  data: ROWS,
+  rows: ROWS,
+  cars: ROWS,
+  mpg: ROWS,
+  grid: ROWS,
+  scatter: ROWS,
+  regions: ROWS,
+  rates: ROWS,
+  fortified: ROWS,
+  spec: 'import("@ggts-sh/spec").PortableSpec',
+  guides: 'import("@ggts-sh/spec").GuidesSpec',
+  selectedKeys: "readonly PropertyKey[]",
+  selectedDomain: "unknown",
+};
+type PreludeName = keyof typeof PRELUDE;
+
+/** Snippets with a type error. The run fails if the typecheck accepts one. */
+const CONTROLS: readonly Snippet[] = [
+  {
+    name: "control-props",
+    language: "svelte",
+    source: '<GeomPoint alpha="wide" />',
+    complete: false,
+  },
+  {
+    name: "control-component",
+    language: "svelte",
+    source: "<GeomNoSuchMark />",
+    complete: false,
+  },
+  {
+    name: "control-ts",
+    language: "ts",
+    source: "gg(rows, aes({ x: 1 })).spec();",
+    complete: false,
+  },
+  {
+    name: "control-complete",
+    language: "ts",
+    source: 'import { gg } from "@ggts-sh/spec";\ngg(rows).spec();',
+    complete: true,
+  },
+  {
+    name: "control-tsx",
+    language: "tsx",
+    source: 'import { GGPlot } from "@ggts-sh/react";\nexport const chart = <GGPlot spec={1} />;',
+    complete: true,
+  },
+];
+
+function guideSnippets(): Snippet[] {
+  return GUIDE_PAGES.filter((page) => page.slug !== "upgrading").flatMap((page) =>
+    codeBlocks(page.markdown).flatMap(({ language, source, classification }, index) =>
+      ["ts", "tsx", "svelte"].includes(language)
+        ? [
+            {
+              name: `${page.slug}-${String(index + 1)}`,
+              language,
+              source,
+              complete: classification === "complete",
+            },
+          ]
+        : [],
+    ),
+  );
+}
+
+/** Adds code to the first line, so the line numbers of the snippet do not change. */
+function program({ language, source, complete }: Snippet): string {
+  if (complete) return source;
+  const declared = new Set(
+    [...source.matchAll(/import (?:type )?\{([^}]*)\}|(?:const|let|snippet) (\w+)/g)].flatMap(
+      ([, imported, local]) =>
+        local === undefined
+          ? imported!.split(",").map((name) => name.replace(/^\s*type\s/, "").trim())
+          : [local],
+    ),
+  );
+  const missing = (pattern: RegExp) =>
+    [...new Set([...source.matchAll(pattern)].map((match) => match[1]!))].filter(
+      (name) => !declared.has(name),
+    );
+  const helpers = missing(/\b([a-z]\w*)\(/g).filter((name) => name in spec);
+  const components = language === "svelte" ? missing(/<([A-Z]\w*)/g) : [];
+  const values = (Object.keys(PRELUDE) as PreludeName[]).filter(
+    (name) => !declared.has(name) && new RegExp(`\\b${name}\\b`).test(source),
+  );
+  const added =
+    (helpers.length > 0 ? `import { ${helpers.join(", ")} } from "@ggts-sh/spec"; ` : "") +
+    (components.length > 0 ? `import { ${components.join(", ")} } from "@ggts-sh/svelte"; ` : "") +
+    values.map((name) => `let ${name} = null! as ${PRELUDE[name]}; `).join("");
+  if (language !== "svelte") return `${added}export {}; ${source}\n`;
+  return source.startsWith('<script lang="ts">')
+    ? source.replace('<script lang="ts">', `<script lang="ts">${added}`)
+    : `<script lang="ts">${added}</script>${source}\n`;
+}
+
+const snippets = [...guideSnippets(), ...CONTROLS];
+rmSync(OUT_DIR, { recursive: true, force: true });
+mkdirSync(OUT_DIR);
+writeFileSync(
+  join(OUT_DIR, "tsconfig.json"),
+  JSON.stringify({
+    extends: "../tsconfig.json",
+    // A reader has `strict`, not the further checks of this repository.
+    compilerOptions: {
+      exactOptionalPropertyTypes: false,
+      noPropertyAccessFromIndexSignature: false,
+      noUncheckedIndexedAccess: false,
+    },
+    include: ["./*"],
+  }),
+);
+for (const snippet of snippets) {
+  writeFileSync(join(OUT_DIR, `${snippet.name}.${snippet.language}`), program(snippet));
+}
+
+const check = Bun.spawnSync(
+  [
+    process.execPath,
+    "--bun",
+    join(EXAMPLES_DIR, "..", "apps", "docs", "node_modules", ".bin", "svelte-check"),
+    "--workspace",
+    OUT_DIR,
+    "--tsconfig",
+    join(OUT_DIR, "tsconfig.json"),
+    "--threshold",
+    "error",
+    "--output",
+    "machine-verbose",
+  ],
+  { stderr: "inherit" },
+);
+
+interface Diagnostic {
+  type: string;
+  filename: string;
+  start: { line: number };
+  message: string;
+}
+const errors = check.stdout
+  .toString()
+  .split("\n")
+  .flatMap((line): Diagnostic[] => {
+    const json = /^\d+ (\{.*\})$/.exec(line)?.[1];
+    return json === undefined ? [] : [JSON.parse(json) as Diagnostic];
+  })
+  .filter((diagnostic) => diagnostic.type === "ERROR");
+
+const failed = new Set(errors.map(({ filename }) => filename.replace(/\.\w+$/, "")));
+const accepted = CONTROLS.filter((control) => !failed.has(control.name));
+if (accepted.length > 0) {
+  console.error(check.stdout.toString());
+  throw new Error(
+    `The typecheck accepts wrong code: ${accepted.map(({ name }) => name).join(", ")}`,
+  );
+}
+
+const problems = errors.filter(({ filename }) => !filename.startsWith("control-"));
+for (const { filename, start, message } of problems) {
+  const source = snippets.find((snippet) => filename.startsWith(`${snippet.name}.`))?.source;
+  console.error(`${filename}:${String(start.line + 1)}: ${message}`);
+  console.error(`    ${source?.split("\n")[start.line] ?? ""}`);
+}
+if (problems.length > 0) process.exit(1);
+rmSync(OUT_DIR, { recursive: true });
+console.log(`${String(snippets.length - CONTROLS.length)} guide snippets pass the typecheck`);

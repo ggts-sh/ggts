@@ -121,16 +121,14 @@ test("desktop docs shell exposes chapter, breadcrumb, contents, and sequence nav
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(GUIDE_ROUTE);
 
-  const chapters = page.getByRole("navigation", { name: "Guide chapters" });
+  const chapters = page.getByRole("navigation", { name: "Docs pages" });
   await expect(chapters).toBeVisible();
-  // Overview + consolidated guide/reference chapters (Scales + Coords + Labs/Axes/Labels + Themes/Palettes).
-  await expect(chapters.getByRole("link")).toHaveCount(26);
-  await expect(chapters.getByRole("link", { name: "Dates without preprocessing" })).toBeVisible();
+  await expect(chapters.locator('[aria-current="page"]')).toHaveText("Getting started");
   await expect(page.getByRole("navigation", { name: "Breadcrumb" })).toContainText(
     "Getting started",
   );
   await expect(page.getByRole("navigation", { name: "On this page" })).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Previous and next chapters" })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Previous and next pages" })).toBeVisible();
 });
 
 test("mobile header and docs navigation are explicit, reachable controls", async ({ page }) => {
@@ -158,7 +156,7 @@ test("mobile header and docs navigation are explicit, reachable controls", async
   );
   await chapterMenu.click();
   const chapterDialog = page.locator("dialog.chapter-dialog");
-  await expect(chapterDialog.getByRole("navigation", { name: "Guide chapters" })).toBeVisible();
+  await expect(chapterDialog.getByRole("navigation", { name: "Docs pages" })).toBeVisible();
   await page.setViewportSize({ width: 1280, height: 760 });
   await expect(chapterDialog).toBeVisible();
   await chapterDialog.getByRole("button", { name: "Close docs navigation" }).click();

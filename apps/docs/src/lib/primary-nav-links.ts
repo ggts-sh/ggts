@@ -1,4 +1,4 @@
-export type PrimaryNavOwner = "docs" | "reference";
+import { navigationOwner } from "./catalog/navigation";
 
 export type PrimaryNavLink = {
   readonly label: string;
@@ -7,7 +7,8 @@ export type PrimaryNavLink = {
 };
 
 /** Primary site chrome links shared by desktop nav and the mobile menu. */
-export function primaryNavLinks(path: string, owner?: PrimaryNavOwner): readonly PrimaryNavLink[] {
+export function primaryNavLinks(path: string): readonly PrimaryNavLink[] {
+  const owner = navigationOwner(path);
   return [
     {
       label: "Docs",

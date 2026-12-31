@@ -1,25 +1,12 @@
 import { DOCS_ROUTES } from "./generated/routes.js";
-import type { DocsRouteMetadata } from "./route-types.js";
+import { NAVIGATION, type NavigationOwner } from "./catalog/navigation.js";
+import type { DocsRouteMetadata, PageIndexGroup } from "./route-types.js";
 
-// Re-export the thin client surface so server tests and scripts can keep one
-// import path. Client chrome must import from `$lib/routes-nav` instead so
-// DOCS_ROUTES stays out of the layout graph.
-export {
-  GUIDE_NAVIGATION,
-  primaryNavigationOwner,
-  type PrimaryNavigationOwner,
-} from "./routes-nav.js";
 export { DOCS_ROUTES };
 
 const ROUTES: readonly DocsRouteMetadata[] = DOCS_ROUTES;
 const ROUTES_BY_PATH = new Map<string, DocsRouteMetadata>(
   ROUTES.map((route) => [route.path, route]),
-);
-const GUIDES = ROUTES.filter((route) => route.navigation !== undefined).toSorted(
-  (a, b) => (a.navigation?.order ?? 0) - (b.navigation?.order ?? 0),
-);
-const GUIDE_INDEX_BY_PATH = new Map<string, number>(
-  GUIDES.map((route, index) => [route.path, index]),
 );
 
 export function routePath(pathname: string, base: string): string {
@@ -41,16 +28,14 @@ export function sitemapRoutes(): DocsRouteMetadata[] {
   return ROUTES.filter((route) => route.sitemap);
 }
 
-export function guideSequence(path: string): {
-  previous?: DocsRouteMetadata;
-  next?: DocsRouteMetadata;
-} {
-  const index = GUIDE_INDEX_BY_PATH.get(path);
-  if (index === undefined) return {};
-  const previous = GUIDES[index - 1];
-  const next = GUIDES[index + 1];
-  return {
-    ...(previous !== undefined && { previous }),
-    ...(next !== undefined && { next }),
-  };
+/** The groups of a sidebar, with the description of each page for the landing page. */
+export function pageIndex(owner: NavigationOwner): PageIndexGroup[] {
+  return NAVIGATION[owner].map(({ heading, entries }) => ({
+    heading,
+    entries: entries.map(({ path, label }) => {
+      const route = findDocsRoute(path);
+      if (route === undefined) throw new Error(`The sidebar lists ${path}, which has no route`);
+      return { path, label, description: route.description };
+    }),
+  }));
 }

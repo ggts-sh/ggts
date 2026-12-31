@@ -52,6 +52,14 @@ describe("JOB_CONTENT_INPUTS (split build hashes)", () => {
     }
   });
 
+  test("docs_site hashes the skill text, and svelte_check hashes the packages of the guide snippets", () => {
+    const skill = "packages/skill/references/themes.md";
+    const react = "packages/react/src/index.ts";
+    const versions = "support-matrix.json";
+    expect(listJobContentPaths("docs_site", [skill, versions])).toEqual([skill, versions]);
+    expect(listJobContentPaths("svelte_check", [react, versions])).toEqual([react, versions]);
+  });
+
   test("svelte_check and docs_site hash docs generators and $scripts imports", () => {
     for (const execution of ["svelte_check", "docs_site"] as const) {
       const inputs = JOB_CONTENT_INPUTS[execution];
@@ -66,7 +74,7 @@ describe("JOB_CONTENT_INPUTS (split build hashes)", () => {
       expect(inputs, execution).toContain("scripts/gen-theme-static-shells.ts");
       expect(inputs, execution).toContain("scripts/docs-csp.ts");
       expect(inputs, execution).toContain("scripts/gen-llms.ts");
-      expect(inputs, execution).toContain("scripts/llms-diagnostic-docs.ts");
+      expect(inputs, execution).toContain("scripts/diagnostic-guides.ts");
       expect(inputs, execution).toContain("scripts/docs-seo.ts");
       expect(inputs, execution).toContain("scripts/docs-seo-image.ts");
       expect(inputs, execution).toContain("scripts/docs-seo.test.ts");
@@ -168,10 +176,8 @@ describe("content-hash inputs", () => {
     // The monolith generators were split into subtrees; exact-equality-only
     // tables would false-green on the split files, so the subtrees are hashed.
     for (const file of [
-      "scripts/llms-guide/getting-started.ts",
-      "scripts/llms-guide/interactions.ts",
       "scripts/benchmark-charts/results.ts",
-      "scripts/gen-llms/markdown.test.ts",
+      "scripts/gen-llms/surfaces.test.ts",
     ]) {
       expect(listJobContentPaths("svelte_check", [file]), `svelte_check:${file}`).toContain(file);
       expect(listJobContentPaths("docs_site", [file]), `docs_site:${file}`).toContain(file);
@@ -333,27 +339,21 @@ describe("unit content inputs cover actionlint config", () => {
   });
 });
 
-describe("component_journeys content inputs cover llms modules", () => {
-  test("journey shard hashes gen-llms and extracted llms siblings", () => {
+describe("component_journeys content inputs cover the guide modules", () => {
+  test("journey shard hashes the guide builders, the guides, and the agent feeds", () => {
     const inputs = JOB_CONTENT_INPUTS.component_journeys;
     for (const file of [
       "scripts/gen-llms.ts",
-      "scripts/llms-diagnostic-docs.ts",
-      "scripts/llms-markdown.ts",
+      "scripts/diagnostic-guides.ts",
+      "scripts/guide-markdown.ts",
       "scripts/highlight-code.ts",
       "scripts/highlight-code.test.ts",
-      "scripts/llms-guide-content.ts",
+      "scripts/guide-pages.ts",
     ]) {
       expect(inputs, file).toContain(file);
     }
-    // Split llms-guide subtree files hash via the subtree glob.
-    for (const file of [
-      "scripts/llms-guide/getting-started.ts",
-      "scripts/llms-guide/interactions.ts",
-    ]) {
-      const matched = listJobContentPaths("component_journeys", [file]);
-      expect(matched, file).toContain(file);
-    }
+    const guide = "apps/docs/src/content/guide/getting-started.md";
+    expect(listJobContentPaths("component_journeys", [guide])).toEqual([guide]);
   });
 
   test("journey shard also hashes content-only docs generators (Codex P2)", () => {

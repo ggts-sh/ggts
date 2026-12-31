@@ -16,17 +16,12 @@ export const DOCS_ROUTES = [
   {
     path: "/docs",
     title: "Documentation — ggts",
-    description: "Install, compose the grammar, add interaction, ship, and read public contracts.",
+    description: "Guides to charts, statistics, scales, facets, interactions, and production use.",
     canonicalPath: "/docs",
     kind: "page",
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Start",
-      label: "Overview",
-      order: 0,
-    },
   },
   {
     path: "/examples",
@@ -84,33 +79,23 @@ export const DOCS_ROUTES = [
     path: "/reference",
     title: "Reference — ggts",
     description:
-      "Geom, guide, labs, axes, labels, interaction, CLI, diagnostic, and PortableSpec contracts.",
+      "Each geom, stat, position, scale, guide, coord, theme, palette, CLI flag, and diagnostic.",
     canonicalPath: "/reference",
     kind: "page",
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Reference",
-      label: "Reference overview",
-      order: 50,
-    },
   },
   {
     path: "/reference/geoms",
     title: "Geoms — ggts",
     description:
-      "Schema-derived API reference for every Geom* component: defaults, allowed stats and positions, and params.",
+      "Each Geom* component with its default stat, its allowed stats and positions, and its params.",
     canonicalPath: "/reference/geoms",
     kind: "page",
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Reference",
-      label: "Geoms",
-      order: 51,
-    },
     headings: [
       {
         id: "all-geoms",
@@ -127,18 +112,12 @@ export const DOCS_ROUTES = [
   {
     path: "/reference/stats",
     title: "Stats — ggts",
-    description:
-      "Schema-derived API reference for every statistical transform: after_stat columns and compatible geoms.",
+    description: "Each stat with its after_stat columns and the geoms that accept it.",
     canonicalPath: "/reference/stats",
     kind: "page",
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Reference",
-      label: "Stats",
-      order: 52,
-    },
     headings: [
       {
         id: "all-stats",
@@ -155,18 +134,12 @@ export const DOCS_ROUTES = [
   {
     path: "/reference/positions",
     title: "Positions — ggts",
-    description:
-      "Schema-derived API reference for every position adjustment: positionParams and compatible geoms.",
+    description: "Each position adjustment with its positionParams and the geoms that accept it.",
     canonicalPath: "/reference/positions",
     kind: "page",
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Reference",
-      label: "Positions",
-      order: 53,
-    },
     headings: [
       {
         id: "all-positions",
@@ -184,17 +157,12 @@ export const DOCS_ROUTES = [
     path: "/reference/scales",
     title: "Scales — ggts",
     description:
-      "API reference for every Scale* component: position, color/fill, and style channels with params and guide interaction.",
+      "Each Scale* component for position, color, fill, size, shape, linetype, and alpha.",
     canonicalPath: "/reference/scales",
     kind: "page",
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Reference",
-      label: "Scales",
-      order: 54,
-    },
     headings: [
       {
         id: "position-continuous",
@@ -241,18 +209,12 @@ export const DOCS_ROUTES = [
   {
     path: "/reference/coords",
     title: "Coords — ggts",
-    description:
-      "Schema-derived API reference for every Coord* shell: cartesian, flip, transform, fixed, and sf with helpers and props.",
+    description: "Each Coord* component with its helpers and props.",
     canonicalPath: "/reference/coords",
     kind: "page",
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Reference",
-      label: "Coords",
-      order: 55,
-    },
     headings: [
       {
         id: "all-coords",
@@ -274,18 +236,12 @@ export const DOCS_ROUTES = [
   {
     path: "/reference/guides",
     title: "Guides and legends — ggts",
-    description:
-      "Schema-derived API reference for GuideLegend, GuideColorbar, GuideColorsteps, GuideAxis, and GuideNone: channels, props, and helpers.",
+    description: "GuideLegend, GuideColorbar, GuideColorsteps, GuideAxis, and GuideNone.",
     canonicalPath: "/reference/guides",
     kind: "page",
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Reference",
-      label: "Guides and legends",
-      order: 56,
-    },
     headings: [
       {
         id: "all-guides",
@@ -308,17 +264,12 @@ export const DOCS_ROUTES = [
     path: "/reference/labs",
     title: "Labs — ggts",
     description:
-      "Plot title, subtitle, caption, and per-aesthetic axis/legend titles via the Labs child layer.",
+      "The title, subtitle, and caption of a plot, and the title of each axis and legend.",
     canonicalPath: "/reference/labs",
     kind: "page",
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Reference",
-      label: "Labs",
-      order: 57,
-    },
     headings: [
       {
         id: "props",
@@ -350,18 +301,12 @@ export const DOCS_ROUTES = [
   {
     path: "/reference/axes",
     title: "Axes and ticks — ggts",
-    description:
-      "Axis titles, GuideAxis presentation, scale breaks/labels, band layout, and theme grids.",
+    description: "Axis guides, breaks, tick labels, collisions, and grid lines.",
     canonicalPath: "/reference/axes",
     kind: "page",
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Reference",
-      label: "Axes and ticks",
-      order: 58,
-    },
     headings: [
       {
         id: "who-owns-what",
@@ -403,18 +348,12 @@ export const DOCS_ROUTES = [
   {
     path: "/reference/labels",
     title: "Labels — ggts",
-    description:
-      "Plot chrome vs tick labels vs data labels (GeomText, GeomLabel, SF text/label geoms).",
+    description: "Plot titles, tick labels, and data labels: which component sets each one.",
     canonicalPath: "/reference/labels",
     kind: "page",
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Reference",
-      label: "Labels",
-      order: 59,
-    },
     headings: [
       {
         id: "three-kinds",
@@ -451,34 +390,22 @@ export const DOCS_ROUTES = [
   {
     path: "/reference/interactions",
     title: "Search interactions — ggts",
-    description:
-      "Filter ggts interaction capabilities, events, diagnostics, and accessibility defaults.",
+    description: "Search for a capability, an event, a diagnostic, or an accessibility default.",
     canonicalPath: "/reference/interactions",
     kind: "page",
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Reference",
-      label: "Interaction reference",
-      order: 60,
-    },
   },
   {
     path: "/reference/themes",
     title: "Themes — ggts",
-    description:
-      "Theme components, role tokens, CSS variables, and safe overrides for paper, ink, and interaction chrome.",
+    description: "Theme* components, role tokens, CSS variables, and overrides.",
     canonicalPath: "/reference/themes",
     kind: "page",
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Reference",
-      label: "Themes",
-      order: 61,
-    },
     headings: [
       {
         id: "components",
@@ -516,17 +443,12 @@ export const DOCS_ROUTES = [
     path: "/reference/palettes",
     title: "Palettes — ggts",
     description:
-      "Named color schemes as scale inputs: categorical and sequential scheme catalogs mapped to ScaleColor* / ScaleFill* helpers.",
+      "The name of each categorical and sequential palette, and the scales that accept it.",
     canonicalPath: "/reference/palettes",
     kind: "page",
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Reference",
-      label: "Palettes",
-      order: 62,
-    },
     headings: [
       {
         id: "using-schemes",
@@ -569,17 +491,12 @@ export const DOCS_ROUTES = [
     path: "/reference/cli",
     title: "Command-line reference — ggts",
     description:
-      "Render PortableSpec JSON to SVG with implementation-derived flags, streams, diagnostics, and exit classes.",
+      "Flags, input and output streams, diagnostics, and exit codes of ggts check and ggts render.",
     canonicalPath: "/reference/cli",
     kind: "page",
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Reference",
-      label: "CLI reference",
-      order: 63,
-    },
     headings: [
       {
         id: "install",
@@ -10438,11 +10355,6 @@ export const DOCS_ROUTES = [
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Start",
-      label: "Agent sandboxes",
-      order: 0.5,
-    },
     headings: [
       {
         id: "install-the-feedback-loop",
@@ -10480,11 +10392,6 @@ export const DOCS_ROUTES = [
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Start",
-      label: "Getting started",
-      order: 1,
-    },
     headings: [
       {
         id: "choose-your-surface",
@@ -10558,11 +10465,6 @@ export const DOCS_ROUTES = [
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Core grammar",
-      label: "Statistics and positions",
-      order: 12,
-    },
     headings: [
       {
         id: "statistical-summaries",
@@ -10685,11 +10587,6 @@ export const DOCS_ROUTES = [
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Core grammar",
-      label: "Scales and guides",
-      order: 13,
-    },
     headings: [
       {
         id: "continuous-position-scales",
@@ -10747,11 +10644,6 @@ export const DOCS_ROUTES = [
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Core grammar",
-      label: "Facets and coordinates",
-      order: 15,
-    },
     headings: [
       {
         id: "facet-a-comparison",
@@ -10789,11 +10681,6 @@ export const DOCS_ROUTES = [
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Core grammar",
-      label: "Dates without preprocessing",
-      order: 14,
-    },
     headings: [
       {
         id: "let-the-default-work",
@@ -10831,11 +10718,6 @@ export const DOCS_ROUTES = [
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Interaction",
-      label: "Interactions",
-      order: 20,
-    },
     headings: [
       {
         id: "inspection",
@@ -10924,11 +10806,6 @@ export const DOCS_ROUTES = [
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Production",
-      label: "Production",
-      order: 30,
-    },
     headings: [
       {
         id: "responsive-sizing",
@@ -10981,7 +10858,6 @@ export const DOCS_ROUTES = [
     index: true,
     sitemap: true,
     shell: "docs",
-    primaryNavigationOwner: "reference",
     headings: [
       {
         id: "static-default",
@@ -11235,11 +11111,6 @@ export const DOCS_ROUTES = [
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Reference",
-      label: "Errors reference",
-      order: 64,
-    },
     headings: [
       {
         id: "quickstart-troubleshooting",
@@ -12407,11 +12278,6 @@ export const DOCS_ROUTES = [
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Reference",
-      label: "Advisories",
-      order: 65,
-    },
     headings: [
       {
         id: "spec-lint-advisories-ggts-sh-spec-lintspec",
@@ -12604,11 +12470,6 @@ export const DOCS_ROUTES = [
     index: true,
     sitemap: true,
     shell: "docs",
-    navigation: {
-      section: "Release",
-      label: "Upgrade guide",
-      order: 70,
-    },
     headings: [
       {
         id: "five-minute-path",
@@ -14005,6 +13866,126 @@ export const DOCS_ROUTES = [
     shell: "site",
   },
   {
+    path: "/guide/agents.md",
+    title: "Agent sandboxes (Markdown)",
+    description: "The Markdown copy of /guide/agents for agents.",
+    canonicalPath: "/guide/agents.md",
+    kind: "endpoint",
+    index: false,
+    sitemap: false,
+    shell: "site",
+  },
+  {
+    path: "/guide/getting-started.md",
+    title: "Getting started (Markdown)",
+    description: "The Markdown copy of /guide/getting-started for agents.",
+    canonicalPath: "/guide/getting-started.md",
+    kind: "endpoint",
+    index: false,
+    sitemap: false,
+    shell: "site",
+  },
+  {
+    path: "/guide/statistics-positions.md",
+    title: "Statistics and positions (Markdown)",
+    description: "The Markdown copy of /guide/statistics-positions for agents.",
+    canonicalPath: "/guide/statistics-positions.md",
+    kind: "endpoint",
+    index: false,
+    sitemap: false,
+    shell: "site",
+  },
+  {
+    path: "/guide/scales-guides.md",
+    title: "Scales and guides (Markdown)",
+    description: "The Markdown copy of /guide/scales-guides for agents.",
+    canonicalPath: "/guide/scales-guides.md",
+    kind: "endpoint",
+    index: false,
+    sitemap: false,
+    shell: "site",
+  },
+  {
+    path: "/guide/facets-coordinates.md",
+    title: "Facets and coordinates (Markdown)",
+    description: "The Markdown copy of /guide/facets-coordinates for agents.",
+    canonicalPath: "/guide/facets-coordinates.md",
+    kind: "endpoint",
+    index: false,
+    sitemap: false,
+    shell: "site",
+  },
+  {
+    path: "/guide/temporal-scales.md",
+    title: "Dates without preprocessing (Markdown)",
+    description: "The Markdown copy of /guide/temporal-scales for agents.",
+    canonicalPath: "/guide/temporal-scales.md",
+    kind: "endpoint",
+    index: false,
+    sitemap: false,
+    shell: "site",
+  },
+  {
+    path: "/guide/interactions.md",
+    title: "Interactions (Markdown)",
+    description: "The Markdown copy of /guide/interactions for agents.",
+    canonicalPath: "/guide/interactions.md",
+    kind: "endpoint",
+    index: false,
+    sitemap: false,
+    shell: "site",
+  },
+  {
+    path: "/guide/production.md",
+    title: "Production (Markdown)",
+    description: "The Markdown copy of /guide/production for agents.",
+    canonicalPath: "/guide/production.md",
+    kind: "endpoint",
+    index: false,
+    sitemap: false,
+    shell: "site",
+  },
+  {
+    path: "/guide/interaction-reference.md",
+    title: "Interaction reference (Markdown)",
+    description: "The Markdown copy of /guide/interaction-reference for agents.",
+    canonicalPath: "/guide/interaction-reference.md",
+    kind: "endpoint",
+    index: false,
+    sitemap: false,
+    shell: "site",
+  },
+  {
+    path: "/guide/errors.md",
+    title: "Errors reference (Markdown)",
+    description: "The Markdown copy of /guide/errors for agents.",
+    canonicalPath: "/guide/errors.md",
+    kind: "endpoint",
+    index: false,
+    sitemap: false,
+    shell: "site",
+  },
+  {
+    path: "/guide/advisories.md",
+    title: "Advisories (Markdown)",
+    description: "The Markdown copy of /guide/advisories for agents.",
+    canonicalPath: "/guide/advisories.md",
+    kind: "endpoint",
+    index: false,
+    sitemap: false,
+    shell: "site",
+  },
+  {
+    path: "/guide/upgrading.md",
+    title: "Upgrade guide (Markdown)",
+    description: "The Markdown copy of /guide/upgrading for agents.",
+    canonicalPath: "/guide/upgrading.md",
+    kind: "endpoint",
+    index: false,
+    sitemap: false,
+    shell: "site",
+  },
+  {
     path: "/schema/v1.json",
     title: "PortableSpec JSON Schema",
     description: "Machine-readable ggts PortableSpec schema.",
@@ -14037,7 +14018,7 @@ export const DOCS_ROUTES = [
   {
     path: "/llms-full.txt",
     title: "Complete ggts documentation",
-    description: "Complete guide and example source for machine readers.",
+    description: "The agent skill, every diagnostic, and every example.",
     canonicalPath: "/llms-full.txt",
     kind: "endpoint",
     index: false,

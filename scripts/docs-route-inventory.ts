@@ -1,6 +1,6 @@
 import { EXAMPLES } from "../examples/manifest.ts";
 import { EXAMPLE_ALIASES } from "../apps/docs/src/lib/example-aliases.ts";
-import { GUIDE_CATALOG, type GuideCatalogEntry } from "../apps/docs/src/lib/catalog/guide.ts";
+import { GUIDE_CATALOG } from "../apps/docs/src/lib/catalog/guide.ts";
 import type { DocsRouteMetadata } from "../apps/docs/src/lib/route-types.ts";
 import {
   ENDPOINT_ROUTES,
@@ -18,12 +18,7 @@ import {
 
 /** Script-side name for the shared route metadata contract (`DocsRouteMetadata`). */
 export type DocsRouteRecord = DocsRouteMetadata;
-export type {
-  DocsRouteKind,
-  DocsShell,
-  RouteHeading,
-  RouteNavigation,
-} from "../apps/docs/src/lib/route-types.ts";
+export type { DocsRouteKind, DocsShell, RouteHeading } from "../apps/docs/src/lib/route-types.ts";
 
 /** SEO meta needs a non-empty string; page lede may be empty (description deleted). */
 function exampleSeoDescription(entry: {
@@ -33,9 +28,22 @@ function exampleSeoDescription(entry: {
   return entry.description.trim() === "" ? entry.title : entry.description;
 }
 
+function markdownRoute({ slug, title }: { slug: string; title: string }): DocsRouteRecord {
+  const path = `/guide/${slug}.md`;
+  return {
+    path,
+    title: `${title} (Markdown)`,
+    description: `The Markdown copy of /guide/${slug} for agents.`,
+    canonicalPath: path,
+    kind: "endpoint",
+    index: false,
+    sitemap: false,
+    shell: "site",
+  };
+}
+
 export function createDocsRouteInventory(): DocsRouteRecord[] {
-  const guideCatalog: readonly GuideCatalogEntry[] = GUIDE_CATALOG;
-  const guides: DocsRouteRecord[] = guideCatalog.map((entry) => ({
+  const guides: DocsRouteRecord[] = GUIDE_CATALOG.map((entry) => ({
     path: `/guide/${entry.slug}`,
     title: `${entry.title} — ggts`,
     description: entry.description,
@@ -44,18 +52,6 @@ export function createDocsRouteInventory(): DocsRouteRecord[] {
     index: true,
     sitemap: true,
     shell: "docs",
-    ...(entry.primaryNavigationOwner === undefined
-      ? {}
-      : { primaryNavigationOwner: entry.primaryNavigationOwner }),
-    ...(entry.section === undefined
-      ? {}
-      : {
-          navigation: {
-            section: entry.section,
-            label: entry.title,
-            order: entry.navigationOrder,
-          },
-        }),
   }));
 
   // All corpus entries (including interaction expositions) are real pages at
@@ -97,6 +93,7 @@ export function createDocsRouteInventory(): DocsRouteRecord[] {
     ...guides,
     ...examples,
     ...aliases,
+    ...GUIDE_CATALOG.map((guide) => markdownRoute(guide)),
     ...ENDPOINT_ROUTES,
     ...PERFORMANCE_ROUTES,
   ]);
@@ -110,7 +107,6 @@ interface RouteValidationState<Route extends DocsRouteRecord> {
   readonly byPath: Map<string, Route>;
   readonly indexableTitles: Map<string, string>;
   readonly indexableDescriptions: Map<string, string>;
-  readonly navOrdersBySection: Map<string, Map<number, string>>;
 }
 
 function validateRoute<Route extends DocsRouteRecord>(
@@ -134,26 +130,8 @@ function validateRoute<Route extends DocsRouteRecord>(
     fail(`performance route ${route.path} must be noindex and excluded from the sitemap`);
   }
   if (route.sitemap && !route.index) fail(`${route.path} cannot enter the sitemap while noindex`);
-  validateRouteNavigation(route, state.navOrdersBySection);
   validateIndexableMetadata(route, state.indexableTitles, state.indexableDescriptions);
   state.byPath.set(route.path, route);
-}
-
-function validateRouteNavigation(
-  route: DocsRouteRecord,
-  navOrdersBySection: Map<string, Map<number, string>>,
-): void {
-  if (route.navigation === undefined) return;
-  const { section, order } = route.navigation;
-  const byOrder = navOrdersBySection.get(section) ?? new Map<number, string>();
-  const owner = byOrder.get(order);
-  if (owner !== undefined) {
-    fail(
-      `duplicate navigation order ${order} in section "${section}" for ${owner} and ${route.path}`,
-    );
-  }
-  byOrder.set(order, route.path);
-  navOrdersBySection.set(section, byOrder);
 }
 
 function validateIndexableMetadata(
@@ -197,9 +175,7 @@ export function validateRouteInventory<Route extends DocsRouteRecord>(routes: Ro
   const byPath = new Map<string, Route>();
   const indexableTitles = new Map<string, string>();
   const indexableDescriptions = new Map<string, string>();
-  /** section → (order → path) so sidebar sort keys cannot silently collide. */
-  const navOrdersBySection = new Map<string, Map<number, string>>();
-  const state = { byPath, indexableTitles, indexableDescriptions, navOrdersBySection };
+  const state = { byPath, indexableTitles, indexableDescriptions };
   for (const route of routes) validateRoute(route, state);
 
   for (const route of routes) validateAliasTarget(route, byPath);

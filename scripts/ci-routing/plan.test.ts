@@ -27,8 +27,8 @@ describe("planJobs", () => {
 
   test("guide content-only changes schedule pages+docs_journeys without VR", () => {
     for (const path of [
-      "scripts/llms-guide-content.ts",
-      "scripts/llms-guide/getting-started.ts",
+      "scripts/guide-pages.ts",
+      "apps/docs/src/content/guide/getting-started.md",
       "apps/docs/src/lib/catalog/guide.ts",
       "apps/docs/src/lib/generated/routes.ts",
     ]) {
@@ -46,7 +46,7 @@ describe("planJobs", () => {
   test("docs generators schedule pages (and journeys) without VR unless render-relevant", () => {
     for (const path of [
       "scripts/gen-llms.ts",
-      "scripts/llms-diagnostic-docs.ts",
+      "scripts/diagnostic-guides.ts",
       "scripts/docs-seo.ts",
       "scripts/docs-seo-image.ts",
       "scripts/docs-seo.test.ts",

@@ -1,7 +1,7 @@
 <script lang="ts">
   import { base } from "$app/paths";
 
-  import { INTERACTION_REFERENCE_INDEX } from "$scripts/gen-llms";
+  import { INTERACTION_REFERENCE_INDEX } from "$lib/catalog/interaction-index";
 
   let query = $state("");
   const normalizedQuery = $derived(query.trim().toLocaleLowerCase());

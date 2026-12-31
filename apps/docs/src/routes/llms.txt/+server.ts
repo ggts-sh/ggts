@@ -1,9 +1,4 @@
-/**
- * /llms.txt — the curated agent-facing index (prerendered at build; plan:
- * "llms.txt + llms-full.txt prerendered from the manifest"). Content comes
- * from scripts/gen-llms.ts (bun-tested) + the generated examples manifest —
- * zero manual upkeep.
- */
+/** `/llms.txt`: the index of the documentation for agents. */
 import { buildLlmsIndex, docsDiscoveryFacts } from "$scripts/gen-llms";
 
 import { EXAMPLES } from "$lib/examples-manifest";

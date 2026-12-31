@@ -47,6 +47,8 @@ describe("packed Pages link checks", () => {
     "examples/interactions/interval-selection.html",
     "schema/v0.json",
     "schema/v1.json",
+    "guide/getting-started.md",
+    "guide/agents.md",
     "llms.txt",
     "llms-full.txt",
     "robots.txt",
@@ -163,6 +165,33 @@ describe("packed Pages link checks", () => {
         writeFileSync(absolute, page === "index.html" ? '<a href="./missing">Missing</a>' : "");
       }
       expect(checkPackedPages(root)).toContain('index.html: broken href "./missing"');
+    } finally {
+      rmSync(root, { recursive: true });
+    }
+  });
+
+  it("reports the broken links of an agent feed", () => {
+    const root = mkdtempSync(join(tmpdir(), "ggts-pages-feed-"));
+    try {
+      for (const page of ["index.html", ...requiredPages]) {
+        mkdirSync(dirname(join(root, page)), { recursive: true });
+        writeFileSync(join(root, page), "");
+      }
+      writeFileSync(join(root, "docs.html"), '<h2 id="start">Start</h2>');
+      writeFileSync(
+        join(root, "llms.txt"),
+        [
+          "[page](https://ggts.sh/docs#start)",
+          "[schema](https://ggts.sh/schema/v1.json)",
+          "[other site](https://example.com/missing)",
+          "[missing page](https://ggts.sh/guide/missing.md)",
+          "[missing heading](https://ggts.sh/docs#missing)",
+        ].join("\n"),
+      );
+      expect(checkPackedPages(root, "")).toEqual([
+        'llms.txt: broken href "/guide/missing.md"',
+        'llms.txt: broken fragment "/docs#missing"',
+      ]);
     } finally {
       rmSync(root, { recursive: true });
     }

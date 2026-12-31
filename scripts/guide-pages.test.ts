@@ -8,28 +8,37 @@ import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { ADVISORY_CATALOG, CLI_DIAGNOSTIC_CATALOG } from "../../packages/core/src/diagnostics.ts";
-import { PIPELINE_WARNING_CATALOG } from "../../packages/core/src/diagnostics-warning-catalog.ts";
+import { ADVISORY_CATALOG, CLI_DIAGNOSTIC_CATALOG } from "../packages/core/src/diagnostics.ts";
+import { PIPELINE_WARNING_CATALOG } from "../packages/core/src/diagnostics-warning-catalog.ts";
 import { CURRENT_EDITION } from "@ggts-sh/spec";
-import { ERROR_CATALOG } from "../../packages/spec/src/error-catalog.ts";
-import { LINT_CATALOG } from "../../packages/spec/src/lint-catalog.ts";
-import { PIPELINE_ERROR_CATALOG } from "../../packages/spec/src/pipeline-error-catalog.ts";
-import { INTERACTION_DIAGNOSTIC_CATALOG } from "../../packages/svelte/src/lib/interaction/interaction.ts";
-import { QUICKSTART_PAGE_SVELTE, SAKURA_STEPS } from "../quickstart.ts";
-import {
-  buildAdvisoriesMd,
-  buildDiagnosticDocs,
-  buildErrorsMd,
-  GETTING_STARTED_MD,
-  INTERACTION_REFERENCE_INDEX,
-  INTERACTION_REFERENCE_MD,
-  INTERACTIONS_MD,
-  PRODUCTION_MD,
-  renderMarkdown,
-  STATISTICS_POSITIONS_MD,
-  TEMPORAL_SCALES_MD,
-  UPGRADING_MD,
-} from "../gen-llms.ts";
+import { ERROR_CATALOG } from "../packages/spec/src/error-catalog.ts";
+import { LINT_CATALOG } from "../packages/spec/src/lint-catalog.ts";
+import { PIPELINE_ERROR_CATALOG } from "../packages/spec/src/pipeline-error-catalog.ts";
+import { INTERACTION_DIAGNOSTIC_CATALOG } from "../packages/svelte/src/lib/interaction/interaction.ts";
+import { QUICKSTART_PAGE_SVELTE, SAKURA_STEPS } from "./quickstart.ts";
+import { INTERACTION_REFERENCE_INDEX } from "../apps/docs/src/lib/catalog/interaction-index.ts";
+import { buildAdvisoriesMd, buildErrorsMd } from "./diagnostic-guides.ts";
+import { buildDiagnosticDocs } from "./diagnostic-docs.ts";
+import { guideMarkdown } from "./guide-files.ts";
+import { renderMarkdown } from "./guide-markdown.ts";
+import { insertValues } from "./guide-pages.ts";
+
+const GETTING_STARTED_MD = guideMarkdown("getting-started");
+const INTERACTION_REFERENCE_MD = guideMarkdown("interaction-reference");
+const INTERACTIONS_MD = guideMarkdown("interactions");
+const PRODUCTION_MD = guideMarkdown("production");
+const STATISTICS_POSITIONS_MD = guideMarkdown("statistics-positions");
+const TEMPORAL_SCALES_MD = guideMarkdown("temporal-scales");
+const UPGRADING_MD = guideMarkdown("upgrading");
+
+describe("values in a guide", () => {
+  it("inserts a repository value and rejects an unknown name", () => {
+    expect(insertValues("Edition {{edition}}.", "page")).toBe(`Edition ${CURRENT_EDITION}.`);
+    expect(() => insertValues("{{noSuchValue}}", "page")).toThrow(
+      "page: no value for {{noSuchValue}}",
+    );
+  });
+});
 
 describe("guide sections cover their catalogs", () => {
   it("errors page presents every source-qualified diagnostic with stable anchors", () => {
@@ -147,7 +156,7 @@ describe("guide sections cover their catalogs", () => {
       browsers: { playwright: string };
     };
     const supportMatrix = JSON.parse(
-      readFileSync(join(import.meta.dir, "..", "..", "support-matrix.json"), "utf8"),
+      readFileSync(join(import.meta.dir, "..", "support-matrix.json"), "utf8"),
     ) as SupportMatrix;
     expect(PRODUCTION_MD).toContain(`Node.js \`${supportMatrix.node.range}\``);
     expect(PRODUCTION_MD).toContain(`Svelte \`${supportMatrix.svelte.range}\``);

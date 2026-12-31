@@ -1,6 +1,4 @@
-/**
- * Catalog-driven errors and advisories guide markdown for gen-llms.
- */
+/** The errors page and the advisories page, built from the diagnostic catalogs. */
 import { ADVISORY_CATALOG } from "../packages/core/src/diagnostics.js";
 import { LINT_CATALOG } from "../packages/spec/src/lint-catalog.js";
 import {

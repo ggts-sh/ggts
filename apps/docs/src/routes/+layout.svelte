@@ -57,7 +57,7 @@
 </svelte:head>
 
 <a class="skip-link" href="#main-content">Skip to content</a>
-<SiteHeader path={data.path} route={data.route} />
+<SiteHeader path={data.path} />
 
 <main
   id="main-content"
@@ -67,12 +67,7 @@
   {@attach attachCopyControls}
 >
   {#if data.route?.shell === "docs"}
-    <DocsShell
-      route={data.route}
-      path={data.path}
-      previous={data.sequence.previous}
-      next={data.sequence.next}
-    >
+    <DocsShell route={data.route} path={data.path}>
       {@render children()}
     </DocsShell>
   {:else}

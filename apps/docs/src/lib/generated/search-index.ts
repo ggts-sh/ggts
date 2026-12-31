@@ -15,9 +15,9 @@ export const DOCS_SEARCH_INDEX = [
     id: "page:docs",
     kind: "page",
     title: "Documentation",
-    summary: "Install, compose the grammar, add interaction, ship, and read public contracts.",
+    summary: "Guides to charts, statistics, scales, facets, interactions, and production use.",
     href: "/docs",
-    keywords: ["Start"],
+    keywords: [],
     exact: ["Documentation"],
   },
   {
@@ -71,9 +71,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "page",
     title: "Reference",
     summary:
-      "Geom, guide, labs, axes, labels, interaction, CLI, diagnostic, and PortableSpec contracts.",
+      "Each geom, stat, position, scale, guide, coord, theme, palette, CLI flag, and diagnostic.",
     href: "/reference",
-    keywords: ["Reference"],
+    keywords: [],
     exact: ["Reference"],
   },
   {
@@ -81,7 +81,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "page",
     title: "Geoms",
     summary:
-      "Schema-derived API reference for every Geom* component: defaults, allowed stats and positions, and params.",
+      "Each Geom* component with its default stat, its allowed stats and positions, and its params.",
     href: "/reference/geoms",
     keywords: ["Reference"],
     exact: ["Geoms"],
@@ -91,7 +91,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "All geoms",
     summary:
-      "All geoms in Geoms. Schema-derived API reference for every Geom* component: defaults, allowed stats and positions, and params.",
+      "All geoms in Geoms. Each Geom* component with its default stat, its allowed stats and positions, and its params.",
     href: "/reference/geoms#all-geoms",
     keywords: ["Geoms", "Reference"],
     exact: ["All geoms"],
@@ -101,7 +101,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Shared layer props",
     summary:
-      "Shared layer props in Geoms. Schema-derived API reference for every Geom* component: defaults, allowed stats and positions, and params.",
+      "Shared layer props in Geoms. Each Geom* component with its default stat, its allowed stats and positions, and its params.",
     href: "/reference/geoms#shared-layer-props",
     keywords: ["Geoms", "Reference"],
     exact: ["Shared layer props"],
@@ -110,8 +110,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "page:reference-stats",
     kind: "page",
     title: "Stats",
-    summary:
-      "Schema-derived API reference for every statistical transform: after_stat columns and compatible geoms.",
+    summary: "Each stat with its after_stat columns and the geoms that accept it.",
     href: "/reference/stats",
     keywords: ["Reference"],
     exact: ["Stats"],
@@ -121,7 +120,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "All stats",
     summary:
-      "All stats in Stats. Schema-derived API reference for every statistical transform: after_stat columns and compatible geoms.",
+      "All stats in Stats. Each stat with its after_stat columns and the geoms that accept it.",
     href: "/reference/stats#all-stats",
     keywords: ["Stats", "Reference"],
     exact: ["All stats"],
@@ -131,7 +130,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "How to set a stat",
     summary:
-      "How to set a stat in Stats. Schema-derived API reference for every statistical transform: after_stat columns and compatible geoms.",
+      "How to set a stat in Stats. Each stat with its after_stat columns and the geoms that accept it.",
     href: "/reference/stats#how-to-set",
     keywords: ["Stats", "Reference"],
     exact: ["How to set a stat"],
@@ -140,8 +139,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "page:reference-positions",
     kind: "page",
     title: "Positions",
-    summary:
-      "Schema-derived API reference for every position adjustment: positionParams and compatible geoms.",
+    summary: "Each position adjustment with its positionParams and the geoms that accept it.",
     href: "/reference/positions",
     keywords: ["Reference"],
     exact: ["Positions"],
@@ -151,7 +149,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "All positions",
     summary:
-      "All positions in Positions. Schema-derived API reference for every position adjustment: positionParams and compatible geoms.",
+      "All positions in Positions. Each position adjustment with its positionParams and the geoms that accept it.",
     href: "/reference/positions#all-positions",
     keywords: ["Positions", "Reference"],
     exact: ["All positions"],
@@ -161,7 +159,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "How to set a position",
     summary:
-      "How to set a position in Positions. Schema-derived API reference for every position adjustment: positionParams and compatible geoms.",
+      "How to set a position in Positions. Each position adjustment with its positionParams and the geoms that accept it.",
     href: "/reference/positions#how-to-set",
     keywords: ["Positions", "Reference"],
     exact: ["How to set a position"],
@@ -170,8 +168,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "page:reference-scales",
     kind: "page",
     title: "Scales",
-    summary:
-      "API reference for every Scale* component: position, color/fill, and style channels with params and guide interaction.",
+    summary: "Each Scale* component for position, color, fill, size, shape, linetype, and alpha.",
     href: "/reference/scales",
     keywords: ["Reference"],
     exact: ["Scales"],
@@ -181,7 +178,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Position — continuous",
     summary:
-      "Position — continuous in Scales. API reference for every Scale* component: position, color/fill, and style channels with params and guide interaction.",
+      "Position — continuous in Scales. Each Scale* component for position, color, fill, size, shape, linetype, and alpha.",
     href: "/reference/scales#position-continuous",
     keywords: ["Scales", "Reference"],
     exact: ["Position — continuous"],
@@ -191,7 +188,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Position — binned",
     summary:
-      "Position — binned in Scales. API reference for every Scale* component: position, color/fill, and style channels with params and guide interaction.",
+      "Position — binned in Scales. Each Scale* component for position, color, fill, size, shape, linetype, and alpha.",
     href: "/reference/scales#position-binned",
     keywords: ["Scales", "Reference"],
     exact: ["Position — binned"],
@@ -201,7 +198,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Position — temporal",
     summary:
-      "Position — temporal in Scales. API reference for every Scale* component: position, color/fill, and style channels with params and guide interaction.",
+      "Position — temporal in Scales. Each Scale* component for position, color, fill, size, shape, linetype, and alpha.",
     href: "/reference/scales#position-temporal",
     keywords: ["Scales", "Reference"],
     exact: ["Position — temporal"],
@@ -211,7 +208,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Position — discrete",
     summary:
-      "Position — discrete in Scales. API reference for every Scale* component: position, color/fill, and style channels with params and guide interaction.",
+      "Position — discrete in Scales. Each Scale* component for position, color, fill, size, shape, linetype, and alpha.",
     href: "/reference/scales#position-discrete",
     keywords: ["Scales", "Reference"],
     exact: ["Position — discrete"],
@@ -221,7 +218,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Color and fill",
     summary:
-      "Color and fill in Scales. API reference for every Scale* component: position, color/fill, and style channels with params and guide interaction.",
+      "Color and fill in Scales. Each Scale* component for position, color, fill, size, shape, linetype, and alpha.",
     href: "/reference/scales#color-fill",
     keywords: ["Scales", "Reference"],
     exact: ["Color and fill"],
@@ -231,7 +228,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Size, linewidth, and alpha",
     summary:
-      "Size, linewidth, and alpha in Scales. API reference for every Scale* component: position, color/fill, and style channels with params and guide interaction.",
+      "Size, linewidth, and alpha in Scales. Each Scale* component for position, color, fill, size, shape, linetype, and alpha.",
     href: "/reference/scales#numeric-style",
     keywords: ["Scales", "Reference"],
     exact: ["Size, linewidth, and alpha"],
@@ -241,7 +238,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Shape and linetype",
     summary:
-      "Shape and linetype in Scales. API reference for every Scale* component: position, color/fill, and style channels with params and guide interaction.",
+      "Shape and linetype in Scales. Each Scale* component for position, color, fill, size, shape, linetype, and alpha.",
     href: "/reference/scales#finite-style",
     keywords: ["Scales", "Reference"],
     exact: ["Shape and linetype"],
@@ -251,7 +248,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "How to set a scale",
     summary:
-      "How to set a scale in Scales. API reference for every Scale* component: position, color/fill, and style channels with params and guide interaction.",
+      "How to set a scale in Scales. Each Scale* component for position, color, fill, size, shape, linetype, and alpha.",
     href: "/reference/scales#how-to-set",
     keywords: ["Scales", "Reference"],
     exact: ["How to set a scale"],
@@ -260,8 +257,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "page:reference-coords",
     kind: "page",
     title: "Coords",
-    summary:
-      "Schema-derived API reference for every Coord* shell: cartesian, flip, transform, fixed, and sf with helpers and props.",
+    summary: "Each Coord* component with its helpers and props.",
     href: "/reference/coords",
     keywords: ["Reference"],
     exact: ["Coords"],
@@ -270,8 +266,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "heading:reference-coords:all-coords",
     kind: "heading",
     title: "All coords",
-    summary:
-      "All coords in Coords. Schema-derived API reference for every Coord* shell: cartesian, flip, transform, fixed, and sf with helpers and props.",
+    summary: "All coords in Coords. Each Coord* component with its helpers and props.",
     href: "/reference/coords#all-coords",
     keywords: ["Coords", "Reference"],
     exact: ["All coords"],
@@ -280,8 +275,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "heading:reference-coords:how-to-set",
     kind: "heading",
     title: "How to set a coord",
-    summary:
-      "How to set a coord in Coords. Schema-derived API reference for every Coord* shell: cartesian, flip, transform, fixed, and sf with helpers and props.",
+    summary: "How to set a coord in Coords. Each Coord* component with its helpers and props.",
     href: "/reference/coords#how-to-set",
     keywords: ["Coords", "Reference"],
     exact: ["How to set a coord"],
@@ -290,8 +284,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "heading:reference-coords:escape-hatch",
     kind: "heading",
     title: "Escape hatch",
-    summary:
-      "Escape hatch in Coords. Schema-derived API reference for every Coord* shell: cartesian, flip, transform, fixed, and sf with helpers and props.",
+    summary: "Escape hatch in Coords. Each Coord* component with its helpers and props.",
     href: "/reference/coords#escape-hatch",
     keywords: ["Coords", "Reference"],
     exact: ["Escape hatch"],
@@ -300,8 +293,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "page:reference-guides",
     kind: "page",
     title: "Guides and legends",
-    summary:
-      "Schema-derived API reference for GuideLegend, GuideColorbar, GuideColorsteps, GuideAxis, and GuideNone: channels, props, and helpers.",
+    summary: "GuideLegend, GuideColorbar, GuideColorsteps, GuideAxis, and GuideNone.",
     href: "/reference/guides",
     keywords: ["Reference"],
     exact: ["Guides and legends"],
@@ -311,7 +303,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "All guides",
     summary:
-      "All guides in Guides and legends. Schema-derived API reference for GuideLegend, GuideColorbar, GuideColorsteps, GuideAxis, and GuideNone: channels, props, and helpers.",
+      "All guides in Guides and legends. GuideLegend, GuideColorbar, GuideColorsteps, GuideAxis, and GuideNone.",
     href: "/reference/guides#all-guides",
     keywords: ["Guides and legends", "Reference"],
     exact: ["All guides"],
@@ -321,7 +313,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "How to set a guide",
     summary:
-      "How to set a guide in Guides and legends. Schema-derived API reference for GuideLegend, GuideColorbar, GuideColorsteps, GuideAxis, and GuideNone: channels, props, and helpers.",
+      "How to set a guide in Guides and legends. GuideLegend, GuideColorbar, GuideColorsteps, GuideAxis, and GuideNone.",
     href: "/reference/guides#how-to-set",
     keywords: ["Guides and legends", "Reference"],
     exact: ["How to set a guide"],
@@ -331,7 +323,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Legend focus and clear recovery",
     summary:
-      "Legend focus and clear recovery in Guides and legends. Schema-derived API reference for GuideLegend, GuideColorbar, GuideColorsteps, GuideAxis, and GuideNone: channels, props, and helpers.",
+      "Legend focus and clear recovery in Guides and legends. GuideLegend, GuideColorbar, GuideColorsteps, GuideAxis, and GuideNone.",
     href: "/reference/guides#legend-focus",
     keywords: ["Guides and legends", "Reference"],
     exact: ["Legend focus and clear recovery"],
@@ -340,8 +332,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "page:reference-labs",
     kind: "page",
     title: "Labs",
-    summary:
-      "Plot title, subtitle, caption, and per-aesthetic axis/legend titles via the Labs child layer.",
+    summary: "The title, subtitle, and caption of a plot, and the title of each axis and legend.",
     href: "/reference/labs",
     keywords: ["Reference"],
     exact: ["Labs", "labs", "plot title", "axis title"],
@@ -351,7 +342,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Props",
     summary:
-      "Props in Labs. Plot title, subtitle, caption, and per-aesthetic axis/legend titles via the Labs child layer.",
+      "Props in Labs. The title, subtitle, and caption of a plot, and the title of each axis and legend.",
     href: "/reference/labs#props",
     keywords: ["Labs", "Reference"],
     exact: ["Props"],
@@ -361,7 +352,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Svelte",
     summary:
-      "Svelte in Labs. Plot title, subtitle, caption, and per-aesthetic axis/legend titles via the Labs child layer.",
+      "Svelte in Labs. The title, subtitle, and caption of a plot, and the title of each axis and legend.",
     href: "/reference/labs#svelte",
     keywords: ["Labs", "Reference"],
     exact: ["Svelte"],
@@ -371,7 +362,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "PortableSpec JSON",
     summary:
-      "PortableSpec JSON in Labs. Plot title, subtitle, caption, and per-aesthetic axis/legend titles via the Labs child layer.",
+      "PortableSpec JSON in Labs. The title, subtitle, and caption of a plot, and the title of each axis and legend.",
     href: "/reference/labs#json",
     keywords: ["Labs", "Reference"],
     exact: ["PortableSpec JSON"],
@@ -381,7 +372,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Keyed merge",
     summary:
-      "Keyed merge in Labs. Plot title, subtitle, caption, and per-aesthetic axis/legend titles via the Labs child layer.",
+      "Keyed merge in Labs. The title, subtitle, and caption of a plot, and the title of each axis and legend.",
     href: "/reference/labs#merge",
     keywords: ["Labs", "Reference"],
     exact: ["Keyed merge"],
@@ -391,7 +382,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Related surfaces",
     summary:
-      "Related surfaces in Labs. Plot title, subtitle, caption, and per-aesthetic axis/legend titles via the Labs child layer.",
+      "Related surfaces in Labs. The title, subtitle, and caption of a plot, and the title of each axis and legend.",
     href: "/reference/labs#related",
     keywords: ["Labs", "Reference"],
     exact: ["Related surfaces"],
@@ -400,8 +391,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "page:reference-axes",
     kind: "page",
     title: "Axes and ticks",
-    summary:
-      "Axis titles, GuideAxis presentation, scale breaks/labels, band layout, and theme grids.",
+    summary: "Axis guides, breaks, tick labels, collisions, and grid lines.",
     href: "/reference/axes",
     keywords: ["Reference"],
     exact: ["Axes and ticks", "axis", "ticks", "GuideAxis", "tick labels"],
@@ -411,7 +401,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Who owns what",
     summary:
-      "Who owns what in Axes and ticks. Axis titles, GuideAxis presentation, scale breaks/labels, band layout, and theme grids.",
+      "Who owns what in Axes and ticks. Axis guides, breaks, tick labels, collisions, and grid lines.",
     href: "/reference/axes#who-owns-what",
     keywords: ["Axes and ticks", "Reference"],
     exact: ["Who owns what"],
@@ -421,7 +411,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "GuideAxis",
     summary:
-      "GuideAxis in Axes and ticks. Axis titles, GuideAxis presentation, scale breaks/labels, band layout, and theme grids.",
+      "GuideAxis in Axes and ticks. Axis guides, breaks, tick labels, collisions, and grid lines.",
     href: "/reference/axes#guide-axis",
     keywords: ["Axes and ticks", "Reference"],
     exact: ["GuideAxis", "showTicks", "collision"],
@@ -431,7 +421,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Scale breaks and label formats",
     summary:
-      "Scale breaks and label formats in Axes and ticks. Axis titles, GuideAxis presentation, scale breaks/labels, band layout, and theme grids.",
+      "Scale breaks and label formats in Axes and ticks. Axis guides, breaks, tick labels, collisions, and grid lines.",
     href: "/reference/axes#scale-breaks-labels",
     keywords: ["Axes and ticks", "Reference"],
     exact: ["Scale breaks and label formats", "breaks", "tick format"],
@@ -441,7 +431,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Band axis label layout",
     summary:
-      "Band axis label layout in Axes and ticks. Axis titles, GuideAxis presentation, scale breaks/labels, band layout, and theme grids.",
+      "Band axis label layout in Axes and ticks. Axis guides, breaks, tick labels, collisions, and grid lines.",
     href: "/reference/axes#band-axis-layout",
     keywords: ["Axes and ticks", "Reference"],
     exact: ["Band axis label layout"],
@@ -451,7 +441,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Builder and JSON",
     summary:
-      "Builder and JSON in Axes and ticks. Axis titles, GuideAxis presentation, scale breaks/labels, band layout, and theme grids.",
+      "Builder and JSON in Axes and ticks. Axis guides, breaks, tick labels, collisions, and grid lines.",
     href: "/reference/axes#builder-and-json",
     keywords: ["Axes and ticks", "Reference"],
     exact: ["Builder and JSON"],
@@ -461,7 +451,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Grid lines",
     summary:
-      "Grid lines in Axes and ticks. Axis titles, GuideAxis presentation, scale breaks/labels, band layout, and theme grids.",
+      "Grid lines in Axes and ticks. Axis guides, breaks, tick labels, collisions, and grid lines.",
     href: "/reference/axes#grid",
     keywords: ["Axes and ticks", "Reference"],
     exact: ["Grid lines"],
@@ -471,7 +461,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Related surfaces",
     summary:
-      "Related surfaces in Axes and ticks. Axis titles, GuideAxis presentation, scale breaks/labels, band layout, and theme grids.",
+      "Related surfaces in Axes and ticks. Axis guides, breaks, tick labels, collisions, and grid lines.",
     href: "/reference/axes#related",
     keywords: ["Axes and ticks", "Reference"],
     exact: ["Related surfaces"],
@@ -480,8 +470,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "page:reference-labels",
     kind: "page",
     title: "Labels",
-    summary:
-      "Plot chrome vs tick labels vs data labels (GeomText, GeomLabel, SF text/label geoms).",
+    summary: "Plot titles, tick labels, and data labels: which component sets each one.",
     href: "/reference/labels",
     keywords: ["Reference"],
     exact: ["Labels", "GeomText", "GeomLabel", "data labels"],
@@ -491,7 +480,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Three kinds of labels",
     summary:
-      "Three kinds of labels in Labels. Plot chrome vs tick labels vs data labels (GeomText, GeomLabel, SF text/label geoms).",
+      "Three kinds of labels in Labels. Plot titles, tick labels, and data labels: which component sets each one.",
     href: "/reference/labels#three-kinds",
     keywords: ["Labels", "Reference"],
     exact: ["Three kinds of labels"],
@@ -501,7 +490,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "GeomText",
     summary:
-      "GeomText in Labels. Plot chrome vs tick labels vs data labels (GeomText, GeomLabel, SF text/label geoms).",
+      "GeomText in Labels. Plot titles, tick labels, and data labels: which component sets each one.",
     href: "/reference/labels#geom-text",
     keywords: ["Labels", "Reference"],
     exact: ["GeomText"],
@@ -511,7 +500,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "GeomLabel",
     summary:
-      "GeomLabel in Labels. Plot chrome vs tick labels vs data labels (GeomText, GeomLabel, SF text/label geoms).",
+      "GeomLabel in Labels. Plot titles, tick labels, and data labels: which component sets each one.",
     href: "/reference/labels#geom-label",
     keywords: ["Labels", "Reference"],
     exact: ["GeomLabel"],
@@ -521,7 +510,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Simple-features labels",
     summary:
-      "Simple-features labels in Labels. Plot chrome vs tick labels vs data labels (GeomText, GeomLabel, SF text/label geoms).",
+      "Simple-features labels in Labels. Plot titles, tick labels, and data labels: which component sets each one.",
     href: "/reference/labels#sf-labels",
     keywords: ["Labels", "Reference"],
     exact: ["Simple-features labels"],
@@ -531,7 +520,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Collision: geoms vs guides",
     summary:
-      "Collision: geoms vs guides in Labels. Plot chrome vs tick labels vs data labels (GeomText, GeomLabel, SF text/label geoms).",
+      "Collision: geoms vs guides in Labels. Plot titles, tick labels, and data labels: which component sets each one.",
     href: "/reference/labels#collision",
     keywords: ["Labels", "Reference"],
     exact: ["Collision: geoms vs guides"],
@@ -541,7 +530,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Related surfaces",
     summary:
-      "Related surfaces in Labels. Plot chrome vs tick labels vs data labels (GeomText, GeomLabel, SF text/label geoms).",
+      "Related surfaces in Labels. Plot titles, tick labels, and data labels: which component sets each one.",
     href: "/reference/labels#related",
     keywords: ["Labels", "Reference"],
     exact: ["Related surfaces"],
@@ -550,8 +539,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "page:reference-interactions",
     kind: "page",
     title: "Search interactions",
-    summary:
-      "Filter ggts interaction capabilities, events, diagnostics, and accessibility defaults.",
+    summary: "Search for a capability, an event, a diagnostic, or an accessibility default.",
     href: "/reference/interactions",
     keywords: ["Reference"],
     exact: ["Search interactions"],
@@ -560,8 +548,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "page:reference-themes",
     kind: "page",
     title: "Themes",
-    summary:
-      "Theme components, role tokens, CSS variables, and safe overrides for paper, ink, and interaction chrome.",
+    summary: "Theme* components, role tokens, CSS variables, and overrides.",
     href: "/reference/themes",
     keywords: ["Reference"],
     exact: ["Themes"],
@@ -570,8 +557,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "heading:reference-themes:components",
     kind: "heading",
     title: "Components",
-    summary:
-      "Components in Themes. Theme components, role tokens, CSS variables, and safe overrides for paper, ink, and interaction chrome.",
+    summary: "Components in Themes. Theme* components, role tokens, CSS variables, and overrides.",
     href: "/reference/themes#components",
     keywords: ["Themes", "Reference"],
     exact: ["Components"],
@@ -580,8 +566,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "heading:reference-themes:usage",
     kind: "heading",
     title: "Usage",
-    summary:
-      "Usage in Themes. Theme components, role tokens, CSS variables, and safe overrides for paper, ink, and interaction chrome.",
+    summary: "Usage in Themes. Theme* components, role tokens, CSS variables, and overrides.",
     href: "/reference/themes#usage",
     keywords: ["Themes", "Reference"],
     exact: ["Usage"],
@@ -591,7 +576,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Color and interaction roles",
     summary:
-      "Color and interaction roles in Themes. Theme components, role tokens, CSS variables, and safe overrides for paper, ink, and interaction chrome.",
+      "Color and interaction roles in Themes. Theme* components, role tokens, CSS variables, and overrides.",
     href: "/reference/themes#color-and-interaction-roles",
     keywords: ["Themes", "Reference"],
     exact: ["Color and interaction roles"],
@@ -601,7 +586,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Type and geometry roles",
     summary:
-      "Type and geometry roles in Themes. Theme components, role tokens, CSS variables, and safe overrides for paper, ink, and interaction chrome.",
+      "Type and geometry roles in Themes. Theme* components, role tokens, CSS variables, and overrides.",
     href: "/reference/themes#type-and-geometry-roles",
     keywords: ["Themes", "Reference"],
     exact: ["Type and geometry roles"],
@@ -611,7 +596,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Safe overrides",
     summary:
-      "Safe overrides in Themes. Theme components, role tokens, CSS variables, and safe overrides for paper, ink, and interaction chrome.",
+      "Safe overrides in Themes. Theme* components, role tokens, CSS variables, and overrides.",
     href: "/reference/themes#safe-overrides",
     keywords: ["Themes", "Reference"],
     exact: ["Safe overrides"],
@@ -620,8 +605,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "heading:reference-themes:see-also",
     kind: "heading",
     title: "See also",
-    summary:
-      "See also in Themes. Theme components, role tokens, CSS variables, and safe overrides for paper, ink, and interaction chrome.",
+    summary: "See also in Themes. Theme* components, role tokens, CSS variables, and overrides.",
     href: "/reference/themes#see-also",
     keywords: ["Themes", "Reference"],
     exact: ["See also"],
@@ -630,8 +614,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "page:reference-palettes",
     kind: "page",
     title: "Palettes",
-    summary:
-      "Named color schemes as scale inputs: categorical and sequential scheme catalogs mapped to ScaleColor* / ScaleFill* helpers.",
+    summary: "The name of each categorical and sequential palette, and the scales that accept it.",
     href: "/reference/palettes",
     keywords: ["Reference"],
     exact: ["Palettes"],
@@ -641,7 +624,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Using schemes",
     summary:
-      "Using schemes in Palettes. Named color schemes as scale inputs: categorical and sequential scheme catalogs mapped to ScaleColor* / ScaleFill* helpers.",
+      "Using schemes in Palettes. The name of each categorical and sequential palette, and the scales that accept it.",
     href: "/reference/palettes#using-schemes",
     keywords: ["Palettes", "Reference"],
     exact: ["Using schemes"],
@@ -651,7 +634,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Scale helpers",
     summary:
-      "Scale helpers in Palettes. Named color schemes as scale inputs: categorical and sequential scheme catalogs mapped to ScaleColor* / ScaleFill* helpers.",
+      "Scale helpers in Palettes. The name of each categorical and sequential palette, and the scales that accept it.",
     href: "/reference/palettes#helper-map",
     keywords: ["Palettes", "Reference"],
     exact: ["Scale helpers"],
@@ -661,7 +644,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Discrete (categorical schemes)",
     summary:
-      "Discrete (categorical schemes) in Palettes. Named color schemes as scale inputs: categorical and sequential scheme catalogs mapped to ScaleColor* / ScaleFill* helpers.",
+      "Discrete (categorical schemes) in Palettes. The name of each categorical and sequential palette, and the scales that accept it.",
     href: "/reference/palettes#discrete",
     keywords: ["Palettes", "Reference"],
     exact: ["Discrete (categorical schemes)"],
@@ -671,7 +654,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Continuous and binned (sequential schemes)",
     summary:
-      "Continuous and binned (sequential schemes) in Palettes. Named color schemes as scale inputs: categorical and sequential scheme catalogs mapped to ScaleColor* / ScaleFill* helpers.",
+      "Continuous and binned (sequential schemes) in Palettes. The name of each categorical and sequential palette, and the scales that accept it.",
     href: "/reference/palettes#continuous",
     keywords: ["Palettes", "Reference"],
     exact: ["Continuous and binned (sequential schemes)"],
@@ -681,7 +664,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Categorical schemes",
     summary:
-      "Categorical schemes in Palettes. Named color schemes as scale inputs: categorical and sequential scheme catalogs mapped to ScaleColor* / ScaleFill* helpers.",
+      "Categorical schemes in Palettes. The name of each categorical and sequential palette, and the scales that accept it.",
     href: "/reference/palettes#categorical-schemes",
     keywords: ["Palettes", "Reference"],
     exact: ["Categorical schemes"],
@@ -691,7 +674,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Sequential schemes",
     summary:
-      "Sequential schemes in Palettes. Named color schemes as scale inputs: categorical and sequential scheme catalogs mapped to ScaleColor* / ScaleFill* helpers.",
+      "Sequential schemes in Palettes. The name of each categorical and sequential palette, and the scales that accept it.",
     href: "/reference/palettes#sequential-schemes",
     keywords: ["Palettes", "Reference"],
     exact: ["Sequential schemes"],
@@ -701,7 +684,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "See also",
     summary:
-      "See also in Palettes. Named color schemes as scale inputs: categorical and sequential scheme catalogs mapped to ScaleColor* / ScaleFill* helpers.",
+      "See also in Palettes. The name of each categorical and sequential palette, and the scales that accept it.",
     href: "/reference/palettes#see-also",
     keywords: ["Palettes", "Reference"],
     exact: ["See also"],
@@ -711,7 +694,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "page",
     title: "Command-line reference",
     summary:
-      "Render PortableSpec JSON to SVG with implementation-derived flags, streams, diagnostics, and exit classes.",
+      "Flags, input and output streams, diagnostics, and exit codes of ggts check and ggts render.",
     href: "/reference/cli",
     keywords: ["Reference"],
     exact: ["Command-line reference"],
@@ -721,7 +704,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Install",
     summary:
-      "Install in Command-line reference. Render PortableSpec JSON to SVG with implementation-derived flags, streams, diagnostics, and exit classes.",
+      "Install in Command-line reference. Flags, input and output streams, diagnostics, and exit codes of ggts check and ggts render.",
     href: "/reference/cli#install",
     keywords: ["Command-line reference", "Reference"],
     exact: ["Install"],
@@ -731,7 +714,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Input and output",
     summary:
-      "Input and output in Command-line reference. Render PortableSpec JSON to SVG with implementation-derived flags, streams, diagnostics, and exit classes.",
+      "Input and output in Command-line reference. Flags, input and output streams, diagnostics, and exit codes of ggts check and ggts render.",
     href: "/reference/cli#input-and-output",
     keywords: ["Command-line reference", "Reference"],
     exact: ["Input and output"],
@@ -741,7 +724,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Options",
     summary:
-      "Options in Command-line reference. Render PortableSpec JSON to SVG with implementation-derived flags, streams, diagnostics, and exit classes.",
+      "Options in Command-line reference. Flags, input and output streams, diagnostics, and exit codes of ggts check and ggts render.",
     href: "/reference/cli#options",
     keywords: ["Command-line reference", "Reference"],
     exact: ["Options"],
@@ -751,7 +734,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Exit codes",
     summary:
-      "Exit codes in Command-line reference. Render PortableSpec JSON to SVG with implementation-derived flags, streams, diagnostics, and exit classes.",
+      "Exit codes in Command-line reference. Flags, input and output streams, diagnostics, and exit codes of ggts check and ggts render.",
     href: "/reference/cli#exit-codes",
     keywords: ["Command-line reference", "Reference"],
     exact: ["Exit codes"],
@@ -761,7 +744,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Troubleshooting",
     summary:
-      "Troubleshooting in Command-line reference. Render PortableSpec JSON to SVG with implementation-derived flags, streams, diagnostics, and exit classes.",
+      "Troubleshooting in Command-line reference. Flags, input and output streams, diagnostics, and exit codes of ggts check and ggts render.",
     href: "/reference/cli#troubleshooting",
     keywords: ["Command-line reference", "Reference"],
     exact: ["Troubleshooting"],
@@ -16822,7 +16805,7 @@ export const DOCS_SEARCH_INDEX = [
     title: "Agent sandboxes",
     summary: "Install the skill and CLI, check chart specs, and render SVG in a sandbox.",
     href: "/guide/agents",
-    keywords: ["Start"],
+    keywords: ["Agents"],
     exact: ["Agent sandboxes"],
   },
   {
@@ -16832,7 +16815,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Install the feedback loop in Agent sandboxes. Install the skill and CLI, check chart specs, and render SVG in a sandbox.",
     href: "/guide/agents#install-the-feedback-loop",
-    keywords: ["Agent sandboxes", "Start"],
+    keywords: ["Agent sandboxes", "Agents"],
     exact: ["Install the feedback loop"],
   },
   {
@@ -16842,7 +16825,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Give the agent a complete task in Agent sandboxes. Install the skill and CLI, check chart specs, and render SVG in a sandbox.",
     href: "/guide/agents#give-the-agent-a-complete-task",
-    keywords: ["Agent sandboxes", "Start"],
+    keywords: ["Agent sandboxes", "Agents"],
     exact: ["Give the agent a complete task"],
   },
   {
@@ -16852,7 +16835,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Repair, then inspect in Agent sandboxes. Install the skill and CLI, check chart specs, and render SVG in a sandbox.",
     href: "/guide/agents#repair-then-inspect",
-    keywords: ["Agent sandboxes", "Start"],
+    keywords: ["Agent sandboxes", "Agents"],
     exact: ["Repair, then inspect"],
   },
   {
@@ -16862,7 +16845,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Labels and captions in Agent sandboxes. Install the skill and CLI, check chart specs, and render SVG in a sandbox.",
     href: "/guide/agents#labels-and-captions",
-    keywords: ["Agent sandboxes", "Start"],
+    keywords: ["Agent sandboxes", "Agents"],
     exact: ["Labels and captions"],
   },
   {
@@ -16872,7 +16855,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Bring the chart into an application in Agent sandboxes. Install the skill and CLI, check chart specs, and render SVG in a sandbox.",
     href: "/guide/agents#bring-the-chart-into-an-application",
-    keywords: ["Agent sandboxes", "Start"],
+    keywords: ["Agent sandboxes", "Agents"],
     exact: ["Bring the chart into an application"],
   },
   {
@@ -17456,7 +17439,7 @@ export const DOCS_SEARCH_INDEX = [
     title: "Interactions",
     summary: "Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
     href: "/guide/interactions",
-    keywords: ["Interaction"],
+    keywords: ["Interactions"],
     exact: ["Interactions"],
   },
   {
@@ -17466,7 +17449,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Inspection in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
     href: "/guide/interactions#inspection",
-    keywords: ["Interactions", "Interaction"],
+    keywords: ["Interactions", "Interactions"],
     exact: ["Inspection", "tooltip"],
   },
   {
@@ -17476,7 +17459,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Point and interval selection in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
     href: "/guide/interactions#point-and-interval-selection",
-    keywords: ["Interactions", "Interaction"],
+    keywords: ["Interactions", "Interactions"],
     exact: ["Point and interval selection"],
   },
   {
@@ -17486,7 +17469,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Shared controlled state in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
     href: "/guide/interactions#shared-controlled-state",
-    keywords: ["Interactions", "Interaction"],
+    keywords: ["Interactions", "Interactions"],
     exact: ["Shared controlled state"],
   },
   {
@@ -17496,7 +17479,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Legend focus in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
     href: "/guide/interactions#legend-focus",
-    keywords: ["Interactions", "Interaction"],
+    keywords: ["Interactions", "Interactions"],
     exact: ["Legend focus"],
   },
   {
@@ -17506,7 +17489,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Legend filtering in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
     href: "/guide/interactions#legend-filtering",
-    keywords: ["Interactions", "Interaction"],
+    keywords: ["Interactions", "Interactions"],
     exact: ["Legend filtering"],
   },
   {
@@ -17516,7 +17499,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Brush zoom in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
     href: "/guide/interactions#brush-zoom",
-    keywords: ["Interactions", "Interaction"],
+    keywords: ["Interactions", "Interactions"],
     exact: ["Brush zoom"],
   },
   {
@@ -17526,7 +17509,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Recovery and external controls in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
     href: "/guide/interactions#recovery-and-external-controls",
-    keywords: ["Interactions", "Interaction"],
+    keywords: ["Interactions", "Interactions"],
     exact: ["Recovery and external controls"],
   },
   {
@@ -17536,7 +17519,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Event reference in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
     href: "/guide/interactions#event-reference",
-    keywords: ["Interactions", "Interaction"],
+    keywords: ["Interactions", "Interactions"],
     exact: ["Event reference"],
   },
   {
@@ -17546,7 +17529,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "oninspect(event: PlotInspection) in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
     href: "/guide/interactions#oninspect-event-plotinspection",
-    keywords: ["Interactions", "Interaction"],
+    keywords: ["Interactions", "Interactions"],
     exact: ["oninspect(event: PlotInspection)"],
   },
   {
@@ -17556,7 +17539,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "onselect(event: PlotSelection) in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
     href: "/guide/interactions#onselect-event-plotselection",
-    keywords: ["Interactions", "Interaction"],
+    keywords: ["Interactions", "Interactions"],
     exact: ["onselect(event: PlotSelection)"],
   },
   {
@@ -17566,7 +17549,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "onzoom(event: ZoomEvent) in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
     href: "/guide/interactions#onzoom-event-zoomevent",
-    keywords: ["Interactions", "Interaction"],
+    keywords: ["Interactions", "Interactions"],
     exact: ["onzoom(event: ZoomEvent)"],
   },
   {
@@ -17576,7 +17559,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "onlegendfocus(event: LegendFocusEvent) in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
     href: "/guide/interactions#onlegendfocus-event-legendfocusevent",
-    keywords: ["Interactions", "Interaction"],
+    keywords: ["Interactions", "Interactions"],
     exact: ["onlegendfocus(event: LegendFocusEvent)"],
   },
   {
@@ -17586,7 +17569,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "onlegendfilter(event: LegendFilterEvent) in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
     href: "/guide/interactions#onlegendfilter-event-legendfilterevent",
-    keywords: ["Interactions", "Interaction"],
+    keywords: ["Interactions", "Interactions"],
     exact: ["onlegendfilter(event: LegendFilterEvent)"],
   },
   {
@@ -17596,7 +17579,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Keyboard and accessibility defaults in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
     href: "/guide/interactions#keyboard-and-accessibility-defaults",
-    keywords: ["Interactions", "Interaction"],
+    keywords: ["Interactions", "Interactions"],
     exact: ["Keyboard and accessibility defaults"],
   },
   {
@@ -17606,7 +17589,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Identity and diagnostics in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
     href: "/guide/interactions#identity-and-diagnostics",
-    keywords: ["Interactions", "Interaction"],
+    keywords: ["Interactions", "Interactions"],
     exact: ["Identity and diagnostics"],
   },
   {
@@ -20881,7 +20864,7 @@ export const DOCS_SEARCH_INDEX = [
     title: "Upgrade guide",
     summary: "Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading",
-    keywords: ["Release"],
+    keywords: [],
     exact: ["Upgrade guide"],
   },
   {
@@ -20891,7 +20874,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Five-minute path in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#five-minute-path",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Five-minute path"],
   },
   {
@@ -20901,7 +20884,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.64 to 0.65 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-64-to-0-65",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.64 to 0.65"],
   },
   {
@@ -20911,7 +20894,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Root entries export only the public API in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#root-entries-export-only-the-public-api",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Root entries export only the public API"],
   },
   {
@@ -20921,7 +20904,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.63 to 0.64 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-63-to-0-64",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.63 to 0.64"],
   },
   {
@@ -20931,7 +20914,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Opt-in facet, coord-transform, and polar registration in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#opt-in-facet-coord-transform-and-polar-registration",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Opt-in facet, coord-transform, and polar registration"],
   },
   {
@@ -20941,7 +20924,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Non-date React scale components stop installing Temporal formatting in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#non-date-react-scale-components-stop-installing-temporal-formatting",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Non-date React scale components stop installing Temporal formatting"],
   },
   {
@@ -20951,7 +20934,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Async exportSvg and exportPng in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#async-exportsvg-and-exportpng",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Async exportSvg and exportPng"],
   },
   {
@@ -20961,7 +20944,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "RenderModel.viewport requires installCandidates in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#rendermodel-viewport-requires-installcandidates",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["RenderModel.viewport requires installCandidates"],
   },
   {
@@ -20971,7 +20954,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.60 to 0.61 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-60-to-0-61",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.60 to 0.61"],
   },
   {
@@ -20981,7 +20964,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Live SVG patching API and RectsBatch field removal in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#live-svg-patching-api-and-rectsbatch-field-removal",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Live SVG patching API and RectsBatch field removal"],
   },
   {
@@ -20991,7 +20974,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Opaque LegendEntryKeyIndex and shared legend modules in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#opaque-legendentrykeyindex-and-shared-legend-modules",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Opaque LegendEntryKeyIndex and shared legend modules"],
   },
   {
@@ -21001,7 +20984,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "CandidateStore contract and StaticQuadtree move in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#candidatestore-contract-and-staticquadtree-move",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["CandidateStore contract and StaticQuadtree move"],
   },
   {
@@ -21011,7 +20994,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Replace trainZoomBaseline with prepareZoomPipeline in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#replace-trainzoombaseline-with-preparezoompipeline",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Replace trainZoomBaseline with prepareZoomPipeline"],
   },
   {
@@ -21021,7 +21004,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.59 to 0.60 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-59-to-0-60",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.59 to 0.60"],
   },
   {
@@ -21031,7 +21014,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Time zones without a date scale component in React in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#time-zones-without-a-date-scale-component-in-react",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Time zones without a date scale component in React"],
   },
   {
@@ -21041,7 +21024,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Selectors for axes and legends in Svelte in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#selectors-for-axes-and-legends-in-svelte",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Selectors for axes and legends in Svelte"],
   },
   {
@@ -21051,7 +21034,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.57 to 0.58 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-57-to-0-58",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.57 to 0.58"],
   },
   {
@@ -21061,7 +21044,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Data keys resolve by row number in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#data-keys-resolve-by-row-number",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Data keys resolve by row number"],
   },
   {
@@ -21071,7 +21054,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.56 to 0.57 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-56-to-0-57",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.56 to 0.57"],
   },
   {
@@ -21081,7 +21064,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "The tooltip follows the pointer in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#the-tooltip-follows-the-pointer",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["The tooltip follows the pointer"],
   },
   {
@@ -21091,7 +21074,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.51 to 0.52 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-51-to-0-52",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.51 to 0.52"],
   },
   {
@@ -21101,7 +21084,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Removed the built-in tool rail in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#removed-the-built-in-tool-rail",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Removed the built-in tool rail"],
   },
   {
@@ -21111,7 +21094,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.44 to 0.45 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-44-to-0-45",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.44 to 0.45"],
   },
   {
@@ -21121,7 +21104,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Removed the magma sequential scheme in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#removed-the-magma-sequential-scheme",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Removed the magma sequential scheme"],
   },
   {
@@ -21131,7 +21114,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.42 to 0.43 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-42-to-0-43",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.42 to 0.43"],
   },
   {
@@ -21141,7 +21124,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "ggsvelte is now ggts in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#ggsvelte-is-now-ggts",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["ggsvelte is now ggts"],
   },
   {
@@ -21151,7 +21134,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.38 to 0.39 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-38-to-0-39",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.38 to 0.39"],
   },
   {
@@ -21161,7 +21144,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Explicit Temporal registration for spec-driven charts in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#explicit-temporal-registration-for-spec-driven-charts",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Explicit Temporal registration for spec-driven charts"],
   },
   {
@@ -21171,7 +21154,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.28 to 0.29 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-28-to-0-29",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.28 to 0.29"],
   },
   {
@@ -21181,7 +21164,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Removed Tableau 10, Summer, Winter, and stone schemes in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#removed-tableau-10-summer-winter-and-stone-schemes",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Removed Tableau 10, Summer, Winter, and stone schemes"],
   },
   {
@@ -21191,7 +21174,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.27 to 0.28 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-27-to-0-28",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.27 to 0.28"],
   },
   {
@@ -21201,7 +21184,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Removed spreadsheet, Highcharts, and extra Stata schemes and themes in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#removed-spreadsheet-highcharts-and-extra-stata-schemes-and-themes",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Removed spreadsheet, Highcharts, and extra Stata schemes and themes"],
   },
   {
@@ -21211,7 +21194,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Removed Accent, Paired, Grey, Google Docs, and Tableau multi-hue schemes in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#removed-accent-paired-grey-google-docs-and-tableau-multi-hue-schemes",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Removed Accent, Paired, Grey, Google Docs, and Tableau multi-hue schemes"],
   },
   {
@@ -21221,7 +21204,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.26 to 0.27 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-26-to-0-27",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.26 to 0.27"],
   },
   {
@@ -21231,7 +21214,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Explicit registration for spec-driven charts in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#explicit-registration-for-spec-driven-charts",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Explicit registration for spec-driven charts"],
   },
   {
@@ -21241,7 +21224,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Skill moved to @ggsvelte/skill in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#skill-moved-to-ggsvelte-skill",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Skill moved to @ggsvelte/skill"],
   },
   {
@@ -21251,7 +21234,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.22 to 0.23 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-22-to-0-23",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.22 to 0.23"],
   },
   {
@@ -21261,7 +21244,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "CLI moved to @ggsvelte/cli in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#cli-moved-to-ggsvelte-cli",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["CLI moved to @ggsvelte/cli"],
   },
   {
@@ -21271,7 +21254,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.20 to 0.21 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-20-to-0-21",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.20 to 0.21"],
   },
   {
@@ -21281,7 +21264,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Row identity on interaction in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#row-identity-on-interaction",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Row identity on interaction"],
   },
   {
@@ -21291,7 +21274,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.18 to 0.19 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-18-to-0-19",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.18 to 0.19"],
   },
   {
@@ -21301,7 +21284,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Legend focus on GuideLegend in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#legend-focus-on-guidelegend",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Legend focus on GuideLegend"],
   },
   {
@@ -21311,7 +21294,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Legend filter on GuideLegend in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#legend-filter-on-guidelegend",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Legend filter on GuideLegend"],
   },
   {
@@ -21321,7 +21304,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.11 to 0.12 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-11-to-0-12",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.11 to 0.12"],
   },
   {
@@ -21331,7 +21314,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Manual color domain/range diagnostic code in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#manual-color-domain-range-diagnostic-code",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Manual color domain/range diagnostic code"],
   },
   {
@@ -21341,7 +21324,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.12 to 0.13 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-12-to-0-13",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.12 to 0.13"],
   },
   {
@@ -21351,7 +21334,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Grammar props removed from <GGPlot> in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#grammar-props-removed-from-ggplot",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Grammar props removed from <GGPlot>"],
   },
   {
@@ -21361,7 +21344,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "normalize() returns the post-normalize geom union in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#normalize-returns-the-post-normalize-geom-union",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["normalize() returns the post-normalize geom union"],
   },
   {
@@ -21371,7 +21354,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.10 to 0.11 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-10-to-0-11",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.10 to 0.11"],
   },
   {
@@ -21381,7 +21364,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Compose the theme as a child layer in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#compose-the-theme-as-a-child-layer",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Compose the theme as a child layer"],
   },
   {
@@ -21391,7 +21374,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Compose scales as child layers in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#compose-scales-as-child-layers",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Compose scales as child layers"],
   },
   {
@@ -21401,7 +21384,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Compose coord as a child layer in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#compose-coord-as-a-child-layer",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Compose coord as a child layer"],
   },
   {
@@ -21411,7 +21394,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Compose facet as a child layer in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#compose-facet-as-a-child-layer",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Compose facet as a child layer"],
   },
   {
@@ -21421,7 +21404,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Compose labs as a child layer in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#compose-labs-as-a-child-layer",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Compose labs as a child layer"],
   },
   {
@@ -21431,7 +21414,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Compose guides as child layers in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#compose-guides-as-child-layers",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Compose guides as child layers"],
   },
   {
@@ -21441,7 +21424,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Compose legend as a child layer in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#compose-legend-as-a-child-layer",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Compose legend as a child layer"],
   },
   {
@@ -21451,7 +21434,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Migrate the grammar props with the codemod in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#migrate-the-grammar-props-with-the-codemod",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Migrate the grammar props with the codemod"],
   },
   {
@@ -21461,7 +21444,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Diagnostic handlers receive PlotDiagnostic in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#diagnostic-handlers-receive-plotdiagnostic",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Diagnostic handlers receive PlotDiagnostic"],
   },
   {
@@ -21471,7 +21454,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.7 to 0.8 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-7-to-0-8",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.7 to 0.8"],
   },
   {
@@ -21481,7 +21464,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Map style semantics instead of precomputing outputs in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#map-style-semantics-instead-of-precomputing-outputs",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Map style semantics instead of precomputing outputs"],
   },
   {
@@ -21491,7 +21474,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Move guide layout into the guide API in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#move-guide-layout-into-the-guide-api",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Move guide layout into the guide API"],
   },
   {
@@ -21501,7 +21484,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.8 to 0.9 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-8-to-0-9",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.8 to 0.9"],
   },
   {
@@ -21511,7 +21494,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Constrain the data rectangle instead of the outer box in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#constrain-the-data-rectangle-instead-of-the-outer-box",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Constrain the data rectangle instead of the outer box"],
   },
   {
@@ -21521,7 +21504,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.6 to 0.7 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-6-to-0-7",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.6 to 0.7"],
   },
   {
@@ -21531,7 +21514,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Choose explicit color/fill families in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#choose-explicit-color-fill-families",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Choose explicit color/fill families"],
   },
   {
@@ -21541,7 +21524,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.5 to 0.6 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-5-to-0-6",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.5 to 0.6"],
   },
   {
@@ -21551,7 +21534,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Move position transforms before statistics in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#move-position-transforms-before-statistics",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Move position transforms before statistics"],
   },
   {
@@ -21561,7 +21544,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Review limits, zoom, and transformed units in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#review-limits-zoom-and-transformed-units",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Review limits, zoom, and transformed units"],
   },
   {
@@ -21571,7 +21554,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Update scale and interaction inspection in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#update-scale-and-interaction-inspection",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Update scale and interaction inspection"],
   },
   {
@@ -21581,7 +21564,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.2 to 0.3 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-2-to-0-3",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.2 to 0.3"],
   },
   {
@@ -21591,7 +21574,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Replace custom hit indexes with CandidateStore in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#replace-custom-hit-indexes-with-candidatestore",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Replace custom hit indexes with CandidateStore"],
   },
   {
@@ -21601,7 +21584,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "0.1 to 0.2 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#0-1-to-0-2",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["0.1 to 0.2"],
   },
   {
@@ -21611,7 +21594,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Optional: shared interaction state with a controller in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#optional-shared-interaction-state-with-a-controller",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Optional: shared interaction state with a controller"],
   },
   {
@@ -21621,7 +21604,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Deprecated type aliases in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
     href: "/guide/upgrading#deprecated-type-aliases",
-    keywords: ["Upgrade guide", "Release"],
+    keywords: ["Upgrade guide", "documentation"],
     exact: ["Deprecated type aliases"],
   },
   {
