@@ -16841,6 +16841,26 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["Local or Docker"],
   },
   {
+    id: "heading:guide-agents:test-the-image-without-a-model",
+    kind: "heading",
+    title: "Test the image without a model",
+    summary:
+      "Test the image without a model in Agent sandboxes. Run an agent in a Cloudflare Sandbox or in Docker that writes, checks, and renders a chart.",
+    href: "/guide/agents#test-the-image-without-a-model",
+    keywords: ["Agent sandboxes", "Agents"],
+    exact: ["Test the image without a model"],
+  },
+  {
+    id: "heading:guide-agents:show-the-chart-in-an-application",
+    kind: "heading",
+    title: "Show the chart in an application",
+    summary:
+      "Show the chart in an application in Agent sandboxes. Run an agent in a Cloudflare Sandbox or in Docker that writes, checks, and renders a chart.",
+    href: "/guide/agents#show-the-chart-in-an-application",
+    keywords: ["Agent sandboxes", "Agents"],
+    exact: ["Show the chart in an application"],
+  },
+  {
     id: "heading:guide-agents:agent-loop",
     kind: "heading",
     title: "Agent loop",
@@ -16891,14 +16911,14 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["4. Inspect the SVG"],
   },
   {
-    id: "heading:guide-agents:reference-for-the-agent",
+    id: "heading:guide-agents:reference",
     kind: "heading",
-    title: "Reference for the agent",
+    title: "Reference",
     summary:
-      "Reference for the agent in Agent sandboxes. Run an agent in a Cloudflare Sandbox or in Docker that writes, checks, and renders a chart.",
-    href: "/guide/agents#reference-for-the-agent",
+      "Reference in Agent sandboxes. Run an agent in a Cloudflare Sandbox or in Docker that writes, checks, and renders a chart.",
+    href: "/guide/agents#reference",
     keywords: ["Agent sandboxes", "Agents"],
-    exact: ["Reference for the agent"],
+    exact: ["Reference"],
   },
   {
     id: "page:guide-getting-started",

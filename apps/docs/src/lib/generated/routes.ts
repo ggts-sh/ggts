@@ -10373,6 +10373,16 @@ export const DOCS_ROUTES = [
         level: 3,
       },
       {
+        id: "test-the-image-without-a-model",
+        title: "Test the image without a model",
+        level: 3,
+      },
+      {
+        id: "show-the-chart-in-an-application",
+        title: "Show the chart in an application",
+        level: 3,
+      },
+      {
         id: "agent-loop",
         title: "Agent loop",
         level: 2,
@@ -10398,9 +10408,9 @@ export const DOCS_ROUTES = [
         level: 3,
       },
       {
-        id: "reference-for-the-agent",
-        title: "Reference for the agent",
-        level: 3,
+        id: "reference",
+        title: "Reference",
+        level: 2,
       },
     ],
   },

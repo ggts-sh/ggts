@@ -93,12 +93,14 @@ const CONTROLS: readonly Snippet[] = [
   },
 ];
 
-const isWorker = (source: string) => source.includes('from "cloudflare:workers"');
+/** The TypeScript code of this guide is a Worker, and `checkWorker` compiles it. */
+const WORKER_GUIDE = "agents";
 
 function guideSnippets(): Snippet[] {
   return GUIDE_PAGES.filter((page) => page.slug !== "upgrading").flatMap((page) =>
     codeBlocks(page.markdown).flatMap(({ language, source, classification }, index) =>
-      ["ts", "tsx", "svelte"].includes(language) && !isWorker(source)
+      ["ts", "tsx", "svelte"].includes(language) &&
+      !(page.slug === WORKER_GUIDE && language === "ts")
         ? [
             {
               name: `${page.slug}-${String(index + 1)}`,
@@ -185,9 +187,9 @@ function program({ language, source, complete }: Snippet): string {
     : `<script lang="ts">${added}</script>${source}\n`;
 }
 
-/** Builds the project of the agent guide from its files, and typechecks the Worker. */
+/** Writes the project of the agent guide from its files, and typechecks the Worker. */
 function checkWorker(): void {
-  const blocks = codeBlocks(guideMarkdown("agents"));
+  const blocks = codeBlocks(guideMarkdown(WORKER_GUIDE));
   const file = (language: string) => {
     const matches = blocks.filter((block) => block.language === language);
     if (matches.length !== 1) throw new Error(`The agent guide needs one ${language} file`);

@@ -41,12 +41,12 @@ async function ggts(command: "check" | "render", spec: unknown) {
 
 describe("Agent sandboxes", () => {
   it("has one section for the person and one for the agent, and each says who acts", () => {
-    const sections = [...html.matchAll(/<h2 [^>]*>([^<]+)<\/h2>\s*<p>([^<]+)<\/p>/g)].map(
+    const sections = [...html.matchAll(/<h2 [^>]*>([^<]+)<\/h2>\s*<p>(.*?)<\/p>/g)].map(
       ([, title, first]) => [title, first],
     );
-    expect(sections.map(([title]) => title)).toEqual(["Human setup", "Agent loop"]);
-    expect(sections[0]![1]).toStartWith("You do every step of this section.");
-    expect(sections[1]![1]).toStartWith("The agent does every step of this section.");
+    expect(sections.map(([title]) => title).slice(0, 2)).toEqual(["Human setup", "Agent loop"]);
+    expect(sections[0]![1]).toStartWith("You do every step of this section");
+    expect(sections[1]![1]).toStartWith("The agent does every step of this section");
   });
 
   it("starts with Cloudflare Sandbox and has a tab for a local machine or Docker", () => {
@@ -58,13 +58,13 @@ describe("Agent sandboxes", () => {
   });
 
   it("puts the prompt in a callout, and commands in shell blocks", () => {
-    const prompts = blocks.filter((block) => block.language === "prompt");
-    expect(prompts).toHaveLength(1);
-    expect(html).toContain('role="group" aria-label="Agent prompt"');
+    const [setup, loop] = html.split('<h2 id="agent-loop"');
+    expect(setup).toContain('role="group" aria-label="Agent prompt"');
+    expect(loop).not.toContain("Agent prompt");
     const shell = blocks.filter((block) => block.language === "sh").map((block) => block.source);
     expect(shell.length).toBeGreaterThan(5);
     for (const line of shell.join("\n").split("\n"))
-      expect(line).toMatch(/^(?:mkdir|cd|cp|bun|bunx|curl|docker|ANTHROPIC_API_KEY=| {2}\S)/);
+      expect(line).toMatch(/^(?:mkdir|cp|bun|bunx|claude|curl|docker|export|\. |[A-Z_]+=| {2}\S)/);
   });
 
   it("uses Bun, and links the schema, the index, and the diagnostics", () => {
