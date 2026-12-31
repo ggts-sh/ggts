@@ -1,7 +1,7 @@
 /**
  * Shared helpers for facet partition (field resolution, value order, row match).
  */
-import { didYouMean } from "@ggts-sh/spec";
+import { didYouMean } from "@ggts-sh/spec/internal";
 import type { FacetFieldRef } from "@ggts-sh/spec";
 
 import { encodeKey } from "../scales/state.js";

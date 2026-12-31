@@ -19,7 +19,7 @@ export const KNOWN_COORD_TYPES = [
 
 export type CoordTypeName = (typeof KNOWN_COORD_TYPES)[number];
 
-export interface CoordParamDoc {
+interface CoordParamDoc {
   readonly name: string;
   readonly description: string;
   readonly typeSummary: string;

@@ -4,7 +4,7 @@
 import { flushSync } from "svelte";
 import { describe, expect, it } from "vitest";
 
-import { encodeKey } from "@ggts-sh/core";
+import { encodeKey } from "@ggts-sh/spec/internal";
 
 import { withEffectRoot } from "../helpers/effect-root.svelte.js";
 import { testInteractionContext } from "../helpers/interaction-context.js";

@@ -6,8 +6,8 @@
  * Does not call `installCandidates()` and imports nothing from
  * `@ggts-sh/core/interaction` or `./interaction/`.
  */
+import { assemblePortableSpec } from "@ggts-sh/compose";
 import {
-  assemblePortableSpec,
   isContainerWidthProp,
   resolvePlotSize,
   sameValue,
@@ -17,14 +17,9 @@ import {
   type GrammarLayerKind,
   type Layer,
   type SplitPlot,
-} from "@ggts-sh/compose";
-import {
-  planStrata,
-  preparePipeline,
-  type RenderModel,
-  type ScaleState,
-  type Stratum,
-} from "@ggts-sh/core";
+} from "@ggts-sh/compose/internal";
+import { preparePipeline, type RenderModel, type ScaleState } from "@ggts-sh/core";
+import { planStrata, type Stratum } from "@ggts-sh/core/internal";
 import { createPaintLedger, isPlotReady, observeContainerWidth } from "@ggts-sh/core/dom";
 import type { LayerInput, PortableSpec } from "@ggts-sh/spec";
 import { untrack } from "svelte";

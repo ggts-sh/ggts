@@ -8,7 +8,7 @@ export interface PlotInteractionScope {
   readonly intervals?: string;
 }
 
-export interface ZoomOptions {
+interface ZoomOptions {
   readonly mode?: "x" | "y" | "xy";
   readonly trigger?: "brush";
 }

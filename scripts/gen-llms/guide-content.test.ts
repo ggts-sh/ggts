@@ -8,13 +8,12 @@ import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { ADVISORY_CATALOG, CLI_DIAGNOSTIC_CATALOG, PIPELINE_WARNING_CATALOG } from "@ggts-sh/core";
-import {
-  CURRENT_EDITION,
-  ERROR_CATALOG,
-  LINT_CATALOG,
-  PIPELINE_ERROR_CATALOG,
-} from "@ggts-sh/spec";
+import { ADVISORY_CATALOG, CLI_DIAGNOSTIC_CATALOG } from "../../packages/core/src/diagnostics.ts";
+import { PIPELINE_WARNING_CATALOG } from "../../packages/core/src/diagnostics-warning-catalog.ts";
+import { CURRENT_EDITION } from "@ggts-sh/spec";
+import { ERROR_CATALOG } from "../../packages/spec/src/error-catalog.ts";
+import { LINT_CATALOG } from "../../packages/spec/src/lint-catalog.ts";
+import { PIPELINE_ERROR_CATALOG } from "../../packages/spec/src/pipeline-error-catalog.ts";
 import { INTERACTION_DIAGNOSTIC_CATALOG } from "../../packages/svelte/src/lib/interaction/interaction.ts";
 import { QUICKSTART_PAGE_SVELTE, SAKURA_STEPS } from "../quickstart.ts";
 import {

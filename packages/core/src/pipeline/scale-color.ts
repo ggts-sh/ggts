@@ -1,7 +1,8 @@
 /**
  * Color/fill scale resolution (ordinal value-stable + sequential ramps).
  */
-import { configuredColorScaleType, type ColorScaleSpec } from "@ggts-sh/spec";
+import { configuredColorScaleType } from "@ggts-sh/spec/internal";
+import { type ColorScaleSpec } from "@ggts-sh/spec";
 
 import type { ScaleState } from "../scales/state.js";
 import type { ColumnTable } from "../table.js";

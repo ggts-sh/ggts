@@ -35,7 +35,7 @@
 // This guarantees:  encodeKey('1') === '1'  !==  encodeKey(1) === '@n:1', and
 // no user string can collide with a tagged encoding.
 
-import { encodeKey } from "@ggts-sh/spec";
+import { encodeKey } from "@ggts-sh/spec/internal";
 
 export { encodeKey };
 
@@ -69,7 +69,7 @@ export function decodeKey(key: string): unknown {
 // invalidation and are astronomically unlikely for the tiny input space here.
 // ---------------------------------------------------------------------------
 
-export function fnv1a(input: string): string {
+function fnv1a(input: string): string {
   let h = 0x811c9dc5;
   for (let i = 0; i < input.length; i++) {
     h ^= input.codePointAt(i)!;
@@ -125,7 +125,7 @@ export function paletteFingerprint(
 // ScaleState
 // ---------------------------------------------------------------------------
 
-export const SCALE_STATE_VERSION = 1 as const;
+const SCALE_STATE_VERSION = 1 as const;
 
 /** Plain-JSON serializable. `JSON.parse(JSON.stringify(state))` is lossless. */
 export interface ScaleState {
@@ -139,7 +139,7 @@ export interface ScaleState {
   exhaustWarned: boolean;
 }
 
-export function freshScaleState(fingerprint: string): ScaleState {
+function freshScaleState(fingerprint: string): ScaleState {
   return {
     version: SCALE_STATE_VERSION,
     fingerprint,

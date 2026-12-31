@@ -3,20 +3,22 @@ import { fromAny, fromPartial } from "@total-typescript/shoehorn";
 
 import {
   assemblePortableSpec,
+  type MarkLayerDescriptor,
+  type PlotLayerLike,
+} from "../src/index.js";
+import {
   hasPlotLegendFilterIntent,
   hasPlotLegendIntent,
   isFacetedPlotIntent,
   mappedChannelField,
   resolveInteractionScope,
   toLayerInput,
-  type MarkLayerDescriptorLike,
-  type PlotLayerLike,
-} from "../src/index.js";
+} from "../src/assemble.js";
 
 describe("toLayerInput", () => {
   it("reads live getters and wraps bare row arrays and column objects into DataRef", () => {
     let alpha = 0.5;
-    const descriptor: MarkLayerDescriptorLike = {
+    const descriptor: MarkLayerDescriptor = {
       geom: "point",
       stat: "identity",
       position: "jitter",

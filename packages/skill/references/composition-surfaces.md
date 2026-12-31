@@ -6,9 +6,9 @@ Every surface here is a **grammar layer** (non-mark `Layer` kind). Each exists
 in three equivalent forms: a key in the JSON `PortableSpec`, a removed
 `<GGPlot>` prop (gone since 0.13.0; codemod rewrites old sources), and a
 declaration-only child component
-(canonical in Svelte). Child components emit no markup, register on init via
-`createPlotLayer` / `registerPlotLayer`, unregister on destroy, and are inert
-without a `<GGPlot>` ancestor.
+(canonical in Svelte). Child components emit no markup, register with the
+nearest `<GGPlot>` on init, unregister on destroy, and are inert without a
+`<GGPlot>` ancestor.
 
 **Ontology:** scale, theme, coord, facet, labs, guides, and legend **are
 layers**. PortableSpec’s top-level `layers[]` array holds marks only; these

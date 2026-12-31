@@ -8,13 +8,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   discreteColorFillDomainSizes,
-  HIGH_CARDINALITY_DISCRETE_THRESHOLD,
   INTERACTION_DIAGNOSTIC_CATALOG,
   inspectAxisOnBarColDiagnostics,
   inspectAxisOnDistributionDiagnostics,
   inspectHighCardinalityDiagnostics,
   layerGeomsFromSpecLayers,
 } from "../../src/lib/interaction/interaction.js";
+import { HIGH_CARDINALITY_DISCRETE_THRESHOLD } from "../../../core/src/inspect-geom-advisories.js";
 
 describe("inspectAxisOnBarColDiagnostics", () => {
   it("is empty when inspect is off or mode is auto/exact/y", () => {

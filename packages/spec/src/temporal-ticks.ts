@@ -1,6 +1,6 @@
 /**
  * Calendar-aligned temporal tick generation for portable interval strings.
- * Interval parse/schemas: temporal-interval.ts. Facade: temporal-guides.ts.
+ * Interval parsing: temporal-interval.ts.
  */
 
 import { UTC_TIMEZONE_ALIASES } from "./temporal-parse-core.js";

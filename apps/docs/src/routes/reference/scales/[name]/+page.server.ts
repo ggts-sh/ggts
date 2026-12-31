@@ -1,6 +1,10 @@
 import { error } from "@sveltejs/kit";
 
-import { SCALE_REFERENCE, knownScaleSlugs, type ScaleReferenceEntry } from "@ggts-sh/spec";
+import {
+  SCALE_REFERENCE,
+  knownScaleSlugs,
+  type ScaleReferenceEntry,
+} from "$spec/scale-reference.js";
 
 import { EXAMPLES, type ExampleManifestEntry } from "$lib/examples-manifest";
 

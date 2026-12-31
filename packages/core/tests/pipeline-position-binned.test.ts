@@ -12,10 +12,10 @@ import { describe, expect, it } from "bun:test";
 
 import { aes, gg, scaleXBinned } from "@ggts-sh/spec";
 
-import { MAX_BINNED_BREAKS as SPEC_MAX_BINNED_BREAKS } from "@ggts-sh/spec";
+import { MAX_BINNED_BREAKS } from "@ggts-sh/spec/internal";
 
 import { PipelineError, runPipeline } from "../src/pipeline.ts";
-import { MAX_BINNED_BREAKS, resolveBinnedBoundaries } from "../src/pipeline/binned-scale.ts";
+import { resolveBinnedBoundaries } from "../src/pipeline/binned-scale.ts";
 
 const size = { width: 640, height: 400 };
 
@@ -80,10 +80,9 @@ describe("scaleXBinned — explicit breaks control exact bin edges/centers", () 
   });
 });
 
-describe("scaleXBinned — MAX_BINNED_BREAKS (shared spec/core constant)", () => {
-  it("core re-exports the identical spec constant (single source of truth)", () => {
+describe("scaleXBinned — MAX_BINNED_BREAKS", () => {
+  it("caps a binned scale at 64 bins", () => {
     expect(MAX_BINNED_BREAKS).toBe(64);
-    expect(MAX_BINNED_BREAKS).toBe(SPEC_MAX_BINNED_BREAKS);
   });
 
   it("TypeBox rejects explicit breaks beyond the cap before data execution", () => {

@@ -5,7 +5,7 @@
  * same `code`. Lives in its own leaf module so the transform registry and the
  * trainer can both depend on it without a cycle.
  */
-import type { PipelineErrorCode } from "../diagnostics-error-catalog.js";
+import type { PipelineErrorCode } from "@ggts-sh/spec";
 
 export class ScaleConfigError extends Error {
   readonly code: PipelineErrorCode;

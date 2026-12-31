@@ -26,7 +26,7 @@ import {
   type ResolveLayerFieldEvidenceResult,
 } from "./validate-data-evidence.js";
 import { checkColorScaleDataCompatibility } from "./validate-data-checks-color.js";
-import { collectLayerDataChecks, STAT_COLUMNS } from "./validate-data-checks-layer.js";
+import { collectLayerDataChecks } from "./validate-data-checks-layer.js";
 import {
   checkPositionScaleDataCompatibility,
   validateTemporalAxisConfiguration,
@@ -36,8 +36,6 @@ import {
   checkNumericStyleScaleDataCompatibility,
 } from "./validate-data-checks-style.js";
 import { scaleRequestsTime, type ChannelFieldUse } from "./scale-temporal-rules.js";
-
-export { STAT_COLUMNS };
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);

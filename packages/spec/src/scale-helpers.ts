@@ -255,7 +255,6 @@ export {
   scale_discrete_identity,
   scale_discrete_manual,
   scale_type,
-  canonicalMultiScaleChannel,
   type MultiScaleAesthetic,
   type MultiScaleChannel,
   type MultiIdentityScaleOptions,

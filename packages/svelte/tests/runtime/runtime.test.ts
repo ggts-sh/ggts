@@ -5,7 +5,7 @@
 import { flushSync } from "svelte";
 import { describe, expect, it, vi } from "vitest";
 
-import { splitPlotLook } from "@ggts-sh/compose";
+import { splitPlotLook } from "@ggts-sh/compose/internal";
 import { aes, gg, type PortableSpec } from "@ggts-sh/spec";
 
 import GGPlot from "../../src/lib/GGPlot.svelte";

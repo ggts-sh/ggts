@@ -1,2 +1,3 @@
-export { isHostPlotLayer } from "@ggts-sh/compose";
-export type { GrammarLayerKind, Layer, MarkLayerDescriptor, PlotLayerLike } from "@ggts-sh/compose";
+export { isHostPlotLayer } from "@ggts-sh/compose/internal";
+export type { Layer } from "@ggts-sh/compose/internal";
+export type { MarkLayerDescriptor, PlotLayerLike } from "@ggts-sh/compose";

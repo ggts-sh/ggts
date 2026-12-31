@@ -1,5 +1,5 @@
+import { resolveTheme } from "../../../core/src/theme.js";
 import {
-  resolveTheme,
   type SceneDiscreteLegend,
   type SceneRampLegend,
   type SceneStepsLegend,

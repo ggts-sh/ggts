@@ -1,6 +1,9 @@
 <script lang="ts">
   import { base } from "$app/paths";
-  import { statReferenceList, type StatReferenceEntry } from "@ggts-sh/spec";
+  import {
+    statReferenceList,
+    type StatReferenceEntry,
+  } from "$spec/stat-reference.js";
 
   let query = $state("");
   const all = statReferenceList();

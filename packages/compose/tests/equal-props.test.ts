@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { sameValue, snapshotValue } from "../src/index.js";
+import { sameValue, snapshotValue } from "../src/equal-props.js";
 
 describe("sameValue", () => {
   it("compares primitives with Object.is semantics and plain containers structurally", () => {

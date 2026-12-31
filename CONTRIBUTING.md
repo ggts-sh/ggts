@@ -596,7 +596,7 @@ patch.
 The packages follow [Semantic Versioning](https://semver.org). From 1.0.0,
 every export of a package entry point is stable, and a change that breaks one
 needs a major release. Before 1.0.0, such a change needs a minor release and a
-migration note.
+migration note. The `internal` entries described below are not public API.
 
 Two JSDoc tags mark an exception. Put the tag on the declaration, so that
 editors show it:
@@ -608,8 +608,17 @@ editors show it:
   major release can remove it. The comment carries `since <version>` and the URL
   of the migration section (`scripts/deprecation-wiring.test.ts` checks both).
 
-If only another ggts package needs a helper, keep it out of the entry point. Do
-not export it with an `@experimental` tag.
+Keep a root entry to the names that a user needs:
+
+- If only other ggts packages call a helper, export it from the `internal` entry
+  of its package (`src/internal-entry.ts`, published as
+  `@ggts-sh/<package>/internal`). Within one major version, only add names to
+  that entry, because npm can install an older adapter with a newer core.
+- If only the docs site, a script, or a test reads a table or constant, do not
+  export it. Import its module by path.
+
+Decision 0028 records the reasons. `scripts/root-exports.test.ts` checks the root
+entries.
 
 A change that deprecates, reshapes, or removes an export ships the migration
 material of decision 0013: a changeset with a `Migration:` marker, a
@@ -617,9 +626,10 @@ before/after section in the upgrade guide, and a type-checked fixture. Decision
 0027 records why this policy replaced per-export lifecycle tags.
 
 `normalize()` stamps the current defaults edition (`edition: 4`) on every spec
-that has none (decision 0012). `EDITION_DEFAULTS` in `@ggts-sh/core` holds the
-default look of each edition. To change a default look, add an edition: a
-stamped spec then keeps the look that its author saw.
+that has none (decision 0012). `EDITION_DEFAULTS` in
+`packages/core/src/editions.ts` holds the default look of each edition. To
+change a default look, add an edition: a stamped spec then keeps the look that
+its author saw.
 
 ## No time estimates
 
@@ -648,9 +658,9 @@ Consequences:
   `gg()/aes()` builder, portability (`isPortable`/`toPortable`/
   `toPortableLossy`), and the JSON Schema artifact `schema/v0.json`
   (generated — `bun run schema:emit`; oxfmt-ignored; staleness-tested).
-- `@ggts-sh/core` (pure entry): ColumnTable, grouping (decision 0005),
+- `@ggts-sh/core`: column tables, grouping (decision 0005),
   value-stable scale state (decision 0002), two-pass layout (decision 0003),
-  `runPipeline()`, `renderToSVGString()`. No DOM globals — enforced by the
+  `runPipeline()`, `renderToSVGString()`. The root entry uses no DOM globals — enforced by the
   Node smoke test. `/dom` stays a stub until M2 canvas work.
 - `@ggts-sh/svelte`: props-first `<GGPlot>`, declaration-only `<GeomPoint>`/
   `<GeomLine>` sugar (decision 0001, mechanism A), vitest-4 browser-mode
@@ -682,8 +692,9 @@ recorded in decision 0010 — loess matches R's `surface = "direct",
 statistics = "exact"` path to float noise, and the fixture tolerances
 quantify the gap to ggplot2's default interpolated loess. Every stat's
 module header documents its generated columns (`STAT_COLUMNS` in
-@ggts-sh/spec is the `{ stat }` channel contract) and its missing-value
-policy. Loess attribution: see the repo NOTICE file.
+`packages/spec/src/validate-data-checks-layer.ts` is the `{ stat }` channel
+contract) and its missing-value policy. Loess attribution: see the repo NOTICE
+file.
 
 ## Milestone context (M2 — facets, coord flip, canvas strata, interaction)
 

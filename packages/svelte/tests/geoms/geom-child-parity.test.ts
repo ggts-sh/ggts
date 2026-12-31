@@ -12,9 +12,10 @@
 import type { Component } from "svelte";
 import { describe, expect, it } from "vitest";
 
-import { GEOM_PARAM_KEYS, KNOWN_GEOMS, type GeomName } from "@ggts-sh/spec";
+import { GEOM_PARAM_KEYS } from "@ggts-sh/spec/internal";
+import { KNOWN_GEOMS, type GeomName } from "@ggts-sh/spec";
 
-import { toLayerInput } from "@ggts-sh/compose";
+import { toLayerInput } from "@ggts-sh/compose/internal";
 import type { LayerRegistry } from "../../src/lib/geoms/registry.svelte.js";
 import * as SveltePkg from "../../src/lib/index.js";
 import GeomRegistryHost from "../fixtures/GeomRegistryHost.svelte";

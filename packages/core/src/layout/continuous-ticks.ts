@@ -1,5 +1,5 @@
 /** Tick derivation for continuous and temporal layout axes. */
-import { MIN_TEMPORAL_LABEL_GAP_PX } from "@ggts-sh/spec";
+import { MIN_TEMPORAL_LABEL_GAP_PX } from "@ggts-sh/spec/internal";
 
 import { scaleTransform } from "../scales/transform.js";
 import { getTemporalRuntime } from "../temporal-runtime.js";

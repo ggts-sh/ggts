@@ -1,9 +1,7 @@
 // @ggts-sh/core — PURE entrypoint (Node/edge/workers; no DOM globals).
 // Lean entry: `@ggts-sh/core/render`. DOM half: `@ggts-sh/core/dom`.
+// Helpers that only the ggts packages use: `@ggts-sh/core/internal`.
 // Dependency direction: spec <- core <- svelte.
-
-// Panel routing shared by every renderer (SVG string, canvas, Svelte scene).
-export { groupBatchesByPanel } from "./group-batches-by-panel.js";
 
 // Explicit registration (#1420): no module-scope side effects. Call registerAll(),
 // registerBasic(), per-family register*(), or installCandidates() (#1421).
@@ -79,158 +77,44 @@ export { registerUnique } from "./pipeline/register-unique.js";
 export { registerViolin } from "./pipeline/register-violin.js";
 
 // Data binding
-export { cellsToNumeric, cellToNumber, ColumnTable, discretenessOf } from "./table.js";
-export { inferFieldType, isISODateString } from "./table.js";
-export type { CellValue, Columns, Discreteness, FieldType, Rows } from "./table.js";
+export type { CellValue, Columns, ColumnTable, Discreteness, FieldType, Rows } from "./table.js";
 
 // Runtime data-changing filters (interactive legends and linked views)
-export { compileRuntimeRowIndexFilter } from "./runtime-filter.js";
-export type {
-  RuntimeRowIndexFilter,
-  RuntimeRowFilterClause,
-  RuntimeRowFilterMode,
-} from "./runtime-filter.js";
+export type { RuntimeRowFilterClause, RuntimeRowFilterMode } from "./runtime-filter.js";
 
 // Facet panel identity (typed and independent of display position)
-export { createFacetPanelIdentity } from "./facet-identity.js";
 export type {
   FacetPanelIdentity,
-  FacetPanelIdentityInput,
   FacetPanelRole,
   FacetPanelValueIdentity,
 } from "./facet-identity.js";
 
-// Grouping (decision 0005)
-export { deriveGroups, inferDiscreteness } from "./grouping.js";
-export type { AesMapping, DeclaredDiscreteness, GroupDerivation } from "./grouping.js";
+// Scale state (decision 0002): persist it, then pass it back as `prevScales`
+export { adoptScaleState, serializeScaleState } from "./scales/state.js";
+export type { ScaleState, ScaleWarning, ScaleWarningCode } from "./scales/state.js";
 
-// Stats + positions
-export { statCount } from "./stats/count.js";
-export type { CountStatInput, CountStatResult } from "./stats/count.js";
-export { statSum } from "./stats/sum.js";
-export type { SumStatInput, SumStatResult } from "./stats/sum.js";
-export { statEcdf } from "./stats/ecdf.js";
-export type { EcdfStatInput, EcdfStatResult } from "./stats/ecdf.js";
-export { statSummaryRolling } from "./stats/summary-rolling.js";
-export type { SummaryRollingStatInput, SummaryRollingStatResult } from "./stats/summary-rolling.js";
-export { positionDodge, positionStack } from "./positions/positions.js";
-export type { DodgeInput, DodgeResult, StackInput, StackResult } from "./positions/positions.js";
-export { STAT_COLOR_COLUMNS, STAT_Y_COLUMNS } from "@ggts-sh/spec";
+// Trained scales
+export type { BandScale, ColorScale, ContinuousScale, PositionScale } from "./scales/train.js";
+export type { SequentialColorScale } from "./scales/color.js";
+export type {
+  Linetype,
+  PointShape,
+  ResolvedStyleScale,
+  StyleOutput,
+  StyleScale,
+} from "./scales/style.js";
 
-// Scale state + training (decision 0002)
-export {
-  adoptScaleState,
-  decodeKey,
-  encodeKey,
-  fnv1a,
-  freshScaleState,
-  PaletteExhaustedError,
-  paletteFingerprint,
-  SCALE_STATE_VERSION,
-  serializeScaleState,
-  trainDiscrete,
-} from "./scales/state.js";
-export type {
-  DiscreteScaleSpec,
-  ScaleState,
-  ScaleWarning,
-  ScaleWarningCode,
-  TrainMode,
-  TrainResult,
-} from "./scales/state.js";
-export {
-  bandKey,
-  CATEGORICAL_SCHEMES,
-  CATEGORICAL_PALETTE_10,
-  COLORBLIND_PALETTE,
-  ECONOMIST_PALETTE,
-  FEW_DARK_PALETTE,
-  FEW_LIGHT_PALETTE,
-  FEW_PALETTE,
-  finiteExtent,
-  FIVETHIRTYEIGHT_PALETTE,
-  FLEXOKI_PALETTE,
-  IPSUM_PALETTE,
-  niceLinearDomain,
-  PTOL_PALETTE,
-  CANVA_PALETTE,
-  ScaleConfigError,
-  SOLARIZED_PALETTE,
-  STATA_PALETTE,
-  trainBand,
-  trainColor,
-  trainContinuous,
-  trainLinear,
-  WSJ_BLACK_GREEN_PALETTE,
-  WSJ_DEM_REP_PALETTE,
-  TABLEAU20_PALETTE,
-  TABLEAU_COLORBLIND_PALETTE,
-  TABLEAU_HUE_CIRCLE_PALETTE,
-  TABLEAU_JEWEL_BRIGHT_PALETTE,
-  TABLEAU_SEATTLE_GRAYS_PALETTE,
-  WSJ_PALETTE,
-  WSJ_RED_GREEN_PALETTE,
-  WSJ_RGBY_PALETTE,
-  PANDER_PALETTE,
-} from "./scales/train.js";
-export type {
-  BandConfig,
-  BandScale,
-  ColorScale,
-  ContinuousConfig,
-  ContinuousScale,
-  ContinuousTraining,
-  OrdinalColorConfig,
-  PositionScale,
-} from "./scales/train.js";
-export {
-  buildRampLut,
-  rampColor,
-  RAMP_LUT_STEPS,
-  sampleRampLut,
-  trainSequential,
-  VIRIDIS_RAMP_10,
-} from "./scales/color.js";
-export { sequentialSchemeRamp } from "./scales/sequential-schemes.js";
-export { sampleSequentialPalette } from "./scales/train-color.js";
-export type { SequentialColorScale, SequentialConfig } from "./scales/color.js";
+// Position scale transforms
+export type { PositionTransformName } from "./scales/transform.js";
 
-// Pre-stat position scale transform registry (PR 3)
-export { getScaleTransform, POSITION_TRANSFORM_NAMES, scaleTransform } from "./scales/transform.js";
-export type { PositionTransformName, ScaleTransform } from "./scales/transform.js";
-export { MAX_BINNED_BREAKS } from "./pipeline/binned-scale.js";
-
-// Post-stat coordinate projector (PR 4)
-export {
-  buildCoordAxisProjector,
-  buildPanelCoordProjector,
-  scalesForCoordExpand,
-} from "./coord-projector.js";
-export type {
-  CoordAxisProjector,
-  CoordProjectorInput,
-  PanelCoordProjector,
-} from "./coord-projector.js";
-export {
-  buildPolarProjector,
-  polarBBox,
-  polarProject,
-  polarProjectPanelPoint,
-  polarUnproject,
-} from "./coord-polar.js";
-export type {
-  PolarBBox,
-  PolarProjector,
-  PolarProjectorConfig,
-  PolarReverse,
-  PolarTheta,
-} from "./coord-polar.js";
+// Coordinate projectors
+export type { CoordAxisProjector, PanelCoordProjector } from "./coord-projector.js";
+export type { PolarBBox, PolarProjector, PolarReverse, PolarTheta } from "./coord-polar.js";
 
 // Model-owned plot-pixel ↔ semantic projection
 export type {
   AxisEditModel,
   ClientRect,
-  CreateSemanticViewportInput,
   NormalizedSpan,
   PlotRect,
   SemanticViewportAxisSelection,
@@ -241,55 +125,23 @@ export type {
 } from "./semantic-viewport.js";
 
 // Theme registry
-export { BUILTIN_THEMES, resolveTheme, themeVar, UnknownThemeError } from "./theme.js";
-export type { ThemeColorRole, ThemeRole, ThemeTokens } from "./theme.js";
+export type { ThemeTokens } from "./theme.js";
 
-// Defaults editions (Hadley lesson 13; normalize() stamps spec.edition)
-export { EDITION_DEFAULTS, resolveEditionDefaults } from "./editions.js";
-export type { EditionDefaults, ResolvedEdition } from "./editions.js";
+// Defaults of the edition that normalize() stamps on a spec (decision 0012)
+export type { EditionDefaults } from "./editions.js";
 
-// Diagnostics catalog (render-time errors/warnings/advisories — docs render from it)
-export {
-  ADVISORY_CATALOG,
-  CLI_DIAGNOSTIC_CATALOG,
-  PIPELINE_ERROR_CATALOG,
-  PIPELINE_WARNING_CATALOG,
-} from "./diagnostics.js";
+// Codes of render-time errors, warnings, and advisories
 export type {
   AdvisoryCode,
   CLIDiagnosticCode,
   DiagnosticCode,
-  PipelineErrorCatalogEntry,
   PipelineErrorCode,
   PipelineWarningCode,
 } from "./diagnostics.js";
 
 // Layout (decision 0003)
-export { humanizeFieldTitle, spaceFieldName } from "@ggts-sh/spec";
-export { DEFAULT_FONT_STACK, MetricsTableMeasurer } from "./layout/measure.js";
-export type { MetricsTable, TextMeasurer } from "./layout/measure.js";
-export { FONT_METRICS } from "./layout/font-metrics.js";
-export {
-  defaultLogTickFormat,
-  defaultTickFormat,
-  linearTicks,
-  logTicks,
-  tickStep,
-} from "./layout/ticks.js";
-export { defaultTimeTickFormat, timeTicks } from "./layout/time.js";
-export type { TimeTicksResult } from "./layout/time.js";
-export {
-  compileTemporalLabelFormat,
-  formatTemporalTickSequence,
-  formatTime,
-  numberFormatter,
-} from "./layout/format.js";
-export type {
-  NumberFormatter,
-  TemporalLabelFormatOptions,
-  TemporalTickLabel,
-} from "./layout/format.js";
-export { planTemporalAxis } from "./layout/temporal-guide.js";
+export type { TextMeasurer } from "./layout/measure.js";
+export type { BandLabelMode } from "./layout/band-guide.js";
 export type {
   AxisGuidePlan,
   AxisGuideTick,
@@ -300,45 +152,10 @@ export type {
   DiscreteGuideEntry,
   DiscreteGuidePlan,
   GuidePlan,
-  TemporalAxisPlanInput,
 } from "./layout/temporal-guide.js";
-export { planBandAxis } from "./layout/band-guide.js";
-export type {
-  BandAxisPlan,
-  BandAxisPlanInput,
-  BandGuideConfig,
-  BandLabelMode,
-} from "./layout/band-guide.js";
-export { DEFAULT_LAYOUT_THEME, layout, layoutPass, marginDelta } from "./layout/layout.js";
-export type {
-  AxisResult,
-  Domain,
-  LayoutAxisPresentation,
-  LayoutInput,
-  LayoutResult,
-  LayoutTheme,
-  Margins,
-  PassResult,
-  Tick,
-  TickFormatter,
-} from "./layout/layout.js";
-
-// Domain presentation labels (scale-domain; legend.ts re-exports for one-release compat)
-export { disambiguatedLabels } from "./domain-labels.js";
-
-// Legends
-export { buildLegends, LEGEND_ROW_HEIGHT } from "./legend.js";
-export type {
-  DiscreteLegendInput,
-  LegendBlock,
-  LegendInput,
-  LegendOrder,
-  RampLegendInput,
-  StepsLegendInput,
-} from "./legend.js";
 
 // Pipeline
-export { batchMarkCount, CANVAS_AUTO_THRESHOLD, PipelineError } from "./pipeline/public-api.js";
+export { CANVAS_AUTO_THRESHOLD, PipelineError } from "./pipeline/public-api.js";
 export { preparePipeline, prepareZoomPipeline, runPipeline } from "./pipeline/run-pipeline-full.js";
 export type {
   Advisory,
@@ -356,45 +173,25 @@ export type {
   TrainedScales,
   ScaleDomainSnapshot,
 } from "./pipeline/public-api.js";
-export { LineageStore, type LineageRef } from "./identity.js";
-export { buildCandidateStore, canonicalAxisToken } from "./candidate-store.js";
+
+// Inspection candidates of a render model
+export type { LineageRef, LineageStore } from "./identity.js";
+export type { BatchInteractionMask, FocusedPrimitive } from "./interaction-mask.js";
 export type {
-  CandidateBatchFacts,
   CandidateBuildFacts,
-  CandidateDatum,
-  CandidateDatumColumns,
   CandidateFacts,
   CandidateGroup,
   CandidateInspectMode,
   CandidateMatch,
   CandidateRange,
-  CandidateStyleColumn,
   ResolvedCandidateInspectMode,
   CandidateStore,
-  CandidateStoreOptions,
   CanonicalAxisToken,
   TraversalDirection,
 } from "./candidate-store.js";
-export { buildInteractionMasks, buildPrimitiveInteractionMasks } from "./interaction-mask.js";
-export type {
-  BatchInteractionMask,
-  FocusedPrimitive,
-  SemanticCandidateKeys,
-} from "./interaction-mask.js";
-export { isInteractiveStepsLegendEntry } from "./scene-legend-steps.js";
-export { PANEL_SPACING, STRIP_BAND } from "./scene.js";
-export { sceneHeadingGeometry } from "./scene-heading.js";
+
+// Scene
 export type { SceneHeading } from "./scene-heading.js";
-export { letterboxGutterRects } from "./letterbox-gutters.js";
-export type { LetterboxRect } from "./letterbox-gutters.js";
-export { LINETYPE_DASHES, linetypeIndex, pointShapeIndex } from "./scales/style.js";
-export type {
-  Linetype,
-  PointShape,
-  ResolvedStyleScale,
-  StyleOutput,
-  StyleScale,
-} from "./scales/style.js";
 export type {
   GeometryBatch,
   GlyphsBatch,
@@ -405,9 +202,9 @@ export type {
   SceneAxis,
   SceneDiscreteLegend,
   SceneLegend,
+  SceneInteractiveStepsLegendEntry,
   SceneLegendEntry,
   SceneStepsLegendEntry,
-  SceneInteractiveStepsLegendEntry,
   ScenePanel,
   SceneRampLegend,
   SceneStepsLegend,
@@ -415,79 +212,13 @@ export type {
   SegmentsBatch,
 } from "./scene.js";
 
-// Strata planning (pure — the DOM adapter builds the stratum elements)
-export { planStrata, type Stratum } from "./strata.js";
-
 // SVG renderer (pure)
-export { countMarks } from "./render-svg-marks.js";
-export { sceneToSVGString } from "./render-svg-scene.js";
-export { collectPaintResources, sceneChromeSVG, sceneLabel } from "./render-svg-chrome.js";
 export { renderToSVGString } from "./render-svg-full.js";
 export type { RenderSVGOptions } from "./render-svg.js";
 
-// Shared SVG mark-attribute rules (static SVG, svg-live, Svelte)
-export { escapeXML, px } from "./render-svg-format.js";
-export {
-  labelBoxOrigin,
-  paintFill,
-  paintStroke,
-  pathData,
-  paintsGlyphBoxes,
-} from "./render-svg-mark-helpers.js";
-export {
-  batchGlowFilter,
-  batchKindClass,
-  dashString,
-  formatFocusOpacity,
-} from "./mark-svg-rules.js";
-
-// Renderer-neutral mark style (shapes, dash, stroke-null) and paint (#591)
-export {
-  areaOutlineActive,
-  linetypeDash,
-  markLinetype,
-  pointShapeGeometry,
-  pointShapePathD,
-  resolveGlyphHalo,
-  resolveGlyphMark,
-  resolvePathMark,
-  resolvePointMark,
-  resolveRectMark,
-  resolveSegmentMark,
-} from "./mark-style.js";
-export type {
-  PointShapeGeometry,
-  ResolvedGlyphHalo,
-  ResolvedGlyphMark,
-  ResolvedPathMark,
-  ResolvedPointMark,
-  ResolvedRectMark,
-  ResolvedSegmentMark,
-} from "./mark-style.js";
-export { paintDefsSvg, paintResourceId } from "./mark-paint.js";
+// Resolved paint of a batch (#591)
 export type { ResolvedGlow, ResolvedGradientPaint } from "./mark-paint.js";
 
 // CLI (wrapped by @ggts-sh/cli)
 export { runCLI } from "./cli.js";
 export type { CLIIO } from "./cli.js";
-// Inspect×geom pure collectors (#1531)
-export {
-  collectInspectIntentDiagnostics,
-  discreteColorFillDomainSizes,
-  HIGH_CARDINALITY_DISCRETE_THRESHOLD,
-  INSPECT_GEOM_DIAGNOSTIC_CATALOG,
-  INSPECT_INTENT_MODES,
-  inspectAxisOnBarColDiagnostics,
-  inspectAxisOnDistributionDiagnostics,
-  inspectHighCardinalityDiagnostics,
-  isInspectIntentMode,
-  layerGeomsFromSpecLayers,
-} from "./inspect-geom-advisories.js";
-export type {
-  InspectGeomAdvisory,
-  InspectGeomAdvisoryCode,
-  InspectIntentMode,
-} from "./inspect-geom-advisories.js";
-
-// Instrumentation
-export { perfMark, perfMeasure } from "./perf.js";

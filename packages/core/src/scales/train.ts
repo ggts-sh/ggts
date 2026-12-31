@@ -11,14 +11,14 @@
  *  - train-band.ts — bandKey + trainBand
  *  - train-color.ts — trainColor
  *
- * This file is the stable public re-export path (package index, palette identity).
+ * This file re-exports them, so callers import scale training from one path.
  */
 
 // Re-export for callers that import ScaleConfigError from ./train.js.
 export { ScaleConfigError } from "./scale-error.js";
 
-// Stable public path: re-export palettes so index/editions/tests keep
-// importing from ./scales/train.js (same ES binding for identity === checks).
+// Re-export the palettes for editions and tests (same ES binding, so identity
+// === checks hold).
 export {
   CANVA_PALETTE,
   CATEGORICAL_PALETTE_10,
@@ -49,7 +49,7 @@ export {
 
 export type { BandScale, ColorScale, ContinuousScale, PositionScale } from "./train-types.js";
 
-export type { ContinuousConfig, ContinuousTraining } from "./train-continuous.js";
+export type { ContinuousConfig } from "./train-continuous.js";
 export {
   finiteExtent,
   niceLinearDomain,
@@ -57,8 +57,6 @@ export {
   trainLinear,
 } from "./train-continuous.js";
 
-export type { BandConfig } from "./train-band.js";
 export { bandKey, trainBand } from "./train-band.js";
 
-export type { OrdinalColorConfig } from "./train-color.js";
 export { trainColor } from "./train-color.js";

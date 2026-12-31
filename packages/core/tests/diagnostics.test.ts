@@ -12,10 +12,10 @@
  */
 import { describe, expect, it } from "bun:test";
 
+import { PIPELINE_ERROR_CATALOG } from "../../spec/src/pipeline-error-catalog.ts";
 import {
   ADVISORY_CATALOG,
   CLI_DIAGNOSTIC_CATALOG,
-  PIPELINE_ERROR_CATALOG,
   PIPELINE_WARNING_CATALOG,
 } from "../src/diagnostics.ts";
 import {

@@ -58,7 +58,7 @@ export const SCHEMA_VERSION = "v0";
  * The v0 schema remains explicitly unstable; served from the repo until
  * hosting infrastructure exists (no $id URL is claimed yet).
  */
-export function buildSchemaArtifact(): Record<string, unknown> {
+function buildSchemaArtifact(): Record<string, unknown> {
   // JSON round-trip drops TypeBox's symbol keys and proves JSON-plainness.
   const raw = JSON.parse(JSON.stringify(PlotSpecSchema)) as {
     $defs: Record<string, unknown>;

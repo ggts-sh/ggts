@@ -24,13 +24,13 @@ import {
   scale_x_datetime,
   scale_x_time,
   scale_x_discrete,
-  SCALE_CAPABILITIES,
   scale_y_date,
   scale_y_datetime,
   scale_y_time,
   scale_y_discrete,
   validate,
 } from "../src/index.ts";
+import { SCALE_CAPABILITIES } from "../src/capabilities-data.js";
 
 describe("temporal scale authoring surfaces", () => {
   it("records implemented helpers and reserved inert mappings in the capability ledger", () => {

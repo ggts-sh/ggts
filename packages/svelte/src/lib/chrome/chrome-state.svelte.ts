@@ -31,7 +31,7 @@ import {
   markLabel as markLabelFor,
   uniqueMappedFields,
 } from "../assembly/labels.js";
-import { isContainerWidthProp } from "@ggts-sh/compose";
+import { isContainerWidthProp } from "@ggts-sh/compose/internal";
 import { plotRootInlineStyle } from "../assembly/root-style.js";
 import { themeTokensToCss } from "./theme-css.js";
 

@@ -12,13 +12,7 @@ import { resolveTheme as resolveThemeAgainst, type ThemeTable } from "./theme-re
 import type { ThemeTokens } from "./theme-construct.js";
 
 export { BUILTIN_THEMES, LEGACY_BUILTIN_THEMES, type ThemeTokens } from "./theme-builtins.js";
-export {
-  themeVar,
-  UnknownThemeError,
-  type ThemeColorRole,
-  type ThemeRole,
-  type ThemeTable,
-} from "./theme-resolve.js";
+export { themeVar, UnknownThemeError, type ThemeTable } from "./theme-resolve.js";
 
 export function resolveTheme(
   theme?: ThemeName | ThemeSpec,

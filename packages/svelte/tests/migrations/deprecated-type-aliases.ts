@@ -16,7 +16,6 @@ type Row = { id: string; value: number };
 
 // Each `before` name must remain assignable to its `after` replacement while
 // the alias survives; a failed assignability turns into a compile error here.
-// LayerDescriptor was removed in 0.13.0 (#704) — use MarkLayerDescriptor.
 export const intervalCompat: BrushSelection extends IntervalSelection ? true : never = true;
 export const inspectionCompat: TooltipContext<Row, string> extends PlotInspectionChange<Row, string>
   ? true

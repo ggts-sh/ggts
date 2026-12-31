@@ -9,12 +9,13 @@ import { describe, expect, it } from "vitest";
 
 import * as spec from "@ggts-sh/spec";
 
+import { SCALE_CAPABILITIES } from "../../spec/src/capabilities-data.js";
 import * as svelteRoot from "../src/lib/index.js";
 
 const specNs = spec as Record<string, unknown>;
 const svelteNs = svelteRoot as unknown as Record<string, unknown>;
 
-const positionHelpers = spec.SCALE_CAPABILITIES.filter((c) => c.family.startsWith("position-"))
+const positionHelpers = SCALE_CAPABILITIES.filter((c) => c.family.startsWith("position-"))
   .flatMap((c) => c.helpers as readonly string[])
   // De-duplicate helpers shared across families (e.g. reverse).
   .filter((name, i, all) => all.indexOf(name) === i);
@@ -46,9 +47,4 @@ describe("@ggts-sh/svelte re-exports the identical spec scale helpers", () => {
       expect(svelteNs[name]).toBe(specNs[name]);
     });
   }
-
-  it("MAX_BINNED_BREAKS is the same shared constant at both roots", () => {
-    expect(svelteNs.MAX_BINNED_BREAKS ?? specNs.MAX_BINNED_BREAKS).toBe(spec.MAX_BINNED_BREAKS);
-    expect(spec.MAX_BINNED_BREAKS).toBe(64);
-  });
 });

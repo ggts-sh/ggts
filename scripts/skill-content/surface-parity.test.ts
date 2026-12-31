@@ -11,7 +11,8 @@ import { describe, expect, it } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { CURRENT_EDITION, GEOM_PARAM_KEYS, KNOWN_POSITIONS, THEME_NAMES } from "@ggts-sh/spec";
+import { CURRENT_EDITION, KNOWN_POSITIONS, THEME_NAMES } from "@ggts-sh/spec";
+import { GEOM_PARAM_KEYS } from "@ggts-sh/spec/internal";
 import { ROOT, SKILL_DIR } from "./test-helpers.ts";
 
 interface SchemaDefs {

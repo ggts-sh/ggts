@@ -9,7 +9,8 @@
  * Init-time registration only (never in $effect); inert without a <GGPlot>
  * ancestor; unregisters on destroy (all measured in the M0a-1 spike).
  */
-import { GEOM_PARAM_KEYS, type GeomName } from "@ggts-sh/spec";
+import { GEOM_PARAM_KEYS } from "@ggts-sh/spec/internal";
+import { type GeomName } from "@ggts-sh/spec";
 
 import { registerGeomLayer, type GeomProps } from "./layer.svelte.js";
 

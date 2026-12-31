@@ -1,5 +1,5 @@
 import type { PointerEvent } from "react";
-import { encodeKey } from "@ggts-sh/core";
+import { encodeKey } from "@ggts-sh/spec/internal";
 import type { PlotRect, RenderModel } from "@ggts-sh/core";
 import type {
   InteractionSource,

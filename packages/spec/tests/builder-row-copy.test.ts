@@ -1,6 +1,6 @@
 import { describe, expect, it, spyOn } from "bun:test";
 
-import { toAuthoringDataRef, toDataRef } from "../src/index.ts";
+import { toAuthoringDataRef, toDataRef } from "../src/builder-data.js";
 
 type Input = Parameters<typeof toAuthoringDataRef>[0];
 const portable = (rows: Input, calendar: readonly string[] = []) =>

@@ -15,18 +15,12 @@ import type {
   ThemeName,
   ThemeSpec,
 } from "@ggts-sh/spec";
-import { calendarDateFields, normalize, toAuthoringDataRef, toDataRef } from "@ggts-sh/spec";
+import { calendarDateFields, toAuthoringDataRef, toDataRef } from "@ggts-sh/spec/internal";
+import { normalize } from "@ggts-sh/spec";
 
 import type { PlotInteractionScope, ZoomInput } from "./interaction-scope.js";
 import { foldPlotLayer, type AssembleDraft } from "./fold.js";
 import type { MarkLayerDescriptor, PlotLayerLike } from "./types.js";
-
-/**
- * Structural mark-layer descriptor (live getters allowed). Alias of the shared
- * MarkLayerDescriptor so callers that already import from assemble keep working
- * without pulling in the `.svelte.ts` registry (#785).
- */
-export type MarkLayerDescriptorLike = MarkLayerDescriptor;
 
 /** True when an object is already a single-key DataRef container. */
 function isWrappedDataRef(data: object): data is NonNullable<LayerInput["data"]> {
@@ -57,7 +51,7 @@ function wrapData(data: DataInput): NonNullable<LayerInput["data"]> {
 }
 
 /** Convert a registry descriptor into a LayerInput (reads live getters). */
-export function toLayerInput(descriptor: MarkLayerDescriptorLike): LayerInput {
+export function toLayerInput(descriptor: MarkLayerDescriptor): LayerInput {
   return {
     geom: descriptor.geom,
     ...(descriptor.stat !== undefined && { stat: descriptor.stat }),

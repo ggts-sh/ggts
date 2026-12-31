@@ -3,7 +3,7 @@
   import {
     positionReferenceList,
     type PositionReferenceEntry,
-  } from "@ggts-sh/spec";
+  } from "$spec/position-reference.js";
 
   let query = $state("");
   const all = positionReferenceList();

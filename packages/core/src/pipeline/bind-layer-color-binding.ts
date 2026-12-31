@@ -1,7 +1,8 @@
 /**
  * Resolve color/fill ChannelValue into a ColorBinding.
  */
-import { STAT_COLOR_COLUMNS, type ChannelValue, type StatName } from "@ggts-sh/spec";
+import { STAT_COLOR_COLUMNS } from "@ggts-sh/spec/internal";
+import { type ChannelValue, type StatName } from "@ggts-sh/spec";
 
 import type { ColumnTable } from "../table.js";
 

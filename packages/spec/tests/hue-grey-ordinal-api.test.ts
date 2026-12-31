@@ -3,9 +3,8 @@
  */
 import { describe, expect, it } from "bun:test";
 
+import { GREY_PALETTE_10, HUE_PALETTE_10 } from "../src/hue-grey-palettes.js";
 import {
-  GREY_PALETTE_10,
-  HUE_PALETTE_10,
   normalize,
   scaleColorDiscrete,
   scaleColorGray,

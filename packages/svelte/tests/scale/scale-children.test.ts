@@ -5,13 +5,14 @@
 import { flushSync } from "svelte";
 import { describe, expect, it } from "vitest";
 
-import { SCALE_CAPABILITIES, scaleXLog10, type PortableSpec } from "../../src/lib/index.js";
+import { SCALE_CAPABILITIES } from "../../../spec/src/capabilities-data.js";
+import { scaleXLog10, type PortableSpec } from "../../src/lib/index.js";
 import * as SveltePkg from "../../src/lib/index.js";
 import type { PlotDiagnostic } from "../../src/lib/diagnostics/deprecation.js";
 import {
   isCompositionDiagnostic,
   isDuplicateScaleChannelDiagnostic,
-} from "../../src/lib/diagnostics/composition.js";
+} from "../../../compose/src/composition-diagnostics.js";
 import type { LayerRegistry } from "../../src/lib/geoms/registry.svelte.js";
 import ScaleChildrenPlot from "../fixtures/ScaleChildrenPlot.svelte";
 import { render } from "../helpers/render.js";

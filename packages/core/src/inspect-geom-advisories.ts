@@ -14,7 +14,7 @@
  * for bar/col and for violin/boxplot/interval geoms (candidateAutoMode).
  */
 
-import { GEOM_ALIASES } from "@ggts-sh/spec";
+import { GEOM_ALIASES } from "@ggts-sh/spec/internal";
 
 /** Codes owned by this pure collector surface (subset of host interaction codes). */
 export type InspectGeomAdvisoryCode =
@@ -206,7 +206,7 @@ export type InspectAxisOnDistributionOptions = {
 };
 
 /** Host inspect modes accepted by `ggts render --inspect`. */
-export const INSPECT_INTENT_MODES = ["auto", "exact", "x", "y", "xy"] as const;
+const INSPECT_INTENT_MODES = ["auto", "exact", "x", "y", "xy"] as const;
 export type InspectIntentMode = (typeof INSPECT_INTENT_MODES)[number];
 
 export function isInspectIntentMode(value: string): value is InspectIntentMode {

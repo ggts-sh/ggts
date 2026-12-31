@@ -9,16 +9,16 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import { flushSync } from "svelte";
 import { describe, expect, it } from "vitest";
 
+import { formatFocusOpacity } from "@ggts-sh/core/internal";
 import {
-  formatFocusOpacity,
   renderToSVGString,
   runPipeline,
-  type BatchInteractionMask,
   type GlyphsBatch,
   type PointsBatch,
   type RectsBatch,
   type Scene,
   type ThemeTokens,
+  type BatchInteractionMask,
 } from "@ggts-sh/core";
 import { mountSceneSvg } from "@ggts-sh/core/svg-live";
 import {

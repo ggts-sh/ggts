@@ -1,8 +1,9 @@
 import { useHostLayoutEffect } from "./host-effect.js";
 import { createContext, useContext, useRef, useState, useSyncExternalStore } from "react";
 
-import { sameValue, snapshotValue } from "@ggts-sh/compose";
-import type { Layer, MarkLayerDescriptor } from "@ggts-sh/compose";
+import { sameValue, snapshotValue } from "@ggts-sh/compose/internal";
+import type { Layer } from "@ggts-sh/compose/internal";
+import type { MarkLayerDescriptor } from "@ggts-sh/compose";
 
 export type HostCapabilityKind = "inspect";
 

@@ -44,6 +44,7 @@ export default defineConfig({
       "@ggts-sh/core/headless",
       "@ggts-sh/core/headless/register",
       "@ggts-sh/core/interaction",
+      "@ggts-sh/core/internal",
       "@ggts-sh/core/svg-live",
       "@ggts-sh/core/temporal",
       "@ggts-sh/compose",

@@ -1,4 +1,6 @@
-import { buildCandidateStore, planStrata, runPipeline } from "@ggts-sh/core";
+import { buildCandidateStore } from "../../packages/core/src/candidate-store.ts";
+import { planStrata } from "@ggts-sh/core/internal";
+import { runPipeline } from "@ggts-sh/core";
 import { drawStratum } from "@ggts-sh/core/dom";
 
 import { scatterSpec } from "../workload-specs";

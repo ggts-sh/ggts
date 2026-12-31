@@ -1,6 +1,7 @@
 import { flushSync } from "svelte";
 import { describe, expect, it } from "vitest";
-import { buildInteractionMasks, runPipeline } from "@ggts-sh/core";
+import { buildInteractionMasks } from "../../../core/src/interaction-mask.js";
+import { runPipeline } from "@ggts-sh/core";
 import {
   buildInteractiveLegendEntries,
   buildLegendEntryKeyIndexForPlot,

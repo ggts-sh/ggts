@@ -47,13 +47,10 @@ describe("Docs search ranking", () => {
   }
 
   it("finds every public scale, coord, and guide helper by its exact name", () => {
-    // The barrel also exports functions that read the reference tables; they are not helpers.
     const helpers = Object.entries(spec)
       .filter(([, value]) => typeof value === "function")
       .map(([name]) => name)
-      .filter(
-        (name) => /^(scale|coord|guide)[A-Z_]/.test(name) && !/Reference|Capability/.test(name),
-      );
+      .filter((name) => /^(scale|coord|guide)[A-Z_]/.test(name));
     expect(helpers).toContain("scale_x_continuous");
     const missed = helpers.filter((name) => {
       const first: DocsSearchEntry | undefined = searchDocs(name, DOCS_SEARCH_INDEX, 1)[0];

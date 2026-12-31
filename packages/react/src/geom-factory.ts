@@ -9,7 +9,7 @@ import type {
   RenderBackend,
   StatName,
 } from "@ggts-sh/spec";
-import type { Layer } from "@ggts-sh/compose";
+import type { Layer } from "@ggts-sh/compose/internal";
 
 import { usePlotValue, useRegisterLayer } from "./registry.js";
 

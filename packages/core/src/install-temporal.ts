@@ -6,10 +6,9 @@ import {
   canonicalTemporalParserKey,
   ensureTemporalPolyfill,
   inferTemporalColumn,
-  parseTemporal,
   parseTemporalColumn,
-  type TemporalParserSpec,
-} from "@ggts-sh/spec";
+} from "@ggts-sh/spec/internal";
+import { parseTemporal, type TemporalParserSpec } from "@ggts-sh/spec";
 import { isoEpochMs, UTC_TIMEZONE_ALIASES } from "@ggts-sh/spec/temporal-core";
 
 import { compileTemporalLabelFormat } from "./layout/format-temporal-labels.js";

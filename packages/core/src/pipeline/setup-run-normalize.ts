@@ -9,12 +9,11 @@
 import type { NormalizedSpec, PortableSpec, SpecError, SpecInput } from "@ggts-sh/spec";
 import {
   assertStructuralGate,
-  normalize,
-  SpecValidationError,
   temporalGuideTypeMismatchError,
   temporalLabelConfigurationError,
   temporalLocaleConfigurationError,
-} from "@ggts-sh/spec";
+} from "@ggts-sh/spec/internal";
+import { normalize, SpecValidationError } from "@ggts-sh/spec";
 
 import { getTemporalRuntime } from "../temporal-runtime.js";
 import { PipelineError } from "./types.js";

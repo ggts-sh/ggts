@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import { groupBatchesByPanel, planStrata, sceneToSVGString } from "@ggts-sh/core";
+import { groupBatchesByPanel, planStrata, sceneToSVGString } from "@ggts-sh/core/internal";
 import type { BatchInteractionMask, GeometryBatch, Scene } from "@ggts-sh/core";
 import { getCanvasPainter, observeThemeChanges, registerCanvasPainter } from "@ggts-sh/core/dom";
 import {

@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { toLayerInput } from "@ggts-sh/compose";
+import { toLayerInput } from "@ggts-sh/compose/internal";
 import type { LayerRegistry } from "../../src/lib/geoms/registry.svelte.js";
 import FactoryUnderHost from "../fixtures/FactoryUnderHost.svelte";
 import { render } from "../helpers/render.js";

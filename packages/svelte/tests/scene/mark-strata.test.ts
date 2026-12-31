@@ -1,7 +1,8 @@
 import { fromAny } from "@total-typescript/shoehorn";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import type { GeometryBatch, RenderModel, Stratum } from "@ggts-sh/core";
+import type { GeometryBatch, RenderModel } from "@ggts-sh/core";
+import type { Stratum } from "@ggts-sh/core/internal";
 import { registerCanvasPainter } from "@ggts-sh/core/dom";
 
 import { registerCanvas } from "../../src/lib/lean.js";

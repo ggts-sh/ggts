@@ -19,7 +19,7 @@
  */
 import { parse } from "svelte/compiler";
 
-import { grammarCodemodRules } from "../layers/grammar-families.js";
+import { grammarCodemodRules } from "@ggts-sh/compose/internal";
 import { applyEdits, type Edit } from "./edits.js";
 import {
   childFor,

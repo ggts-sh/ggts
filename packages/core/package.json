@@ -89,6 +89,11 @@
       "types": "./dist/interaction-entry.d.ts",
       "production": "./dist/production/interaction-entry.js",
       "default": "./dist/interaction-entry.js"
+    },
+    "./internal": {
+      "types": "./dist/internal-entry.d.ts",
+      "production": "./dist/production/internal-entry.js",
+      "default": "./dist/internal-entry.js"
     }
   },
   "publishConfig": {

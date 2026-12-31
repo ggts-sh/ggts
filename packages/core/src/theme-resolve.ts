@@ -194,7 +194,7 @@ export function resolveTheme(
   };
 }
 
-export type ThemeColorRole =
+type ThemeColorRole =
   | "ink"
   | "paper"
   | "accent"

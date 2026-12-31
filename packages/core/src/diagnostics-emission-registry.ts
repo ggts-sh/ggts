@@ -6,7 +6,7 @@
  * registry entry here (TypeScript fails the satisfies check if you forget).
  * When you emit a new dual-channel rich diagnostic, register its factory module.
  */
-import type { PipelineErrorCode } from "./diagnostics-error-catalog.js";
+import type { PipelineErrorCode } from "@ggts-sh/spec";
 import type { PipelineWarningCode } from "./diagnostics-warning-catalog.js";
 import type { AdvisoryCode, CLIDiagnosticCode } from "./diagnostics.js";
 

@@ -1,6 +1,9 @@
 <script lang="ts">
   import { base } from "$app/paths";
-  import { guideReferenceList, type GuideReferenceEntry } from "@ggts-sh/spec";
+  import {
+    guideReferenceList,
+    type GuideReferenceEntry,
+  } from "$spec/guide-reference.js";
 
   let query = $state("");
   const all = guideReferenceList();

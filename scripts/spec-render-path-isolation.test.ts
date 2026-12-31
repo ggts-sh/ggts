@@ -104,9 +104,10 @@ describe("spec render path isolation", () => {
       /^\s*import\s+(?!type\b)[^;]*["']\.\/temporal-column\.js["']/m,
     );
 
-    const specIndex = read("packages/spec/src/index.ts");
-    expect(specIndex).not.toMatch(/validate-data-checks-position/);
-    expect(specIndex).toMatch(
+    expect(read("packages/spec/src/index.ts")).not.toMatch(/validate-data-checks-position/);
+    const internalEntry = read("packages/spec/src/internal-entry.ts");
+    expect(internalEntry).not.toMatch(/validate-data-checks-position/);
+    expect(internalEntry).toMatch(
       /temporalGuideTypeMismatchError[\s\S]*from "\.\/structural-gate\.js"/,
     );
   });

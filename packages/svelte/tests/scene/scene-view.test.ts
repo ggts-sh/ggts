@@ -7,7 +7,8 @@
 import { describe, expect, it } from "vitest";
 
 import type { BatchInteractionMask, Scene } from "@ggts-sh/core";
-import { runPipeline, sceneLabel } from "@ggts-sh/core";
+import { runPipeline } from "@ggts-sh/core";
+import { sceneLabel } from "@ggts-sh/core/internal";
 import { aes, gg, guideLegend, guideNone } from "@ggts-sh/spec";
 
 import SceneView from "../../src/lib/scene/SceneView.svelte";

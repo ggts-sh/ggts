@@ -6,7 +6,7 @@ import {
   pickExplicitDatumKey,
   resolveDatumKey,
   resolveInspectIdentity,
-} from "../src/index.js";
+} from "../src/datum-key.js";
 
 describe("resolveDatumKey", () => {
   it("uses an explicit column name when provided", () => {
