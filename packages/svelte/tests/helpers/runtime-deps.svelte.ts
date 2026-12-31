@@ -3,7 +3,7 @@
  * to `$derived` inside createPlotRuntime; host state must be `$state` so
  * setter writes invalidate the model derived.
  */
-import { splitPlotLook } from "@ggts-sh/compose";
+import { splitPlotLook } from "@ggts-sh/compose/internal";
 import type { RenderModel } from "@ggts-sh/core";
 import type { PortableSpec } from "@ggts-sh/spec";
 

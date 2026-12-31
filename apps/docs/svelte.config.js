@@ -31,6 +31,9 @@ export default {
       // Shared doc-content generators (guide markdown + llms surfaces),
       // bun-tested at the repo root (scripts/gen-llms/).
       $scripts: "../../scripts",
+      // Reference tables that no package entry exports. The built modules, so
+      // that they share the tables that @ggts-sh/spec loads.
+      $spec: "../../packages/spec/dist",
     },
   },
 };

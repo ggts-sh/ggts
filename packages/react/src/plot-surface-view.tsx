@@ -1,4 +1,4 @@
-import { isContainerWidthProp } from "@ggts-sh/compose";
+import { isContainerWidthProp } from "@ggts-sh/compose/internal";
 import { shouldRenderInteractionLiveRegion, themeTokensToCssVars } from "@ggts-sh/core/interaction";
 import {
   CanvasAccessibility,

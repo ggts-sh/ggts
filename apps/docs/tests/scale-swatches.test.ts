@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SCALE_REFERENCE } from "@ggts-sh/spec";
+import { SCALE_REFERENCE } from "../../../packages/spec/src/scale-reference.ts";
 
 import { scaleSwatchFor } from "../src/lib/catalog/scale-swatches";
 

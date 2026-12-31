@@ -1,6 +1,6 @@
 /** Resolve guide precedence, visibility, strict merge identity, and ordering. */
+import { humanizeFieldTitle } from "@ggts-sh/spec/internal";
 import {
-  humanizeFieldTitle,
   STYLE_AESTHETIC_GEOMS,
   type GuideSpec,
   type GuidesSpec,

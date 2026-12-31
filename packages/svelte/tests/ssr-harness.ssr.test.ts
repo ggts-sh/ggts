@@ -1,4 +1,4 @@
-import { runPipeline, type AxisGuidePlan } from "@ggts-sh/core";
+import { installTemporal, runPipeline, type AxisGuidePlan } from "@ggts-sh/core";
 import { describe, expect, it } from "vitest";
 
 import GGPlot from "../src/lib/GGPlot.svelte";
@@ -79,6 +79,7 @@ describe("SSR release fixture", () => {
   });
 
   it("server-renders the same measured temporal guide labels as the core plan", () => {
+    installTemporal();
     const spec = {
       data: {
         values: [

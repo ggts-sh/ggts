@@ -5,7 +5,7 @@
 // Palettes live in @ggts-sh/spec (authoring + portable schemes). Core only
 // consumes the frozen 10-stop tables for CATEGORICAL_SCHEMES — do not re-export
 // builders here (knip: unused package exports).
-import { HUE_PALETTE_10 } from "@ggts-sh/spec";
+import { HUE_PALETTE_10 } from "@ggts-sh/spec/internal";
 
 import { COLORBREWER_QUALITATIVE } from "./colorbrewer-palettes.js";
 import { CATEGORICAL_PALETTE_10 } from "./categorical-palette-default.js";

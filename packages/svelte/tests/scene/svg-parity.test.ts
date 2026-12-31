@@ -9,11 +9,10 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import { flushSync } from "svelte";
 import { describe, expect, it } from "vitest";
 
+import { formatFocusOpacity, type BatchInteractionMask } from "@ggts-sh/core/internal";
 import {
-  formatFocusOpacity,
   renderToSVGString,
   runPipeline,
-  type BatchInteractionMask,
   type GlyphsBatch,
   type PointsBatch,
   type RectsBatch,

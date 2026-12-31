@@ -18,9 +18,10 @@ import { describe, expect, it } from "vitest";
 
 import * as Spec from "@ggts-sh/spec";
 
-import { gg, SCALE_CAPABILITIES, type Scales } from "../../src/lib/index.js";
+import { gg, type Scales } from "../../src/lib/index.js";
+import { SCALE_CAPABILITIES } from "../../../spec/src/capabilities-data.js";
 import * as SveltePkg from "../../src/lib/index.js";
-import { isCompositionDiagnostic } from "../../src/lib/diagnostics/composition.js";
+import { isCompositionDiagnostic } from "../../../compose/src/composition-diagnostics.js";
 import type { PlotDiagnostic } from "../../src/lib/diagnostics/deprecation.js";
 import type { LayerRegistry } from "../../src/lib/geoms/registry.svelte.js";
 import type { PortableSpec } from "../../src/lib/index.js";

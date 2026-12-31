@@ -6,8 +6,8 @@
  */
 import { describe, expect, it } from "bun:test";
 
-import { PIPELINE_ERROR_CATALOG } from "@ggts-sh/core";
-import { ERROR_CATALOG } from "@ggts-sh/spec";
+import { PIPELINE_ERROR_CATALOG } from "../packages/spec/src/pipeline-error-catalog.ts";
+import { ERROR_CATALOG } from "../packages/spec/src/error-catalog.ts";
 
 const validationCodes = new Set(Object.keys(ERROR_CATALOG));
 const pipelineCodes = new Set(Object.keys(PIPELINE_ERROR_CATALOG));

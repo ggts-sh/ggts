@@ -6,7 +6,7 @@
  * When any child is registered, the last child's options replace the prop
  * whole (no deep-merge). Multiple children set `multiChild` for diagnostics.
  */
-import { resolveInspectIdentity, type DatumKey } from "@ggts-sh/compose";
+import { resolveInspectIdentity, type DatumKey } from "@ggts-sh/compose/internal";
 import type { InspectInput, InspectOptions } from "./interaction.js";
 
 /** Options bag registered by one `<Inspect>` (empty object = defaults). */

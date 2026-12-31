@@ -1,9 +1,6 @@
 <script lang="ts">
-  import type {
-    BatchInteractionMask,
-    GeometryBatch,
-    ThemeTokens,
-  } from "@ggts-sh/core";
+  import type { BatchInteractionMask } from "@ggts-sh/core/internal";
+  import type { GeometryBatch, ThemeTokens } from "@ggts-sh/core";
 
   import Batch from "../../src/lib/scene/Batch.svelte";
 

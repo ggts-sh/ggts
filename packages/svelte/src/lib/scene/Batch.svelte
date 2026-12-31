@@ -12,9 +12,8 @@
     batchKindClass,
     px,
     type BatchInteractionMask,
-    type GeometryBatch,
-    type ThemeTokens,
-  } from "@ggts-sh/core";
+  } from "@ggts-sh/core/internal";
+  import { type GeometryBatch, type ThemeTokens } from "@ggts-sh/core";
 
   import { createBatchPresentation } from "./batch-presentation.svelte.js";
 

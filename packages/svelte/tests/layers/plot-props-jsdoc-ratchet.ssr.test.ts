@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-import { GRAMMAR_FAMILIES, GGPLOT_PROP_ORDER } from "../../src/lib/layers/grammar-families.js";
+import { GRAMMAR_FAMILIES, GGPLOT_PROP_ORDER } from "../../../compose/src/grammar-families.js";
 
 const plotPropsPath = join(import.meta.dirname, "../../src/lib/plot-props.ts");
 

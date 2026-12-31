@@ -3,7 +3,7 @@ import { act } from "react";
 import { fireEvent, render } from "@testing-library/react";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { sceneLabel } from "@ggts-sh/core";
+import { sceneLabel } from "@ggts-sh/core/internal";
 import { registerCanvasPainter } from "@ggts-sh/core/dom";
 import { createPlotInteraction, GGPlot, GeomPoint, Inspect, registerCanvas } from "../src/index.js";
 import type { GGPlotProps, InspectOptions } from "../src/index.js";

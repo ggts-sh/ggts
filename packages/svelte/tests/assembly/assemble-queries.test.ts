@@ -1,7 +1,9 @@
 import { fromAny } from "@total-typescript/shoehorn";
 import { describe, expect, it } from "vitest";
 
-import { assemblePortableSpec, isFacetedPlotIntent, mappedChannelField } from "@ggts-sh/compose";
+import { assemblePortableSpec } from "@ggts-sh/compose";
+import { isFacetedPlotIntent } from "@ggts-sh/compose/internal";
+import { mappedChannelField } from "../../../compose/src/assemble.js";
 
 describe("mappedChannelField", () => {
   it("prefers plot-level aes field when present on the portable spec", () => {

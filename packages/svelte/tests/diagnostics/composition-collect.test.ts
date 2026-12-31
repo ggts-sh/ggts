@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import {
   collectCompositionDiagnostics,
   compositionAdvisoryDedupKey,
-} from "../../src/lib/diagnostics/composition.js";
+} from "@ggts-sh/compose/internal";
 import type { PlotLayerLike } from "../../src/lib/layers/types.js";
 
 function scale(channel: string): PlotLayerLike {

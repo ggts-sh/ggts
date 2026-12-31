@@ -4,10 +4,10 @@
 
 ## Scale families
 
-`SCALE_CAPABILITIES` declares seven families. `scaleTypes` are the canonical
-post-normalize types; authored aliases never survive `normalize` (e.g. authored
-`type: "log"` becomes `{ "type": "linear", "transform": "log10" }` — trained
-models never report type `log`).
+A scale belongs to one of seven families. The canonical types are the types
+after `normalize()`. An authored alias never survives it: `type: "log"` becomes
+`{ "type": "linear", "transform": "log10" }`, so a trained model never reports
+type `log`.
 
 | Family              | Aesthetics             | Canonical types                               | Transforms            | Authored aliases |
 | ------------------- | ---------------------- | --------------------------------------------- | --------------------- | ---------------- |

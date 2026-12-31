@@ -5,16 +5,19 @@ import { fromPartial } from "@total-typescript/shoehorn";
 import {
   batchGlowFilter,
   batchKindClass,
-  collectPaintResources,
   dashString,
-  escapeXML,
   formatFocusOpacity,
+} from "../src/mark-svg-rules.js";
+import { collectPaintResources } from "../src/render-svg-chrome.js";
+import { escapeXML, px } from "../src/render-svg-format.js";
+import {
   labelBoxOrigin,
-  paintDefsSvg,
   paintFill,
   paintStroke,
   paintsGlyphBoxes,
-  px,
+} from "../src/render-svg-mark-helpers.js";
+import { paintDefsSvg } from "../src/mark-paint.js";
+import {
   type GlyphsBatch,
   type PathsBatch,
   type PointsBatch,

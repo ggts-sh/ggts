@@ -251,7 +251,8 @@ console.log("prerendered Quickstart verified");
   writeFileSync(
     join(directory, "smoke.mjs"),
     `import { strict as assert } from "node:assert";
-import { coord_equal, coord_fixed, coord_transform, coordEqual, coordFixed, coordTransform, guideColorsteps, guideLegend, guide_legend, SpecModule, normalize, scaleColorBinned, scaleColourBinned, scaleShapeDiscrete, scaleSizeContinuous, scaleXBinned, scaleXLog10, scale_colour_binned, scale_shape_discrete, scale_x_log10, validate } from "@ggts-sh/spec";
+import { coord_equal, coord_fixed, coord_transform, coordEqual, coordFixed, coordTransform, guideColorsteps, guideLegend, guide_legend, normalize, scaleColorBinned, scaleColourBinned, scaleShapeDiscrete, scaleSizeContinuous, scaleXBinned, scaleXLog10, scale_colour_binned, scale_shape_discrete, scale_x_log10, validate } from "@ggts-sh/spec";
+import schema from "@ggts-sh/spec/schema/v0.json" with { type: "json" };
 import { registerAll, renderToSVGString, runPipeline } from "@ggts-sh/core";
 
 // Headless full-grammar rendering (#1420): explicit opt-in.
@@ -277,8 +278,7 @@ assert.equal(mpg.length, 234);
 assert.equal(mpg[0].manufacturer, "audi");
 assert.match(MPG_CITATION, /EPA/);
 
-const pointParamsSchema = SpecModule.Import("PointParams");
-void pointParamsSchema;
+assert.ok(schema.$defs.PointParams);
 const spec = ${JSON.stringify(consumerPlotSpec)};
 const logScale = scaleXLog10();
 assert.deepEqual(logScale, scale_x_log10());

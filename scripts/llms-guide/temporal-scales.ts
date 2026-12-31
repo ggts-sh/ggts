@@ -2,7 +2,7 @@
  * Temporal-scales guide section (docs pages + llms surfaces).
  */
 
-import { SCALE_CAPABILITIES, TEMPORAL_PARSER_NAMES } from "@ggts-sh/spec";
+import { TEMPORAL_PARSER_NAMES } from "@ggts-sh/spec/internal";
 
 export const TEMPORAL_SCALES_MD = `# Dates without preprocessing
 
@@ -105,8 +105,6 @@ If four-digit strings are identifiers, force categories with
 ## PortableSpec boundary
 
 PortableSpec remains strict JSON: no \`Date\`, callback, or regular expression.
-The checked capability ledger records the temporal family as
-\`${SCALE_CAPABILITIES.find((capability) => capability.family === "position-temporal")?.runtime ?? "missing"}\`; docs, helper tests, and agent checks consume that ledger.
 Builder and Svelte authoring may contain runtime Dates; they canonicalize to ISO
 before validation. The standalone \`ymd\`, \`mdy\`, \`dmy\`, related order and
 timestamp helpers, exact-format parser, and epoch helpers return authoring Dates.

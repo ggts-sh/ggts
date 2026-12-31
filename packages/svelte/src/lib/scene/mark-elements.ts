@@ -4,12 +4,8 @@
  * Batch.svelte writes them as one text for the first draw, and after that changes only the
  * attributes that differ. A template element for each mark costs about five times more.
  */
-import type {
-  BatchInteractionMask,
-  GeometryBatch,
-  PointShapeGeometry,
-  ThemeTokens,
-} from "@ggts-sh/core";
+import type { BatchInteractionMask, PointShapeGeometry } from "@ggts-sh/core/internal";
+import type { GeometryBatch, ThemeTokens } from "@ggts-sh/core";
 import {
   dashString,
   escapeXML,
@@ -29,7 +25,7 @@ import {
   resolveRectMark,
   resolveSegmentMark,
   themeVar,
-} from "@ggts-sh/core";
+} from "@ggts-sh/core/internal";
 
 type Batch<K extends GeometryBatch["kind"]> = Extract<GeometryBatch, { kind: K }>;
 

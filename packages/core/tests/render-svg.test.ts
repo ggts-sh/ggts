@@ -162,13 +162,9 @@ describe("render-svg public facade", () => {
     );
   });
 
-  it("package root re-exports the same values and RenderSVGOptions type", async () => {
+  it("package root exports the renderer and the RenderSVGOptions type", async () => {
     const root = await import("../src/index.ts");
-    expect(typeof root.countMarks).toBe("function");
-    expect(typeof root.pathData).toBe("function");
     expect(typeof root.renderToSVGString).toBe("function");
-    expect(typeof root.sceneLabel).toBe("function");
-    expect(typeof root.sceneToSVGString).toBe("function");
     // Type-only freeze: RenderSVGOptions must remain importable from the package root.
     type _Opts = import("../src/index.ts").RenderSVGOptions;
     const opts: _Opts = { width: 1, height: 1 };

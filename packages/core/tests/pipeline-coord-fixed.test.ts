@@ -2,8 +2,10 @@ import { describe, expect, it } from "bun:test";
 
 import { aes, gg } from "@ggts-sh/spec";
 
-import { PIPELINE_ERROR_CATALOG, PIPELINE_WARNING_CATALOG } from "../src/diagnostics.ts";
-import { resolveTheme, sceneToSVGString } from "../src/index.ts";
+import { PIPELINE_ERROR_CATALOG } from "../../spec/src/pipeline-error-catalog.ts";
+import { PIPELINE_WARNING_CATALOG } from "../src/diagnostics.ts";
+import { resolveTheme } from "../src/theme.js";
+import { sceneToSVGString } from "../src/render-svg-scene.js";
 import { runPipeline } from "../src/pipeline.ts";
 import { applyFixedAspectLayout } from "../src/pipeline/panel-layout-fixed.ts";
 

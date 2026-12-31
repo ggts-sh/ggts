@@ -14,11 +14,8 @@
    * on a page never collide.
    */
   import { untrack } from "svelte";
-  import type {
-    BatchInteractionMask,
-    GeometryBatch,
-    Scene,
-  } from "@ggts-sh/core";
+  import type { BatchInteractionMask } from "@ggts-sh/core/internal";
+  import type { GeometryBatch, Scene } from "@ggts-sh/core";
   import {
     collectPaintResources,
     groupBatchesByPanel,
@@ -26,7 +23,7 @@
     px,
     sceneChromeSVG,
     sceneLabel,
-  } from "@ggts-sh/core";
+  } from "@ggts-sh/core/internal";
 
   import Batch from "./Batch.svelte";
   import { syncPaintDefs, trusted } from "./batch-presentation.svelte.js";

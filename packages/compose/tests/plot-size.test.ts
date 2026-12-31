@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 
-import { isContainerWidthProp, plotLabel, resolvePlotSize } from "../src/index.js";
+import { isContainerWidthProp, plotLabel, resolvePlotSize } from "../src/plot-size.js";
 
 describe("isContainerWidthProp", () => {
   it("is true for omitted and container width props", () => {

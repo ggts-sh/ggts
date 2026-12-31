@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { assemblePortableSpec, resolveInteractionScope } from "@ggts-sh/compose";
+import { assemblePortableSpec } from "@ggts-sh/compose";
+import { resolveInteractionScope } from "@ggts-sh/compose/internal";
 
 describe("resolveInteractionScope", () => {
   const assembled = assemblePortableSpec({

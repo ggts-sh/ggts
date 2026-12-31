@@ -3,7 +3,8 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { resolveTheme, type Scene, type SceneTick, type ThemeTokens } from "@ggts-sh/core";
+import { resolveTheme } from "../../../core/src/theme.js";
+import { type Scene, type SceneTick, type ThemeTokens } from "@ggts-sh/core";
 import { aes, gg } from "@ggts-sh/spec";
 
 import SceneView from "../../src/lib/scene/SceneView.svelte";

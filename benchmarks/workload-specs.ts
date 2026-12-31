@@ -9,7 +9,6 @@ import {
   aes,
   coordTransform,
   gg,
-  MAX_BINNED_BREAKS,
   scaleColorBinned,
   scaleColorLog10,
   scaleColorManual,
@@ -19,6 +18,7 @@ import {
   scaleXBinned,
   scaleXContinuous,
 } from "@ggts-sh/spec";
+import { MAX_BINNED_BREAKS } from "@ggts-sh/spec/internal";
 import type { PortableSpec } from "@ggts-sh/spec";
 
 // Mulberry32 — deterministic data across runs/machines.

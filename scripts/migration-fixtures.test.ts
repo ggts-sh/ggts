@@ -50,6 +50,11 @@ describe("upgrading-guide migration fixtures", () => {
     }
   });
 
+  it("embeds the replacement imports of the root entries in the guide", () => {
+    const fixture = fixtureFiles(".ts").get("root-exports-after.ts")!;
+    expect(UPGRADING_MD).toContain(fixture.match(/^import .+$/gm)!.join("\n"));
+  });
+
   it("guide examples show the public import specifier, never repo-relative paths", () => {
     for (const block of blocks) {
       expect(block).toMatch(/from "@(?:ggts-sh|ggsvelte)\/svelte"/);
@@ -67,7 +72,6 @@ describe("upgrading-guide migration fixtures", () => {
       "PlotInspectionChange",
       "ZoomDomains",
       "ReadonlyZoomDomains",
-      "MarkLayerDescriptor",
     ]) {
       expect(combined, `alias fixture must exercise ${name}`).toContain(name);
     }

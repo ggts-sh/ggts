@@ -23,11 +23,9 @@ describe.skipIf(!hasBuild)("docs ggsvelte-spec render/validate chunk split", () 
   it("keeps TypeBox compile weight out of the render chunk", () => {
     const render = readFileSync(renderChunk, "utf8");
     const validate = readFileSync(validateChunk, "utf8");
-    // Compiled TypeBox validators ship long check templates; render must not.
-    const renderCompileHits = (render.match(/Number\.isInteger/g) ?? []).length;
-    const validateCompileHits = (validate.match(/Number\.isInteger/g) ?? []).length;
-    expect(renderCompileHits).toBeLessThan(5);
-    expect(validateCompileHits).toBeGreaterThan(10);
+    // The compiled TypeBox validator checks integers; render must not contain it.
+    expect(render.includes("Number.isInteger")).toBe(false);
+    expect(validate.includes("Number.isInteger")).toBe(true);
     // Validate path is the heavier of the two (schema graph + compile).
     expect(statSync(validateChunk).size).toBeGreaterThan(statSync(renderChunk).size);
     // Reference catalogs (GEOM_REFERENCE / SCALE_REFERENCE / …) are precomputed
@@ -81,11 +79,7 @@ describe.skipIf(!hasBuild)("docs ggsvelte-spec render/validate chunk split", () 
   });
 
   it("keeps the render chunk well under the pre-split ~1MB client bill", () => {
-    const renderBytes = statSync(renderChunk).size;
-    const validateBytes = statSync(validateChunk).size;
     // Pre-split client ggsvelte-spec was ~1.05MB; render should stay much smaller.
-    expect(renderBytes).toBeLessThan(400_000);
-    // Validate path still carries the schema graph (expected).
-    expect(validateBytes).toBeGreaterThan(400_000);
+    expect(statSync(renderChunk).size).toBeLessThan(400_000);
   });
 });

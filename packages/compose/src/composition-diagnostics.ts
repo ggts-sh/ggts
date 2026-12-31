@@ -156,7 +156,7 @@ export const COMPOSITION_DIAGNOSTIC_CATALOG: Readonly<
 });
 
 /** Build a fully-populated duplicate-channel advisory. */
-export function duplicateScaleChannelDiagnostic(channel: string): DuplicateScaleChannelDiagnostic {
+function duplicateScaleChannelDiagnostic(channel: string): DuplicateScaleChannelDiagnostic {
   const entry = COMPOSITION_DIAGNOSTIC_CATALOG.DUPLICATE_SCALE_CHANNEL;
   return {
     severity: entry.severity,
@@ -195,9 +195,7 @@ export function duplicateMergeKeyDiagnostic(
 }
 
 /** Build a fully-populated duplicate REPLACE-family plot-layer advisory. */
-export function duplicatePlotLayerDiagnostic(
-  kind: DuplicatePlotLayerKind,
-): DuplicatePlotLayerDiagnostic {
+function duplicatePlotLayerDiagnostic(kind: DuplicatePlotLayerKind): DuplicatePlotLayerDiagnostic {
   const entry = COMPOSITION_DIAGNOSTIC_CATALOG.DUPLICATE_PLOT_LAYER;
   const shell =
     kind === "theme" ? "Theme" : kind === "coord" ? "Coord" : kind === "facet" ? "Facet" : kind;

@@ -3,7 +3,7 @@
  */
 import { join } from "node:path";
 
-import { GEOM_PARAM_KEYS } from "@ggts-sh/spec";
+import { GEOM_PARAM_KEYS } from "@ggts-sh/spec/internal";
 
 import { defineArtifact, defineArtifactGroup, formatGeneratedSource } from "./artifact.ts";
 

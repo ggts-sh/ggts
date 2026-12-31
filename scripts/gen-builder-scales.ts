@@ -11,7 +11,7 @@
  */
 import { join } from "node:path";
 
-import { builderScaleHelperNames } from "@ggts-sh/spec";
+import { builderScaleHelperNames } from "../packages/spec/src/capabilities-helpers.ts";
 
 import { defineArtifact, formatGeneratedSource } from "./artifact.ts";
 

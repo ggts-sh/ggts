@@ -4,7 +4,7 @@ import type { ColorScaleSpec, TemporalKind, TemporalParserSpec } from "@ggts-sh/
 import type { CellValue } from "../table.js";
 import { cellToNumber } from "../table.js";
 
-import type { PipelineErrorCode } from "../diagnostics-error-catalog.js";
+import type { PipelineErrorCode } from "@ggts-sh/spec";
 
 import {
   runtimeParseColumn,

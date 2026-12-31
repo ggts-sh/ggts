@@ -15,7 +15,8 @@ import type {
   ThemeName,
   ThemeSpec,
 } from "@ggts-sh/spec";
-import { calendarDateFields, normalize, toAuthoringDataRef, toDataRef } from "@ggts-sh/spec";
+import { calendarDateFields, toAuthoringDataRef, toDataRef } from "@ggts-sh/spec/internal";
+import { normalize } from "@ggts-sh/spec";
 
 import type { PlotInteractionScope, ZoomInput } from "./interaction-scope.js";
 import { foldPlotLayer, type AssembleDraft } from "./fold.js";

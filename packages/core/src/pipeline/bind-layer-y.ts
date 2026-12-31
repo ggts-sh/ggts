@@ -1,7 +1,8 @@
 /**
  * Resolve y field vs stat-column mapping for bindLayer.
  */
-import { STAT_Y_COLUMNS, type Aes, type StatName } from "@ggts-sh/spec";
+import { STAT_Y_COLUMNS } from "@ggts-sh/spec/internal";
+import { type Aes, type StatName } from "@ggts-sh/spec";
 
 import type { ColumnTable } from "../table.js";
 

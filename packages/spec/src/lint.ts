@@ -66,7 +66,7 @@ import { collectAxisTitleAdvisories, collectChartTitleAdvisories } from "./lint-
 import { collectOrdinalColorTimesAlphaAdvisories } from "./lint-color-alpha.js";
 import { collectTemporalPrefixAdvisories } from "./lint-temporal-prefix.js";
 
-export { LINT_CATALOG, type LintAdvisoryCode, type LintCatalogEntry } from "./lint-catalog.js";
+export { LINT_CATALOG, type LintAdvisoryCode } from "./lint-catalog.js";
 
 /** One lint advisory: never an error, always actionable. */
 export interface SpecAdvisory {

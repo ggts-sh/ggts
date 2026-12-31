@@ -1,19 +1,9 @@
 import { describe, expect, it } from "bun:test";
 import { fromAny } from "@total-typescript/shoehorn";
 
-import {
-  GGPLOT_PROP_ORDER,
-  GRAMMAR_DOC_URLS,
-  GRAMMAR_FAMILIES,
-  GRAMMAR_PROP_NAMES,
-  deprecatedGrammarPropPattern,
-  foldPlotLayer,
-  grammarCodemodRules,
-  grammarDocUrl,
-  isHostPlotLayer,
-  type AssembleDraft,
-  type PlotLayerLike,
-} from "../src/index.js";
+import { foldPlotLayer, type AssembleDraft } from "../src/fold.js";
+import { isHostPlotLayer } from "../src/types.js";
+import { type PlotLayerLike } from "../src/index.js";
 
 function baseDraft(): AssembleDraft {
   return { layers: [{ geom: "point" }] };
@@ -68,25 +58,5 @@ describe("foldPlotLayer", () => {
   it("throws TypeError on unknown runtime plot layer kinds", () => {
     const badLayer: PlotLayerLike = fromAny({ kind: "unknown", value: {} });
     expect(() => foldPlotLayer(baseDraft(), badLayer)).toThrow(TypeError);
-  });
-});
-
-describe("grammar family metadata", () => {
-  it("keeps prop order, doc urls, codemod rules, and deprecated prop pattern consistent", () => {
-    expect(GRAMMAR_PROP_NAMES).toEqual(GGPLOT_PROP_ORDER.map((k) => GRAMMAR_FAMILIES[k].propName));
-    expect(GRAMMAR_DOC_URLS).toContain(grammarDocUrl("scale"));
-    expect(grammarDocUrl("theme")).toEndWith("#compose-the-theme-as-a-child-layer");
-
-    const rules = grammarCodemodRules();
-    expect(Object.keys(rules)).toEqual([...GRAMMAR_PROP_NAMES]);
-    expect(rules["scales"]).toEqual({
-      component: "Scale",
-      form: "value",
-      docUrl: grammarDocUrl("scale"),
-    });
-
-    const pattern = deprecatedGrammarPropPattern();
-    expect("<GGPlot theme='dark'>".match(pattern)).not.toBeNull();
-    expect("<GGPlot width={400}>".match(pattern)).toBeNull();
   });
 });

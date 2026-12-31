@@ -15,4 +15,3 @@ export {
 } from "./format-temporal-labels.js";
 export type { TemporalLabelFormatOptions, TemporalTickLabel } from "./format-temporal-labels.js";
 export { numberFormatter } from "./format-number.js";
-export type { NumberFormatter } from "./format-number.js";

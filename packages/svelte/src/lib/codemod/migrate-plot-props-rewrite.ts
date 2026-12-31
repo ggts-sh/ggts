@@ -19,7 +19,7 @@
  * value onto a helper is a style choice, and for scales it is not even
  * byte-identity-preserving (D8 — `normalize()` does not infer scale `type`).
  */
-import type { GrammarCodemodForm } from "../layers/grammar-families.js";
+import type { GrammarCodemodForm } from "@ggts-sh/compose/internal";
 import type { Edit } from "./edits.js";
 
 /** How a deprecated prop's value is handed to its replacement component. */

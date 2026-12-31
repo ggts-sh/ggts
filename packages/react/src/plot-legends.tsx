@@ -7,7 +7,10 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { resolveLegendCapabilities, type ResolvedLegendCapabilities } from "@ggts-sh/compose";
+import {
+  resolveLegendCapabilities,
+  type ResolvedLegendCapabilities,
+} from "@ggts-sh/compose/internal";
 import type { CellValue, RenderModel } from "@ggts-sh/core";
 import {
   legendFocusDiscreteOnlyDiagnostics,

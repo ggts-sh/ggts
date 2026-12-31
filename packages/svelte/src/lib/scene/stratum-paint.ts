@@ -1,6 +1,7 @@
 /** Batch focus-mask projection for GGPlot mark compositing. */
 
-import type { BatchInteractionMask, GeometryBatch } from "@ggts-sh/core";
+import type { BatchInteractionMask } from "@ggts-sh/core/internal";
+import type { GeometryBatch } from "@ggts-sh/core";
 
 export function indexFocusBatches(
   sceneBatches: readonly GeometryBatch[],

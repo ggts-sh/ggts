@@ -20,6 +20,51 @@ migration note here.
 A spec that carries an \`edition\` keeps its default look after an upgrade: see
 [Defaults editions](/guide/production#defaults-editions).
 
+## 0.64 to 0.65
+
+### Root entries export only the public API
+
+The root entries of \`@ggts-sh/spec\`, \`@ggts-sh/core\`, \`@ggts-sh/compose\`,
+\`@ggts-sh/react\`, and \`@ggts-sh/svelte\` no longer export names that only
+ggts used. Components, the \`gg()\` builder, \`validate()\`, \`runPipeline()\`,
+\`renderToSVGString()\`, the \`register*()\` functions, the CLI, and the other
+subpaths are unchanged. TypeScript reports each import that is gone.
+
+Some names have another public entry. Before:
+
+\`\`\`ts fragment
+import { planTemporalAxis, sceneToSVGString } from "@ggts-sh/core";
+import { assemblePortableSpec, normalizeInteractionConfig } from "@ggts-sh/react";
+import { buildSchemaArtifact, parseTemporalColumn } from "@ggts-sh/spec";
+\`\`\`
+
+After:
+
+\`\`\`ts fragment
+import { assemblePortableSpec } from "@ggts-sh/compose";
+import { sceneToSVGString } from "@ggts-sh/core/headless";
+import { normalizeInteractionConfig } from "@ggts-sh/core/interaction";
+import { planTemporalAxis } from "@ggts-sh/core/temporal";
+import schema from "@ggts-sh/spec/schema/v0.json";
+import { parseTemporalColumn } from "@ggts-sh/spec/temporal-core";
+\`\`\`
+
+Replace these groups of names:
+
+- **TypeBox schemas**, such as \`PlotSpecSchema\` and \`SpecModule\`: call
+  \`validate()\`, or read the JSON Schema in \`@ggts-sh/spec/schema/v0.json\`.
+- **Pipeline steps**, such as \`trainColor()\` and \`buildCandidateStore()\`: call
+  \`runPipeline()\` and read \`scales\`, \`scene\`, or \`candidates\`.
+- **Diagnostic predicates**, such as \`isDuplicateScaleChannelDiagnostic()\`:
+  compare \`diagnostic.code\`.
+- **Palettes**, such as \`VIRIDIS_RAMP_10\`: name the scheme in the spec. The
+  [palettes page](/palettes) lists the colors.
+- **Tables**, such as \`GEOM_REFERENCE\`: read the [reference pages](/reference).
+
+The other names have no replacement. If your application needs one,
+[open an issue](https://github.com/ggts-sh/ggts/issues). The \`internal\` entries
+of the packages are not public API.
+
 ## 0.63 to 0.64
 
 ### Opt-in facet, coord-transform, and polar registration

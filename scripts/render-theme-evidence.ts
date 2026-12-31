@@ -6,7 +6,8 @@ import { pathToFileURL } from "node:url";
 
 import { chromium } from "@playwright/test";
 
-import { BUILTIN_THEMES, registerAll, renderToSVGString } from "../packages/core/src/index.js";
+import { BUILTIN_THEMES } from "../packages/core/src/theme-builtins.ts";
+import { registerAll, renderToSVGString } from "../packages/core/src/index.js";
 
 // Headless rendering via the barrel: explicit registration is required (#1420).
 registerAll();

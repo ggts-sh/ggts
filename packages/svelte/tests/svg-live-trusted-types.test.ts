@@ -2,7 +2,7 @@
 // minimal-move focus-order raising, boxed glyph alpha toggles, and letterbox gutters.
 import { beforeAll, describe, expect, test, vi } from "vitest";
 
-import type { BatchInteractionMask } from "@ggts-sh/core";
+import type { BatchInteractionMask } from "@ggts-sh/core/internal";
 import { runScene, sceneToSVGString, type Scene } from "@ggts-sh/core/headless";
 import { registerBasicGlyphs, registerBasicPoints } from "@ggts-sh/core/headless/register";
 import { createElements, mountSceneSvg } from "@ggts-sh/core/svg-live";

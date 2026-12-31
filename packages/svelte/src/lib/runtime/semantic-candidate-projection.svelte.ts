@@ -1,4 +1,5 @@
-import type { BatchInteractionMask, CandidateFacts, RenderModel } from "@ggts-sh/core";
+import type { BatchInteractionMask } from "@ggts-sh/core/internal";
+import type { CandidateFacts, RenderModel } from "@ggts-sh/core";
 import {
   EMPTY_INTERACTION_MASKS,
   collectSemanticMarks,

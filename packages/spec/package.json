@@ -43,6 +43,10 @@
       "types": "./dist/temporal-core-entry.d.ts",
       "default": "./dist/temporal-core-entry.js"
     },
+    "./internal": {
+      "types": "./dist/internal-entry.d.ts",
+      "default": "./dist/internal-entry.js"
+    },
     "./schema/v0.json": "./schema/v0.json"
   },
   "publishConfig": {

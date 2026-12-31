@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { assemblePortableSpec, splitPlotLook } from "../src/index.js";
+import { assemblePortableSpec } from "../src/index.js";
+import { splitPlotLook } from "../src/plot-look.js";
 
 describe("splitPlotLook", () => {
   it("moves all labs, theme, and guides into look and omits them from plot", () => {

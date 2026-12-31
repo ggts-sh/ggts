@@ -24,7 +24,8 @@ likely to change.
 
 - From 1.0.0 the packages follow Semantic Versioning. An export of an entry
   point in the `exports` map of a package is public and stable. A change that
-  breaks it needs a major release.
+  breaks it needs a major release. The `internal` entries of decision 0028 are the
+  exception.
 - Two JSDoc tags mark an exception on the declaration: `@experimental` for an
   export that can change in a minor release, and `@deprecated` for an export
   that a major release can remove.

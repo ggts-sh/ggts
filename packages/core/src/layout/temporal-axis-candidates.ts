@@ -7,7 +7,7 @@ import {
   parseTemporalInterval,
   temporalIntervalTicks,
   type TemporalInterval,
-} from "@ggts-sh/spec";
+} from "@ggts-sh/spec/internal";
 
 import { formatTemporalTickSequence, formatTime } from "./format.js";
 import type { AxisGuideTick } from "./guide-plan-types.js";

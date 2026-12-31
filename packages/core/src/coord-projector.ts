@@ -1,7 +1,7 @@
 import type { CoordRadialSpec, CoordTransformAxisSpec } from "@ggts-sh/spec";
 
 import type { PolarProjector } from "./coord-polar.js";
-import type { PipelineErrorCode } from "./diagnostics-error-catalog.js";
+import type { PipelineErrorCode } from "@ggts-sh/spec";
 import { requirePolarRuntime } from "./pipeline/polar-registry.js";
 import { PipelineError } from "./pipeline/types.js";
 import type { ContinuousScale, PositionScale } from "./scales/train.js";

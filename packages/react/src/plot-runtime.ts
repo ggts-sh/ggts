@@ -1,7 +1,12 @@
 import { useMemo, useRef, useState } from "react";
-import { planStrata, prepareZoomPipeline } from "@ggts-sh/core";
-import type { SplitPlot } from "@ggts-sh/compose";
-import type { RenderModel, RuntimeRowFilterClause, ScaleState } from "@ggts-sh/core";
+import { planStrata } from "@ggts-sh/core/internal";
+import type { SplitPlot } from "@ggts-sh/compose/internal";
+import {
+  prepareZoomPipeline,
+  type RenderModel,
+  type RuntimeRowFilterClause,
+  type ScaleState,
+} from "@ggts-sh/core";
 import type { PortableSpec } from "@ggts-sh/spec";
 
 import { useHostLayoutEffect } from "./host-effect.js";

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "bun:test";
 import { fromAny, fromPartial } from "@total-typescript/shoehorn";
 
+import { assemblePortableSpec, type PlotLayerLike } from "../src/index.js";
 import {
-  assemblePortableSpec,
   hasPlotLegendFilterIntent,
   hasPlotLegendIntent,
   isFacetedPlotIntent,
@@ -10,8 +10,7 @@ import {
   resolveInteractionScope,
   toLayerInput,
   type MarkLayerDescriptorLike,
-  type PlotLayerLike,
-} from "../src/index.js";
+} from "../src/assemble.js";
 
 describe("toLayerInput", () => {
   it("reads live getters and wraps bare row arrays and column objects into DataRef", () => {

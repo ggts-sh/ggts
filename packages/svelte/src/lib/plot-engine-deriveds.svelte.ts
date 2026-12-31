@@ -17,8 +17,8 @@
  *
  * All inputs are lazy getters over live engine references — never snapshots.
  */
+import { assemblePortableSpec } from "@ggts-sh/compose";
 import {
-  assemblePortableSpec,
   filterEntriesByChannels,
   identityFromSelectInput,
   isFacetedPlotIntent,
@@ -29,7 +29,7 @@ import {
   snapshotValue,
   splitPlotLook,
   toLayerInput,
-} from "@ggts-sh/compose";
+} from "@ggts-sh/compose/internal";
 import type {
   DatumKey,
   GrammarLayerKind,
@@ -37,7 +37,7 @@ import type {
   ResolvedLegendFilterCapability,
   ResolvedLegendFocusCapability,
   SplitPlot,
-} from "@ggts-sh/compose";
+} from "@ggts-sh/compose/internal";
 import {
   rowIndexDatumKey,
   type FilterableLegendEntry,

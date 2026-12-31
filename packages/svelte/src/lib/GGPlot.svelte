@@ -36,9 +36,9 @@
    * Controller wiring lives in `plot-engine.svelte.ts` (construction /
    * effect-order contract documented there).
    */
-  import { isContainerWidthProp, plotLabel } from "@ggts-sh/compose";
+  import { isContainerWidthProp, plotLabel } from "@ggts-sh/compose/internal";
   import type { CellValue } from "@ggts-sh/core";
-  import { sceneLabel } from "@ggts-sh/core";
+  import { sceneLabel } from "@ggts-sh/core/internal";
   import type {
     ExportPngOptions,
     ExportSvgOptions,

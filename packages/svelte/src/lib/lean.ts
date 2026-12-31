@@ -24,17 +24,16 @@ export type { PlotInteractionZoomOptions } from "./interaction/controller.svelte
 export type { PlotInteractionController } from "./interaction/controller.svelte.js";
 export type { ControllerDatumIdentity } from "./interaction/controller.svelte.js";
 export { INTERACTION_DIAGNOSTIC_CATALOG } from "./interaction/interaction.js";
-export { normalizeInteractionConfig } from "./interaction/interaction.js";
 export type { InteractionDiagnosticCode, PlotInspectionChange } from "./interaction/interaction.js";
 export type { PlotInteractionEvent, PlotInteractionTransition } from "./interaction/interaction.js";
-export type { PlotInteractionScope, ResolvedInteractionConfig } from "./interaction/interaction.js";
+export type { PlotInteractionScope } from "./interaction/interaction.js";
 export type { ScopedInteractionInterval, SemanticIntervalAxis } from "./interaction/interaction.js";
 export type { InteractionDiagnostic, PlotInteractionInterval } from "./interaction/interaction.js";
 export type { NonEmptyReadonlyArray, PlotInteractionSnapshot } from "./interaction/interaction.js";
 export type { PlotInteractionChange, ReadonlyIntervalDomains } from "./interaction/interaction.js";
 export type { ScopedInteractionDomain, ScopedInteractionKeys } from "./interaction/interaction.js";
 export type { FacetIntervalPreset, PlotInspectionClear } from "./interaction/interaction.js";
-export type { ReadonlyZoomDomains, ResolvedInspectMode } from "./interaction/interaction.js";
+export type { ReadonlyZoomDomains } from "./interaction/interaction.js";
 export type { AreaMode, InteractionSource, LegendFocusOptions } from "./interaction/interaction.js";
 export type { IntervalSelection, LegendFocusChange, PlotDatum } from "./interaction/interaction.js";
 export type { InspectMode, LegendFocusClear, LegendFocusEvent } from "./interaction/interaction.js";
@@ -99,10 +98,6 @@ export { default as GeomStep } from "./geoms/GeomStep.svelte";
 export { default as GeomQq } from "./geoms/GeomQq.svelte";
 export { default as GeomQqLine } from "./geoms/GeomQqLine.svelte";
 // </generated:geom-children>
-export { registerLayer, registerPlotLayer } from "./geoms/registry.svelte.js";
-export type { Layer, LayerRegistry, MarkLayerDescriptor } from "./geoms/registry.svelte.js";
-export { createGeomLayer } from "./geoms/factory.svelte.js";
-export type { GeomProps } from "./geoms/factory.svelte.js";
 
 // Theme children (#659 slice 2): 1:1 mirror of ThemeSpec / THEME_NAMES. The
 // GGPlot `theme` prop was removed in 0.13.0 (#704).
@@ -329,37 +324,31 @@ export { default as Legend } from "./legend/Legend.svelte";
 // PlotDiagnostic union typing, upgrade-guide anchors, and codemod consumers.
 // Discriminate with `d.code === "DEPRECATED_PLOT_PROP"` if needed.
 export { DEPRECATION_DIAGNOSTIC_CATALOG } from "./diagnostics/deprecation.js";
-export { deprecatedPropDiagnostic } from "./diagnostics/deprecation.js";
 export type { DeprecationDiagnosticCode, PlotDiagnostic } from "./diagnostics/deprecation.js";
 export type { DeprecationDiagnostic } from "./diagnostics/deprecation.js";
-export { isDuplicateScaleChannelDiagnostic } from "./diagnostics/composition.js";
-export { duplicateScaleChannelDiagnostic } from "./diagnostics/composition.js";
-export { COMPOSITION_DIAGNOSTIC_CATALOG } from "./diagnostics/composition.js";
-export { isDuplicatePlotLayerDiagnostic } from "./diagnostics/composition.js";
-export { isDuplicateMergeKeyDiagnostic } from "./diagnostics/composition.js";
-export { duplicatePlotLayerDiagnostic } from "./diagnostics/composition.js";
-export { duplicateMergeKeyDiagnostic, isCompositionDiagnostic } from "./diagnostics/composition.js";
-export type { DuplicateScaleChannelDiagnostic } from "./diagnostics/composition.js";
-export type { DuplicatePlotLayerDiagnostic } from "./diagnostics/composition.js";
-export type { DuplicateMergeKeyDiagnostic } from "./diagnostics/composition.js";
-export type { CompositionDiagnosticCode } from "./diagnostics/composition.js";
-export type { CompositionDiagnostic, DuplicatePlotLayerKind } from "./diagnostics/composition.js";
-export type { DuplicateMergeKeyKind } from "./diagnostics/composition.js";
+export { COMPOSITION_DIAGNOSTIC_CATALOG } from "@ggts-sh/compose/internal";
+export type {
+  CompositionDiagnostic,
+  CompositionDiagnosticCode,
+  DuplicateMergeKeyDiagnostic,
+  DuplicateMergeKeyKind,
+  DuplicatePlotLayerDiagnostic,
+  DuplicatePlotLayerKind,
+  DuplicateScaleChannelDiagnostic,
+} from "@ggts-sh/compose/internal";
 
 // Spec surface (builder + canonicalizer + validation)
 export { aes, coordTransform, coord_equal, coord_radial, coord_transform } from "@ggts-sh/spec";
 export { coordEqual, coordFixed, coordRadial, coord_fixed, coord_polar, gg } from "@ggts-sh/spec";
 export { GGBuilder, coordPolar, coordSf, coord_sf, isPortable, lintSpec } from "@ggts-sh/spec";
 export { normalize } from "@ggts-sh/spec";
-export { MIN_TEMPORAL_LABEL_GAP_PX, scaleXBinned, scale_continuous_identity } from "@ggts-sh/spec";
-export { MAX_TEMPORAL_MAJOR_TICKS, MAX_TEMPORAL_MINOR_TICKS, scaleColorDate } from "@ggts-sh/spec";
-export { MAX_TEMPORAL_CANDIDATES, TEMPORAL_INTERVAL_UNITS, fromEpochSeconds } from "@ggts-sh/spec";
+export { fromEpochSeconds, scaleColorDate, scaleXBinned } from "@ggts-sh/spec";
+export { scale_continuous_identity } from "@ggts-sh/spec";
 export { scaleColorBinned, scaleContinuousIdentity, scale_discrete_identity } from "@ggts-sh/spec";
-export { TEMPORAL_WEEKDAYS, scale_color_continuous, scale_colour_continuous } from "@ggts-sh/spec";
+export { scale_color_continuous, scale_colour_continuous } from "@ggts-sh/spec";
 export { scaleColorDatetime, scale_colour_viridis_b, scale_colour_viridis_c } from "@ggts-sh/spec";
 export { fromEpochMilliseconds, parseTemporalFormat, scale_colour_viridis_d } from "@ggts-sh/spec";
-export { TEMPORAL_LABEL_TOKENS, parseTemporalInterval, scaleColorContinuous } from "@ggts-sh/spec";
-export { scaleDiscreteIdentity, scale_color_datetime, temporalIntervalTicks } from "@ggts-sh/spec";
+export { scaleColorContinuous, scaleDiscreteIdentity, scale_color_datetime } from "@ggts-sh/spec";
 export { scaleColourContinuous, scale_color_discrete, scale_discrete_manual } from "@ggts-sh/spec";
 export { scale_color_identity, scale_color_viridis_b, scale_color_viridis_c } from "@ggts-sh/spec";
 export { scale_color_viridis_d, scale_colour_datetime, scale_fill_viridis_b } from "@ggts-sh/spec";
@@ -372,7 +361,7 @@ export { myd, scale_fill_datetime, scale_fill_discrete, scale_fill_identity } fr
 export { dmy_hm, scaleColorDiscrete, scaleColorIdentity, scaleColorViridisB } from "@ggts-sh/spec";
 export { dym_hm, scaleColorViridisC, scaleColorViridisD, scale_color_binned } from "@ggts-sh/spec";
 export { mdy_hm, scale_color_manual, scale_colour_log10, scale_x_continuous } from "@ggts-sh/spec";
-export { SCALE_CAPABILITIES, dmy_hms, scaleColourBinned, scale_y_continuous } from "@ggts-sh/spec";
+export { dmy_hms, scaleColourBinned, scale_y_continuous } from "@ggts-sh/spec";
 export { scaleColourManual, scaleFillDatetime, scaleFillDiscrete, scaleType } from "@ggts-sh/spec";
 export { guideAxis, scaleFillIdentity, scaleFillViridisB, scaleFillViridisC } from "@ggts-sh/spec";
 export { guideNone, scaleFillViridisD, scale_color_log10, scale_colour_date } from "@ggts-sh/spec";
@@ -417,13 +406,13 @@ export type { ContinuousPositionScaleOptions, DiscretePositionScaleOptions } fro
 export type { IdentityColorScaleOptions, SequentialColorScaleOptions } from "@ggts-sh/spec";
 export type { MultiIdentityScaleOptions, Scales, TemporalColorScaleOptions } from "@ggts-sh/spec";
 export type { ManualColorScaleOptions, MultiManualScaleOptions, RuntimeSpec } from "@ggts-sh/spec";
-export type { RecommendedScaleType, ScaleCapability, TemporalDisambiguation } from "@ggts-sh/spec";
+export type { RecommendedScaleType, TemporalDisambiguation } from "@ggts-sh/spec";
 export type { PositionScaleSpec, TemporalIntervalSpec, TemporalIntervalUnit } from "@ggts-sh/spec";
 export type { MultiScaleAesthetic, ScaleTypeAesthetic, TemporalScaleOptions } from "@ggts-sh/spec";
 export type { TemporalParserName, TemporalParserSpec, ViridisScaleOptions } from "@ggts-sh/spec";
 export type { MultiScaleChannel, TemporalPrecision, ViridisOptionName } from "@ggts-sh/spec";
 export type { StackablePosition, TemporalDecision, TemporalWeekStart } from "@ggts-sh/spec";
-export type { PositionParams, ScaleExpansion, SpecError, TemporalInterval } from "@ggts-sh/spec";
+export type { PositionParams, ScaleExpansion, SpecError } from "@ggts-sh/spec";
 export type { RenderBackend, SmoothParams, TemporalKind, ValidateResult } from "@ggts-sh/spec";
 export type { SpecAdvisory, SpecInput, ThemeName, ThemeSpec } from "@ggts-sh/spec";
 export { THEME_NAMES, scaleLinewidthContinuous, scale_linewidth_continuous } from "@ggts-sh/spec";
@@ -477,7 +466,7 @@ export { registerContinuousLegend, registerDefaultOrdinalColor } from "@ggts-sh/
 export { registerDiscreteLegend, registerFiniteStyle, registerPolar } from "@ggts-sh/core";
 export { registerIdentityColor, registerManualColor, registerSpoke } from "@ggts-sh/core";
 export { registerNumericStyle, registerOrdinalColor, registerSequentialColor } from "@ggts-sh/core";
-export { planStrata, registerMap, registerQq, registerRug, registerSf } from "@ggts-sh/core";
+export { registerMap, registerQq, registerRug, registerSf } from "@ggts-sh/core";
 export { renderToSVGString } from "@ggts-sh/core";
 export { registerRepel, registerTile, runPipeline } from "@ggts-sh/core";
 export type { ColorstepsGuidePlan, ColorstepsGuideStep, DiscreteGuideEntry } from "@ggts-sh/core";
@@ -486,4 +475,4 @@ export type { ColorbarGuidePlan, ColorbarGuideTick, DiscreteGuidePlan } from "@g
 export type { GuidePlan, PipelineWarning, RenderSVGOptions, ScaleDiagnostic } from "@ggts-sh/core";
 export type { AxisGuidePlan, AxisGuideTick, LayerBackend, ScaleDecision } from "@ggts-sh/core";
 export type { MappedField, PointShape, RenderModel, RunOptions, ThemeTokens } from "@ggts-sh/core";
-export type { Advisory, Linetype, ScaleState, Scene, Stratum } from "@ggts-sh/core";
+export type { Advisory, Linetype, ScaleState, Scene } from "@ggts-sh/core";

@@ -13,7 +13,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
-import { GEOM_PARAM_KEYS } from "@ggts-sh/spec";
+import { GEOM_PARAM_KEYS } from "@ggts-sh/spec/internal";
 
 import { defineArtifact, defineArtifactGroup } from "./artifact.ts";
 import { SHELL_MANIFEST, type ShellSpec } from "./gen-geom-children-manifest.ts";

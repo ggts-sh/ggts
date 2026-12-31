@@ -1,8 +1,9 @@
 /**
  * Strict `dateLabels` grammar and span-uniform temporal tick label sequences.
  */
-import type { TemporalInterval, TemporalScaleKind } from "@ggts-sh/spec";
-import { temporalLabelConfigurationError } from "@ggts-sh/spec";
+import type { TemporalInterval } from "@ggts-sh/spec/internal";
+import type { TemporalScaleKind } from "@ggts-sh/spec";
+import { temporalLabelConfigurationError } from "@ggts-sh/spec/internal";
 import { UTC_TIMEZONE_ALIASES } from "@ggts-sh/spec/temporal-core";
 
 import { MONTHS_LONG, MONTHS_SHORT, pad2, pad3 } from "./format-time.js";

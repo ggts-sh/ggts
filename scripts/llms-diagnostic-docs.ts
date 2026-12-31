@@ -1,8 +1,8 @@
 /**
  * Catalog-driven errors and advisories guide markdown for gen-llms.
  */
-import { ADVISORY_CATALOG } from "@ggts-sh/core";
-import { LINT_CATALOG } from "@ggts-sh/spec";
+import { ADVISORY_CATALOG } from "../packages/core/src/diagnostics.js";
+import { LINT_CATALOG } from "../packages/spec/src/lint-catalog.js";
 import {
   buildDiagnosticDocs,
   type DiagnosticDocEntry,

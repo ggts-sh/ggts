@@ -43,7 +43,7 @@ describe("unused static tables", () => {
     ["core/dist/semantic-projection.js", "needsIntervalConsumptionWalk", "NO_INTERVAL_CANDIDATES"],
     ["compose/dist/grammar-families.js", "REPLACE_EMIT_ORDER", "GRAMMAR_FAMILIES"],
     ["spec/dist/schema-names.js", "CYCLIC_SCHEME_NAMES", "COLOR_SCHEME_NAMES"],
-    ["spec/dist/temporal-interval.js", "MAX_TEMPORAL_CANDIDATES", "INTERVAL_RE"],
+    ["spec/dist/temporal-interval.js", "MAX_TEMPORAL_MAJOR_TICKS", "INTERVAL_RE"],
   ])("%s: a program that reads only %s does not contain %s", async (file, used, unused) => {
     const code = await bundleOneExport(file, used);
     expect(code).toContain(used);

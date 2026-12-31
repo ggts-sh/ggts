@@ -5,10 +5,12 @@
  * Effects register at construction (#627)
  * so relative order vs host effects is preserved.
  */
-import { installCandidates, planStrata, prepareZoomPipeline } from "@ggts-sh/core";
+import { installCandidates, prepareZoomPipeline } from "@ggts-sh/core";
+import { planStrata } from "@ggts-sh/core/internal";
 import { createPaintLedger, isPlotReady, observeContainerWidth } from "@ggts-sh/core/dom";
-import type { RenderModel, ScaleState, Stratum } from "@ggts-sh/core";
-import { isContainerWidthProp, resolvePlotSize, type SplitPlot } from "@ggts-sh/compose";
+import type { RenderModel, ScaleState } from "@ggts-sh/core";
+import type { Stratum } from "@ggts-sh/core/internal";
+import { isContainerWidthProp, resolvePlotSize, type SplitPlot } from "@ggts-sh/compose/internal";
 import type { PortableSpec } from "@ggts-sh/spec";
 import { untrack } from "svelte";
 

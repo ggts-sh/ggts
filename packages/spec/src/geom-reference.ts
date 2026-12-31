@@ -19,7 +19,7 @@ import { GEOM_REFERENCE_DATA } from "./generated/geom-reference-data.js";
 // Public types
 // ---------------------------------------------------------------------------
 
-export interface GeomParamDoc {
+interface GeomParamDoc {
   readonly name: string;
   readonly description: string;
   /** Human type summary: number, string, boolean, union literals, ref name. */

@@ -3,7 +3,7 @@ import {
   filterEntriesByChannels,
   legendMatchesChannels,
   type ResolvedLegendCapabilities,
-} from "@ggts-sh/compose";
+} from "@ggts-sh/compose/internal";
 import {
   buildInteractiveLegendEntries,
   buildLegendEntryKeyIndexForPlot,

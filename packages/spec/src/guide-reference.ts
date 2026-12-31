@@ -25,9 +25,9 @@ export const GUIDE_CHANNELS = [
   "linetype",
 ] as const;
 
-export type GuideChannelName = (typeof GUIDE_CHANNELS)[number];
+type GuideChannelName = (typeof GUIDE_CHANNELS)[number];
 
-export interface GuideParamDoc {
+interface GuideParamDoc {
   readonly name: string;
   readonly description: string;
   readonly typeSummary: string;

@@ -9,7 +9,8 @@
  * Completeness helpers reconcile this ledger against SCALE_CAPABILITIES
  * (tests + CLI banner). Emission / FS generate stay in gen-scale-children.ts.
  */
-import { SCALE_CAPABILITIES, scaleCapabilityCamelHelpers } from "@ggts-sh/spec";
+import { SCALE_CAPABILITIES } from "../packages/spec/src/capabilities-data.ts";
+import { scaleCapabilityCamelHelpers } from "../packages/spec/src/capabilities-helpers.ts";
 
 // ---------------------------------------------------------------------------
 // Manifest

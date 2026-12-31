@@ -363,7 +363,6 @@ export type RenderBackend = SpecType<"RenderBackend">;
 export type A11yMode = "auto" | "force-svg";
 /** Bounded per-guide presentation theme overrides. */
 export type GuideThemeSpec = SpecType<"GuideThemeSpec">;
-export type BandAxisGuideSpec = SpecType<"BandAxisGuideSpec">;
 export type AxisGuideSpec = SpecType<"AxisGuideSpec">;
 export type LegendGuideSpec = SpecType<"LegendGuideSpec">;
 export type ColorbarGuideSpec = SpecType<"ColorbarGuideSpec">;

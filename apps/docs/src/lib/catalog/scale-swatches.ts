@@ -5,7 +5,7 @@
  * (same deep paths as /palettes); ColorBrewer sequential Blues and gradient
  * stop defaults are mirrored here so docs never import core trainers.
  */
-import type { ScaleReferenceEntry } from "@ggts-sh/spec";
+import type { ScaleReferenceEntry } from "../../../../../packages/spec/src/scale-reference.ts";
 
 import { CATEGORICAL_SCHEMES, VIRIDIS_RAMP_10 } from "./palette-tables.js";
 

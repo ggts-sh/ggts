@@ -13,12 +13,7 @@
 import type { JSONValue } from "./portability.js";
 import type { SpecErrorCode } from "./error-catalog.js";
 
-export {
-  ERROR_CATALOG,
-  ERROR_CODES,
-  type ErrorCatalogEntry,
-  type SpecErrorCode,
-} from "./error-catalog.js";
+export { ERROR_CATALOG, ERROR_CODES, type SpecErrorCode } from "./error-catalog.js";
 
 export interface SpecErrorFix {
   description: string;
@@ -49,7 +44,7 @@ export class SpecValidationError extends Error {
 }
 
 /** Classic dynamic-programming Levenshtein distance (small inputs only). */
-export function levenshtein(a: string, b: string): number {
+function levenshtein(a: string, b: string): number {
   if (a === b) return 0;
   const m = a.length;
   const n = b.length;

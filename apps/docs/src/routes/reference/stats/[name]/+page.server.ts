@@ -1,6 +1,7 @@
 import { error } from "@sveltejs/kit";
 
-import { STAT_REFERENCE, type StatName, KNOWN_STATS } from "@ggts-sh/spec";
+import { STAT_REFERENCE } from "$spec/stat-reference.js";
+import { type StatName, KNOWN_STATS } from "@ggts-sh/spec";
 
 import { EXAMPLES } from "$lib/examples-manifest";
 

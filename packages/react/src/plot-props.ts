@@ -1,4 +1,4 @@
-import type { CompositionDiagnostic } from "@ggts-sh/compose";
+import type { CompositionDiagnostic } from "@ggts-sh/compose/internal";
 import type { ReactNode } from "react";
 
 import type { CellValue, RenderModel } from "@ggts-sh/core";

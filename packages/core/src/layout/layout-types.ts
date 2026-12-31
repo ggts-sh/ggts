@@ -106,7 +106,7 @@ interface BandAxisShareKey {
 /** @internal Computes and caches band-axis ticks once per distinct key. */
 export type ShareBandAxis = (key: BandAxisShareKey, compute: () => AxisTicks) => AxisTicks;
 
-export interface AxisResult {
+interface AxisResult {
   ticks: readonly Tick[];
   guidePlan?: AxisGuidePlan;
   /** band thinning: only every n-th tick keeps its label. 1 = all. */

@@ -16,7 +16,7 @@
   } from "@ggts-sh/spec";
   import { untrack } from "svelte";
 
-  import { registerPlotLayer } from "../../src/lib/index.js";
+  import { registerPlotLayer } from "../../src/lib/geoms/registry.svelte.js";
 
   type Kind =
     "scale" | "theme" | "coord" | "facet" | "labs" | "guides" | "legend";

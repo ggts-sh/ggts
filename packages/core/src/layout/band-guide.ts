@@ -40,12 +40,7 @@ import { createRotatedBandPlanner } from "./band-guide-rotated.js";
 import type { GuideDegradedCode } from "./guide-degraded-codes.js";
 import { truncateToFit } from "./truncate.js";
 
-export type {
-  BandAxisPlan,
-  BandAxisPlanInput,
-  BandGuideConfig,
-  BandLabelMode,
-} from "./band-guide-types.js";
+export type { BandAxisPlan, BandAxisPlanInput, BandLabelMode } from "./band-guide-types.js";
 
 function resolveMaxWrapLines(wrap: number | undefined): number {
   if (wrap === undefined || !Number.isFinite(wrap)) return MAX_WRAP_LINES;

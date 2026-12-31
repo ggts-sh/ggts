@@ -10,7 +10,7 @@
  * (construction-order convention; deriveds are lazy at the 5.33.1 floor, so
  * interval projection evaluates on first read, not at construction).
  */
-import { encodeKey } from "@ggts-sh/core";
+import { encodeKey } from "@ggts-sh/spec/internal";
 import { untrack } from "svelte";
 
 import type { InteractionContext } from "../interaction/interaction-context.svelte.js";

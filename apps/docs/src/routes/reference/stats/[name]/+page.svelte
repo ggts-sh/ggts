@@ -41,9 +41,8 @@
   <h2 id="generated-columns">Generated columns (after_stat)</h2>
   {#if entry.generatedColumns.length === 0}
     <p>
-      This stat does not publish named after_stat columns in
-      <code>STAT_COLUMNS</code>. It may still rewrite positions or filter rows;
-      map aesthetics to data fields as usual.
+      This stat has no columns for a <code>{`{ stat: "…" }`}</code> channel. Map aesthetics
+      to fields of your data.
     </p>
   {:else}
     <p>

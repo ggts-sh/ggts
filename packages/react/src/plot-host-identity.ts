@@ -4,7 +4,7 @@ import {
   resolveDatumKey,
   resolveInspectIdentity,
   type DatumKey,
-} from "@ggts-sh/compose";
+} from "@ggts-sh/compose/internal";
 import { rowIndexDatumKey } from "@ggts-sh/core/interaction";
 import type { LayerRegistry } from "./registry.js";
 import type { GGPlotProps } from "./plot-props.js";
