@@ -90,7 +90,7 @@ describe("kyotoSakura dataset", () => {
     }
   });
 
-  it("carries the finding the lesson is built on", () => {
+  it("shows the earlier bloom of the last decades", () => {
     // Stable near mid-April for a millennium...
     expect(medianDoy(812, 1200)).toBe(104);
     expect(medianDoy(1200, 1600)).toBe(105);
@@ -100,7 +100,7 @@ describe("kyotoSakura dataset", () => {
     expect(medianDoy(1600, 1850) - medianDoy(1950, 2026)).toBeGreaterThanOrEqual(7);
   });
 
-  it("holds the three records the lesson annotates", () => {
+  it("holds the three record dates", () => {
     const byDoy = [...kyotoSakura].toSorted((a, b) => a.bloomDoy - b.bloomDoy);
     const earliest = byDoy[0]!;
     const latest = byDoy.at(-1)!;

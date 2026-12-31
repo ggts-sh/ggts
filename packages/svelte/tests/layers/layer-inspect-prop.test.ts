@@ -2,8 +2,8 @@
  * `inspect={false}` on a geom component reaches the portable spec (#1065).
  *
  * The core opt-out is worthless to a component author if the prop stops at the
- * registry: the getting-started lesson is written in components, and the
- * portable spec it teaches has to carry the same intent as the JSON.
+ * registry: a chart in components has to give the same portable spec as a
+ * chart in JSON.
  *
  * Browser lane: CI coverage is browser-only (SSR vitest does not collect).
  */

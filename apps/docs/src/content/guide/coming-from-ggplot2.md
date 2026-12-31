@@ -86,8 +86,8 @@ console.log(renderToSVGString(spec, { width: 640, height: 400 }));
 
 :::chart fuel-economy
 
-`domain` sets the order of the colors. ggplot2 sorts the values, and ggts takes them in the order of
-the rows.
+`domain` sets the order of the colors. ggplot2 sorts discrete values. ggts keeps the order of the
+rows, on axes and in legends too.
 
 ## Aesthetics
 
@@ -110,7 +110,7 @@ become props.
 
 | ggplot2                                  | ggts                                    |
 | ---------------------------------------- | --------------------------------------- |
-| `geom_point(size = 3, alpha = 0.6)`      | `<GeomPoint size={3} alpha={0.6} />`    |
+| `geom_point(alpha = 0.6)`                | `<GeomPoint alpha={0.6} />`             |
 | `geom_histogram(bins = 20)`              | `<GeomHistogram bins={20} />`           |
 | `geom_col(position = "dodge")`           | `<GeomCol position="dodge" />`          |
 | `geom_smooth(method = "lm", se = FALSE)` | `<GeomSmooth method="lm" se={false} />` |
@@ -123,25 +123,25 @@ The [geoms reference](/reference/geoms) lists the props of each geom.
 
 ## Grammar layers
 
-| ggplot2                                           | ggts                                                |
-| ------------------------------------------------- | --------------------------------------------------- |
-| `labs(title = "Fuel economy", x = "Engine size")` | `<Labs title="Fuel economy" x="Engine size" />`     |
-| `guides(color = guide_legend(title = "Drive"))`   | `<GuideLegend channel="color" title="Drive" />`     |
-| `theme(legend.position = "bottom")`               | `<GuideLegend channel="color" position="bottom" />` |
-| `guides(color = "none")`                          | `<GuideNone channel="color" />`                     |
-| `guides(x = guide_axis(title = "Year"))`          | `<GuideAxis channel="x" title="Year" />`            |
+| ggplot2                                             | ggts                                                |
+| --------------------------------------------------- | --------------------------------------------------- |
+| `labs(title = "Fuel economy", x = "Engine size")`   | `<Labs title="Fuel economy" x="Engine size" />`     |
+| `guides(color = guide_legend(title = "Drive"))`     | `<GuideLegend channel="color" title="Drive" />`     |
+| `guides(color = guide_legend(position = "bottom"))` | `<GuideLegend channel="color" position="bottom" />` |
+| `guides(color = "none")`                            | `<GuideNone channel="color" />`                     |
+| `guides(x = guide_axis(title = "Year"))`            | `<GuideAxis channel="x" title="Year" />`            |
 
 ## Stats
 
-`stat` is a prop of the geom. A geom registers its default stat only. For another stat, call
-`registerAll()` once before the first render.
+`stat` is a prop of the geom. A geom registers one stat, its default. For another stat, import
+`registerAll` from `@ggts-sh/react` or `@ggts-sh/svelte` and call it once before the first render.
 
 | ggplot2                            | ggts                                       |
 | ---------------------------------- | ------------------------------------------ |
 | `stat_summary(fun.data = mean_se)` | `<GeomPointrange stat="summary" />`        |
 | `stat_ecdf()`                      | `<GeomLine stat="ecdf" curve="step-hv" />` |
 | `stat_bin(geom = "line")`          | `<GeomLine stat="bin" />`                  |
-| `stat_ellipse()`                   | `<GeomPath stat="ellipse" />`              |
+| `stat_ellipse(type = "norm")`      | `<GeomPath stat="ellipse" />`              |
 
 The [stats reference](/reference/stats) lists each stat and its `after_stat` columns.
 
@@ -170,7 +170,7 @@ The [stats reference](/reference/stats) lists each stat and its `after_stat` col
 
 ## Coordinates
 
-`coordTransform()` comes from `@ggts-sh/spec`.
+`coordTransform()` comes from `@ggts-sh/spec`. Add that package to your project.
 
 | ggplot2                           | ggts                                                                                 |
 | --------------------------------- | ------------------------------------------------------------------------------------ |
@@ -197,6 +197,7 @@ The [stats reference](/reference/stats) lists each stat and its `after_stat` col
 
 - Without a theme, ggts draws a white panel and horizontal grid lines, not `theme_gray()`.
 - Without a color scale, ggts uses the `observable10` palette, not `scale_color_hue()`.
+- `size` and `linewidth` are in pixels, not millimeters. The `size` of a point is its radius.
 - A discrete color scale has no `labels`. Rename the values in the data.
 - For a group of 1,000 rows or more, `<GeomSmooth />` fits a line. ggplot2 fits a GAM.
 - ggts has no `geom_contour_filled()` and no `geom_errorbarh()`.

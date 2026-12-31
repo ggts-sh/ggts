@@ -5,7 +5,7 @@ import { aes, gg, type PortableSpec } from "@ggts-sh/spec";
 
 registerAll();
 
-/** `guide-charts.test.ts` compares each chart with the TypeScript code of its page. */
+/** `onboarding-guides.test.ts` compares each chart with the code of its page. */
 export const GUIDE_CHARTS: Readonly<Record<string, PortableSpec>> = {
   penguins: gg(palmerPenguins, aes({ x: "flipperLengthMm", y: "bodyMassG", color: "species" }))
     .geomPoint()

@@ -9,7 +9,7 @@ import { page } from "$app/state";
 export function attachSwitches(node: HTMLElement): () => void {
   /** Select the options of the section in the address, then scroll to it. */
   function showAddress(): void {
-    const id = decodeURIComponent(location.hash.slice(1));
+    const id = location.hash.slice(1);
     const target = id === "" ? null : node.querySelector(`#${CSS.escape(id)}`);
     if (target === null) return;
     let changed = false;

@@ -1,5 +1,6 @@
 /** Getting Started and Coming from ggplot2: the first two pages that a new reader opens. */
 import { describe, expect, it } from "bun:test";
+import { join } from "node:path";
 
 import { renderToSVGString } from "@ggts-sh/core";
 import * as datasets from "@ggts-sh/core/data";
@@ -20,42 +21,52 @@ function code(slug: string, language: string): string {
   return block.source;
 }
 
-function labels(chart: string): string[] {
-  return Object.values<string>(GUIDE_CHARTS[chart]!.labs ?? {});
-}
-
-/** The SVG that the reader gets when they run the TypeScript code. */
+/** Run code as a reader of the examples workspace, which has React and every ggts package. */
 function run(source: string): string {
-  const result = Bun.spawnSync([process.execPath, "-e", source]);
+  const result = Bun.spawnSync([process.execPath, "-e", source], {
+    cwd: join(import.meta.dir, "../examples"),
+  });
   expect(result.stderr.toString()).toBe("");
   return result.stdout.toString().trimEnd();
 }
 
-const CHARTS = [
-  {
-    slug: "getting-started",
-    chart: "penguins",
-    languages: ["tsx", "svelte", "ts"],
-  },
-  {
-    slug: "coming-from-ggplot2",
-    chart: "fuel-economy",
-    languages: ["tsx", "svelte", "ts"],
-  },
-] as const;
+/** The geometry and the colors of every mark, axis, and guide. */
+function drawing(svg: string): string[] {
+  return [...svg.matchAll(/ (?:d|cx|cy|points|fill|stroke|fill-opacity|opacity)="([^"]+)"/g)]
+    .map((match) => match[1]!)
+    .filter((value) => !value.startsWith("url("))
+    .toSorted();
+}
 
-for (const { slug, chart, languages } of CHARTS) {
+/** The `<GGPlot>` element with one space between its parts. */
+function plotElement(source: string): string {
+  return /<GGPlot[\s\S]*<\/GGPlot>/.exec(source)![0].replaceAll(/\s+/g, " ");
+}
+
+for (const { slug, chart } of [
+  { slug: "getting-started", chart: "penguins" },
+  { slug: "coming-from-ggplot2", chart: "fuel-economy" },
+]) {
   describe(`${slug} chart`, () => {
+    const spec = GUIDE_CHARTS[chart]!;
+
     it("is the chart that the TypeScript code draws", () => {
-      expect(run(code(slug, "ts"))).toBe(
-        renderToSVGString(GUIDE_CHARTS[chart]!, { width: 640, height: 400 }),
-      );
+      expect(run(code(slug, "ts"))).toBe(renderToSVGString(spec, { width: 640, height: 400 }));
     });
 
-    it("has the same labels in each language", () => {
-      for (const language of languages)
-        for (const label of labels(chart))
-          expect(code(slug, language), language).toContain(`"${label}"`);
+    it("is the chart that the React code draws on a server", () => {
+      const component = code(slug, "tsx").replace("export default function", "function");
+      const name = /function (\w+)/.exec(component)![1]!;
+      const html = run(
+        `import { renderToString } from "react-dom/server";\n${component}\nconsole.log(renderToString(<${name} />));`,
+      );
+      const expected = drawing(renderToSVGString(spec, { width: 832, height: 400 }));
+      expect(expected.length).toBeGreaterThan(300);
+      expect(drawing(html)).toEqual(expected);
+    });
+
+    it("has the same elements in Svelte as in React", () => {
+      expect(plotElement(code(slug, "svelte"))).toBe(plotElement(code(slug, "tsx")));
     });
   });
 }

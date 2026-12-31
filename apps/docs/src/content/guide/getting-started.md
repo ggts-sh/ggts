@@ -51,6 +51,8 @@ Save the chart as `chart.ts`. It needs no browser and no framework.
 bun chart.ts > chart.svg
 ```
 
+Node.js 22.18 and later can run the file too: `node chart.ts > chart.svg`.
+
 :::chart penguins
 
 ## Agent sandbox
@@ -63,7 +65,8 @@ bun chart.ts > chart.svg
 {{sandboxPrompt}}
 ```
 
-The agent writes a spec, `ggts check` returns each error with a fix, and `ggts render` writes the SVG.
+Without Bun, use `npx` in place of `bunx`. The agent writes a spec, `ggts check` returns each error
+with a fix, and `ggts render` writes the SVG.
 [Agent sandboxes](/guide/agents) covers the setup and the exit codes.
 
 :::
@@ -79,7 +82,8 @@ fixed sizes, server rendering, and export.
 ## Check a spec
 
 `<GGPlot>` children and `gg()` build a `PortableSpec`: JSON without functions. The CLI and the
-renderers read the same JSON. `validate()` checks it against the [schema](/schema/v1.json) and
+renderers read the same JSON. `@ggts-sh/react`, `@ggts-sh/svelte`, and `@ggts-sh/spec` export
+`validate()`. It checks a spec against the [schema](/schema/v1.json) and
 returns a code, a path, and a fix for each error.
 
 ```ts fragment
