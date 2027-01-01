@@ -637,7 +637,8 @@ links that use the earlier name.
 A change that deprecates, reshapes, or removes an export ships the migration
 material of decision 0013: a changeset with a `Migration:` marker, a diff in the
 Changelog (`apps/docs/src/content/guide/changelog.md`) below the heading of the
-version, and a type-checked fixture. `upgrading.md` in the same directory holds
+version, and a type-checked fixture for each `svelte` block. A test imports the
+new names of a diff, but no check compiles the other lines. `upgrading.md` in the same directory holds
 the notes for 0.x. Published packages link its headings, so keep their ids.
 Decision 0027 records why this policy replaced per-export lifecycle tags.
 

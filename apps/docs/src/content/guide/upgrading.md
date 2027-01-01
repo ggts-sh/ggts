@@ -44,8 +44,9 @@ Replace these groups of names:
   [palettes](/palettes) and [ramps](/palettes/ramps) for the colors.
 - **Tables**, such as `GEOM_REFERENCE`: read the [reference pages](/reference).
 
-The subpaths in the example export more of the removed names. If a name has no
-replacement, [open an issue](https://github.com/ggts-sh/ggts/issues).
+The subpaths in the example export more of the removed names. The `internal`
+entries are not public API. If a name has no replacement,
+[open an issue](https://github.com/ggts-sh/ggts/issues).
 
 ## 0.63 to 0.64
 
@@ -63,7 +64,9 @@ call at startup for each of these features:
 | `buildPanelCoordProjector()`, `radial` | `registerPolar()`          |
 
 `<FacetWrap>`, `<FacetGrid>`, `<Facet>`, `<CoordPolar>`, and `<CoordRadial>`
-make the call at import. In Svelte, `<CoordTransform>` does too.
+make the call at import. In Svelte, `<CoordTransform>` does too. For
+`@ggts-sh/core/headless`, import the functions from
+`@ggts-sh/core/headless/register`.
 
 ### Non-date React scale components stop installing Temporal formatting
 
@@ -118,18 +121,19 @@ For code that uses `RectsBatch` or `@ggts-sh/core/svg-live`:
 
 - `RectsBatch` has no `fillPaint`, `strokePaint`, or `glow`. Remove them.
 - `LiveSvgHandle` has the new method `applyMasks(masks)`, and `update()` takes
-  `masks` as its second argument.
+  an optional second argument, `masks`.
 - `LiveSvgOptions` has the new option `adopt`, for SVG from the server.
 
 ### Opaque LegendEntryKeyIndex and shared legend modules
 
-For code that uses `@ggts-sh/core/interaction`, or styles the legend in Svelte:
+For code that uses `@ggts-sh/core/interaction`, sets `filter.mode` on a legend, or
+styles the legend in Svelte:
 
 - `legendIdentityKey` and `keysForLegendEntry` are gone. Use
   `index.keysFor(identity)` and `sameLegendEntryIdentity(left, right)`.
 - `filter.mode` of `GuideLegend` and `GuideColorsteps` is `"include"` or
   `"exclude"`. Another value throws a `TypeError`.
-- The legend and the status text have no `z-index`.
+- In Svelte, the legend and the status text have no `z-index`.
   `<fieldset class="gg-legend-filters">` is outside `.gg-plot-root`, without a
   margin below it.
 
@@ -370,7 +374,8 @@ After:
 `magma` is gone, because its colors were almost the same as those of `inferno`.
 A spec with `magma` fails the validation. Replace it in `scheme`, and in the
 `option` of `scaleColorViridisC()`, `scaleColorViridisD()`,
-`scaleColorViridisB()`, and their fill functions.
+`scaleColorViridisB()`, and their fill functions. It is also gone from
+`SEQUENTIAL_SCHEME_NAMES`.
 
 ```json fragment
 // Before
@@ -410,7 +415,7 @@ npm exec -- ggts render chart.json > chart.svg
 ```
 
 - Replace `@ggsvelte/` with `@ggts-sh/` in each import.
-- Import the datasets from `@ggts-sh/core/data`.
+- Import the datasets from `@ggts-sh/core/data`. `@ggts-sh/svelte/data` also works.
 - Replace `ggsvelte-codemod` with `ggts-codemod`.
 - Replace each copy of the skill with the files in
   `node_modules/@ggts-sh/skill`. The name of the skill is now `ggts`.
@@ -420,8 +425,8 @@ npm exec -- ggts render chart.json > chart.svg
 ### Explicit Temporal registration for spec-driven charts
 
 A component such as `<ScaleXDate>` installs the date functions. A chart from
-`spec` or `layers` does not. If it sets a date parser, a time zone, or a date
-interval, call `installTemporal()` once before you mount it. `registerAll()`
+`spec` or `layers` does not. If it sets a date parser, a time zone, a date
+interval, or the breaks or labels of a date axis, call `installTemporal()` once before you mount it. `registerAll()`
 includes the call. ISO dates without these options need no call.
 
 ```svelte fragment
@@ -535,11 +540,11 @@ such as `observable10` or `tableau20`, or set a `range`.
 A chart with components, such as `<GeomSmooth>`, needs no edit: each component
 registers its geom and its default stat. A chart from `layers` or `spec`, or a
 call of `runPipeline()` or `renderToSVGString()`, needs `registerAll()` once at
-startup. Without it, the chart throws
-`Geom "smooth" is not registered in this build`.
+startup if it uses a geom or a stat that is not basic. Without it, the chart
+throws `Geom "smooth" is not registered in this build`.
 
-These geoms need no call: point, line, path, col, bar, area, rule, hline, vline,
-text, label, rect, ribbon, segment, count, blank, jitter, and step.
+The basic geoms are point, line, path, col, bar, area, rule, hline, vline, text,
+label, rect, ribbon, segment, count, blank, jitter, and step.
 
 Before:
 
@@ -1196,7 +1201,7 @@ After:
 
 ### Move guide layout into the guide API
 
-A legend moves below the chart if the chart is not wider than 480 px, or if the
+A legend without a position moves below the chart if the chart is not wider than 480 px, or if the
 panel would be narrower than 320 px. Remove CSS that moves or hides the legend,
 and set its position on the component.
 
@@ -1375,7 +1380,7 @@ After:
 </GGPlot>
 ```
 
-A continuous scale without dates now has a margin of 5% on each side, also with a
+A continuous or binned scale without dates now has a margin of 5% on each side, also with a
 `domain`. The `expand` in the example removes it.
 
 ### Review limits, zoom, and transformed units

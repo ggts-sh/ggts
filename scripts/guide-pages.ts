@@ -47,6 +47,7 @@ ${entry.message}
 
 const VALUES: Readonly<Record<string, string>> = {
   ggtsVersion: cliPackage.version,
+  releaseOfVersion1: cliPackage.version.startsWith("0.") ? "1.0.0 is not on npm yet. " : "",
   sandboxPrompt: SANDBOX_PROMPT,
   reactQuickstart: REACT_QUICKSTART_SOURCE,
   svelteQuickstart: SVELTE_QUICKSTART_SOURCE,

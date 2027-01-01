@@ -11,12 +11,8 @@ Update all the packages that you use at the same time. For Svelte, use `@ggts-sh
 
 ## 1.0.0
 
-From 0.65, the source needs no edit. From an older version, make the edits of each version after it.
-
-- The packages follow [Semantic Versioning](https://semver.org). The range `^1.0.0` takes no version
-  that breaks an import, a prop, or a valid spec.
-- A chart uses the Escape key only to close a tooltip or to cancel an area selection. In all other
-  cases, a dialog around the chart receives the key.
+{{releaseOfVersion1}}From 0.65, the source needs no edit. From an older version, make the edits of each version
+after it.
 
 ## 0.65.0
 
@@ -37,7 +33,14 @@ Names that only ggts used are gone from the root entries
 + import { parseTemporalColumn } from "@ggts-sh/spec/temporal-core";
 ```
 
-The JSON Schema has version 1. The address of version 0 returns the same schema.
+If your project does not have these packages, add them:
+
+```install fragment
+@ggts-sh/compose @ggts-sh/spec
+```
+
+The JSON Schema has version 1. This edit is optional, because the address of version 0 returns the
+same schema.
 
 ```diff fragment
 - "$schema": "https://ggts.sh/schema/v0.json"
@@ -53,23 +56,32 @@ The JSON Schema has version 1. The address of version 0 returns the same schema.
 + const svg = await plot.exportSvg({ width: 1200, height: 800 });
 ```
 
-A chart from a spec with facets or polar coordinates needs a call at startup in the lean and headless
-entries ([all calls](/guide/upgrading#opt-in-facet-coord-transform-and-polar-registration)).
+In the lean and headless entries, a chart from a spec needs a call at startup for facets, for
+`coordTransform()`, and for polar or radial coordinates
+([all cases](/guide/upgrading#opt-in-facet-coord-transform-and-polar-registration)).
 
 ```diff fragment
 - import { GGPlot } from "@ggts-sh/react/lean";
-+ import { GGPlot, registerFacets, registerPolar } from "@ggts-sh/react/lean";
++ import { GGPlot, registerCoordTransform, registerFacets, registerPolar } from "@ggts-sh/react/lean";
 + registerFacets();
++ registerCoordTransform();
 + registerPolar();
 ```
 
-In React, a chart with a date parser or a time zone, and without a date scale component, needs
-`installTemporal()`
+In React, a chart without a date scale component needs `installTemporal()` if it sets a date parser, a
+time zone other than UTC, or the breaks or labels of a date axis
 ([all cases](/guide/upgrading#non-date-react-scale-components-stop-installing-temporal-formatting)).
 
 ```diff fragment
 + import { installTemporal } from "@ggts-sh/react";
 + installTemporal();
+```
+
+Code that calls `runPipeline()` and reads `model.viewport` needs `installCandidates()`.
+
+```diff fragment
++ import { installCandidates } from "@ggts-sh/core";
++ installCandidates();
 ```
 
 ## All notes for 0.x

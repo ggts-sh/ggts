@@ -8,6 +8,8 @@ import { guideMarkdown } from "./guide-files.ts";
 import { extractMarkdownHeadings, renderMarkdown } from "./guide-markdown.ts";
 
 const PACKAGES = ["cli", "compose", "core", "react", "skill", "spec", "svelte"];
+/** This package depends on each package that the diffs import. */
+const REACT_PACKAGE = join(import.meta.dir, "..", "packages", "react");
 const changelog = guideMarkdown("changelog");
 const archive = guideMarkdown("upgrading");
 
@@ -32,6 +34,18 @@ describe("Changelog", () => {
     const diffs = codeBlocks(changelog).filter(({ language }) => language === "diff");
     expect(diffs.length).toBeGreaterThan(1);
     for (const { source } of diffs) expect(source).toMatch(/^\+ /m);
+  });
+
+  it("imports names that the packages export", async () => {
+    const imports = [
+      ...changelog.matchAll(/^\+ import (?:\{ (.+) \}|\w+) from "@ggts-sh\/(.+)";$/gm),
+    ];
+    expect(imports.length).toBeGreaterThan(5);
+    for (const [, names = "default", path] of imports) {
+      const file = Bun.resolveSync(`@ggts-sh/${path!}`, REACT_PACKAGE);
+      const module = (await import(file)) as Record<string, unknown>;
+      for (const name of names.split(", ")) expect(Object.keys(module), path).toContain(name);
+    }
   });
 
   it("links each note of the archive", () => {
