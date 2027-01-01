@@ -169,7 +169,15 @@ export function buildGuideMarkdown(page: GuidePage, facts: DocsDiscoveryFacts): 
     ...body,
     "",
   ].join("\n");
-  return absoluteMarkdownLinks(plainFences(plainDirectives(markdown)), facts.canonicalBase);
+  return absoluteMarkdownLinks(
+    plainHeadings(plainFences(plainDirectives(markdown))),
+    facts.canonicalBase,
+  );
+}
+
+/** Remove the old ids of a heading. */
+function plainHeadings(markdown: string): string {
+  return markdown.replaceAll(/^(#{1,4} .*) \{#[a-z0-9# -]+\}$/gm, "$1");
 }
 
 /** Remove the flags that only this repository reads, such as `complete`. */
@@ -272,7 +280,9 @@ export function buildLlmsFull(
     ),
     buildDiagnosticsMd(),
   ];
-  for (const markdown of text) parts.push(plainFences(markdown.trim()), "", "---", "");
+  for (const markdown of text) {
+    parts.push(plainHeadings(plainFences(markdown.trim())), "", "---", "");
+  }
   parts.push(
     "# React gallery host",
     "",

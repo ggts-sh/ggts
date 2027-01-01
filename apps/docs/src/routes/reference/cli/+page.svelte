@@ -30,8 +30,8 @@
   />
   <p>
     Each error, warning, and hint is a line of JSON on stderr with a
-    <code>code</code>. <a href={`${base}/guide/errors`}>Diagnostics</a> lists the
-    codes.
+    <code>code</code>. The <code>kind</code> of a hint is <code>advisory</code>.
+    <a href={`${base}/guide/errors`}>Diagnostics</a> lists the codes.
   </p>
 
   <h2 id="options">Options</h2>

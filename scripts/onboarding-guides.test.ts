@@ -9,7 +9,7 @@ import { GUIDE_CHARTS, guideChartHtml } from "../apps/docs/src/lib/guide-charts.
 import { codeBlocks } from "./guide-code-contract.ts";
 import { GUIDE_PAGES, guideMarkdown } from "./guide-files.ts";
 import { renderMarkdown } from "./guide-markdown.ts";
-import { buildGuideMarkdown, docsDiscoveryFacts } from "./gen-llms.ts";
+import { buildGuideMarkdown, buildLlmsFull, docsDiscoveryFacts } from "./gen-llms.ts";
 
 const FACTS = docsDiscoveryFacts("https://ggts.sh");
 
@@ -146,8 +146,11 @@ describe("Coming from ggplot2", () => {
 });
 
 describe("guide Markdown for agents", () => {
-  it("has no directive of the site, and gives the Bun command", () => {
-    for (const page of GUIDE_PAGES) expect(buildGuideMarkdown(page, FACTS)).not.toMatch(/^:::/m);
+  it("has no directive and no old heading id of the site, and gives the Bun command", () => {
+    for (const page of GUIDE_PAGES) {
+      expect(buildGuideMarkdown(page, FACTS)).not.toMatch(/^:::|^#.*\{#/m);
+    }
+    expect(buildLlmsFull([], [], FACTS)).not.toMatch(/^#.*\{#/m);
     const page = GUIDE_PAGES.find(({ slug }) => slug === "getting-started")!;
     expect(buildGuideMarkdown(page, FACTS)).toContain(
       "```sh\nbun add @ggts-sh/react @ggts-sh/core\n```",

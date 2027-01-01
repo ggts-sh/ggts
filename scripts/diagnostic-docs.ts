@@ -1,4 +1,4 @@
-/** The diagnostics of ggts, one entry for each code that stops a chart or not. */
+/** The entries of the Diagnostics page, from the catalogs of the packages. */
 import type { CompositionDiagnosticCode } from "../packages/compose/src/composition-diagnostics.js";
 import { ADVISORY_CATALOG, CLI_DIAGNOSTIC_CATALOG } from "../packages/core/src/diagnostics.js";
 import { PIPELINE_WARNING_CATALOG } from "../packages/core/src/diagnostics-warning-catalog.js";
@@ -28,7 +28,7 @@ function slug(code: string): string {
 }
 
 const CLI_FIXES: Readonly<Record<keyof typeof CLI_DIAGNOSTIC_CATALOG, string>> = {
-  usage: "Run `ggts render --help`, then remove the option that the message names.",
+  usage: "Run `ggts render --help`, then correct the command or the option that the message names.",
   "unreadable-input": "Check the path and the permissions of the file, or send the JSON on stdin.",
   "invalid-json": "Correct the JSON syntax.",
   "invalid-data-file": "Give `--data` a JSON object with one key for each dataset.",
@@ -45,8 +45,9 @@ const CHILD_HINTS: Readonly<
     fix: "Keep one scale child for each channel. `ScaleColorDiscrete` and `ScaleColourContinuous` both set `color`.",
   },
   DUPLICATE_MERGE_KEY: {
-    summary: "Two or more children set the same label or guide. The last one replaces the others.",
-    fix: "Set each label and each guide on one child.",
+    summary:
+      "Two or more children set the same label, guide, or legend option. The last one replaces the others.",
+    fix: "Set each label, guide, and legend option on one child.",
   },
   DUPLICATE_PLOT_LAYER: {
     summary:
@@ -55,7 +56,7 @@ const CHILD_HINTS: Readonly<
   },
   DEPRECATED_PLOT_PROP: {
     summary: "The chart uses a prop of `GGPlot` that a later release removes.",
-    fix: "Use the component or the prop that the message names.",
+    fix: "Use the replacement in the `suggestions` of the diagnostic.",
   },
 };
 
@@ -119,7 +120,7 @@ interface Source {
   /** The end of the id of a code that an earlier source has too. */
   suffix: string;
   kind: DiagnosticDocEntry["kind"];
-  entries: readonly { code: string; summary: string; details: string[] }[];
+  entries: readonly { code: string; summary: string; details: string[]; oldIds?: string[] }[];
 }
 
 const withFix = ([code, { summary, fix }]: readonly [
@@ -196,10 +197,11 @@ const SOURCES: readonly Source[] = [
   {
     suffix: "lint",
     kind: "hint",
-    entries: Object.entries(LINT_CATALOG).map(([code, { summary, rationale }]) => ({
+    entries: Object.entries(LINT_CATALOG).map(([code, { summary, rationale, needs }]) => ({
       code,
       summary,
       details: [rationale],
+      oldIds: [`${slug(code)}-needs-${needs}`],
     })),
   },
 ];
@@ -212,7 +214,7 @@ export function buildDiagnosticDocs(): DiagnosticDocEntry[] {
   const seen = new Set<string>();
   const docs = new Map<string, DiagnosticDocEntry>();
   for (const { suffix, kind, entries } of SOURCES) {
-    for (const { code, summary, details } of entries) {
+    for (const { code, summary, details, oldIds = [] } of entries) {
       const anchor = seen.has(code) ? `${slug(code)}-${suffix}` : slug(code);
       seen.add(code);
       const key = `${code} ${String(kind === "error")}`;
@@ -222,14 +224,14 @@ export function buildDiagnosticDocs(): DiagnosticDocEntry[] {
         docs.set(key, {
           code,
           kind,
-          anchors: [anchor],
+          anchors: [anchor, ...oldIds],
           summary,
           details,
           ...(recipe !== undefined && { recipe }),
         });
         continue;
       }
-      same.anchors.push(anchor);
+      same.anchors.push(anchor, ...oldIds);
       if (same.summary !== summary) same.details = [...same.details, summary, ...details];
     }
   }

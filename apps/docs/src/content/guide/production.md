@@ -182,8 +182,8 @@ another number.
 
 ## Compatibility {#defaults-editions}
 
-A saved spec keeps its theme and its colors when you install a later version. See
-[editions](/reference/schema#editions).
+Install the same version of each `@ggts-sh` package. A spec with an `edition` keeps its theme and its
+colors when you install a later version. See [editions](/reference/schema#editions).
 
 CI installs the packages in a new project, then runs the typecheck, the client build, the server render,
 and the CLI with these versions:

@@ -21711,7 +21711,7 @@ export const DOCS_SEARCH_INDEX = [
     title: "DEPRECATED_PLOT_PROP · hint",
     summary: "The chart uses a prop of `GGPlot` that a later release removes.",
     href: "/guide/errors#deprecated-plot-prop",
-    keywords: ["hint", "**Fix:** Use the component or the prop that the message names."],
+    keywords: ["hint", "**Fix:** Use the replacement in the `suggestions` of the diagnostic."],
     exact: ["DEPRECATED_PLOT_PROP"],
   },
   {
@@ -21730,9 +21730,10 @@ export const DOCS_SEARCH_INDEX = [
     id: "diagnostic:hint:DUPLICATE_MERGE_KEY",
     kind: "diagnostic",
     title: "DUPLICATE_MERGE_KEY · hint",
-    summary: "Two or more children set the same label or guide. The last one replaces the others.",
+    summary:
+      "Two or more children set the same label, guide, or legend option. The last one replaces the others.",
     href: "/guide/errors#duplicate-merge-key",
-    keywords: ["hint", "**Fix:** Set each label and each guide on one child."],
+    keywords: ["hint", "**Fix:** Set each label, guide, and legend option on one child."],
     exact: ["DUPLICATE_MERGE_KEY"],
   },
   {
@@ -23837,7 +23838,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/guide/errors#usage",
     keywords: [
       "error",
-      "**Fix:** Run `ggts render --help`, then remove the option that the message names.",
+      "**Fix:** Run `ggts render --help`, then correct the command or the option that the message names.",
     ],
     exact: ["usage"],
   },

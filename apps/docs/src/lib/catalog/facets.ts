@@ -2,7 +2,7 @@
 export interface FacetOption {
   name: string;
   value: string;
-  /** Without a default, the option is required or has no effect when it is absent. */
+  /** The value that an absent option has, if the schema names one. */
   fallback?: string;
   description: string;
 }

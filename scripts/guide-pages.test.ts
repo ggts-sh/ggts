@@ -40,9 +40,9 @@ describe("values in a guide", () => {
 
 describe("guide sections cover their catalogs", () => {
   const diagnostics = guideMarkdown("errors");
-  const [errors = "", warningsAndHints = ""] = diagnostics
-    .slice(diagnostics.indexOf("\n## Errors\n"))
-    .split("\n## Warnings and hints\n");
+  const [, errors = "", warningsAndHints = ""] = diagnostics.split(
+    /^## (?:Errors|Warnings and hints) .*$/m,
+  );
 
   it("the Diagnostics page puts each code that stops a render under Errors", () => {
     expect(codesIn(errors)).toEqual(
@@ -94,12 +94,26 @@ describe("guide sections cover their catalogs", () => {
       "palette-exhausted-warning",
       "max-marks-exceeded-cli",
       "interaction-tool-unavailable",
+      // The sections of the old page, and the headings of the old Advisories page.
+      ...`validation-errors-ggts-sh-spec render-time-errors-ggts-sh-core render-warnings
+        interaction-diagnostics-ggts-sh-svelte cli-diagnostics-ggts quickstart-troubleshooting
+        spec-lint-advisories-ggts-sh-spec-lintspec pipeline-heuristic-advisories-ggts-sh-core
+        node-link-layout-needs-data line-over-nominal-x-needs-data-or-profile
+        many-discrete-colors-needs-data stacked-area-negative-needs-data
+        discrete-discrete-scatter-needs-data-or-profile transform-domain-data-needs-data
+        fractional-calendar-years-needs-data area-over-period-totals-needs-data
+        line-over-period-totals-needs-data missing-chart-title-needs-spec
+        missing-axis-title-needs-spec ordinal-color-times-alpha-needs-data
+        manual-palette-too-large-needs-spec bar-end-label-offset-needs-spec
+        sparse-temporal-prefix-needs-data suppressed-mapped-guide-needs-spec
+        unicode-shape-in-legend-label-needs-spec unmerged-parallel-guides-needs-spec`.split(/\s+/),
     ];
     expect([...codes, ...old].filter((id) => !ids.has(id))).toEqual([]);
   });
 
   it("the Diagnostics page has no note for the developers of ggts and no quote", () => {
-    expect(diagnostics).not.toMatch(
+    // The old ids are in the address of a heading, not in its text.
+    expect(diagnostics.replaceAll(/ \{#.*\}$/gm, "")).not.toMatch(
       /hadley|ggsvelte|spec-lint|heuristic|failure policy|registry|#\d{3}|\bMAX_/i,
     );
   });
