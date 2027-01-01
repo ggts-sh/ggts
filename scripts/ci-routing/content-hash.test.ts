@@ -71,7 +71,7 @@ describe("JOB_CONTENT_INPUTS (split build hashes)", () => {
       expect(inputs, execution).not.toContain("scripts/gen-playground-seeds.ts");
       expect(inputs, execution).toContain("scripts/check-docs-metadata.ts");
       expect(inputs, execution).toContain("scripts/check-pages-links.ts");
-      expect(inputs, execution).toContain("scripts/gen-theme-static-shells.ts");
+      expect(inputs, execution).toContain("scripts/gen-theme-cards.ts");
       expect(inputs, execution).toContain("scripts/docs-csp.ts");
       expect(inputs, execution).toContain("scripts/gen-llms.ts");
       expect(inputs, execution).toContain("scripts/diagnostic-guides.ts");
@@ -83,7 +83,7 @@ describe("JOB_CONTENT_INPUTS (split build hashes)", () => {
       expect(inputs, execution).toContain("scripts/guide-code-contract.ts");
       expect(inputs, execution).toContain("scripts/highlight-code.ts");
       for (const file of [
-        "scripts/gen-theme-static-shells.ts",
+        "scripts/gen-theme-cards.ts",
         "scripts/docs-csp.ts",
         "scripts/docs-seo-image.ts",
       ]) {

@@ -18,6 +18,9 @@ import { extname, join } from "node:path";
 
 import * as spec from "@ggts-sh/spec";
 
+import { paletteUsage, type PaletteRow } from "../apps/docs/src/lib/catalog/palette-chooser.ts";
+import { SEQUENTIAL_RAMP_ROWS } from "../apps/docs/src/lib/catalog/sequential-ramps.ts";
+import { CATEGORICAL_PALETTES } from "../apps/docs/src/lib/catalog/themes.ts";
 import { themeSnippets } from "../apps/docs/src/lib/theme-specimens/snippets.ts";
 import { codeBlocks } from "./guide-code-contract.ts";
 import { GUIDE_PAGES, guideMarkdown } from "./guide-files.ts";
@@ -167,6 +170,28 @@ function themePageSnippets(): Snippet[] {
   }));
 }
 
+/** The scale of each palette and ramp on the Palettes pages, in both directions. */
+function palettePageSnippets(): Snippet[] {
+  const rows: PaletteRow[] = [...CATEGORICAL_PALETTES, ...SEQUENTIAL_RAMP_ROWS];
+  const scales = rows.flatMap((row) => [paletteUsage(row, false), paletteUsage(row, true)]);
+  const names = "GGPlot, ScaleFillContinuous, ScaleFillDiscrete";
+  const children = scales.join("\n");
+  return [
+    {
+      name: "palettes-svelte",
+      language: "svelte",
+      source: `<script lang="ts">\nimport { ${names} } from "@ggts-sh/svelte";\n</script>\n<GGPlot data={[]}>\n${children}\n</GGPlot>`,
+      complete: true,
+    },
+    {
+      name: "palettes-tsx",
+      language: "tsx",
+      source: `import { ${names} } from "@ggts-sh/react";\nexport const chart = (\n<GGPlot data={[]}>\n${children}\n</GGPlot>\n);`,
+      complete: true,
+    },
+  ];
+}
+
 /** Adds code to the first line, so the line numbers of the snippet do not change. */
 function program({ language, source, complete }: Snippet): string {
   if (complete) return source;
@@ -258,6 +283,7 @@ const snippets = [
   ...ggplot2TableSnippets(),
   ...homeSnippets(),
   ...themePageSnippets(),
+  ...palettePageSnippets(),
   ...CONTROLS,
 ];
 rmSync(OUT_DIR, { recursive: true, force: true });

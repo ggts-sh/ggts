@@ -1,56 +1,92 @@
-/**
- * Chooser logic for /palettes: sort order, deep-link resolution, and the
- * self-declared colorblind-safe set. Pure functions — no chart imports.
- */
+/** The rows and the filters of the Palettes pages. This module has no chart code. */
 import type { CATEGORICAL_SCHEME_NAMES } from "@ggts-sh/spec";
 
-type CategoricalSchemeName = (typeof CATEGORICAL_SCHEME_NAMES)[number];
+export type RampType = "Sequential" | "Diverging" | "Multi-sequential" | "Cyclic";
+
+export interface PaletteRow {
+  readonly name: string;
+  readonly label: string;
+  readonly colors: readonly string[];
+  /** Only a ramp has a type. */
+  readonly type?: RampType;
+  readonly colorblindSafe?: boolean;
+}
 
 /**
- * Schemes whose source palettes self-declare colorblind-safe colors (see
- * doc-comments in packages/core/src/scales/categorical-palettes.ts).
- * A full perceptual audit of all schemes is tracked in TODOS.md.
+ * The palettes that their authors declare colorblind-safe (see the comments in
+ * packages/core/src/scales/categorical-palettes.ts). No audit covers the others.
  */
 export const COLORBLIND_SAFE_SCHEMES = [
   "colorblind",
   "tableau_colorblind",
   "pander",
-] as const satisfies readonly CategoricalSchemeName[];
+] as const satisfies readonly (typeof CATEGORICAL_SCHEME_NAMES)[number][];
 
 const COLORBLIND_SAFE = new Set<string>(COLORBLIND_SAFE_SCHEMES);
 
 export const isColorblindSafe = (name: string): boolean => COLORBLIND_SAFE.has(name);
 
-export type PaletteSort = "name" | "capacity";
-
-interface SortableSpecimen {
-  readonly name: string;
-  readonly label: string;
-  readonly capacity: number;
+export interface PaletteFilters {
+  readonly query: string;
+  /** The smallest number of colors. */
+  readonly minimum: number;
+  readonly colorblindSafe: boolean;
+  readonly type: RampType | "";
+  /** `source` keeps the order of the registry, where palettes of one source are together. */
+  readonly sort: "source" | "name" | "colors";
 }
 
-/** Returns a new array; never mutates the input. Sorts by what the user reads. */
-export const sortPaletteSpecimens = <T extends SortableSpecimen>(
-  specimens: readonly T[],
-  sort: PaletteSort,
-): T[] => {
-  const copy = [...specimens];
-  copy.sort((a, b) =>
-    sort === "capacity"
-      ? a.capacity - b.capacity || a.label.localeCompare(b.label)
-      : a.label.localeCompare(b.label),
-  );
-  return copy;
+const COMPARE = {
+  name: (a: PaletteRow, b: PaletteRow) => a.label.localeCompare(b.label),
+  colors: (a: PaletteRow, b: PaletteRow) =>
+    a.colors.length - b.colors.length || a.label.localeCompare(b.label),
 };
 
+export function filterPalettes(
+  rows: readonly PaletteRow[],
+  { query, minimum, colorblindSafe, type, sort }: PaletteFilters,
+): readonly PaletteRow[] {
+  const text = query.trim().toLowerCase();
+  const matches = rows.filter(
+    (row) =>
+      (row.label.toLowerCase().includes(text) || row.name.toLowerCase().includes(text)) &&
+      row.colors.length >= minimum &&
+      (!colorblindSafe || row.colorblindSafe === true) &&
+      (type === "" || row.type === type),
+  );
+  return sort === "source" ? matches : matches.toSorted((a, b) => COMPARE[sort](a, b));
+}
+
+/** The facts under the name of a palette, for example `8 colors, colorblind-safe`. */
+export function paletteDetail({ colors, type, colorblindSafe }: PaletteRow): string {
+  if (type !== undefined) return type;
+  return `${String(colors.length)} colors${colorblindSafe === true ? ", colorblind-safe" : ""}`;
+}
+
 /**
- * Validates a ?scheme= deep-link against the picker list. Unknown or absent
- * values fall back to null so the caller picks its default.
+ * The domain of a ramp for the data of the Palettes page: metres above or below a
+ * height, or the degrees of one turn.
  */
-export const resolveInitialScheme = <T extends { readonly name: string }>(
-  requested: string | null,
-  specimens: readonly T[],
-): T["name"] | null => {
-  if (requested === null) return null;
-  return specimens.find((s) => s.name === requested)?.name ?? null;
-};
+export function rampDomain(type: RampType): [number, number] | undefined {
+  if (type === "Sequential") return undefined;
+  return type === "Cyclic" ? [0, 360] : [-60, 60];
+}
+
+/** What the reader changes in the domain. */
+export function domainNote(type: RampType | undefined): string | undefined {
+  if (type === "Cyclic") return "Set the domain to one period of your data.";
+  if (type === "Diverging" || type === "Multi-sequential")
+    return "Set the domain to the limits of your data, with the middle value at the center.";
+  return undefined;
+}
+
+/** The scale component of a palette. It is the same in Svelte and React. */
+export function paletteUsage({ name, type }: PaletteRow, reverse: boolean): string {
+  const domain = type === undefined ? undefined : rampDomain(type);
+  return [
+    `<ScaleFill${type === undefined ? "Discrete" : "Continuous"} scheme="${name}"`,
+    ...(domain === undefined ? [] : [`domain={[${domain.join(", ")}]}`]),
+    ...(reverse ? ["reverse"] : []),
+    "/>",
+  ].join(" ");
+}

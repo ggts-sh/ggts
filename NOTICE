@@ -93,10 +93,11 @@ people who made the measurements:
   - `quakes` (examples/hex/basic) — 1,000 seismic events near Fiji, one of
     the Harvard PRIM-H project data sets, obtained by that project from
     Dr John Woodhouse of the Harvard Department of Geophysics.
-  - `volcano` (examples/contour/basic) — topography of Maunga Whau,
+  - `volcano` (examples/contour/basic, and the Palettes page in
+    apps/docs/src/lib/theme-specimens/data.ts) — topography of Maunga Whau,
     Auckland, digitized from a topographic map by Ross Ihaka. R's own note
     that these heights should not be regarded as accurate is repeated in the
-    example's data.ts header.
+    comment above each copy.
 
 The Palmer Archipelago penguin measurements under examples/interaction/*/data.ts
 come from the palmerpenguins R package (https://allisonhorst.github.io/palmerpenguins/)

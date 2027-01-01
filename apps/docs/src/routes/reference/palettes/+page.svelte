@@ -51,10 +51,8 @@
     <a href={`${base}/reference/themes`}>themes</a>.
   </p>
   <p>
-    Every scheme shows its swatch inline below. Select a categorical swatch to
-    preview it on a chart on the
-    <a href={`${base}/palettes`}>Palettes showcase</a>; sequential ramps live on
-    <a href={`${base}/palettes/ramps`}>Sequential color ramps</a>.
+    Select the colors of a scheme to see it on a chart. The
+    <a href={`${base}/palettes`}>Palettes page</a> has filters for all of them.
   </p>
 
   <h2 id="using-schemes">Using schemes</h2>
@@ -160,7 +158,7 @@
               {#if swatch !== null}
                 <SchemeStrip
                   colors={swatch}
-                  href={`${base}/palettes/ramps`}
+                  href={`${base}/palettes/ramps?scheme=${entry.name}`}
                   label={entry.name}
                 />
               {:else}
@@ -186,12 +184,11 @@
   <h2 id="see-also">See also</h2>
   <ul>
     <li>
-      <a href={`${base}/palettes`}>Palettes showcase</a> — preview any categorical
-      scheme on a chart
+      <a href={`${base}/palettes`}>Categorical palettes</a> — each one on a chart
     </li>
     <li>
-      <a href={`${base}/palettes/ramps`}>Sequential color ramps</a> — every sequential
-      ramp, plus scale behavior on a chart
+      <a href={`${base}/palettes/ramps`}>Sequential and diverging ramps</a> — each
+      one on a map
     </li>
     <li>
       <a href={`${base}/reference/themes`}>Themes reference</a> — paper, ink, and

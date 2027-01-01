@@ -6,9 +6,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite dev",
-    "build": "bun ../../scripts/gen-docs-routes.ts --check && bun ../../scripts/gen-docs-search.ts --check && bun ../../scripts/gen-gallery-previews.ts --check && bun ../../scripts/gen-theme-static-shells.ts --check && bun ../../scripts/gen-benchmark-charts.ts --check && bun ../../scripts/gen-og-home.ts --check && svelte-kit sync && vite build && bun ../../scripts/check-docs-metadata.ts && bun ../../scripts/docs-csp.ts",
+    "build": "bun ../../scripts/gen-docs-routes.ts --check && bun ../../scripts/gen-docs-search.ts --check && bun ../../scripts/gen-gallery-previews.ts --check && bun ../../scripts/gen-theme-cards.ts --check && bun ../../scripts/gen-benchmark-charts.ts --check && bun ../../scripts/gen-og-home.ts --check && svelte-kit sync && vite build && bun ../../scripts/check-docs-metadata.ts && bun ../../scripts/docs-csp.ts",
     "preview": "vite preview",
-    "check": "bun ../../scripts/gen-docs-routes.ts --check && bun ../../scripts/gen-docs-search.ts --check && bun ../../scripts/gen-gallery-previews.ts --check && bun ../../scripts/gen-theme-static-shells.ts --check && bun ../../scripts/gen-benchmark-charts.ts --check && bun ../../scripts/gen-og-home.ts --check && svelte-kit sync && svelte-check --fail-on-warnings",
+    "check": "bun ../../scripts/gen-docs-routes.ts --check && bun ../../scripts/gen-docs-search.ts --check && bun ../../scripts/gen-gallery-previews.ts --check && bun ../../scripts/gen-theme-cards.ts --check && bun ../../scripts/gen-benchmark-charts.ts --check && bun ../../scripts/gen-og-home.ts --check && svelte-kit sync && svelte-check --fail-on-warnings",
     "test": "svelte-kit sync && vitest run"
   },
   "dependencies": {

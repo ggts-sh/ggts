@@ -1,23 +1,13 @@
-import { isColorblindSafe } from "$lib/catalog/palette-chooser";
+import { isColorblindSafe, type PaletteRow } from "$lib/catalog/palette-chooser";
 import { CATEGORICAL_PALETTES } from "$lib/catalog/themes";
-import { THEME_STATIC_SHELL_BY_ID } from "$lib/generated/theme-static-shells";
+import { paletteSvg } from "$lib/theme-specimens/static-svg";
 
-function shellPath(id: string): string {
-  const path = THEME_STATIC_SHELL_BY_ID[id];
-  if (path === undefined) throw new Error(`Missing static shell ${id}`);
-  return path;
-}
-
-/** Paths only — SVG bodies under /theme-shells/ (see gen-theme-static-shells). */
 export function load() {
-  const paletteSpecimens = CATEGORICAL_PALETTES.map((palette) => ({
-    name: palette.name,
-    label: palette.label,
-    colors: palette.colors,
-    capacity: palette.capacity,
-    colorblindSafe: isColorblindSafe(palette.name),
-    staticSrc: shellPath(`palette-${palette.name}`),
+  const rows: PaletteRow[] = CATEGORICAL_PALETTES.map(({ name, label, colors }) => ({
+    name,
+    label,
+    colors,
+    colorblindSafe: isColorblindSafe(name),
   }));
-
-  return { paletteSpecimens };
+  return { rows, staticChart: paletteSvg(rows[0]) };
 }

@@ -105,11 +105,9 @@ describe("docs chart stack isolation (PR1)", () => {
   it("keeps intent-shell components free of static @ggts-sh/svelte main imports", () => {
     // Type-only is fine; a value import of the main entry pulls ggsvelte-svelte.
     for (const rel of [
-      "lib/components/PalettePreview.svelte",
-      "lib/components/PaletteIndex.svelte",
+      "lib/components/PaletteChooser.svelte",
       "lib/components/InteractiveChart.svelte",
       "lib/components/ThemeWorkbench.svelte",
-      "lib/components/SequentialDeferredPlot.svelte",
     ] as const) {
       const source = read(rel);
       expect(source, rel).not.toMatch(/import\s+[^;]*\s+from\s*["']@ggts-sh\/svelte["']/);
@@ -128,10 +126,9 @@ describe("docs chart stack isolation (PR1)", () => {
   });
 
   it("keeps sequential-ramps on thin data imports (bundle isolation)", () => {
-    // Statically imported by RampsIndex (/palettes/ramps) and
-    // palette-ref-swatches (/reference/palettes). A value import of
+    // Statically imported by palette-ref-swatches (/reference/palettes). A value import of
     // SEQUENTIAL_SCHEME_NAMES from the spec barrel would drag the TypeBox
-    // schema mega-chunk onto both pages; the name list is mirrored locally
+    // schema mega-chunk onto that page; the name list is mirrored locally
     // and checked against the registry by apps/docs/tests/sequential-ramps.test.ts.
     const source = read("lib/catalog/sequential-ramps.ts");
     expect(source).not.toMatch(

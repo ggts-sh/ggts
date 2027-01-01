@@ -371,8 +371,7 @@ describe("planJobs", () => {
       "scripts/check-docs-metadata.ts",
       "scripts/check-pages-links.ts",
       // package.json build/check invoke generators; build invokes docs-csp.
-      "scripts/gen-theme-static-shells.ts",
-      "scripts/docs-html-shell-external.test.ts",
+      "scripts/gen-theme-cards.ts",
       "scripts/docs-csp.ts",
       "scripts/docs-csp.test.ts",
     ]) {

@@ -332,9 +332,8 @@ describe("docs route inventory", () => {
   it("publishes the palettes destination with canonical acquisition metadata", () => {
     expect(createDocsRouteInventory().find((entry) => entry.path === "/palettes")).toEqual({
       path: "/palettes",
-      title: "Color palettes — ggts",
-      description:
-        "Categorical palettes for discrete series: browse, compare, and preview every scheme.",
+      title: "Categorical palettes — ggts",
+      description: "Compare the categorical palettes on a chart, and copy the scale for one.",
       canonicalPath: "/palettes",
       kind: "page",
       index: true,
@@ -346,9 +345,9 @@ describe("docs route inventory", () => {
   it("publishes the sequential ramps destination alongside /palettes", () => {
     expect(createDocsRouteInventory().find((entry) => entry.path === "/palettes/ramps")).toEqual({
       path: "/palettes/ramps",
-      title: "Sequential color ramps — ggts",
+      title: "Sequential and diverging ramps — ggts",
       description:
-        "Sequential color ramps for continuous fill, and how reverse, range, and domain read on a chart.",
+        "Compare the sequential, diverging, and cyclic ramps on a map, and copy the scale for one.",
       canonicalPath: "/palettes/ramps",
       kind: "page",
       index: true,

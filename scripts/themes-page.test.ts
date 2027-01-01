@@ -82,7 +82,7 @@ describe("themes catalog", () => {
     ]) {
       expect(paletteNames.has(name), name).toBe(false);
     }
-    expect(byName.get("stata")!.capacity).toBe(15);
+    expect(byName.get("stata")!.colors).toHaveLength(15);
     // Registry size is owned by schema-names; keep a lower bound so shrinks fail.
     expect(CATEGORICAL_PALETTES.length).toBeGreaterThanOrEqual(22);
     expect(CATEGORICAL_PALETTES.map((palette) => palette.name)).not.toContain("gray");

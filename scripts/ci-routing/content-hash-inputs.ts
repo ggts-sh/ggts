@@ -49,7 +49,7 @@ const DOCS_SURFACE_CONTENT_INPUTS: readonly string[] = [
   // build/check --check generators; build runs docs-csp after vite.
   "scripts/gen-benchmark-charts.ts",
   "scripts/benchmark-charts/**",
-  "scripts/gen-theme-static-shells.ts",
+  "scripts/gen-theme-cards.ts",
   "scripts/docs-csp.ts",
   // $scripts imports used by docs routes / layout (typecheck + published site).
   "scripts/gen-llms.ts",
@@ -320,7 +320,7 @@ export const JOB_CONTENT_INPUTS: Record<CacheableExecution, readonly string[]> =
     "scripts/gallery-preview-provenance.test.ts",
     "scripts/gen-benchmark-charts.ts",
     "scripts/benchmark-charts/**",
-    "scripts/gen-theme-static-shells.ts",
+    "scripts/gen-theme-cards.ts",
     "scripts/cloudflare-pages-config.test.ts",
     "scripts/deployment-artifact.ts",
     "scripts/deployment-artifact.test.ts",

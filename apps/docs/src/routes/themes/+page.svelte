@@ -45,7 +45,7 @@
                 aria-hidden="true"
                 style:background={card.paper}
               >
-                <!-- eslint-disable-next-line svelte/no-at-html-tags -- a file from gen-theme-static-shells.ts -->
+                <!-- eslint-disable-next-line svelte/no-at-html-tags -- a file from gen-theme-cards.ts -->
                 {@html card.svg}
               </span>
               <span class="name">
