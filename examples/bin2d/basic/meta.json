@@ -2,5 +2,5 @@
   "title": "Two-dimensional bins for a dense cloud",
   "description": "2D bins when a scatter is too dense for individual points.",
   "tags": ["bin2d", "heatmap", "density"],
-  "docsSection": "Distributions"
+  "task": "Relationships"
 }

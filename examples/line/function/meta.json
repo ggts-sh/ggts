@@ -2,5 +2,5 @@
   "title": "Observed counts against a fitted curve",
   "description": "Function lines when theory (or a fit) should sit on top of the data.",
   "tags": ["function", "dnorm", "overlay", "line"],
-  "docsSection": "Lines & rules"
+  "task": "Distributions"
 }

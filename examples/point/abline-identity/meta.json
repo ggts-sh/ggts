@@ -2,5 +2,5 @@
   "title": "Points against the identity line",
   "description": "Identity ablines when agreement with y = x is the claim.",
   "tags": ["point", "abline", "annotation", "reference"],
-  "docsSection": "Points & scatter"
+  "task": "Relationships"
 }

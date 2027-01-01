@@ -2,5 +2,5 @@
   "title": "Facets with free y scales",
   "description": "Free y scales when panels share an x axis but live on different magnitudes.",
   "tags": ["facet", "free-scales", "line", "wrap"],
-  "docsSection": "Facets"
+  "task": "Facets"
 }

@@ -5,9 +5,10 @@
    * SPA nav and scroll stay responsive. Near-viewport auto-upgrade pulled the
    * full chart stack as soon as a specimen approached the fold.
    *
-   * The static shell stays mounted (and sized) until the live plot reports
+   * The static shell stays mounted until the live plot reports
    * `data-gg-ready="true"`, so users never see an 18×18 icon SVG flash before
-   * the full 640×400 plot.
+   * the full plot. On a wide screen it has the height of the plot, so the page
+   * does not jump when the plot takes its place (#1363).
    *
    * `?vr` forces an immediate upgrade so visual regression can wait on
    * `.gg-plot-root[data-gg-ready]` without racing intent handlers.
@@ -23,7 +24,7 @@
 
   const {
     exampleId,
-    previewPath,
+    preview,
     title,
     width,
     height,
@@ -32,8 +33,9 @@
     themeName,
   }: {
     exampleId: string;
-    previewPath: string;
+    preview: { path: string; width: number; height: number };
     title: string;
+    /** The size of the frame under `?vr`. The width is also the largest width of the frame. */
     width: number;
     height: number;
     fullWidth?: boolean;
@@ -45,8 +47,7 @@
     [
       `--example-vr-width:${String(width)}px`,
       `--example-vr-height:${String(height)}px`,
-      `--example-vr-w:${String(width)}`,
-      `--example-vr-h:${String(height)}`,
+      `--preview-width:${String(preview.width)}px`,
       marksOnlyDarkSiteCssVars(themeName, docsAppearance.current),
     ]
       .filter((part) => part.length > 0)
@@ -238,12 +239,11 @@
   {#if shellVisible}
     <img
       class="example-preview"
-      class:under-live={Live !== null}
       class:fade-out={liveReady}
-      src={`${base}${previewPath}`}
+      src={`${base}${preview.path}`}
       alt={title}
-      {width}
-      {height}
+      width={preview.width}
+      height={preview.height}
       decoding="async"
       fetchpriority="high"
       ontransitionend={onPreviewTransitionEnd}
@@ -278,45 +278,33 @@
     min-width: 0;
   }
 
-  /*
-   * Reserve height while the shell upgrades. Use unitless --example-vr-w/h —
-   * aspect-ratio rejects length tokens (…px), which made the prior declaration
-   * invalid and collapsed the frame when both children were absolute (#1363).
-   * Drop the ratio once live so legend / a11y chrome are not clipped.
-   */
-  .gg-example-frame:not(.live-ready) {
-    aspect-ratio: var(--example-vr-w) / var(--example-vr-h);
-  }
-
   .gg-example-frame.full-width {
     max-width: none;
   }
 
   .example-preview {
+    position: relative;
+    z-index: 1;
     display: block;
     width: 100%;
+    max-width: var(--preview-width);
     height: auto;
-    background: #fff;
     transition: opacity var(--site-duration-popover) var(--site-ease-out);
   }
 
+  /* The live chart is in the flow now. */
   .example-preview.fade-out {
+    position: absolute;
+    top: 0;
+    left: 0;
     opacity: 0;
     pointer-events: none;
   }
 
-  .example-preview.under-live {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    z-index: 1;
-  }
-
+  /* In the corner of the preview, which can be narrower than the frame. */
   .load-interactive {
     position: absolute;
-    right: 0.75rem;
+    right: calc(max(0px, 100% - var(--preview-width)) + 0.75rem);
     bottom: 0.75rem;
     z-index: 2;
     margin: 0;

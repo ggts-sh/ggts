@@ -2,5 +2,5 @@
   "title": "Pump names on measured boxes",
   "description": "Thirteen Soho neighbourhoods with each pump name on a measured box. The box keeps the name readable over a coloured fill.",
   "tags": ["sf", "sf_label", "label", "box", "geojson", "centroid", "map"],
-  "docsSection": "Maps & spatial"
+  "task": "Maps"
 }

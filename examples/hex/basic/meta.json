@@ -2,5 +2,5 @@
   "title": "Hex bins for a dense cloud",
   "description": "Hex bins as an alternative to rectangular 2D bins.",
   "tags": ["hex", "heatmap", "density"],
-  "docsSection": "Distributions"
+  "task": "Maps"
 }

@@ -2,5 +2,5 @@
   "title": "Bare vertical stems",
   "description": "Three tall identity stems without end caps — linerange's mark shape at index thumbnail size.",
   "tags": ["linerange", "identity", "stem", "ymin", "ymax"],
-  "docsSection": "Statistical summaries"
+  "task": "Distributions"
 }

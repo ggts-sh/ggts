@@ -2,5 +2,5 @@
   "title": "Collapse duplicate coordinates to unique marks",
   "description": "Unique stat when repeated keys would overplot identical positions.",
   "tags": ["point", "unique", "stat", "overplotting", "dedupe", "theme"],
-  "docsSection": "Points & scatter"
+  "task": "Relationships"
 }

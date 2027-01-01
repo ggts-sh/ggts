@@ -58,6 +58,7 @@ test("the chart stays beside the list on a desktop", async ({ page }) => {
 });
 
 test("a pointer selects a palette when it rests, not when it moves", async ({ page }) => {
+  await page.clock.install();
   await open(page, "/palettes");
   await expect(status(page)).toContainText("Observable 10, 10 colors");
   await status(page).evaluate((node) => {
@@ -72,15 +73,18 @@ test("a pointer selects a palette when it rests, not when it moves", async ({ pa
   const first = (await list(page).getByRole("listitem").first().boundingBox())!;
   const x = first.x + 200;
 
-  // A fast pass, and a slow pass with a movement every 40 ms.
+  // A fast pass, and a slow pass with a movement every 40 ms. The test controls the
+  // clock, so a busy machine does not turn a movement into a rest.
+  await page.clock.pauseAt(Date.now() + 60_000);
   await page.mouse.move(x, first.y + 5);
   await page.mouse.move(x, first.y + 5 * first.height, { steps: 25 });
   for (let y = first.y + 5 * first.height; y > first.y - 20; y -= 8) {
     await page.mouse.move(x, y);
-    await page.waitForTimeout(40);
+    await page.clock.runFor(40);
   }
-  await page.waitForTimeout(400);
+  await page.clock.runFor(400);
   expect(await changes()).toEqual([]);
+  await page.clock.resume();
 
   await list(page).getByText("Colorblind", { exact: true }).hover();
   await expect(status(page)).toContainText("Colorblind, 8 colors, colorblind-safe");

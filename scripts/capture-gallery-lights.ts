@@ -1,13 +1,7 @@
 /**
  * Capture idle ?vr light gallery lights into apps/docs/static/previews/.
- * Intended to run inside the pinned Playwright container against a built docs
- * site (see package.json / CONTRIBUTING).
- *
- * Usage (after bun run build && bun run build:docs):
- *   bun scripts/serve-docs.ts &
- *   bun scripts/capture-gallery-lights.ts              # every example
- *   bun scripts/capture-gallery-lights.ts interaction/ # id-prefix subset
- *   bun run gallery:previews:gen
+ * It runs in the pinned Playwright container against a built docs site:
+ * see "Visual-regression workflow" in CONTRIBUTING.md.
  *
  * Capture also updates `previews/provenance.json` (source+png digests) so
  * `gallery:previews:check` can fail on stale-but-present PNGs (#746).
@@ -68,6 +62,24 @@ async function settle(page: Page): Promise<void> {
   );
 }
 
+/**
+ * The frame, down to the end of the last plot. An interaction example has a taller
+ * frame, with space for the controls that the capture hides.
+ */
+function plotArea(page: Page): Promise<{ x: number; y: number; width: number; height: number }> {
+  return page.locator(".gg-example-frame").evaluate((element) => {
+    const frame = element.getBoundingClientRect();
+    const plots = [...element.querySelectorAll(".gg-plot-root")];
+    const bottom = Math.max(...plots.map((plot) => plot.getBoundingClientRect().bottom));
+    return {
+      x: frame.x + window.scrollX,
+      y: frame.y + window.scrollY,
+      width: frame.width,
+      height: Math.ceil(Math.min(bottom, frame.bottom) - frame.y),
+    };
+  });
+}
+
 async function main(): Promise<void> {
   if (targets.length === 0) {
     throw new Error(`no examples match the id prefix "${String(prefix)}"`);
@@ -104,10 +116,12 @@ async function main(): Promise<void> {
       const frame = page.locator(".gg-example-frame");
       await frame.waitFor({ state: "visible" });
       const filename = canonicalPreviewFilename(entry.id);
-      await frame.screenshot({
+      await page.screenshot({
         path: join(OUT, filename),
         animations: "disabled",
         caret: "hide",
+        fullPage: true,
+        clip: await plotArea(page),
       });
       provenance = upsertProvenanceEntry(
         provenance,

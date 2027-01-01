@@ -365,25 +365,23 @@ describe("docs route inventory", () => {
     ).toBe(false);
   });
 
-  it("publishes interaction expositions under /examples/interaction/*", () => {
+  it("publishes the interaction examples under /examples/interaction/*", () => {
     for (const id of [
       "interaction/brush-zoom",
       "interaction/facet-intervals",
       "interaction/linked-views",
     ] as const) {
-      const exposition = createDocsRouteInventory().find(
-        (entry) => entry.path === `/examples/${id}`,
-      );
-      expect(exposition).toBeDefined();
-      if (exposition === undefined) continue;
-      expect(exposition.path).toBe(`/examples/${id}`);
-      expect(exposition.canonicalPath).toBe(`/examples/${id}`);
-      expect(exposition.kind).toBe("page");
-      expect(exposition.index).toBe(true);
-      expect(exposition.sitemap).toBe(true);
-      expect(exposition.shell).toBe("site");
-      expect(exposition.title.endsWith("— ggts gallery")).toBe(true);
-      expect(exposition.description.trim().length).toBeGreaterThan(0);
+      const page = createDocsRouteInventory().find((entry) => entry.path === `/examples/${id}`);
+      expect(page).toBeDefined();
+      if (page === undefined) continue;
+      expect(page.path).toBe(`/examples/${id}`);
+      expect(page.canonicalPath).toBe(`/examples/${id}`);
+      expect(page.kind).toBe("page");
+      expect(page.index).toBe(true);
+      expect(page.sitemap).toBe(true);
+      expect(page.shell).toBe("site");
+      expect(page.title.endsWith("— ggts gallery")).toBe(true);
+      expect(page.description.trim().length).toBeGreaterThan(0);
     }
   });
 

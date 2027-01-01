@@ -2,5 +2,5 @@
   "title": "Stacked deaths by cause over time",
   "description": "Stacked areas for parts of a whole that change over time.",
   "tags": ["area", "stack", "fill", "legend", "theme", "palette"],
-  "docsSection": "Areas"
+  "task": "Trends"
 }

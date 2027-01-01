@@ -2,7 +2,7 @@
   "title": "Interval selection and zoom",
   "description": "333 Palmer penguins: brush a rectangle to select, or zoom into the crowded middle where the species overlap.",
   "tags": ["interaction", "select", "interval", "brush", "zoom", "events"],
-  "docsSection": "Interaction",
+  "task": "Interactions",
   "vrHeight": 640,
   "journey": {
     "pointer": "Drag across the points to select an interval, or switch the demo mode control to Zoom area or Inspect. Double-click resets zoom.",

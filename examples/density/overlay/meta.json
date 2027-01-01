@@ -2,5 +2,5 @@
   "title": "Two densities on one axis",
   "description": "Overlapping density curves for comparing continuous distributions.",
   "tags": ["density", "kde", "fill", "alpha", "theme", "palette"],
-  "docsSection": "Distributions"
+  "task": "Distributions"
 }

@@ -2,5 +2,5 @@
   "title": "Boxed labels",
   "description": "A few large rounded boxes behind short names so GeomLabel reads at index thumbnail size.",
   "tags": ["label", "text", "point"],
-  "docsSection": "Labels & text"
+  "task": "Relationships"
 }

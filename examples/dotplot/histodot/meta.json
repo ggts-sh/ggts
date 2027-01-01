@@ -2,5 +2,5 @@
   "title": "One dot per measurement, stacked in bins",
   "description": "Dotplots when the sample is small enough that every observation should stay visible.",
   "tags": ["dotplot", "bindot", "stat", "bin", "point", "stack", "theme"],
-  "docsSection": "Distributions"
+  "task": "Distributions"
 }

@@ -1,4 +1,4 @@
-import { gg } from "@ggts-sh/spec";
+import { gg, guideLegend } from "@ggts-sh/spec";
 
 import { defineExample } from "../../define.js";
 import { callouts, nationalDebt, warYears } from "./data.js";
@@ -23,6 +23,7 @@ export default defineExample(
       aes: { x: "year", y: "debt", label: "label" },
       size: 12,
     })
+    .guides({ fill: guideLegend({ position: "bottom" }) })
     .theme("classic")
     .labs({
       title: "What the wars did to the national debt",

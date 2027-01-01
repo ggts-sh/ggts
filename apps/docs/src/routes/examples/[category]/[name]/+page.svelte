@@ -7,9 +7,13 @@
 
   import CodeTabs from "$lib/CodeTabs.svelte";
   import { galleryCatalog } from "$lib/catalog/gallery";
+  import ExampleCard from "$lib/components/ExampleCard.svelte";
   import ExampleLiveFrame from "$lib/components/ExampleLiveFrame.svelte";
   import { EXAMPLES } from "$lib/examples-manifest";
-  import { rankRelatedExamples } from "$lib/gallery-filter";
+  import {
+    rankRelatedExamples,
+    serializeGalleryFilter,
+  } from "$lib/gallery-filter";
 
   import type { PageProps } from "./$types";
 
@@ -21,10 +25,10 @@
     typeof data.spec.theme === "string" ? data.spec.theme : undefined,
   );
   const galleryEntries = galleryCatalog(EXAMPLES);
-  // Seed from the page entry so exposition aliases (outside galleryCatalog)
-  // still get gallery neighbours instead of an empty "More examples" section.
-  const related = $derived(
-    rankRelatedExamples(data.entry.id, galleryEntries, 3, data.entry),
+  const related = $derived(rankRelatedExamples(data.entry.id, galleryEntries));
+  const task = $derived(data.entry.task);
+  const taskHref = $derived(
+    `${base}/examples?${serializeGalleryFilter({ query: "", task, tag: "" }).toString()}`,
   );
   const tabs = $derived(
     exampleSourceTabs({
@@ -40,7 +44,7 @@
 <article class="example-page">
   <header class="example-prose example-heading">
     <p class="crumbs">
-      <a href={`${base}/examples`}>Gallery</a> / {data.entry.docsSection}
+      <a href={`${base}/examples`}>Gallery</a> / <a href={taskHref}>{task}</a>
     </p>
     <h1>{data.entry.title}</h1>
     {#if data.entry.description.trim() !== ""}
@@ -77,7 +81,7 @@
   {#key data.entry.id}
     <ExampleLiveFrame
       exampleId={data.entry.id}
-      previewPath={data.previewPath}
+      preview={data.preview}
       title={data.entry.title}
       width={frameWidth}
       height={frameHeight}
@@ -101,8 +105,8 @@
     <h2 id="implementation-heading">Details</h2>
     <dl>
       <div>
-        <dt>Family</dt>
-        <dd>{data.entry.docsSection}</dd>
+        <dt>Task</dt>
+        <dd>{task}</dd>
       </div>
       <div>
         <dt>Source</dt>
@@ -132,31 +136,17 @@
     {/if}
   </section>
 
-  {#if related.length > 0}
-    <section class="example-prose related" aria-labelledby="related-heading">
-      <div class="section-heading">
-        <h2 id="related-heading">More examples</h2>
-        <a href={`${base}/examples`}>All {galleryEntries.length}</a>
-      </div>
-      <ul>
-        {#each related as entry (entry.id)}
-          <li>
-            <a href={`${base}/examples/${entry.id}`} aria-label={entry.title}>
-              <div class="preview-paper">
-                <img
-                  src={`${base}${entry.previewPath}`}
-                  alt=""
-                  width="640"
-                  height={entry.vrHeight ?? 400}
-                  loading="lazy"
-                />
-              </div>
-            </a>
-          </li>
-        {/each}
-      </ul>
-    </section>
-  {/if}
+  <section class="example-prose related" aria-labelledby="related-heading">
+    <div class="section-heading">
+      <h2 id="related-heading">More examples</h2>
+      <a href={`${base}/examples`}>All {galleryEntries.length}</a>
+    </div>
+    <ul>
+      {#each related as { id, title, previewPath, paper } (id)}
+        <li><ExampleCard {id} {title} {previewPath} {paper} /></li>
+      {/each}
+    </ul>
+  </section>
 </article>
 
 <style>
@@ -271,29 +261,6 @@
     margin: 1rem 0 0;
     padding: 0;
     list-style: none;
-  }
-
-  .related a {
-    display: grid;
-    gap: 0.75rem;
-    color: inherit;
-    text-decoration: none;
-  }
-
-  .preview-paper {
-    display: grid;
-    aspect-ratio: 4 / 3;
-    place-items: center;
-    overflow: hidden;
-    border: 1px solid var(--site-line);
-    border-radius: var(--site-card-radius);
-    background: #fff;
-  }
-
-  .preview-paper img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
   }
 
   @media (max-width: 48rem) {

@@ -2,5 +2,5 @@
   "title": "Background rectangles for eras",
   "description": "Rect regions when historical or policy eras should sit behind a series.",
   "tags": ["rect", "regions", "bands", "layers"],
-  "docsSection": "Rectangles & grids"
+  "task": "Trends"
 }

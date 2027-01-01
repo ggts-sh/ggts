@@ -2,5 +2,5 @@
   "title": "Bare text labels",
   "description": "A few large bare text marks — short names so the geom reads at index thumbnail size.",
   "tags": ["text", "point", "labels"],
-  "docsSection": "Labels & text"
+  "task": "Relationships"
 }

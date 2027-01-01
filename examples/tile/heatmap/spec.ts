@@ -6,7 +6,7 @@ import { cholera1849 } from "./data.js";
 export default defineExample(
   gg(cholera1849, aes({ x: "week", y: "weekday", fill: "deaths" }))
     .geomTile()
-    .scales(scaleFillContinuous({ scheme: "viridis" }))
+    .scales(scaleFillContinuous({ scheme: "viridis", breaks: [0, 500, 1000] }))
     // Weeks are numeric but read as a band here — one column per week — and the
     // weekday domain is reversed so Sunday sits at the top of a calendar.
     // CoordFixed keeps each week×weekday cell square (equal band units).

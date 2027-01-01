@@ -2,5 +2,5 @@
   "title": "Step ECDF of paired differences",
   "description": "Step ECDFs for cumulative distributions of differences or measurements.",
   "tags": ["step", "ecdf", "line", "geom"],
-  "docsSection": "Lines & time"
+  "task": "Distributions"
 }

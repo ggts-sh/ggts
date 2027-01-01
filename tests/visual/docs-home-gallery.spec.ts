@@ -1,9 +1,7 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-import {
-  GALLERY_FILTER_JOURNEY_CATEGORY,
-  GALLERY_FILTER_JOURNEY_QUERY,
-} from "../fixtures/gallery-filter-journey";
+import { EXAMPLE_TASKS, EXAMPLES } from "../../examples/manifest.js";
+import { contrastRatio } from "./helpers/contrast";
 import { waitForHydration } from "./helpers/hydration";
 
 for (const [route, name] of [
@@ -37,51 +35,169 @@ for (const [route, name] of [
   });
 }
 
-test("gallery exposes every generated preview exactly once", async ({ page }) => {
+const cards = (page: Page) => page.getByRole("main").getByRole("listitem").getByRole("link");
+const MAPS = EXAMPLES.filter((example) => example.task === "Maps").length;
+const task = (page: Page, name: string) =>
+  page.getByRole("group", { name: "Task" }).getByRole("button", { name });
+
+test("the gallery shows each example one time, in the group of its task", async ({ page }) => {
   await page.goto("/examples");
-  // One meta.json per example under examples/ (grows when new specimens land).
-  // Total previews − 3 interaction expositions; includes line/function (#797),
-  // label/basic (#792), hex/basic (#800), bin2d/basic (#799),
-  // polygon/regions (#807), boxplot/violin (#798), point/count (#795),
-  // interval-family identity specimens (errorbar/caps, linerange/stems,
-  // pointrange/midpoints, crossbar/boxes), sparse mark specimens
-  // (jitter/spread, spoke/rays, rug/ticks, step/stairs, qq/cloud,
-  // qq_line/match), line/labor-cost-of-wheat (Playfair ratio companion).
-  // Drops to 91 when point/style-scales was retired (its Minard content is
-  // subsumed by path/trajectory, #1460). Drops to 90 after deleting synthetic
-  // point/canvas-scatter and color/continuous; +1 labor-cost → 91; +1
-  // facet/grid-space (#1825) → 92.
-  const exampleCount = 92;
-  await expect(page.locator(".example-grid li")).toHaveCount(exampleCount);
-  await expect(page.locator('img[src*="/previews/"]')).toHaveCount(exampleCount);
+  await expect(cards(page)).toHaveCount(EXAMPLES.length);
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText([...EXAMPLE_TASKS]);
+  for (const name of EXAMPLE_TASKS) {
+    const expected = EXAMPLES.filter((example) => example.task === name);
+    const group = page.getByRole("region", { name, exact: true }).getByRole("link");
+    const links = await group.evaluateAll((nodes) =>
+      nodes.map((node) => node.getAttribute("href")),
+    );
+    expect(links, name).toHaveLength(expected.length);
+    expect(new Set(links), name).toEqual(new Set(expected.map(({ id }) => `/examples/${id}`)));
+    await expect(task(page, name)).toHaveText(`${name} ${String(expected.length)}`);
+  }
 });
 
-test("gallery filtering is URL-addressable, preserves theme, and restores history", async ({
+test("the first image of the gallery has priority, and the images below load later", async ({
   page,
 }) => {
-  await page.goto("/examples?theme=dark");
-  await waitForHydration(page);
-  const search = page.getByRole("searchbox", { name: "Filter" });
-  // Shared with scripts/gallery.test.ts — must hit haystack (id/title/tags/section).
-  // Chart Labs copy and deleted meta descriptions are not indexed (#765/#773).
-  await search.fill(GALLERY_FILTER_JOURNEY_QUERY);
-  const q = GALLERY_FILTER_JOURNEY_QUERY;
-  await expect(page).toHaveURL(new RegExp(`theme=dark.*q=${q}|q=${q}.*theme=dark`));
-  await expect(page.locator(".example-grid li").first()).toBeVisible();
-  const linkedCount = await page.locator(".example-grid li").count();
-  expect(linkedCount).toBeGreaterThan(0);
-  await page.getByLabel("Category").selectOption(GALLERY_FILTER_JOURNEY_CATEGORY);
-  await expect(page).toHaveURL(new RegExp(`category=${GALLERY_FILTER_JOURNEY_CATEGORY}`));
-  await page.goBack();
-  await expect(page.getByLabel("Category")).toHaveValue("");
-  await expect(page.locator(".example-grid li").first()).toBeVisible();
+  const html = await (await page.request.get("/examples")).text();
+  const images = html.match(/<img [^>]*previews[^>]*>/g) ?? [];
+  expect(images).toHaveLength(EXAMPLES.length);
+  expect(images.filter((image) => image.includes('fetchpriority="high"'))).toEqual([images[0]]);
+  expect(images.filter((image) => image.includes('loading="lazy"'))).toHaveLength(
+    EXAMPLES.length - 3,
+  );
 });
 
-test("unknown gallery filter values reset without dropping unrelated params", async ({ page }) => {
-  await page.goto("/examples?theme=dark&category=unknown&tag=nope");
-  await expect(page.getByText("Unsupported filters were reset.")).toBeVisible();
-  await expect(page).toHaveURL(/theme=dark/);
-  await expect(page).not.toHaveURL(/category=unknown|tag=nope/);
+for (const colorScheme of ["light", "dark"] as const) {
+  for (const [width, height] of [
+    [1440, 900],
+    [375, 812],
+  ] as const) {
+    test(`each gallery card is distinct from the ${colorScheme} page at ${String(width)} px`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.setViewportSize({ width, height });
+      await page.goto("/examples");
+      const found = await cards(page).evaluateAll((links) => {
+        const pageColor = getComputedStyle(document.body).backgroundColor;
+        return Promise.all(
+          links.map(async (link) => {
+            const image = link.querySelector("img")!;
+            image.loading = "eager";
+            await image.decode();
+            const canvas = new OffscreenCanvas(1, 1);
+            const context = canvas.getContext("2d")!;
+            context.drawImage(image, 0, 0);
+            const corner = context.getImageData(0, 0, 1, 1).data.slice(0, 3).join(", ");
+            const frame = image.parentElement!;
+            const [card, box] = [link.getBoundingClientRect(), image.getBoundingClientRect()];
+            return {
+              name: link.textContent.trim(),
+              pageColor,
+              border: getComputedStyle(link).borderTopColor,
+              // The card continues the paper of the chart.
+              samePaper: getComputedStyle(frame).backgroundColor === `rgb(${corner})`,
+              margin: Math.min(box.left - card.left, card.right - box.right, box.top - card.top),
+              overflow: document.documentElement.scrollWidth - window.innerWidth,
+            };
+          }),
+        );
+      });
+      expect(found).toHaveLength(EXAMPLES.length);
+      for (const card of found) {
+        expect(contrastRatio(card.border, card.pageColor), card.name).toBeGreaterThanOrEqual(3);
+        expect(card.samePaper, card.name).toBe(true);
+        expect(card.margin, card.name).toBeGreaterThanOrEqual(8);
+        expect(card.overflow, card.name).toBeLessThanOrEqual(0);
+      }
+    });
+  }
+}
+
+test("the focus ring of a gallery card is not cut", async ({ page }) => {
+  await page.goto("/examples");
+  await cards(page).nth(1).focus();
+  const { ring, space } = await cards(page)
+    .nth(1)
+    .evaluate((link) => {
+      const style = getComputedStyle(link);
+      const [card, item] = [
+        link.getBoundingClientRect(),
+        link.parentElement!.getBoundingClientRect(),
+      ];
+      return {
+        ring: [style.outlineWidth, style.outlineOffset]
+          .map((length) => Number(length.replace("px", "")))
+          .reduce((sum, length) => sum + length),
+        space: Math.min(card.left - item.left, card.top - item.top),
+      };
+    });
+  expect(ring).toBeGreaterThan(0);
+  expect(space).toBeGreaterThanOrEqual(ring);
+});
+
+test("the gallery filters by task, word, and tag, and the address holds the filter", async ({
+  page,
+}) => {
+  await page.goto("/examples?vr=1");
+  await waitForHydration(page);
+  const status = page.getByRole("status");
+  await expect(task(page, "All")).toHaveAttribute("aria-pressed", "true");
+
+  await task(page, "Maps").click();
+  await expect(page).toHaveURL(/\?vr=1&task=maps$/);
+  await expect(task(page, "Maps")).toHaveAttribute("aria-pressed", "true");
+  await expect(task(page, "Maps")).toBeFocused();
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Maps"]);
+  await expect(status).toHaveText(`${String(MAPS)} of ${String(EXAMPLES.length)} examples`);
+
+  const search = page.getByRole("searchbox", { name: "Search" });
+  await search.fill("hol");
+  await expect(page).toHaveURL(/q=hol&task=maps$/);
+  await search.fill("holes ");
+  await expect(page).toHaveURL(/q=holes&task=maps$/);
+  await expect(cards(page)).toHaveText(["Polygons with holes"]);
+  await expect(search).toHaveValue("holes ");
+
+  // One search is one entry in the history.
+  await page.goBack();
+  await expect(search).toHaveValue("");
+  await expect(cards(page)).toHaveCount(MAPS);
+  await page.goBack();
+  await expect(task(page, "All")).toHaveAttribute("aria-pressed", "true");
+  await expect(cards(page)).toHaveCount(EXAMPLES.length);
+  await page.goForward();
+  await page.goForward();
+  await expect(cards(page)).toHaveCount(1);
+
+  await page.getByLabel("Tag").selectOption("canvas");
+  await expect(page.getByText("No example matches the filter.")).toBeVisible();
+  await page.getByRole("button", { name: "Show all examples" }).click();
+  await expect(cards(page)).toHaveCount(EXAMPLES.length);
+  await expect(page).toHaveURL(/\?vr=1$/);
+});
+
+test("a gallery address opens its filter, and an unknown task shows all examples", async ({
+  page,
+}) => {
+  await page.goto("/examples?task=facets&q=free");
+  await expect(cards(page)).toHaveText([/sized by category count/, /free y scales/]);
+  await expect(page.getByRole("searchbox", { name: "Search" })).toHaveValue("free");
+
+  await page.goto("/examples?vr=1&task=unknown&tag=nope&category=bar");
+  await expect(page.getByRole("status")).toContainText(`${String(EXAMPLES.length)} examples`);
+  await expect(page.getByRole("status")).toContainText("unknown task or tag");
+  await expect(page).toHaveURL(/\?vr=1$/);
+});
+
+test("an example links to the gallery with the filter of its task", async ({ page }) => {
+  await page.goto("/examples/hex/basic");
+  await page.getByRole("main").getByRole("link", { name: "Maps", exact: true }).click();
+  await expect(page).toHaveURL(/\/examples\?task=maps$/);
+  await expect(cards(page)).toHaveCount(MAPS);
+  await cards(page).first().click();
+  await expect(page).toHaveURL(/\/examples\/path\/trajectory$/);
 });
 
 test("detail is specimen-first and orders Svelte, builder, then JSON without a React stub", async ({
@@ -94,7 +210,9 @@ test("detail is specimen-first and orders Svelte, builder, then JSON without a R
   await expect(tabs.first()).toHaveAttribute("aria-selected", "true");
   await expect(page.getByRole("heading", { name: "Svelte, builder, JSON" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open in Playground" })).toHaveCount(0);
-  await expect(page.locator(".related li")).toHaveCount(3);
+  await expect(
+    page.getByRole("region", { name: "More examples" }).getByRole("listitem"),
+  ).toHaveCount(3);
 });
 
 test("detail shows a React tab after Svelte only when Example.tsx exists", async ({ page }) => {
@@ -119,6 +237,27 @@ test("gallery React tab exposes the authored inspection example", async ({ page 
   await expect(code.getByRole("tabpanel")).toContainText('contentMode="interactive"');
   await expect(code.getByRole("tabpanel")).toContainText("Remember this penguin");
 });
+
+for (const id of ["interaction/tooltip", "hex/basic"] as const) {
+  test(`the chart of ${id} takes the place of its preview`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/examples/${id}`);
+    await waitForHydration(page);
+    const preview = page.getByAltText(EXAMPLES.find((example) => example.id === id)!.title);
+    const code = page.getByRole("heading", { name: /JSON$/ });
+    const top = async () => (await code.boundingBox())!.y + (await page.evaluate(() => scrollY));
+    const box = (await preview.boundingBox())!;
+    expect([box.width, box.height]).toEqual([640, 400]);
+    const before = await top();
+    const load = page.getByRole("button", { name: "Load interactive chart" });
+    const button = (await load.boundingBox())!;
+    expect(button.x + button.width).toBeLessThan(box.x + box.width);
+    await load.click();
+    await expect(page.locator('.gg-plot-root[data-gg-ready="true"]')).toBeVisible();
+    await expect(preview).toHaveCount(0);
+    expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(40);
+  });
+}
 
 for (const [path, width, height] of [
   ["/examples/point/scatter-color", 640, 400],

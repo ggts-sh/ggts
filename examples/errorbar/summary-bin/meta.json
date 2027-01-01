@@ -2,5 +2,5 @@
   "title": "Mean and standard error in each x class",
   "description": "Summary error bars after binning x when you need mean and uncertainty together.",
   "tags": ["errorbar", "summary_bin", "bin", "mean-se", "line", "stat"],
-  "docsSection": "Statistical summaries"
+  "task": "Relationships"
 }

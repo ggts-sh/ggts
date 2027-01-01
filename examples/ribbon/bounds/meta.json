@@ -2,5 +2,5 @@
   "title": "A ribbon for year-to-year range",
   "description": "Ribbons for uncertainty or observed range around a central series.",
   "tags": ["ribbon", "interval", "bounds", "sqrt"],
-  "docsSection": "Areas"
+  "task": "Trends"
 }

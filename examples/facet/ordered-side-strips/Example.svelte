@@ -27,7 +27,7 @@
       labels: { ...SAMPLE_LABELS },
     }}
     ncol={1}
-    strip={{ position: "left" }}
+    strip={{ position: "right" }}
   />
   <ScaleFillDiscrete domain={[...SAMPLES]} scheme="flexoki" />
   <ThemeLight />

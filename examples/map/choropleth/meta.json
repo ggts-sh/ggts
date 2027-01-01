@@ -2,5 +2,5 @@
   "title": "Snow's outbreak by nearest pump",
   "description": "Thirteen Soho neighbourhoods shaded by cholera deaths inside each. One region holds 359 of the 578, around Broad Street.",
   "tags": ["map", "choropleth", "region", "join", "fill"],
-  "docsSection": "Maps & polygons"
+  "task": "Maps"
 }

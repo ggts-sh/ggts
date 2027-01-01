@@ -2,5 +2,5 @@
   "title": "Bottom-edge rug ticks",
   "description": "Ten long thick ticks along the panel bottom — the marginal mark that reads at index thumbnail size.",
   "tags": ["rug", "distribution", "marginal"],
-  "docsSection": "Annotations & rules"
+  "task": "Distributions"
 }

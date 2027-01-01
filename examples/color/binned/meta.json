@@ -2,5 +2,5 @@
   "title": "How many items you can tell apart at once",
   "description": "Binned continuous colour when discrete steps read clearer than a smooth ramp.",
   "tags": ["point", "color", "binned", "colorsteps", "legend"],
-  "docsSection": "Color & legends"
+  "task": "Relationships"
 }

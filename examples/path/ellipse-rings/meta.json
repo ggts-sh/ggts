@@ -2,5 +2,5 @@
   "title": "Confidence ellipses around groups",
   "description": "Ellipse rings when each group needs a region of typical bivariate spread.",
   "tags": ["path", "ellipse", "stat", "confidence", "group", "point", "theme"],
-  "docsSection": "Points & scatter"
+  "task": "Relationships"
 }

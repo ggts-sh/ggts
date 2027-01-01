@@ -5,7 +5,7 @@
  *
  * Contract per example: examples/<category>/<name>/{spec.ts, Example.svelte,
  * meta.json, data.ts?}. meta.json carries {title, description, tags,
- * docsSection, vrHeight?, vrWidth?, journey?}. Output ordering is stable (codepoint sort by
+ * task, vrHeight?, vrWidth?, journey?}. Output ordering is stable (codepoint sort by
  * category, then name), ids are collision-checked, and metas are validated —
  * all unit-tested in gen-manifest.test.ts.
  *
@@ -20,6 +20,17 @@ import { join } from "node:path";
 import { defineArtifact } from "./artifact.ts";
 import { buildReactBacklogMarkdown } from "./react-example-backlog.ts";
 
+/** What a chart shows. Each example has one task, and the gallery groups by it in this order. */
+const EXAMPLE_TASKS = [
+  "Trends",
+  "Rankings",
+  "Distributions",
+  "Relationships",
+  "Maps",
+  "Facets",
+  "Interactions",
+] as const;
+
 // ---------------------------------------------------------------------------
 // Types
 // ---------------------------------------------------------------------------
@@ -29,7 +40,7 @@ export interface ExampleMeta {
   /** Page subtitle; omit or empty to show no lede (AI-slop deleted, not rewritten). */
   description?: string;
   tags: readonly string[];
-  docsSection: string;
+  task: (typeof EXAMPLE_TASKS)[number];
   vrHeight?: number;
   vrWidth?: number;
   journey?: ExampleJourney;
@@ -78,7 +89,7 @@ const META_KEYS = new Set([
   "title",
   "description",
   "tags",
-  "docsSection",
+  "task",
   "vrHeight",
   "vrWidth",
   "journey",
@@ -162,11 +173,11 @@ export function validateMeta(meta: unknown, id: string): string[] {
   }
   const m = meta;
   problems.push(...unknownKeyProblems(m, META_KEYS, `${id}: meta.json`));
-  for (const key of ["title", "docsSection"] as const) {
-    const v = m[key];
-    if (typeof v !== "string" || v.trim() === "") {
-      problems.push(`${id}: meta.json "${key}" must be a non-empty string`);
-    }
+  if (typeof m["title"] !== "string" || m["title"].trim() === "") {
+    problems.push(`${id}: meta.json "title" must be a non-empty string`);
+  }
+  if (!EXAMPLE_TASKS.some((task) => task === m["task"])) {
+    problems.push(`${id}: meta.json "task" must be one of ${EXAMPLE_TASKS.join(", ")}`);
   }
   // description is optional: omit or "" means no page subtitle (delete-not-rewrite).
   if (m["description"] !== undefined && typeof m["description"] !== "string") {
@@ -250,7 +261,7 @@ export function buildManifestSource(examples: readonly DiscoveredExample[]): str
         `    title: ${JSON.stringify(ex.title)},`,
         `    description: ${JSON.stringify(ex.description)},`,
         `    tags: [${ex.tags.map((t) => JSON.stringify(t)).join(", ")}],`,
-        `    docsSection: ${JSON.stringify(ex.docsSection)},`,
+        `    task: ${JSON.stringify(ex.task)},`,
         ...(ex.vrHeight === undefined ? [] : [`    vrHeight: ${String(ex.vrHeight)},`]),
         ...(ex.vrWidth === undefined ? [] : [`    vrWidth: ${String(ex.vrWidth)},`]),
         ...(ex.journey === undefined
@@ -293,6 +304,13 @@ export function buildManifestSource(examples: readonly DiscoveredExample[]): str
 // One source, three uses: this manifest feeds the docs gallery
 // (apps/docs), the VR matrix (tests/visual), and llms-full.txt (M3).
 
+/** What a chart shows. The gallery groups the examples by task, in this order. */
+export const EXAMPLE_TASKS = [
+${EXAMPLE_TASKS.map((task) => `  ${JSON.stringify(task)},`).join("\n")}
+] as const;
+
+export type ExampleTask = (typeof EXAMPLE_TASKS)[number];
+
 export interface ExampleReference {
   readonly label: string;
   readonly href: string;
@@ -315,8 +333,7 @@ export interface ExampleManifestEntry {
   readonly title: string;
   readonly description: string;
   readonly tags: readonly string[];
-  /** Gallery grouping header on the docs site. */
-  readonly docsSection: string;
+  readonly task: ExampleTask;
   /** VR frame height in px (default 400). */
   readonly vrHeight?: number;
   /** VR frame width in px (default 640). */
@@ -382,7 +399,7 @@ export function discoverExamples(examplesDir: string): DiscoveredExample[] {
         title: m.title,
         description: typeof m.description === "string" ? m.description : "",
         tags: m.tags,
-        docsSection: m.docsSection,
+        task: m.task,
         ...(m.vrHeight === undefined ? {} : { vrHeight: m.vrHeight }),
         ...(m.vrWidth === undefined ? {} : { vrWidth: m.vrWidth }),
         ...(m.journey === undefined ? {} : { journey: m.journey }),

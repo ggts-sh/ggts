@@ -1,6 +1,6 @@
 import { error } from "@sveltejs/kit";
 
-import { previewPathFor } from "$lib/catalog/gallery";
+import { previewFor } from "$lib/catalog/gallery";
 import { EXAMPLE_ALIASES, resolveExampleId } from "$lib/example-aliases";
 import { EXAMPLES, loadExampleSources } from "$lib/examples";
 
@@ -18,8 +18,6 @@ export const entries: EntryGenerator = () => [
 export const load: PageLoad = async ({ params }) => {
   const requestedId = `${params.category}/${params.name}`;
   const id = resolveExampleId(requestedId);
-  // Interaction expositions stay loadable at /examples/interaction/*; the
-  // gallery listing excludes them (see isInteractionExposition).
   const entry = EXAMPLES.find((e) => e.id === id);
   if (entry === undefined) {
     error(404, `No example "${requestedId}" — see /examples for the gallery.`);
@@ -28,7 +26,7 @@ export const load: PageLoad = async ({ params }) => {
   // (see ExampleLiveFrame). Avoids blocking page load on the chart stack.
   return {
     entry,
-    previewPath: previewPathFor(id),
+    preview: previewFor(id),
     ...(await loadExampleSources(id)),
   };
 };

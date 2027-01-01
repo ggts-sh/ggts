@@ -2,5 +2,5 @@
   "title": "Scatter coloured by discrete group",
   "description": "Discrete hue when categories are unordered and equal visual weight matters.",
   "tags": ["point", "color", "hue", "discrete", "scale"],
-  "docsSection": "Points & scatter"
+  "task": "Relationships"
 }

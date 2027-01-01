@@ -13,7 +13,7 @@ export default defineExample(
         labels: { ...SAMPLE_LABELS },
       },
       ncol: 1,
-      strip: { position: "left" },
+      strip: { position: "right" },
     })
     // Fill comes from the palette rather than a literal hex, but the strips
     // already name every panel — a four-key legend would only repeat them.

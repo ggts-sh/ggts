@@ -2,5 +2,5 @@
   "title": "Raw points with a manual mean per group",
   "description": "Manual summary stats when you want both the cloud and the group mean on one panel.",
   "tags": ["point", "manual", "stat", "mean", "group", "theme"],
-  "docsSection": "Points & scatter"
+  "task": "Distributions"
 }

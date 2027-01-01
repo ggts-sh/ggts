@@ -26,7 +26,7 @@ function example(overrides: Partial<DiscoveredExample>): DiscoveredExample {
     title: "T",
     description: "D",
     tags: ["t"],
-    docsSection: "S",
+    task: "Trends",
     hasData: false,
     hasReact: false,
     ...overrides,
@@ -41,7 +41,7 @@ describe("meta validation", () => {
           title: "T",
           description: "D",
           tags: ["a"],
-          docsSection: "S",
+          task: "Trends",
           vrHeight: 400,
         },
         "x/y",
@@ -67,7 +67,7 @@ describe("meta validation", () => {
           title: "T",
           description: "D",
           tags: ["a"],
-          docsSection: "S",
+          task: "Trends",
           journey,
         },
         "interaction/example",
@@ -86,7 +86,7 @@ describe("meta validation", () => {
       title: "T",
       description: "D",
       tags: ["a"],
-      docsSection: "S",
+      task: "Trends",
     };
     expect(
       validateMeta({ ...base, journey: { svelteFirst: true, fullWidth: true } }, "x/y"),
@@ -121,24 +121,27 @@ describe("meta validation", () => {
     const missing = validateMeta({}, "x/y");
     expect(missing.join("\n")).toContain('"title"');
     expect(missing.join("\n")).not.toContain('"description"');
-    expect(missing.join("\n")).toContain('"docsSection"');
+    expect(missing.join("\n")).toContain('"task"');
     expect(missing.join("\n")).toContain('"tags"');
     expect(
-      validateMeta({ title: " ", description: "D", tags: ["a"], docsSection: "S" }, "x/y"),
+      validateMeta({ title: "T", description: "D", tags: ["a"], task: "Lines" }, "x/y").join("\n"),
+    ).toContain("must be one of Trends, Rankings, Distributions");
+    expect(
+      validateMeta({ title: " ", description: "D", tags: ["a"], task: "Trends" }, "x/y"),
     ).toHaveLength(1);
     expect(
-      validateMeta({ title: "T", description: "D", tags: [], docsSection: "S" }, "x/y"),
+      validateMeta({ title: "T", description: "D", tags: [], task: "Trends" }, "x/y"),
     ).toHaveLength(1);
     expect(
-      validateMeta({ title: "T", description: "D", tags: [1], docsSection: "S" }, "x/y"),
+      validateMeta({ title: "T", description: "D", tags: [1], task: "Trends" }, "x/y"),
     ).toHaveLength(1);
     // Empty / omitted description is allowed (delete-not-rewrite for page subtitles).
-    expect(validateMeta({ title: "T", tags: ["a"], docsSection: "S" }, "x/y")).toHaveLength(0);
+    expect(validateMeta({ title: "T", tags: ["a"], task: "Trends" }, "x/y")).toHaveLength(0);
     expect(
-      validateMeta({ title: "T", description: "", tags: ["a"], docsSection: "S" }, "x/y"),
+      validateMeta({ title: "T", description: "", tags: ["a"], task: "Trends" }, "x/y"),
     ).toHaveLength(0);
     expect(
-      validateMeta({ title: "T", description: 1, tags: ["a"], docsSection: "S" }, "x/y"),
+      validateMeta({ title: "T", description: 1, tags: ["a"], task: "Trends" }, "x/y"),
     ).toHaveLength(1);
     expect(
       validateMeta(
@@ -146,7 +149,7 @@ describe("meta validation", () => {
           title: "T",
           description: "D",
           tags: ["a"],
-          docsSection: "S",
+          task: "Trends",
           vrHeight: -1,
         },
         "x/y",
@@ -158,7 +161,7 @@ describe("meta validation", () => {
           title: "T",
           description: "D",
           tags: ["a"],
-          docsSection: "S",
+          task: "Trends",
           bogus: 1,
         },
         "x/y",

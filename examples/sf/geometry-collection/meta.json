@@ -2,5 +2,5 @@
   "title": "One feature with two separate polygons",
   "description": "Geometry collections when one logical feature spans disconnected pieces.",
   "tags": ["sf", "geojson", "geometrycollection", "polygon", "fill", "map", "geom"],
-  "docsSection": "Maps & spatial"
+  "task": "Maps"
 }

@@ -2,5 +2,5 @@
   "title": "Flavor against aroma in cupping scores",
   "description": "Quantile lines through coffee cupping scores. Use this when a mean smooth hides how the spread of y moves with x.",
   "tags": ["point", "quantile", "scatter", "stat"],
-  "docsSection": "Points & scatter"
+  "task": "Relationships"
 }

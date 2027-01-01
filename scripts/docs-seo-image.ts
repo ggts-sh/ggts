@@ -5,6 +5,7 @@
  */
 // Extensionless import: this module is pulled into apps/docs via $scripts/docs-seo
 // and svelte-check does not allow `.ts` extensions (unlike scripts/tsconfig).
+import { GALLERY_PREVIEWS } from "../apps/docs/src/lib/generated/gallery-previews";
 import { EXAMPLES } from "../examples/manifest";
 
 /** Cache-busting path: bump the version segment when the card content changes. */
@@ -22,11 +23,6 @@ export const DEFAULT_SOCIAL = {
   height: OG_HOME_HEIGHT,
   alt: OG_HOME_ALT,
 } as const;
-
-/** Same mapping as gallery previews / provenance — inlined to avoid importing generators. */
-export function previewFilename(id: string): string {
-  return `${id.replaceAll("/", "-")}-light.png`;
-}
 
 export function readPngSize(buf: Buffer): { width: number; height: number } {
   if (buf.length < 24 || buf.toString("ascii", 1, 4) !== "PNG") {
@@ -57,15 +53,13 @@ export function socialImageForRoute(route: {
   }
 
   const entry = EXAMPLES.find((example) => example.id === exampleId);
-  if (entry === undefined) return DEFAULT_SOCIAL;
+  const preview = GALLERY_PREVIEWS.find((image) => image.id === exampleId);
+  if (entry === undefined || preview === undefined) return DEFAULT_SOCIAL;
 
-  // Dimensions match gallery VR crops (see examples/manifest vrWidth/vrHeight).
-  // Do not open PNGs here — import.meta.dir under Vite prerender is fragile, and
-  // gallery-lights tests already enforce preview size against these fields.
   return {
-    path: `/previews/${previewFilename(entry.id)}`,
-    width: entry.vrWidth ?? 640,
-    height: entry.vrHeight ?? 400,
+    path: preview.path,
+    width: preview.width,
+    height: preview.height,
     alt: entry.title,
   };
 }

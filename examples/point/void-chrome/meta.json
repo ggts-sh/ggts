@@ -2,5 +2,5 @@
   "title": "A sparkline without axes or grid",
   "description": "Void theme when the mark alone is the chart.",
   "tags": ["point", "theme", "void", "chrome-free"],
-  "docsSection": "Points & scatter"
+  "task": "Trends"
 }

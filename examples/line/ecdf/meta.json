@@ -2,5 +2,5 @@
   "title": "Empirical distribution of event sizes",
   "description": "ECDF lines for the cumulative share of observations at or below each value.",
   "tags": ["line", "ecdf", "stat", "step"],
-  "docsSection": "Lines & time"
+  "task": "Distributions"
 }

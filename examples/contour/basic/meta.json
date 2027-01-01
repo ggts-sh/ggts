@@ -2,5 +2,5 @@
   "title": "Contours of height on a grid",
   "description": "Contours when the input is a continuous surface on a grid.",
   "tags": ["contour", "stat", "path", "grid", "surface", "theme"],
-  "docsSection": "Surfaces & grids"
+  "task": "Maps"
 }

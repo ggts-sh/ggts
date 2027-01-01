@@ -2,5 +2,5 @@
   "title": "Stacked counts inside each bag",
   "description": "Stacked bars when you need counts and composition in the same mark.",
   "tags": ["bar", "stack", "fill", "legend", "weight", "theme", "palette"],
-  "docsSection": "Bars & columns"
+  "task": "Rankings"
 }

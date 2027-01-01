@@ -2,7 +2,7 @@
   "title": "Kyoto cherry blossoms, 812–2026",
   "description": "Tufte's full-bloom chart at full fidelity: 30-year rolling median, epoch bands, labeled baseline, and circled records.",
   "tags": ["line", "point", "time", "annotations", "theme", "case study"],
-  "docsSection": "Showcase",
+  "task": "Trends",
   "vrWidth": 768,
   "vrHeight": 420
 }

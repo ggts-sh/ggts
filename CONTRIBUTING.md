@@ -444,16 +444,16 @@ Authoring a new example:
      `<GeomX>` children), importing data from `./data.js`. Default: pin
      `width={640} height={400}` (or `height={vrHeight}` if you set one) so
      VR captures at a fixed size. **Exception — `journey.fullWidth`:** the
-     docs frame drops max-width and the gallery PNG fills the content
-     column, so live plots must use `width="container"` (or omit width)
-     rather than a fixed pixel width — otherwise first hover snaps the
-     chart from a stretched static preview down to that fixed size. VR
+     docs frame drops max-width, so live plots must use
+     `width="container"` (or omit width) rather than a fixed pixel width. VR
      still pins the outer frame to `vrWidth`×`vrHeight` from `meta.json`,
      so container mode measures that size under `?vr`. Package README and
      docs snippets omit width/height; user code should too — omitted width
      is container-responsive, omitted height is 400.
-   - **`meta.json`** — `{ title, description, tags, docsSection, vrHeight? }`
-     (validated by the generator; `docsSection` groups the gallery).
+   - **`meta.json`** — `{ title, description, tags, task, vrHeight? }`
+     (validated by the generator). `task` is what the chart shows: `Trends`,
+     `Rankings`, `Distributions`, `Relationships`, `Maps`, `Facets`, or
+     `Interactions`. The gallery groups and filters the examples by it.
    - **`data.ts`** (optional) — static rows or `mulberry32`-seeded
      generation only. `Math.random`/`Date.now` are lint-banned here.
 2. `bun run manifest:gen` (the `manifest-current` hook enforces freshness).
@@ -475,10 +475,17 @@ editing an example's sources, recapture then regenerate:
 
 ```sh
 bun run build && bun run build:docs
-bun scripts/serve-docs.ts &
-bun run gallery:previews:capture          # or pass an id-prefix subset
+PORT=4173 bun scripts/serve-docs.ts &
+docker run --rm --network host --ipc=host -u "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD:$PWD" -v "$(which bun):/usr/local/bin/bun:ro" -w "$PWD" \
+  ghcr.io/ggts-sh/ggts/ci-runner:<PLAYWRIGHT_CONTAINER_TAG> \
+  bun run gallery:previews:capture        # or pass an id-prefix subset
 bun run gallery:previews:gen
 ```
+
+The container is necessary because a chart with a system font has other
+pixels on another machine. `PLAYWRIGHT_CONTAINER_TAG` is in
+`.github/workflows/ci.yml`.
 
 `gallery:previews:check` (docs build/check, and CI when `examples/**`
 changes) fails when sources move without a recapture — not only when a

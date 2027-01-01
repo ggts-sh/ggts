@@ -54,8 +54,6 @@ export function createDocsRouteInventory(): DocsRouteRecord[] {
     shell: "docs",
   }));
 
-  // All corpus entries (including interaction expositions) are real pages at
-  // /examples/*; gallery listing still excludes expositions separately.
   const examples: DocsRouteRecord[] = EXAMPLES.map((entry) => ({
     path: `/examples/${entry.id}`,
     title: `${entry.title} — ggts gallery`,
