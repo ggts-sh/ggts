@@ -18,7 +18,6 @@ import {
   defineArtifactGroup,
   formatGeneratedSource,
 } from "./artifact.ts";
-import { readPngSize } from "./docs-seo-image.ts";
 import {
   assertPreviewProvenance,
   loadProvenance,
@@ -73,8 +72,11 @@ function digest(path: string): string {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
 
-/** The color of the top left pixel: the paper of the chart. It reads 8-bit RGB and RGBA. */
-export function pngPaper(png: Buffer): string {
+/**
+ * The size of a preview, and the color of its top left pixel, which is the paper of the
+ * chart. It reads 8-bit RGB and RGBA.
+ */
+function readPreview(png: Buffer): { width: number; height: number; paper: string } {
   const colorType = png[25];
   if (png[24] !== 8 || (colorType !== 2 && colorType !== 6)) {
     throw new Error("The preview is not an 8-bit RGB or RGBA PNG");
@@ -85,7 +87,8 @@ export function pngPaper(png: Buffer): string {
     data.push(png.subarray(at + 8, at + 8 + png.readUInt32BE(at)));
   }
   // Byte 0 is the filter of the row. No filter changes the first pixel of the first row.
-  return `#${inflateSync(Buffer.concat(data)).toString("hex", 1, 4)}`;
+  const paper = `#${inflateSync(Buffer.concat(data)).toString("hex", 1, 4)}`;
+  return { width: png.readUInt32BE(16), height: png.readUInt32BE(20), paper };
 }
 
 export function projectionSource(
@@ -96,13 +99,11 @@ export function projectionSource(
   const records = inventory.map((entry) => {
     const path = join(source, entry.filename);
     if (!existsSync(path)) throw new Error(`Missing canonical gallery preview: ${entry.filename}`);
-    const png = readFileSync(path);
     return {
       id: entry.id,
       filename: entry.filename,
       path: `/previews/${entry.filename}`,
-      ...readPngSize(png),
-      paper: pngPaper(png),
+      ...readPreview(readFileSync(path)),
       sha256: digest(path),
     };
   });

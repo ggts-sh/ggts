@@ -36,6 +36,7 @@ for (const [route, name] of [
 }
 
 const cards = (page: Page) => page.getByRole("main").getByRole("listitem").getByRole("link");
+const MAPS = EXAMPLES.filter((example) => example.task === "Maps").length;
 const task = (page: Page, name: string) =>
   page.getByRole("group", { name: "Task" }).getByRole("button", { name });
 
@@ -149,24 +150,31 @@ test("the gallery filters by task, word, and tag, and the address holds the filt
   await expect(task(page, "Maps")).toHaveAttribute("aria-pressed", "true");
   await expect(task(page, "Maps")).toBeFocused();
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Maps"]);
-  await expect(status).toHaveText("13 of 95 examples");
+  await expect(status).toHaveText(`${String(MAPS)} of ${String(EXAMPLES.length)} examples`);
 
-  await page.getByRole("searchbox", { name: "Search" }).fill("holes ");
+  const search = page.getByRole("searchbox", { name: "Search" });
+  await search.fill("hol");
+  await expect(page).toHaveURL(/q=hol&task=maps$/);
+  await search.fill("holes ");
   await expect(page).toHaveURL(/q=holes&task=maps$/);
   await expect(cards(page)).toHaveText(["Polygons with holes"]);
-  await expect(page.getByRole("searchbox", { name: "Search" })).toHaveValue("holes ");
+  await expect(search).toHaveValue("holes ");
 
-  // The text replaces the entry of the task in the history.
+  // One search is one entry in the history.
+  await page.goBack();
+  await expect(search).toHaveValue("");
+  await expect(cards(page)).toHaveCount(MAPS);
   await page.goBack();
   await expect(task(page, "All")).toHaveAttribute("aria-pressed", "true");
-  await expect(cards(page)).toHaveCount(95);
+  await expect(cards(page)).toHaveCount(EXAMPLES.length);
+  await page.goForward();
   await page.goForward();
   await expect(cards(page)).toHaveCount(1);
 
   await page.getByLabel("Tag").selectOption("canvas");
-  await expect(page.getByText("No example has all of these.")).toBeVisible();
+  await expect(page.getByText("No example matches the filter.")).toBeVisible();
   await page.getByRole("button", { name: "Show all examples" }).click();
-  await expect(cards(page)).toHaveCount(95);
+  await expect(cards(page)).toHaveCount(EXAMPLES.length);
   await expect(page).toHaveURL(/\?vr=1$/);
 });
 
@@ -177,8 +185,8 @@ test("a gallery address opens its filter, and an unknown task shows all examples
   await expect(cards(page)).toHaveText([/sized by category count/, /free y scales/]);
   await expect(page.getByRole("searchbox", { name: "Search" })).toHaveValue("free");
 
-  await page.goto("/examples?vr=1&task=unknown&tag=nope");
-  await expect(page.getByRole("status")).toContainText("95 examples");
+  await page.goto("/examples?vr=1&task=unknown&tag=nope&category=bar");
+  await expect(page.getByRole("status")).toContainText(`${String(EXAMPLES.length)} examples`);
   await expect(page.getByRole("status")).toContainText("unknown task or tag");
   await expect(page).toHaveURL(/\?vr=1$/);
 });
@@ -187,7 +195,7 @@ test("an example links to the gallery with the filter of its task", async ({ pag
   await page.goto("/examples/hex/basic");
   await page.getByRole("main").getByRole("link", { name: "Maps", exact: true }).click();
   await expect(page).toHaveURL(/\/examples\?task=maps$/);
-  await expect(cards(page)).toHaveCount(13);
+  await expect(cards(page)).toHaveCount(MAPS);
   await cards(page).first().click();
   await expect(page).toHaveURL(/\/examples\/path\/trajectory$/);
 });
@@ -230,25 +238,21 @@ test("gallery React tab exposes the authored inspection example", async ({ page 
   await expect(code.getByRole("tabpanel")).toContainText("Remember this penguin");
 });
 
-for (const [width, id, height] of [
-  [1440, "interaction/tooltip", 400],
-  [375, "interaction/tooltip", 400],
-  [1440, "hex/basic", 400],
-] as const) {
-  test(`the chart of ${id} takes the place of its preview at ${String(width)} px`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width, height: 900 });
+for (const id of ["interaction/tooltip", "hex/basic"] as const) {
+  test(`the chart of ${id} takes the place of its preview`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(`/examples/${id}`);
     await waitForHydration(page);
     const preview = page.getByAltText(EXAMPLES.find((example) => example.id === id)!.title);
     const code = page.getByRole("heading", { name: /JSON$/ });
     const top = async () => (await code.boundingBox())!.y + (await page.evaluate(() => scrollY));
     const box = (await preview.boundingBox())!;
-    expect(box.width).toBeLessThanOrEqual(640);
-    expect(box.height).toBeLessThanOrEqual(height);
+    expect([box.width, box.height]).toEqual([640, 400]);
     const before = await top();
-    await page.getByRole("button", { name: "Load interactive chart" }).click();
+    const load = page.getByRole("button", { name: "Load interactive chart" });
+    const button = (await load.boundingBox())!;
+    expect(button.x + button.width).toBeLessThan(box.x + box.width);
+    await load.click();
     await expect(page.locator('.gg-plot-root[data-gg-ready="true"]')).toBeVisible();
     await expect(preview).toHaveCount(0);
     expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(40);

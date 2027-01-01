@@ -28,7 +28,7 @@
 >
   <GeomTile />
   <CoordFixed />
-  <ScaleFillContinuous scheme="viridis" />
+  <ScaleFillContinuous scheme="viridis" breaks={[0, 500, 1000]} />
   <!-- Weeks are numeric but read as a band — one column per week. -->
   <ScaleXDiscrete />
   <!-- Weekday domain reversed so Sunday sits at the top of a calendar. -->

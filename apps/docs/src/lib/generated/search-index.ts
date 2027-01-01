@@ -21982,7 +21982,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/curve/connectors",
     keywords: [
       "Paired points joined by a curve",
-      "Rankings",
+      "Relationships",
       "curve",
       "annotation",
       "connector",
@@ -22402,7 +22402,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "A few large rounded boxes behind short names so GeomLabel reads at index thumbnail size.",
     href: "/examples/label/basic",
-    keywords: ["Boxed labels", "Rankings", "label", "text", "point"],
+    keywords: ["Boxed labels", "Relationships", "label", "text", "point"],
     exact: ["Boxed labels"],
   },
   {
@@ -22997,7 +22997,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/segment/annotations",
     keywords: [
       "Segments from start to end of each pair",
-      "Rankings",
+      "Relationships",
       "segment",
       "annotation",
       "leader",
@@ -23190,7 +23190,7 @@ export const DOCS_SEARCH_INDEX = [
     title: "Bare text labels",
     summary: "A few large bare text marks — short names so the geom reads at index thumbnail size.",
     href: "/examples/text/labels",
-    keywords: ["Bare text labels", "Rankings", "text", "point", "labels"],
+    keywords: ["Bare text labels", "Relationships", "text", "point", "labels"],
     exact: ["Bare text labels"],
   },
   {

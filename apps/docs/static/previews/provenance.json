@@ -63,8 +63,8 @@
     },
     "col/long-labels": {
       "filename": "col-long-labels-light.png",
-      "sourceSha256": "219bca097db361f10141737d1692304175d0eb29975d537a2fb8a6b541973ece",
-      "pngSha256": "e246a560a84df180bbb173ba5b80b5d0998bef42ab8279a71d6ed8771faaec59"
+      "sourceSha256": "350bf9eece1262e682e84ad9b349c1fd5831902c436d04c34ae7d1527eab78d8",
+      "pngSha256": "d3bceec8269826fd6f97cc949e8aca3f7198cd5cb069890cc0d9c25cda904051"
     },
     "col/mixed-outlier-labels": {
       "filename": "col-mixed-outlier-labels-light.png",
@@ -98,7 +98,7 @@
     },
     "curve/connectors": {
       "filename": "curve-connectors-light.png",
-      "sourceSha256": "85dd8d8ba26a0b4f75dcdb33a16221107e8947737a978b0440f01c44a6d6d07e",
+      "sourceSha256": "2dc02558b22e2f2159d34409684e8b2b0d4118b8301e809db0febdcbcede6812",
       "pngSha256": "54a18f7c4ef232d36c702473470d1214f3319b05d32e9c8baf6c1fafd2827c5f"
     },
     "density/kde-2d": {
@@ -143,8 +143,8 @@
     },
     "facet/ordered-side-strips": {
       "filename": "facet-ordered-side-strips-light.png",
-      "sourceSha256": "26ca64c73079aab2bbb560424ed6320f812ea5817a01a598beac1150f79f0ad8",
-      "pngSha256": "5983f2224e83241913c3315d37a382f13c8ec3cd40ae329247b2f29889e0d525"
+      "sourceSha256": "47cc1eb6926155a67d49220f79c3f4345a98eac854a57e12f36cbbb88975c5bd",
+      "pngSha256": "cb96f02ef5e7cc0ac3427ee1a943ada2a6dd769436f6b4dab18ed9ccc492b228"
     },
     "facet/wrap": {
       "filename": "facet-wrap-light.png",
@@ -218,7 +218,7 @@
     },
     "label/basic": {
       "filename": "label-basic-light.png",
-      "sourceSha256": "ac46fbc9f357b1d2ab7dcb4107d1fda57fb399a34091c1474030363c807b0834",
+      "sourceSha256": "57eeebd8c1b6f606250a6e0081fcf9250ac3b110b2edca92d5582e9f3bc0eb3d",
       "pngSha256": "f993dac028a5f7cdb8e3e283ac010b47d055a8456e809a0b98950e40492c7e12"
     },
     "line/ecdf": {
@@ -303,8 +303,8 @@
     },
     "point/layer-data-bands": {
       "filename": "point-layer-data-bands-light.png",
-      "sourceSha256": "f8ebd39ba99f7db767ba8ddacff6b4d44733a2443e43c3f03723901e5ce17df8",
-      "pngSha256": "824f510594ae00e518db3c4c938d0c3ab785df4d16be95eb525e967e12a6b844"
+      "sourceSha256": "ce71528a9b50d28e19162aaad8dea7e150e154f18a56f2728a28a0b0de450541",
+      "pngSha256": "d13c854b4f175ffa75311509f6f2a3e588bc9e10e6b65e4973583b7b1762443e"
     },
     "point/log-scale": {
       "filename": "point-log-scale-light.png",
@@ -403,7 +403,7 @@
     },
     "segment/annotations": {
       "filename": "segment-annotations-light.png",
-      "sourceSha256": "32c3b762ac32c32e802776e0f52fc6bb4f60a8f4178e08bf9facd2685c94db44",
+      "sourceSha256": "1052f15e17701e0fe780838d7574c477014f9b51199dec2d33d4b201f40ab216",
       "pngSha256": "e05d22a7192375a52b07b03892490f02e0811acc1448eee1c8e1a1616148c77e"
     },
     "sf/basic": {
@@ -463,13 +463,13 @@
     },
     "text/labels": {
       "filename": "text-labels-light.png",
-      "sourceSha256": "146cb1fa0c80180984ce28e5b605a229f5fd9d8fc495dd6f3d791f0882c34af4",
+      "sourceSha256": "cca6145dd09de97ef78a7817114728bd30ce33493f1247d239bedc84f551742c",
       "pngSha256": "63f49d232ee5f925be95a9102374611b93e28e370c4b637c84d0d914f07c95c0"
     },
     "tile/heatmap": {
       "filename": "tile-heatmap-light.png",
-      "sourceSha256": "ada874d5deca923810c42bdb2d99a916dd4ead6b68b02e29cc9c3e53294bf42c",
-      "pngSha256": "3ec70cc459b45388bcc3eb034bfd16ecf63fe9d658abb5e4be9adce485894433"
+      "sourceSha256": "e13cef592b8f22c6078afa56af2609ae8bc33a2af5bb2d9b162c329c9a18ca5c",
+      "pngSha256": "a2cc3fa3893ac005fb7a6979ad18517cf40abf4217051ecd80ad4bf04ef1fda6"
     },
     "vline/cutoff": {
       "filename": "vline-cutoff-light.png",

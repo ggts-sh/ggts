@@ -64,7 +64,7 @@ describe("gallery filter", () => {
   });
 
   test("reads and writes the address, and keeps its other parameters", () => {
-    const params = new URLSearchParams("vr=1&q=old&task=maps");
+    const params = new URLSearchParams("vr=1&q=old&task=maps&category=bar");
     const filter: GalleryFilter = { query: "legend", task: "Rankings", tag: "fill" };
     const written = serializeGalleryFilter(filter, params);
     expect(written.toString()).toBe("vr=1&q=legend&task=rankings&tag=fill");
@@ -77,7 +77,7 @@ describe("gallery filter", () => {
   });
 
   test("ignores a task or a tag that no example has, and says so", () => {
-    for (const search of ["task=lines&q=legend", "tag=nope&q=legend"]) {
+    for (const search of ["task=lines&q=legend", "tag=nope&q=legend", "category=bar&q=legend"]) {
       expect(parseGalleryFilter(new URLSearchParams(search), ENTRIES)).toEqual({
         filter: { ...ALL, query: "legend" },
         unknown: true,

@@ -4,6 +4,7 @@
     GeomRect,
     GeomText,
     GGPlot,
+    GuideLegend,
     Inspect,
     Labs,
     ThemeClassic,
@@ -34,6 +35,7 @@
     aes={{ x: "year", y: "debt", label: "label" }}
     size={12}
   />
+  <GuideLegend channel="fill" position="bottom" />
   <ThemeClassic />
   <Labs
     title="What the wars did to the national debt"

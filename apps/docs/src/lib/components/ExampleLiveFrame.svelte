@@ -7,8 +7,8 @@
    *
    * The static shell stays mounted until the live plot reports
    * `data-gg-ready="true"`, so users never see an 18×18 icon SVG flash before
-   * the full 640×400 plot. It has the size of the chart, so the page does not
-   * jump when the chart takes its place (#1363).
+   * the full plot. On a wide screen it has the height of the plot, so the page
+   * does not jump when the plot takes its place (#1363).
    *
    * `?vr` forces an immediate upgrade so visual regression can wait on
    * `.gg-plot-root[data-gg-ready]` without racing intent handlers.
@@ -35,7 +35,7 @@
     exampleId: string;
     preview: { path: string; width: number; height: number };
     title: string;
-    /** The size of the frame under `?vr`. */
+    /** The size of the frame under `?vr`. The width is also the largest width of the frame. */
     width: number;
     height: number;
     fullWidth?: boolean;
@@ -48,7 +48,6 @@
       `--example-vr-width:${String(width)}px`,
       `--example-vr-height:${String(height)}px`,
       `--preview-width:${String(preview.width)}px`,
-      `--preview-height:${String(preview.height)}px`,
       marksOnlyDarkSiteCssVars(themeName, docsAppearance.current),
     ]
       .filter((part) => part.length > 0)
@@ -279,9 +278,7 @@
     min-width: 0;
   }
 
-  /* This chart has the width of the column, and a fixed height at each width. */
   .gg-example-frame.full-width {
-    min-height: var(--preview-height);
     max-width: none;
   }
 
@@ -304,9 +301,10 @@
     pointer-events: none;
   }
 
+  /* In the corner of the preview, which can be narrower than the frame. */
   .load-interactive {
     position: absolute;
-    right: 0.75rem;
+    right: calc(max(0px, 100% - var(--preview-width)) + 0.75rem);
     bottom: 0.75rem;
     z-index: 2;
     margin: 0;

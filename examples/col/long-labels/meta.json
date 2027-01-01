@@ -3,5 +3,5 @@
   "description": "A layout specimen: Spanish multi-word names and a long German compound at about 480px, where the band axis has to wrap and rotate to fit.",
   "tags": ["col", "band", "labels", "i18n"],
   "task": "Rankings",
-  "vrHeight": 420
+  "vrHeight": 500
 }

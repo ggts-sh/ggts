@@ -12,7 +12,7 @@
   data={filings}
   aes={{ x: "category", y: "count" }}
   width={480}
-  height={420}
+  height={500}
 >
   <GeomCol />
   <Labs

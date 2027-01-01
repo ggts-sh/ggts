@@ -125,9 +125,9 @@ export const GALLERY_PREVIEWS = [
     filename: "col-long-labels-light.png",
     path: "/previews/col-long-labels-light.png",
     width: 640,
-    height: 420,
+    height: 500,
     paper: "#ffffff",
-    sha256: "e246a560a84df180bbb173ba5b80b5d0998bef42ab8279a71d6ed8771faaec59",
+    sha256: "d3bceec8269826fd6f97cc949e8aca3f7198cd5cb069890cc0d9c25cda904051",
   },
   {
     id: "col/mixed-outlier-labels",
@@ -271,7 +271,7 @@ export const GALLERY_PREVIEWS = [
     width: 640,
     height: 400,
     paper: "#ffffff",
-    sha256: "5983f2224e83241913c3315d37a382f13c8ec3cd40ae329247b2f29889e0d525",
+    sha256: "cb96f02ef5e7cc0ac3427ee1a943ada2a6dd769436f6b4dab18ed9ccc492b228",
   },
   {
     id: "facet/wrap",
@@ -559,7 +559,7 @@ export const GALLERY_PREVIEWS = [
     width: 640,
     height: 400,
     paper: "#ffffff",
-    sha256: "824f510594ae00e518db3c4c938d0c3ab785df4d16be95eb525e967e12a6b844",
+    sha256: "d13c854b4f175ffa75311509f6f2a3e588bc9e10e6b65e4973583b7b1762443e",
   },
   {
     id: "point/log-scale",
@@ -856,7 +856,7 @@ export const GALLERY_PREVIEWS = [
     width: 1200,
     height: 380,
     paper: "#ffffff",
-    sha256: "3ec70cc459b45388bcc3eb034bfd16ecf63fe9d658abb5e4be9adce485894433",
+    sha256: "a2cc3fa3893ac005fb7a6979ad18517cf40abf4217051ecd80ad4bf04ef1fda6",
   },
   {
     id: "vline/cutoff",

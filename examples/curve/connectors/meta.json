@@ -2,5 +2,5 @@
   "title": "Paired points joined by a curve",
   "description": "Curved connectors when straight segments would crowd and you want origin\u2192end pairs.",
   "tags": ["curve", "annotation", "connector", "bezier"],
-  "task": "Rankings"
+  "task": "Relationships"
 }

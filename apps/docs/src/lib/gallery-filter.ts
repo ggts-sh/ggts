@@ -28,7 +28,10 @@ export function filterGallery(
   });
 }
 
-/** `?q=`, `?task=`, and `?tag=`. `unknown` is true if no example has the task or the tag. */
+/**
+ * `?q=`, `?task=`, and `?tag=`. `unknown` is true if no example has the task or the tag,
+ * and for `?category=`, which the gallery had before the tasks.
+ */
 export function parseGalleryFilter(
   params: URLSearchParams,
   entries: readonly GalleryEntry[],
@@ -43,7 +46,10 @@ export function parseGalleryFilter(
       task: knownTask ?? "",
       tag: knownTag ? tag : "",
     },
-    unknown: (task !== "" && knownTask === undefined) || (tag !== "" && !knownTag),
+    unknown:
+      (task !== "" && knownTask === undefined) ||
+      (tag !== "" && !knownTag) ||
+      params.has("category"),
   };
 }
 
@@ -53,6 +59,7 @@ export function serializeGalleryFilter(
   current: URLSearchParams = new URLSearchParams(),
 ): URLSearchParams {
   const next = new URLSearchParams(current);
+  next.delete("category");
   for (const [key, value] of [
     ["q", query.trim()],
     ["task", task.toLowerCase()],

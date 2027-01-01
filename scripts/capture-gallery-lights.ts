@@ -1,13 +1,7 @@
 /**
  * Capture idle ?vr light gallery lights into apps/docs/static/previews/.
- * Intended to run inside the pinned Playwright container against a built docs
- * site (see package.json / CONTRIBUTING).
- *
- * Usage (after bun run build && bun run build:docs):
- *   bun scripts/serve-docs.ts &
- *   bun scripts/capture-gallery-lights.ts              # every example
- *   bun scripts/capture-gallery-lights.ts interaction/ # id-prefix subset
- *   bun run gallery:previews:gen
+ * It runs in the pinned Playwright container against a built docs site:
+ * see "Visual-regression workflow" in CONTRIBUTING.md.
  *
  * Capture also updates `previews/provenance.json` (source+png digests) so
  * `gallery:previews:check` can fail on stale-but-present PNGs (#746).

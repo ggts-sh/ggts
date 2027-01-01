@@ -2,5 +2,5 @@
   "title": "Segments from start to end of each pair",
   "description": "Segments when each row is a directed change between two points.",
   "tags": ["segment", "annotation", "leader", "slope"],
-  "task": "Rankings"
+  "task": "Relationships"
 }

@@ -52,10 +52,11 @@
     writeAddress(false);
   }
 
+  /** The first text adds an entry to the history. Later text replaces that entry. */
   function search(): void {
     unknown = false;
     clearTimeout(timer);
-    timer = setTimeout(() => writeAddress(true), 180);
+    timer = setTimeout(() => writeAddress(page.url.searchParams.has("q")), 180);
   }
 
   afterNavigate(({ type, from, to }) => {
@@ -146,7 +147,7 @@
   </section>
 {:else}
   <p>
-    No example has all of these.
+    No example matches the filter.
     <button type="button" class="clear" onclick={() => change(ALL)}
       >Show all examples</button
     >
