@@ -12431,20 +12431,47 @@ export const DOCS_ROUTES = [
     ],
   },
   {
-    path: "/guide/upgrading",
-    title: "Upgrade guide — ggts",
-    description: "Check versions, apply fixture-backed changes, and verify each 0.x transition.",
-    canonicalPath: "/guide/upgrading",
+    path: "/guide/changelog",
+    title: "Changelog — ggts",
+    description: "The edits that each version needs, newest first.",
+    canonicalPath: "/guide/changelog",
     kind: "page",
     index: true,
     sitemap: true,
     shell: "docs",
     headings: [
       {
-        id: "five-minute-path",
-        title: "Five-minute path",
+        id: "1-0-0",
+        title: "1.0.0",
         level: 2,
       },
+      {
+        id: "0-65-0",
+        title: "0.65.0",
+        level: 2,
+      },
+      {
+        id: "0-64-0",
+        title: "0.64.0",
+        level: 2,
+      },
+      {
+        id: "all-notes-for-0-x",
+        title: "All notes for 0.x",
+        level: 2,
+      },
+    ],
+  },
+  {
+    path: "/guide/upgrading",
+    title: "Upgrade notes for 0.x — ggts",
+    description: "The edits from each 0.x version to the next, newest first.",
+    canonicalPath: "/guide/upgrading",
+    kind: "page",
+    index: true,
+    sitemap: true,
+    shell: "docs",
+    headings: [
       {
         id: "0-64-to-0-65",
         title: "0.64 to 0.65",
@@ -12656,16 +12683,6 @@ export const DOCS_ROUTES = [
         level: 3,
       },
       {
-        id: "0-11-to-0-12",
-        title: "0.11 to 0.12",
-        level: 2,
-      },
-      {
-        id: "manual-color-domain-range-diagnostic-code",
-        title: "Manual color domain/range diagnostic code",
-        level: 3,
-      },
-      {
         id: "0-12-to-0-13",
         title: "0.12 to 0.13",
         level: 2,
@@ -12678,6 +12695,16 @@ export const DOCS_ROUTES = [
       {
         id: "normalize-returns-the-post-normalize-geom-union",
         title: "normalize() returns the post-normalize geom union",
+        level: 3,
+      },
+      {
+        id: "0-11-to-0-12",
+        title: "0.11 to 0.12",
+        level: 2,
+      },
+      {
+        id: "manual-color-domain-range-diagnostic-code",
+        title: "Manual color domain/range diagnostic code",
         level: 3,
       },
       {
@@ -12731,6 +12758,16 @@ export const DOCS_ROUTES = [
         level: 3,
       },
       {
+        id: "0-8-to-0-9",
+        title: "0.8 to 0.9",
+        level: 2,
+      },
+      {
+        id: "constrain-the-data-rectangle-instead-of-the-outer-box",
+        title: "Constrain the data rectangle instead of the outer box",
+        level: 3,
+      },
+      {
         id: "0-7-to-0-8",
         title: "0.7 to 0.8",
         level: 2,
@@ -12743,16 +12780,6 @@ export const DOCS_ROUTES = [
       {
         id: "move-guide-layout-into-the-guide-api",
         title: "Move guide layout into the guide API",
-        level: 3,
-      },
-      {
-        id: "0-8-to-0-9",
-        title: "0.8 to 0.9",
-        level: 2,
-      },
-      {
-        id: "constrain-the-data-rectangle-instead-of-the-outer-box",
-        title: "Constrain the data rectangle instead of the outer box",
         level: 3,
       },
       {
@@ -13945,8 +13972,18 @@ export const DOCS_ROUTES = [
     shell: "site",
   },
   {
+    path: "/guide/changelog.md",
+    title: "Changelog (Markdown)",
+    description: "The Markdown copy of /guide/changelog for agents.",
+    canonicalPath: "/guide/changelog.md",
+    kind: "endpoint",
+    index: false,
+    sitemap: false,
+    shell: "site",
+  },
+  {
     path: "/guide/upgrading.md",
-    title: "Upgrade guide (Markdown)",
+    title: "Upgrade notes for 0.x (Markdown)",
     description: "The Markdown copy of /guide/upgrading for agents.",
     canonicalPath: "/guide/upgrading.md",
     kind: "endpoint",

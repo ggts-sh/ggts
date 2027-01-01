@@ -1,7 +1,7 @@
 # 0013 — Post-0.1 migration policy: upgrade checks, migrations, codemods
 
 - **Status:** accepted; "Versioning and support windows" superseded by decision
-  0027
+  0027, which also moves new migration sections to `/guide/changelog`
 - **Date:** 2026-07-18
 - **Scope:** issue #7 — versioned migration policy, deprecated-surface and
   ambiguous-capability checks, codemod evaluation, migration docs wiring.

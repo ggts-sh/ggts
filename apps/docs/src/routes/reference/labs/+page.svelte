@@ -132,12 +132,6 @@
       <a href={`${base}/guide/scales-guides`}>Scales and guides</a> — continuous,
       discrete, and temporal scales plus responsive guide presentation.
     </li>
-    <li>
-      <a href={`${base}/guide/upgrading#compose-labs-as-a-child-layer`}
-        >Upgrade: compose labs as a child layer</a
-      >
-      — the removed <code>labs</code> prop on <code>&lt;GGPlot&gt;</code>.
-    </li>
   </ul>
 </article>
 

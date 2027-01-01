@@ -1,3 +1,7 @@
+<script lang="ts">
+  import { CATEGORICAL_SCHEME_NAMES } from "@ggts-sh/spec";
+</script>
+
 <article class="prose">
   <h1>Roadmap</h1>
   <p>Work planned for the 1.x releases, in order.</p>
@@ -13,8 +17,8 @@
     <li>
       <h2>Color vision audit</h2>
       <p>
-        Simulate color vision deficiency for each categorical palette, and
-        publish which palettes stay distinct.
+        Simulate color vision deficiency for each of the {CATEGORICAL_SCHEME_NAMES.length}
+        categorical palettes, and publish which palettes stay distinct.
       </p>
     </li>
     <li>

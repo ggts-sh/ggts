@@ -23,6 +23,7 @@ import {
 } from "./agent-quickstart";
 import { buildDiagnosticsMd } from "./diagnostic-guides";
 import { assertGuideCodeContract } from "./guide-code-contract";
+import { extractMarkdownHeadings } from "./guide-markdown";
 
 export interface GuidePage {
   slug: string;
@@ -68,10 +69,25 @@ const VALUES: Readonly<Record<string, string>> = {
   playwrightVersion: supportMatrix.browsers.playwright,
 };
 
+/** One line for each 0.x version, with a link to each of its notes. */
+function upgradeNoteLinks(notes: string): string {
+  const links = new Map<string, string[]>();
+  let version = "";
+  for (const { level, id, title } of extractMarkdownHeadings(notes)) {
+    if (level === 2) links.set((version = title.split(" to ").at(-1)!), []);
+    if (level === 3) links.get(version)!.push(`[${title}](/guide/upgrading#${id})`);
+  }
+  return [...links].map(([name, list]) => `- **${name}:** ${list.join("; ")}`).join("\n");
+}
+
 /** Replace each `{{name}}`. A name that has no value is an error. */
-export function insertValues(markdown: string, slug: string): string {
+export function insertValues(
+  markdown: string,
+  slug: string,
+  values: Readonly<Record<string, string>> = VALUES,
+): string {
   return markdown.replaceAll(/\{\{(\w+)\}\}/g, (_match, name: string) => {
-    const value = VALUES[name];
+    const value = values[name];
     if (value === undefined) throw new Error(`${slug}: no value for {{${name}}}`);
     return value;
   });
@@ -82,8 +98,9 @@ const CATALOG_PAGES: Readonly<Partial<Record<GuideSlug, () => string>>> = {
 };
 
 export function guidePages(readGuide: (slug: GuideSlug) => string): GuidePage[] {
+  const values = { ...VALUES, upgradeNotes: upgradeNoteLinks(readGuide("upgrading")) };
   return GUIDE_CATALOG.map(({ slug, title, description }) => {
-    const markdown = CATALOG_PAGES[slug]?.() ?? insertValues(readGuide(slug), slug);
+    const markdown = CATALOG_PAGES[slug]?.() ?? insertValues(readGuide(slug), slug, values);
     assertGuideCodeContract(markdown, slug);
     return { slug, title, description, markdown };
   });

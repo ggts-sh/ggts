@@ -1,22 +1,9 @@
-# Upgrade guide
+# Upgrade notes for 0.x {#upgrade-guide}
 
-One section per released 0.x transition, newest first. Each heading is a
-stable anchor that changesets and release notes link to. Pre-1.0, breaking
-changes ride minor releases; every deprecation or removal ships with a
-migration note here.
+Each section has the edits from one 0.x version to the next, newest first. The
+[Changelog](/guide/changelog) has 1.0 and later.
 
-## Five-minute path
-
-- Check that linked `@ggts-sh/*` packages (`spec`, `core`, `compose`, `react`, `svelte`, `cli`, `skill`) resolve to one compatible release.
-- Read only the adjacent transition sections needed for the installed version.
-- Apply the before/after source change backed by the migration fixtures.
-- Run strict type, build, render, and visual checks before deploying.
-- Follow a stable diagnostic anchor if blocked; roll package versions back together if needed.
-
-A spec that carries an `edition` keeps its default look after an upgrade: see
-[editions](/reference/schema#editions).
-
-## 0.64 to 0.65
+## 0.64 to 0.65 {#five-minute-path}
 
 ### Root entries export only the public API
 
@@ -57,62 +44,41 @@ Replace these groups of names:
   [palettes](/palettes) and [ramps](/palettes/ramps) for the colors.
 - **Tables**, such as `GEOM_REFERENCE`: read the [reference pages](/reference).
 
-The subpaths in the example export more of the removed names.
-The `internal` entries are not public API. If you need a name that has no
+The subpaths in the example export more of the removed names. If a name has no
 replacement, [open an issue](https://github.com/ggts-sh/ggts/issues).
 
 ## 0.63 to 0.64
 
 ### Opt-in facet, coord-transform, and polar registration
 
-Facet partitioning/layout (including strip contrast), post-stat coordinate
-transform projection/tessellation, and polar/radial coordinate projection live
-behind three idempotent registration calls exported from `@ggts-sh/core`,
-`@ggts-sh/core/headless/register`, `@ggts-sh/svelte`, `@ggts-sh/svelte/lean`,
-`@ggts-sh/react`, and `@ggts-sh/react/lean`:
+The default entries need no edit. In `@ggts-sh/core/headless`,
+`@ggts-sh/react/lean`, and `@ggts-sh/svelte/lean`, a chart from a spec needs a
+call at startup for each of these features:
 
-- `registerFacets()` installs facet wrap/grid partitioning, panel layout,
-  free-scale axis sharing, strip measurement, and strip contrast diagnostics.
-- `registerCoordTransform()` installs post-stat coordinate transform
-  projection and adaptive path/segment tessellation.
-- `registerPolar()` installs polar/radial projection, annular sector
-  geometry, radial panel scale remapping, and calls `registerCoordTransform()`.
+| Feature                                | Call                       |
+| -------------------------------------- | -------------------------- |
+| Facets                                 | `registerFacets()`         |
+| `coordTransform()`                     | `registerCoordTransform()` |
+| Polar and radial coordinates           | `registerPolar()`          |
+| `buildPanelCoordProjector()`, `radial` | `registerPolar()`          |
 
-Default entries (`registerBasic()`, `registerAll()`, `@ggts-sh/core/render`,
-`@ggts-sh/svelte`, and `@ggts-sh/react`) call all three. On
-`@ggts-sh/core/headless`, `@ggts-sh/svelte/lean`, and `@ggts-sh/react/lean`,
-spec-driven callers using facets, `coordTransform()`, or polar/radial
-coordinates call the matching register function at startup. Direct
-`buildPanelCoordProjector(scales, { type: "radial" })` callers require
-`registerPolar()`. On Svelte and React lean entries, `<FacetWrap>`,
-`<FacetGrid>`, `<Facet>`, `<CoordPolar>`, and `<CoordRadial>`
-self-register on import; on Svelte, `<CoordTransform>` self-registers too
-(React exposes `<Coord>` without self-registration).
+`<FacetWrap>`, `<FacetGrid>`, `<Facet>`, `<CoordPolar>`, and `<CoordRadial>`
+make the call at import. In Svelte, `<CoordTransform>` does too.
 
 ### Non-date React scale components stop installing Temporal formatting
 
-Non-date scale components in `@ggts-sh/react` and `@ggts-sh/react/lean`, such
-as `<ScaleColorBrewer>` and `<ScaleXLog10>`, do not call
-`installTemporalWithoutPolyfill()` on import. This matches `@ggts-sh/svelte`,
-where temporal scale components install temporal support.
+A scale component of `@ggts-sh/react` without dates, such as
+`<ScaleColorBrewer>` and `<ScaleXLog10>`, no longer installs the date
+functions. A chart needs an edit if it has no date scale component, such as
+`<ScaleXDate>`, and uses one of these options:
 
-Without a temporal runtime:
+- a date `parse` option, or a `timezone` other than UTC: the chart throws.
+- `dateBreaks`, `dateMinorBreaks`, or `dateLabels`: the axis ignores them.
+- date `labels` on a color or style scale: the chart gives the warning
+  `invalid-label-format` and uses the default format.
 
-- ISO/UTC date columns without an explicit parser, non-UTC `timezone`, or
-  custom temporal formatting keep the lean UTC path.
-- Explicit temporal `parse` options and non-UTC `timezone` values throw.
-- Position axes skip calendar `dateBreaks`, `dateMinorBreaks`, and
-  `dateLabels` planning; color and style temporal `labels` emit
-  `invalid-label-format` and fall back to default time tick formatting.
-
-Apply one of these updates when a chart needs temporal parsing or calendar
-axis formatting without a temporal scale component (such as `<ScaleXDate>`):
-
-- Render a temporal scale component such as `<ScaleXDate>`,
-- Call `installTemporal()` from `@ggts-sh/react` (or `registerAll()`, or
-  `import "@ggts-sh/core/temporal"`) before mounting the chart, or
-- Install `@ggts-sh/core` and call `installTemporalWithoutPolyfill()` when
-  dates use UTC.
+Call `installTemporal()` once before you mount the chart. For dates in UTC,
+`installTemporalWithoutPolyfill()` from `@ggts-sh/core` is sufficient.
 
 ```ts fragment
 import { installTemporal } from "@ggts-sh/react";
@@ -122,15 +88,9 @@ installTemporal();
 
 ### Async exportSvg and exportPng
 
-`<GGPlot>` `exportSvg()` in `@ggts-sh/svelte` and `@ggts-sh/react` returns
-`Promise<string>` instead of `string`. Both `exportSvg()` and `exportPng()`
-load `@ggts-sh/core/export` on demand so initial chart bundles omit
-`dom/client-export`, `render-svg`, `pipeline/run-scene`, `editions-slim`,
-`theme-slim`, and (in Svelte) `render-svg-marks` and `render-svg-scene`. Both
-methods reject with `"Plot export requires a rendered plot."` if no rendered
-plot root exists.
-
-`@ggts-sh/core/dom` keeps re-exporting `exportPlotSvg` and `exportPlotPng`.
+`exportSvg()` of `<GGPlot>` returns a `Promise<string>`. `exportSvg()` and
+`exportPng()` reject with `"Plot export requires a rendered plot."` before the
+first render.
 
 Before:
 
@@ -146,70 +106,32 @@ const svg = await plot.exportSvg({ width: 1200, height: 800 });
 
 ### RenderModel.viewport requires installCandidates
 
-`RenderModel.viewport` (experimental) builds on first read through `installCandidates()`, matching `RenderModel.candidates`. Callers that read `model.viewport` from `@ggts-sh/core/render` or after per-family `register*()` calls without `registerBasic()` or `registerAll()` must call `installCandidates()` from `@ggts-sh/core` first.
+If you call `runPipeline()` and read `model.viewport`, call
+`installCandidates()` from `@ggts-sh/core` first. `registerAll()` and
+`<GGPlot>` include the call.
 
 ## 0.60 to 0.61
 
 ### Live SVG patching API and RectsBatch field removal
 
-The following experimental `@ggts-sh/core` and `@ggts-sh/core/svg-live` surfaces changed:
+For code that uses `RectsBatch` or `@ggts-sh/core/svg-live`:
 
-- `RectsBatch` removes the unused `fillPaint`, `strokePaint`, and `glow`
-  fields (they were never rendered for rect batches). Remove any references to
-  those fields when constructing or reading `RectsBatch`.
-- `@ggts-sh/core/svg-live` exports `createElements` (Trusted-Types-safe SVG
-  element construction) and `applyBatchFocusMask` (minimal-move
-  `data-gg-focused` focus-order raising with `opacity` attributes).
-- `LiveSvgOptions` adds optional `adopt?: SVGSVGElement | boolean` for SSR
-  hydration adoption; `LiveSvgHandle` adds
-  `applyMasks(masks: readonly (BatchInteractionMask | null)[]): void` and an
-  optional `masks` parameter on `update(next, masks?)`.
+- `RectsBatch` has no `fillPaint`, `strokePaint`, or `glow`. Remove them.
+- `LiveSvgHandle` has the new method `applyMasks(masks)`, and `update()` takes
+  `masks` as its second argument.
+- `LiveSvgOptions` has the new option `adopt`, for SVG from the server.
 
 ### Opaque LegendEntryKeyIndex and shared legend modules
 
-The following experimental legend interaction surfaces changed:
+For code that uses `@ggts-sh/core/interaction`, or styles the legend in Svelte:
 
-- `@ggts-sh/compose` now exports `resolveLegendCapabilities`,
-  `resolveLegendFocusCapability`, `resolveLegendFilterCapability`,
-  `filterEntriesByChannels`, `legendMatchesChannels`,
-  `isLegendFocusPropEnabled`, and `isLegendFilterPropEnabled`.
-  `LegendFilterLayerValue` and React `GuideLegend` / `GuideColorsteps`
-  `filter.mode` types narrow from `string` to `"include" | "exclude"`, and
-  invalid runtime filter modes throw `TypeError`.
-- `@ggts-sh/core/interaction` replaces string-keyed legend index helpers
-  (`legendIdentityKey` and `keysForLegendEntry`; internal `legendEntryKeys` in
-  `legend-focus.ts` is also removed) with an opaque `LegendEntryKeyIndex`
-  returned by `buildLegendEntryKeyIndex` and `buildLegendEntryKeyIndexForPlot`. Use `index.keysFor(identity)` and
-  `sameLegendEntryIdentity(left, right)` instead of `"${scale}:${entryIndex}"`
-  strings.
-- `@ggts-sh/core/interaction` adds shared legend target geometry
-  (`resolveLegendTargetRect`, `legendTargetAriaLabel`,
-  `shouldRevealClearControl`, `CLEAR_HIDE_DELAY_MS`, `LEGEND_PADDING`,
-  `LEGEND_TITLE_HEIGHT`, `LEGEND_ROW_HEIGHT`, `LEGEND_STEP_HEIGHT`,
-  `LEGEND_MIN_TARGET_SIZE`), legend filter transitions
-  (`legendValueToken`, `hasScaledConstantEntry`, `filterFieldFor`,
-  `activeLegendFilterBindings`, `computeFilterableLegendEntries`,
-  `resolveLegendFilterOptions`, `resolveLegendFilterToggle`,
-  `resolveLegendFilterReset`, `reconcileLegendFilterCapabilityAndMode`,
-  `reconcileLegendFilterCatalogs`, `reconcileLegendFilterClause`,
-  `collectLegendFilterCatalogs`, `stepBin`, `stepFilterCatalog`), legend
-  focus transitions and routing (`legendFocusChangeEvent`,
-  `hasImplicitStepsPreviewLegend`, `IMPLICIT_STEPS_INSPECT_CONFIG`,
-  `NO_EMPHASIS`, `reconcileLegendPreview`, `resolveLegendEmphasisKeys`,
-  `resolveLegendPreviewKeysDecision`, `planLegendCommittedReconcile`,
-  `planLegendFocusDisabledClear`, `planLegendRovingFocusSync`,
-  `resolveLegendKeyAction`, `resolveLegendPointerUpAction`,
-  `resolveLegendClickAction`, `resolveLegendClearControlSource`,
-  `shouldClearLegendPreviewOnBlur`, `shouldRenderInteractionLiveRegion`,
-  `resolveLegendCommitAction`, `resolveLegendPreviewDismissAction`,
-  `shouldEmitLegendFocusClear`), and `legendStepOfRow` /
-  `binnedScaleForSlot` / `isValueInStepEntry`.
-- `PlotDatum` now carries explicit optional `runId?: number` provenance,
-  replacing the hidden module-global `runIds` WeakMap.
-- `@ggts-sh/svelte` removes all legend and status-chrome `z-index`
-  declarations, renders `<LegendTargets>` after `<CaptureSurface>`, and
-  places `<fieldset class="gg-legend-filters">` in normal document flow
-  outside `.gg-plot-root` without a fixed bottom margin.
+- `legendIdentityKey` and `keysForLegendEntry` are gone. Use
+  `index.keysFor(identity)` and `sameLegendEntryIdentity(left, right)`.
+- `filter.mode` of `GuideLegend` and `GuideColorsteps` is `"include"` or
+  `"exclude"`. Another value throws a `TypeError`.
+- The legend and the status text have no `z-index`.
+  `<fieldset class="gg-legend-filters">` is outside `.gg-plot-root`, without a
+  margin below it.
 
 Before:
 
@@ -240,42 +162,24 @@ const same = sameLegendEntryIdentity(pressedIdentity, entry.identity);
 
 ### CandidateStore contract and StaticQuadtree move
 
-The following experimental `@ggts-sh/core` contracts changed:
+For code that uses the hit test of `@ggts-sh/core`:
 
-- `StaticQuadtree` is no longer exported from `@ggts-sh/core/dom`. It moved
-  to an internal pure-math module in `@ggts-sh/core`.
-- `lineagesOf(ids: Uint32Array): Uint32Array` is now required on
-  `CandidateStore` (including `RELEASED_CANDIDATE_STORE`), and
-  `queryLineages(rect, mode): Uint32Array` is now required on
-  `SemanticViewportPanel`.
-- `CandidateStore.dispose()` now sets `epoch` to `-1` (matching
-  `RELEASED_CANDIDATE_STORE`) whether called before or after first build.
-- `normalizeInteractionConfig()` (also re-exported by `@ggts-sh/svelte`) no
-  longer emits `maxDistance: -Infinity` when `mode: "auto"` omits
-  `maxDistance`. It returns `maxDistance: 24` and `unboundedAutoX: true`.
-  `ResolvedInteractionConfig` in `@ggts-sh/core/interaction`,
-  `@ggts-sh/svelte`, and `@ggts-sh/react` includes the optional
-  `unboundedAutoX` field. Pass `unboundedAutoX: true` directly to
-  `CandidateStore.nearest()` or `SemanticViewportPanel.nearest()` when
-  calling them without `normalizeInteractionConfig()`; with `mode: "auto"`,
-  `unboundedAutoX: true` lifts only the x-axis limit inside the panel and
-  caps other modes at `24` px (overriding `maxDistance`, except `NaN`
-  still returns `null`).
+- `@ggts-sh/core/dom` no longer exports `StaticQuadtree`.
+- `CandidateStore` must have `lineagesOf(ids)`, and `SemanticViewportPanel` must
+  have `queryLineages(rect, mode)`.
+- `CandidateStore.dispose()` sets `epoch` to `-1`.
+- For `mode: "auto"` without `maxDistance`, `normalizeInteractionConfig()`
+  returns `maxDistance: 24` and `unboundedAutoX: true`. Before, it returned
+  `maxDistance: -Infinity`. If you call `nearest()` without this function, pass
+  `unboundedAutoX: true`.
 
 ### Replace trainZoomBaseline with prepareZoomPipeline
 
-`trainZoomBaseline` is removed from `@ggts-sh/core`. Use
-`prepareZoomPipeline(spec, options)` to reuse the unzoomed run across zoom
-steps and resets. `prepareZoomPipeline` and its returned `zoomed` argument
-accept `SpecInput | PortableSpec`, and `options` accepts all `RunOptions`
-except `width`, `height`, `baselineDomains`, and `baselineScales`. The
-size function returned by both `preparePipeline` and `prepareZoomPipeline`
-also accepts optional `measureText` and `canvasThreshold` overrides per
-call.
-
-`TrainResult` from `trainDiscrete` now includes required
-`hasLatchedWarning: boolean`, and `ColorScale` includes optional
-`hasLatchedWarning?: boolean`.
+`trainZoomBaseline` is gone. `prepareZoomPipeline(spec, options)` uses the run
+without zoom again for each zoom step. `options` takes the options of
+`runPipeline()`, except `width`, `height`, `baselineDomains`, and
+`baselineScales`. `TrainResult` of `trainDiscrete` has the new required field
+`hasLatchedWarning`.
 
 Before:
 
@@ -374,28 +278,23 @@ beside the mark. Most charts need no change. Check these cases:
 
 ### Removed the built-in tool rail
 
-`<GGPlot>` in `@ggts-sh/svelte` and `@ggts-sh/react` no longer renders a
-built-in tool rail (`.gg-tool-rail` / `.gg-plot-controls`) or inline
-bounds-editor form (`.gg-bounds-editor`). The following exports are removed
-from `@ggts-sh/core/interaction`: `shouldShowToolRail`,
-`ShowToolRailInput`, `boundsEditorInputForScale`, `BoundsEditorInput`,
-`BoundsEditorInputForScaleOptions`, `formatBoundsDraft`,
-`validateBoundsDraft`, `BoundsDraft`, `BoundsDraftErrors`,
-`BoundsDraftValidation`, `BoundsAxis`, `BoundsAction`,
-`BoundsInputSource`, and `PreciseBoundsApplyEvent`.
+`<GGPlot>` no longer draws buttons for its tools (`.gg-tool-rail`,
+`.gg-plot-controls`) or a form for the bounds (`.gg-bounds-editor`).
+`@ggts-sh/core/interaction` no longer exports `shouldShowToolRail`,
+`boundsEditorInputForScale`, `formatBoundsDraft`, `validateBoundsDraft`, and
+their types.
 
-Direct gestures now work without switching modes first:
+The gestures need no button:
 
-- Combining `<Inspect />` with `select="point"` keeps hover tooltips active
-  while clicks and Enter toggle point selection.
-- `select="interval"` and `zoom` arm immediately on drag without clicking a
-  toolbar button.
-- Press `Delete` or `Backspace` on the focused chart to clear the active
-  selection when point or interval selection mode is active; double-click to
-  reset brush zoom.
-- When a chart needs mode tabs, clear/reset buttons, or numeric range inputs,
-  render them in application UI and bind `tool`, `resetScales()`,
-  `setZoom()`, or `createPlotInteraction()`.
+- With `<Inspect />` and `select="point"`, a hover shows the tooltip, and a
+  click or Enter selects the point.
+- With `select="interval"` or `zoom`, a drag selects or zooms.
+- Delete or Backspace clears the selection, and a double click resets the zoom.
+
+For buttons or number fields, draw them in your page and use `tool`,
+`resetScales()`, `setZoom()`, or `createPlotInteraction()`.
+
+Before:
 
 ```svelte fragment
 <script lang="ts">
@@ -419,6 +318,8 @@ Direct gestures now work without switching modes first:
   <Inspect identity="id" />
 </GGPlot>
 ```
+
+After:
 
 ```svelte fragment
 <script lang="ts">
@@ -466,11 +367,10 @@ Direct gestures now work without switching modes first:
 
 ### Removed the `magma` sequential scheme
 
-`magma` is gone from the sequential scheme registry because its ramp was a
-near-duplicate of `inferno`. `inferno` is unchanged and remains the
-replacement. No alias is registered: a spec or helper that still names
-`magma` fails validation, so change every use rather than relying on a
-deprecation shim.
+`magma` is gone, because its colors were almost the same as those of `inferno`.
+A spec with `magma` fails the validation. Replace it in `scheme`, and in the
+`option` of `scaleColorViridisC()`, `scaleColorViridisD()`,
+`scaleColorViridisB()`, and their fill functions.
 
 ```json fragment
 // Before
@@ -486,38 +386,21 @@ deprecation shim.
 }
 ```
 
-The viridis-family constructors take the same names: replace
-`option: "magma"` with `option: "inferno"` in `scaleColorViridisC()`,
-`scaleColorViridisD()`, `scaleColorViridisB()` and their fill equivalents.
-Ordinal scales that sampled `magma` take the same substitution. The removed
-name is also gone from `SEQUENTIAL_SCHEME_NAMES`, so typed code that indexes
-the registry needs the same edit.
-
 ## 0.42 to 0.43
 
 ### ggsvelte is now ggts
 
-The seven packages move from `@ggsvelte/*` to `@ggts-sh/*`. The repository
-is `ggts-sh/ggts` and the documentation is at [ggts.sh](https://ggts.sh).
-The old npm versions remain available. PortableSpec JSON, appearance editions,
-builder names, and grammar semantics keep their existing contracts.
+The packages `@ggsvelte/*` are now `@ggts-sh/*`. A spec, the editions, and the
+names of builders and components are the same. The notes below this section use
+the old package names.
 
-Install the packages your application imports, keeping all seven on the same
-release. For example, a Svelte application with the local agent feedback loop:
+Replace the packages. Use `@ggts-sh/react` for React:
 
 ```sh complete
 npm uninstall @ggsvelte/svelte @ggsvelte/core @ggsvelte/cli @ggsvelte/skill
 npm install @ggts-sh/svelte @ggts-sh/core
 npm install --save-dev @ggts-sh/cli @ggts-sh/skill
 ```
-
-Use `@ggts-sh/react` for a React application. Core and spec can run without
-installing either framework. Update imports from `@ggsvelte/spec`,
-`@ggsvelte/core`, `@ggsvelte/compose`, `@ggsvelte/react`, and
-`@ggsvelte/svelte` to the matching `@ggts-sh/*` package.
-
-Teaching datasets now live at `@ggts-sh/core/data`; install core directly
-when importing them. `@ggts-sh/svelte/data` remains a compatibility re-export.
 
 Replace `ggsvelte-render chart.json` with `ggts render chart.json`:
 
@@ -526,38 +409,20 @@ npm exec -- ggts check chart.json
 npm exec -- ggts render chart.json > chart.svg
 ```
 
-Both commands retain JSON Lines diagnostics on stderr and the existing exit
-classes. `check` runs the rendering checks without writing SVG. The Svelte
-migration executable is now `ggts-codemod`.
-
-Point agent instructions at `node_modules/@ggts-sh/skill/SKILL.md`. The
-skill name is now `ggts`. Replace any copied skill directory with the new
-package contents; dependency upgrades do not refresh a copy. One skill covers
-the shared grammar and routes to React or Svelte references.
-
-Keep the updated lockfile, then typecheck, build, render, and verify chart
-interactions in a browser. The [complete quickstarts](/guide/getting-started)
-and [agent workflow](/guide/agents) exercise the new package names.
-
-Earlier sections describe the pre-rename releases; old names in those notes
-refer to the packages published at that time.
+- Replace `@ggsvelte/` with `@ggts-sh/` in each import.
+- Import the datasets from `@ggts-sh/core/data`.
+- Replace `ggsvelte-codemod` with `ggts-codemod`.
+- Replace each copy of the skill with the files in
+  `node_modules/@ggts-sh/skill`. The name of the skill is now `ggts`.
 
 ## 0.38 to 0.39
 
 ### Explicit Temporal registration for spec-driven charts
 
-`GGPlot` no longer installs `@js-temporal/polyfill` when its module loads.
-The numeric scatter fixture drops 59.5 KB gzip as a result.
-
-Temporal scale children such as `<ScaleXDate>`, `<ScaleYDatetime>`, and
-`<ScaleColorDate>` install full Temporal parsing and guide planning, so
-component-composed temporal charts need no source change. ISO strings with no
-explicit temporal options keep the lean UTC inference path.
-
-Charts driven through `spec` or `layers` have no temporal child to install
-the runtime. Call `installTemporal()` once before mounting when those charts
-use an explicit temporal parser, timezone, date interval, or full Temporal
-guide planning. `registerAll()` includes the same install.
+A component such as `<ScaleXDate>` installs the date functions. A chart from
+`spec` or `layers` does not. If it sets a date parser, a time zone, or a date
+interval, call `installTemporal()` once before you mount it. `registerAll()`
+includes the call. ISO dates without these options need no call.
 
 ```svelte fragment
 <script lang="ts">
@@ -590,17 +455,10 @@ guide planning. `registerAll()` includes the same install.
 
 ### Removed Tableau 10, Summer, Winter, and stone schemes
 
-Six categorical `scheme` names (and matching public `*_PALETTE` constants)
-are gone:
-
-- `tableau10`
-- `tableau_summer`, `tableau_winter`
-- `tableau_miller_stone`, `tableau_superfishel_stone`,
-  `tableau_nuriel_stone`
-
-Prefer `observable10`, `colorblind`, `Dark2`, `pander`, or another
-remaining Tableau scheme (`tableau20`, `tableau_colorblind`,
-`tableau_jewel_bright`, …), or pass an explicit `range`.
+These palettes and their `*_PALETTE` constants are gone: `tableau10`,
+`tableau_summer`, `tableau_winter`, `tableau_miller_stone`,
+`tableau_superfishel_stone`, and `tableau_nuriel_stone`. Use another palette,
+such as `observable10` or `tableau20`, or set a `range`.
 
 ```json fragment
 // Before
@@ -620,21 +478,13 @@ remaining Tableau scheme (`tableau20`, `tableau_colorblind`,
 
 ### Removed spreadsheet, Highcharts, and extra Stata schemes and themes
 
-Nine categorical `scheme` names (and the matching public `*_PALETTE` constants
-from `@ggsvelte/core`) are gone:
-
-- `stata_s1color`, `stata_s1rcolor`, `stata_mono`
-- `hc`, `hc_dark`
-- `calc`, `excel`, `excel_fill`, `excel_new`
-
-A PortableSpec that still names one of those schemes fails validation. Switch
-to a remaining scheme — `stata`, `observable10`, `Dark2`, and `pander` are
-the usual replacements — or pass an explicit `range` of hex color stops.
-
-Four chart **themes** are also gone: `stata_mono`, `calc`, `excel`, and
-`excel_new` (and their Svelte shells `ThemeStatamono`, `ThemeCalc`,
-`ThemeExcel`, `ThemeExcelnew`). Prefer `stata`, `stata_s1color`, `bw`,
-`classic`, or `minimal`.
+- These palettes and their `*_PALETTE` constants are gone: `stata_s1color`,
+  `stata_s1rcolor`, `stata_mono`, `hc`, `hc_dark`, `calc`, `excel`,
+  `excel_fill`, and `excel_new`. Use `stata`, `observable10`, `Dark2`, or
+  `pander`, or set a `range`.
+- These themes are gone: `stata_mono`, `calc`, `excel`, and `excel_new`, with
+  the components `ThemeStatamono`, `ThemeCalc`, `ThemeExcel`, and
+  `ThemeExcelnew`. Use `stata`, `stata_s1color`, `bw`, `classic`, or `minimal`.
 
 ```json fragment
 // Before: scheme / theme names that no longer validate
@@ -654,21 +504,13 @@ Four chart **themes** are also gone: `stata_mono`, `calc`, `excel`, and
 
 ### Removed Accent, Paired, Grey, Google Docs, and Tableau multi-hue schemes
 
-Eight more categorical `scheme` names (and matching public `*_PALETTE`
-constants where they existed) are gone:
-
-- `Accent`, `Paired`
-- `grey`, `gray`
-- `gdocs`
-- `tableau_green_orange_teal`, `tableau_red_blue_brown`,
-  `tableau_purple_pink_gray`
-
-Theme `gdocs` (and Svelte shell `ThemeGdocs`) is also gone. Prefer
-`minimal`, `classic`, or `bw`.
-
-`scaleColorGrey()` / `<ScaleColorGrey />` still work: they bake an explicit
-greyscale `range` (optional `start`/`end`). They no longer emit
-`scheme: "grey"`.
+- These palettes and their `*_PALETTE` constants are gone: `Accent`, `Paired`,
+  `grey`, `gray`, `gdocs`, `tableau_green_orange_teal`, `tableau_red_blue_brown`,
+  and `tableau_purple_pink_gray`.
+- The theme `gdocs` and the component `ThemeGdocs` are gone. Use `minimal`,
+  `classic`, or `bw`.
+- `scaleColorGrey()` and `<ScaleColorGrey />` still work. They set a `range` in
+  place of the scheme `grey`.
 
 ```json fragment
 // Before
@@ -690,18 +532,16 @@ greyscale `range` (optional `start`/`end`). They no longer emit
 
 ### Explicit registration for spec-driven charts
 
-Apps that declare layers with components (`<GeomPoint>`, `<GeomSmooth>`, …)
-need **no change**: each component now registers its own geom batch and
-default stat on import, and GGPlot bundles only the geoms and stats a chart
-declares. Identity charts (point, line, path, col, bar, area, rule, hline,
-vline, text, label, rect, ribbon, segment, count, blank, jitter, step) work
-out of the box as before.
+A chart with components, such as `<GeomSmooth>`, needs no edit: each component
+registers its geom and its default stat. A chart from `layers` or `spec`, or a
+call of `runPipeline()` or `renderToSVGString()`, needs `registerAll()` once at
+startup. Without it, the chart throws
+`Geom "smooth" is not registered in this build`.
 
-Apps that drive GGPlot with a `layers` prop or a `spec`, or call
-`runPipeline` / `renderToSVGString` directly, must register specialty
-geoms/stats (smooth, boxplot, violin, hex, contour, density_2d, sf, qq, …)
-explicitly. A missing registration fails loudly: `Geom "smooth" is not
-registered in this build. Call registerAll() …`.
+These geoms need no call: point, line, path, col, bar, area, rule, hline, vline,
+text, label, rect, ribbon, segment, count, blank, jitter, and step.
+
+Before:
 
 ```svelte fragment
 <script lang="ts">
@@ -725,6 +565,8 @@ registered in this build. Call registerAll() …`.
   height={320}
 />
 ```
+
+After:
 
 ```svelte fragment
 <script lang="ts">
@@ -752,23 +594,17 @@ registered in this build. Call registerAll() …`.
 />
 ```
 
-- Prefer one `registerAll()` at app startup for the pre-0.27 "full grammar"
-  behavior — grammar + Temporal + interaction candidates (also re-exported
-  from `@ggsvelte/svelte`).
-- Prefer a per-family call (`registerSmooth()`, `registerBoxplot()`, …, from
-  `@ggsvelte/core`) for granular opt-in without the full grammar.
-- Overriding `stat` to a specialty stat (e.g.
-  `<GeomPoint stat="density_2d" />`) needs that stat's register call too —
-  the component registers only its default stat.
-- Direct `@ggsvelte/core` barrel importers: the barrel is side-effect-free
-  now — `registerAll()` restores pre-0.27 import-time registration. The lean
-  `@ggsvelte/core/render` entry is unchanged (basic registration on import).
+- To register one family, call its function from `@ggsvelte/core`, such as
+  `registerSmooth()` or `registerBoxplot()`.
+- A component with another stat, such as `<GeomPoint stat="density_2d" />`, needs
+  the function of that stat.
+- An import of `@ggsvelte/core` no longer registers a geom. An import of
+  `@ggsvelte/core/render` still registers the basic geoms.
 
 ### Skill moved to @ggsvelte/skill
 
-The agent skill (`SKILL.md` + `references/`) no longer ships inside
-`@ggsvelte/svelte`. It is its own package, `@ggsvelte/skill`, versioned in
-lock-step with the rest of ggsvelte — the package root IS the skill directory:
+The agent skill is in its own package. The directory
+`node_modules/@ggsvelte/svelte/skills/ggsvelte/` is gone.
 
 ```sh fragment
 npm install --save-dev @ggsvelte/skill
@@ -776,40 +612,38 @@ npm install --save-dev @ggsvelte/skill
 cp -R node_modules/@ggsvelte/skill .claude/skills/ggsvelte
 ```
 
-Or point agents at the stable path
-`node_modules/@ggsvelte/skill/SKILL.md` directly. Re-copy on every version
-bump; dependabot (or npm-check-updates) surfaces those bumps now. Any checkout
-that previously read `node_modules/@ggsvelte/svelte/skills/ggsvelte/` must
-switch — that directory is gone.
+Copy the skill again after each update, or let the agent read
+`node_modules/@ggsvelte/skill/SKILL.md`.
 
 ## 0.22 to 0.23
 
 ### CLI moved to @ggsvelte/cli
 
-The `ggsvelte-render` bin no longer ships with `@ggsvelte/svelte`. It is
-its own package, `@ggsvelte/cli`, with no Svelte dependency — install it
-wherever the command runs (agent sandboxes above all):
+`ggsvelte-render` is in its own package, which does not need Svelte:
 
 ```sh fragment
 npm install -g @ggsvelte/cli
 # or add @ggsvelte/cli as a dependency of the project that invokes it
 ```
 
-The command name, flags, exit codes, and JSONL diagnostics are unchanged.
-`ggsvelte-codemod` still ships with `@ggsvelte/svelte`. If a sandbox image
-or CI step ran `ggsvelte-render` via the Svelte package's bin, add
-`@ggsvelte/cli` there before upgrading `@ggsvelte/svelte`.
+The options, the exit codes, and the diagnostics are the same.
+`ggsvelte-codemod` stays in `@ggsvelte/svelte`.
 
 ## 0.20 to 0.21
 
 ### Row identity on interaction
 
-Durable row identity no longer belongs on the grammar root. Ordinary charts
-omit identity entirely: the engine uses an `id` column when present, otherwise
-the **row index** (order-stable only — not reorder-safe across data refresh).
+The prop `key` of `<GGPlot>` is deprecated. It still works and gives the hint
+`DEPRECATED_PLOT_PROP`. Name the field on the part that uses it:
 
-Custom durable identity (non-`id` natural keys, composite accessors, pin
-rebind across reorder) lives on interaction surfaces:
+- `<Inspect identity="country" />`
+- `select={{ type: "point", identity: "country" }}`
+- `createPlotInteraction({ identity: "country" })` for linked charts
+
+Without a name, ggts uses the column `id`. If there is no such column, it uses
+the row number, which changes when the order of the rows changes.
+
+Before:
 
 ```svelte fragment
 <script lang="ts">
@@ -828,6 +662,8 @@ rebind across reorder) lives on interaction surfaces:
 </GGPlot>
 ```
 
+After:
+
 ```svelte fragment
 <script lang="ts">
   import { GeomPoint, GGPlot, Inspect } from "@ggsvelte/svelte";
@@ -845,23 +681,14 @@ rebind across reorder) lives on interaction surfaces:
 </GGPlot>
 ```
 
-- Prefer `<Inspect identity="…" />` or `inspect={{ identity: "…" }}` when
-  inspect is enabled.
-- Prefer `select={{ type: "point", identity: "…" }}` (or interval) when
-  selection owns the key without inspect.
-- Prefer `createPlotInteraction({ identity: "…" })` when linked plots share
-  one controller and the same identity field.
-- Resolution order: Inspect → Select → controller → deprecated `key` →
-  auto `id` → row index.
-- `<GGPlot key>` still dual-reads through 0.21.x and emits
-  `DEPRECATED_PLOT_PROP`; it is removed in 0.22.0.
-
 ## 0.18 to 0.19
 
 ### Legend focus on GuideLegend
 
-Discrete legend focus is no longer a plot-host capability prop. Opt in on the
-guide child that owns the aesthetic:
+The prop `legendFocus` of `<GGPlot>` is deprecated. It still works and gives the
+hint `DEPRECATED_PLOT_PROP`. Set `focus` on the legend of the channel.
+
+Before:
 
 ```svelte fragment
 <script lang="ts">
@@ -884,6 +711,8 @@ guide child that owns the aesthetic:
 </GGPlot>
 ```
 
+After:
+
 ```svelte fragment
 <script lang="ts">
   import { GeomPoint, GGPlot, GuideLegend } from "@ggsvelte/svelte";
@@ -901,20 +730,19 @@ guide child that owns the aesthetic:
 </GGPlot>
 ```
 
-- `focus` accepts `true` or `{ preview?: boolean }` (same shape as the old
-  plot prop). It is host-only — not a PortableSpec / `guideLegend()` field.
-- Only channels with an active `<GuideLegend focus>` get interactive legend
-  targets. Enable multiple aesthetics with multiple GuideLegend children.
-- A focus-only GuideLegend (no presentation options) does not force
-  `type: "legend"`, so continuous colour scales keep their colorbar.
-- `<GGPlot legendFocus>` still works plot-wide through 0.19.x and emits
-  `DEPRECATED_PLOT_PROP`; it is removed in 0.20.0.
-- Handlers stay plot-level: `onlegendfocus`, `oninteraction`, and `key`.
+- `focus` is `true` or `{ preview?: boolean }`. It is a prop of the component and
+  not a field of a spec.
+- Each channel needs its own `<GuideLegend focus />`.
+- A `<GuideLegend focus />` without other options keeps the color bar of a
+  continuous scale.
+- `onlegendfocus` and `oninteraction` stay on `<GGPlot>`.
 
 ### Legend filter on GuideLegend
 
-Discrete legend filter is no longer a plot-host capability prop. Opt in on the
-guide child that owns the aesthetic:
+The prop `legendFilter` of `<GGPlot>` is deprecated. It still works and gives the
+hint `DEPRECATED_PLOT_PROP`. Set `filter` on the legend of the channel.
+
+Before:
 
 ```svelte fragment
 <script lang="ts">
@@ -937,6 +765,8 @@ guide child that owns the aesthetic:
 </GGPlot>
 ```
 
+After:
+
 ```svelte fragment
 <script lang="ts">
   import { GeomPoint, GGPlot, GuideLegend } from "@ggsvelte/svelte";
@@ -954,68 +784,29 @@ guide child that owns the aesthetic:
 </GGPlot>
 ```
 
-- `filter` accepts `true` or `{ mode?, multiple? }` (same shape as the old
-  plot prop). It is host-only — not a PortableSpec / `guideLegend()` field.
-- Only channels with an active `<GuideLegend filter>` get filter checkboxes.
-  Enable multiple aesthetics with multiple GuideLegend children.
-- A filter-only GuideLegend (no presentation options) does not force
-  `type: "legend"`, so continuous colour scales keep their colorbar.
-- `<GGPlot legendFilter>` still works plot-wide through 0.19.x and emits
-  `DEPRECATED_PLOT_PROP`; it is removed in 0.20.0.
-- Handlers stay plot-level: `onlegendfilter`, `oninteraction`, and `key`.
-- Focus and filter coexist on one GuideLegend:
-  `<GuideLegend channel="color" focus filter />`.
-
-## 0.11 to 0.12
-
-### Manual color domain/range diagnostic code
-
-Validation used to emit the code `scale-manual-domain-range` when a manual
-color/fill scale had mismatched domain and range lengths. It now emits
-`color-manual-domain-range` — the same string the pipeline already used —
-so agents and the error-reference page have one name for that fault.
-
-If your tooling matches `SpecError.code` or docs anchors by string, update:
-
-- code: `scale-manual-domain-range` → `color-manual-domain-range`
-- docs anchor: `#scale-manual-domain-range` → `#color-manual-domain-range`
-  (pipeline entry is now `#color-manual-domain-range-pipeline` when both
-  sources appear on the page)
-
-Pipeline-only and validation-only catalogs remain separate objects, but dual
-codes share one prose source in `@ggsvelte/spec`. `PIPELINE_ERROR_CATALOG`
-is also exported from `@ggsvelte/spec` (and still re-exported from
-`@ggsvelte/core`).
+- `filter` is `true` or `{ mode?, multiple? }`. It is a prop of the component and
+  not a field of a spec.
+- Each channel needs its own `<GuideLegend filter />`. One legend can have `focus`
+  and `filter`.
+- A `<GuideLegend filter />` without other options keeps the color bar of a
+  continuous scale.
+- `onlegendfilter` and `oninteraction` stay on `<GGPlot>`.
 
 ## 0.12 to 0.13
 
 ### Grammar props removed from `<GGPlot>`
 
-The seven grammar props deprecated in 0.11.0 — `theme`, `scales`, `coord`,
-`facet`, `labs`, `guides`, and `legend` — are **removed** from
-`<GGPlot>` in 0.13.0. Compose them only as declaration-only children. The
-`ggsvelte-codemod` still rewrites old source that uses the prop form.
-
-`LayerDescriptor` is removed; use `MarkLayerDescriptor`.
+The props `theme`, `scales`, `coord`, `facet`, `labs`, `guides`, and `legend` are
+gone. Use [child components](/guide/upgrading#0-10-to-0-11). The
+[codemod](/guide/upgrading#migrate-the-grammar-props-with-the-codemod) makes the
+edit. `LayerDescriptor` is now `MarkLayerDescriptor`.
 
 ### `normalize()` returns the post-normalize geom union
 
-`normalize()` rewrites five convenience geoms to a canonical name —
-`histogram` to `bar`, `freqpoly` to `line`, `jitter` to `point`,
-`hline` and `vline` to `rule`. Its declared return type used to name all
-49 geoms anyway, so nothing could tell which 44 actually reach the pipeline.
-
-It now returns `NormalizedSpec`, whose layers are `NormalizedLayerSpec` —
-the same shape, minus the five names normalize has already removed. Alongside
-it, `@ggsvelte/spec` exports `ALIAS_GEOMS`, `GEOM_ALIASES`,
-`AliasGeomName` and `NormalizedGeomName`.
-
-Authored specs are unaffected: `PortableSpec` and the published JSON Schema
-still accept every one of the 49 names, and `geom: "histogram"` works exactly
-as before.
-
-One kind of caller changes. Code that reads geoms back off a normalized spec
-and expects all 49 now sees 44:
+`normalize()` replaces five geoms: `histogram` becomes `bar`, `freqpoly` becomes
+`line`, `jitter` becomes `point`, and `hline` and `vline` become `rule`. Its
+result now has the type `NormalizedSpec`, without these five names. A spec can
+use them as before, and the type `PortableSpec` still fits the result.
 
 ```ts fragment
 // Before — the "histogram" arm was reachable in the type, never at runtime.
@@ -1031,17 +822,21 @@ for (const layer of spec.layers) {
 }
 ```
 
-Annotating the result as `PortableSpec` still compiles, so passing a
-normalized spec on to anything that takes one needs no change.
+## 0.11 to 0.12
+
+### Manual color domain/range diagnostic code
+
+`validate()` gives the code `color-manual-domain-range` in place of
+`scale-manual-domain-range`. Replace the old code where you compare
+`error.code`.
 
 ## 0.10 to 0.11
 
 ### Compose the theme as a child layer
 
-The `theme` prop on `<GGPlot>` was deprecated in 0.11.0 and **removed in
-0.13.0**. Compose the theme as a declaration-only child — named shells
-for every built-in theme, or the generic `<Theme>` escape hatch for dynamic
-names and role overrides.
+Replace the prop `theme` with a component. Each built-in theme has one, such as
+`<ThemeDark />`. `<Theme>` takes a name from a variable, and changes to single
+parts. 0.13 removes the prop.
 
 Before:
 
@@ -1084,23 +879,17 @@ After:
 </GGPlot>
 ```
 
-`LayerDescriptor` was renamed to `MarkLayerDescriptor` in 0.11.0 and the
-alias was removed in 0.13.0.
+`LayerDescriptor` is now `MarkLayerDescriptor`.
 
 ### Compose scales as child layers
 
-The `scales` prop on `<GGPlot>` was deprecated in 0.11.0 and **removed in
-0.13.0**. Compose scales as declaration-only children — named shells
-for every color/fill helper (`<ScaleColorDiscrete/>`, `<ScaleFillManual/>`,
-British `Colour` aliases, …), or the generic `<Scale value={…}>` escape hatch
-for raw fragments and computed scales. Two children on one channel emit a
-`DUPLICATE_SCALE_CHANNEL` advisory (last child still wins).
+Replace the prop `scales` with a component for each scale, such as
+`<ScaleColorDiscrete />`, or with `<Scale value={…} />`. 0.13 removes the prop.
 
-Named shells route through the matching helpers, so migrating a raw fragment
-like `scales={{color:{scheme:"colorblind"}}}` to
-`<ScaleColorDiscrete scheme="colorblind"/>` adds `type:"ordinal"` to the
-PortableSpec (rendering is unchanged). Use `<Scale value={…}>` when you need
-byte-identical PortableSpec.
+- A component adds the `type` of the scale to the spec. `<Scale value={…} />`
+  keeps the spec as it is.
+- If two components set one channel, the last one counts. The chart gives the
+  hint `DUPLICATE_SCALE_CHANNEL`.
 
 Before:
 
@@ -1155,75 +944,57 @@ After:
 </GGPlot>
 ```
 
-`PlotDiagnostic` also widens to include `CompositionDiagnostic`
-(`DUPLICATE_SCALE_CHANNEL`, `DUPLICATE_PLOT_LAYER`). Exhaustive `switch` on
-`.code` needs new arms; handlers annotated `PlotDiagnostic` keep compiling.
+`PlotDiagnostic` has the new codes `DUPLICATE_SCALE_CHANNEL` and
+`DUPLICATE_PLOT_LAYER`. A `switch` that covers each `code` needs both.
 
 ### Compose coord as a child layer
 
-The `coord` prop on `<GGPlot>` was deprecated in 0.11.0 and **removed in
-0.13.0**. Compose the coordinate system as a declaration-only child —
-`<CoordFlip/>`, `<CoordFixed/>` / `<CoordEqual/>`, `<CoordTransform/>`,
-`<CoordCartesian/>`, or the generic `<Coord value={…}>` escape hatch. Two
-coord children emit a `DUPLICATE_PLOT_LAYER` advisory (last child still wins).
+Replace the prop `coord` with `<CoordFlip />`, `<CoordFixed />`,
+`<CoordTransform />`, `<CoordCartesian />`, or `<Coord value={…} />`. 0.13
+removes the prop. Of two components, the last one counts, with the hint
+`DUPLICATE_PLOT_LAYER`.
 
 ### Compose facet as a child layer
 
-The `facet` prop on `<GGPlot>` was deprecated in 0.11.0 and **removed in
-0.13.0**. Compose facets as declaration-only children — `<FacetWrap
-field="g"/>`, `<FacetGrid rows="a" cols="b"/>`, or the complete
-`<Facet wrap={…} />` surface. Keep `strip` nested
-(`strip={{position,show}}`). Two facet children emit a
-`DUPLICATE_PLOT_LAYER` advisory (last child still wins). Bare `<Facet/>`
-with no wrap/rows/cols fails validation (`facet-form-missing`).
+Replace the prop `facet` with `<FacetWrap field="g" />`,
+`<FacetGrid rows="a" cols="b" />`, or `<Facet wrap={…} />`. 0.13 removes the prop.
+`strip` is still an object: `strip={{ position, show }}`. Of two components, the
+last one counts, with the hint `DUPLICATE_PLOT_LAYER`.
 
 ### Compose labs as a child layer
 
-The `labs` prop on `<GGPlot>` was deprecated in 0.11.0 and **removed in
-0.13.0**. Compose labels as a declaration-only child —
-`<Labs title="Sales" subtitle="FY25" x="Quarter" color="Region"/>`. There is
-no `<Labs value={…}>` escape hatch because Labs is a flat bag of strings:
-`<Labs {...computed} />` already covers the computed case.
-
-labs is a MERGE family: two `<Labs/>` children setting different keys both
-survive. Two children setting the SAME key emit a `DUPLICATE_MERGE_KEY`
-advisory and the later one wins.
+Replace the prop `labs` with `<Labs title="Sales" x="Quarter" />`. 0.13 removes
+the prop. For computed labels, use `<Labs {...labels} />`. Two `<Labs />` with
+different keys both count. For the same key, the last one counts, with the hint
+`DUPLICATE_MERGE_KEY`.
 
 ### Compose guides as child layers
 
-The `guides` prop on `<GGPlot>` was deprecated in 0.11.0 and **removed in
-0.13.0**. Guides are keyed by aesthetic, so the child form is one shell per
-guide TYPE taking a `channel` prop — the aesthetic is a key, never part of the
-component name: `<GuideAxis channel="x" showTicks={false}/>`,
-`<GuideLegend channel="color" position="bottom"/>`,
-`<GuideColorbar channel="fill"/>`, `<GuideColorsteps channel="color"/>`,
-`<GuideNone channel="size"/>`, plus `<Guides value={…}>` for raw or computed
-guide bags.
+Replace the prop `guides` with a component for each channel. 0.13 removes the
+prop.
 
-guides is a MERGE family keyed by channel, but the value AT a channel is
-replaced whole. Two guide children on one channel emit a
-`DUPLICATE_MERGE_KEY` advisory (last child still wins). A top-level guide
-child still wins over a scale-local `guide` on the same channel.
+- `<GuideAxis channel="x" showTicks={false} />`
+- `<GuideLegend channel="color" position="bottom" />`
+- `<GuideColorbar channel="fill" />`
+- `<GuideColorsteps channel="color" />`
+- `<GuideNone channel="size" />`
+- `<Guides value={…} />` for an object with more than one channel
 
-The shells carry no scale knowledge and do not guess: `<GuideColorbar/>` over
-a discrete color scale fails loudly rather than silently degrading to a legend.
+Of two components for one channel, the last one counts, with the hint
+`DUPLICATE_MERGE_KEY`. A component wins over the `guide` of a scale.
+`<GuideColorbar />` on a discrete scale throws an error.
 
 ### Compose legend as a child layer
 
-The `legend` prop on `<GGPlot>` was deprecated in 0.11.0 and **removed in
-0.13.0**. Compose it as `<Legend order="sorted"/>`.
-
-`<Legend order>` is the plot-wide entry-SORT enum
-(`"stable-domain"` | `"present-first-seen"` | `"sorted"`); ordering never
-changes color assignments. It is NOT `<GuideLegend order={2}/>`, which is a
-per-aesthetic INTEGER placement rank. Same word, unrelated concepts — the two
-compose independently on one plot.
+Replace the prop `legend` with `<Legend order="sorted" />`. 0.13 removes the
+prop. This `order` sorts the entries: `"stable-domain"`, `"present-first-seen"`,
+or `"sorted"`. The `order` of `<GuideLegend />` is a number, and it places the
+legend among the other legends.
 
 ### Migrate the grammar props with the codemod
 
-All seven grammar props above move mechanically, so `@ggsvelte/svelte` ships a
-codemod. It is opt-in and prints a diff by default — it writes nothing until
-you pass `--write`:
+The codemod in `@ggsvelte/svelte` replaces the seven props. It prints a diff.
+With `--write`, it changes the files:
 
 ```bash complete
 # see what would change
@@ -1233,39 +1004,20 @@ npx ggsvelte-codemod src
 npx ggsvelte-codemod --write src
 ```
 
-It rewrites `facet`, `coord`, `scales`, `guides`, `legend`, `theme` and
-`labs` into their child layers and adds the components to the
-`@ggsvelte/svelte` import that already provided `GGPlot`. Migrated children are
-inserted BEFORE any child the file already had, because props apply before
-children — so a hand-written `<ScaleColorDiscrete/>` keeps winning over a
-migrated `scales` prop exactly as it did before.
-
-The rewrite is meaning-preserving, never a style rewrite. It targets the
-generic escape hatches (`<Coord value={…}/>`, `<Scale value={…}/>`,
-`<Guides value={…}/>`) rather than the named shells this guide recommends by
-hand: for scales the named form is not byte-identical (`normalize()` does not
-infer a scale `type`), so choosing it is a judgment call the tool does not
-make for you. Flat prop bags become named props —
-`labs={{ title: "Sales" }}` → `<Labs title="Sales"/>` — falling back to
-`<Labs {...expr}/>` for anything it cannot expand losslessly.
-
-One shape is deliberately left alone: `theme={expr}` where `expr` is not a
-string literal. `theme` accepts `ThemeName | ThemeSpec` and `<Theme>` has no
-`value` hatch, so routing a dynamic value needs a human. Those sites are
-printed as `manual change required` with a link back to this guide — the tool
-reports them rather than half-migrating them.
-
-Two more things worth knowing: the codemod only touches files that import
-`GGPlot` from `@ggsvelte/svelte` (a `GGPlot` of your own is never rewritten),
-and it edits only the ranges it changes, so run your formatter afterwards if
-you keep multi-line open tags.
+- It reads the files that import `GGPlot` from `@ggsvelte/svelte`.
+- It writes `<Scale value={…} />`, `<Coord value={…} />`, and
+  `<Guides value={…} />`, because these keep the spec as it is.
+- It places them before the other children, so a component that you wrote still
+  wins.
+- It does not change a `theme` from a variable. It prints
+  `manual change required` with the line.
+- Run your formatter after it.
 
 ### Diagnostic handlers receive `PlotDiagnostic`
 
-`ondiagnostic` now receives the `PlotDiagnostic` union
-(`InteractionDiagnostic | DeprecationDiagnostic`). Explicitly annotated
-handlers that named `InteractionDiagnostic` alone need a one-line type
-widening; inline arrow props continue to infer.
+`ondiagnostic` receives a `PlotDiagnostic`: an `InteractionDiagnostic` or a
+`DeprecationDiagnostic`. Change the type in a handler that names only
+`InteractionDiagnostic`.
 
 Before:
 
@@ -1319,18 +1071,72 @@ After:
 </GGPlot>
 ```
 
+## 0.8 to 0.9
+
+### Constrain the data rectangle instead of the outer box
+
+Replace the CSS `aspect-ratio` around a chart with `<CoordFixed />`. The CSS sets
+the ratio of the whole chart, so the axes and the legend change the ratio of the
+panel. `<CoordFixed />` sets the ratio of the panel.
+
+Before:
+
+```svelte fragment
+<script lang="ts">
+  import { GGPlot, GeomLine } from "@ggsvelte/svelte";
+
+  // Before 0.9, an outer CSS aspect ratio could not preserve data-unit lengths
+  // after axes, titles, and guides consumed chart space.
+  const circle = [
+    { x: 1, y: 0 },
+    { x: 0, y: 1 },
+    { x: -1, y: 0 },
+    { x: 0, y: -1 },
+    { x: 1, y: 0 },
+  ];
+</script>
+
+<div style="aspect-ratio: 1">
+  <GGPlot data={circle} aes={{ x: "x", y: "y" }}>
+    <GeomLine />
+  </GGPlot>
+</div>
+```
+
+After:
+
+```svelte fragment
+<script lang="ts">
+  import { CoordFixed, GGPlot, GeomLine } from "@ggsvelte/svelte";
+
+  // Since 0.9, constrain the measured data rectangle instead of the outer box.
+  const circle = [
+    { x: 1, y: 0 },
+    { x: 0, y: 1 },
+    { x: -1, y: 0 },
+    { x: 0, y: -1 },
+    { x: 1, y: 0 },
+  ];
+</script>
+
+<GGPlot data={circle} aes={{ x: "x", y: "y" }}>
+  <GeomLine />
+  <CoordFixed />
+</GGPlot>
+```
+
+A chart with `<CoordFixed />` and the facet scales `"free"`, `"free_x"`, or
+`"free_y"` throws an error. Use `"fixed"`.
+
 ## 0.7 to 0.8
 
 ### Map style semantics instead of precomputing outputs
 
-Mapped `size`, `linewidth`, and `alpha` now train and render complete
-scales. `shape` and `linetype` now use closed finite symbol sets. Remove
-application-side radius, opacity, stroke-width, and dash lookup columns when
-they only existed to compensate for ignored style mappings. Map the semantic
-source field and select a scale family instead.
+`size`, `linewidth`, and `alpha` now have a scale, and `shape` and `linetype`
+have a fixed set of values. Map the field of the data. Remove a column that holds
+a computed radius, width, opacity, or dash.
 
-Before 0.8, applications commonly precomputed a point radius and passed it
-through identity:
+Before:
 
 ```svelte fragment
 <script lang="ts">
@@ -1357,7 +1163,7 @@ through identity:
 </Plot>
 ```
 
-In 0.8, keep the source measure and let the scale interpolate in symbol area:
+After:
 
 ```svelte fragment
 <script lang="ts">
@@ -1381,25 +1187,20 @@ In 0.8, keep the source measure and let the scale interpolate in symbol area:
 </GGPlot>
 ```
 
-Review implicit grouping on line, area, smooth, errorbar, and boxplot layers.
-Discrete and binned style mappings now split groups, as color/fill mappings do;
-continuous numeric styles do not. If a discrete style is descriptive rather
-than structural, author an explicit `group` mapping. Shape/linetype do not
-silently interpolate quantitative values: use `type: "binned"` or move the
-measure to a numeric style channel.
-
-A mapped `alpha` is now the complete authored opacity aesthetic; it is not
-multiplied by a competing scalar geom `alpha` parameter. Remove that scalar
-parameter and set the mapped scale's `range` when you need a lower opacity
-ceiling.
+- A style of a discrete or binned field now splits the groups of a line, an area,
+  a smooth, an error bar, and a boxplot, as a color does. To keep the groups, map
+  `group`.
+- For numbers, `shape` and `linetype` need `type: "binned"`.
+- A mapped `alpha` replaces the parameter `alpha` of the geom. Set the `range` of
+  the scale for a lower opacity.
 
 ### Move guide layout into the guide API
 
-Automatic non-position guides now move below the chart when the viewport is at
-most 480px or a right guide would leave less than 320px of readable panel.
-Bottom colorbars/colorsteps are horizontal and discrete keys wrap without
-shrinking text. If an application positioned or hid the old fixed right legend
-with surrounding CSS, remove that workaround and author portable guide intent:
+A legend moves below the chart if the chart is not wider than 480 px, or if the
+panel would be narrower than 320 px. Remove CSS that moves or hides the legend,
+and set its position on the component.
+
+Before:
 
 ```svelte fragment
 <script lang="ts">
@@ -1417,7 +1218,7 @@ with surrounding CSS, remove that workaround and author portable guide intent:
 </GGPlot>
 ```
 
-In 0.8, declare the alternate presentation directly:
+After:
 
 ```svelte fragment
 <script lang="ts">
@@ -1436,87 +1237,19 @@ In 0.8, declare the alternate presentation directly:
 </GGPlot>
 ```
 
-Top-level `guides` override scale-local `guide` settings. Use
-`guideNone()` for suppression and `force: true` only when an identity or
-single-value manual guide is intentional. Guide appearance does not alter scale
-domains or assignments. Exact discrete entries remain focus/filter targets;
-numeric guide ticks and bins remain representative and non-interactive.
-
-## 0.8 to 0.9
-
-### Constrain the data rectangle instead of the outer box
-
-Before 0.9, CSS `aspect-ratio` on a chart wrapper constrained the complete SVG.
-Axes, titles, and guides still changed the inner panel ratio, so equal data
-units could render at unequal physical lengths:
-
-```svelte fragment
-<script lang="ts">
-  import { GGPlot, GeomLine } from "@ggsvelte/svelte";
-
-  // Before 0.9, an outer CSS aspect ratio could not preserve data-unit lengths
-  // after axes, titles, and guides consumed chart space.
-  const circle = [
-    { x: 1, y: 0 },
-    { x: 0, y: 1 },
-    { x: -1, y: 0 },
-    { x: 0, y: -1 },
-    { x: 1, y: 0 },
-  ];
-</script>
-
-<div style="aspect-ratio: 1">
-  <GGPlot data={circle} aes={{ x: "x", y: "y" }}>
-    <GeomLine />
-  </GGPlot>
-</div>
-```
-
-Since 0.9, remove that wrapper workaround and author the coordinate directly:
-
-```svelte fragment
-<script lang="ts">
-  import { CoordFixed, GGPlot, GeomLine } from "@ggsvelte/svelte";
-
-  // Since 0.9, constrain the measured data rectangle instead of the outer box.
-  const circle = [
-    { x: 1, y: 0 },
-    { x: 0, y: 1 },
-    { x: -1, y: 0 },
-    { x: 0, y: -1 },
-    { x: 1, y: 0 },
-  ];
-</script>
-
-<GGPlot data={circle} aes={{ x: "x", y: "y" }}>
-  <GeomLine />
-  <CoordFixed />
-</GGPlot>
-```
-
-`coordFixed({ ratio: 1 })` measures the trained data rectangle after chart
-chrome is allocated and letterboxes it without distortion. Fixed aspect now
-rejects `facet.scales` values `"free"`, `"free_x"`, and `"free_y"`; switch those
-facets to `"fixed"` or remove the fixed coordinate rather than presenting a
-false shared physical scale.
+- `guides` of a spec wins over the `guide` of a scale.
+- `guideNone()` removes a guide. `force: true` shows the legend of an identity
+  scale, or of a manual scale with one value.
 
 ## 0.6 to 0.7
 
 ### Choose explicit color/fill families
 
-Color/fill now exposes complete continuous, discrete, binned, transformed,
-temporal, manual, and identity helpers. Existing `ordinal` and `sequential`
-JSON remains canonical. Review charts that relied on implicit continuous
-clamping: with an explicit domain, the default `oob: "censor"` now uses
-`unknownValue`; opt into `oob: "squish"` to clamp deliberately.
+A color scale with a `domain` now gives a value outside it the color
+`unknownValue`. Before, the value had the color of the nearest limit. Set
+`oob="squish"` for the old result.
 
-Use `type: "binned"` plus semantic `breaks` for colorsteps. Manual scales
-require one range color per explicit domain value and never recycle extras.
-Identity scales accept validated hex source values and suppress their guide by
-default. Replace ad-hoc preprocessing with `scaleColorDate`/
-`scaleColorDatetime` and an explicit parser when date order is ambiguous.
-
-Before 0.7, an explicit continuous color domain clamped implicitly:
+Before:
 
 ```svelte fragment
 <script lang="ts">
@@ -1542,7 +1275,7 @@ Before 0.7, an explicit continuous color domain clamped implicitly:
 </Plot>
 ```
 
-In 0.7, opt into clamping when it is the intended encoding:
+After:
 
 ```svelte fragment
 <script lang="ts">
@@ -1565,27 +1298,25 @@ In 0.7, opt into clamping when it is the intended encoding:
 </GGPlot>
 ```
 
-`RenderModel.guidePlans` now includes serializable `discrete`, `colorbar`,
-and `colorsteps` plans beside axes. Code that assumed every plan was an axis
-must narrow on `plan.type === "axis"` before reading axis-only fields.
+- For color steps, use `type: "binned"` with `breaks`.
+- A manual scale needs one color for each value of its domain.
+- An identity scale reads hex colors, and has no legend by default.
+- `scaleColorDate` and `scaleColorDatetime` read dates. Set a parser if the order
+  of day and month is not clear.
+- `RenderModel.guidePlans` also has plans of the types `discrete`, `colorbar`, and
+  `colorsteps`. Check `plan.type === "axis"` before you read the fields of an
+  axis.
 
 ## 0.5 to 0.6
 
 ### Move position transforms before statistics
 
-Position transforms now follow ggplot2 staging: parsing, source-limit OOB, and
-the scale transform happen before statistics and positions. The old late
-projection produced incorrect smooths, bins, densities, summaries, and
-boxplots. This is the pre-1.0 semantic-correctness exception in decision 0015;
-there is no legacy staging switch.
+A log or square root scale now changes the values before the statistics. Smooths,
+bins, densities, summaries, and boxplots on such a scale have other results.
+Compare these charts. `type: "log"` still validates, and a normalized spec has
+`type: "linear", transform: "log10"`.
 
-Authored `type: "log"` still validates, but canonical specs now store
-`type: "linear", transform: "log10"`. Prefer the explicit transform or
-`scaleXLog10`/`scaleYLog10` helpers. A codemod would only rewrite spelling
-and cannot decide whether changed statistics are intended, so migration remains
-a manual chart review.
-
-Before 0.6, this fit used the old late log projection:
+Before:
 
 ```svelte fragment
 <script lang="ts">
@@ -1613,10 +1344,7 @@ Before 0.6, this fit used the old late log projection:
 </Plot>
 ```
 
-In 0.6, make the pre-stat transform and limit policy explicit, then compare the
-fit with the intended analysis. The zero expansion below restores flush bounds;
-the new default for non-temporal continuous and binned scales is 5%
-multiplicative display expansion, including pinned domains.
+After:
 
 ```svelte fragment
 <script lang="ts">
@@ -1647,46 +1375,37 @@ multiplicative display expansion, including pinned domains.
 </GGPlot>
 ```
 
+A continuous scale without dates now has a margin of 5% on each side, also with a
+`domain`. The `expand` in the example removes it.
+
 ### Review limits, zoom, and transformed units
 
-A pinned `domain` is now an unexpanded source limit. The default
-`oob: "censor"` removes out-of-limit values before stats;
-`oob: "squish"` clamps them before transform/stats. Brush zoom writes a
-semantic domain with `nice: false` and zero expansion, so it intentionally
-re-runs stats on the zoomed subset rather than acting like a post-stat
-coordinate crop. Use a wider scale domain or squish only when that is the
-intended analysis; a future coordinate-transform API owns visual-only zoom.
-
-Position offsets and stack totals are transformed-space units. Under log10 or
-sqrt, numeric `stat_bin` `binwidth`, `boundary`, and `center` are also
-transformed-space units: for example log10 `boundary: 0` means semantic 1,
-not `log10(0)`.
+- `domain` limits the data. `oob: "censor"`, the default, removes the values
+  outside it before the statistics. `oob: "squish"` moves them to the limit.
+- A brush zoom sets the domain, so the statistics use the rows in view.
+- Offsets, stack totals, and the `binwidth`, `boundary`, and `center` of
+  `stat_bin` have the units of the transformed scale. On a log10 scale,
+  `boundary: 0` is the value 1.
 
 ### Update scale and interaction inspection
 
-Continuous log10/sqrt scales no longer report trained `type: "log"`.
-`RenderModel.scales`, `AxisGuidePlan`, interval selections, and precise
-bounds use family-plus-transform contracts:
+`RenderModel.scales`, `AxisGuidePlan`, and interval selections no longer have the
+type `"log"`:
 
 ```text fragment
 scale type / guide scaleType / interval kind: "linear"
 transform: "identity" | "log10" | "sqrt"
 ```
 
-Reject or migrate transient snapshots containing `kind: "log"`; pre-1.0
-interaction snapshots do not have a compatibility branch. Keep semantic
-source-space domains and apply the named transform exactly once.
+Discard a saved selection that has `kind: "log"`.
 
 ## 0.2 to 0.3
 
 ### Replace custom hit indexes with CandidateStore
 
-The experimental `buildHitIndex` export and its `SceneHitIndex` types have been
-removed. Every render model already owns a lazy `CandidateStore` with the same exact
-geometry hit behavior, so custom browser hosts no longer build and retain a second
-spatial index.
+`buildHitIndex` and the `SceneHitIndex` types are gone. Use `model.candidates`.
 
-Before 0.3:
+Before:
 
 ```ts fragment
 import { buildHitIndex } from "@ggsvelte/core/dom";
@@ -1695,9 +1414,7 @@ const hitIndex = buildHitIndex(model.scene);
 const hit = hitIndex.hitTest(plotX, plotY);
 ```
 
-In 0.3, use the model-owned candidate identity directly. `hitTest()` follows
-paint order, honors panel clipping, and returns `CandidateFacts`. Rectangle
-queries remain available as `model.candidates.queryRect(...)` candidate ids.
+After:
 
 ```svelte fragment
 <script lang="ts">
@@ -1736,25 +1453,19 @@ queries remain available as `model.candidates.queryRect(...)` candidate ids.
 <p>{hitRow === null ? "No hit" : `Row ${hitRow}`}</p>
 ```
 
-For a separately constructed scene, call `buildCandidateStore(scene, {
-hitTolerance })` from `@ggsvelte/core`. The old tolerance default remains 3
-plot pixels.
+- `hitTest()` follows the paint order and the edges of the panel.
+- `model.candidates.queryRect(...)` returns the ids in a rectangle.
+- For a scene without a model, call `buildCandidateStore(scene, { hitTolerance })`
+  from `@ggsvelte/core`. The default is 3 px.
 
 ## 0.1 to 0.2
 
-No source changes are required: every 0.1 prop, callback, and export keeps
-working in 0.2. One environment requirement changed: the `svelte` peer
-dependency floor rose from `^5.29.0` to `^5.33.1`, so upgrade Svelte first.
-The additions below are optional to adopt.
+The source needs no edit. Svelte must be 5.33.1 or later.
 
 ### Optional: shared interaction state with a controller
 
-0.2 adds `createPlotInteraction` for linked views: selection, emphasis, and
-zoom state shared across plots, controls, and tables. Chart-local props and
-callbacks remain fully supported — reach for a controller only when more than
-one surface consumes the same interaction state.
-
-Chart-local (unchanged from 0.1):
+`createPlotInteraction` shares a selection, a highlight, and a zoom between
+charts, controls, and tables. A chart without it works as in 0.1:
 
 ```svelte fragment
 <script lang="ts">
@@ -1785,7 +1496,7 @@ Chart-local (unchanged from 0.1):
 <p>{selection === null ? 0 : selection.keys.length} selected</p>
 ```
 
-Shared controller (new in 0.2, optional):
+With a shared controller:
 
 ```svelte fragment
 <script lang="ts">
@@ -1820,16 +1531,12 @@ Shared controller (new in 0.2, optional):
 ```
 
 See the [linked views example](/examples/interaction/linked-views) and
-[Interactions](/guide/interactions) for the full controller contract.
+[Interactions](/guide/interactions).
 
 ### Deprecated type aliases
 
-Unchanged in 0.2: these pre-0.1 names have been deprecated since 0.1.0 and
-still compile. Replace them when convenient:
+These names are deprecated since 0.1.0, and still compile:
 
 - `BrushSelection` → `IntervalSelection`
 - `TooltipContext` → `PlotInspectionChange`
 - `ZoomDomains` → `ReadonlyZoomDomains`
-
-See [Interactions](/guide/interactions) for current options, event shapes,
-and identity requirements.

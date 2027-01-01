@@ -49,7 +49,8 @@ describe("llms surfaces", () => {
   it("gives an agent the text of a guide with the schema, the skill, and the index", () => {
     for (const page of GUIDE_PAGES) {
       const markdown = buildGuideMarkdown(page, FACTS);
-      expect(markdown.startsWith(page.markdown.trim().split("\n")[0]!)).toBe(true);
+      const title = page.markdown.split("\n")[0]!.replace(/ \{#.*\}$/, "");
+      expect(markdown.split("\n")[0]).toBe(title);
       for (const link of [
         "(https://preview.example/schema/v1.json)",
         "(https://preview.example/llms.txt)",

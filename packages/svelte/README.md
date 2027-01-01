@@ -108,8 +108,8 @@ npm exec --package=@ggts-sh/svelte -- ggts-codemod --write src  # apply
 ```
 
 Shapes it will not rewrite mechanically are printed as `manual change
-required` with a link to the [upgrading
-guide](https://ggts.sh/guide/upgrading), never half-migrated.
+required` with a link to the [notes for
+0.x](https://ggts.sh/guide/upgrading), and the codemod does not change them.
 
 ## Links
 
@@ -117,7 +117,7 @@ guide](https://ggts.sh/guide/upgrading), never half-migrated.
 - [Getting started](https://ggts.sh/guide/getting-started)
 - [Example gallery](https://ggts.sh/examples)
 - [Interactions](https://ggts.sh/reference/interactions)
-- [Upgrading](https://ggts.sh/guide/upgrading)
+- [Changelog](https://ggts.sh/guide/changelog)
 - [CLI (`@ggts-sh/cli`)](https://www.npmjs.com/package/@ggts-sh/cli)
 - [Repository](https://github.com/ggts-sh/ggts)
 
