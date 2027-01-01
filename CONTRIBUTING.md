@@ -207,7 +207,7 @@ a tag main never publishes). The lockstep test encodes that inequality.
 | `cd packages/svelte && bun run test:coverage`                     | browser (chromium) + SSR coverage reports; browser config enforces thresholds; CI runs the same chromium+ssr coverage and uploads lcov to Codecov                      |
 | `bun run check:examples`                                          | tsrs over the examples corpus's .ts files (needs `bun run check` first: dist types)                                                                                    |
 | `bun run check:docs`                                              | svelte-kit sync + svelte-check for apps/docs (needs `bun run build` first)                                                                                             |
-| `bun run check:guide-snippets`                                    | typecheck of the React, Svelte, and TypeScript snippets in `apps/docs/src/content/guide`, except the upgrade guide, and of the homepage (needs `bun run build` first)  |
+| `bun run check:guide-snippets`                                    | typecheck of the React, Svelte, and TypeScript snippets in `apps/docs/src/content/guide`, except `upgrading.md`, and of the homepage (needs `bun run build` first)     |
 | `bun run build:docs`                                              | static docs site → `apps/docs/build/` (needs `bun run build` first; the VR target)                                                                                     |
 | `bun run manifest:gen` / `bun run manifest:check`                 | (re)generate / staleness-check `examples/manifest.ts` from the corpus                                                                                                  |
 | `bun run test:visual`                                             | Playwright VR suite against `apps/docs/build` (see the VR workflow section)                                                                                            |
@@ -635,9 +635,12 @@ and a new schema version. `schema/v0.json` is an alias of `v1` for imports and
 links that use the earlier name.
 
 A change that deprecates, reshapes, or removes an export ships the migration
-material of decision 0013: a changeset with a `Migration:` marker, a
-before/after section in the upgrade guide, and a type-checked fixture. Decision
-0027 records why this policy replaced per-export lifecycle tags.
+material of decision 0013: a changeset with a `Migration:` marker, a diff in the
+Changelog (`apps/docs/src/content/guide/changelog.md`) below the heading of the
+version, and a type-checked fixture for each `svelte` block. A test imports the
+new names of a diff, but no check compiles the other lines. `upgrading.md` in the same directory holds
+the notes for 0.x. Published packages link its headings, so keep their ids.
+Decision 0027 records why this policy replaced per-export lifecycle tags.
 
 `normalize()` stamps the current defaults edition (`edition: 4`) on every spec
 that has none (decision 0012). `EDITION_DEFAULTS` in

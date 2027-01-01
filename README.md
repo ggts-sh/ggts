@@ -141,10 +141,12 @@ in a browser for callbacks, keyboard navigation, and hydration.
 
 ## Release status and license
 
-Pre-1.0; package manifests hold the current version. See
-[Production](https://ggts.sh/guide/production) and
-[Upgrading](https://ggts.sh/guide/upgrading) (including
-[migrating from `ggsvelte`](https://ggts.sh/guide/upgrading#0-42-to-0-43)).
+Pre-1.0; package manifests hold the current version. The
+[Changelog](https://ggts.sh/guide/changelog) has the edits that each version
+needs, including the move [from `ggsvelte`](https://ggts.sh/guide/upgrading#0-42-to-0-43).
+The [Roadmap](https://ggts.sh/roadmap) lists the work after 1.0.
+[Production](https://ggts.sh/guide/production#compatibility) lists the supported
+runtimes.
 
 Contributions: [CONTRIBUTING.md](CONTRIBUTING.md). License:
 [MIT](LICENSE) © Liam O'Dea (loess attribution in [NOTICE](NOTICE)).

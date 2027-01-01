@@ -22,6 +22,7 @@ const ROUTES = [
   "/guide/agents",
   "/guide/getting-started",
   "/guide/coming-from-ggplot2",
+  "/guide/changelog",
   "/guide/errors",
   "/reference",
   "/reference/facets",
@@ -227,6 +228,35 @@ test("the footer links to the project pages", async ({ page }) => {
     const href = await footer.getByRole("link", { name, exact: true }).getAttribute("href");
     expect((await page.request.get(new URL(href!, page.url()).href)).ok(), name).toBe(true);
   }
+});
+
+test("the Changelog has the newest version first, and the Roadmap has four items in order", async ({
+  page,
+}) => {
+  await page.goto("/docs");
+  await page.getByRole("contentinfo").getByRole("link", { name: "Changelog" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Changelog");
+  await expect(page.getByRole("article").getByRole("heading", { level: 2 })).toHaveText([
+    "1.0.0",
+    "0.65.0",
+    "0.64.0",
+    "All notes for 0.x",
+  ]);
+  await page.getByRole("link", { name: "ggsvelte is now ggts" }).click();
+  await expect(page.getByRole("heading", { name: "ggsvelte is now ggts" })).toBeInViewport();
+
+  await page.getByRole("contentinfo").getByRole("link", { name: "Roadmap" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Roadmap");
+  const items = page.getByRole("main").getByRole("listitem");
+  await expect(items.getByRole("heading")).toHaveText([
+    "Web Component, Vue, and Solid",
+    "Color vision audit",
+    "Online playground",
+    "More grammar and schema",
+  ]);
+  await expect(page.getByRole("main")).not.toContainText(
+    /\b20\d\d\b|\bQ[1-4]\b|\b(?:day|week|month|quarter|year)s?\b/i,
+  );
 });
 
 test("wide code scrolls inside the article, and the copy control stays in view", async ({

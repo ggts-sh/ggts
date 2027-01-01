@@ -216,8 +216,8 @@ writing interactive or linked-view code.
   guides, and each guide has a Markdown copy at `/guide/<slug>.md`.
 - Errors, warnings, and hints: `/guide/errors`; editions of the defaults:
   `/reference/schema#editions` (specs are stamped with the
-  current appearance edition, currently 4). Upgrading off deprecated props:
-  `/guide/upgrading`.
+  current appearance edition, currently 4). Edits for a new version, newest
+  first: `/guide/changelog`, with the notes for 0.x in `/guide/upgrading`.
 - References in this skill — read the one that matches the task:
   [geoms-and-stats.md](references/geoms-and-stats.md) (all 49 geoms, 28 stats,
   7 positions incl. `repel`, text halos, declarative rule labels, annotations),

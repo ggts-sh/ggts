@@ -10,7 +10,7 @@
  * The Worker of the agent guide has its own project: Wrangler reads the
  * configuration of the guide and writes the types for it.
  *
- * The upgrade guide shows old code, so it is not here.
+ * The notes for 0.x (`upgrading.md`) show old code, so they are not here.
  * `migration-fixtures.test.ts` checks its Svelte blocks.
  */
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";

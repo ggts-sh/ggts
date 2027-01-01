@@ -56,7 +56,7 @@ describe("meta validation", () => {
       touch: "Tap a mark to pin it.",
       references: [
         { label: "Interactions guide", href: "/guide/interactions" },
-        { label: "Upgrade guide", href: "/guide/upgrading" },
+        { label: "Changelog", href: "/guide/changelog" },
       ],
       svelteFirst: true,
       fullWidth: true,

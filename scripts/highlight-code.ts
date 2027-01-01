@@ -6,6 +6,7 @@
 import hljs from "highlight.js/lib/core";
 import bash from "highlight.js/lib/languages/bash";
 import css from "highlight.js/lib/languages/css";
+import diff from "highlight.js/lib/languages/diff";
 import dockerfile from "highlight.js/lib/languages/dockerfile";
 import javascript from "highlight.js/lib/languages/javascript";
 import json from "highlight.js/lib/languages/json";
@@ -19,6 +20,7 @@ function ensureRegistered(): void {
   if (registered) return;
   hljs.registerLanguage("bash", bash);
   hljs.registerLanguage("css", css);
+  hljs.registerLanguage("diff", diff);
   hljs.registerLanguage("dockerfile", dockerfile);
   hljs.registerLanguage("javascript", javascript);
   hljs.registerLanguage("json", json);
@@ -36,6 +38,7 @@ const LANGUAGE_ALIASES: Record<string, string> = {
   shell: "bash",
   zsh: "bash",
   css: "css",
+  diff: "diff",
   dockerfile: "dockerfile",
   js: "javascript",
   javascript: "javascript",

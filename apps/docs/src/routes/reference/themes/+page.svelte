@@ -205,12 +205,6 @@
       <a href={`${base}/guide/scales-guides`}>Scales and guides</a> — position, color,
       and legend channels
     </li>
-    <li>
-      <a href={`${base}/guide/upgrading#compose-the-theme-as-a-child-layer`}
-        >Upgrade guide</a
-      >
-      — theme child migration
-    </li>
   </ul>
 </article>
 

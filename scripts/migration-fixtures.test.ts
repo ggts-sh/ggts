@@ -1,6 +1,6 @@
 /**
- * Migration-fixture sync: every fenced svelte block in the upgrading guide is
- * a real, type-checked fixture file (ADR 0013 — migration examples must be
+ * Migration-fixture sync: every fenced svelte block in the Changelog and
+ * in the notes for 0.x is a real, type-checked fixture file (ADR 0013 — migration examples must be
  * real Svelte source, not prose). Fixtures under
  * packages/svelte/tests/migrations/ are the source of truth; the guide embeds
  * them verbatim modulo one normalization (the public import specifier
@@ -13,7 +13,7 @@ import { join } from "node:path";
 
 import { guideMarkdown } from "./guide-files.ts";
 
-const UPGRADING_MD = guideMarkdown("upgrading");
+const UPGRADING_MD = `${guideMarkdown("changelog")}\n${guideMarkdown("upgrading")}`;
 const MIGRATIONS_DIR = join(import.meta.dir, "..", "packages", "svelte", "tests", "migrations");
 
 function guideSvelteBlocks(md: string): string[] {

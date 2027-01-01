@@ -46,9 +46,8 @@ that aesthetic. Host-only — never a PortableSpec / `guideLegend()` field. Use
 click, touch, Enter, Space, Escape, and arrow-key controls. Requires stable
 row `key` values; continuous ramps stay static.
 
-The plot prop `legendFocus={true}` is deprecated since 0.19.0 (removed in
-0.20.0) and still enables focus plot-wide during the dual-read window — see
-[Legend focus on GuideLegend](/guide/upgrading#legend-focus-on-guidelegend).
+The prop `legendFocus` of `<GGPlot>` is deprecated since 0.19.0. It still works, for all legends of the
+chart. Use [`focus` on `<GuideLegend>`](/guide/upgrading#legend-focus-on-guidelegend).
 
 ### `legendFilter`
 
@@ -60,9 +59,8 @@ statistics, scales, and rendering while preserving the full legend catalog and
 categorical color identity. Receive typed clauses through `onlegendfilter`.
 Independent of presentation-only GuideLegend `focus`.
 
-The plot prop `legendFilter={true}` is deprecated since 0.19.0 (removed in
-0.20.0) and still enables filter plot-wide during the dual-read window — see
-[Legend filter on GuideLegend](/guide/upgrading#legend-filter-on-guidelegend).
+The prop `legendFilter` of `<GGPlot>` is deprecated since 0.19.0. It still works, for all legends of the
+chart. Use [`filter` on `<GuideLegend>`](/guide/upgrading#legend-filter-on-guidelegend).
 
 ## Controlled tool
 

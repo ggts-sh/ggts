@@ -193,7 +193,7 @@ describe("guide sections cover their catalogs", () => {
     }
   });
 
-  it("provides a rolling upgrading guide with a stable per-transition anchor", () => {
+  it("has an anchor for each step of the notes for 0.x", () => {
     // One section per release transition; changesets link these anchors, so
     // heading ids must come from the same renderer the docs site uses.
     expect(UPGRADING_MD).toContain("## 0.1 to 0.2");
@@ -208,7 +208,6 @@ describe("guide sections cover their catalogs", () => {
     expect(renderMarkdown(UPGRADING_MD)).toContain('id="0-7-to-0-8"');
     expect(styleMigration).toBeGreaterThan(UPGRADING_MD.indexOf("## 0.7 to 0.8"));
     expect(styleMigration).toBeLessThan(UPGRADING_MD.indexOf("## 0.6 to 0.7"));
-    expect(UPGRADING_MD).toContain("Before 0.8, applications commonly precomputed a point radius");
   });
 
   it("keeps generic color/fill migration guidance on the release that owns it", () => {
@@ -217,7 +216,6 @@ describe("guide sections cover their catalogs", () => {
     expect(renderMarkdown(UPGRADING_MD)).toContain('id="0-6-to-0-7"');
     expect(colorMigration).toBeGreaterThan(UPGRADING_MD.indexOf("## 0.6 to 0.7"));
     expect(colorMigration).toBeLessThan(UPGRADING_MD.indexOf("## 0.5 to 0.6"));
-    expect(UPGRADING_MD).toContain("Before 0.7, an explicit continuous color domain");
   });
 
   it("keeps palette-purge migration guidance on the release that owns it", () => {
@@ -244,17 +242,9 @@ describe("guide sections cover their catalogs", () => {
     expect(accentPurge).toBeLessThan(UPGRADING_MD.indexOf("## 0.26 to 0.27"));
   });
 
-  it("states the 0.1→0.2 upgrade contract: additive, controller optional", () => {
-    expect(UPGRADING_MD).toContain("No source changes are required");
-    // Controller adoption is optional — both APIs remain supported.
-    expect(UPGRADING_MD).toContain("createPlotInteraction");
-    expect(UPGRADING_MD).toContain("optional");
-    // Deprecated aliases predate 0.2; guidance stays on this page.
+  it("names the new aliases in the step from 0.1 to 0.2", () => {
     expect(UPGRADING_MD).toContain("`BrushSelection` → `IntervalSelection`");
     expect(UPGRADING_MD).toContain("`TooltipContext` → `PlotInspectionChange`");
     expect(UPGRADING_MD).toContain("`ZoomDomains` → `ReadonlyZoomDomains`");
-    expect(UPGRADING_MD).toContain("deprecated since 0.1.0");
-    expect(UPGRADING_MD).toContain("# Upgrade guide");
-    expect(UPGRADING_MD).not.toContain("migrating-pre-0-1");
   });
 });

@@ -65,9 +65,14 @@ export const GUIDE_CATALOG = [
     description: "Each error, warning, and hint of ggts, by code.",
   },
   {
+    slug: "changelog",
+    title: "Changelog",
+    description: "The edits that each version needs, newest first.",
+  },
+  {
     slug: "upgrading",
-    title: "Upgrade guide",
-    description: "Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+    title: "Upgrade notes for 0.x",
+    description: "The edits from each 0.x version to the next, newest first.",
   },
 ] as const satisfies readonly GuideCatalogEntry[];
 

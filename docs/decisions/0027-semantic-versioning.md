@@ -34,8 +34,8 @@ likely to change.
   decision 0013 depended on the lifecycle tags.
 - The migration material of decision 0013 stays: the `Migration:` marker, the
   before/after section, the type-checked fixture, the runtime diagnostic, and the
-  codemod bar. The upgrade guide still covers each step from one minor release to
-  the next.
+  codemod bar. From 1.0.0, the before/after section is a diff in the Changelog
+  (`/guide/changelog`). `/guide/upgrading` is the archive of the notes for 0.x.
 - Defaults editions (decision 0012) stay. They version the default look of a
   spec, not the API.
 

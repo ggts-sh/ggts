@@ -18328,32 +18328,67 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["Warnings and hints"],
   },
   {
-    id: "page:guide-upgrading",
+    id: "page:guide-changelog",
     kind: "page",
-    title: "Upgrade guide",
-    summary: "Check versions, apply fixture-backed changes, and verify each 0.x transition.",
-    href: "/guide/upgrading",
+    title: "Changelog",
+    summary: "The edits that each version needs, newest first.",
+    href: "/guide/changelog",
     keywords: [],
-    exact: ["Upgrade guide"],
+    exact: ["Changelog"],
   },
   {
-    id: "heading:guide-upgrading:five-minute-path",
+    id: "heading:guide-changelog:1-0-0",
     kind: "heading",
-    title: "Five-minute path",
-    summary:
-      "Five-minute path in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
-    href: "/guide/upgrading#five-minute-path",
-    keywords: ["Upgrade guide", "documentation"],
-    exact: ["Five-minute path"],
+    title: "1.0.0",
+    summary: "1.0.0 in Changelog. The edits that each version needs, newest first.",
+    href: "/guide/changelog#1-0-0",
+    keywords: ["Changelog", "documentation"],
+    exact: ["1.0.0"],
+  },
+  {
+    id: "heading:guide-changelog:0-65-0",
+    kind: "heading",
+    title: "0.65.0",
+    summary: "0.65.0 in Changelog. The edits that each version needs, newest first.",
+    href: "/guide/changelog#0-65-0",
+    keywords: ["Changelog", "documentation"],
+    exact: ["0.65.0"],
+  },
+  {
+    id: "heading:guide-changelog:0-64-0",
+    kind: "heading",
+    title: "0.64.0",
+    summary: "0.64.0 in Changelog. The edits that each version needs, newest first.",
+    href: "/guide/changelog#0-64-0",
+    keywords: ["Changelog", "documentation"],
+    exact: ["0.64.0"],
+  },
+  {
+    id: "heading:guide-changelog:all-notes-for-0-x",
+    kind: "heading",
+    title: "All notes for 0.x",
+    summary: "All notes for 0.x in Changelog. The edits that each version needs, newest first.",
+    href: "/guide/changelog#all-notes-for-0-x",
+    keywords: ["Changelog", "documentation"],
+    exact: ["All notes for 0.x"],
+  },
+  {
+    id: "page:guide-upgrading",
+    kind: "page",
+    title: "Upgrade notes for 0.x",
+    summary: "The edits from each 0.x version to the next, newest first.",
+    href: "/guide/upgrading",
+    keywords: [],
+    exact: ["Upgrade notes for 0.x"],
   },
   {
     id: "heading:guide-upgrading:0-64-to-0-65",
     kind: "heading",
     title: "0.64 to 0.65",
     summary:
-      "0.64 to 0.65 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "0.64 to 0.65 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#0-64-to-0-65",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["0.64 to 0.65"],
   },
   {
@@ -18361,9 +18396,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Root entries export only the public API",
     summary:
-      "Root entries export only the public API in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Root entries export only the public API in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#root-entries-export-only-the-public-api",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Root entries export only the public API"],
   },
   {
@@ -18371,9 +18406,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "0.63 to 0.64",
     summary:
-      "0.63 to 0.64 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "0.63 to 0.64 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#0-63-to-0-64",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["0.63 to 0.64"],
   },
   {
@@ -18381,9 +18416,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Opt-in facet, coord-transform, and polar registration",
     summary:
-      "Opt-in facet, coord-transform, and polar registration in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Opt-in facet, coord-transform, and polar registration in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#opt-in-facet-coord-transform-and-polar-registration",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Opt-in facet, coord-transform, and polar registration"],
   },
   {
@@ -18391,9 +18426,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Non-date React scale components stop installing Temporal formatting",
     summary:
-      "Non-date React scale components stop installing Temporal formatting in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Non-date React scale components stop installing Temporal formatting in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#non-date-react-scale-components-stop-installing-temporal-formatting",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Non-date React scale components stop installing Temporal formatting"],
   },
   {
@@ -18401,9 +18436,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Async exportSvg and exportPng",
     summary:
-      "Async exportSvg and exportPng in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Async exportSvg and exportPng in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#async-exportsvg-and-exportpng",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Async exportSvg and exportPng"],
   },
   {
@@ -18411,9 +18446,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "RenderModel.viewport requires installCandidates",
     summary:
-      "RenderModel.viewport requires installCandidates in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "RenderModel.viewport requires installCandidates in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#rendermodel-viewport-requires-installcandidates",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["RenderModel.viewport requires installCandidates"],
   },
   {
@@ -18421,9 +18456,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "0.60 to 0.61",
     summary:
-      "0.60 to 0.61 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "0.60 to 0.61 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#0-60-to-0-61",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["0.60 to 0.61"],
   },
   {
@@ -18431,9 +18466,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Live SVG patching API and RectsBatch field removal",
     summary:
-      "Live SVG patching API and RectsBatch field removal in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Live SVG patching API and RectsBatch field removal in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#live-svg-patching-api-and-rectsbatch-field-removal",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Live SVG patching API and RectsBatch field removal"],
   },
   {
@@ -18441,9 +18476,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Opaque LegendEntryKeyIndex and shared legend modules",
     summary:
-      "Opaque LegendEntryKeyIndex and shared legend modules in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Opaque LegendEntryKeyIndex and shared legend modules in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#opaque-legendentrykeyindex-and-shared-legend-modules",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Opaque LegendEntryKeyIndex and shared legend modules"],
   },
   {
@@ -18451,9 +18486,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "CandidateStore contract and StaticQuadtree move",
     summary:
-      "CandidateStore contract and StaticQuadtree move in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "CandidateStore contract and StaticQuadtree move in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#candidatestore-contract-and-staticquadtree-move",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["CandidateStore contract and StaticQuadtree move"],
   },
   {
@@ -18461,9 +18496,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Replace trainZoomBaseline with prepareZoomPipeline",
     summary:
-      "Replace trainZoomBaseline with prepareZoomPipeline in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Replace trainZoomBaseline with prepareZoomPipeline in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#replace-trainzoombaseline-with-preparezoompipeline",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Replace trainZoomBaseline with prepareZoomPipeline"],
   },
   {
@@ -18471,9 +18506,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "0.59 to 0.60",
     summary:
-      "0.59 to 0.60 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "0.59 to 0.60 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#0-59-to-0-60",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["0.59 to 0.60"],
   },
   {
@@ -18481,9 +18516,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Time zones without a date scale component in React",
     summary:
-      "Time zones without a date scale component in React in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Time zones without a date scale component in React in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#time-zones-without-a-date-scale-component-in-react",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Time zones without a date scale component in React"],
   },
   {
@@ -18491,9 +18526,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Selectors for axes and legends in Svelte",
     summary:
-      "Selectors for axes and legends in Svelte in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Selectors for axes and legends in Svelte in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#selectors-for-axes-and-legends-in-svelte",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Selectors for axes and legends in Svelte"],
   },
   {
@@ -18501,9 +18536,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "0.57 to 0.58",
     summary:
-      "0.57 to 0.58 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "0.57 to 0.58 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#0-57-to-0-58",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["0.57 to 0.58"],
   },
   {
@@ -18511,9 +18546,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Data keys resolve by row number",
     summary:
-      "Data keys resolve by row number in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Data keys resolve by row number in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#data-keys-resolve-by-row-number",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Data keys resolve by row number"],
   },
   {
@@ -18521,9 +18556,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "0.56 to 0.57",
     summary:
-      "0.56 to 0.57 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "0.56 to 0.57 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#0-56-to-0-57",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["0.56 to 0.57"],
   },
   {
@@ -18531,9 +18566,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "The tooltip follows the pointer",
     summary:
-      "The tooltip follows the pointer in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "The tooltip follows the pointer in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#the-tooltip-follows-the-pointer",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["The tooltip follows the pointer"],
   },
   {
@@ -18541,9 +18576,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "0.51 to 0.52",
     summary:
-      "0.51 to 0.52 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "0.51 to 0.52 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#0-51-to-0-52",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["0.51 to 0.52"],
   },
   {
@@ -18551,9 +18586,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Removed the built-in tool rail",
     summary:
-      "Removed the built-in tool rail in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Removed the built-in tool rail in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#removed-the-built-in-tool-rail",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Removed the built-in tool rail"],
   },
   {
@@ -18561,9 +18596,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "0.44 to 0.45",
     summary:
-      "0.44 to 0.45 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "0.44 to 0.45 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#0-44-to-0-45",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["0.44 to 0.45"],
   },
   {
@@ -18571,9 +18606,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Removed the magma sequential scheme",
     summary:
-      "Removed the magma sequential scheme in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Removed the magma sequential scheme in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#removed-the-magma-sequential-scheme",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Removed the magma sequential scheme"],
   },
   {
@@ -18581,9 +18616,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "0.42 to 0.43",
     summary:
-      "0.42 to 0.43 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "0.42 to 0.43 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#0-42-to-0-43",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["0.42 to 0.43"],
   },
   {
@@ -18591,9 +18626,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "ggsvelte is now ggts",
     summary:
-      "ggsvelte is now ggts in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "ggsvelte is now ggts in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#ggsvelte-is-now-ggts",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["ggsvelte is now ggts"],
   },
   {
@@ -18601,9 +18636,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "0.38 to 0.39",
     summary:
-      "0.38 to 0.39 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "0.38 to 0.39 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#0-38-to-0-39",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["0.38 to 0.39"],
   },
   {
@@ -18611,9 +18646,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Explicit Temporal registration for spec-driven charts",
     summary:
-      "Explicit Temporal registration for spec-driven charts in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Explicit Temporal registration for spec-driven charts in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#explicit-temporal-registration-for-spec-driven-charts",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Explicit Temporal registration for spec-driven charts"],
   },
   {
@@ -18621,9 +18656,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "0.28 to 0.29",
     summary:
-      "0.28 to 0.29 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "0.28 to 0.29 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#0-28-to-0-29",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["0.28 to 0.29"],
   },
   {
@@ -18631,9 +18666,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Removed Tableau 10, Summer, Winter, and stone schemes",
     summary:
-      "Removed Tableau 10, Summer, Winter, and stone schemes in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Removed Tableau 10, Summer, Winter, and stone schemes in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#removed-tableau-10-summer-winter-and-stone-schemes",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Removed Tableau 10, Summer, Winter, and stone schemes"],
   },
   {
@@ -18641,9 +18676,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "0.27 to 0.28",
     summary:
-      "0.27 to 0.28 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "0.27 to 0.28 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#0-27-to-0-28",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["0.27 to 0.28"],
   },
   {
@@ -18651,9 +18686,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Removed spreadsheet, Highcharts, and extra Stata schemes and themes",
     summary:
-      "Removed spreadsheet, Highcharts, and extra Stata schemes and themes in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Removed spreadsheet, Highcharts, and extra Stata schemes and themes in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#removed-spreadsheet-highcharts-and-extra-stata-schemes-and-themes",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Removed spreadsheet, Highcharts, and extra Stata schemes and themes"],
   },
   {
@@ -18661,9 +18696,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Removed Accent, Paired, Grey, Google Docs, and Tableau multi-hue schemes",
     summary:
-      "Removed Accent, Paired, Grey, Google Docs, and Tableau multi-hue schemes in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Removed Accent, Paired, Grey, Google Docs, and Tableau multi-hue schemes in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#removed-accent-paired-grey-google-docs-and-tableau-multi-hue-schemes",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Removed Accent, Paired, Grey, Google Docs, and Tableau multi-hue schemes"],
   },
   {
@@ -18671,9 +18706,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "0.26 to 0.27",
     summary:
-      "0.26 to 0.27 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "0.26 to 0.27 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#0-26-to-0-27",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["0.26 to 0.27"],
   },
   {
@@ -18681,9 +18716,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Explicit registration for spec-driven charts",
     summary:
-      "Explicit registration for spec-driven charts in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Explicit registration for spec-driven charts in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#explicit-registration-for-spec-driven-charts",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Explicit registration for spec-driven charts"],
   },
   {
@@ -18691,9 +18726,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Skill moved to @ggsvelte/skill",
     summary:
-      "Skill moved to @ggsvelte/skill in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Skill moved to @ggsvelte/skill in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#skill-moved-to-ggsvelte-skill",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Skill moved to @ggsvelte/skill"],
   },
   {
@@ -18701,9 +18736,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "0.22 to 0.23",
     summary:
-      "0.22 to 0.23 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "0.22 to 0.23 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#0-22-to-0-23",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["0.22 to 0.23"],
   },
   {
@@ -18711,9 +18746,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "CLI moved to @ggsvelte/cli",
     summary:
-      "CLI moved to @ggsvelte/cli in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "CLI moved to @ggsvelte/cli in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#cli-moved-to-ggsvelte-cli",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["CLI moved to @ggsvelte/cli"],
   },
   {
@@ -18721,9 +18756,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "0.20 to 0.21",
     summary:
-      "0.20 to 0.21 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "0.20 to 0.21 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#0-20-to-0-21",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["0.20 to 0.21"],
   },
   {
@@ -18731,9 +18766,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Row identity on interaction",
     summary:
-      "Row identity on interaction in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Row identity on interaction in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#row-identity-on-interaction",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Row identity on interaction"],
   },
   {
@@ -18741,9 +18776,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "0.18 to 0.19",
     summary:
-      "0.18 to 0.19 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "0.18 to 0.19 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#0-18-to-0-19",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["0.18 to 0.19"],
   },
   {
@@ -18751,9 +18786,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Legend focus on GuideLegend",
     summary:
-      "Legend focus on GuideLegend in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Legend focus on GuideLegend in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#legend-focus-on-guidelegend",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Legend focus on GuideLegend"],
   },
   {
@@ -18761,39 +18796,19 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Legend filter on GuideLegend",
     summary:
-      "Legend filter on GuideLegend in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Legend filter on GuideLegend in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#legend-filter-on-guidelegend",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Legend filter on GuideLegend"],
-  },
-  {
-    id: "heading:guide-upgrading:0-11-to-0-12",
-    kind: "heading",
-    title: "0.11 to 0.12",
-    summary:
-      "0.11 to 0.12 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
-    href: "/guide/upgrading#0-11-to-0-12",
-    keywords: ["Upgrade guide", "documentation"],
-    exact: ["0.11 to 0.12"],
-  },
-  {
-    id: "heading:guide-upgrading:manual-color-domain-range-diagnostic-code",
-    kind: "heading",
-    title: "Manual color domain/range diagnostic code",
-    summary:
-      "Manual color domain/range diagnostic code in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
-    href: "/guide/upgrading#manual-color-domain-range-diagnostic-code",
-    keywords: ["Upgrade guide", "documentation"],
-    exact: ["Manual color domain/range diagnostic code"],
   },
   {
     id: "heading:guide-upgrading:0-12-to-0-13",
     kind: "heading",
     title: "0.12 to 0.13",
     summary:
-      "0.12 to 0.13 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "0.12 to 0.13 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#0-12-to-0-13",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["0.12 to 0.13"],
   },
   {
@@ -18801,9 +18816,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Grammar props removed from <GGPlot>",
     summary:
-      "Grammar props removed from <GGPlot> in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Grammar props removed from <GGPlot> in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#grammar-props-removed-from-ggplot",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Grammar props removed from <GGPlot>"],
   },
   {
@@ -18811,19 +18826,39 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "normalize() returns the post-normalize geom union",
     summary:
-      "normalize() returns the post-normalize geom union in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "normalize() returns the post-normalize geom union in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#normalize-returns-the-post-normalize-geom-union",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["normalize() returns the post-normalize geom union"],
+  },
+  {
+    id: "heading:guide-upgrading:0-11-to-0-12",
+    kind: "heading",
+    title: "0.11 to 0.12",
+    summary:
+      "0.11 to 0.12 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
+    href: "/guide/upgrading#0-11-to-0-12",
+    keywords: ["Upgrade notes for 0.x", "documentation"],
+    exact: ["0.11 to 0.12"],
+  },
+  {
+    id: "heading:guide-upgrading:manual-color-domain-range-diagnostic-code",
+    kind: "heading",
+    title: "Manual color domain/range diagnostic code",
+    summary:
+      "Manual color domain/range diagnostic code in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
+    href: "/guide/upgrading#manual-color-domain-range-diagnostic-code",
+    keywords: ["Upgrade notes for 0.x", "documentation"],
+    exact: ["Manual color domain/range diagnostic code"],
   },
   {
     id: "heading:guide-upgrading:0-10-to-0-11",
     kind: "heading",
     title: "0.10 to 0.11",
     summary:
-      "0.10 to 0.11 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "0.10 to 0.11 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#0-10-to-0-11",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["0.10 to 0.11"],
   },
   {
@@ -18831,9 +18866,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Compose the theme as a child layer",
     summary:
-      "Compose the theme as a child layer in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Compose the theme as a child layer in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#compose-the-theme-as-a-child-layer",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Compose the theme as a child layer"],
   },
   {
@@ -18841,9 +18876,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Compose scales as child layers",
     summary:
-      "Compose scales as child layers in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Compose scales as child layers in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#compose-scales-as-child-layers",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Compose scales as child layers"],
   },
   {
@@ -18851,9 +18886,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Compose coord as a child layer",
     summary:
-      "Compose coord as a child layer in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Compose coord as a child layer in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#compose-coord-as-a-child-layer",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Compose coord as a child layer"],
   },
   {
@@ -18861,9 +18896,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Compose facet as a child layer",
     summary:
-      "Compose facet as a child layer in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Compose facet as a child layer in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#compose-facet-as-a-child-layer",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Compose facet as a child layer"],
   },
   {
@@ -18871,9 +18906,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Compose labs as a child layer",
     summary:
-      "Compose labs as a child layer in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Compose labs as a child layer in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#compose-labs-as-a-child-layer",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Compose labs as a child layer"],
   },
   {
@@ -18881,9 +18916,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Compose guides as child layers",
     summary:
-      "Compose guides as child layers in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Compose guides as child layers in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#compose-guides-as-child-layers",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Compose guides as child layers"],
   },
   {
@@ -18891,9 +18926,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Compose legend as a child layer",
     summary:
-      "Compose legend as a child layer in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Compose legend as a child layer in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#compose-legend-as-a-child-layer",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Compose legend as a child layer"],
   },
   {
@@ -18901,9 +18936,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Migrate the grammar props with the codemod",
     summary:
-      "Migrate the grammar props with the codemod in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Migrate the grammar props with the codemod in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#migrate-the-grammar-props-with-the-codemod",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Migrate the grammar props with the codemod"],
   },
   {
@@ -18911,49 +18946,19 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Diagnostic handlers receive PlotDiagnostic",
     summary:
-      "Diagnostic handlers receive PlotDiagnostic in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Diagnostic handlers receive PlotDiagnostic in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#diagnostic-handlers-receive-plotdiagnostic",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Diagnostic handlers receive PlotDiagnostic"],
-  },
-  {
-    id: "heading:guide-upgrading:0-7-to-0-8",
-    kind: "heading",
-    title: "0.7 to 0.8",
-    summary:
-      "0.7 to 0.8 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
-    href: "/guide/upgrading#0-7-to-0-8",
-    keywords: ["Upgrade guide", "documentation"],
-    exact: ["0.7 to 0.8"],
-  },
-  {
-    id: "heading:guide-upgrading:map-style-semantics-instead-of-precomputing-outputs",
-    kind: "heading",
-    title: "Map style semantics instead of precomputing outputs",
-    summary:
-      "Map style semantics instead of precomputing outputs in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
-    href: "/guide/upgrading#map-style-semantics-instead-of-precomputing-outputs",
-    keywords: ["Upgrade guide", "documentation"],
-    exact: ["Map style semantics instead of precomputing outputs"],
-  },
-  {
-    id: "heading:guide-upgrading:move-guide-layout-into-the-guide-api",
-    kind: "heading",
-    title: "Move guide layout into the guide API",
-    summary:
-      "Move guide layout into the guide API in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
-    href: "/guide/upgrading#move-guide-layout-into-the-guide-api",
-    keywords: ["Upgrade guide", "documentation"],
-    exact: ["Move guide layout into the guide API"],
   },
   {
     id: "heading:guide-upgrading:0-8-to-0-9",
     kind: "heading",
     title: "0.8 to 0.9",
     summary:
-      "0.8 to 0.9 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "0.8 to 0.9 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#0-8-to-0-9",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["0.8 to 0.9"],
   },
   {
@@ -18961,19 +18966,49 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Constrain the data rectangle instead of the outer box",
     summary:
-      "Constrain the data rectangle instead of the outer box in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Constrain the data rectangle instead of the outer box in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#constrain-the-data-rectangle-instead-of-the-outer-box",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Constrain the data rectangle instead of the outer box"],
+  },
+  {
+    id: "heading:guide-upgrading:0-7-to-0-8",
+    kind: "heading",
+    title: "0.7 to 0.8",
+    summary:
+      "0.7 to 0.8 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
+    href: "/guide/upgrading#0-7-to-0-8",
+    keywords: ["Upgrade notes for 0.x", "documentation"],
+    exact: ["0.7 to 0.8"],
+  },
+  {
+    id: "heading:guide-upgrading:map-style-semantics-instead-of-precomputing-outputs",
+    kind: "heading",
+    title: "Map style semantics instead of precomputing outputs",
+    summary:
+      "Map style semantics instead of precomputing outputs in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
+    href: "/guide/upgrading#map-style-semantics-instead-of-precomputing-outputs",
+    keywords: ["Upgrade notes for 0.x", "documentation"],
+    exact: ["Map style semantics instead of precomputing outputs"],
+  },
+  {
+    id: "heading:guide-upgrading:move-guide-layout-into-the-guide-api",
+    kind: "heading",
+    title: "Move guide layout into the guide API",
+    summary:
+      "Move guide layout into the guide API in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
+    href: "/guide/upgrading#move-guide-layout-into-the-guide-api",
+    keywords: ["Upgrade notes for 0.x", "documentation"],
+    exact: ["Move guide layout into the guide API"],
   },
   {
     id: "heading:guide-upgrading:0-6-to-0-7",
     kind: "heading",
     title: "0.6 to 0.7",
     summary:
-      "0.6 to 0.7 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "0.6 to 0.7 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#0-6-to-0-7",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["0.6 to 0.7"],
   },
   {
@@ -18981,9 +19016,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Choose explicit color/fill families",
     summary:
-      "Choose explicit color/fill families in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Choose explicit color/fill families in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#choose-explicit-color-fill-families",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Choose explicit color/fill families"],
   },
   {
@@ -18991,9 +19026,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "0.5 to 0.6",
     summary:
-      "0.5 to 0.6 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "0.5 to 0.6 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#0-5-to-0-6",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["0.5 to 0.6"],
   },
   {
@@ -19001,9 +19036,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Move position transforms before statistics",
     summary:
-      "Move position transforms before statistics in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Move position transforms before statistics in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#move-position-transforms-before-statistics",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Move position transforms before statistics"],
   },
   {
@@ -19011,9 +19046,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Review limits, zoom, and transformed units",
     summary:
-      "Review limits, zoom, and transformed units in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Review limits, zoom, and transformed units in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#review-limits-zoom-and-transformed-units",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Review limits, zoom, and transformed units"],
   },
   {
@@ -19021,9 +19056,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Update scale and interaction inspection",
     summary:
-      "Update scale and interaction inspection in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Update scale and interaction inspection in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#update-scale-and-interaction-inspection",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Update scale and interaction inspection"],
   },
   {
@@ -19031,9 +19066,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "0.2 to 0.3",
     summary:
-      "0.2 to 0.3 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "0.2 to 0.3 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#0-2-to-0-3",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["0.2 to 0.3"],
   },
   {
@@ -19041,9 +19076,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Replace custom hit indexes with CandidateStore",
     summary:
-      "Replace custom hit indexes with CandidateStore in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Replace custom hit indexes with CandidateStore in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#replace-custom-hit-indexes-with-candidatestore",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Replace custom hit indexes with CandidateStore"],
   },
   {
@@ -19051,9 +19086,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "0.1 to 0.2",
     summary:
-      "0.1 to 0.2 in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "0.1 to 0.2 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#0-1-to-0-2",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["0.1 to 0.2"],
   },
   {
@@ -19061,9 +19096,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Optional: shared interaction state with a controller",
     summary:
-      "Optional: shared interaction state with a controller in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Optional: shared interaction state with a controller in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#optional-shared-interaction-state-with-a-controller",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Optional: shared interaction state with a controller"],
   },
   {
@@ -19071,9 +19106,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Deprecated type aliases",
     summary:
-      "Deprecated type aliases in Upgrade guide. Check versions, apply fixture-backed changes, and verify each 0.x transition.",
+      "Deprecated type aliases in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
     href: "/guide/upgrading#deprecated-type-aliases",
-    keywords: ["Upgrade guide", "documentation"],
+    keywords: ["Upgrade notes for 0.x", "documentation"],
     exact: ["Deprecated type aliases"],
   },
   {
