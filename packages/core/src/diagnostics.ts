@@ -47,7 +47,7 @@ export const ADVISORY_CATALOG = {
   },
   "scale-baseline-transformed-origin": {
     summary:
-      "A bar/col/area/histogram/density measure axis under transform: log10 baselines at the transformed-space origin (semantic 1), since log10 has no semantic-zero image.",
+      "Bars, areas, and densities on a log10 axis start at 1, because log10(0) does not exist.",
   },
   "bar-x-discretized": {
     summary: "A numeric x on a count-stat bar layer was treated as discrete categories.",
@@ -69,8 +69,7 @@ export const ADVISORY_CATALOG = {
     summary: "A color scale used the edition's default palette/ramp.",
   },
   "canvas-auto": {
-    summary:
-      "A high-count layer auto-switched to the canvas backend (a11y/copy-SVG tradeoff disclosed).",
+    summary: "A layer with many marks uses canvas in place of SVG.",
   },
   "temporal-year-inferred": {
     summary:

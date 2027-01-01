@@ -48,25 +48,37 @@ export const NAVIGATION: Readonly<Record<NavigationOwner, readonly NavigationGro
     },
   ],
   reference: [
+    { heading: "Geoms", entries: [{ path: "/reference/geoms", label: "Geoms" }] },
+    { heading: "Stats", entries: [{ path: "/reference/stats", label: "Stats" }] },
+    { heading: "Positions", entries: [{ path: "/reference/positions", label: "Positions" }] },
+    { heading: "Scales", entries: [{ path: "/reference/scales", label: "Scales" }] },
     {
-      heading: "Reference",
+      heading: "Guides",
       entries: [
-        { path: "/reference/geoms", label: "Geoms" },
-        { path: "/reference/stats", label: "Stats" },
-        { path: "/reference/positions", label: "Positions" },
-        { path: "/reference/scales", label: "Scales" },
         { path: "/reference/guides", label: "Guides" },
         { path: "/reference/axes", label: "Axes" },
         { path: "/reference/labels", label: "Labels" },
         { path: "/reference/labs", label: "Labs" },
-        { path: "/reference/coords", label: "Coords" },
+      ],
+    },
+    { heading: "Facets", entries: [{ path: "/reference/facets", label: "Facets" }] },
+    { heading: "Coords", entries: [{ path: "/reference/coords", label: "Coords" }] },
+    {
+      heading: "Themes & palettes",
+      entries: [
         { path: "/reference/themes", label: "Themes" },
         { path: "/reference/palettes", label: "Palettes" },
-        { path: "/reference/interactions", label: "Interactions" },
-        { path: "/reference/cli", label: "CLI" },
-        { path: "/guide/errors", label: "Errors" },
-        { path: "/guide/advisories", label: "Advisories" },
       ],
+    },
+    {
+      heading: "Interactions",
+      entries: [{ path: "/reference/interactions", label: "Interactions" }],
+    },
+    { heading: "CLI", entries: [{ path: "/reference/cli", label: "CLI" }] },
+    { heading: "Diagnostics", entries: [{ path: "/guide/errors", label: "Diagnostics" }] },
+    {
+      heading: "Schema & editions",
+      entries: [{ path: "/reference/schema", label: "Schema & editions" }],
     },
   ],
 };
@@ -122,10 +134,10 @@ export function neighbors(path: string): { previous?: NavigationEntry; next?: Na
   };
 }
 
-/** A group of one page with the name of the group: the heading is the link. */
+/** The first page of a group, if it has the name of the group: the heading is its link. */
 export function headingPage(
   group: Pick<NavigationGroup, "entries"> & { heading?: string },
 ): NavigationEntry | undefined {
-  const [entry, second] = group.entries;
-  return second === undefined && entry?.label === group.heading ? entry : undefined;
+  const [entry] = group.entries;
+  return entry?.label === group.heading ? entry : undefined;
 }

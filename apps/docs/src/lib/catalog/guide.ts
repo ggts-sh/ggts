@@ -61,14 +61,8 @@ export const GUIDE_CATALOG = [
   },
   {
     slug: "errors",
-    title: "Errors reference",
-    description:
-      "Understand validation, render, interaction, and CLI diagnostics and recover safely.",
-  },
-  {
-    slug: "advisories",
-    title: "Advisories",
-    description: "Spec-lint advisories and the pipeline's disclosed heuristics.",
+    title: "Diagnostics",
+    description: "Each error, warning, and hint of ggts, by code.",
   },
   {
     slug: "upgrading",

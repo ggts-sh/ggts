@@ -29,7 +29,7 @@
   }
 </script>
 
-<main class="palettes-page">
+<div class="palettes-page">
   <header>
     <h1>Palettes</h1>
     <p>
@@ -63,7 +63,7 @@
   >
     {@render children()}
   </div>
-</main>
+</div>
 
 <style>
   .palettes-page {

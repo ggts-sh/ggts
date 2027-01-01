@@ -37,8 +37,4 @@ describe("progressive Docs journey", () => {
   });
 });
 
-const PRODUCTION_EVIDENCE = [
-  "/guide/errors#quickstart-troubleshooting",
-  "/reference/cli",
-  "support-matrix.json",
-] as const;
+const PRODUCTION_EVIDENCE = ["/reference/cli", "support-matrix.json"] as const;

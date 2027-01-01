@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "bun:test";
 
-import { renderMarkdown } from "./guide-markdown.ts";
+import { extractMarkdownHeadings, renderMarkdown } from "./guide-markdown.ts";
 
 describe("renderMarkdown", () => {
   it("renders headings, paragraphs, lists, code, inline code, links", () => {
@@ -18,6 +18,16 @@ describe("renderMarkdown", () => {
     expect(html).toContain('hljs-keyword">const</span>');
     expect(html).toContain('hljs-number">1</span>');
     expect(html).toContain("&lt;");
+  });
+
+  it("keeps the old ids of a heading, and does not show them", () => {
+    const md = "## `palette-exhausted` {#palette-exhausted-pipeline #old}";
+    expect(renderMarkdown(md)).toBe(
+      '<h2 id="palette-exhausted"><span id="palette-exhausted-pipeline"></span><span id="old"></span><code>palette-exhausted</code></h2>',
+    );
+    expect(extractMarkdownHeadings(md)).toEqual([
+      { level: 2, id: "palette-exhausted", title: "palette-exhausted" },
+    ]);
   });
 
   it("escapes HTML everywhere", () => {

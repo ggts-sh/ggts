@@ -1,7 +1,6 @@
 /**
  * Catalog-driven guide sections: each built page must cover its source
- * catalog (errors, advisories, editions, temporal,
- * production support matrix, interactions) — zero manual upkeep, the pages
+ * catalog (diagnostics, production support matrix, interactions) — zero manual upkeep, the pages
  * cannot drift from the catalogs they document.
  */
 import { describe, expect, it } from "bun:test";
@@ -10,14 +9,14 @@ import { join } from "node:path";
 
 import { ADVISORY_CATALOG, CLI_DIAGNOSTIC_CATALOG } from "../packages/core/src/diagnostics.ts";
 import { PIPELINE_WARNING_CATALOG } from "../packages/core/src/diagnostics-warning-catalog.ts";
-import { CURRENT_EDITION } from "@ggts-sh/spec";
+import cliPackage from "../packages/cli/package.json";
+import { COMPOSITION_DIAGNOSTIC_CATALOG } from "../packages/compose/src/composition-diagnostics.ts";
+import { DEPRECATION_DIAGNOSTIC_CATALOG } from "../packages/svelte/src/lib/diagnostics/deprecation.ts";
 import { ERROR_CATALOG } from "../packages/spec/src/error-catalog.ts";
 import { LINT_CATALOG } from "../packages/spec/src/lint-catalog.ts";
 import { PIPELINE_ERROR_CATALOG } from "../packages/spec/src/pipeline-error-catalog.ts";
 import { INTERACTION_DIAGNOSTIC_CATALOG } from "../packages/svelte/src/lib/interaction/interaction.ts";
 import { INTERACTION_REFERENCE_INDEX } from "../apps/docs/src/lib/catalog/interaction-index.ts";
-import { buildAdvisoriesMd, buildErrorsMd } from "./diagnostic-guides.ts";
-import { buildDiagnosticDocs } from "./diagnostic-docs.ts";
 import { guideMarkdown } from "./guide-files.ts";
 import { renderMarkdown } from "./guide-markdown.ts";
 import { insertValues } from "./guide-pages.ts";
@@ -26,9 +25,13 @@ const INTERACTION_REFERENCE_MD = guideMarkdown("interaction-reference");
 const PRODUCTION_MD = guideMarkdown("production");
 const UPGRADING_MD = guideMarkdown("upgrading");
 
+/** The codes in the headings of a part of the Diagnostics page. */
+const codesIn = (markdown: string) =>
+  [...markdown.matchAll(/^### `([^`]+)`/gm)].map((match) => match[1]!);
+
 describe("values in a guide", () => {
   it("inserts a repository value and rejects an unknown name", () => {
-    expect(insertValues("Edition {{edition}}.", "page")).toBe(`Edition ${CURRENT_EDITION}.`);
+    expect(insertValues("ggts {{ggtsVersion}}.", "page")).toBe(`ggts ${cliPackage.version}.`);
     expect(() => insertValues("{{noSuchValue}}", "page")).toThrow(
       "page: no value for {{noSuchValue}}",
     );
@@ -36,56 +39,83 @@ describe("values in a guide", () => {
 });
 
 describe("guide sections cover their catalogs", () => {
-  it("errors page presents every source-qualified diagnostic with stable anchors", () => {
-    const entries = buildDiagnosticDocs();
-    const expectedCount =
-      Object.keys(ERROR_CATALOG).length +
-      Object.keys(PIPELINE_ERROR_CATALOG).length +
-      Object.keys(PIPELINE_WARNING_CATALOG).length +
-      Object.keys(INTERACTION_DIAGNOSTIC_CATALOG).length +
-      Object.keys(CLI_DIAGNOSTIC_CATALOG).length;
-    expect(entries).toHaveLength(expectedCount);
-    expect(new Set(entries.map((entry) => `${entry.source}:${entry.code}`)).size).toBe(
-      expectedCount,
+  const diagnostics = guideMarkdown("errors");
+  const [, errors = "", warningsAndHints = ""] = diagnostics.split(
+    /^## (?:Errors|Warnings and hints) .*$/m,
+  );
+
+  it("the Diagnostics page puts each code that stops a render under Errors", () => {
+    expect(codesIn(errors)).toEqual(
+      [
+        ...new Set([
+          ...Object.keys(ERROR_CATALOG),
+          ...Object.keys(PIPELINE_ERROR_CATALOG),
+          ...Object.keys(CLI_DIAGNOSTIC_CATALOG),
+        ]),
+      ].toSorted((left, right) => left.localeCompare(right)),
     );
-    expect(
-      entries.find((entry) => entry.source === "validation" && entry.code === "unknown-field"),
-    ).toMatchObject({ anchor: "unknown-field", severity: "error", consequence: "blocked" });
-    expect(
-      entries.find((entry) => entry.source === "pipeline" && entry.code === "unknown-field"),
-    ).toMatchObject({
-      anchor: "unknown-field-pipeline",
-      severity: "error",
-      consequence: "blocked",
-    });
-    expect(
-      entries.find((entry) => entry.source === "warning" && entry.code === "palette-exhausted"),
-    ).toMatchObject({ anchor: "palette-exhausted-warning", consequence: "degraded" });
-    expect(
-      entries.find((entry) => entry.source === "cli" && entry.code === "max-marks-exceeded"),
-    ).toMatchObject({ anchor: "max-marks-exceeded-cli", consequence: "blocked" });
-
-    const html = renderMarkdown(buildErrorsMd());
-    for (const entry of entries) {
-      expect(html).toContain(`id="${entry.anchor}"`);
-      expect(entry.whatFailed).not.toBe("");
-      expect(entry.why).not.toBe("");
-      expect(entry.fix).not.toBe("");
-    }
-    expect(buildErrorsMd()).toContain("## Quickstart troubleshooting");
-    expect(buildErrorsMd()).toContain("Minimal illustration — copy only the relevant fragment");
   });
 
-  it("advisories page names every lint + heuristic code", () => {
-    const md = buildAdvisoriesMd();
-    for (const code of Object.keys(LINT_CATALOG)) expect(md).toContain(`\`${code}\``);
-    for (const code of Object.keys(ADVISORY_CATALOG)) expect(md).toContain(`\`${code}\``);
+  it("the Diagnostics page puts each other code under Warnings and hints", () => {
+    expect(codesIn(warningsAndHints)).toEqual(
+      [
+        ...Object.keys(PIPELINE_WARNING_CATALOG),
+        ...Object.keys(INTERACTION_DIAGNOSTIC_CATALOG),
+        ...Object.keys(COMPOSITION_DIAGNOSTIC_CATALOG),
+        ...Object.keys(DEPRECATION_DIAGNOSTIC_CATALOG),
+        ...Object.keys(ADVISORY_CATALOG),
+        ...Object.keys(LINT_CATALOG),
+      ].toSorted((left, right) => left.localeCompare(right)),
+    );
   });
 
-  it("production page states the current defaults edition and its precedence", () => {
-    expect(PRODUCTION_MD).toContain("## Defaults editions");
-    expect(PRODUCTION_MD).toContain(`edition: ${CURRENT_EDITION}`);
-    expect(PRODUCTION_MD).toContain("`unknown-edition`");
+  it("the Diagnostics page has an id for each address that a build or the page gave", () => {
+    const html = renderMarkdown(diagnostics);
+    const ids = new Set([...html.matchAll(/ id="([^"]+)"/g)].map((match) => match[1]!));
+    const codes = [
+      ...Object.keys(ERROR_CATALOG),
+      ...Object.keys(PIPELINE_ERROR_CATALOG),
+      ...Object.keys(CLI_DIAGNOSTIC_CATALOG),
+      ...Object.keys(PIPELINE_WARNING_CATALOG),
+      ...Object.keys(ADVISORY_CATALOG),
+    ];
+    // The page named these ids as stable before one entry covered all sources of a code.
+    const old = [
+      ...`guide-aesthetic-incompatible unknown-field all-null-column unknown-stat-column
+        channel-type-mismatch computed-y-mapped bin-center-and-boundary rule-form-ambiguous
+        rule-form-missing rule-both-axes ribbon-orientation-ambiguous facet-form-ambiguous
+        facet-form-missing scale-type-transform-conflict coord-fixed-free-scales
+        color-manual-domain-range unsupported-geom-aesthetic manual-fun-required`
+        .split(/\s+/)
+        .map((code) => `${code}-pipeline`),
+      "scale-transform-domain-warning",
+      "style-palette-exhausted-warning",
+      "stat-channel-unsupported-warning",
+      "palette-exhausted-warning",
+      "max-marks-exceeded-cli",
+      "interaction-tool-unavailable",
+      // The sections of the old page, and the headings of the old Advisories page.
+      ...`validation-errors-ggts-sh-spec render-time-errors-ggts-sh-core render-warnings
+        interaction-diagnostics-ggts-sh-svelte cli-diagnostics-ggts quickstart-troubleshooting
+        spec-lint-advisories-ggts-sh-spec-lintspec pipeline-heuristic-advisories-ggts-sh-core
+        node-link-layout-needs-data line-over-nominal-x-needs-data-or-profile
+        many-discrete-colors-needs-data stacked-area-negative-needs-data
+        discrete-discrete-scatter-needs-data-or-profile transform-domain-data-needs-data
+        fractional-calendar-years-needs-data area-over-period-totals-needs-data
+        line-over-period-totals-needs-data missing-chart-title-needs-spec
+        missing-axis-title-needs-spec ordinal-color-times-alpha-needs-data
+        manual-palette-too-large-needs-spec bar-end-label-offset-needs-spec
+        sparse-temporal-prefix-needs-data suppressed-mapped-guide-needs-spec
+        unicode-shape-in-legend-label-needs-spec unmerged-parallel-guides-needs-spec`.split(/\s+/),
+    ];
+    expect([...codes, ...old].filter((id) => !ids.has(id))).toEqual([]);
+  });
+
+  it("the Diagnostics page has no note for the developers of ggts and no quote", () => {
+    // The old ids are in the address of a heading, not in its text.
+    expect(diagnostics.replaceAll(/ \{#.*\}$/gm, "")).not.toMatch(
+      /hadley|ggsvelte|spec-lint|heuristic|failure policy|registry|#\d{3}|\bMAX_/i,
+    );
   });
 
   it("documents the machine-checked packed-consumer support contract", () => {

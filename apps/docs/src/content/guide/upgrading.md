@@ -14,7 +14,7 @@ migration note here.
 - Follow a stable diagnostic anchor if blocked; roll package versions back together if needed.
 
 A spec that carries an `edition` keeps its default look after an upgrade: see
-[Defaults editions](/guide/production#defaults-editions).
+[editions](/reference/schema#editions).
 
 ## 0.64 to 0.65
 

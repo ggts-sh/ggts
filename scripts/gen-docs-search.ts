@@ -69,7 +69,7 @@ const API_SEARCH_TARGETS: readonly { names: readonly string[]; summary: string; 
   {
     names: ["lintSpec"],
     summary: "Find valid specs that make misleading charts.",
-    href: "/guide/advisories#spec-lint-advisories-ggts-sh-spec-lintspec",
+    href: "/guide/errors#warnings-and-hints",
   },
   {
     names: ["renderToSVGString"],
@@ -80,16 +80,6 @@ const API_SEARCH_TARGETS: readonly { names: readonly string[]; summary: string; 
     names: ["registerAll", "registerBasic"],
     summary: "Register the geoms, stats, and scale kinds that a chart needs.",
     href: "/guide/production#bundle-size",
-  },
-  {
-    names: ["Facet", "FacetWrap"],
-    summary: "Repeat a chart in one panel for each group.",
-    href: "/guide/facets-coordinates#facet-a-comparison",
-  },
-  {
-    names: ["FacetGrid"],
-    summary: "Put the panels in rows and columns, one field for each direction.",
-    href: "/guide/facets-coordinates#size-grid-panels-by-scale-length",
   },
   {
     names: ["Scale"],
@@ -233,7 +223,8 @@ function appendRouteEntries(entries: DocsSearchEntry[]): void {
       exact: [pageTitle, ...(apiNames ?? []), ...(SEARCH_EXACT_ALIASES[route.path] ?? [])],
     });
     for (const heading of route.headings ?? []) {
-      if (route.path === "/reference/cli" && heading.level === 3) continue;
+      // The options of the CLI and the diagnostics have their own entries.
+      if (heading.level === 3 && /^\/(?:reference\/cli|guide\/errors)$/.test(route.path)) continue;
       entries.push({
         id: `heading:${routeId(route.path)}:${heading.id}`,
         kind: "heading",
@@ -283,13 +274,13 @@ function appendApiSearchTargets(entries: DocsSearchEntry[]): void {
 function appendDiagnosticEntries(entries: DocsSearchEntry[]): void {
   for (const diagnostic of buildDiagnosticDocs()) {
     entries.push({
-      id: `diagnostic:${diagnostic.source}:${diagnostic.code}`,
+      id: `diagnostic:${diagnostic.kind}:${diagnostic.code}`,
       kind: "diagnostic",
-      title: `${diagnostic.code} · ${diagnostic.source}`,
-      summary: diagnostic.why,
-      href: `/guide/errors#${diagnostic.anchor}`,
-      keywords: [diagnostic.source, diagnostic.severity, diagnostic.fix],
-      exact: [diagnostic.code, `${diagnostic.source}:${diagnostic.code}`],
+      title: `${diagnostic.code} · ${diagnostic.kind}`,
+      summary: diagnostic.summary,
+      href: `/guide/errors#${diagnostic.anchors[0]!}`,
+      keywords: [diagnostic.kind, ...diagnostic.details],
+      exact: [diagnostic.code],
     });
   }
 }

@@ -72,7 +72,7 @@ describe("Agent sandboxes", () => {
     expect(code).not.toMatch(/\b(?:npm|npx|pnpm|yarn)\b/);
     expect(code).toContain("bunx ggts check chart.json");
     expect(code).toContain("bunx ggts render chart.json > chart.svg");
-    for (const href of ["/schema/v1.json", "/llms.txt", "/guide/errors", "/guide/advisories"])
+    for (const href of ["/schema/v1.json", "/llms.txt", "/guide/errors"])
       expect(html).toContain(`href="${href}"`);
   });
 

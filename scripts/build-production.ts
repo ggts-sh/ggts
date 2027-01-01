@@ -54,10 +54,11 @@ const KEPT_COMMENT = /[@#]__(?:PURE|NO_SIDE_EFFECTS)__|@license|@preserve|@vite-
 function errorsPageAnchors(): AnchorOf {
   const docs = buildDiagnosticDocs();
   return (code, kind) => {
-    const source = kind === "error" ? "pipeline" : "warning";
-    const entry = docs.find((doc) => doc.code === code && doc.source === source);
+    const entry = docs.find(
+      (doc) => doc.code === code && (doc.kind === "error") === (kind === "error"),
+    );
     if (entry === undefined) throw new Error(`The errors page has no ${kind} entry for "${code}".`);
-    return entry.anchor;
+    return entry.anchors[0]!;
   };
 }
 

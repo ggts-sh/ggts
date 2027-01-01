@@ -392,7 +392,7 @@ exports[`ERROR_CATALOG coverage [invalid-type] is reproducible; message + fix sn
 {
   "catalog": {
     "fix": "Give the property the JSON type the message names.",
-    "summary": "Fallback: a value has the wrong JSON type.",
+    "summary": "A value has the wrong JSON type.",
     "tier": 1,
   },
   "instance": {
@@ -519,6 +519,59 @@ exports[`ERROR_CATALOG coverage [color-manual-domain-range] is reproducible; mes
 }
 `;
 
+exports[`ERROR_CATALOG coverage [scale-labels-breaks-length] is reproducible; message + fix snapshot 1`] = `
+{
+  "catalog": {
+    "fix": "Set breaks to an explicit array and give labels the same length, in the same order.",
+    "summary": "A position scale's labels array does not have exactly one label for each explicit break.",
+    "tier": 1,
+  },
+  "instance": {
+    "code": "scale-labels-breaks-length",
+    "fix": {
+      "description": "Give exactly one label for each explicit break, in the same order.",
+      "example": {
+        "breaks": [
+          4,
+          14,
+        ],
+        "labels": [
+          "Group A",
+          "Group B",
+        ],
+      },
+    },
+    "message": "scales.x has 2 breaks but 1 labels.",
+    "path": "/scales/x/labels",
+  },
+}
+`;
+
+exports[`ERROR_CATALOG coverage [facet-space-without-grid] is reproducible; message + fix snapshot 1`] = `
+{
+  "catalog": {
+    "fix": "Remove space, or use the grid form (facet.rows / facet.cols).",
+    "summary": "facet.space is set on the wrap form; space sizes grid columns and rows only.",
+    "tier": 1,
+  },
+  "instance": {
+    "code": "facet-space-without-grid",
+    "fix": {
+      "description": "Remove space, or switch to the grid form (facet.rows / facet.cols).",
+      "example": {
+        "cols": {
+          "field": "group",
+        },
+        "scales": "free_x",
+        "space": "free_x",
+      },
+    },
+    "message": "facet.space sizes the columns and rows of the grid form; the wrap form has no columns or rows to size.",
+    "path": "/facet/space",
+  },
+}
+`;
+
 exports[`ERROR_CATALOG coverage [scale-binned-breaks] is reproducible; message + fix snapshot 1`] = `
 {
   "catalog": {
@@ -586,7 +639,7 @@ exports[`ERROR_CATALOG coverage [coord-fixed-free-scales] is reproducible; messa
 {
   "catalog": {
     "fix": "Use facet.scales = "fixed", or remove coord_fixed / coord_sf.",
-    "summary": "Fixed-aspect coordinates cannot represent free positional facet scales truthfully.",
+    "summary": "Coordinates with a fixed ratio need fixed facet scales.",
     "tier": 1,
   },
   "instance": {
@@ -996,7 +1049,7 @@ exports[`ERROR_CATALOG coverage [unknown-stat-column] is reproducible; message +
 exports[`ERROR_CATALOG coverage [manual-fun-required] is reproducible; message + fix snapshot 1`] = `
 {
   "catalog": {
-    "fix": "Set params.fun to one of first|last|mean|median|min|max|sum (portable named registry; #814).",
+    "fix": "Set params.fun to first, last, mean, median, min, max, or sum.",
     "summary": "A layer uses stat manual without params.fun.",
     "tier": 2,
   },
@@ -1100,59 +1153,6 @@ exports[`ERROR_CATALOG coverage [validation-limit] is reproducible; message + fi
     "code": "validation-limit",
     "message": "Inline data has 2 rows across plot/layers, more than the documented maxRows limit (1); data-aware checks skipped. Validate with a DataProfile instead.",
     "path": "/data",
-  },
-}
-`;
-
-exports[`ERROR_CATALOG coverage [scale-labels-breaks-length] is reproducible; message + fix snapshot 1`] = `
-{
-  "catalog": {
-    "fix": "Set breaks to an explicit array and give labels the same length, in the same order.",
-    "summary": "A position scale's labels array does not have exactly one label for each explicit break.",
-    "tier": 1,
-  },
-  "instance": {
-    "code": "scale-labels-breaks-length",
-    "fix": {
-      "description": "Give exactly one label for each explicit break, in the same order.",
-      "example": {
-        "breaks": [
-          4,
-          14,
-        ],
-        "labels": [
-          "Group A",
-          "Group B",
-        ],
-      },
-    },
-    "message": "scales.x has 2 breaks but 1 labels.",
-    "path": "/scales/x/labels",
-  },
-}
-`;
-
-exports[`ERROR_CATALOG coverage [facet-space-without-grid] is reproducible; message + fix snapshot 1`] = `
-{
-  "catalog": {
-    "fix": "Remove space, or use the grid form (facet.rows / facet.cols).",
-    "summary": "facet.space is set on the wrap form; space sizes grid columns and rows only.",
-    "tier": 1,
-  },
-  "instance": {
-    "code": "facet-space-without-grid",
-    "fix": {
-      "description": "Remove space, or switch to the grid form (facet.rows / facet.cols).",
-      "example": {
-        "cols": {
-          "field": "group",
-        },
-        "scales": "free_x",
-        "space": "free_x",
-      },
-    },
-    "message": "facet.space sizes the columns and rows of the grid form; the wrap form has no columns or rows to size.",
-    "path": "/facet/space",
   },
 }
 `;

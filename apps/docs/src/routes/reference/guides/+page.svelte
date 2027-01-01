@@ -32,15 +32,12 @@
   }
 </script>
 
-<main class="guide-reference" aria-labelledby="reference-heading">
+<article class="guide-reference" aria-labelledby="reference-heading">
   <h1 id="reference-heading">Guides and legends</h1>
   <p class="intro">
-    Appearance-only guides keyed by aesthetic. Compose declaration-only shells
-    such as <code>GuideLegend</code> and <code>GuideColorbar</code>, or portable
-    helpers such as <code>guideLegend</code>. Placement here is guide
-    <strong>position</strong> (right/bottom) — not geom
-    <a href={`${base}/reference/positions`}>position adjustments</a> (stack, dodge,
-    jitter).
+    A guide shows the values of a scale: an axis, a legend, or a color bar. Set
+    it with a component such as <code>GuideLegend</code> or a function such as
+    <code>guideLegend</code>.
   </p>
 
   <label for="guide-search">Search</label>
@@ -134,7 +131,7 @@ guides({ color: guideLegend({ position: "bottom" }) })
       >legend focus example</a
     >.
   </p>
-</main>
+</article>
 
 <style>
   .guide-reference {

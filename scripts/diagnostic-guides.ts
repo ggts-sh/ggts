@@ -1,139 +1,57 @@
-/** The errors page and the advisories page, built from the diagnostic catalogs. */
-import { ADVISORY_CATALOG } from "../packages/core/src/diagnostics.js";
-import { LINT_CATALOG } from "../packages/spec/src/lint-catalog.js";
-import {
-  buildDiagnosticDocs,
-  type DiagnosticDocEntry,
-  type DiagnosticDocSource,
-} from "./diagnostic-docs";
+/** The Diagnostics page, built from the diagnostic catalogs. */
+import { buildDiagnosticDocs, type DiagnosticDocEntry } from "./diagnostic-docs";
 
-function catalogSection(
-  title: string,
-  intro: string,
-  catalog: Record<string, { summary: string; fix?: string }>,
-  opts: { tierOf?: (code: string) => string } = {},
-): string {
-  const lines = [`## ${title}`, "", intro, ""];
-  for (const [code, entry] of Object.entries(catalog)) {
-    const tier = opts.tierOf === undefined ? "" : ` (${opts.tierOf(code)})`;
-    lines.push(`### \`${code}\`${tier}`, "", entry.summary, "");
-    if (entry.fix !== undefined) lines.push(`**Fix:** ${entry.fix}`, "");
-  }
-  return lines.join("\n");
+/** The ids of the sections that this page had before it had two groups. */
+const ERROR_SECTIONS =
+  "#validation-errors-ggts-sh-spec #render-time-errors-ggts-sh-core #cli-diagnostics-ggts #quickstart-troubleshooting";
+const WARNING_SECTIONS =
+  "#render-warnings #interaction-diagnostics-ggts-sh-svelte #spec-lint-advisories-ggts-sh-spec-lintspec #pipeline-heuristic-advisories-ggts-sh-core";
+
+function entryMarkdown(entry: DiagnosticDocEntry): string {
+  const { code, kind, anchors, summary, details, recipe } = entry;
+  // The id of a heading comes from its text. Other ids of the entry go in braces.
+  const [id, ...others] = anchors;
+  const title = id!.endsWith(`-${kind}`) ? `\`${code}\` (${kind})` : `\`${code}\``;
+  const old = others.length === 0 ? "" : ` {${others.map((other) => `#${other}`).join(" ")}}`;
+  const example =
+    recipe === undefined ? [] : [`\`\`\`${recipe.language} fragment\n${recipe.code}\n\`\`\``];
+  const label = { error: "", warning: "**Warning:** ", hint: "**Hint:** " }[kind];
+  return [`### ${title}${old}`, `${label}${summary}`, ...details, ...example].join("\n\n");
 }
 
-const diagnosticSectionTitles: Record<DiagnosticDocSource, string> = {
-  validation: "Validation errors (@ggts-sh/spec)",
-  pipeline: "Render-time errors (@ggts-sh/core)",
-  warning: "Render warnings",
-  interaction: "Interaction diagnostics (@ggts-sh/svelte)",
-  cli: "CLI diagnostics (ggts)",
-};
-
-function diagnosticHeading(entry: DiagnosticDocEntry): string {
-  const primaryAnchor = entry.code
-    .toLowerCase()
-    .replaceAll(/[^a-z0-9]+/g, "-")
-    .replaceAll(/^-|-$/g, "");
-  return entry.anchor === primaryAnchor
-    ? `### \`${entry.code}\``
-    : `### \`${entry.code}\` — ${entry.source}`;
-}
-
-function renderDiagnosticEntry(entry: DiagnosticDocEntry): string {
-  const lines = [
-    diagnosticHeading(entry),
-    "",
-    `**Code + severity:** \`${entry.code}\` · ${entry.severity}`,
-    "",
-    `**What failed:** ${entry.whatFailed}`,
-    "",
-    `**Why:** ${entry.why}`,
-    "",
-    `**Fix:** ${entry.fix}`,
-    "",
-    `**Consequence (${entry.consequence}):** ${entry.consequenceText}`,
-    "",
-    `**Stable link:** [/guide/errors#${entry.anchor}](/guide/errors#${entry.anchor})`,
-    "",
-  ];
-  if (entry.recipe !== undefined) {
-    lines.push(
-      "**Minimal illustration — copy only the relevant fragment:**",
-      "",
-      `\`\`\`${entry.recipe.language} fragment`,
-      entry.recipe.code,
-      "```",
-      "",
-    );
-  }
-  return lines.join("\n");
-}
-
-export function buildErrorsMd(): string {
+export function buildDiagnosticsMd(): string {
   const entries = buildDiagnosticDocs();
-  const sections = (Object.keys(diagnosticSectionTitles) as DiagnosticDocSource[]).map((source) => {
-    const intro =
-      source === "cli"
-        ? "SVG is written only to stdout; JSON Lines diagnostics are written only to stderr. Exit 1 means rendering failed, exit 2 means usage/input failed, and exit 3 means spec validation failed."
-        : "Each entry answers what failed, why, how to recover safely, and whether output was blocked or degraded.";
-    return [
-      `## ${diagnosticSectionTitles[source]}`,
-      "",
-      intro,
-      "",
-      ...entries
-        .filter((entry) => entry.source === source)
-        .map((entry) => renderDiagnosticEntry(entry)),
-    ].join("\n");
-  });
+  const section = (errors: boolean): string =>
+    entries
+      .filter(({ kind }) => (kind === "error") === errors)
+      .map((entry) => entryMarkdown(entry))
+      .join("\n\n");
+  return `# Diagnostics
 
-  return `# Errors reference
+An error stops the chart. A chart with a warning or a hint renders. A warning reports rows, values, or
+options that ggts did not use as given. A hint reports a default that ggts selected, a component that
+replaces an earlier one, an old prop, or a valid chart that can mislead its reader.
 
-Diagnostics are generated from the catalogs used by validation, rendering,
-interaction, and the CLI. Identity is the pair \`(source, code)\`: a bare code
-can intentionally exist in more than one source with a different consequence.
-Production bundles show a link to an entry on this page in place of the full
-text ([Error text in production](/guide/production#error-text-in-production)).
+- \`<GGPlot>\` and \`renderToSVGString()\` throw a \`PipelineError\` with a \`code\` and a \`path\`. Wrong
+  settings of a date scale give a \`SpecValidationError\`. Both expect a valid spec: call \`validate()\`
+  first if the spec comes from a file or a model.
+- \`onrender\` of \`<GGPlot>\` receives the model with its \`warnings\` and its \`advisories\`, which are the
+  hints. \`ondiagnostic\` receives the codes in capital letters. The chart renders, also if their
+  \`severity\` is \`error\`. Without \`ondiagnostic\`, they go to the console in development.
+- \`gg().spec()\` throws a \`SpecValidationError\`, and \`validate()\` returns its \`errors\`. With
+  \`{ lint: true }\`, \`validate()\` returns \`advisories\` too.
+- \`ggts check\` and \`ggts render\` write a line of JSON to stderr for each diagnostic. The
+  [exit code](/reference/cli#exit-codes) is 0 without an error.
 
-## Quickstart troubleshooting
+In a production build, the message of an error or a warning contains only a link to this page and the
+values ([Error text in production](/guide/production#error-text-in-production)).
 
-- **Collapsed or zero-width container:** the responsive plot remains
-  \`data-gg-ready="false"\` until ResizeObserver reports a positive width.
-  Give the parent a real grid/flex track width; no fixed chart width is needed.
-- **SSR and hydration:** omitted width server-renders at 832 × 400, stays
-  not-ready on the server, then measures its real container after hydration.
-- **Unexpected height:** omitted height is 400px unless the spec supplies one.
-- **TypeScript or linked-package mismatch:** install one compatible
-  \`@ggts-sh/svelte\` version and let it resolve matching core/spec packages;
-  remove stale lockfile overrides that mix versions.
-- **CLI input failure:** run \`ggts --help\`; keep SVG stdout
-  separate from JSON Lines stderr while correcting the reported input.
+## Errors {${ERROR_SECTIONS}}
 
-${sections.join("\n\n")}
-`;
-}
+${section(true)}
 
-export function buildAdvisoriesMd(): string {
-  const lint = catalogSection(
-    "Spec-lint advisories (@ggts-sh/spec lintSpec)",
-    'Valid-but-questionable specs (Hadley: "we can produce many plots that don\'t make sense, yet are grammatically valid"). Run `lintSpec(spec, { profile? })` directly, pass `{ lint: true }` to `validate()`, or read the CLI\'s stderr advisories (source "spec-lint"). Data-dependent rules skip silently without evidence.',
-    LINT_CATALOG,
-    {
-      tierOf: (code) => `needs: ${LINT_CATALOG[code as keyof typeof LINT_CATALOG].needs}`,
-    },
-  );
-  const heuristics = catalogSection(
-    "Pipeline heuristic advisories (@ggts-sh/core)",
-    "Every heuristic decision the pipeline takes is disclosed as `{ code, path, chosen, howToOverride }` on `RenderModel.advisories` — agents see the guess and can correct it.",
-    ADVISORY_CATALOG,
-  );
-  return `# Advisories
+## Warnings and hints {${WARNING_SECTIONS}}
 
-Advisories never block a render. Two distinct kinds, two sources:
-
-${lint}
-
-${heuristics}
+${section(false)}
 `;
 }

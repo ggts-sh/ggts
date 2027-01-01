@@ -1,14 +1,13 @@
 /**
  * The guide pages of the docs site.
  *
- * A guide is a Markdown file in `apps/docs/src/content/guide`. The errors page
- * and the advisories page list a diagnostic catalog, so code writes them.
+ * A guide is a Markdown file in `apps/docs/src/content/guide`. The Diagnostics
+ * page lists the diagnostic catalogs, so code writes it.
  *
  * A guide can name a value from the repository, for example `{{nodeRange}}`.
  * The caller reads the files, because the docs build and the scripts read them
  * in different ways: `apps/docs/src/lib/guide.ts` and `guide-files.ts`.
  */
-import { CURRENT_EDITION } from "@ggts-sh/spec";
 import { TEMPORAL_PARSER_NAMES } from "@ggts-sh/spec/internal";
 
 import { GUIDE_CATALOG, type GuideSlug } from "../apps/docs/src/lib/catalog/guide";
@@ -22,7 +21,7 @@ import {
   SVELTE_QUICKSTART_SOURCE,
   TYPESCRIPT_QUICKSTART_SOURCE,
 } from "./agent-quickstart";
-import { buildAdvisoriesMd, buildErrorsMd } from "./diagnostic-guides";
+import { buildDiagnosticsMd } from "./diagnostic-guides";
 import { assertGuideCodeContract } from "./guide-code-contract";
 
 export interface GuidePage {
@@ -53,7 +52,6 @@ const VALUES: Readonly<Record<string, string>> = {
   typescriptQuickstart: TYPESCRIPT_QUICKSTART_SOURCE,
   fuelEconomySvelte: FUEL_ECONOMY_SVELTE_SOURCE,
   interactionDiagnostics,
-  edition: String(CURRENT_EDITION),
   temporalParsers: TEMPORAL_PARSER_NAMES.join("`, `"),
   nodeRange: supportMatrix.node.range,
   nodeTested: supportMatrix.node.tested.join(" and "),
@@ -80,8 +78,7 @@ export function insertValues(markdown: string, slug: string): string {
 }
 
 const CATALOG_PAGES: Readonly<Partial<Record<GuideSlug, () => string>>> = {
-  errors: buildErrorsMd,
-  advisories: buildAdvisoriesMd,
+  errors: buildDiagnosticsMd,
 };
 
 export function guidePages(readGuide: (slug: GuideSlug) => string): GuidePage[] {

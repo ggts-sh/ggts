@@ -51,7 +51,7 @@ export const LINT_CATALOG = {
       "A transform scale (log10/sqrt) is configured over data that mixes in-domain and out-of-domain values.",
     needs: "data",
     rationale:
-      "log10 rejects values <= 0 and sqrt rejects values < 0; the transform silently drops out-of-domain rows before stats (the pipeline warns at render). Filter the data deliberately, or use an identity/linear scale if those values are meaningful.",
+      "log10 rejects values <= 0 and sqrt rejects values < 0; the transform drops those rows before the stats, and the chart renders with a warning. Filter the data, or use an identity/linear scale if those values are meaningful.",
   },
   "fractional-calendar-years": {
     summary:

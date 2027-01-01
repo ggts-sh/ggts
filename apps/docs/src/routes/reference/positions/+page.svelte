@@ -30,7 +30,7 @@
   }
 </script>
 
-<main class="position-reference" aria-labelledby="reference-heading">
+<article class="position-reference" aria-labelledby="reference-heading">
   <h1 id="reference-heading">Positions</h1>
 
   <label for="position-search">Search</label>
@@ -90,7 +90,7 @@
 </GGPlot>`}
     language="svelte"
   />
-</main>
+</article>
 
 <style>
   .position-reference {

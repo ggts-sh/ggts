@@ -40,7 +40,7 @@ export const DUAL_ERROR_PROSE = {
     fix: 'Unset y with null — or, for pre-computed bar heights, switch the layer to geom "col".',
   },
   "coord-fixed-free-scales": {
-    summary: "Fixed-aspect coordinates cannot represent free positional facet scales truthfully.",
+    summary: "Coordinates with a fixed ratio need fixed facet scales.",
     fix: 'Use facet.scales = "fixed", or remove coord_fixed / coord_sf.',
   },
   "facet-form-ambiguous": {
@@ -57,7 +57,7 @@ export const DUAL_ERROR_PROSE = {
   },
   "manual-fun-required": {
     summary: "A layer uses stat manual without params.fun.",
-    fix: "Set params.fun to one of first|last|mean|median|min|max|sum (portable named registry; #814).",
+    fix: "Set params.fun to first, last, mean, median, min, max, or sum.",
   },
   "summary-rolling-window-required": {
     summary: "A layer uses stat summary_rolling without params.window.",

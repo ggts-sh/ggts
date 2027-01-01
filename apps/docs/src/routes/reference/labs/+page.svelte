@@ -1,6 +1,7 @@
 <script lang="ts">
   import { base } from "$app/paths";
 
+  import { LABS_SPEC } from "$lib/catalog/spec-examples";
   import CopyCode from "$lib/components/CopyCode.svelte";
 
   const svelteExample = `import { GeomCol, GGPlot, Labs } from "@ggts-sh/svelte";
@@ -16,19 +17,6 @@
   />
 </GGPlot>`;
 
-  const jsonExample = `{
-  "data": [{ "quarter": "Q1", "sales": 12 }],
-  "mapping": { "x": "quarter", "y": "sales" },
-  "layers": [{ "geom": "col" }],
-  "labs": {
-    "title": "Quarterly sales",
-    "subtitle": "FY25",
-    "caption": "Source: internal ledger",
-    "x": "Quarter",
-    "y": "Sales (M USD)"
-  }
-}`;
-
   const mergeExample = `<GGPlot data={rows} aes={{ x: "quarter", y: "sales", color: "region" }}>
   <GeomCol />
   <Labs title="Sales" x="Quarter" />
@@ -40,23 +28,12 @@
 <article class="labs-reference prose" aria-labelledby="labs-heading">
   <h1 id="labs-heading"><code>Labs</code></h1>
   <p>
-    Plot chrome labels: title, subtitle, caption, and per-aesthetic guide titles
-    (axes and legends). <code>&lt;Labs&gt;</code> is a declaration-only child of
-    <code>&lt;GGPlot&gt;</code> — it emits no markup and registers a live
-    <code>labs</code> layer. Without a plot ancestor it is inert.
-  </p>
-  <p>
-    A caption is for a source credit or required legal note. Omit it unless
-    attribution or a required disclaimer is needed; never use it for commentary,
-    chart narration, or caveats.
+    <code>Labs</code> sets the title, the subtitle, and the caption of a chart, and
+    the title of each axis and legend. Use the caption for a source or a legal note.
   </p>
 
   <h2 id="props">Props</h2>
-  <p>
-    Flat optional strings. There is no <code>value=&#123;…&#125;</code> escape
-    hatch: <code>&lt;Labs &#123;...computed&#125; /&gt;</code> already covers computed
-    bags.
-  </p>
+  <p>Each prop is an optional string.</p>
   <dl class="param-list">
     <div>
       <dt id="prop-title"><code>title</code></dt>
@@ -125,13 +102,14 @@
     The same strings live on the top-level <code>labs</code> object. The fluent
     builder merges with <code>.labs(&#123;…&#125;)</code>.
   </p>
-  <CopyCode language="json" code={jsonExample} />
+  <CopyCode language="json" code={LABS_SPEC} />
 
   <h2 id="merge">Keyed merge</h2>
   <p>
     <code>labs</code> is a keyed-merge family. Two <code>&lt;Labs&gt;</code>
     children that set different keys both survive. Two children that set the same
-    key emit a <code>DUPLICATE_MERGE_KEY</code> advisory; the later value wins.
+    key give the hint <code>DUPLICATE_MERGE_KEY</code>, and the later value
+    wins.
   </p>
   <CopyCode language="svelte" code={mergeExample} />
 

@@ -26,9 +26,9 @@ describe("generated Docs search index", () => {
     expect(new Set(entries.map((entry) => entry.kind))).toEqual(
       new Set(["page", "heading", "example", "api", "diagnostic", "cli"]),
     );
-    expect(
-      entries.find((entry) => entry.id === "diagnostic:validation:scale-scheme-type")?.href,
-    ).toBe("/guide/errors#scale-scheme-type");
+    expect(entries.find((entry) => entry.id === "diagnostic:error:scale-scheme-type")?.href).toBe(
+      "/guide/errors#scale-scheme-type",
+    );
     expect(entries.find((entry) => entry.id === "api:GGPlot")?.href).toBe("/guide/getting-started");
     expect(entries.find((entry) => entry.id === "cli:max-marks")?.href).toBe(
       "/reference/cli#max-marks",

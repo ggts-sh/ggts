@@ -263,8 +263,8 @@ const guides = {
       — calendar ticks and explicit temporal conventions.
     </li>
     <li>
-      <a href={`${base}/guide/errors`}>Errors reference</a> — scale break and guide
-      collision diagnostics.
+      <a href={`${base}/guide/errors`}>Diagnostics</a> — scale break and guide collision
+      diagnostics.
     </li>
   </ul>
 </article>

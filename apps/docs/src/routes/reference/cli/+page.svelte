@@ -11,31 +11,28 @@
 <article class="cli-reference prose" aria-labelledby="cli-heading">
   <h1 id="cli-heading">Command-line reference</h1>
   <p>
-    <code>ggts render</code> reads PortableSpec JSON and writes deterministic
-    SVG. <code>ggts check</code> runs the same validation and rendering checks
-    with no SVG output. Its option list below comes from the same
-    package-private registry as argument parsing and
-    <code>--help</code>.
+    <code>ggts check</code> reads a spec and reports its errors, warnings, and
+    hints. <code>ggts render</code> does the same and writes the chart as SVG.
   </p>
 
   <h2 id="install">Install</h2>
   <p>
-    The CLI ships as its own package, <code>@ggts-sh/cli</code> — it does not
-    arrive with <code>@ggts-sh/svelte</code>. If an agent authors specs in a
-    sandbox, install the CLI in that sandbox: it is how the agent sees
-    validation errors and chart-quality warnings before a chart ships.
+    The command is in the package <code>@ggts-sh/cli</code>. The React and
+    Svelte packages do not contain it.
   </p>
   <CopyCode language="bash" code="npm install -g @ggts-sh/cli" />
 
   <h2 id="input-and-output">Input and output</h2>
-  <p>
-    Pass one JSON file or omit it to read stdin. SVG is the only stdout output.
-  </p>
+  <p>Name a JSON file, or send the spec on stdin. The SVG goes to stdout.</p>
   <CopyCode
     language="bash"
     code="ggts render spec.json > chart.svg 2> diagnostics.jsonl"
   />
-  <p>Errors, warnings, and advisories are JSON Lines on stderr.</p>
+  <p>
+    Each error, warning, and hint is a line of JSON on stderr with a
+    <code>code</code>. The <code>kind</code> of a hint is <code>advisory</code>.
+    <a href={`${base}/guide/errors`}>Diagnostics</a> lists the codes.
+  </p>
 
   <h2 id="options">Options</h2>
   <dl class="cli-options">
@@ -63,28 +60,21 @@
   <dl class="exit-codes">
     <div>
       <dt>0</dt>
-      <dd>Checked or rendered successfully.</dd>
+      <dd>The chart has no error.</dd>
     </div>
     <div>
       <dt>1</dt>
-      <dd>The pipeline or renderer failed after structural validation.</dd>
+      <dd>The spec is valid, and the render failed.</dd>
     </div>
     <div>
       <dt>2</dt>
-      <dd>Usage, input, file, or JSON parsing failed.</dd>
+      <dd>An option, a file, or the JSON is wrong.</dd>
     </div>
     <div>
       <dt>3</dt>
-      <dd>The PortableSpec failed validation.</dd>
+      <dd>The spec is not valid.</dd>
     </div>
   </dl>
-
-  <h2 id="troubleshooting">Troubleshooting</h2>
-  <p>
-    Keep stdout and stderr separate. Search the source-qualified code in the
-    <a href={`${base}/guide/errors#cli-diagnostics-ggts`}>Errors reference</a>,
-    correct the input, and rerun the same command.
-  </p>
 </article>
 
 <style>

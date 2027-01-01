@@ -23,6 +23,9 @@ const REFERENCE_SECTION_LABELS: Readonly<Record<string, string>> = Object.freeze
   axes: "Axes",
   labels: "Labels",
   labs: "Labs",
+  facets: "Facets",
+  coords: "Coords",
+  schema: "Schema & editions",
 });
 
 /**

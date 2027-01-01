@@ -17,7 +17,7 @@
   );
 </script>
 
-<main class="reference-search" aria-labelledby="reference-heading">
+<article class="reference-search" aria-labelledby="reference-heading">
   <p class="eyebrow">v0.1 chart-local API</p>
   <h1 id="reference-heading">Search interaction reference</h1>
   <p class="intro">
@@ -56,7 +56,7 @@
       {/each}
     </ul>
   {/if}
-</main>
+</article>
 
 <style>
   .reference-search {

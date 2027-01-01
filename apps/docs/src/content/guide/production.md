@@ -6,8 +6,7 @@ A chart fills the width of its container and is 400 px high. `height` sets anoth
 sets a fixed width. When the container changes its width, ggts lays out the prepared plot run again. It
 does not read the data, compute the stats, or train the scales a second time.
 
-A chart in a container without a width, such as a closed tab, waits until the container has one. See
-[troubleshooting](/guide/errors#quickstart-troubleshooting).
+A chart in a container without a width, such as a closed tab, waits until the container has one.
 
 On the server, a chart is 832 px wide and 400 px high. In the browser, it takes the width of its
 container. Its height stays the same, so the page does not jump.
@@ -181,16 +180,10 @@ export function ChartWithDownload() {
 Both methods take `width` and `height`. A PNG has two pixels for each unit of the chart, and `scale` sets
 another number.
 
-## Defaults editions
+## Compatibility {#defaults-editions}
 
-The edition of a spec selects the default theme, the default palette, and the default ramp. ggts writes
-`edition: {{edition}}` into a spec that has none. A later release can add an edition with other
-defaults, and a saved spec keeps its look.
-
-`theme`, `scales.*.scheme`, and `scales.*.range` replace the defaults of the edition. If the installed
-version does not know an edition, it uses its latest defaults and gives the warning `unknown-edition`.
-
-## Compatibility
+Install the same version of each `@ggts-sh` package. A spec with an `edition` keeps its theme and its
+colors when you install a later version. See [editions](/reference/schema#editions).
 
 CI installs the packages in a new project, then runs the typecheck, the client build, the server render,
 and the CLI with these versions:

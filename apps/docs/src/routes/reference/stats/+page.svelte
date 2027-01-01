@@ -30,7 +30,7 @@
   }
 </script>
 
-<main class="stat-reference" aria-labelledby="reference-heading">
+<article class="stat-reference" aria-labelledby="reference-heading">
   <h1 id="reference-heading">Stats</h1>
 
   <label for="stat-search">Search</label>
@@ -90,7 +90,7 @@
 </GGPlot>`}
     language="svelte"
   />
-</main>
+</article>
 
 <style>
   .stat-reference {

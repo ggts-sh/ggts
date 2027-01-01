@@ -97,18 +97,18 @@ if (!result.ok) {
 }
 ```
 
-[Errors](/guide/errors) lists every code.
+[Diagnostics](/guide/errors) lists every code.
 
 ## Bundled data
 
 `@ggts-sh/core/data` exports seven datasets. Each has a citation, such as `MPG_CITATION`.
 
-| Dataset          | Rows  | Contents                                                 |
-| ---------------- | ----- | -------------------------------------------------------- |
-| `palmerPenguins` | 333   | Size, sex, species, and island of penguins in Antarctica |
-| `mpg`            | 234   | Fuel economy of 38 car models, 1999 and 2008             |
-| `kyotoSakura`    | 838   | Date of full cherry bloom in Kyoto, 812 to 2026          |
-| `beerProduction` | 36    | US beer production by package type, 2008 to 2019         |
-| `chocolateBars`  | 2,530 | Rating, cocoa percent, and bean origin of chocolate bars |
-| `coffeeRatings`  | 1,338 | Cupping scores, origin, and processing of coffee lots    |
-| `fastfoodMenu`   | 515   | Calories, fat, protein, and sodium of fast-food dishes   |
+| Dataset          | Rows  | Contents                                                                     |
+| ---------------- | ----- | ---------------------------------------------------------------------------- |
+| `palmerPenguins` | 333   | Size, sex, species, and island of penguins in Antarctica                     |
+| `mpg`            | 234   | Fuel economy of 38 car models, 1999 and 2008                                 |
+| `kyotoSakura`    | 838   | Date of full cherry bloom in Kyoto, 812 to 2026 ([JSON](/kyoto-sakura.json)) |
+| `beerProduction` | 36    | US beer production by package type, 2008 to 2019                             |
+| `chocolateBars`  | 2,530 | Rating, cocoa percent, and bean origin of chocolate bars                     |
+| `coffeeRatings`  | 1,338 | Cupping scores, origin, and processing of coffee lots                        |
+| `fastfoodMenu`   | 515   | Calories, fat, protein, and sodium of fast-food dishes                       |

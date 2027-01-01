@@ -8,7 +8,7 @@
  * - `:::chart <name>` draws a chart of the site.
  *
  * An `install` fence holds package names and gives the command for each
- * package manager.
+ * package manager. `## Title {#old-id}` keeps an old id of a heading.
  */
 import {
   codeBlockHtml,
@@ -57,6 +57,12 @@ function createHeadingId(): (text: string) => string {
   };
 }
 
+/** The title of a heading, and the old ids in `{#…}` at its end. */
+function splitHeading(text: string): { title: string; oldIds: string[] } {
+  const [, title = text, ids = ""] = /^(.*?) \{((?:#[a-z0-9-]+ ?)+)\}$/.exec(text) ?? [];
+  return { title, oldIds: [...ids.matchAll(/#([a-z0-9-]+)/g)].map((match) => match[1]!) };
+}
+
 function headingText(markdown: string): string {
   return markdown
     .replaceAll(/`([^`]+)`/g, "$1")
@@ -77,11 +83,11 @@ export function extractMarkdownHeadings(md: string): MarkdownHeading[] {
   for (const line of md.split("\n")) {
     const heading = /^(#{1,4}) (.*)$/.exec(line);
     if (heading === null) continue;
-    const rawTitle = heading[2]!;
+    const { title } = splitHeading(heading[2]!);
     headings.push({
       level: heading[1]!.length,
-      id: headingId(rawTitle),
-      title: headingText(rawTitle),
+      id: headingId(title),
+      title: headingText(title),
     });
   }
   return headings;
@@ -219,7 +225,7 @@ function blocksHtml(lines: readonly string[], page: PageContext): string[] {
   };
   for (let index = 0; index < lines.length; index++) {
     const line = lines[index]!;
-    const [, marks, title] = /^(#{1,4}) (.*)$/.exec(line) ?? [];
+    const [, marks, heading] = /^(#{1,4}) (.*)$/.exec(line) ?? [];
     const [, directive, argument = ""] = /^:::(\w*)\s*(.*)$/.exec(line) ?? [];
     if (line.startsWith("```")) {
       flush();
@@ -241,10 +247,12 @@ function blocksHtml(lines: readonly string[], page: PageContext): string[] {
       index = end;
     } else if (directive !== undefined) {
       throw new Error(`Unknown directive: ${line}`);
-    } else if (marks !== undefined && title !== undefined) {
+    } else if (marks !== undefined && heading !== undefined) {
       flush();
       const tag = `h${String(marks.length)}`;
-      html.push(`<${tag} id="${page.headingId(title)}">${inline(title, page.base)}</${tag}>`);
+      const { title, oldIds } = splitHeading(heading);
+      const old = oldIds.map((id) => `<span id="${id}"></span>`).join("");
+      html.push(`<${tag} id="${page.headingId(title)}">${old}${inline(title, page.base)}</${tag}>`);
     } else if (line.trim() === "") {
       flush();
     } else {

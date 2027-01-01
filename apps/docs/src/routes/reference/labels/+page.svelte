@@ -114,7 +114,7 @@
     and colorbars may use <code>ellipsis</code>, <code>wrap</code>, or
     <code>error</code>. A guide with <code>collision: "error"</code>
     that cannot fit fails with a guide-collision diagnostic rather than silently clipping
-    (see <a href={`${base}/guide/errors`}>Errors reference</a>).
+    (see <a href={`${base}/guide/errors`}>Diagnostics</a>).
   </p>
   <p>
     Data-label geoms measure each rendered text box after stats, positions, and
