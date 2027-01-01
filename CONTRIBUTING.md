@@ -475,10 +475,17 @@ editing an example's sources, recapture then regenerate:
 
 ```sh
 bun run build && bun run build:docs
-bun scripts/serve-docs.ts &
-bun run gallery:previews:capture          # or pass an id-prefix subset
+PORT=4173 bun scripts/serve-docs.ts &
+docker run --rm --network host --ipc=host -u "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD:$PWD" -v "$(which bun):/usr/local/bin/bun:ro" -w "$PWD" \
+  ghcr.io/ggts-sh/ggts/ci-runner:<PLAYWRIGHT_CONTAINER_TAG> \
+  bun run gallery:previews:capture        # or pass an id-prefix subset
 bun run gallery:previews:gen
 ```
+
+The container is necessary because a chart with a system font has other
+pixels on another machine. `PLAYWRIGHT_CONTAINER_TAG` is in
+`.github/workflows/ci.yml`.
 
 `gallery:previews:check` (docs build/check, and CI when `examples/**`
 changes) fails when sources move without a recapture — not only when a
