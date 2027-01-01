@@ -89,7 +89,7 @@ export const ERROR_CATALOG = {
   },
   "invalid-type": {
     tier: 1,
-    summary: "Fallback: a value has the wrong JSON type.",
+    summary: "A value has the wrong JSON type.",
     fix: "Give the property the JSON type the message names.",
   },
   "scale-scheme-type": {

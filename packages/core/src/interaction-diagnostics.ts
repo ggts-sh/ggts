@@ -54,7 +54,7 @@ export const INTERACTION_DIAGNOSTIC_CATALOG: Readonly<
 > = /* @__PURE__ */ diagnosticCatalog({
   INTERACTION_INTERVAL_FACET_UNSUPPORTED: {
     severity: "warning",
-    message: "Brush zoom currently requires one unfaceted panel.",
+    message: "Brush zoom needs one panel without facets.",
     prop: "zoom",
     suggestions: [
       "Remove the facet",
@@ -171,7 +171,7 @@ export const INTERACTION_DIAGNOSTIC_CATALOG: Readonly<
   INTERACTION_INSPECT_IDENTITY_DROPPED: {
     severity: "advisory",
     message:
-      "An <Inspect> child replaced the inspect prop whole (REPLACE), so the prop's `identity` no longer applies; rows fall back to an id column or row index.",
+      "An <Inspect> child replaced the whole inspect prop, so the prop's `identity` no longer applies; rows fall back to an id column or row index.",
     prop: "Inspect",
     suggestions: [
       "Move identity onto the <Inspect> child",
@@ -180,8 +180,7 @@ export const INTERACTION_DIAGNOSTIC_CATALOG: Readonly<
   },
   INTERACTION_DUPLICATE_INSPECT_CAPABILITY: {
     severity: "advisory",
-    message:
-      "Multiple <Inspect> children are registered; only the last one's options apply (REPLACE).",
+    message: "Multiple <Inspect> children are registered; only the options of the last one apply.",
     prop: "Inspect",
     suggestions: [
       "Keep a single <Inspect> child",

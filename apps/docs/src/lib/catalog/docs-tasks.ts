@@ -27,7 +27,7 @@ export const DOCS_TASKS = [
   },
   {
     label: "Diagnostics",
-    description: "Validation, render, interaction, and CLI error codes.",
+    description: "Each error, warning, and hint, with its code.",
     hrefs: ["/guide/errors"],
   },
 ] as const satisfies readonly DocsTask[];

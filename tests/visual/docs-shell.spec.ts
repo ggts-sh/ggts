@@ -33,15 +33,19 @@ for (const route of [
   });
 }
 
-test("errors deep links expose source-qualified recovery and copy safe recipes", async ({
+test("the address of a diagnostic opens its entry, with its fix and its example", async ({
   context,
   page,
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/guide/errors#unknown-field");
   await waitForHydration(page);
-  await expect(page.locator("#unknown-field")).toBeVisible();
-  await expect(page.locator("#unknown-field-pipeline")).toHaveCount(1);
+  await expect(page.getByRole("heading", { level: 2 }).filter({ visible: true })).toContainText([
+    "Errors",
+    "Warnings and hints",
+  ]);
+  const unknownField = page.getByRole("heading", { name: "unknown-field", exact: true });
+  await expect(unknownField).toBeInViewport();
   const recipe = page.locator("#unknown-field ~ [data-copy-block]").first();
   await recipe.getByRole("button", { name: "Copy code" }).click();
   await expect(recipe.getByRole("status")).toHaveText("Copied");
@@ -49,15 +53,29 @@ test("errors deep links expose source-qualified recovery and copy safe recipes",
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toContain('"field": "weight"');
 
-  await page.goto("/guide/errors#interaction-tool-unavailable");
-  await expect(page.locator("#interaction-tool-unavailable")).toBeVisible();
-  await expect(page.locator("#interaction-tool-unavailable + p")).toContainText(
-    "INTERACTION_TOOL_UNAVAILABLE",
-  );
+  // A published build links this id for the same error.
+  await page.goto("/guide/getting-started");
+  await page.goto("/guide/errors#unknown-field-pipeline");
+  await expect(unknownField).toBeInViewport();
 
-  await page.goto("/guide/errors#invalid-json");
-  await expect(page.locator("#invalid-json")).toBeVisible();
-  await expect(page.locator("#invalid-json ~ [data-copy-block]").first()).toContainText("ggts");
+  await page.goto("/guide/errors#palette-exhausted-warning");
+  await expect(
+    page.getByRole("heading", { name: "palette-exhausted (warning)", exact: true }),
+  ).toBeInViewport();
+});
+
+test("each page has one main landmark", async ({ page }) => {
+  for (const route of [
+    ...["geoms", "stats", "positions", "scales", "guides", "facets", "coords"].map(
+      (name) => `/reference/${name}`,
+    ),
+    "/reference/interactions",
+    "/themes",
+    "/palettes",
+  ]) {
+    await page.goto(route);
+    await expect(page.getByRole("main"), route).toHaveCount(1);
+  }
 });
 
 test("guide code copy falls back to selecting text when clipboard access is denied", async ({
@@ -261,6 +279,6 @@ test("both schema addresses return the v1 JSON Schema", async ({ page, request }
   expect(v0.status()).toBe(200);
   expect(await v0.json()).toEqual(schema);
 
-  await page.goto("/reference");
+  await page.goto("/reference/schema");
   await expect(page.locator('main a[href="/schema/v1.json"]')).toHaveCount(1);
 });

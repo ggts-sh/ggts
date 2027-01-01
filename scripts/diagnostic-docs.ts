@@ -1,31 +1,24 @@
-import { CLI_DIAGNOSTIC_CATALOG } from "../packages/core/src/diagnostics.js";
+/** The diagnostics of ggts, one entry for each code that stops a chart or not. */
+import type { CompositionDiagnosticCode } from "../packages/compose/src/composition-diagnostics.js";
+import { ADVISORY_CATALOG, CLI_DIAGNOSTIC_CATALOG } from "../packages/core/src/diagnostics.js";
 import { PIPELINE_WARNING_CATALOG } from "../packages/core/src/diagnostics-warning-catalog.js";
 import { ERROR_CATALOG } from "../packages/spec/src/error-catalog.js";
+import { LINT_CATALOG } from "../packages/spec/src/lint-catalog.js";
 import { PIPELINE_ERROR_CATALOG } from "../packages/spec/src/pipeline-error-catalog.js";
+import type { DeprecationDiagnosticCode } from "../packages/svelte/src/lib/diagnostics/deprecation.js";
 import { INTERACTION_DIAGNOSTIC_CATALOG } from "../packages/svelte/src/lib/interaction/interaction.js";
 
-export type DiagnosticDocSource = "validation" | "pipeline" | "warning" | "interaction" | "cli";
-
 export interface DiagnosticDocEntry {
-  source: DiagnosticDocSource;
   code: string;
-  anchor: string;
-  severity: "error" | "warning" | "advisory";
-  whatFailed: string;
-  why: string;
-  fix: string;
-  consequence: "blocked" | "degraded" | "advisory";
-  consequenceText: string;
+  /** An error stops the chart. A chart with a warning or a hint renders. */
+  kind: "error" | "warning" | "hint";
+  /** The ids of the heading. The first one is in the address of the entry. */
+  anchors: string[];
+  summary: string;
+  /** The paragraphs after the summary. */
+  details: string[];
   recipe?: { language: "json" | "svelte" | "sh"; code: string };
 }
-
-const sourceOrder: readonly DiagnosticDocSource[] = [
-  "validation",
-  "pipeline",
-  "warning",
-  "interaction",
-  "cli",
-];
 
 function slug(code: string): string {
   return code
@@ -34,194 +27,211 @@ function slug(code: string): string {
     .replaceAll(/^-|-$/g, "");
 }
 
-function cliFix(code: string): string {
-  switch (code) {
-    case "usage":
-      return "Run ggts render --help, then remove unsupported or conflicting arguments.";
-    case "unreadable-input":
-      return "Check the file path and permissions, or pipe readable JSON on stdin.";
-    case "invalid-json":
-      return "Correct the JSON syntax before running the command again.";
-    case "invalid-data-file":
-      return "Make --data point to a JSON object whose keys are dataset names.";
-    case "max-marks-exceeded":
-      return "Reduce the data or deliberately raise --max-marks after checking output cost.";
-    default:
-      return "Capture stderr and report the reproducible command, versions, and input shape.";
-  }
-}
+const CLI_FIXES: Readonly<Record<keyof typeof CLI_DIAGNOSTIC_CATALOG, string>> = {
+  usage: "Run `ggts render --help`, then remove the option that the message names.",
+  "unreadable-input": "Check the path and the permissions of the file, or send the JSON on stdin.",
+  "invalid-json": "Correct the JSON syntax.",
+  "invalid-data-file": "Give `--data` a JSON object with one key for each dataset.",
+  "max-marks-exceeded": "Reduce the data or raise `--max-marks`.",
+  internal: "Report the command, the versions, and the text on stderr.",
+};
 
-const recipes = new Map<string, DiagnosticDocEntry["recipe"]>([
-  [
-    "validation:unknown-field",
-    {
-      language: "json",
-      code: `{
+/** The codes of two or more child components that set the same thing, and of an old prop. */
+const CHILD_HINTS: Readonly<
+  Record<CompositionDiagnosticCode | DeprecationDiagnosticCode, { summary: string; fix: string }>
+> = {
+  DUPLICATE_SCALE_CHANNEL: {
+    summary: "Two or more scale children set the same channel. The last one replaces the others.",
+    fix: "Keep one scale child for each channel. `ScaleColorDiscrete` and `ScaleColourContinuous` both set `color`.",
+  },
+  DUPLICATE_MERGE_KEY: {
+    summary: "Two or more children set the same label or guide. The last one replaces the others.",
+    fix: "Set each label and each guide on one child.",
+  },
+  DUPLICATE_PLOT_LAYER: {
+    summary:
+      "Two or more children set the theme, the coordinates, or the facet. The last one replaces the others.",
+    fix: "Keep one child for the theme, one for the coordinates, and one for the facet.",
+  },
+  DEPRECATED_PLOT_PROP: {
+    summary: "The chart uses a prop of `GGPlot` that a later release removes.",
+    fix: "Use the component or the prop that the message names.",
+  },
+};
+
+const RECIPES: Readonly<Partial<Record<string, DiagnosticDocEntry["recipe"]>>> = {
+  "unknown-field": {
+    language: "json",
+    code: `{
   "aes": {
     "x": { "field": "weight" },
     "y": { "field": "economy" }
   }
 }`,
-    },
-  ],
-  [
-    "interaction:INTERACTION_TOOL_UNAVAILABLE",
-    {
-      language: "svelte",
-      code: `<GGPlot
+  },
+  INTERACTION_TOOL_UNAVAILABLE: {
+    language: "svelte",
+    code: `<GGPlot
   data={rows}
   aes={{ x: "weight", y: "economy" }}
   tool="inspect"
 >
   <Inspect />
 </GGPlot>`,
-    },
-  ],
-  [
-    "interaction:INTERACTION_INSPECT_X_ON_COL",
-    {
-      language: "svelte",
-      code: `<GGPlot data={rows} aes={{ x: "group", y: "amount" }}>
+  },
+  INTERACTION_INSPECT_X_ON_COL: {
+    language: "svelte",
+    code: `<GGPlot data={rows} aes={{ x: "group", y: "amount" }}>
   <GeomCol />
   <Inspect mode="exact" />
 </GGPlot>`,
-    },
-  ],
-  [
-    "interaction:INTERACTION_INSPECT_AXIS_ON_VIOLIN",
-    {
-      language: "svelte",
-      code: `<GGPlot data={rows} aes={{ x: "run", y: "value" }}>
+  },
+  INTERACTION_INSPECT_AXIS_ON_VIOLIN: {
+    language: "svelte",
+    code: `<GGPlot data={rows} aes={{ x: "run", y: "value" }}>
   <GeomViolin />
   <Inspect mode="exact" />
 </GGPlot>`,
-    },
-  ],
-  [
-    "interaction:INTERACTION_INSPECT_X_BISECTS_COL_LABELS",
-    {
-      language: "svelte",
-      code: `<GGPlot data={rows} aes={{ x: "group", y: "amount" }}>
+  },
+  INTERACTION_INSPECT_X_BISECTS_COL_LABELS: {
+    language: "svelte",
+    code: `<GGPlot data={rows} aes={{ x: "group", y: "amount" }}>
   <GeomCol />
   <GeomText aes={{ label: "label" }} dy={-8} />
   <Inspect mode="exact" />
 </GGPlot>`,
-    },
-  ],
-  [
-    "interaction:INTERACTION_DUPLICATE_INSPECT_CAPABILITY",
-    {
-      language: "svelte",
-      code: `<GGPlot data={rows} aes={{ x: "x", y: "y" }}>
+  },
+  INTERACTION_DUPLICATE_INSPECT_CAPABILITY: {
+    language: "svelte",
+    code: `<GGPlot data={rows} aes={{ x: "x", y: "y" }}>
   <GeomPoint />
   <Inspect mode="xy" />
 </GGPlot>`,
-    },
-  ],
-  [
-    "cli:invalid-json",
-    {
-      language: "sh",
-      code: `printf '%s\\n' '{"data":{"values":[{"x":1,"y":2}]},"layers":[{"geom":"point","aes":{"x":{"field":"x"},"y":{"field":"y"}}}]}' \\
+  },
+  "invalid-json": {
+    language: "sh",
+    code: `printf '%s\\n' '{"data":{"values":[{"x":1,"y":2}]},"layers":[{"geom":"point","aes":{"x":{"field":"x"},"y":{"field":"y"}}}]}' \\
   | ggts render > chart.svg`,
-    },
+  },
+};
+
+interface Source {
+  /** The end of the id of a code that an earlier source has too. */
+  suffix: string;
+  kind: DiagnosticDocEntry["kind"];
+  entries: readonly { code: string; summary: string; details: string[] }[];
+}
+
+const withFix = ([code, { summary, fix }]: readonly [
+  string,
+  { summary: string; fix: string },
+]) => ({
+  code,
+  summary,
+  details: [`**Fix:** ${fix}`],
+});
+
+const interactions = Object.values(INTERACTION_DIAGNOSTIC_CATALOG).map((entry) => ({
+  severity: entry.severity,
+  code: entry.code,
+  summary: entry.message,
+  details: [
+    entry.suggestions.length === 1
+      ? `**Fix:** ${entry.suggestions[0]!}`
+      : `**Fix:** one of these changes.\n\n${entry.suggestions.map((fix) => `- ${fix}`).join("\n")}`,
   ],
-]);
+}));
 
+const SOURCES: readonly Source[] = [
+  {
+    suffix: "validation",
+    kind: "error",
+    entries: Object.entries(ERROR_CATALOG).map((entry) => withFix(entry)),
+  },
+  {
+    suffix: "pipeline",
+    kind: "error",
+    entries: Object.entries(PIPELINE_ERROR_CATALOG).map((entry) => withFix(entry)),
+  },
+  {
+    suffix: "warning",
+    kind: "warning",
+    entries: Object.entries(PIPELINE_WARNING_CATALOG).map(([code, { summary }]) => ({
+      code,
+      summary,
+      details: [],
+    })),
+  },
+  {
+    suffix: "interaction",
+    kind: "warning",
+    entries: interactions.filter(({ severity }) => severity !== "advisory"),
+  },
+  {
+    suffix: "interaction",
+    kind: "hint",
+    entries: interactions.filter(({ severity }) => severity === "advisory"),
+  },
+  {
+    suffix: "cli",
+    kind: "error",
+    entries: Object.entries(CLI_DIAGNOSTIC_CATALOG).map(([code, { summary }]) =>
+      withFix([code, { summary, fix: CLI_FIXES[code as keyof typeof CLI_FIXES] }]),
+    ),
+  },
+  {
+    suffix: "child",
+    kind: "hint",
+    entries: Object.entries(CHILD_HINTS).map((entry) => withFix(entry)),
+  },
+  {
+    suffix: "default",
+    kind: "hint",
+    entries: Object.entries(ADVISORY_CATALOG).map(([code, { summary }]) => ({
+      code,
+      summary,
+      details: [],
+    })),
+  },
+  {
+    suffix: "lint",
+    kind: "hint",
+    entries: Object.entries(LINT_CATALOG).map(([code, { summary, rationale }]) => ({
+      code,
+      summary,
+      details: [rationale],
+    })),
+  },
+];
+
+/**
+ * One entry for each code that stops a chart, and one for each code that does not, by code.
+ * A code can be in both groups: `palette-exhausted` is an error or a warning.
+ */
 export function buildDiagnosticDocs(): DiagnosticDocEntry[] {
-  const entries: Omit<DiagnosticDocEntry, "anchor">[] = [];
-
-  for (const [code, entry] of Object.entries(ERROR_CATALOG)) {
-    entries.push({
-      source: "validation",
-      code,
-      severity: "error",
-      whatFailed: `Spec validation rejected the value at its reported path (${entry.tier === 1 ? "schema shape" : "grammar or data-aware check"}).`,
-      why: entry.summary,
-      fix: entry.fix,
-      consequence: "blocked",
-      consequenceText: "Validation failed; no chart should be rendered from this spec.",
-      ...(recipes.has(`validation:${code}`) && { recipe: recipes.get(`validation:${code}`)! }),
-    });
+  const seen = new Set<string>();
+  const docs = new Map<string, DiagnosticDocEntry>();
+  for (const { suffix, kind, entries } of SOURCES) {
+    for (const { code, summary, details } of entries) {
+      const anchor = seen.has(code) ? `${slug(code)}-${suffix}` : slug(code);
+      seen.add(code);
+      const key = `${code} ${String(kind === "error")}`;
+      const same = docs.get(key);
+      if (same === undefined) {
+        const recipe = RECIPES[code];
+        docs.set(key, {
+          code,
+          kind,
+          anchors: [anchor],
+          summary,
+          details,
+          ...(recipe !== undefined && { recipe }),
+        });
+        continue;
+      }
+      same.anchors.push(anchor);
+      if (same.summary !== summary) same.details = [...same.details, summary, ...details];
+    }
   }
-  for (const [code, entry] of Object.entries(PIPELINE_ERROR_CATALOG)) {
-    entries.push({
-      source: "pipeline",
-      code,
-      severity: "error",
-      whatFailed: "The render pipeline stopped at the path reported by PipelineError.",
-      why: entry.summary,
-      fix: entry.fix,
-      consequence: "blocked",
-      consequenceText: "Rendering stopped; ggsvelte does not substitute blank or partial output.",
-    });
-  }
-  for (const [code, entry] of Object.entries(PIPELINE_WARNING_CATALOG)) {
-    entries.push({
-      source: "warning",
-      code,
-      severity: "warning",
-      whatFailed:
-        "A render step could not use every requested row, value, or default exactly as supplied.",
-      why: entry.summary,
-      fix: "Inspect the warning message for its path and count, then correct the named data, scale, or option.",
-      consequence: "degraded",
-      consequenceText:
-        "The chart rendered, but the warning identifies dropped, cycled, or fallback output.",
-    });
-  }
-  for (const [code, entry] of Object.entries(INTERACTION_DIAGNOSTIC_CATALOG)) {
-    const consequence = entry.severity === "advisory" ? "advisory" : "degraded";
-    entries.push({
-      source: "interaction",
-      code,
-      severity: entry.severity,
-      whatFailed: `The ${entry.prop} interaction contract could not be applied as requested.`,
-      why: entry.message,
-      fix: entry.suggestions.join("; "),
-      consequence,
-      consequenceText:
-        consequence === "advisory"
-          ? "The chart remains available; review the ignored or inferred interaction behavior."
-          : "The chart remains rendered, but the affected interaction is disabled or reduced.",
-      ...(recipes.has(`interaction:${code}`) && { recipe: recipes.get(`interaction:${code}`)! }),
-    });
-  }
-  for (const [code, entry] of Object.entries(CLI_DIAGNOSTIC_CATALOG)) {
-    const exitCode = ["usage", "unreadable-input", "invalid-json", "invalid-data-file"].includes(
-      code,
-    )
-      ? 2
-      : 1;
-    entries.push({
-      source: "cli",
-      code,
-      severity: "error",
-      whatFailed: `ggts stopped with exit ${String(exitCode)} and wrote this JSON Line to stderr.`,
-      why: entry.summary,
-      fix: cliFix(code),
-      consequence: "blocked",
-      consequenceText: "No successful SVG is available on stdout for this invocation.",
-      ...(recipes.has(`cli:${code}`) && { recipe: recipes.get(`cli:${code}`)! }),
-    });
-  }
-
-  const sourcesByCode = new Map<string, DiagnosticDocSource[]>();
-  for (const entry of entries) {
-    const sources = sourcesByCode.get(entry.code) ?? [];
-    sources.push(entry.source);
-    sourcesByCode.set(entry.code, sources);
-  }
-
-  return entries.map((entry) => {
-    const sources = sourcesByCode.get(entry.code)!;
-    const primary = sourceOrder.find((source) => sources.includes(source))!;
-    return {
-      ...entry,
-      anchor:
-        sources.length === 1 || entry.source === primary
-          ? slug(entry.code)
-          : `${slug(entry.code)}-${entry.source}`,
-    };
-  });
+  return [...docs.values()].toSorted((left, right) => left.code.localeCompare(right.code));
 }

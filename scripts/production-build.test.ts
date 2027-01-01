@@ -5,10 +5,14 @@
  * private property names are.
  */
 import { describe, expect, it } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 import { EXAMPLES } from "../examples/manifest";
 import corePackage from "../packages/core/package.json";
 import * as full from "../packages/core/dist/index.js";
+import { guideMarkdown } from "./guide-files";
+import { renderMarkdown } from "./guide-markdown";
 import { applyEdits, parseModule } from "./production-build/ast";
 import { shortMessageEdits } from "./production-build/short-messages";
 
@@ -72,6 +76,22 @@ const long = "This sentence is longer than the link that replaces it in producti
 const withConstant = (use: string): string => `function f() { const message = "${long}"; ${use} }`;
 
 describe("production build of @ggts-sh/core", () => {
+  it("links only entries that the Diagnostics page has", () => {
+    const ids = new Set(
+      [...renderMarkdown(guideMarkdown("errors")).matchAll(/ id="([^"]+)"/g)].map(
+        (match) => match[1]!,
+      ),
+    );
+    const build = join(import.meta.dir, "../packages/core/dist/production");
+    const links = [...new Bun.Glob("**/*.js").scanSync(build)].flatMap((file) =>
+      [...readFileSync(join(build, file), "utf8").matchAll(/guide\/errors#([a-z0-9-]+)/g)].map(
+        (match) => match[1]!,
+      ),
+    );
+    expect(links.length).toBeGreaterThan(100);
+    expect(links.filter((link) => !ids.has(link))).toEqual([]);
+  });
+
   it("replaces a long error text by its errors-page link and the values", () => {
     const spec = pointSpec({ size: { value: -4 } });
     const complete = thrownBy(() => full.runPipeline(spec, size));

@@ -6,7 +6,7 @@
   support windows" of decision 0013.
 - **Artifacts:** `CONTRIBUTING.md` "Stability policy",
   `scripts/deprecation-wiring.test.ts`,
-  `/guide/production#defaults-editions`.
+  `/reference/schema#editions`.
 
 ## Context
 

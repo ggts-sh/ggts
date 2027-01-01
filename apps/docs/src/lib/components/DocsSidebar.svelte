@@ -36,13 +36,14 @@
 >
   {#each NAVIGATION[owner] as group, index (group.heading)}
     {@const page = headingPage(group)}
+    {@const entries = page ? group.entries.slice(1) : group.entries}
     <section aria-labelledby={`${uid}-${String(index)}`}>
       <h2 id={`${uid}-${String(index)}`}>
         {#if page}{@render link(page)}{:else}{group.heading}{/if}
       </h2>
-      {#if !page}
+      {#if entries.length > 0}
         <ul>
-          {#each group.entries as entry (entry.path)}
+          {#each entries as entry (entry.path)}
             <li>{@render link(entry)}</li>
           {/each}
         </ul>

@@ -84,8 +84,8 @@ export const PIPELINE_ERROR_CATALOG = {
     fix: "Choose another timezone, disambiguation policy, or interval and report the failing case.",
   },
   "invalid-scale-transform": {
-    summary: "The scale transform registry was asked for an unknown transform key.",
-    fix: "Use a supported transform (identity, log10, sqrt). This indicates malformed runtime input.",
+    summary: "A scale has an unknown transform.",
+    fix: "Use identity, log10, or sqrt.",
   },
   "scale-transform-domain": {
     summary:
@@ -96,7 +96,7 @@ export const PIPELINE_ERROR_CATALOG = {
   "scale-zero-invalid-for-transform": {
     summary:
       "zero: true was requested under a transform with no valid image for semantic zero (log10).",
-    fix: "Remove zero: true; log10 positions use the transformed-space origin (semantic 1), never log10(0).",
+    fix: "Remove zero: true. A log10 axis starts its bars at 1, because log10(0) does not exist.",
   },
   "coord-transform-domain": {
     summary:
@@ -123,7 +123,7 @@ export const PIPELINE_ERROR_CATALOG = {
     fix: 'Map a quantitative field, or use type: "band"/"time" instead of "binned".',
   },
   "binned-scale-break-limit": {
-    summary: "A binned scale's automatic or explicit breaks would exceed MAX_BINNED_BREAKS (64).",
+    summary: "A binned scale's automatic or explicit breaks would exceed 64.",
     fix: "Supply fewer explicit breaks, or widen them so automatic binning stays under the limit.",
   },
   "palette-exhausted": {
@@ -205,7 +205,7 @@ export const PIPELINE_ERROR_CATALOG = {
   },
   "style-palette-exhausted": {
     summary: "A finite style scale needs more distinguishable outputs than its range provides.",
-    fix: "Provide a larger range, reduce categories/bins, or deliberately opt into cycling.",
+    fix: 'Provide a larger range, use fewer categories or bins, or set onExhaust: "cycle".',
   },
   "style-domain-empty": {
     summary: "No finite values can train the requested numeric or binned style scale.",
@@ -229,21 +229,20 @@ export const PIPELINE_ERROR_CATALOG = {
   },
   "manual-fun-required": DUAL_ERROR_PROSE["manual-fun-required"],
   "manual-fun-unknown": {
-    summary:
-      "A layer uses stat manual with an unregistered params.fun (defense for unvalidated specs).",
-    fix: "Use a registered name: first, last, mean, median, min, max, sum.",
+    summary: "A layer uses stat manual with an unknown params.fun.",
+    fix: "Set params.fun to first, last, mean, median, min, max, or sum.",
   },
   "unknown-theme": {
-    summary: "spec.theme names a theme that is not registered.",
-    fix: "Use a registered name (default, light, dark, minimal) or a theme object.",
+    summary: "spec.theme is not the name of a theme.",
+    fix: "Use a name from THEME_NAMES or a theme object.",
   },
   "renderer-failure": {
-    summary: "The SVG renderer threw while drawing a scene (never blank output — failure policy).",
+    summary: "The SVG renderer failed.",
     fix: "This is a ggts bug; the message carries the underlying error. Please report it.",
   },
   "max-marks-exceeded": {
     summary: "renderToSVGString refused to render more marks than its maxMarks safety limit.",
-    fix: "Raise options.maxMarks deliberately, reduce the data, or render interactively (canvas).",
+    fix: "Raise options.maxMarks, reduce the data, or render interactively (canvas).",
   },
   "sf-geometry-missing": {
     summary: "geom_sf data is missing the geometry column.",
@@ -254,12 +253,12 @@ export const PIPELINE_ERROR_CATALOG = {
     fix: "Use valid GeoJSON Geometry JSON strings with finite coordinates.",
   },
   "sf-geometry-unsupported": {
-    summary: "geom_sf received a GeoJSON type outside the v1 point/line/polygon families.",
+    summary: "geom_sf received a GeoJSON type that it does not draw.",
     fix: "Use Point/MultiPoint, LineString/MultiLineString, Polygon/MultiPolygon, or GeometryCollection of those families (no CRS).",
   },
   "sf-geometry-mixed": {
     summary: "One geom_sf layer mixes geometry families (point vs line vs polygon).",
-    fix: "Split mixed types into separate geom_sf layers (v1 is single-family per layer).",
+    fix: "Give each geometry family its own geom_sf layer.",
   },
   "map-data-required": {
     summary: "geom_map was used without params.map.",

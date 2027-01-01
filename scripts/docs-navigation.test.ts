@@ -26,26 +26,18 @@ describe("docs navigation", () => {
 
   it("orders the reference by the grammar", () => {
     expect(labels("reference")).toEqual([
-      [
-        "Reference",
-        [
-          "Geoms",
-          "Stats",
-          "Positions",
-          "Scales",
-          "Guides",
-          "Axes",
-          "Labels",
-          "Labs",
-          "Coords",
-          "Themes",
-          "Palettes",
-          "Interactions",
-          "CLI",
-          "Errors",
-          "Advisories",
-        ],
-      ],
+      ["Geoms", ["Geoms"]],
+      ["Stats", ["Stats"]],
+      ["Positions", ["Positions"]],
+      ["Scales", ["Scales"]],
+      ["Guides", ["Guides", "Axes", "Labels", "Labs"]],
+      ["Facets", ["Facets"]],
+      ["Coords", ["Coords"]],
+      ["Themes & palettes", ["Themes", "Palettes"]],
+      ["Interactions", ["Interactions"]],
+      ["CLI", ["CLI"]],
+      ["Diagnostics", ["Diagnostics"]],
+      ["Schema & editions", ["Schema & editions"]],
     ]);
   });
 
@@ -78,6 +70,10 @@ describe("docs navigation", () => {
       previous: { path: "/guide/production", label: "Production" },
     });
     expect(neighbors("/reference/geoms").previous).toBeUndefined();
+    expect(neighbors("/reference/facets")).toEqual({
+      previous: { path: "/reference/labs", label: "Labs" },
+      next: { path: "/reference/coords", label: "Coords" },
+    });
     for (const path of ["/docs", "/guide/upgrading", "/reference/geoms/point", "/themes"]) {
       expect(neighbors(path), path).toEqual({});
     }

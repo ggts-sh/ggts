@@ -35,7 +35,7 @@
   }
 </script>
 
-<main class="coord-reference" aria-labelledby="reference-heading">
+<article class="coord-reference" aria-labelledby="reference-heading">
   <h1 id="reference-heading">Coords</h1>
   <p class="intro">
     Plot coordinate systems. Compose declaration-only shells such as
@@ -146,7 +146,7 @@ const coord = condition ? { type: "flip" } : { type: "fixed", ratio: 2 };
     <code>normalize()</code> drops when bare — useful mid-migration under REPLACE
     so a child can clear a prior flip or fixed coord.
   </p>
-</main>
+</article>
 
 <style>
   .coord-reference {

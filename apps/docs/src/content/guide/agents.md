@@ -305,6 +305,6 @@ the number of marks with the request. If one is wrong, it goes back to step 1.
 ## Reference
 
 - [JSON Schema](/schema/v1.json) of the spec
-- Diagnostics: [errors](/guide/errors) and [advisories](/guide/advisories)
+- [Diagnostics](/guide/errors): each error, warning, and hint
 - [CLI options](/reference/cli)
 - For agents: the [documentation index](/llms.txt) and [all pages in one file](/llms-full.txt)

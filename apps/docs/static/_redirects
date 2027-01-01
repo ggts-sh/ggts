@@ -7,6 +7,8 @@
 /guide/discrete-scales /guide/scales-guides 301
 /guide/coordinate-systems /guide/facets-coordinates 301
 /guide/color-scales /guide/errors 301
+/guide/advisories /guide/errors 301
+/guide/advisories.md /guide/errors.md 301
 /guide/inspect-pin /guide/interactions 301
 /guide/selection-zoom /guide/interactions 301
 /guide/linked-views /guide/interactions 301

@@ -108,7 +108,7 @@ export const PIPELINE_WARNING_CATALOG = {
     summary: "A density_2d group had too few points or produced no contours and was dropped.",
   },
   "density-2d-filled-open-dropped": {
-    summary: "density_2d_filled dropped open isoline rings; v1 fills closed rings only.",
+    summary: "density_2d_filled dropped open contour rings. It fills closed rings only.",
   },
   "sf-coordinates-dropped": {
     summary: "stat_sf_coordinates dropped features with no finite representative point.",
@@ -155,7 +155,7 @@ export const PIPELINE_WARNING_CATALOG = {
     summary: "Restored scale state has an unknown schema version; assignments start fresh.",
   },
   "out-of-domain": {
-    summary: "Values outside an explicit scale domain render the unknown color (deduplicated).",
+    summary: "Values outside an explicit scale domain render the unknown color.",
   },
   "temporal-values-censored": {
     summary: "An explicit temporal parser censored invalid source values by author request.",
@@ -208,10 +208,10 @@ export const PIPELINE_WARNING_CATALOG = {
       "geom/stat function could not resolve an x evaluation domain (no xlim, mapped x, or peer layer domain).",
   },
   "function-fun-missing": {
-    summary: "geom/stat function is missing the required params.fun registry function name.",
+    summary: "A function layer has no params.fun.",
   },
   "function-fun-unknown": {
-    summary: "geom/stat function named an unknown params.fun registry function.",
+    summary: "A function layer has an unknown params.fun.",
   },
   "hex-band-scale": {
     summary:

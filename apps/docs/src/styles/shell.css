@@ -352,6 +352,11 @@
   margin-top: 1.75rem;
 }
 
+/* Groups of one page follow each other as one list. */
+.docs-sidebar section:not(:has(ul)) + section:not(:has(ul)) {
+  margin-top: 0.95rem;
+}
+
 .docs-sidebar h2,
 .on-this-page h2 {
   margin: 0 0 0.55rem;

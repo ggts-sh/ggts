@@ -40,7 +40,7 @@
   }
 </script>
 
-<main class="geom-reference" aria-labelledby="reference-heading">
+<article class="geom-reference" aria-labelledby="reference-heading">
   <h1 id="reference-heading">Geoms</h1>
 
   <label for="geom-search">Search</label>
@@ -111,7 +111,7 @@
       </div>
     {/each}
   </dl>
-</main>
+</article>
 
 <style>
   .geom-reference {

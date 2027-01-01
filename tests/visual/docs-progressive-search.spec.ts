@@ -29,13 +29,14 @@ const REFERENCE_PAGES = [
   "Axes",
   "Labels",
   "Labs",
+  "Facets",
   "Coords",
   "Themes",
   "Palettes",
   "Interactions",
   "CLI",
-  "Errors",
-  "Advisories",
+  "Diagnostics",
+  "Schema & editions",
 ];
 
 test("the Docs sidebar groups the guides by task, and Reference has its own sidebar", async ({
@@ -65,8 +66,24 @@ test("the Docs sidebar groups the guides by task, and Reference has its own side
 
   await page.goto("/reference?theme=light");
   const reference = page.getByRole("navigation", { name: "Reference pages" });
-  await expect(reference.getByRole("heading", { level: 2 })).toHaveText(["Reference"]);
+  await expect(reference.getByRole("heading", { level: 2 })).toHaveText([
+    "Geoms",
+    "Stats",
+    "Positions",
+    "Scales",
+    "Guides",
+    "Facets",
+    "Coords",
+    "Themes & palettes",
+    "Interactions",
+    "CLI",
+    "Diagnostics",
+    "Schema & editions",
+  ]);
   await expect(reference.getByRole("link")).toHaveText(REFERENCE_PAGES);
+  // The landing page has the same pages in the same order.
+  const sections = page.getByRole("navigation", { name: "Reference sections" });
+  await expect(sections.getByRole("strong")).toHaveText(REFERENCE_PAGES);
   await expect(docs).toHaveCount(0);
 
   const primary = page.getByRole("navigation", { name: "Primary" });

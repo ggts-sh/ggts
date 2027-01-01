@@ -69,7 +69,7 @@
   }
 </script>
 
-<main class="scale-reference" aria-labelledby="reference-heading">
+<article class="scale-reference" aria-labelledby="reference-heading">
   <h1 id="reference-heading">Scales</h1>
   <p class="lede">
     Every public <code>Scale*</code> component: position, color/fill, and style
@@ -146,7 +146,7 @@
 </GGPlot>`}
     language="svelte"
   />
-</main>
+</article>
 
 <style>
   .scale-reference {

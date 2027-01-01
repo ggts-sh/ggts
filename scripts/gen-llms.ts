@@ -12,7 +12,7 @@ import { installCommands } from "../apps/docs/src/lib/install-commands";
 import { EXAMPLE_TASKS, type ExampleTask } from "../examples/manifest";
 import sveltePackage from "../packages/svelte/package.json";
 import { REACT_SPEC_HOST_SOURCE } from "./agent-quickstart";
-import { buildAdvisoriesMd, buildErrorsMd } from "./diagnostic-guides";
+import { buildDiagnosticsMd } from "./diagnostic-guides";
 import type { GuidePage } from "./guide-pages";
 
 const SKILL_ON_GITHUB = "https://github.com/ggts-sh/ggts/blob/main/packages/skill/";
@@ -270,8 +270,7 @@ export function buildLlmsFull(
     ...skill.map(({ path, markdown }) =>
       skillLinks(markdown.replace(/^---\n[\s\S]*?\n---\n/, ""), path),
     ),
-    buildErrorsMd(),
-    buildAdvisoriesMd(),
+    buildDiagnosticsMd(),
   ];
   for (const markdown of text) parts.push(plainFences(markdown.trim()), "", "---", "");
   parts.push(

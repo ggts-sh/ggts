@@ -17,7 +17,7 @@
   );
 </script>
 
-<main class="themes-page">
+<div class="themes-page">
   <header>
     <h1>Themes</h1>
     <p>
@@ -60,7 +60,7 @@
   {/each}
 
   <ThemeWorkbench bind:this={workbench} {papers} />
-</main>
+</div>
 
 <style>
   .themes-page {
