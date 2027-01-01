@@ -2,5 +2,5 @@
   "title": "Weeks of work for a quarter of wheat",
   "description": "Playfair's purchasing-power argument as a single series: wheat price divided by a mechanic's weekly wage. A quarter is about eight bushels of grain — lower is cheaper grain in labor terms.",
   "tags": ["line", "point", "ratio", "theme"],
-  "docsSection": "Lines & time"
+  "task": "Trends"
 }

@@ -2,5 +2,5 @@
   "title": "Parts of a whole within each group",
   "description": "Bars stacked to a full height so each segment reads as a share of its group.",
   "tags": ["bar", "fill", "proportion", "legend", "weight", "theme"],
-  "docsSection": "Bars & columns"
+  "task": "Rankings"
 }

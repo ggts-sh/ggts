@@ -2,7 +2,7 @@
   "title": "Filter series from the legend",
   "description": "Legend filter when readers need to hide series without losing colour identity.",
   "tags": ["interaction", "legend", "filter", "stable-color", "keyboard", "touch"],
-  "docsSection": "Interaction",
+  "task": "Interactions",
   "vrHeight": 720,
   "journey": {
     "pointer": "Clear Show Rail, then restore it. The line disappears and returns with the same blue color.",

@@ -1,284 +1,278 @@
 <script lang="ts">
-  import { base } from "$app/paths";
-  import { onMount } from "svelte";
+  import { afterNavigate, goto } from "$app/navigation";
+  import { page } from "$app/state";
+  import { onDestroy } from "svelte";
 
-  import { FEATURED_EXAMPLES, galleryCatalog } from "$lib/catalog/gallery";
+  import { galleryCatalog } from "$lib/catalog/gallery";
+  import ExampleCard from "$lib/components/ExampleCard.svelte";
+  import { EXAMPLE_TASKS, EXAMPLES } from "$lib/examples-manifest";
   import {
     filterGallery,
     parseGalleryFilter,
     serializeGalleryFilter,
-    type GalleryFilterState,
+    type GalleryFilter,
   } from "$lib/gallery-filter";
-  import { EXAMPLES } from "$lib/examples-manifest";
 
-  // One flat grid; the former featured six lead, the rest follow in
-  // manifest order. Interaction expositions are not gallery specimens.
-  const all = galleryCatalog(EXAMPLES);
-  const leadIds = new Set<string>(FEATURED_EXAMPLES.map((item) => item.id));
-  const entries = [
-    ...[...leadIds].map((id) => all.find((entry) => entry.id === id)!),
-    ...all.filter((entry) => !leadIds.has(entry.id)),
-  ];
-  const categories = [
-    ...new Set(entries.map((entry) => entry.category)),
-  ].toSorted();
-  const tags = [
-    ...new Set(entries.flatMap((entry) => [...entry.tags])),
-  ].toSorted();
-  const options = { categories: new Set(categories), tags: new Set(tags) };
-  let filters = $state<GalleryFilterState>({
-    query: "",
-    categories: [],
-    tags: [],
-  });
-  let resetNotice = $state(false);
+  const entries = galleryCatalog(EXAMPLES);
+  const tags = [...new Set(entries.flatMap((entry) => entry.tags))].toSorted();
+  const counts = EXAMPLE_TASKS.map((task) => ({
+    task,
+    count: entries.filter((entry) => entry.task === task).length,
+  }));
+  const ALL: GalleryFilter = { query: "", task: "", tag: "" };
+
+  let filter = $state<GalleryFilter>({ ...ALL });
+  let unknown = $state(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const results = $derived(filterGallery(entries, filters));
+  onDestroy(() => clearTimeout(timer));
 
-  function readLocation(): void {
-    if (timer !== undefined) clearTimeout(timer);
-    timer = undefined;
-    const parsed = parseGalleryFilter(
-      new URL(location.href).searchParams,
-      options,
-    );
-    filters = parsed.state;
-    resetNotice = parsed.reset;
+  const results = $derived(filterGallery(entries, filter));
+  const groups = $derived(
+    EXAMPLE_TASKS.map((task) => ({
+      task,
+      entries: results.filter((entry) => entry.task === task),
+    })).filter((group) => group.entries.length > 0),
+  );
+
+  /** Writes the filter to the address, so that a reader can share it or go back. */
+  function writeAddress(replaceState: boolean): void {
+    clearTimeout(timer);
+    const url = new URL(page.url);
+    url.search = serializeGalleryFilter(filter, url.searchParams).toString();
+    void goto(url, {
+      replaceState,
+      keepFocus: true,
+      noScroll: true,
+    });
   }
 
-  function commit(mode: "push" | "replace"): void {
-    const url = new URL(location.href);
-    url.search = serializeGalleryFilter(filters, url.searchParams).toString();
-    history[mode === "push" ? "pushState" : "replaceState"]({}, "", url);
-    resetNotice = false;
+  function change(next: Partial<GalleryFilter>): void {
+    Object.assign(filter, next);
+    unknown = false;
+    writeAddress(false);
   }
 
-  function updateQuery(): void {
-    if (timer !== undefined) clearTimeout(timer);
-    timer = setTimeout(() => commit("replace"), 180);
+  function search(): void {
+    unknown = false;
+    clearTimeout(timer);
+    timer = setTimeout(() => writeAddress(true), 180);
   }
 
-  function updateCategory(event: Event): void {
-    const value = (event.currentTarget as HTMLSelectElement).value;
-    filters.categories = value === "" ? [] : [value];
-    commit("push");
-  }
-
-  function updateTag(event: Event): void {
-    const value = (event.currentTarget as HTMLSelectElement).value;
-    filters.tags = value === "" ? [] : [value];
-    commit("push");
-  }
-
-  function clearFilters(): void {
-    filters = { query: "", categories: [], tags: [] };
-    commit("push");
-  }
-
-  onMount(() => {
-    readLocation();
-    if (resetNotice) {
-      const url = new URL(location.href);
-      url.search = serializeGalleryFilter(filters, url.searchParams).toString();
-      history.replaceState(null, "", url);
-    }
-    return () => {
-      if (timer !== undefined) clearTimeout(timer);
-    };
+  afterNavigate(({ type, from, to }) => {
+    // `writeAddress` starts this navigation. The filter is newer than the address.
+    if (type === "goto" && from?.route.id === to?.route.id) return;
+    clearTimeout(timer);
+    ({ filter, unknown } = parseGalleryFilter(page.url.searchParams, entries));
+    if (unknown) writeAddress(true);
   });
 </script>
 
-<svelte:window onpopstate={readLocation} />
-
-<svelte:head><meta name="theme-color" content="#ffffff" /></svelte:head>
-
 <header class="gallery-intro">
-  <h1>Examples</h1>
+  <h1>Gallery</h1>
+  <p>
+    Each example has its data and its code in Svelte, TypeScript, and JSON. Some
+    also have React code.
+  </p>
 </header>
 
-<section class="catalog" aria-label="Examples">
-  <form class="filters" onsubmit={(event) => event.preventDefault()}>
-    <label>
-      <span>Filter</span>
-      <input
-        type="search"
-        placeholder="legend, facet, canvas…"
-        bind:value={filters.query}
-        oninput={updateQuery}
-      />
-    </label>
-    <label>
-      <span>Category</span>
-      <select value={filters.categories[0] ?? ""} onchange={updateCategory}>
-        <option value="">All</option>
-        {#each categories as category (category)}<option value={category}
-            >{category}</option
-          >{/each}
-      </select>
-    </label>
-    <label>
-      <span>Tag</span>
-      <select value={filters.tags[0] ?? ""} onchange={updateTag}>
-        <option value="">All</option>
-        {#each tags as tag (tag)}<option value={tag}>{tag}</option>{/each}
-      </select>
-    </label>
-    <button type="button" onclick={clearFilters}>Clear</button>
-  </form>
+<form class="filters" onsubmit={(event) => event.preventDefault()}>
+  <div class="tasks" role="group" aria-label="Task">
+    <button
+      type="button"
+      aria-pressed={filter.task === ""}
+      onclick={() => change({ task: "" })}
+      >All <span>{entries.length}</span></button
+    >
+    {#each counts as { task, count } (task)}
+      <button
+        type="button"
+        aria-pressed={filter.task === task}
+        onclick={() => change({ task })}>{task} <span>{count}</span></button
+      >
+    {/each}
+  </div>
+  <div class="search">
+    <label for="gallery-search">Search</label>
+    <input
+      id="gallery-search"
+      type="search"
+      placeholder="legend, facet, canvas…"
+      bind:value={filter.query}
+      oninput={search}
+    />
+  </div>
+  <div>
+    <label for="gallery-tag">Tag</label>
+    <select
+      id="gallery-tag"
+      value={filter.tag}
+      onchange={(event) => change({ tag: event.currentTarget.value })}
+    >
+      <option value="">All tags</option>
+      {#each tags as tag (tag)}<option>{tag}</option>{/each}
+    </select>
+  </div>
+</form>
 
-  {#if resetNotice}
-    <p class="filter-notice" aria-live="polite">
-      Unsupported filters were reset.
-    </p>
+<p class="count" role="status">
+  {results.length === entries.length
+    ? ""
+    : `${String(results.length)} of `}{entries.length}
+  examples
+  {#if unknown}
+    · The address has an unknown task or tag. The filter ignores it.
   {/if}
+</p>
 
-  {#if results.length === 0}
-    <div class="zero-results">
-      <h3>No matches.</h3>
-      <p>Broaden the query or clear filters.</p>
-      <button type="button" onclick={clearFilters}>Clear</button>
-    </div>
-  {:else}
-    <ul class="example-grid">
-      {#each results as entry, index (entry.id)}
+{#each groups as group, groupIndex (group.task)}
+  <section aria-labelledby={`gallery-${group.task}`}>
+    <h2 id={`gallery-${group.task}`}>{group.task}</h2>
+    <ul>
+      {#each group.entries as { id, title, previewPath, paper }, index (id)}
+        <!-- The first row loads with the page, and the first image has priority (#1364). -->
+        {@const first = groupIndex === 0 && index < 3}
         <li>
-          <a href={`${base}/examples/${entry.id}`} aria-label={entry.title}>
-            <figure>
-              <div class="preview-paper">
-                <!-- Eager the first two (covers a phone row + desktop start).
-                     Only the LCP candidate gets fetchpriority=high so the
-                     signal is not diluted across a full desktop row. -->
-                <img
-                  src={`${base}${entry.previewPath}`}
-                  alt=""
-                  width="640"
-                  height={entry.vrHeight ?? 400}
-                  loading={index < 2 ? "eager" : "lazy"}
-                  decoding="async"
-                  fetchpriority={index === 0 ? "high" : "low"}
-                />
-              </div>
-            </figure>
-          </a>
+          <ExampleCard
+            {id}
+            {title}
+            {previewPath}
+            {paper}
+            loading={first ? "eager" : "lazy"}
+            fetchpriority={first && index === 0 ? "high" : "auto"}
+          />
         </li>
       {/each}
     </ul>
-  {/if}
-</section>
+  </section>
+{:else}
+  <p>
+    No example has all of these.
+    <button type="button" class="clear" onclick={() => change(ALL)}
+      >Show all examples</button
+    >
+  </p>
+{/each}
 
 <style>
   .gallery-intro {
-    max-width: 48rem;
-    padding: clamp(3rem, 7vw, 6rem) 0 2.5rem;
+    max-width: 42.5rem;
+    padding: clamp(2rem, 5vw, 3.5rem) 0 1.5rem;
   }
 
-  .gallery-intro h1 {
-    max-width: 12ch;
-    margin: 0.25rem 0 0;
-    font-size: clamp(3rem, 8vw, 6.5rem);
-    line-height: 0.88;
-  }
-
-  .example-grid {
-    display: grid;
-    gap: 1.25rem;
+  h1 {
     margin: 0;
-    padding: 0;
-    list-style: none;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+    font-size: clamp(2rem, 4vw, 2.75rem);
+    letter-spacing: -0.03em;
+    line-height: 1.1;
   }
 
-  .example-grid > li {
-    /* content-visibility implies paint containment; pad so the global
-       outline-offset focus ring is not clipped (#1364). */
-    content-visibility: auto;
-    contain-intrinsic-size: auto 14rem;
-    padding: 0.4rem;
-  }
-
-  figure {
-    margin: 0;
-  }
-
-  .example-grid a {
-    color: inherit;
-    text-decoration: none;
-  }
-
-  .preview-paper {
-    display: grid;
-    aspect-ratio: 4 / 3;
-    place-items: center;
-    overflow: hidden;
-  }
-
-  img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
+  .gallery-intro p {
+    margin: 0.85rem 0 0;
+    color: var(--site-muted);
+    font-size: 1.02rem;
   }
 
   .filters {
     display: grid;
-    grid-template-columns:
-      minmax(16rem, 2fr) repeat(2, minmax(10rem, 1fr))
-      auto;
-    align-items: end;
-    gap: 0.75rem;
-    margin-bottom: 2rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 14rem);
+    gap: 1rem;
   }
 
-  .filters label {
-    display: grid;
-    gap: 0.35rem;
-    color: var(--site-muted);
-    font-size: 0.78rem;
-    font-weight: 600;
+  .tasks {
+    display: flex;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    gap: 0.5rem;
   }
 
-  .filters :is(input, select, button),
-  .zero-results button {
+  button {
     min-height: 44px;
+    padding: 0.5rem 0.9rem;
     border: 1px solid var(--site-control-line);
-    border-radius: 4px;
-    background: var(--site-paper);
+    border-radius: var(--site-radius);
+    background: var(--site-card);
     color: var(--site-ink);
-    font: inherit;
-  }
-
-  .filters :is(input, select) {
-    width: 100%;
-    padding: 0 0.7rem;
-  }
-
-  .filters button,
-  .zero-results button {
-    padding: 0 1rem;
+    font: 500 0.9rem/1.2 var(--site-font);
     cursor: pointer;
   }
 
-  .filter-notice,
-  .zero-results {
-    margin: 1.5rem 0;
+  button span {
+    margin-left: 0.25rem;
+    color: var(--site-muted);
+    font-variant-numeric: tabular-nums;
+    font-weight: 400;
   }
 
-  .zero-results {
-    border-left: 3px solid var(--site-accent);
-    padding: 1rem 1.25rem;
+  button[aria-pressed="true"] {
+    border-color: var(--site-accent);
+    box-shadow: inset 0 0 0 1px var(--site-accent);
   }
 
-  @media (max-width: 64rem) {
-    .filters {
-      grid-template-columns: 1fr 1fr;
-    }
+  label {
+    display: block;
+    margin-bottom: 0.35rem;
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  input,
+  select {
+    width: 100%;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--site-control-line);
+    border-radius: var(--site-radius);
+    background: var(--site-card);
+    color: var(--site-ink);
+    font: 400 1rem/1.3 var(--site-font);
+  }
+
+  input::placeholder {
+    color: var(--site-muted);
+    opacity: 1;
+  }
+
+  .count {
+    margin: 0.75rem 0 0;
+    color: var(--site-muted);
+    font-size: 0.85rem;
+  }
+
+  section {
+    margin-top: 2.25rem;
+  }
+
+  section:last-child {
+    margin-bottom: clamp(3rem, 7vw, 6rem);
+  }
+
+  h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.25rem;
+  }
+
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: 0.75rem;
+    margin: 0 -0.4rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* The padding holds the focus ring, which `content-visibility` cuts (#1364). */
+  li {
+    contain-intrinsic-size: auto 19rem;
+    content-visibility: auto;
+    padding: 0.4rem;
+  }
+
+  .clear {
+    margin-left: 0.5rem;
   }
 
   @media (max-width: 42rem) {
-    .gallery-intro {
-      padding-top: 2rem;
-    }
-
     .filters {
       grid-template-columns: 1fr;
     }

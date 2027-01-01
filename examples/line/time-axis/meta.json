@@ -2,5 +2,5 @@
   "title": "Years inferred from raw four-digit strings",
   "description": "Temporal scales from plain year strings when the calendar meaning is obvious.",
   "tags": ["line", "time", "scales", "inference", "theme"],
-  "docsSection": "Lines & time"
+  "task": "Trends"
 }

@@ -2,5 +2,5 @@
   "title": "Overlapping points sized by how many share a cell",
   "description": "Count stat on points when discrete rounding collapses many rows onto few coordinates.",
   "tags": ["point", "count", "size", "overplot", "stat"],
-  "docsSection": "Points & scatter"
+  "task": "Relationships"
 }

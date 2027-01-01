@@ -2,5 +2,5 @@
   "title": "Counts across ordered chest sizes",
   "description": "Simple columns for discrete counts along one ordered axis.",
   "tags": ["col", "bars", "identity", "theme"],
-  "docsSection": "Bars & columns"
+  "task": "Distributions"
 }

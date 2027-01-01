@@ -2,5 +2,5 @@
   "title": "Polygons with holes",
   "description": "Holes when an inner ring should cut out of an outer polygon.",
   "tags": ["sf", "geojson", "polygon", "hole", "evenodd", "fill", "map", "geom"],
-  "docsSection": "Maps & spatial"
+  "task": "Maps"
 }

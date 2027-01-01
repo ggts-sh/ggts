@@ -2,5 +2,5 @@
   "title": "Sample quantiles against the normal",
   "description": "Normal QQ plots for a quick normality check.",
   "tags": ["qq", "diagnostics", "distribution"],
-  "docsSection": "Distributions"
+  "task": "Distributions"
 }

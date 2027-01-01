@@ -2,7 +2,7 @@
   "title": "Link plots, controls, and a table",
   "description": "Five Palmer penguins per species, so every row a selection touches is visible in the table beside the chart.",
   "tags": ["interaction", "controller", "linked-views", "select", "emphasis", "table", "svelte"],
-  "docsSection": "Interaction",
+  "task": "Interactions",
   "vrHeight": 1140,
   "journey": {
     "pointer": "Select points in either plot, hover or focus table controls to emphasize rows, and use the external controls to update every linked view.",

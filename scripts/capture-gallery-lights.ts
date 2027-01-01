@@ -68,6 +68,24 @@ async function settle(page: Page): Promise<void> {
   );
 }
 
+/**
+ * The frame, down to the end of the last plot. An interaction example has a taller
+ * frame, with space for the controls that the capture hides.
+ */
+function plotArea(page: Page): Promise<{ x: number; y: number; width: number; height: number }> {
+  return page.locator(".gg-example-frame").evaluate((element) => {
+    const frame = element.getBoundingClientRect();
+    const plots = [...element.querySelectorAll(".gg-plot-root")];
+    const bottom = Math.max(...plots.map((plot) => plot.getBoundingClientRect().bottom));
+    return {
+      x: frame.x + window.scrollX,
+      y: frame.y + window.scrollY,
+      width: frame.width,
+      height: Math.ceil(Math.min(bottom, frame.bottom) - frame.y),
+    };
+  });
+}
+
 async function main(): Promise<void> {
   if (targets.length === 0) {
     throw new Error(`no examples match the id prefix "${String(prefix)}"`);
@@ -104,10 +122,12 @@ async function main(): Promise<void> {
       const frame = page.locator(".gg-example-frame");
       await frame.waitFor({ state: "visible" });
       const filename = canonicalPreviewFilename(entry.id);
-      await frame.screenshot({
+      await page.screenshot({
         path: join(OUT, filename),
         animations: "disabled",
         caret: "hide",
+        fullPage: true,
+        clip: await plotArea(page),
       });
       provenance = upsertProvenanceEntry(
         provenance,

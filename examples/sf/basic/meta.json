@@ -2,5 +2,5 @@
   "title": "Simple features as filled polygons",
   "description": "Basic sf polygons for map-like regions without a full basemap stack.",
   "tags": ["sf", "geojson", "polygon", "fill", "map", "geom"],
-  "docsSection": "Maps & spatial"
+  "task": "Maps"
 }

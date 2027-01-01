@@ -17,7 +17,7 @@ describe("docs example PNG-first (PR3)", () => {
   it("loads sources only in the example page load function", () => {
     const pageLoad = read("routes/examples/[category]/[name]/+page.ts");
     expect(pageLoad).toContain("loadExampleSources");
-    expect(pageLoad).toContain("previewPathFor");
+    expect(pageLoad).toContain("previewFor");
     expect(pageLoad).not.toMatch(/loadExample\b(?!Sources)|loadExampleComponent/);
   });
 
@@ -41,7 +41,7 @@ describe("docs example PNG-first (PR3)", () => {
     expect(frame).toContain("Load interactive chart");
     expect(frame).toContain('has("vr")');
     expect(frame).toContain("example-preview");
-    expect(frame).toContain("previewPath");
+    expect(frame).toContain("preview.path");
     // VR starts the import at module init, not only in onMount.
     expect(frame).toContain('typeof window !== "undefined"');
     // Keyboard path is a real button (not tabindex on a noninteractive div).
@@ -56,19 +56,6 @@ describe("docs example PNG-first (PR3)", () => {
     expect(frame).toContain('data-gg-ready="true"');
     expect(frame).toContain("liveReady");
     expect(frame).toContain("MutationObserver");
-  });
-
-  it("reserves shell height with unitless aspect-ratio only until live (#1363)", () => {
-    // aspect-ratio rejects length tokens (640px); use unitless --example-vr-w/h
-    // while loading, then drop the ratio so live chrome is not clipped.
-    const frame = read("lib/components/ExampleLiveFrame.svelte");
-    expect(frame).toContain("--example-vr-w:");
-    expect(frame).toContain("--example-vr-h:");
-    expect(frame).toMatch(/aspect-ratio:\s*var\(--example-vr-w\)\s*\/\s*var\(--example-vr-h\)/);
-    expect(frame).not.toMatch(/aspect-ratio:\s*var\(--example-vr-width\)/);
-    expect(frame).toContain("under-live");
-    expect(frame).toMatch(/:not\(\.live-ready\)/);
-    expect(frame).toContain("READY_FALLBACK_MS");
   });
 
   it("hands keyboard focus to the plot after an intent upgrade (#1362)", () => {

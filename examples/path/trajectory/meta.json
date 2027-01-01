@@ -2,7 +2,7 @@
   "title": "Napoleon's march on Moscow, by Minard",
   "description": "Path map of army strength with a temperature strip.",
   "tags": ["path", "map", "linewidth", "annotation", "text", "data-order", "inspect"],
-  "docsSection": "Maps & polygons",
+  "task": "Maps",
   "vrWidth": 960,
   "vrHeight": 740,
   "journey": {

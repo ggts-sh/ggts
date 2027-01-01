@@ -2,5 +2,5 @@
   "title": "Equal data units on both axes",
   "description": "Fixed aspect when shape in data units must not stretch with the panel.",
   "tags": ["point", "coordinates", "fixed-aspect", "responsive"],
-  "docsSection": "Scatter plots"
+  "task": "Relationships"
 }

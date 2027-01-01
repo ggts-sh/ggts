@@ -2,5 +2,5 @@
   "title": "A crosshair of two fixed intercepts",
   "description": "Annotation rules for cutoffs and known constants: one vertical and one horizontal intercept on continuous data.",
   "tags": ["rule", "annotation", "line", "layers"],
-  "docsSection": "Annotations & rules"
+  "task": "Trends"
 }

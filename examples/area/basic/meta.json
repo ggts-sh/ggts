@@ -2,5 +2,5 @@
   "title": "Survivors from a cohort of one thousand",
   "description": "A single series drawn as a filled area under the curve. Use this when the area itself carries the quantity.",
   "tags": ["area", "line", "layers", "theme"],
-  "docsSection": "Areas"
+  "task": "Trends"
 }

@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { deflateSync } from "node:zlib";
 
 import { EXAMPLES } from "../examples/manifest.js";
 import {
@@ -15,6 +16,22 @@ import {
   generateGalleryPreviews,
   previewSourceInventory,
 } from "./gen-gallery-previews.js";
+
+function pngChunk(type: string, data: Buffer): Buffer {
+  const length = Buffer.alloc(4);
+  length.writeUInt32BE(data.length);
+  return Buffer.concat([length, Buffer.from(type), data, Buffer.alloc(4)]);
+}
+
+/** A PNG of one pixel. The pixel has the first three characters of the id as its color. */
+function pngOf(id: string): Buffer {
+  return Buffer.concat([
+    Buffer.from("\u0089PNG\r\n\u001A\n", "latin1"),
+    pngChunk("IHDR", Buffer.from([0, 0, 0, 1, 0, 0, 0, 1, 8, 2, 0, 0, 0])),
+    pngChunk("IDAT", deflateSync(Buffer.from(`\0${id.slice(0, 3)}`))),
+    pngChunk("IEND", Buffer.alloc(0)),
+  ]);
+}
 
 describe("generated gallery previews", () => {
   test("maps the closed manifest set and ignores unrelated light screenshots", () => {
@@ -38,16 +55,22 @@ describe("generated gallery previews", () => {
     mkdirSync(source, { recursive: true });
     const sample = [EXAMPLES[0]!, EXAMPLES[1]!];
     for (const entry of sample) {
-      writeFileSync(join(source, canonicalPreviewFilename(entry.id)), `png:${entry.id}`);
+      writeFileSync(join(source, canonicalPreviewFilename(entry.id)), pngOf(entry.id));
     }
     writeFileSync(join(source, "docs-guide-1280-light.png"), "ignored");
 
     try {
       await generateGalleryPreviews({ entries: sample, source, output, projection });
-      expect(readFileSync(join(output, canonicalPreviewFilename(sample[0]!.id)), "utf8")).toBe(
-        `png:${sample[0]!.id}`,
-      );
-      expect(readFileSync(projection, "utf8")).toContain(sample[1]!.id);
+      expect(
+        pngOf(sample[0]!.id).equals(
+          readFileSync(join(output, canonicalPreviewFilename(sample[0]!.id))),
+        ),
+      ).toBe(true);
+      const list = readFileSync(projection, "utf8");
+      expect(list).toContain(sample[1]!.id);
+      expect(list).toMatch(/width: 1,\s+height: 1,/);
+      // "are", the start of "area/basic"
+      expect(list).toContain('paper: "#617265"');
       rmSync(join(source, canonicalPreviewFilename(sample[1]!.id)));
       let missingError: unknown;
       try {
@@ -78,7 +101,7 @@ describe("generated gallery previews", () => {
         writeFileSync(join(dir, "Example.svelte"), `example:${entry.id}`);
         writeFileSync(join(dir, "spec.ts"), `spec:${entry.id}`);
         writeFileSync(join(dir, "meta.json"), "{}");
-        writeFileSync(join(previews, canonicalPreviewFilename(entry.id)), `png:${entry.id}`);
+        writeFileSync(join(previews, canonicalPreviewFilename(entry.id)), pngOf(entry.id));
         provenance = upsertProvenanceEntry(
           provenance,
           entry.id,
@@ -168,7 +191,7 @@ describe("generated gallery previews", () => {
         writeFileSync(join(dir, "Example.svelte"), entry.id);
         writeFileSync(join(dir, "spec.ts"), entry.id);
         writeFileSync(join(dir, "meta.json"), "{}");
-        writeFileSync(join(previews, canonicalPreviewFilename(entry.id)), `png:${entry.id}`);
+        writeFileSync(join(previews, canonicalPreviewFilename(entry.id)), pngOf(entry.id));
       }
       let provenance = emptyProvenance();
       for (const entry of [keep, gone]) {

@@ -1,25 +1,34 @@
 <script lang="ts">
-  /** A gallery example: the preview on a card, and the title. */
+  /**
+   * A gallery example: the preview on a card, and the title. The card has the paper
+   * color of the chart, so the labels at the edge of the chart have a margin.
+   */
   import { base } from "$app/paths";
+
+  import type { GalleryEntry } from "$lib/catalog/gallery";
 
   const {
     id,
     title,
     previewPath,
-    width,
-    height,
-  }: {
-    id: string;
-    title: string;
-    previewPath: string;
-    width: number;
-    height: number;
+    paper,
+    loading = "lazy",
+    fetchpriority = "auto",
+  }: Pick<GalleryEntry, "id" | "title" | "previewPath" | "paper"> & {
+    loading?: "eager" | "lazy";
+    fetchpriority?: "high" | "auto";
   } = $props();
 </script>
 
 <a href={`${base}/examples/${id}`}>
-  <span class="preview">
-    <img src={`${base}${previewPath}`} alt="" {width} {height} loading="lazy" />
+  <span class="preview" style:background={paper}>
+    <img
+      src={`${base}${previewPath}`}
+      alt=""
+      decoding="async"
+      {loading}
+      {fetchpriority}
+    />
   </span>
   <strong>{title}</strong>
 </a>
@@ -37,13 +46,11 @@
     text-decoration: none;
   }
 
-  /* The previews have white paper in both modes. */
   .preview {
     display: block;
     aspect-ratio: 8 / 5;
     padding: 0.75rem;
     box-sizing: border-box;
-    background: #fff;
   }
 
   img {
@@ -55,7 +62,7 @@
 
   strong {
     padding: 0.7rem 0.9rem;
-    border-top: 1px solid var(--site-line);
+    border-top: 1px solid var(--site-control-line);
     font-size: 0.9rem;
     font-weight: 600;
   }

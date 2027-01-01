@@ -2,5 +2,5 @@
   "title": "Boxplots for five runs of the same experiment",
   "description": "Category boxplots for comparing distributions side by side.",
   "tags": ["boxplot", "stat", "summary", "outliers", "theme"],
-  "docsSection": "Distributions"
+  "task": "Distributions"
 }

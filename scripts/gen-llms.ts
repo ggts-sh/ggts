@@ -9,6 +9,7 @@
 import { CURRENT_EDITION, THEME_NAMES } from "@ggts-sh/spec";
 
 import { installCommands } from "../apps/docs/src/lib/install-commands";
+import { EXAMPLE_TASKS, type ExampleTask } from "../examples/manifest";
 import sveltePackage from "../packages/svelte/package.json";
 import { REACT_SPEC_HOST_SOURCE } from "./agent-quickstart";
 import { buildAdvisoriesMd, buildErrorsMd } from "./diagnostic-guides";
@@ -21,7 +22,7 @@ export interface LlmsExampleEntry {
   title: string;
   description: string;
   tags: readonly string[];
-  docsSection: string;
+  task: ExampleTask;
 }
 
 export interface LlmsFullExample extends LlmsExampleEntry {
@@ -129,18 +130,17 @@ export function buildLlmsIndex(
     "",
     "## Examples",
   ];
-  let section = "";
-  for (const ex of examples) {
-    if (ex.docsSection !== section) {
-      section = ex.docsSection;
-      lines.push("", `### ${section}`, "");
+  for (const task of EXAMPLE_TASKS) {
+    lines.push("", `### ${task}`, "");
+    for (const ex of examples) {
+      if (ex.task !== task) continue;
+      const href = `/examples/${ex.id}`;
+      lines.push(
+        ex.description.trim() === ""
+          ? `- [${ex.title}](${href})`
+          : `- [${ex.title}](${href}): ${ex.description}`,
+      );
     }
-    const href = `/examples/${ex.id}`;
-    lines.push(
-      ex.description.trim() === ""
-        ? `- [${ex.title}](${href})`
-        : `- [${ex.title}](${href}): ${ex.description}`,
-    );
   }
   lines.push("");
   return absoluteMarkdownLinks(lines.join("\n"), facts.canonicalBase);

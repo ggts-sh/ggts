@@ -2,5 +2,5 @@
   "title": "One panel per parent–child pair type",
   "description": "Facet wrap when a grouping field should become a grid of small multiples.",
   "tags": ["facet", "histogram", "bin", "wrap", "weight"],
-  "docsSection": "Facets"
+  "task": "Facets"
 }

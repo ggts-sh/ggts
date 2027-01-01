@@ -2,5 +2,5 @@
   "title": "Filled 2D density bands",
   "description": "Kernel density drawn as shaded rings over 578 point locations. Darker bands sit where the points are densest — here, the streets around one pump on Snow's 1854 Soho map.",
   "tags": ["density", "density_2d_filled", "kde", "fill", "stat", "contour", "map"],
-  "docsSection": "Statistical summaries"
+  "task": "Maps"
 }

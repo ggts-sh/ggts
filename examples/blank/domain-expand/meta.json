@@ -2,5 +2,5 @@
   "title": "Expanded domain with no marks",
   "description": "Domain expansion when a reference value must stay inside the plot area.",
   "tags": ["blank", "point", "scales", "domain", "theme"],
-  "docsSection": "Annotations & rules"
+  "task": "Trends"
 }

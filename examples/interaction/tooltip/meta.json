@@ -2,7 +2,7 @@
   "title": "Inspect and pin data",
   "description": "Palmer penguin measurements with a crosshair that reads every series at one x, and a pin so the reading stays while you look elsewhere.",
   "tags": ["interaction", "inspect", "tooltip", "crosshair", "keyboard", "pin"],
-  "docsSection": "Interaction",
+  "task": "Interactions",
   "vrHeight": 740,
   "journey": {
     "pointer": "Move across a shared x value to inspect its group, then click to pin it.",

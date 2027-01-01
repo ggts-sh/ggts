@@ -1,49 +1,36 @@
 import type { ExampleManifestEntry } from "../../../../../examples/manifest.js";
 import { GALLERY_PREVIEWS } from "../generated/gallery-previews.js";
-import { isInteractionExposition } from "./interaction-exposition.js";
 
 export interface GalleryEntry extends ExampleManifestEntry {
   previewPath: string;
-  featured: boolean;
+  /** The background color of the chart. The card around the preview has the same color. */
+  paper: string;
 }
 
-/** Featured strip order on home and gallery. Identity only — titles come from the manifest. */
+/** The examples on the home page, in order. They are also first in their groups of the gallery. */
 export const FEATURED_EXAMPLES = [
-  { id: "path/trajectory" },
-  { id: "hex/basic" },
-  { id: "area/stacked" },
-  { id: "boxplot/violin" },
-  { id: "sf/labels" },
-  { id: "facet/ordered-side-strips" },
+  "path/trajectory",
+  "hex/basic",
+  "area/stacked",
+  "boxplot/violin",
+  "sf/labels",
+  "facet/ordered-side-strips",
 ] as const;
 
-const featuredIds = new Set<string>(FEATURED_EXAMPLES.map((entry) => entry.id));
-
-const previewById = new Map<string, string>(
-  GALLERY_PREVIEWS.map((preview) => [preview.id, preview.path]),
-);
-
-/** Resolved static preview path for an example id (including interaction demos). */
-export function previewPathFor(id: string): string {
-  const previewPath = previewById.get(id);
-  if (previewPath === undefined) throw new Error(`Missing generated preview for ${id}`);
-  return previewPath;
+export function previewFor(id: string): (typeof GALLERY_PREVIEWS)[number] {
+  const preview = GALLERY_PREVIEWS.find((candidate) => candidate.id === id);
+  if (preview === undefined) throw new Error(`Missing generated preview for ${id}`);
+  return preview;
 }
 
-export function galleryEntryFor(entry: ExampleManifestEntry): GalleryEntry {
-  return {
-    ...entry,
-    previewPath: previewPathFor(entry.id),
-    featured: featuredIds.has(entry.id),
-  };
-}
-
-/** Manifest entries that belong on the public gallery (not interaction expositions). */
+/** Every example with its preview: the featured examples, then the others in manifest order. */
 export function galleryCatalog(examples: readonly ExampleManifestEntry[]): GalleryEntry[] {
-  const catalog: GalleryEntry[] = [];
-  for (const entry of examples) {
-    if (isInteractionExposition(entry.id)) continue;
-    catalog.push(galleryEntryFor(entry));
-  }
-  return catalog;
+  const featured = new Set<string>(FEATURED_EXAMPLES);
+  return [
+    ...FEATURED_EXAMPLES.map((id) => examples.find((entry) => entry.id === id)!),
+    ...examples.filter((entry) => !featured.has(entry.id)),
+  ].map((entry) => {
+    const { path, paper } = previewFor(entry.id);
+    return { ...entry, previewPath: path, paper };
+  });
 }

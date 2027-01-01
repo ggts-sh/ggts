@@ -2,5 +2,5 @@
   "title": "Stem plus mid point",
   "description": "Three tall identity stems with a large mid point — pointrange's mark shape at index thumbnail size.",
   "tags": ["pointrange", "identity", "point", "ymin", "ymax"],
-  "docsSection": "Statistical summaries"
+  "task": "Distributions"
 }

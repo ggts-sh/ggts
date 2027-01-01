@@ -26,7 +26,8 @@ export const DOCS_ROUTES = [
   {
     path: "/examples",
     title: "Gallery — ggts",
-    description: "Runnable ggts examples across marks, stats, scales, and interaction.",
+    description:
+      "Charts for trends, rankings, distributions, relationships, maps, facets, and interactions, with their code.",
     canonicalPath: "/examples",
     kind: "page",
     index: true,

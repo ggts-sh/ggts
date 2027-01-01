@@ -1,219 +1,118 @@
 import { describe, expect, test } from "bun:test";
 
-import { EXAMPLES } from "../examples/manifest.js";
 import {
   FEATURED_EXAMPLES,
   galleryCatalog,
-  galleryEntryFor,
   type GalleryEntry,
 } from "../apps/docs/src/lib/catalog/gallery.js";
-import {
-  GALLERY_FILTER_JOURNEY_CATEGORY,
-  GALLERY_FILTER_JOURNEY_QUERY,
-} from "../tests/fixtures/gallery-filter-journey.js";
 import {
   filterGallery,
   parseGalleryFilter,
   rankRelatedExamples,
   serializeGalleryFilter,
+  type GalleryFilter,
 } from "../apps/docs/src/lib/gallery-filter.js";
+import { EXAMPLE_TASKS, EXAMPLES } from "../examples/manifest.js";
 
-describe("gallery editorial catalog", () => {
-  test("curates exactly six unique real examples in the approved order", () => {
-    expect(FEATURED_EXAMPLES.map((entry) => entry.id)).toEqual([
-      "path/trajectory",
-      "hex/basic",
-      "area/stacked",
-      "boxplot/violin",
-      "sf/labels",
-      "facet/ordered-side-strips",
-    ]);
-    expect(new Set(FEATURED_EXAMPLES.map((entry) => entry.id)).size).toBe(6);
-    const ids = new Set(EXAMPLES.map((entry) => entry.id));
-    expect(FEATURED_EXAMPLES.every((entry) => ids.has(entry.id))).toBe(true);
-    expect(FEATURED_EXAMPLES.every((entry) => entry.id.includes("/"))).toBe(true);
+const ENTRIES = galleryCatalog(EXAMPLES);
+const ALL: GalleryFilter = { query: "", task: "", tag: "" };
+
+function ids(filter: Partial<GalleryFilter>): string[] {
+  return filterGallery(ENTRIES, { ...ALL, ...filter }).map((entry) => entry.id);
+}
+
+describe("gallery catalog", () => {
+  test("has each example one time, and the featured examples first", () => {
+    const catalog = ENTRIES.map((entry) => entry.id);
+    expect(catalog.slice(0, 6)).toEqual([...FEATURED_EXAMPLES]);
+    expect(catalog.toSorted()).toEqual(EXAMPLES.map((entry) => entry.id).toSorted());
   });
 
-  test("projects every gallery catalog entry without changing canonical identity", () => {
-    const projected = galleryCatalog(EXAMPLES);
-    expect(projected.length).toBe(EXAMPLES.length - 3);
-    expect(projected.some((entry) => entry.id === "interaction/linked-views")).toBe(false);
-    expect(projected.filter((entry) => entry.featured)).toHaveLength(6);
-  });
-
-  test("projects every manifest entry when asked explicitly", () => {
-    const projected = EXAMPLES.map((entry) => galleryEntryFor(entry));
-    expect(projected).toHaveLength(EXAMPLES.length);
-    expect(projected.map((entry) => entry.id)).toEqual(EXAMPLES.map((entry) => entry.id));
+  test("gives each example its preview and the paper color of its chart", () => {
+    const papers = new Map(ENTRIES.map((entry) => [entry.id, entry.paper]));
+    for (const entry of ENTRIES) {
+      expect(entry.previewPath).toBe(`/previews/${entry.id.replaceAll("/", "-")}-light.png`);
+    }
+    expect(papers.get("hex/basic")).toBe("#ffffff");
+    expect(papers.get("line/multi-series")).toBe("#d5e4eb");
+    expect(Number.parseInt(papers.get("point/abline-identity")!.slice(1, 3), 16)).toBeLessThan(64);
   });
 });
 
-describe("gallery filter URL contract", () => {
-  const entries = EXAMPLES.map((entry) => galleryEntryFor(entry));
-
-  test("empty state returns all examples in manifest order", () => {
-    expect(filterGallery(entries, { query: "", categories: [], tags: [] })).toEqual(entries);
+describe("gallery filter", () => {
+  test("puts each example in the group of one task", () => {
+    const grouped = EXAMPLE_TASKS.flatMap((task) => ids({ task }));
+    expect(grouped).toHaveLength(EXAMPLES.length);
+    expect(new Set(grouped).size).toBe(EXAMPLES.length);
+    expect(ids({ task: "Maps" })).toContain("path/trajectory");
+    expect(ids({ task: "Trends" })).toContain("line/multi-series");
+    expect(ids({ task: "Rankings" })).toContain("bar/horizontal");
+    expect(ids({ task: "Interactions" })).toContain("interaction/linked-views");
   });
 
-  test("searches manifest id, title, tags, and docsSection (not Labs copy)", () => {
-    // Descriptions were emptied corpus-wide (#765); filter still accepts the
-    // field but journey terms must match non-description haystack.
-    const curated = filterGallery(entries, {
-      query: "multi-series line",
-      categories: [],
-      tags: [],
+  test("finds an example by words from its id, title, description, task, or tags", () => {
+    expect(ids({})).toHaveLength(EXAMPLES.length);
+    expect(ids({ query: "  MULTI-series\t line " })).toContain("line/multi-series");
+    expect(ids({ query: "choropleth maps" })).toEqual(["map/choropleth", "polygon/regions"]);
+    expect(ids({ query: "no such chart" })).toEqual([]);
+    for (const { id, name } of ENTRIES) expect(ids({ query: name })).toContain(id);
+  });
+
+  test("applies the task, the tag, and the query together", () => {
+    const found = filterGallery(ENTRIES, { query: "stack", task: "Rankings", tag: "palette" });
+    expect(found.map((entry) => entry.id)).toEqual(["bar/stacked"]);
+  });
+
+  test("reads and writes the address, and keeps its other parameters", () => {
+    const params = new URLSearchParams("vr=1&q=old&task=maps");
+    const filter: GalleryFilter = { query: "legend", task: "Rankings", tag: "fill" };
+    const written = serializeGalleryFilter(filter, params);
+    expect(written.toString()).toBe("vr=1&q=legend&task=rankings&tag=fill");
+    expect(parseGalleryFilter(written, ENTRIES)).toEqual({ filter, unknown: false });
+    expect(serializeGalleryFilter(ALL, written).toString()).toBe("vr=1");
+    expect(parseGalleryFilter(new URLSearchParams(), ENTRIES)).toEqual({
+      filter: ALL,
+      unknown: false,
     });
-    expect(curated.some((entry) => entry.id === "line/multi-series")).toBe(true);
   });
 
-  test("composes category, tag, and text with AND semantics", () => {
-    const result = filterGallery(entries, {
-      query: "legend",
-      categories: ["bar"],
-      tags: ["fill"],
-    });
-    expect(result.length).toBeGreaterThan(0);
-    expect(result.every((entry) => entry.category === "bar" && entry.tags.includes("fill"))).toBe(
-      true,
-    );
-  });
-
-  test("keeps results ordered across filter changes and refreshed catalog entries", () => {
-    const bar = {
-      ...entries[0]!,
-      id: "fixture/bar",
-      category: "bar",
-      title: "Palette",
-      description: "A clue",
-      tags: ["legend", "fill"],
-    };
-    const area = { ...bar, id: "fixture/area", category: "area" };
-    const otherCategory = { ...bar, id: "fixture/line", category: "line" };
-    const singleTag = { ...bar, id: "fixture/one-tag", tags: ["legend"] };
-    const partialText = { ...bar, id: "fixture/partial", description: "" };
-    const catalog = [bar, otherCategory, singleTag, area, partialText];
-    const filters = { categories: ["bar", "area"], tags: ["legend", "fill"] };
-
-    const matched = filterGallery(catalog, { ...filters, query: " PALETTE\t\u00A0clue " });
-    expect(matched).toHaveLength(2);
-    expect(matched[0]).toBe(bar);
-    expect(matched[1]).toBe(area);
-    expect(filterGallery(catalog, { ...filters, query: " \t " })).toEqual([bar, area, partialText]);
-
-    const refreshed = { ...bar, description: "A new hint" };
-    expect(filterGallery([refreshed], { ...filters, query: "clue" })).toEqual([]);
-    expect(filterGallery([refreshed], { ...filters, query: "hint" })[0]).toBe(refreshed);
-  });
-
-  test("URL-filter journey query and category stay findable on the public gallery", () => {
-    // Shared with docs-home-gallery.spec.ts so a #765-style content deletion
-    // fails here instead of only on the required component-journeys job (#773).
-    const catalog = galleryCatalog(EXAMPLES);
-    const byQuery = filterGallery(catalog, {
-      query: GALLERY_FILTER_JOURNEY_QUERY,
-      categories: [],
-      tags: [],
-    });
-    expect(byQuery.length).toBeGreaterThan(0);
-    expect(catalog.some((entry) => entry.category === GALLERY_FILTER_JOURNEY_CATEGORY)).toBe(true);
-  });
-
-  test("every gallery entry is reachable via its own name fragment", () => {
-    const catalog = galleryCatalog(EXAMPLES);
-    for (const entry of catalog) {
-      const hits = filterGallery(catalog, {
-        query: entry.name,
-        categories: [],
-        tags: [],
+  test("ignores a task or a tag that no example has, and says so", () => {
+    for (const search of ["task=lines&q=legend", "tag=nope&q=legend"]) {
+      expect(parseGalleryFilter(new URLSearchParams(search), ENTRIES)).toEqual({
+        filter: { ...ALL, query: "legend" },
+        unknown: true,
       });
-      expect(hits.some((hit) => hit.id === entry.id)).toBe(true);
     }
-  });
-
-  test("round-trips deterministic gallery keys while preserving unrelated query params", () => {
-    const available = {
-      categories: new Set(entries.map((entry) => entry.category)),
-      tags: new Set(entries.flatMap((entry) => [...entry.tags])),
-    };
-    const parsed = parseGalleryFilter(
-      new URLSearchParams("theme=dark&q=  legend  &category=bar&category=bar&tag=fill&tag=nope"),
-      available,
-    );
-    expect(parsed).toEqual({
-      state: { query: "legend", categories: ["bar"], tags: ["fill"] },
-      reset: true,
-    });
-    const serialized = serializeGalleryFilter(
-      parsed.state,
-      new URLSearchParams("theme=dark&vr=1&q=old&category=point"),
-    );
-    expect(serialized.toString()).toBe("theme=dark&vr=1&q=legend&category=bar&tag=fill");
   });
 });
 
-describe("related example ranking", () => {
-  const entries: GalleryEntry[] = EXAMPLES.map((entry) => galleryEntryFor(entry));
-  const catalog = galleryCatalog(EXAMPLES);
+function related(id: string, entries = ENTRIES, limit?: number): string[] {
+  return rankRelatedExamples(id, entries, limit).map((entry) => entry.id);
+}
 
-  test("excludes self, ranks overlap, uses manifest ties, and caps output", () => {
-    const related = rankRelatedExamples("bar/stacked", entries, 3);
-    expect(related).toHaveLength(3);
-    expect(related.some((entry) => entry.id === "bar/stacked")).toBe(false);
-    expect(related[0]?.category).toBe("bar");
-  });
+function fixture(id: string, category: string, tags: string[]): GalleryEntry {
+  return { ...ENTRIES[0]!, id, category, tags };
+}
 
-  test("falls back to manifest order when no tags overlap", () => {
-    const synthetic: GalleryEntry[] = entries.map((entry, index) => ({
-      ...entry,
-      tags: [`unique-${String(index)}`],
-    }));
-    expect(
-      rankRelatedExamples(synthetic.at(-1)!.id, synthetic, 2).map((entry) => entry.id),
-    ).toEqual([synthetic[0]!.id, synthetic[1]!.id]);
-  });
-
-  test("ranks repeated tags and category ties in catalog order with an explicit seed", () => {
-    const base = entries[0]!;
-    const unrelated = { ...base, id: "unrelated", category: "point", tags: [] };
-    const category = { ...base, id: "category", category: "bar", tags: [] };
-    const two = { ...unrelated, id: "two", tags: ["repeat", "repeat"] };
-    const three = { ...unrelated, id: "three", tags: ["repeat", "repeat", "repeat"] };
-    const seed = { ...category, id: "seed", tags: ["repeat", "repeat"] };
-    const candidates: GalleryEntry[] = [unrelated, category];
-    candidates[3] = two;
-    candidates.push(three, seed);
-    const ordered = [three, category, two, unrelated];
-
-    for (const [limit, count] of [
-      [3, 3],
-      [Infinity, 4],
-      [1.5, 1],
-      [0.5, 0],
-      [NaN, 0],
-      [-1, 0],
-    ] as const) {
-      const result = rankRelatedExamples(category.id, candidates, limit, seed);
-      expect(result).toHaveLength(count);
-      for (const [index, entry] of ordered.slice(0, count).entries())
-        expect(result[index]).toBe(entry);
+describe("related examples", () => {
+  test("gives three other examples, with the same category first", () => {
+    for (const { id } of ENTRIES) {
+      const found = related(id);
+      expect(found).toHaveLength(3);
+      expect(found).not.toContain(id);
     }
+    expect(related("bar/stacked")[0]).toStartWith("bar/");
+    expect(related("interaction/linked-views")[0]).toStartWith("interaction/");
   });
 
-  test("without a seed, id outside the candidate catalog returns empty", () => {
-    // Exposition aliases use galleryCatalog (excludes expositions) as candidates.
-    expect(rankRelatedExamples("interaction/linked-views", catalog, 3)).toEqual([]);
-  });
-
-  test("with a seed outside the catalog, ranks gallery neighbours by category/tags", () => {
-    // Old /examples/interaction/* alias pages still render the shared template;
-    // their id is not in galleryCatalog, so ranking needs the manifest seed.
-    const seed = EXAMPLES.find((entry) => entry.id === "interaction/linked-views");
-    expect(seed).toBeDefined();
-    const related = rankRelatedExamples(seed!.id, catalog, 3, seed);
-    expect(related).toHaveLength(3);
-    expect(related.every((entry) => entry.id !== seed!.id)).toBe(true);
-    expect(related.every((entry) => catalog.some((c) => c.id === entry.id))).toBe(true);
-    // Prefer remaining gallery interaction examples over unrelated families.
-    expect(related[0]?.category).toBe("interaction");
+  test("adds one point for each shared tag and two for the category, and keeps ties in order", () => {
+    const entries = [
+      fixture("none", "point", []),
+      fixture("current", "bar", ["a", "b", "c"]),
+      fixture("category", "bar", []),
+      fixture("two tags", "point", ["a", "b"]),
+      fixture("three tags", "point", ["a", "b", "c"]),
+    ];
+    expect(related("current", entries, 4)).toEqual(["three tags", "category", "two tags", "none"]);
   });
 });

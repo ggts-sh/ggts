@@ -70,9 +70,13 @@ describe("generated docs SEO", () => {
 
     expect(seo.image.url).toBe("https://ggts.sh/previews/interaction-tooltip-light.png");
     expect(seo.image.alt).toBe("Inspect and pin data");
-    // interaction/tooltip declares vrHeight: 740 in the example manifest.
-    expect(seo.image.width).toBe(640);
-    expect(seo.image.height).toBe(740);
+    const preview = readFileSync(
+      join(import.meta.dir, "../apps/docs/static/previews/interaction-tooltip-light.png"),
+    );
+    expect([preview.readUInt32BE(16), preview.readUInt32BE(20)]).toEqual([
+      seo.image.width,
+      seo.image.height,
+    ]);
   });
 
   it("resolves legacy example aliases to the canonical gallery preview", () => {

@@ -2,5 +2,5 @@
   "title": "US beer production by package type",
   "description": "Dodged bars of national production by year and package.",
   "tags": ["bar", "count", "dodge", "fill", "legend", "weight", "theme", "palette"],
-  "docsSection": "Bars & columns"
+  "task": "Trends"
 }

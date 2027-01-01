@@ -2,7 +2,7 @@
   "title": "Cholera in England and Wales, 1849",
   "description": "Every day of the epidemic from Farr's weekly returns, laid out as a calendar of square tiles so the summer peak reads as a block.",
   "tags": ["tile", "heatmap", "categorical", "calendar"],
-  "docsSection": "Rectangles & grids",
+  "task": "Trends",
   "vrWidth": 1200,
   "vrHeight": 380
 }

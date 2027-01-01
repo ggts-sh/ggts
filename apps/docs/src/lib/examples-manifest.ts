@@ -6,5 +6,5 @@
  * loaders for every Example.svelte; those loaders keep the chart stack on the
  * critical path of any module that imports them.
  */
-export { EXAMPLES } from "$examples/manifest";
-export type { ExampleManifestEntry } from "$examples/manifest";
+export { EXAMPLE_TASKS, EXAMPLES } from "$examples/manifest";
+export type { ExampleManifestEntry, ExampleTask } from "$examples/manifest";

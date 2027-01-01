@@ -255,10 +255,10 @@ function appendExampleEntries(entries: DocsSearchEntry[]): void {
       title: example.title,
       summary:
         example.description.trim() === ""
-          ? `${example.title} (${example.docsSection})`
+          ? `${example.title} (${example.task})`
           : example.description,
       href: `/examples/${example.id}`,
-      keywords: [example.title, example.docsSection, ...example.tags],
+      keywords: [example.title, example.task, ...example.tags],
       exact: [example.title],
     });
   }

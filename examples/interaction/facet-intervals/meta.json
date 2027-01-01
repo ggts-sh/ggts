@@ -2,7 +2,7 @@
   "title": "One interval, applied in every panel",
   "description": "333 Palmer penguins split by island, with a coordinate interval selection that holds across all the facets at once.",
   "tags": ["interaction", "facet", "select", "interval", "brush", "keyboard"],
-  "docsSection": "Interaction",
+  "task": "Interactions",
   "vrHeight": 760,
   "journey": {
     "pointer": "Choose a facet preset and drag inside one panel. Union accumulates independently drawn panel intervals; cross-panel projects one domain through every compatible panel.",

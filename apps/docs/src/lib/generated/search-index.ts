@@ -25,7 +25,8 @@ export const DOCS_SEARCH_INDEX = [
     id: "page:examples",
     kind: "page",
     title: "Gallery",
-    summary: "Runnable ggts examples across marks, stats, scales, and interaction.",
+    summary:
+      "Charts for trends, rankings, distributions, relationships, maps, facets, and interactions, with their code.",
     href: "/examples",
     keywords: [],
     exact: ["Gallery"],
@@ -21667,7 +21668,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/area/basic",
     keywords: [
       "Survivors from a cohort of one thousand",
-      "Areas",
+      "Trends",
       "area",
       "line",
       "layers",
@@ -21683,7 +21684,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/area/stacked",
     keywords: [
       "Stacked deaths by cause over time",
-      "Areas",
+      "Trends",
       "area",
       "stack",
       "fill",
@@ -21701,7 +21702,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/bar/dodged",
     keywords: [
       "US beer production by package type",
-      "Bars & columns",
+      "Trends",
       "bar",
       "count",
       "dodge",
@@ -21721,7 +21722,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/bar/horizontal",
     keywords: [
       "Category totals, flipped so labels read across",
-      "Bars & columns",
+      "Rankings",
       "bar",
       "col",
       "coord",
@@ -21739,7 +21740,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/bar/proportions",
     keywords: [
       "Parts of a whole within each group",
-      "Bars & columns",
+      "Rankings",
       "bar",
       "fill",
       "proportion",
@@ -21757,7 +21758,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/bar/stacked",
     keywords: [
       "Stacked counts inside each bag",
-      "Bars & columns",
+      "Rankings",
       "bar",
       "stack",
       "fill",
@@ -21776,7 +21777,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/bin2d/basic",
     keywords: [
       "Two-dimensional bins for a dense cloud",
-      "Distributions",
+      "Relationships",
       "bin2d",
       "heatmap",
       "density",
@@ -21789,7 +21790,7 @@ export const DOCS_SEARCH_INDEX = [
     title: "Axes without marks",
     summary: "Blank axes when you need the trained domain without a geom.",
     href: "/examples/blank/axes-only",
-    keywords: ["Axes without marks", "Annotations & rules", "blank", "scales", "domain", "theme"],
+    keywords: ["Axes without marks", "Trends", "blank", "scales", "domain", "theme"],
     exact: ["Axes without marks"],
   },
   {
@@ -21800,7 +21801,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/blank/domain-expand",
     keywords: [
       "Expanded domain with no marks",
-      "Annotations & rules",
+      "Trends",
       "blank",
       "point",
       "scales",
@@ -21835,7 +21836,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/boxplot/violin",
     keywords: [
       "Violin plots for the same five runs",
-      "Boxes & distributions",
+      "Distributions",
       "violin",
       "density",
       "distribution",
@@ -21851,7 +21852,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/col/basic",
     keywords: [
       "Counts across ordered chest sizes",
-      "Bars & columns",
+      "Distributions",
       "col",
       "bars",
       "identity",
@@ -21868,12 +21869,11 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/col/long-labels",
     keywords: [
       "Long category labels at a narrow width",
-      "Bars & columns",
+      "Rankings",
       "col",
       "band",
       "labels",
       "i18n",
-      "vr",
     ],
     exact: ["Long category labels at a narrow width"],
   },
@@ -21884,15 +21884,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "A layout specimen: short categories with a single four-word outlier at a normal desktop width, where the axis should wrap rather than rotate everything.",
     href: "/examples/col/mixed-outlier-labels",
-    keywords: [
-      "One long label among short ones",
-      "Bars & columns",
-      "col",
-      "band",
-      "labels",
-      "i18n",
-      "vr",
-    ],
+    keywords: ["One long label among short ones", "Rankings", "col", "band", "labels", "i18n"],
     exact: ["One long label among short ones"],
   },
   {
@@ -21904,7 +21896,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/col/theme-linedraw",
     keywords: [
       "Linedraw theme on chest-size columns",
-      "Bars & columns",
+      "Distributions",
       "col",
       "bars",
       "theme",
@@ -21920,7 +21912,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/col/value-labels",
     keywords: [
       "Columns with the rate printed on each bar",
-      "Bars & columns",
+      "Rankings",
       "col",
       "text",
       "labels",
@@ -21937,7 +21929,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/color/binned",
     keywords: [
       "How many items you can tell apart at once",
-      "Color & legends",
+      "Relationships",
       "point",
       "color",
       "binned",
@@ -21954,7 +21946,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/contour/basic",
     keywords: [
       "Contours of height on a grid",
-      "Surfaces & grids",
+      "Maps",
       "contour",
       "stat",
       "path",
@@ -21973,7 +21965,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/crossbar/boxes",
     keywords: [
       "Interval boxes with mid line",
-      "Statistical summaries",
+      "Distributions",
       "crossbar",
       "identity",
       "box",
@@ -21990,7 +21982,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/curve/connectors",
     keywords: [
       "Paired points joined by a curve",
-      "Lines & rules",
+      "Rankings",
       "curve",
       "annotation",
       "connector",
@@ -22007,7 +21999,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/density/kde-2d",
     keywords: [
       "2D density isolines",
-      "Distributions",
+      "Maps",
       "density",
       "density_2d",
       "stat",
@@ -22027,7 +22019,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/density/kde-2d-filled",
     keywords: [
       "Filled 2D density bands",
-      "Statistical summaries",
+      "Maps",
       "density",
       "density_2d_filled",
       "kde",
@@ -22084,7 +22076,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/errorbar/caps",
     keywords: [
       "Capped error bars",
-      "Statistical summaries",
+      "Distributions",
       "errorbar",
       "identity",
       "caps",
@@ -22101,7 +22093,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/errorbar/mean-se",
     keywords: [
       "Mean and standard error by group",
-      "Statistical summaries",
+      "Distributions",
       "errorbar",
       "summary",
       "mean-se",
@@ -22117,7 +22109,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/errorbar/summary-bin",
     keywords: [
       "Mean and standard error in each x class",
-      "Statistical summaries",
+      "Relationships",
       "errorbar",
       "summary_bin",
       "bin",
@@ -22214,7 +22206,7 @@ export const DOCS_SEARCH_INDEX = [
     title: "Hex bins for a dense cloud",
     summary: "Hex bins as an alternative to rectangular 2D bins.",
     href: "/examples/hex/basic",
-    keywords: ["Hex bins for a dense cloud", "Distributions", "hex", "heatmap", "density"],
+    keywords: ["Hex bins for a dense cloud", "Maps", "hex", "heatmap", "density"],
     exact: ["Hex bins for a dense cloud"],
   },
   {
@@ -22243,7 +22235,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/hline/threshold",
     keywords: [
       "One horizontal threshold",
-      "Annotations & rules",
+      "Trends",
       "hline",
       "rule",
       "annotation",
@@ -22261,7 +22253,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/interaction/brush-zoom",
     keywords: [
       "Interval selection and zoom",
-      "Interaction",
+      "Interactions",
       "interaction",
       "select",
       "interval",
@@ -22280,7 +22272,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/interaction/facet-intervals",
     keywords: [
       "One interval, applied in every panel",
-      "Interaction",
+      "Interactions",
       "interaction",
       "facet",
       "select",
@@ -22298,7 +22290,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/interaction/legend-filter",
     keywords: [
       "Filter series from the legend",
-      "Interaction",
+      "Interactions",
       "interaction",
       "legend",
       "filter",
@@ -22317,7 +22309,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/interaction/legend-focus",
     keywords: [
       "Focus a legend group without changing the data",
-      "Interaction",
+      "Interactions",
       "interaction",
       "legend",
       "focus",
@@ -22338,7 +22330,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/interaction/linked-views",
     keywords: [
       "Link plots, controls, and a table",
-      "Interaction",
+      "Interactions",
       "interaction",
       "controller",
       "linked-views",
@@ -22358,7 +22350,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/interaction/tooltip",
     keywords: [
       "Inspect and pin data",
-      "Interaction",
+      "Interactions",
       "interaction",
       "inspect",
       "tooltip",
@@ -22377,7 +22369,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/jitter/basic",
     keywords: [
       "Menu calories, spread so items do not stack",
-      "Points & scatter",
+      "Distributions",
       "jitter",
       "scatter",
       "categorical",
@@ -22395,7 +22387,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/jitter/spread",
     keywords: [
       "Jittered points by group",
-      "Points & scatter",
+      "Distributions",
       "jitter",
       "point",
       "overplotting",
@@ -22410,7 +22402,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "A few large rounded boxes behind short names so GeomLabel reads at index thumbnail size.",
     href: "/examples/label/basic",
-    keywords: ["Boxed labels", "Labels & text", "label", "text", "point"],
+    keywords: ["Boxed labels", "Rankings", "label", "text", "point"],
     exact: ["Boxed labels"],
   },
   {
@@ -22421,7 +22413,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/line/ecdf",
     keywords: [
       "Empirical distribution of event sizes",
-      "Lines & time",
+      "Distributions",
       "line",
       "ecdf",
       "stat",
@@ -22437,7 +22429,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/line/function",
     keywords: [
       "Observed counts against a fitted curve",
-      "Lines & rules",
+      "Distributions",
       "function",
       "dnorm",
       "overlay",
@@ -22452,14 +22444,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Playfair's purchasing-power argument as a single series: wheat price divided by a mechanic's weekly wage. A quarter is about eight bushels of grain — lower is cheaper grain in labor terms.",
     href: "/examples/line/labor-cost-of-wheat",
-    keywords: [
-      "Weeks of work for a quarter of wheat",
-      "Lines & time",
-      "line",
-      "point",
-      "ratio",
-      "theme",
-    ],
+    keywords: ["Weeks of work for a quarter of wheat", "Trends", "line", "point", "ratio", "theme"],
     exact: ["Weeks of work for a quarter of wheat"],
   },
   {
@@ -22471,7 +22456,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/line/multi-series",
     keywords: [
       "Wheat price and a mechanic's weekly wage",
-      "Lines & time",
+      "Trends",
       "line",
       "point",
       "color",
@@ -22490,7 +22475,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/line/time-axis",
     keywords: [
       "Years inferred from raw four-digit strings",
-      "Lines & time",
+      "Trends",
       "line",
       "time",
       "scales",
@@ -22508,7 +22493,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/linerange/stems",
     keywords: [
       "Bare vertical stems",
-      "Statistical summaries",
+      "Distributions",
       "linerange",
       "identity",
       "stem",
@@ -22526,7 +22511,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/map/choropleth",
     keywords: [
       "Snow's outbreak by nearest pump",
-      "Maps & polygons",
+      "Maps",
       "map",
       "choropleth",
       "region",
@@ -22544,7 +22529,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/path/connect-hv",
     keywords: [
       "Minard's retreat thermometer",
-      "Lines & time",
+      "Trends",
       "path",
       "connect",
       "stat",
@@ -22562,7 +22547,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/path/ellipse-rings",
     keywords: [
       "Confidence ellipses around groups",
-      "Points & scatter",
+      "Relationships",
       "path",
       "ellipse",
       "stat",
@@ -22581,7 +22566,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/path/trajectory",
     keywords: [
       "Napoleon's march on Moscow, by Minard",
-      "Maps & polygons",
+      "Maps",
       "path",
       "map",
       "linewidth",
@@ -22600,7 +22585,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/point/abline-identity",
     keywords: [
       "Points against the identity line",
-      "Points & scatter",
+      "Relationships",
       "point",
       "abline",
       "annotation",
@@ -22617,7 +22602,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/point/count",
     keywords: [
       "Overlapping points sized by how many share a cell",
-      "Points & scatter",
+      "Relationships",
       "point",
       "count",
       "size",
@@ -22634,7 +22619,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/point/fixed-aspect",
     keywords: [
       "Equal data units on both axes",
-      "Scatter plots",
+      "Relationships",
       "point",
       "coordinates",
       "fixed-aspect",
@@ -22650,7 +22635,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/point/gradient-continuous",
     keywords: [
       "Many years folded onto one seasonal axis",
-      "Points & scatter",
+      "Trends",
       "point",
       "color",
       "gradient",
@@ -22667,7 +22652,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/point/hue-discrete",
     keywords: [
       "Scatter coloured by discrete group",
-      "Points & scatter",
+      "Relationships",
       "point",
       "color",
       "hue",
@@ -22685,7 +22670,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/point/jitter",
     keywords: [
       "Calories by restaurant, with jitter",
-      "Points & scatter",
+      "Distributions",
       "point",
       "jitter",
       "position",
@@ -22704,7 +22689,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/point/layer-data-bands",
     keywords: [
       "What the wars did to the national debt",
-      "Scatter plots",
+      "Trends",
       "point",
       "rect",
       "text",
@@ -22722,7 +22707,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/point/log-scale",
     keywords: [
       "Cholera, crowding and water in London, 1849",
-      "Points & scatter",
+      "Relationships",
       "point",
       "scales",
       "log",
@@ -22741,7 +22726,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/point/quantile-lines",
     keywords: [
       "Flavor against aroma in cupping scores",
-      "Points & scatter",
+      "Relationships",
       "point",
       "quantile",
       "scatter",
@@ -22757,7 +22742,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/point/scatter-color",
     keywords: [
       "Two measures coloured by region",
-      "Points & scatter",
+      "Relationships",
       "point",
       "color",
       "legend",
@@ -22775,7 +22760,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/point/stat-manual-mean",
     keywords: [
       "Raw points with a manual mean per group",
-      "Points & scatter",
+      "Distributions",
       "point",
       "manual",
       "stat",
@@ -22793,7 +22778,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/point/stat-unique",
     keywords: [
       "Collapse duplicate coordinates to unique marks",
-      "Points & scatter",
+      "Relationships",
       "point",
       "unique",
       "stat",
@@ -22812,7 +22797,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/point/steps-binned",
     keywords: [
       "Cholera against height above the Thames",
-      "Points & scatter",
+      "Relationships",
       "point",
       "color",
       "steps",
@@ -22829,7 +22814,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/point/void-chrome",
     keywords: [
       "A sparkline without axes or grid",
-      "Points & scatter",
+      "Trends",
       "point",
       "theme",
       "void",
@@ -22846,7 +22831,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/pointrange/midpoints",
     keywords: [
       "Stem plus mid point",
-      "Statistical summaries",
+      "Distributions",
       "pointrange",
       "identity",
       "point",
@@ -22862,14 +22847,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "The thirteen areas of Soho closest to each public pump in 1854, each drawn as one closed ring of vertices in winding order.",
     href: "/examples/polygon/regions",
-    keywords: [
-      "Which pump was nearest",
-      "Rectangles & grids",
-      "polygon",
-      "fill",
-      "group",
-      "choropleth",
-    ],
+    keywords: ["Which pump was nearest", "Maps", "polygon", "fill", "group", "choropleth"],
     exact: ["Which pump was nearest"],
   },
   {
@@ -22930,7 +22908,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/raster/grid",
     keywords: [
       "Where chocolate reviews cluster",
-      "Rectangles & grids",
+      "Relationships",
       "raster",
       "heatmap",
       "fill",
@@ -22944,14 +22922,7 @@ export const DOCS_SEARCH_INDEX = [
     title: "Background rectangles for eras",
     summary: "Rect regions when historical or policy eras should sit behind a series.",
     href: "/examples/rect/regions",
-    keywords: [
-      "Background rectangles for eras",
-      "Rectangles & grids",
-      "rect",
-      "regions",
-      "bands",
-      "layers",
-    ],
+    keywords: ["Background rectangles for eras", "Trends", "rect", "regions", "bands", "layers"],
     exact: ["Background rectangles for eras"],
   },
   {
@@ -22960,7 +22931,7 @@ export const DOCS_SEARCH_INDEX = [
     title: "A ribbon for year-to-year range",
     summary: "Ribbons for uncertainty or observed range around a central series.",
     href: "/examples/ribbon/bounds",
-    keywords: ["A ribbon for year-to-year range", "Areas", "ribbon", "interval", "bounds", "sqrt"],
+    keywords: ["A ribbon for year-to-year range", "Trends", "ribbon", "interval", "bounds", "sqrt"],
     exact: ["A ribbon for year-to-year range"],
   },
   {
@@ -22972,7 +22943,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/ribbon/paint",
     keywords: [
       "A ribbon with gradient fill, stroke and glow",
-      "Areas",
+      "Trends",
       "ribbon",
       "interval",
       "gradient",
@@ -22988,7 +22959,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Ten long thick ticks along the panel bottom — the marginal mark that reads at index thumbnail size.",
     href: "/examples/rug/ticks",
-    keywords: ["Bottom-edge rug ticks", "Annotations & rules", "rug", "distribution", "marginal"],
+    keywords: ["Bottom-edge rug ticks", "Distributions", "rug", "distribution", "marginal"],
     exact: ["Bottom-edge rug ticks"],
   },
   {
@@ -23000,7 +22971,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/rule/annotation",
     keywords: [
       "A crosshair of two fixed intercepts",
-      "Annotations & rules",
+      "Trends",
       "rule",
       "annotation",
       "line",
@@ -23015,13 +22986,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "One vertical rule per coffee lot on total cup points. Use this when you want a 1-D sample drawn as a strip of marks.",
     href: "/examples/rule/data-driven",
-    keywords: [
-      "A rug of every cupping score",
-      "Annotations & rules",
-      "rule",
-      "distribution",
-      "rug",
-    ],
+    keywords: ["A rug of every cupping score", "Distributions", "rule", "distribution", "rug"],
     exact: ["A rug of every cupping score"],
   },
   {
@@ -23032,7 +22997,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/segment/annotations",
     keywords: [
       "Segments from start to end of each pair",
-      "Lines & rules",
+      "Rankings",
       "segment",
       "annotation",
       "leader",
@@ -23048,7 +23013,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/sf/basic",
     keywords: [
       "Simple features as filled polygons",
-      "Maps & spatial",
+      "Maps",
       "sf",
       "geojson",
       "polygon",
@@ -23067,7 +23032,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/sf/boxed-labels",
     keywords: [
       "Pump names on measured boxes",
-      "Maps & spatial",
+      "Maps",
       "sf",
       "sf_label",
       "label",
@@ -23086,7 +23051,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/sf/geometry-collection",
     keywords: [
       "One feature with two separate polygons",
-      "Maps & spatial",
+      "Maps",
       "sf",
       "geojson",
       "geometrycollection",
@@ -23105,7 +23070,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/sf/holes",
     keywords: [
       "Polygons with holes",
-      "Maps & spatial",
+      "Maps",
       "sf",
       "geojson",
       "polygon",
@@ -23126,7 +23091,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/sf/labels",
     keywords: [
       "Snow's pumps, named in place",
-      "Maps & spatial",
+      "Maps",
       "sf",
       "sf_text",
       "label",
@@ -23145,7 +23110,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/showcase/kyoto-sakura",
     keywords: [
       "Kyoto cherry blossoms, 812–2026",
-      "Showcase",
+      "Trends",
       "line",
       "point",
       "time",
@@ -23164,7 +23129,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/smooth/loess-scatter",
     keywords: [
       "Cocoa percent against bar rating",
-      "Statistical summaries",
+      "Relationships",
       "smooth",
       "loess",
       "ribbon",
@@ -23179,7 +23144,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Eight long thick spokes at equal angles — the mark shape that reads at index thumbnail size.",
     href: "/examples/spoke/rays",
-    keywords: ["Eight rays from one origin", "Lines & rules", "spoke", "vector", "angle", "radius"],
+    keywords: ["Eight rays from one origin", "Relationships", "spoke", "vector", "angle", "radius"],
     exact: ["Eight rays from one origin"],
   },
   {
@@ -23190,7 +23155,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/spoke/vector-field",
     keywords: [
       "Direction and length from each point",
-      "Lines & rules",
+      "Maps",
       "spoke",
       "vector",
       "angle",
@@ -23206,7 +23171,7 @@ export const DOCS_SEARCH_INDEX = [
     title: "Step ECDF of paired differences",
     summary: "Step ECDFs for cumulative distributions of differences or measurements.",
     href: "/examples/step/ecdf",
-    keywords: ["Step ECDF of paired differences", "Lines & time", "step", "ecdf", "line", "geom"],
+    keywords: ["Step ECDF of paired differences", "Distributions", "step", "ecdf", "line", "geom"],
     exact: ["Step ECDF of paired differences"],
   },
   {
@@ -23216,7 +23181,7 @@ export const DOCS_SEARCH_INDEX = [
     summary:
       "Five vertices joined with hv steps — the stair mark that reads at index thumbnail size.",
     href: "/examples/step/stairs",
-    keywords: ["Thick staircase", "Lines & time", "step", "line", "stairs"],
+    keywords: ["Thick staircase", "Trends", "step", "line", "stairs"],
     exact: ["Thick staircase"],
   },
   {
@@ -23225,7 +23190,7 @@ export const DOCS_SEARCH_INDEX = [
     title: "Bare text labels",
     summary: "A few large bare text marks — short names so the geom reads at index thumbnail size.",
     href: "/examples/text/labels",
-    keywords: ["Bare text labels", "Labels & text", "text", "point", "labels"],
+    keywords: ["Bare text labels", "Rankings", "text", "point", "labels"],
     exact: ["Bare text labels"],
   },
   {
@@ -23237,7 +23202,7 @@ export const DOCS_SEARCH_INDEX = [
     href: "/examples/tile/heatmap",
     keywords: [
       "Cholera in England and Wales, 1849",
-      "Rectangles & grids",
+      "Trends",
       "tile",
       "heatmap",
       "categorical",
@@ -23251,15 +23216,7 @@ export const DOCS_SEARCH_INDEX = [
     title: "One vertical cutoff",
     summary: "Vertical rules for cutoffs along a sequence or continuous x across a panel.",
     href: "/examples/vline/cutoff",
-    keywords: [
-      "One vertical cutoff",
-      "Annotations & rules",
-      "vline",
-      "rule",
-      "annotation",
-      "line",
-      "theme",
-    ],
+    keywords: ["One vertical cutoff", "Trends", "vline", "rule", "annotation", "line", "theme"],
     exact: ["One vertical cutoff"],
   },
   {

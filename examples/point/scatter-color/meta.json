@@ -2,5 +2,5 @@
   "title": "Two measures coloured by region",
   "description": "Scatter with a discrete colour when geography or group is the third channel.",
   "tags": ["point", "color", "legend", "scatter", "theme", "palette"],
-  "docsSection": "Points & scatter"
+  "task": "Relationships"
 }

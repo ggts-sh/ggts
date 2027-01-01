@@ -2,5 +2,5 @@
   "title": "Direction and length from each point",
   "description": "Spokes for vector fields with origin, angle, and radius.",
   "tags": ["spoke", "vector", "angle", "radius", "segment", "theme"],
-  "docsSection": "Lines & rules"
+  "task": "Maps"
 }

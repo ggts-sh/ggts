@@ -2,5 +2,5 @@
   "title": "Histogram of a hundred experimental runs",
   "description": "A basic histogram for a single continuous measurement.",
   "tags": ["histogram", "bins", "stat", "rule", "annotation", "theme"],
-  "docsSection": "Distributions"
+  "task": "Distributions"
 }

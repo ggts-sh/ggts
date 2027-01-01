@@ -2,5 +2,5 @@
   "title": "2D density isolines",
   "description": "Kernel density drawn as contour lines over 578 point locations. The rings tighten where the points cluster — here, the streets around one pump on Snow's 1854 Soho map.",
   "tags": ["density", "density_2d", "stat", "kde", "contour", "point", "map"],
-  "docsSection": "Distributions"
+  "task": "Maps"
 }

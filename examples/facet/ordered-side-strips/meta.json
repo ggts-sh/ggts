@@ -2,5 +2,5 @@
   "title": "Facets with ordered side strips",
   "description": "Facet strips ordered to match the sample order of the experiment.",
   "tags": ["facet", "order", "labels", "strip", "wrap", "col"],
-  "docsSection": "Facets"
+  "task": "Facets"
 }
