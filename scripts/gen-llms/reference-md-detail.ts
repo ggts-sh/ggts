@@ -43,7 +43,7 @@ export interface ReferenceDetailEntry {
   readonly name: string;
 }
 
-export function cell(value: string): string {
+export function escapeMarkdownCell(value: string): string {
   return value.replaceAll("\n", " ").replaceAll("|", "\\|");
 }
 
@@ -61,7 +61,7 @@ function paramTable(
     "| --- | --- | --- | --- |",
     ...params.map(
       (param) =>
-        `| \`${cell(param.name)}\` | \`${cell(param.typeSummary)}\` | ${param.required ? "yes" : "no"} | ${cell(param.description)} |`,
+        `| \`${escapeMarkdownCell(param.name)}\` | \`${escapeMarkdownCell(param.typeSummary)}\` | ${param.required ? "yes" : "no"} | ${escapeMarkdownCell(param.description)} |`,
     ),
   ];
 }
@@ -163,8 +163,9 @@ function buildPositionDetail(name: PositionName): string {
   ].join("\n");
 }
 
-function buildScaleDetail(slug: string): string {
-  const entry = SCALE_REFERENCE[slug]!;
+function buildScaleDetail(slug: string): string | undefined {
+  const entry = SCALE_REFERENCE[slug];
+  if (entry === undefined) return undefined;
   const lines = [
     `# ${entry.component}`,
     "",
@@ -254,15 +255,46 @@ function buildCoordDetail(name: CoordTypeName): string {
   return lines.join("\n");
 }
 
+const DETAIL_SECTIONS: Readonly<
+  Record<
+    ReferenceDetailSection,
+    {
+      readonly names: () => readonly string[];
+      readonly build: (name: string) => string | undefined;
+    }
+  >
+> = {
+  geoms: {
+    names: () => KNOWN_GEOMS,
+    build: (name) => (GEOM_SET.has(name) ? buildGeomDetail(name as GeomName) : undefined),
+  },
+  stats: {
+    names: () => KNOWN_STATS,
+    build: (name) => (STAT_SET.has(name) ? buildStatDetail(name as StatName) : undefined),
+  },
+  positions: {
+    names: () => KNOWN_POSITIONS,
+    build: (name) =>
+      POSITION_SET.has(name) ? buildPositionDetail(name as PositionName) : undefined,
+  },
+  scales: {
+    names: () => knownScaleSlugs(),
+    build: (name) => (SCALE_SET.has(name) ? buildScaleDetail(name) : undefined),
+  },
+  guides: {
+    names: () => KNOWN_GUIDE_TYPES,
+    build: (name) => (GUIDE_SET.has(name) ? buildGuideDetail(name as GuideTypeName) : undefined),
+  },
+  coords: {
+    names: () => KNOWN_COORD_TYPES,
+    build: (name) => (COORD_SET.has(name) ? buildCoordDetail(name as CoordTypeName) : undefined),
+  },
+};
+
 export function referenceDetailEntries(): ReferenceDetailEntry[] {
-  return [
-    ...KNOWN_GEOMS.map((name) => ({ section: "geoms" as const, name })),
-    ...KNOWN_STATS.map((name) => ({ section: "stats" as const, name })),
-    ...KNOWN_POSITIONS.map((name) => ({ section: "positions" as const, name })),
-    ...knownScaleSlugs().map((name) => ({ section: "scales" as const, name })),
-    ...KNOWN_GUIDE_TYPES.map((name) => ({ section: "guides" as const, name })),
-    ...KNOWN_COORD_TYPES.map((name) => ({ section: "coords" as const, name })),
-  ];
+  return (Object.keys(DETAIL_SECTIONS) as ReferenceDetailSection[]).flatMap((section) =>
+    DETAIL_SECTIONS[section].names().map((name) => ({ section, name })),
+  );
 }
 
 export function buildReferenceDetailMarkdown(
@@ -270,15 +302,7 @@ export function buildReferenceDetailMarkdown(
   name: string,
   canonicalBase: string,
 ): string | undefined {
-  let body: string | undefined;
-  if (section === "geoms" && GEOM_SET.has(name)) body = buildGeomDetail(name as GeomName);
-  else if (section === "stats" && STAT_SET.has(name)) body = buildStatDetail(name as StatName);
-  else if (section === "positions" && POSITION_SET.has(name)) {
-    body = buildPositionDetail(name as PositionName);
-  } else if (section === "scales" && SCALE_SET.has(name)) body = buildScaleDetail(name);
-  else if (section === "guides" && GUIDE_SET.has(name))
-    body = buildGuideDetail(name as GuideTypeName);
-  else if (section === "coords" && COORD_SET.has(name))
-    body = buildCoordDetail(name as CoordTypeName);
+  if (!Object.hasOwn(DETAIL_SECTIONS, section)) return undefined;
+  const body = DETAIL_SECTIONS[section as ReferenceDetailSection].build(name);
   return body === undefined ? undefined : absoluteMarkdownLinks(`${body}\n`, canonicalBase);
 }

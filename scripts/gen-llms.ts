@@ -85,8 +85,10 @@ export function markdownOutsideFences(markdown: string): string {
     .join("\n");
 }
 
+const stripTrailingSlash = (url: string): string => url.replace(/\/$/, "");
+
 export function absoluteMarkdownLinks(markdown: string, canonicalBase: string): string {
-  const origin = canonicalBase.replace(/\/$/, "");
+  const origin = stripTrailingSlash(canonicalBase);
   let fenced = false;
   return markdown
     .split("\n")
@@ -122,9 +124,9 @@ export function buildLlmsIndex(
     "",
     "## Choose the workflow",
     "",
-    "- **React, Svelte, or TypeScript apps:** inspect `package.json`, install the matching package (`@ggts-sh/react`, `@ggts-sh/svelte`, or `@ggts-sh/core` with `@ggts-sh/spec`), and write `<GGPlot>` mark layers and grammar layers (or `gg()` builder calls). Do not route app coding agents through `chart.json` CLI output.",
+    "- **React, Svelte, or TypeScript apps:** inspect `package.json`, install the matching package (`@ggts-sh/react`, `@ggts-sh/svelte`, or `@ggts-sh/core` with `@ggts-sh/spec`), and write `<GGPlot>` mark layers and grammar layers (or `gg()` builder calls). Do not route app code through `chart.json` CLI output.",
     "- **Sandboxed runtime agents or headless pipelines:** write `PortableSpec` JSON (`layers[]` holds mark layers; scales, theme, coord, facet, labs, guides, and legend live in sibling top-level keys), check with `ggts check` or `validate(spec)`, render headless SVG with `ggts render`, or mount in `<GGPlot spec={spec}>` after calling `registerAll()`.",
-    '- **Do not mix the two syntaxes:** framework `aes` props accept bare strings (`x: "displ"`); `PortableSpec` JSON requires channel objects (`{ "field": "displ" }`). `validate()` returns errors with `{ code, path, message, fix }`, and `fix.example` is a value to put at `path`.',
+    '- **Do not mix the two syntaxes:** framework `aes` props accept bare strings (`x: "displ"`); `PortableSpec` JSON requires channel objects (such as `{ "field": "displ" }`, `{ "value": ... }`, `{ "stat": ... }`, or `null`). `validate()` returns errors with `{ code, path, message, fix }`, and `fix.example` is a value to put at `path`.',
     "",
     "## Current release",
     "",
@@ -132,7 +134,7 @@ export function buildLlmsIndex(
     "",
     "## Start here",
     "",
-    `- [@ggts-sh/skill](${SKILL_BASE}SKILL.md): raw Markdown agent skill rules (also installed with @ggts-sh/cli in sandboxes)`,
+    `- [@ggts-sh/skill](${SKILL_BASE}SKILL.md): raw Markdown agent skill rules (also installed alongside @ggts-sh/cli in sandboxes)`,
     "- [llms-full.txt](/llms-full.txt): the full text of @ggts-sh/skill, every diagnostic, and every example",
     "- [JSON Schema v1](/schema/v1.json): PortableSpec JSON Schema for sandboxed and headless JSON pipelines",
     "",
@@ -191,7 +193,7 @@ export function buildGuideMarkdown(page: GuidePage, facts: DocsDiscoveryFacts): 
   const [title = "", ...body] = page.markdown.trim().split("\n");
   const skill = SKILL_REFERENCES[page.slug] ?? "SKILL.md";
   const preamble = SPEC_PREAMBLE_SLUGS.has(page.slug)
-    ? `> ggts ${facts.packageVersion}, for agents: validate PortableSpec JSON against [JSON Schema v1](/schema/v1.json). Rules: [${skill}](${SKILL_BASE}${skill}). Index: [llms.txt](/llms.txt).`
+    ? `> ggts ${facts.packageVersion}, for agents: validate PortableSpec JSON against [JSON Schema v1](/schema/v1.json) and check or render with the [CLI](/reference/cli.md) (\`ggts check\`, \`ggts render\`). Rules: [${skill}](${SKILL_BASE}${skill}). Index: [llms.txt](/llms.txt).`
     : `> ggts ${facts.packageVersion}. Rules: [${skill}](${SKILL_BASE}${skill}). Index: [llms.txt](/llms.txt).`;
   const markdown = [title, "", preamble, ...body, ""].join("\n");
   return absoluteMarkdownLinks(
@@ -225,7 +227,7 @@ function plainDirectives(markdown: string): string {
 
 /** A link between two skill files leads to its raw same-origin `/skill/` Markdown endpoint. */
 function skillLinks(markdown: string, file: string, canonicalBase: string): string {
-  const origin = canonicalBase.replace(/\/$/, "");
+  const origin = stripTrailingSlash(canonicalBase);
   return markdown.replaceAll(/\]\((?!https?:|\/|#)([^)\s]+)\)/g, (_match, target: string) => {
     return `](${new URL(target, `${origin}${SKILL_BASE}${file}`).href})`;
   });

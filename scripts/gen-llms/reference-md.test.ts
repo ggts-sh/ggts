@@ -58,7 +58,13 @@ describe("reference Markdown feeds", () => {
     expect(buildReferenceSectionMarkdown("themes", BASE)).toContain("ThemeMinimal");
     expect(buildReferenceSectionMarkdown("palettes", BASE)).toContain("observable10");
     expect(buildReferenceSectionMarkdown("cli", BASE)).toContain("--width");
+    expect(buildReferenceSectionMarkdown("cli", BASE)).toContain(
+      "host-only; not a PortableSpec field",
+    );
+    expect(buildReferenceSectionMarkdown("schema", BASE)).toContain(`(${BASE}/reference/cli.md)`);
     expect(buildReferenceSectionMarkdown("unknown", BASE)).toBeUndefined();
+    expect(buildReferenceSectionMarkdown("toString", BASE)).toBeUndefined();
+    expect(buildReferenceSectionMarkdown("constructor", BASE)).toBeUndefined();
   });
 
   it("builds clean Markdown for every Reference detail entry", () => {
@@ -81,5 +87,6 @@ describe("reference Markdown feeds", () => {
     expect(buildReferenceDetailMarkdown("coords", "flip", BASE)).toContain("CoordFlip");
     expect(buildReferenceDetailMarkdown("geoms", "missing", BASE)).toBeUndefined();
     expect(buildReferenceDetailMarkdown("unknown", "point", BASE)).toBeUndefined();
+    expect(buildReferenceDetailMarkdown("toString", "point", BASE)).toBeUndefined();
   });
 });

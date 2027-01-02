@@ -26,7 +26,7 @@ Render chart.svg with bunx ggts render chart.json > chart.svg and inspect the ch
 /** For an agent in a project that does not have ggts. */
 export const PROJECT_PROMPT = `Read https://ggts.sh/llms.txt.
 Inspect package.json to match this repo's package manager and target (React, Svelte, or TypeScript).
-Install @ggts-sh/react, @ggts-sh/svelte, or @ggts-sh/core with @ggts-sh/spec, then write <GGPlot> layers or gg() headless SVG code.
+Install @ggts-sh/react, @ggts-sh/svelte, or @ggts-sh/core with @ggts-sh/spec, then write <GGPlot> layers or render gg() specs with renderToSVGString().
 Use PortableSpec JSON and @ggts-sh/cli in sandboxed or headless JSON pipelines.`;
 
 /** Getting Started shows one chart in three targets. */

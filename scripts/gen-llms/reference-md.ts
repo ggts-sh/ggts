@@ -13,7 +13,7 @@ import { statReferenceList } from "../../packages/spec/src/stat-reference.js";
 import { absoluteMarkdownLinks } from "../gen-llms.js";
 import {
   buildReferenceDetailMarkdown,
-  cell,
+  escapeMarkdownCell,
   referenceDetailEntries,
   type ReferenceDetailSection,
 } from "./reference-md-detail.js";
@@ -79,7 +79,7 @@ function buildGeomsMd(): string {
     "| --- | --- | --- | --- | --- |",
     ...geomReferenceList().map(
       (entry) =>
-        `| [\`${entry.component}\`](/reference/geoms/${entry.slug}.md) | \`${entry.name}\` | \`${entry.defaultStat}\` | \`${entry.defaultPosition}\` | ${cell(entry.summary)} |`,
+        `| [\`${entry.component}\`](/reference/geoms/${entry.slug}.md) | \`${entry.name}\` | \`${entry.defaultStat}\` | \`${entry.defaultPosition}\` | ${escapeMarkdownCell(entry.summary)} |`,
     ),
     "",
     "## Shared layer props",
@@ -87,7 +87,8 @@ function buildGeomsMd(): string {
     "| Prop | Type | Description |",
     "| --- | --- | --- |",
     ...SHARED_LAYER_PROPS.map(
-      (prop) => `| \`${prop.name}\` | \`${cell(prop.typeSummary)}\` | ${cell(prop.description)} |`,
+      (prop) =>
+        `| \`${prop.name}\` | \`${escapeMarkdownCell(prop.typeSummary)}\` | ${escapeMarkdownCell(prop.description)} |`,
     ),
   ].join("\n");
 }
@@ -102,7 +103,7 @@ function buildStatsMd(): string {
     "| --- | --- | --- | --- |",
     ...statReferenceList().map(
       (entry) =>
-        `| [\`${entry.name}\`](/reference/stats/${entry.slug}.md) | ${entry.generatedColumns.map((c) => `\`${c}\``).join(", ")} | ${entry.defaultForGeoms.join(", ")} | ${cell(entry.summary)} |`,
+        `| [\`${entry.name}\`](/reference/stats/${entry.slug}.md) | ${entry.generatedColumns.map((c) => `\`${c}\``).join(", ")} | ${entry.defaultForGeoms.join(", ")} | ${escapeMarkdownCell(entry.summary)} |`,
     ),
   ].join("\n");
 }
@@ -117,7 +118,7 @@ function buildPositionsMd(): string {
     "| --- | --- | --- |",
     ...positionReferenceList().map(
       (entry) =>
-        `| [\`${entry.name}\`](/reference/positions/${entry.slug}.md) | ${entry.defaultForGeoms.join(", ")} | ${cell(entry.summary)} |`,
+        `| [\`${entry.name}\`](/reference/positions/${entry.slug}.md) | ${entry.defaultForGeoms.join(", ")} | ${escapeMarkdownCell(entry.summary)} |`,
     ),
   ].join("\n");
 }
@@ -137,7 +138,7 @@ function buildScalesMd(): string {
       "| --- | --- | --- | --- |",
       ...byFamily[family].map(
         (entry) =>
-          `| [\`${entry.component}\`](/reference/scales/${entry.slug}.md) | \`${entry.helper}\` | \`${entry.scaleType}\` | ${cell(entry.summary)} |`,
+          `| [\`${entry.component}\`](/reference/scales/${entry.slug}.md) | \`${entry.helper}\` | \`${entry.scaleType}\` | ${escapeMarkdownCell(entry.summary)} |`,
       ),
       "",
     ]),
@@ -154,7 +155,7 @@ function buildGuidesMd(): string {
     "| --- | --- | --- | --- | --- |",
     ...guideReferenceList().map(
       (entry) =>
-        `| [\`${entry.component}\`](/reference/guides/${entry.slug}.md) | \`${entry.typeLiteral}\` | \`${entry.helper}\` | ${entry.channels.join(", ")} | ${cell(entry.summary)} |`,
+        `| [\`${entry.component}\`](/reference/guides/${entry.slug}.md) | \`${entry.typeLiteral}\` | \`${entry.helper}\` | ${entry.channels.join(", ")} | ${escapeMarkdownCell(entry.summary)} |`,
     ),
   ].join("\n");
 }
@@ -169,7 +170,7 @@ function buildCoordsMd(): string {
     "| --- | --- | --- | --- |",
     ...coordReferenceList().map(
       (entry) =>
-        `| [\`${entry.component}\`](/reference/coords/${entry.slug}.md) | \`${entry.typeLiteral}\` | ${entry.helper === "" ? "" : `\`${entry.helper}\``} | ${cell(entry.summary)} |`,
+        `| [\`${entry.component}\`](/reference/coords/${entry.slug}.md) | \`${entry.typeLiteral}\` | ${entry.helper === "" ? "" : `\`${entry.helper}\``} | ${escapeMarkdownCell(entry.summary)} |`,
     ),
   ].join("\n");
 }
@@ -196,7 +197,7 @@ export function buildReferenceSectionMarkdown(
   slug: string,
   canonicalBase: string,
 ): string | undefined {
-  if (!(slug in SECTION_BUILDERS)) return undefined;
+  if (!Object.hasOwn(SECTION_BUILDERS, slug)) return undefined;
   return absoluteMarkdownLinks(
     `${SECTION_BUILDERS[slug as ReferenceSectionSlug]()}\n`,
     canonicalBase,

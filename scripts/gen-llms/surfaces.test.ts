@@ -89,6 +89,7 @@ describe("llms surfaces", () => {
       expect(preamble, page.slug).not.toMatch(/https:\/\/github\.com\/ggts-sh\/ggts\/blob\//);
       if (specSlugs.has(page.slug)) {
         expect(preamble, page.slug).toContain("(https://preview.example/schema/v1.json)");
+        expect(preamble, page.slug).toContain("(https://preview.example/reference/cli.md)");
       } else {
         expect(preamble, page.slug).not.toContain("/schema/v1.json");
       }

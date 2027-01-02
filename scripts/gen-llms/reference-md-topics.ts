@@ -21,7 +21,7 @@ import {
   THEME_TYPE_AND_GEOMETRY_ROLES,
 } from "../../apps/docs/src/lib/catalog/theme-reference.js";
 import { CLI_REFERENCE_OPTIONS } from "../cli-docs.js";
-import { cell } from "./reference-md-detail.js";
+import { escapeMarkdownCell } from "./reference-md-detail.js";
 
 function facetTable(rows: readonly FacetOption[]): string[] {
   return [
@@ -29,7 +29,7 @@ function facetTable(rows: readonly FacetOption[]): string[] {
     "| --- | --- | --- | --- |",
     ...rows.map(
       (row) =>
-        `| \`${cell(row.name)}\` | \`${cell(row.value)}\` | ${row.fallback === undefined ? "" : `\`${cell(row.fallback)}\``} | ${cell(row.description)} |`,
+        `| \`${escapeMarkdownCell(row.name)}\` | \`${escapeMarkdownCell(row.value)}\` | ${row.fallback === undefined ? "" : `\`${escapeMarkdownCell(row.fallback)}\``} | ${escapeMarkdownCell(row.description)} |`,
     ),
   ];
 }
@@ -62,7 +62,7 @@ export function buildFacetsMd(): string {
     "",
     "## Field",
     "",
-    "A field is a column name string in React/Svelte/TypeScript or `{ field, levels?, labels? }`. PortableSpec JSON accepts the object form.",
+    "A field is a column name string in React/Svelte/TypeScript or `{ field, levels?, labels? }`. PortableSpec JSON accepts only the object form.",
     "",
     ...facetTable(FACET_FIELD),
     "",
@@ -100,7 +100,7 @@ export function buildThemesMd(): string {
     "| --- | --- | --- | --- |",
     ...THEME_COLOR_ROLES.map(
       (role) =>
-        `| \`${role.name}\` | ${role.kind} | ${cell(role.affects)} | \`${cell(role.css)}\` |`,
+        `| \`${role.name}\` | ${role.kind} | ${escapeMarkdownCell(role.affects)} | \`${escapeMarkdownCell(role.css)}\` |`,
     ),
     "",
     "## Type and geometry roles",
@@ -108,7 +108,7 @@ export function buildThemesMd(): string {
     "| Prop | Kind | Affects |",
     "| --- | --- | --- |",
     ...THEME_TYPE_AND_GEOMETRY_ROLES.map(
-      (role) => `| \`${role.name}\` | ${role.kind} | ${cell(role.affects)} |`,
+      (role) => `| \`${role.name}\` | ${role.kind} | ${escapeMarkdownCell(role.affects)} |`,
     ),
   ].join("\n");
 }
@@ -139,7 +139,7 @@ export function buildPalettesMd(): string {
     "| --- | --- | --- |",
     ...CATEGORICAL_SCHEME_REFS.map(
       (entry) =>
-        `| \`${entry.name}\` | ${entry.helpers.map((h) => `\`${h}\``).join(", ")} | ${cell(entry.notes ?? "")} |`,
+        `| \`${entry.name}\` | ${entry.helpers.map((h) => `\`${h}\``).join(", ")} | ${escapeMarkdownCell(entry.notes ?? "")} |`,
     ),
     "",
     "## Sequential schemes",
@@ -148,7 +148,7 @@ export function buildPalettesMd(): string {
     "| --- | --- | --- |",
     ...SEQUENTIAL_SCHEME_REFS.map(
       (entry) =>
-        `| \`${entry.name}\` | ${entry.helpers.map((h) => `\`${h}\``).join(", ")} | ${cell(entry.notes ?? "")} |`,
+        `| \`${entry.name}\` | ${entry.helpers.map((h) => `\`${h}\``).join(", ")} | ${escapeMarkdownCell(entry.notes ?? "")} |`,
     ),
   ].join("\n");
 }
@@ -168,7 +168,7 @@ export function buildInteractionsMd(): string {
         "/guide/interaction-reference",
         "/guide/interaction-reference.md",
       );
-      return `| ${cell(entry.name)} | ${cell(entry.summary)} | [${entry.id}](${href}) |`;
+      return `| ${escapeMarkdownCell(entry.name)} | ${escapeMarkdownCell(entry.summary)} | [${entry.id}](${href}) |`;
     }),
   ].join("\n");
 }
@@ -183,11 +183,11 @@ export function buildCliMd(): string {
     "",
     "## Options",
     "",
-    "| Flag | Value | Description | Aliases |",
-    "| --- | --- | --- | --- |",
+    "| Flag | Value | Description | Aliases | Detail |",
+    "| --- | --- | --- | --- | --- |",
     ...CLI_REFERENCE_OPTIONS.map(
       (opt) =>
-        `| \`${cell(opt.flag)}\` | ${opt.value === "" ? "" : `\`${cell(opt.value)}\``} | ${cell(opt.description)} | ${opt.aliases.join(", ")} |`,
+        `| \`${escapeMarkdownCell(opt.flag)}\` | ${opt.value === "" ? "" : `\`${escapeMarkdownCell(opt.value)}\``} | ${escapeMarkdownCell(opt.description)} | ${opt.aliases.join(", ")} | ${opt.detail === undefined ? "" : `\`${escapeMarkdownCell(opt.detail)}\``} |`,
     ),
     "",
     "## Exit codes",
@@ -205,7 +205,7 @@ export function buildSchemaMd(): string {
   return [
     "# Schema & editions",
     "",
-    "> Reference: [JSON Schema v1](/schema/v1.json) | [Reference](/reference.md) | [llms.txt](/llms.txt).",
+    "> Reference: [JSON Schema v1](/schema/v1.json) | [CLI](/reference/cli.md) | [Reference](/reference.md) | [llms.txt](/llms.txt).",
     "",
     "## Schema",
     "",
@@ -263,10 +263,10 @@ export function buildAxesMd(): string {
     "",
     "> Reference: [Reference](/reference.md) | [llms.txt](/llms.txt).",
     "",
-    "- **Labs** ([/reference/labs.md](/reference/labs.md)): axis titles.",
-    "- **Scales** ([/reference/scales.md](/reference/scales.md)): `breaks`, `minorBreaks`, `labels`, `locale`, `dateBreaks`, `dateLabels`, and band-axis `guide` (`mode`: `auto` | `single` | `wrap` | `rotate` | `off`, `angle`, `wrap`).",
-    "- **GuideAxis** ([/reference/guides/axis.md](/reference/guides/axis.md)): `channel` (`x` | `y`), `title`, `showTicks`, `showLabels`, `collision` (`auto` | `preserve` | `ellipsis`), and bounded `theme` overrides.",
-    "- **Theme** ([/reference/themes.md](/reference/themes.md)): grid color, width, dasharray, `gridX`, and `gridY`.",
+    "- **Labs** ([Labs](/reference/labs.md)): axis titles.",
+    "- **Scales** ([Scales](/reference/scales.md)): `breaks`, `minorBreaks`, `labels`, `locale`, `dateBreaks`, `dateLabels`, and band-axis `guide` (`mode`: `auto` | `single` | `wrap` | `rotate` | `off`, `angle`, `wrap`).",
+    "- **GuideAxis** ([GuideAxis](/reference/guides/axis.md)): `channel` (`x` | `y`), `title`, `showTicks`, `showLabels`, `collision` (`auto` | `preserve` | `ellipsis`), and bounded `theme` overrides.",
+    "- **Theme** ([Theme](/reference/themes.md)): grid color, width, dasharray, `gridX`, and `gridY`.",
     "",
     "Top-level guide entries override scale-local guides on the same channel. Duplicate guide keys emit `DUPLICATE_MERGE_KEY`.",
   ].join("\n");
