@@ -292,7 +292,7 @@ function blocksHtml(
       index = end;
     } else if (directive === "chart") {
       flush();
-      if (!suppressedCharts?.has(argument)) html.push(page.chart(argument));
+      if (suppressedCharts?.has(argument) !== true) html.push(page.chart(argument));
     } else if (directive === "switch" || directive === "code") {
       flush();
       const end = closingLine(lines, index, ":::");

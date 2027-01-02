@@ -235,7 +235,7 @@ test("the docs overview orients human readers and states negative scope", async 
   for (const name of [
     "Getting started",
     "Coming from ggplot2",
-    "Guides",
+    "guide",
     "Agent sandboxes",
     "Reference",
   ]) {

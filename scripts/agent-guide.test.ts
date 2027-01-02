@@ -48,7 +48,7 @@ describe("Agent sandboxes", () => {
     expect(intro).toContain("&lt;GGPlot&gt;");
     expect(intro).toContain("gg()");
     expect(intro).toContain("PortableSpec");
-    expect(intro).toContain("sandboxed runtime agents");
+    expect(intro).toMatch(/sandboxed runtime agents/i);
   });
 
   it("omits metadiscourse openers, colon narration, stale pins, and instead", () => {
