@@ -1,10 +1,10 @@
 <script lang="ts">
-  /** The live chart of the theme dialog. It has the data and the layers of the cards. */
+  /** Live multi-feature specimen chart inside the top Theme Workbench. */
   import { GGPlot, registerAll } from "@ggts-sh/svelte";
   import type { ThemeName } from "@ggts-sh/spec";
 
   import type { SchemeName } from "$lib/theme-specimens/catalog";
-  import { themeComparisonChart } from "$lib/theme-specimens/comparison";
+  import { themeSpecimenChart } from "$lib/theme-specimens/comparison";
 
   registerAll();
 
@@ -16,7 +16,7 @@
 <div bind:clientHeight={height}>
   {#if height > 0}
     <GGPlot
-      spec={themeComparisonChart(theme, scheme)}
+      spec={themeSpecimenChart(theme, scheme)}
       {height}
       inspect={{ mode: "x" }}
       ariaLabel={`Stocks, bread, and exports with the theme ${theme} and the palette ${scheme}`}

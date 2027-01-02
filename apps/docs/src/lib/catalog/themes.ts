@@ -150,6 +150,41 @@ const THEME_DEMO_SCHEMES = {
   test: "colorblind",
 } as const satisfies Record<ThemeOptionName, keyof typeof CATEGORICAL_SCHEMES>;
 
+const THEME_DESCRIPTIONS = {
+  economist: "Blue-grey #d5e4eb ground, white grid, red accent, x-axis ticks only.",
+  economist_white: "Grey #ebebeb paper framing a white panel, grey grid, red accent.",
+  fivethirtyeight: "Light grey #f0f0f0 ground, white grid, blue accent, white tooltip card.",
+  wsj: "Parchment #f8f2e4 ground, Arial type, dotted horizontal grid, x-axis rule.",
+  hrbr: "White ground, solid #cccccc x/y grid, no panel border, right caption.",
+  tufte: "Gridless white ground, #111111 ink and accent, unboxed facet strips.",
+  few: "Gridless white panel with a #4d4d4d border and 3px ticks.",
+  clean: "Dotted horizontal grid, #4d4d4d axis rules, light grey facet strips.",
+  hc: "White ground, horizontal #d8d8d8 grid, #7cb5ec accent, 9.6px axis text.",
+  default: "Web-native system sans, dashed horizontal grid, x-axis rule, left caption.",
+  minimal: "White ground, faint #ebebeb grid, no axis lines, no ticks, no border.",
+  light: "White ground with a hairline panel border, fine grid, and thin ticks.",
+  classic: "Gridless white ground, black L-axes, black ticks, unboxed strips.",
+  bw: "White panel inside a #333333 border with #e5e5e5 grid and ticks.",
+  linedraw: "White panel with thin black grid, black border, and inverted black strips.",
+  ggplot2: "Grey #ebebeb panel, white grid, white strips, 3.67px ticks.",
+  igray: "Grey #e5e5e5 paper around a white panel with matching grey grid.",
+  base: "Large 16px type, gridless bordered panel, 8px ticks, black accent.",
+  pander: "White ground, dashed 0.25px #bebebe grid, black axis text, #56b4e9 accent.",
+  stata: "Pale blue-grey #eaf2f3 paper, white panel, black L-axes, navy accent.",
+  stata_s1color: "White ground, bordered panel, black L-axes, horizontal grid, green accent.",
+  dark: "Charcoal #16181d ground, muted #3b3f46 grid, soft blue accent.",
+  hcdark: "Dark #2a2a2b ground, horizontal #707073 grid, teal accent, #353538 strips.",
+  solarized: "Warm cream #fdf6e3 panel, transparent paper, #93a1a1 border, #268bd2 accent.",
+  solarized_2: "Sand #eee8d5 panel, transparent paper, no panel border, #268bd2 accent.",
+  solarizeddark: "Deep teal #002b36 panel, transparent paper, #586e75 border, #268bd2 accent.",
+  solarized_2dark: "Slate teal #073642 panel, transparent paper, no panel border, #268bd2 accent.",
+  void: "Transparent paper and panel with no axis lines, ticks, tick labels, or grid.",
+  map: "Void chrome with 9px base, axis text, and axis title size.",
+  solid: "Void chrome with 12px base type.",
+  sparkline: "Void chrome with collapsed hidden-label margins.",
+  test: "Helvetica type, black border, axes, ticks, and #cccccc grid for tests.",
+} as const satisfies Record<ThemeOptionName, string>;
+
 /**
  * Picker/specimen themes only. Built from THEME_LABELS (not THEME_NAMES from
  * `@ggts-sh/spec`) so the client never loads the TypeBox schema graph.
@@ -158,12 +193,13 @@ export const THEME_OPTIONS = (Object.keys(THEME_LABELS) as ThemeOptionName[]).ma
   name,
   label: THEME_LABELS[name],
   scheme: THEME_DEMO_SCHEMES[name],
+  description: THEME_DESCRIPTIONS[name],
 }));
 
 /** The sections of the Themes page. Each theme is in one of them. */
 export const THEME_GROUPS: readonly { label: string; themes: readonly ThemeOptionName[] }[] = [
   {
-    label: "Editorial",
+    label: "Editorial and Publication",
     themes: [
       "economist",
       "economist_white",
@@ -177,37 +213,29 @@ export const THEME_GROUPS: readonly { label: string; themes: readonly ThemeOptio
     ],
   },
   {
-    label: "Core and R",
+    label: "Minimal and Structural",
     themes: [
       "default",
-      "light",
       "minimal",
+      "light",
+      "classic",
+      "bw",
+      "linedraw",
       "ggplot2",
       "igray",
       "base",
       "pander",
-      "test",
-      "sparkline",
-      "void",
-      "map",
-      "solid",
+      "stata",
+      "stata_s1color",
     ],
   },
   {
-    label: "Classic and dark",
-    themes: [
-      "classic",
-      "bw",
-      "linedraw",
-      "stata",
-      "stata_s1color",
-      "solarized",
-      "solarized_2",
-      "dark",
-      "hcdark",
-      "solarizeddark",
-      "solarized_2dark",
-    ],
+    label: "Dark and Tinted",
+    themes: ["dark", "hcdark", "solarized", "solarized_2", "solarizeddark", "solarized_2dark"],
+  },
+  {
+    label: "Utility and Canvas-free",
+    themes: ["void", "map", "solid", "sparkline", "test"],
   },
 ];
 

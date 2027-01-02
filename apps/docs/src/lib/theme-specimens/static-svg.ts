@@ -4,16 +4,16 @@ import type { ThemeName } from "@ggts-sh/spec";
 
 import type { PaletteRow } from "../catalog/palette-chooser.js";
 import type { SchemeName } from "./catalog.js";
-import { themeComparisonChart } from "./comparison.js";
+import { themeSpecimenChart } from "./comparison.js";
 import { paletteChart } from "./palette-chart.js";
 
 registerAll();
 
-/** The chart on the card of a theme. */
+/** The multi-feature specimen SVG shared by /themes cards and the Theme Workbench fallback. */
 export function themeCardSvg(theme: ThemeName, scheme: SchemeName): string {
-  return renderToSVGString(themeComparisonChart(theme, scheme), {
-    width: 400,
-    height: 280,
+  return renderToSVGString(themeSpecimenChart(theme, scheme), {
+    width: 480,
+    height: 320,
     idPrefix: `theme-${theme}`,
   });
 }

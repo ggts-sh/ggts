@@ -1,191 +1,336 @@
 <script lang="ts">
   /**
-   * The dialog of the Themes page: the live chart, a theme, a palette, and the
-   * code for the two. The chart code loads when the dialog opens the first time.
+   * Inline Theme Workbench at the top of /themes. Renders the active theme's
+   * static specimen SVG on first paint, then swaps in the live chart on intent
+   * with zero blank state or height shift.
    */
-  import { CATEGORICAL_PALETTES, THEME_OPTIONS } from "$lib/catalog/themes";
+  import { onMount } from "svelte";
+
+  import {
+    CATEGORICAL_PALETTES,
+    THEME_GROUPS,
+    THEME_OPTIONS,
+  } from "$lib/catalog/themes";
   import CodeTabs from "$lib/CodeTabs.svelte";
+  import { observeUserIntent } from "$lib/load-on-intent";
   import { themeSnippets } from "$lib/theme-specimens/snippets";
 
   type Theme = (typeof THEME_OPTIONS)[number];
+  type WorkbenchCard = {
+    readonly svg: string;
+    readonly paper: string;
+    readonly inkOverride: string | undefined;
+    readonly tooltipInkOverride: string | undefined;
+  };
+
+  const HIDE_STATIC_MS = 220;
+  const READY_FALLBACK_MS = 2000;
 
   const {
-    papers,
+    selectedTheme,
+    cards,
+    onselect,
   }: {
-    /** The paper color of each theme, for the space around the chart. */
-    papers: Readonly<Record<string, string>>;
+    selectedTheme: Theme["name"];
+    cards: Readonly<Record<string, WorkbenchCard>>;
+    onselect: (name: Theme["name"]) => void;
   } = $props();
 
-  let dialog = $state<HTMLDialogElement>();
-  let trigger: HTMLElement | undefined;
-  let theme = $state<Theme>();
-  let scheme = $state<Theme["scheme"]>("observable10");
+  const optionsByName: ReadonlyMap<string, Theme> = new Map(
+    THEME_OPTIONS.map((option) => [option.name, option]),
+  );
+
+  let host = $state<HTMLElement | null>(null);
+  let themeSelect = $state<HTMLSelectElement | null>(null);
   let Chart = $state<typeof import("./ThemeWorkbenchChart.svelte").default>();
+  let loadStarted = $state(false);
+  let liveReady = $state(false);
+  let staticVisible = $state(true);
 
-  /** Selects a theme and the palette of that theme. */
-  function choose(name: string): void {
-    theme = THEME_OPTIONS.find((option) => option.name === name)!;
-    scheme = theme.scheme;
+  const theme = $derived(optionsByName.get(selectedTheme) ?? THEME_OPTIONS[0]!);
+  const activeCard = $derived(cards[theme.name]!);
+  let paletteOverride = $state<{
+    forTheme: Theme["name"];
+    scheme: Theme["scheme"];
+  }>();
+  const scheme = $derived(
+    paletteOverride?.forTheme === theme.name
+      ? paletteOverride.scheme
+      : theme.scheme,
+  );
+
+  function loadChart(): void {
+    if (loadStarted) return;
+    loadStarted = true;
+    void import("./ThemeWorkbenchChart.svelte")
+      .then((module) => {
+        Chart = module.default;
+      })
+      .catch(() => {
+        loadStarted = false;
+      });
   }
 
-  export function open(name: string, from: HTMLElement): void {
-    trigger = from;
-    choose(name);
-    dialog?.showModal();
-    void import("./ThemeWorkbenchChart.svelte").then((module) => {
-      Chart = module.default;
+  function chooseTheme(name: string): void {
+    const next = optionsByName.get(name);
+    if (next === undefined) return;
+    loadChart();
+    paletteOverride = undefined;
+    onselect(next.name);
+  }
+
+  function hideStatic(): void {
+    if (liveReady) staticVisible = false;
+  }
+
+  function instantScroll(): boolean {
+    const { dataset } = document.documentElement;
+    return (
+      dataset.vr !== undefined ||
+      dataset.visualTest !== undefined ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    );
+  }
+
+  export function focusTheme(name: Theme["name"]): void {
+    chooseTheme(name);
+    host?.scrollIntoView({
+      block: "start",
+      behavior: instantScroll() ? "instant" : "smooth",
     });
+    themeSelect?.focus({ preventScroll: true });
   }
 
-  /** A text selection that ends on the backdrop does not close the dialog. */
-  let pressedBackdrop = false;
+  onMount(() => {
+    return host === null ? undefined : observeUserIntent(host, loadChart);
+  });
 
-  function closeFromBackdrop(event: MouseEvent): void {
-    if (pressedBackdrop && event.target === dialog) dialog?.close();
-  }
+  $effect(() => {
+    if (Chart === undefined || host === null || liveReady) return;
+    const root = host;
+    const check = (): boolean => {
+      if (root.querySelector('.gg-plot-root[data-gg-ready="true"]') === null) {
+        return false;
+      }
+      liveReady = true;
+      return true;
+    };
+    if (check()) return;
+    const observer = new MutationObserver(() => {
+      if (check()) observer.disconnect();
+    });
+    observer.observe(root, {
+      attributes: true,
+      attributeFilter: ["data-gg-ready"],
+      childList: true,
+      subtree: true,
+    });
+    const fallback = setTimeout(() => {
+      observer.disconnect();
+      liveReady = true;
+    }, READY_FALLBACK_MS);
+    return () => {
+      observer.disconnect();
+      clearTimeout(fallback);
+    };
+  });
+
+  $effect(() => {
+    if (!liveReady) return;
+    const timer = setTimeout(hideStatic, HIDE_STATIC_MS);
+    return () => {
+      clearTimeout(timer);
+    };
+  });
 </script>
 
-<dialog
-  bind:this={dialog}
+<section
+  id="theme-workbench"
+  class="workbench"
   aria-labelledby="theme-workbench-heading"
-  onpointerdown={(event) => {
-    pressedBackdrop = event.target === dialog;
-  }}
-  onclick={closeFromBackdrop}
-  onclose={() => trigger?.focus()}
+  bind:this={host}
 >
-  {#if theme !== undefined}
-    <div class="panel">
-      <header>
-        <h2 id="theme-workbench-heading">{theme.label}</h2>
-        <button type="button" onclick={() => dialog?.close()}>Close</button>
-      </header>
-      <div class="body">
-        <div class="chart" style:background={papers[theme.name]}>
-          <div class="plot">
-            {#if Chart !== undefined}
-              <Chart theme={theme.name} {scheme} />
-            {/if}
-          </div>
+  <div class="body">
+    <div
+      class="chart"
+      style:background={activeCard.paper}
+      style:--gg-ink={activeCard.inkOverride}
+      style:--gg-subtitleColor={activeCard.inkOverride}
+      style:--gg-axisText={activeCard.inkOverride}
+      style:--gg-interactionInk={activeCard.inkOverride}
+      style:--gg-tooltipInk={activeCard.tooltipInkOverride}
+    >
+      {#if staticVisible}
+        <div
+          class={["static", { "fade-out": liveReady }]}
+          aria-hidden={liveReady}
+          ontransitionend={(event) => {
+            if (event.propertyName === "opacity") hideStatic();
+          }}
+        >
+          <!-- eslint-disable-next-line svelte/no-at-html-tags -- generated by gen-theme-cards.ts -->
+          {@html activeCard.svg}
         </div>
-        <div class="choices">
-          <div class="selects">
-            <div>
-              <label for="workbench-theme">Theme</label>
-              <select
-                id="workbench-theme"
-                value={theme.name}
-                onchange={(event) => {
-                  choose(event.currentTarget.value);
-                }}
-              >
-                {#each THEME_OPTIONS as option (option.name)}
-                  <option value={option.name}>{option.label}</option>
+      {/if}
+      {#if Chart !== undefined}
+        <div class={["plot", { revealed: liveReady }]} inert={!liveReady}>
+          <Chart theme={theme.name} {scheme} />
+        </div>
+      {/if}
+    </div>
+
+    <div class="choices">
+      <div class="meta">
+        <div class="heading">
+          <h2 id="theme-workbench-heading">{theme.label}</h2>
+          <code>{theme.name}</code>
+        </div>
+        <p class="desc">{theme.description}</p>
+      </div>
+
+      <div class="selects">
+        <div>
+          <label for="workbench-theme">Theme</label>
+          <select
+            id="workbench-theme"
+            bind:this={themeSelect}
+            value={theme.name}
+            onchange={(event) => {
+              chooseTheme(event.currentTarget.value);
+            }}
+          >
+            {#each THEME_GROUPS as group (group.label)}
+              <optgroup label={group.label}>
+                {#each group.themes as optionName (optionName)}
+                  <option value={optionName}
+                    >{optionsByName.get(optionName)!.label}</option
+                  >
                 {/each}
-              </select>
-            </div>
-            <div>
-              <label for="workbench-palette">Palette</label>
-              <select id="workbench-palette" bind:value={scheme}>
-                {#each CATEGORICAL_PALETTES as palette (palette.name)}
-                  <option value={palette.name}>{palette.label}</option>
-                {/each}
-              </select>
-            </div>
-          </div>
-          <CodeTabs tabs={themeSnippets(theme.name, scheme)} height="28.5rem" />
+              </optgroup>
+            {/each}
+          </select>
+        </div>
+        <div>
+          <label for="workbench-palette">Palette</label>
+          <select
+            id="workbench-palette"
+            value={scheme}
+            onchange={(event) => {
+              loadChart();
+              paletteOverride = {
+                forTheme: theme.name,
+                scheme: event.currentTarget.value as Theme["scheme"],
+              };
+            }}
+          >
+            {#each CATEGORICAL_PALETTES as palette (palette.name)}
+              <option value={palette.name}>{palette.label}</option>
+            {/each}
+          </select>
         </div>
       </div>
+
+      <CodeTabs tabs={themeSnippets(theme.name, scheme)} height="18rem" />
     </div>
-  {/if}
-</dialog>
+  </div>
+</section>
 
 <style>
-  dialog {
-    width: min(74rem, calc(100vw - 2rem));
-    max-width: none;
-    max-height: calc(100dvh - 2rem);
-    padding: 0;
-    overflow: auto;
+  .workbench {
+    margin-top: 1.5rem;
+    padding: 1rem;
+    scroll-margin-top: calc(var(--site-header-height) + 1rem);
     border: 1px solid var(--site-line);
     border-radius: var(--site-card-radius);
-    background: var(--site-paper);
-    color: var(--site-ink);
-    box-shadow: 0 18px 60px color-mix(in srgb, #000 24%, transparent);
-    overscroll-behavior: contain;
-  }
-
-  dialog::backdrop {
-    background: color-mix(in srgb, #000 45%, transparent);
-  }
-
-  .panel {
-    padding: 0 1.25rem 1.25rem;
-  }
-
-  header {
-    position: sticky;
-    z-index: 1;
-    top: 0;
-    display: flex;
-    min-height: 3.5rem;
-    background: var(--site-paper);
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  h2 {
-    margin: 0;
-    font-size: 1.3rem;
-  }
-
-  header button {
-    min-width: 44px;
-    min-height: 44px;
-    border: 0;
-    background: transparent;
-    color: var(--site-muted);
-    cursor: pointer;
-    font: 600 0.9rem/1.2 var(--site-font);
+    background: var(--site-card);
   }
 
   .body {
     display: grid;
-    grid-template-columns: minmax(0, 7fr) minmax(0, 6fr);
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
     gap: 1.25rem;
+    align-items: start;
   }
 
   .chart {
     position: relative;
     min-width: 0;
-    min-height: 23rem;
+    height: 28rem;
     overflow: hidden;
     border: 1px solid var(--site-line);
     border-radius: var(--site-card-radius);
   }
 
+  .static,
   .plot {
     position: absolute;
-    inset: 0.75rem 0.6rem 0.4rem;
+    inset: 0.75rem 0.6rem 0.5rem;
+  }
+
+  .static {
+    z-index: 1;
+    transition: opacity var(--site-duration-popover) var(--site-ease-out);
+  }
+
+  .static.fade-out {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .static :global(svg) {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .plot:not(.revealed) {
+    opacity: 0;
+    pointer-events: none;
   }
 
   .choices {
     min-width: 0;
   }
 
-  .choices :global(.code-block) {
-    margin: 1rem 0 0;
+  .meta {
+    margin-bottom: 0.9rem;
+  }
+
+  .heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.3rem 0.75rem;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 1.35rem;
+    letter-spacing: -0.01em;
+    line-height: 1.2;
+  }
+
+  .heading code {
+    color: var(--site-muted);
+    font-size: 0.85rem;
+  }
+
+  .desc {
+    margin: 0.35rem 0 0;
+    color: var(--site-muted);
+    font-size: 0.88rem;
+    line-height: 1.4;
   }
 
   .selects {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1rem;
+    gap: 0.85rem;
   }
 
   label {
     display: block;
-    margin-bottom: 0.35rem;
+    margin-bottom: 0.3rem;
     font-size: 0.82rem;
     font-weight: 600;
   }
@@ -196,25 +341,36 @@
     padding: 0.5rem 0.75rem;
     border: 1px solid var(--site-control-line);
     border-radius: var(--site-radius);
-    background: var(--site-card);
+    background: var(--site-paper);
     color: var(--site-ink);
-    font: 400 1rem/1.3 var(--site-font);
+    font: 400 0.95rem/1.3 var(--site-font);
   }
 
-  @media (max-width: 56rem) {
+  .choices :global(.code-block) {
+    margin: 0.9rem 0 0;
+  }
+
+  @media (max-width: 60rem) {
     .body {
       grid-template-columns: minmax(0, 1fr);
+    }
+
+    .chart {
+      height: 24rem;
     }
   }
 
   @media (max-width: 42rem) {
-    dialog {
-      width: calc(100vw - 1rem);
-      max-height: calc(100dvh - 1rem);
+    .workbench {
+      padding: 0.75rem;
     }
 
-    .panel {
-      padding-inline: 0.75rem;
+    .chart {
+      height: 14.5rem;
+    }
+
+    .selects {
+      grid-template-columns: minmax(0, 1fr);
     }
   }
 </style>

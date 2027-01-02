@@ -1,9 +1,14 @@
 import { THEME_GROUPS, THEME_OPTIONS } from "$lib/catalog/themes";
-import { paperOf } from "$lib/theme-specimens/comparison";
+import {
+  paperOf,
+  SPECIMEN_INK_OVERRIDES,
+  SPECIMEN_TOOLTIP_INK_OVERRIDES,
+} from "$lib/theme-specimens/comparison";
 
 /**
- * The HTML has each chart two times, as markup and as page data. Brotli makes
- * the page of 510 KB a transfer of 25 KB, less than 32 requests for images.
+ * Page data holds each specimen SVG so the workbench swaps themes without extra
+ * requests; the default theme SVG also renders once in the workbench slot and
+ * once in the catalog grid on first paint.
  */
 const CHARTS = import.meta.glob<string>("$lib/generated/theme-cards/*.svg", {
   eager: true,
@@ -16,7 +21,13 @@ function card(name: string) {
   const file = Object.keys(CHARTS).find((path) => path.endsWith(`/${name}.svg`));
   if (theme === undefined || file === undefined) throw new Error(`No chart for the theme ${name}`);
   const svg = CHARTS[file];
-  return { ...theme, svg, paper: paperOf(svg) };
+  return {
+    ...theme,
+    svg,
+    paper: paperOf(svg),
+    inkOverride: SPECIMEN_INK_OVERRIDES[theme.name],
+    tooltipInkOverride: SPECIMEN_TOOLTIP_INK_OVERRIDES[theme.name],
+  };
 }
 
 export function load() {
