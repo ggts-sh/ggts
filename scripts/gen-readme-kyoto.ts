@@ -26,16 +26,29 @@ function parseCustomProps(block: string): Map<string, string> {
   return props;
 }
 
+function requireBlock(source: string, pattern: RegExp, label: string): string {
+  const match = pattern.exec(source);
+  if (match?.[1] === undefined) throw new Error(`Missing CSS block: ${label}`);
+  return match[1];
+}
+
 function readModeTokens(mode: Mode): Map<string, string> {
   const tokensCss = readFileSync(join(ROOT, "apps/docs/src/styles/tokens.css"), "utf8");
   const pageSvelte = readFileSync(join(ROOT, "apps/docs/src/routes/+page.svelte"), "utf8");
 
-  const rootLight = /:root\s*\{([^}]*)\}/.exec(tokensCss)?.[1] ?? "";
-  const rootDark = /:root\[data-theme="dark"\]\s*\{([^}]*)\}/.exec(tokensCss)?.[1] ?? "";
-  const editorial = /\.editorial-chart\s*\{([^}]*)\}/.exec(pageSvelte)?.[1] ?? "";
-  const kyotoLight = /\.kyoto\s*\{([^}]*)\}/.exec(pageSvelte)?.[1] ?? "";
-  const kyotoDark =
-    /:global\(:root\[data-theme="dark"\]\)\s*\.kyoto\s*\{([^}]*)\}/.exec(pageSvelte)?.[1] ?? "";
+  const rootLight = requireBlock(tokensCss, /:root\s*\{([^}]*)\}/, ":root");
+  const rootDark = requireBlock(
+    tokensCss,
+    /:root\[data-theme="dark"\]\s*\{([^}]*)\}/,
+    ':root[data-theme="dark"]',
+  );
+  const editorial = requireBlock(pageSvelte, /\.editorial-chart\s*\{([^}]*)\}/, ".editorial-chart");
+  const kyotoLight = requireBlock(pageSvelte, /\.kyoto\s*\{([^}]*)\}/, ".kyoto");
+  const kyotoDark = requireBlock(
+    pageSvelte,
+    /:global\(:root\[data-theme="dark"\]\)\s*\.kyoto\s*\{([^}]*)\}/,
+    ':global(:root[data-theme="dark"]) .kyoto',
+  );
 
   const tokens = new Map<string, string>();
   for (const src of [
@@ -64,14 +77,8 @@ function resolveValue(raw: string, tokens: Map<string, string>, seen = new Set<s
 }
 
 function resolveSvgTokens(svg: string, tokens: Map<string, string>): string {
-  const resolved = svg.replaceAll(
-    /var\(\s*(--[\w-]+)(?:\s*,\s*([^)]+))?\)/g,
-    (_m, name, fallback) => {
-      const value = tokens.get(name as string);
-      if (value !== undefined) return resolveValue(value, tokens);
-      if (fallback !== undefined) return resolveValue(fallback as string, tokens);
-      throw new Error(`Unresolved CSS custom property in SVG: ${String(name)}`);
-    },
+  const resolved = svg.replaceAll(/var\(\s*(--[\w-]+)(?:\s*,\s*([^)]+))?\)/g, (expr) =>
+    resolveValue(expr, tokens),
   );
   if (resolved.includes("var(--")) {
     throw new Error("SVG still contains unresolved var(-- references");
@@ -80,20 +87,27 @@ function resolveSvgTokens(svg: string, tokens: Map<string, string>): string {
 }
 
 function main(): void {
+  const check = process.argv.includes("--check");
   registerAll();
   const raw = renderToSVGString(kyotoChart({ narrow: false }), {
     idPrefix: "readme-kyoto",
     width: WIDTH,
     height: HEIGHT,
   });
-  mkdirSync(OUT_DIR, { recursive: true });
+  if (!check) mkdirSync(OUT_DIR, { recursive: true });
   for (const mode of ["light", "dark"] as const) {
-    const tokens = readModeTokens(mode);
-    const out = resolveSvgTokens(raw, tokens);
+    const out = `${resolveSvgTokens(raw, readModeTokens(mode))}\n`;
     const outPath = join(OUT_DIR, `kyoto-sakura-${mode}.svg`);
-    writeFileSync(outPath, `${out}\n`);
+    if (check) {
+      const current = readFileSync(outPath, "utf8");
+      if (current !== out) {
+        throw new Error(`Stale ${outPath}; run bun scripts/gen-readme-kyoto.ts`);
+      }
+    } else {
+      writeFileSync(outPath, out);
+    }
   }
-  console.log(`Generated Kyoto SVGs in ${OUT_DIR}`);
+  console.log(check ? "README Kyoto SVGs are current." : `Generated Kyoto SVGs in ${OUT_DIR}`);
 }
 
 if (import.meta.main) main();

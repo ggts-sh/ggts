@@ -55,13 +55,15 @@ bun add --dev --exact @ggts-sh/cli
 # pnpm add --save-dev --save-exact @ggts-sh/cli
 bunx ggts check spec.json
 bunx ggts render spec.json > out.svg
+# npm exec -- ggts check spec.json
+# pnpm exec ggts check spec.json
 ```
 
 In an agent sandbox image:
 
 ```dockerfile
-FROM oven/bun:1-slim
-RUN bun add --global @ggts-sh/cli
+FROM node:24-slim
+RUN npm install -g @ggts-sh/cli
 # agents can now run: ggts render spec.json > out.svg
 ```
 

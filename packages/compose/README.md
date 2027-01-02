@@ -30,3 +30,8 @@ const spec = assemblePortableSpec({
 Use [`@ggts-sh/spec`](https://www.npmjs.com/package/@ggts-sh/spec) to
 validate or lint the result, then render with
 [`@ggts-sh/core`](https://www.npmjs.com/package/@ggts-sh/core).
+
+Docs: [ggts.sh](https://ggts.sh/) · [Changelog](https://ggts.sh/guide/changelog) ·
+Repo: [github.com/ggts-sh/ggts](https://github.com/ggts-sh/ggts)
+
+[MIT](https://github.com/ggts-sh/ggts/blob/main/LICENSE) © Liam O'Dea

@@ -3,15 +3,19 @@ import { describe, expect, it } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { REACT_QUICKSTART_SOURCE } from "./agent-quickstart.ts";
+import {
+  BANNED_ADVERBS,
+  CANONICAL_SENTENCE,
+  GGSVELTE,
+  POSSESSIVE_GGPLOT2,
+  PRE_1_0,
+  STALE_DOCS_ROUTES,
+} from "./readme-copy-rules.ts";
+
 const root = join(import.meta.dir, "..");
 const readme = readFileSync(join(root, "README.md"), "utf8");
 const svelteReadme = readFileSync(join(root, "packages/svelte/README.md"), "utf8");
-
-const CANONICAL_SENTENCE =
-  "ggts is a fast agent-native implementation of the grammar of graphics in TypeScript, inspired by ggplot2.";
-
-const BANNED_ADVERBS =
-  /\b(very|really|just|simply|actually|extremely|incredibly|truly|quite|mechanically|explicitly|locally|structurally)\b/i;
 
 function svgDimensions(svg: string): { width: number; height: number } {
   const match = /\bwidth="([\d.]+)"\s+height="([\d.]+)"/.exec(svg);
@@ -36,10 +40,11 @@ describe("README front door", () => {
     expect(readme).not.toContain("<!-- example-source:");
     expect(readme).not.toContain("apps/docs/static/previews/");
     expect(readme).not.toContain("artifacts/theme-equivalence/");
-    expect(readme).not.toMatch(/pre-1\.0/i);
-    expect(readme).not.toMatch(/ggsvelte/i);
+    expect(readme).not.toMatch(PRE_1_0);
+    expect(readme).not.toMatch(GGSVELTE);
     expect(readme).not.toContain("/roadmap");
-    expect(readme).not.toMatch(/ggplot2['’]s/i);
+    expect(readme).not.toMatch(STALE_DOCS_ROUTES);
+    expect(readme).not.toMatch(POSSESSIVE_GGPLOT2);
     expect(readme).not.toMatch(BANNED_ADVERBS);
   });
 
@@ -87,10 +92,14 @@ describe("README front door", () => {
   });
 
   it("shows one runnable React or Svelte snippet, Bun-first install, workflow split, package badges, and negative scope", () => {
-    const fenceLanguages = [...readme.matchAll(/^```([^\n]*)\n[\s\S]*?^```/gm)].map(
-      ([, language]) => (language ?? "").trim(),
+    const blocks = [...readme.matchAll(/^```([^\n]*)\n([\s\S]*?)^```/gm)].map(
+      ([, language, source]) => ({
+        language: (language ?? "").trim(),
+        source: (source ?? "").trim(),
+      }),
     );
-    expect(fenceLanguages).toEqual(["sh", "tsx"]);
+    expect(blocks.map((block) => block.language)).toEqual(["sh", "tsx"]);
+    expect(blocks[1]!.source).toBe(REACT_QUICKSTART_SOURCE.trim());
     expect(readme).toContain("bun add @ggts-sh/react");
     expect(readme).toContain("npm install @ggts-sh/react");
     expect(readme).toContain("pnpm add @ggts-sh/react");

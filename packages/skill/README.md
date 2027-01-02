@@ -80,3 +80,9 @@ CI checks the teaching contracts and shipped examples:
 
 `evals/trigger-cases.json` is not packed to npm (`files` is only `SKILL.md` +
 `references/`). It is the living seed for future skill-loaded agent evals.
+
+Docs: [ggts.sh](https://ggts.sh/) · [Agent sandboxes](https://ggts.sh/guide/agents) ·
+[llms.txt](https://ggts.sh/llms.txt) · [Changelog](https://ggts.sh/guide/changelog) ·
+Repo: [github.com/ggts-sh/ggts](https://github.com/ggts-sh/ggts)
+
+[MIT](https://github.com/ggts-sh/ggts/blob/main/LICENSE) © Liam O'Dea

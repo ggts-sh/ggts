@@ -47,14 +47,14 @@ export default function PenguinChart() {
 }
 ```
 
-Requires Node.js 22+, React DOM 18.2 or 19, Svelte 5.33.1+. Lean entries (`@ggts-sh/react/lean`, `@ggts-sh/svelte/lean`) register selected families instead of the default set. Charts with inline data need `@ggts-sh/react` or `@ggts-sh/svelte` alone.
+Requires Node.js 22+ (with `react`/`react-dom` for React DOM 18.2 or 19, or Svelte 5.33.1+ for Svelte). Lean entries (`@ggts-sh/react/lean`, `@ggts-sh/svelte/lean`) register selected families instead of the default set. Charts with inline data need `@ggts-sh/react` or `@ggts-sh/svelte` alone.
 
 ## Workflows
 
-| Path                                          | Packages                                                                  | Authoring and validation                                                                                                                                                                               |
-| --------------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| App code (developers and local coding agents) | `@ggts-sh/react`, `@ggts-sh/svelte`, or `@ggts-sh/core` + `@ggts-sh/spec` | Compose `<GGPlot>` mark layers and grammar layers, or call `gg()` builders and `renderToSVGString()`.                                                                                                  |
-| Sandboxed agent (`PortableSpec` JSON)         | `@ggts-sh/cli`, `@ggts-sh/skill`                                          | Emit `PortableSpec` JSON (`layers[]` holds mark layers), run `ggts check chart.json` / `validate()` and `ggts render chart.json > chart.svg`, or mount `<GGPlot spec={spec} />` after `registerAll()`. |
+| Path                                          | Packages                                                                       | Authoring and validation                                                                                                                                                                               |
+| --------------------------------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| App code (developers and local coding agents) | `@ggts-sh/react`, `@ggts-sh/svelte`, or `@ggts-sh/core` + `@ggts-sh/spec`      | Compose `<GGPlot>` mark layers and grammar layers, or call `gg()` builders and `renderToSVGString()`.                                                                                                  |
+| Sandboxed agent (`PortableSpec` JSON)         | `@ggts-sh/cli`, `@ggts-sh/skill` (plus `@ggts-sh/spec` / adapter in host apps) | Emit `PortableSpec` JSON (`layers[]` holds mark layers), run `ggts check chart.json` / `validate()` and `ggts render chart.json > chart.svg`, or mount `<GGPlot spec={spec} />` after `registerAll()`. |
 
 Agent endpoints: [llms.txt](https://ggts.sh/llms.txt) · [llms-full.txt](https://ggts.sh/llms-full.txt) · [schema/v1.json](https://ggts.sh/schema/v1.json) · [Agent sandboxes](https://ggts.sh/guide/agents).
 

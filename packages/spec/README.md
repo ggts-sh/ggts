@@ -58,7 +58,7 @@ if (!result.ok) {
 - PortableSpec is JSON-only: no `Date`, callbacks, or regular expressions.
   Builder `Date` values canonicalize to ISO strings.
 - JSON aes uses `{ field: "col" }` (bare strings are invalid in JSON). The
-  builder and Svelte props accept bare-string shorthand.
+  builder, React, and Svelte props accept bare-string shorthand.
 
 ## Render
 

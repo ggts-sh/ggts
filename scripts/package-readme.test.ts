@@ -14,6 +14,13 @@ import { pathToFileURL } from "node:url";
 
 import { deprecatedGrammarPropPattern } from "../packages/compose/src/grammar-families.ts";
 import { ggplotOpenAttrs, plotLevelInteractionOffenders } from "./ggplot-open-attrs.ts";
+import {
+  BANNED_ADVERBS,
+  GGSVELTE,
+  POSSESSIVE_GGPLOT2,
+  PRE_1_0,
+  STALE_DOCS_ROUTES,
+} from "./readme-copy-rules.ts";
 
 const ROOT = join(import.meta.dir, "..");
 const PACKAGES = join(ROOT, "packages");
@@ -70,13 +77,12 @@ describe("package README npm front doors", () => {
     });
 
     it(`${name}: 1.0-ready copy without Pre-1.0, ggsvelte, possessive ggplot2, stale routes, or banned adverbs`, () => {
-      expect(markdown).not.toMatch(/pre-1\.0/i);
-      expect(markdown).not.toMatch(/ggsvelte/i);
-      expect(markdown).not.toMatch(/ggplot2['’]s/i);
-      expect(markdown).not.toMatch(/ggts\.sh\/(?:roadmap|guide\/lifecycle|guide\/advisories)/);
-      expect(markdown).not.toMatch(
-        /\b(very|really|just|simply|actually|extremely|incredibly|truly|quite|mechanically|explicitly|locally|structurally)\b/i,
-      );
+      expect(markdown).not.toMatch(PRE_1_0);
+      expect(markdown).not.toMatch(GGSVELTE);
+      expect(markdown).not.toMatch(POSSESSIVE_GGPLOT2);
+      expect(markdown).not.toMatch(STALE_DOCS_ROUTES);
+      expect(markdown).not.toMatch(BANNED_ADVERBS);
+      expect(markdown).toMatch(/https:\/\/ggts\.sh\//);
     });
 
     it(`${name}: install commands are Bun-first multi-manager`, () => {
@@ -96,7 +102,7 @@ describe("package README npm front doors", () => {
 
   it("skill/SKILL.md avoids possessive ggplot2 wording", () => {
     const skill = readFileSync(join(PACKAGES, "skill", "SKILL.md"), "utf8");
-    expect(skill).not.toMatch(/ggplot2['’]s/i);
+    expect(skill).not.toMatch(POSSESSIVE_GGPLOT2);
   });
 
   it("svelte: Svelte fences use child layers, not removed grammar props", () => {
