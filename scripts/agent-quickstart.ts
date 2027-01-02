@@ -20,8 +20,8 @@ export const SANDBOX_SPEC_JSON = JSON.stringify(SANDBOX_SPEC, null, 2);
 /** For an agent in a sandbox that has the CLI and the skill. The sandbox can be offline. */
 export const SANDBOX_PROMPT = `Read node_modules/@ggts-sh/skill/SKILL.md. Make a column chart of annual sales:
 2023: 12, 2024: 18, 2025: 25. Save the complete PortableSpec to chart.json.
-Run bunx ggts check chart.json, read its diagnostics, and fix any errors.
-Render chart.svg with bunx ggts render chart.json > chart.svg and inspect the chart.`;
+Run ggts check chart.json, read its diagnostics, and fix any errors.
+Render chart.svg with ggts render chart.json > chart.svg and inspect the chart.`;
 
 /** For an agent in a project that does not have ggts. */
 export const PROJECT_PROMPT = `Read https://ggts.sh/llms.txt.

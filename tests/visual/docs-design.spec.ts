@@ -16,6 +16,7 @@ import { wcagViolations } from "./helpers/wcag";
 
 const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },
+  { name: "laptop", width: 1280, height: 800 },
   { name: "mobile", width: 375, height: 812 },
 ] as const;
 const THEMES = ["light", "dark"] as const;
@@ -52,6 +53,10 @@ for (const viewport of VIEWPORTS) {
         await waitForHydration(page);
         const found = await wcagViolations(page);
         expect(found, `${route} ${JSON.stringify(found, null, 2)}`).toEqual([]);
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+          `${route} overflow`,
+        ).toBe(true);
       }
     });
 
@@ -233,42 +238,48 @@ test("reference pages render wide tables past 680px and key-value tables avoid 5
   expect(layout).toBe("fixed");
 });
 
-test("guide code tabs lock height, sync framework choice, and keep copy controls clear of code and tabs", async ({
-  context,
-  page,
-}) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/guide/interactions");
-  await waitForHydration(page);
-  const firstGroup = page.locator(".switch-code").first();
-  const secondGroup = page.locator(".switch-code").nth(1);
-  const bar = (await firstGroup.locator(".switch-code-bar").boundingBox())!;
-  const copy = (await firstGroup.getByRole("button", { name: "Copy code" }).boundingBox())!;
-  const panels = firstGroup.locator(".switch-code-panels");
-  const panelBox = (await panels.boundingBox())!;
-  expect(copy.y + copy.height).toBeLessThanOrEqual(panelBox.y);
-  expect(copy.y).toBeGreaterThanOrEqual(bar.y);
+for (const viewport of VIEWPORTS) {
+  for (const theme of THEMES) {
+    test(`guide code tabs lock height, sync framework choice, and keep copy controls clear of code and tabs in ${theme} mode at ${viewport.name} size`, async ({
+      context,
+      page,
+    }) => {
+      await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+      await page.setViewportSize(viewport);
+      await page.goto(`/guide/interactions?theme=${theme}`);
+      await waitForHydration(page);
+      const firstGroup = page.locator(".switch-code").first();
+      const secondGroup = page.locator(".switch-code").nth(1);
+      const bar = (await firstGroup.locator(".switch-code-bar").boundingBox())!;
+      const copy = (await firstGroup.getByRole("button", { name: "Copy code" }).boundingBox())!;
+      const panels = firstGroup.locator(".switch-code-panels");
+      const panelBox = (await panels.boundingBox())!;
+      expect(copy.y + copy.height).toBeLessThanOrEqual(panelBox.y);
+      expect(copy.y).toBeGreaterThanOrEqual(bar.y);
 
-  await firstGroup.getByRole("button", { name: "Copy code" }).click();
-  const status = firstGroup.getByRole("status");
-  await expect(status).toHaveText("Copied");
-  const barAfter = (await firstGroup.locator(".switch-code-bar").boundingBox())!;
-  const statusBox = (await status.boundingBox())!;
-  expect(statusBox.y).toBeGreaterThanOrEqual(barAfter.y + barAfter.height);
+      await firstGroup.getByRole("button", { name: "Copy code" }).click();
+      const status = firstGroup.getByRole("status");
+      await expect(status).toHaveText("Copied");
+      const barAfter = (await firstGroup.locator(".switch-code-bar").boundingBox())!;
+      const statusBox = (await status.boundingBox())!;
+      expect(statusBox.y).toBeGreaterThanOrEqual(barAfter.y + barAfter.height);
 
-  const heightBefore = panelBox.height;
-  const siblingTopBefore = await firstGroup.evaluate(
-    (el) => el.nextElementSibling!.getBoundingClientRect().top + scrollY,
-  );
-  await firstGroup.getByRole("radio", { name: "Svelte" }).click();
-  await expect(firstGroup.getByRole("radio", { name: "Svelte" })).toBeChecked();
-  await expect(secondGroup.getByRole("radio", { name: "Svelte" })).toBeChecked();
-  expect((await panels.boundingBox())!.height).toBe(heightBefore);
-  expect(
-    await firstGroup.evaluate((el) => el.nextElementSibling!.getBoundingClientRect().top + scrollY),
-  ).toBe(siblingTopBefore);
-});
+      const heightBefore = panelBox.height;
+      const siblingTopBefore = await firstGroup.evaluate(
+        (el) => el.nextElementSibling!.getBoundingClientRect().top + scrollY,
+      );
+      await firstGroup.getByRole("radio", { name: "Svelte" }).click();
+      await expect(firstGroup.getByRole("radio", { name: "Svelte" })).toBeChecked();
+      await expect(secondGroup.getByRole("radio", { name: "Svelte" })).toBeChecked();
+      expect((await panels.boundingBox())!.height).toBe(heightBefore);
+      expect(
+        await firstGroup.evaluate(
+          (el) => el.nextElementSibling!.getBoundingClientRect().top + scrollY,
+        ),
+      ).toBe(siblingTopBefore);
+    });
+  }
+}
 
 test("no style changes the color of a visited link", async ({ page }) => {
   // Browsers do not report the visited color, so read the style rules.

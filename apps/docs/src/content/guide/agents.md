@@ -33,12 +33,12 @@ the SVG. Prerequisites:
 `Dockerfile`
 
 ```dockerfile complete
-FROM oven/bun:{{bunVersion}}-slim
+FROM node:24-slim
 
-RUN bun add --global --trust @anthropic-ai/claude-code
+RUN npm install -g @anthropic-ai/claude-code @ggts-sh/cli@{{ggtsVersion}}
 
 WORKDIR /workspace
-RUN bun add --exact @ggts-sh/cli@{{ggtsVersion}} @ggts-sh/skill@{{ggtsVersion}}
+RUN npm install --save-exact @ggts-sh/skill@{{ggtsVersion}}
 RUN mkdir -p .claude/skills
 RUN cp -R node_modules/@ggts-sh/skill .claude/skills/ggts
 
@@ -147,7 +147,7 @@ export default {
 
 `enableInternet: false` and `interceptOutboundHttps` restrict container egress to the Anthropic
 `/v1/messages` endpoint, keeping `ANTHROPIC_API_KEY` inside the Worker. `--allowedTools` grants
-`Bash` because `bunx ggts render chart.json > chart.svg` uses shell redirection.
+`Bash` because `ggts render chart.json > chart.svg` uses shell redirection.
 
 Save `ANTHROPIC_API_KEY` and a random `CHART_TOKEN` in `.dev.vars`, and ignore `.dev.vars` in Git.
 
@@ -202,7 +202,7 @@ The command reports one error.
 
 ```sh complete
 docker build --tag chart-agent .
-docker run --rm --interactive chart-agent bunx ggts check < chart.json
+docker run --rm --interactive chart-agent ggts check < chart.json
 ```
 
 ### Show the chart in an application
@@ -257,7 +257,7 @@ The agent writes `chart.json`. This initial draft contains one error in `aes.x`.
 ### 2. Check it
 
 ```sh complete
-bunx ggts check chart.json
+ggts check chart.json
 ```
 
 The command exits with code 3 and writes one JSON object per line to stderr.
@@ -293,7 +293,7 @@ change.
 ### 3. Render it
 
 ```sh complete
-bunx ggts render chart.json > chart.svg
+ggts render chart.json > chart.svg
 ```
 
 `ggts render` writes SVG to stdout and diagnostics to stderr.

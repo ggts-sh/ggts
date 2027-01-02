@@ -60,7 +60,9 @@
 
   <h2 id="default-for">Default for geoms</h2>
   {#if entry.defaultForGeoms.length === 0}
-    <p>No geom uses this as its default stat. Set it explicitly when needed.</p>
+    <p>
+      No geom uses this as its default stat. Set it on the layer when needed.
+    </p>
   {:else}
     <ul class="token-list">
       {#each entry.defaultForGeoms as geom (geom)}

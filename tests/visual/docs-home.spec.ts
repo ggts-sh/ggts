@@ -68,56 +68,62 @@ function expectBoxesWithinOnePx(
   }
 }
 
+for (const theme of ["light", "dark"] as const) {
+  for (const size of [LAPTOP, DESKTOP, MOBILE]) {
+    const at = `at ${String(size.width)}px in ${theme} mode`;
+
+    test(`the homepage shows its parts in order ${at}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto(`/?theme=${theme}`);
+      const html = await (await page.request.get("/")).text();
+      expect(html).not.toMatch(/ggplot2['’]s/i);
+      expect(html).not.toContain("From ggplot2 to TypeScript");
+      expect(html).not.toContain("draws fast SVG");
+      expect(html).not.toContain("checks the JSON specs that agents write");
+
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(CANONICAL_STATEMENT);
+      await expect(page.locator("main").getByRole("heading", { level: 2 })).toHaveText([
+        "One chart in five languages",
+        "Themes",
+        "Gallery",
+        "Benchmarks",
+      ]);
+      await expect(hero(page).getByRole("link", { name: "Get started" })).toBeInViewport();
+      await expect(hero(page).getByRole("button", { name: "Copy prompt" })).toBeInViewport();
+      await expect(
+        hero(page).locator(".interactive-chart svg:visible", { hasText: "Kyoto" }),
+      ).toBeInViewport();
+      await expect(page.getByRole("tablist", { name: "Benchmark scenarios" })).not.toBeInViewport();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+      ).toBe(true);
+    });
+
+    test(`a change of language does not move the page ${at}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto(`/?theme=${theme}`);
+      await waitForHydration(page);
+      const tabs = transfer(page).getByRole("tab");
+      await expect(tabs).toHaveText(LANGUAGES);
+      await page.evaluate(() => document.fonts.ready);
+      const before = await layout(page);
+      for (const [index, marker] of [
+        "@ggts-sh/react",
+        "@ggts-sh/svelte",
+        "renderToSVGString",
+        '"layers"',
+        "theme_minimal()",
+      ].entries()) {
+        await tabs.nth(index).click();
+        await expect(transfer(page).getByRole("tabpanel")).toContainText(marker);
+        expect(await layout(page), LANGUAGES[index]).toEqual(before);
+      }
+    });
+  }
+}
+
 for (const size of [DESKTOP, MOBILE]) {
   const at = `at ${String(size.width)}px`;
-
-  test(`the homepage shows its parts in order ${at}`, async ({ page }) => {
-    await page.setViewportSize(size);
-    await page.goto("/");
-    const html = await (await page.request.get("/")).text();
-    expect(html).not.toMatch(/ggplot2['’]s/i);
-    expect(html).not.toContain("From ggplot2 to TypeScript");
-    expect(html).not.toContain("draws fast SVG");
-    expect(html).not.toContain("checks the JSON specs that agents write");
-
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(CANONICAL_STATEMENT);
-    await expect(page.locator("main").getByRole("heading", { level: 2 })).toHaveText([
-      "One chart in five languages",
-      "Themes",
-      "Gallery",
-      "Benchmarks",
-    ]);
-    await expect(hero(page).getByRole("link", { name: "Get started" })).toBeInViewport();
-    await expect(hero(page).getByRole("button", { name: "Copy prompt" })).toBeInViewport();
-    await expect(
-      hero(page).locator(".interactive-chart svg:visible", { hasText: "Kyoto" }),
-    ).toBeInViewport();
-    await expect(page.getByRole("tablist", { name: "Benchmark scenarios" })).not.toBeInViewport();
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    ).toBe(true);
-  });
-
-  test(`a change of language does not move the page ${at}`, async ({ page }) => {
-    await page.setViewportSize(size);
-    await page.goto("/");
-    await waitForHydration(page);
-    const tabs = transfer(page).getByRole("tab");
-    await expect(tabs).toHaveText(LANGUAGES);
-    await page.evaluate(() => document.fonts.ready);
-    const before = await layout(page);
-    for (const [index, marker] of [
-      "@ggts-sh/react",
-      "@ggts-sh/svelte",
-      "renderToSVGString",
-      '"layers"',
-      "theme_minimal()",
-    ].entries()) {
-      await tabs.nth(index).click();
-      await expect(transfer(page).getByRole("tabpanel")).toContainText(marker);
-      expect(await layout(page), LANGUAGES[index]).toEqual(before);
-    }
-  });
 
   test(`the interactive charts keep focus and layout on keyboard load ${at}`, async ({ page }) => {
     test.setTimeout(120_000);
@@ -141,64 +147,70 @@ for (const size of [DESKTOP, MOBILE]) {
   });
 }
 
-for (const size of [LAPTOP, DESKTOP, MOBILE]) {
-  test(`hover hydration shifts inner SVG elements by under 1px at ${String(size.width)}px`, async ({
-    page,
-  }) => {
-    test.setTimeout(120_000);
-    await page.setViewportSize(size);
-    await page.goto("/");
-    await waitForHydration(page);
-    await page.evaluate(() => document.fonts.ready);
-    for (const [label, area] of [
-      ["kyoto", hero(page)],
-      ["penguins", transfer(page)],
-    ] as const) {
-      const chart = area.locator(".interactive-chart");
-      await page.mouse.move(0, 0);
-      await chart.scrollIntoViewIfNeeded();
-      await expect(chart.locator(".static")).toHaveCount(1);
-      const before = await measureChartParts(chart);
-      await chart.hover();
-      await expect(chart.locator('.gg-plot-root[data-gg-ready="true"]')).toHaveCount(1, {
-        timeout: 60_000,
+for (const theme of ["light", "dark"] as const) {
+  for (const size of [LAPTOP, DESKTOP, MOBILE]) {
+    test(`hover hydration shifts inner SVG elements by under 1px at ${String(size.width)}px in ${theme} mode`, async ({
+      page,
+    }) => {
+      test.setTimeout(120_000);
+      await page.setViewportSize(size);
+      await page.goto(`/?theme=${theme}`);
+      await waitForHydration(page);
+      await page.evaluate(() => document.fonts.ready);
+      for (const [label, area] of [
+        ["kyoto", hero(page)],
+        ["penguins", transfer(page)],
+      ] as const) {
+        const chart = area.locator(".interactive-chart");
+        await page.mouse.move(0, 0);
+        await chart.scrollIntoViewIfNeeded();
+        await expect(chart.locator(".static")).toHaveCount(1);
+        const before = await measureChartParts(chart);
+        await chart.hover();
+        await expect(chart.locator('.gg-plot-root[data-gg-ready="true"]')).toHaveCount(1, {
+          timeout: 60_000,
+        });
+        await expect(chart.locator(".static")).toHaveCount(0);
+        const after = await measureChartParts(chart);
+        expectBoxesWithinOnePx(before, after, `${label}@${String(size.width)}-${theme}`);
+      }
+    });
+  }
+}
+
+for (const theme of ["light", "dark"] as const) {
+  for (const viewport of [LAPTOP, DESKTOP]) {
+    test(`Kyoto hero renders full-width Tufte fidelity at ${String(viewport.width)}px in ${theme} mode`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.goto(`/?theme=${theme}`);
+      await page.evaluate(() => document.fonts.ready);
+      const svg = hero(page).locator(".interactive-chart svg:visible").first();
+      const metrics = await svg.evaluate((node) => {
+        const box = node.getBoundingClientRect();
+        const text = [...node.querySelectorAll("text")].map((el) => el.textContent ?? "");
+        const dottedRules = [...node.querySelectorAll("line")].filter(
+          (line) => line.getAttribute("stroke-dasharray") !== null,
+        ).length;
+        const openRings = [...node.querySelectorAll("circle")].filter(
+          (circle) => circle.getAttribute("fill") === "none",
+        ).length;
+        return { width: box.width, height: box.height, text, dottedRules, openRings };
       });
-      await expect(chart.locator(".static")).toHaveCount(0);
-      const after = await measureChartParts(chart);
-      expectBoxesWithinOnePx(before, after, `${label}@${String(size.width)}`);
-    }
-  });
+      expect(metrics.width / metrics.height).toBeGreaterThanOrEqual(2.3);
+      expect(metrics.dottedRules).toBeGreaterThanOrEqual(2);
+      expect(metrics.openRings).toBeGreaterThanOrEqual(2);
+      const joined = metrics.text.join(" | ");
+      for (const token of ["Apr 5", "Apr 15", "Apr 25", "median", "1323", "1409", "2023"]) {
+        expect(joined).toContain(token);
+      }
+      expect(joined).toContain("Kyoto cherry-blossom full-bloom date");
+    });
+  }
 }
 
 for (const viewport of [LAPTOP, DESKTOP]) {
-  test(`Kyoto hero renders full-width Tufte fidelity at ${String(viewport.width)}px`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(viewport);
-    await page.goto("/");
-    await page.evaluate(() => document.fonts.ready);
-    const svg = hero(page).locator(".interactive-chart svg:visible").first();
-    const metrics = await svg.evaluate((node) => {
-      const box = node.getBoundingClientRect();
-      const text = [...node.querySelectorAll("text")].map((el) => el.textContent ?? "");
-      const dottedRules = [...node.querySelectorAll("line")].filter(
-        (line) => line.getAttribute("stroke-dasharray") !== null,
-      ).length;
-      const openRings = [...node.querySelectorAll("circle")].filter(
-        (circle) => circle.getAttribute("fill") === "none",
-      ).length;
-      return { width: box.width, height: box.height, text, dottedRules, openRings };
-    });
-    expect(metrics.width / metrics.height).toBeGreaterThanOrEqual(2.3);
-    expect(metrics.dottedRules).toBeGreaterThanOrEqual(2);
-    expect(metrics.openRings).toBeGreaterThanOrEqual(2);
-    const joined = metrics.text.join(" | ");
-    for (const token of ["Apr 5", "Apr 15", "Apr 25", "median", "1323", "1409", "2023"]) {
-      expect(joined).toContain(token);
-    }
-    expect(joined).toContain("Kyoto cherry-blossom full-bloom date");
-  });
-
   test(`Penguins panel keeps balanced proportions at ${String(viewport.width)}px`, async ({
     page,
   }) => {
@@ -407,42 +419,46 @@ async function expectLoadedImage(chart: Locator): Promise<void> {
     .toBe(true);
 }
 
-for (const viewport of [DESKTOP, LAPTOP]) {
-  test(`benchmark charts never upscale past 1.0x intrinsic width and tabs align at ${viewport.width}px`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(viewport);
-    await page.goto("/");
-    await waitForHydration(page);
-    const area = section(page, "Benchmarks");
-    const tablistWidth = (await area.getByRole("tablist").boundingBox())!.width;
-    const tabs = area.getByRole("tab");
-    const tabCount = await tabs.count();
-    for (let index = 0; index < tabCount; index++) {
-      await tabs.nth(index).click();
-      const chart = area.locator("img.bench-chart-img:visible");
-      await expect(chart).toHaveCount(1);
-      await chart.scrollIntoViewIfNeeded();
-      await expectLoadedImage(chart);
-      const metrics = await chart.evaluate((image: HTMLImageElement) => {
-        const rect = image.getBoundingClientRect();
-        return {
-          renderedWidth: rect.width,
-          renderedHeight: rect.height,
-          intrinsicWidth: Number(image.getAttribute("width")),
-          intrinsicHeight: Number(image.getAttribute("height")),
-          naturalWidth: image.naturalWidth,
-        };
-      });
-      expect(metrics.intrinsicWidth).toBe(metrics.naturalWidth);
-      expect(metrics.renderedWidth).toBeLessThanOrEqual(metrics.intrinsicWidth + 0.5);
-      expect(Math.abs(tablistWidth - metrics.renderedWidth)).toBeLessThanOrEqual(1);
-      expect(
-        Math.abs(
-          metrics.renderedWidth / metrics.renderedHeight -
-            metrics.intrinsicWidth / metrics.intrinsicHeight,
-        ),
-      ).toBeLessThan(0.02);
-    }
-  });
+for (const theme of ["light", "dark"] as const) {
+  for (const viewport of [DESKTOP, LAPTOP, MOBILE]) {
+    test(`benchmark charts never upscale past 1.0x intrinsic width and tabs align at ${viewport.width}px in ${theme} mode`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.goto(`/?theme=${theme}`);
+      await waitForHydration(page);
+      const area = section(page, "Benchmarks");
+      const tablistWidth = (await area.getByRole("tablist").boundingBox())!.width;
+      const tabs = area.getByRole("tab");
+      const tabCount = await tabs.count();
+      for (let index = 0; index < tabCount; index++) {
+        await tabs.nth(index).click();
+        const chart = area.locator("img.bench-chart-img:visible");
+        await expect(chart).toHaveCount(1);
+        await chart.scrollIntoViewIfNeeded();
+        await expectLoadedImage(chart);
+        const metrics = await chart.evaluate((image: HTMLImageElement) => {
+          const rect = image.getBoundingClientRect();
+          return {
+            renderedWidth: rect.width,
+            renderedHeight: rect.height,
+            intrinsicWidth: Number(image.getAttribute("width")),
+            intrinsicHeight: Number(image.getAttribute("height")),
+            naturalWidth: image.naturalWidth,
+          };
+        });
+        expect(metrics.intrinsicWidth).toBe(metrics.naturalWidth);
+        expect(metrics.renderedWidth).toBeLessThanOrEqual(metrics.intrinsicWidth + 0.5);
+        if (viewport.width > MOBILE.width) {
+          expect(Math.abs(tablistWidth - metrics.renderedWidth)).toBeLessThanOrEqual(1);
+        }
+        expect(
+          Math.abs(
+            metrics.renderedWidth / metrics.renderedHeight -
+              metrics.intrinsicWidth / metrics.intrinsicHeight,
+          ),
+        ).toBeLessThan(0.02);
+      }
+    });
+  }
 }

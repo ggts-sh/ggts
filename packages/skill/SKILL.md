@@ -142,7 +142,7 @@ checks against a `DataProfile` —
 ```
 
 **Errors include `fix.example` — apply it at `path` and re-validate.**
-`validate(spec, { lint: true })` additionally returns advisories for
+`validate(spec, { lint: true })` also returns advisories for
 valid-but-questionable specs (line over unordered categories, >10 discrete or
 
 > 8 manual colors, ordinal color combined with continuous alpha, stacked
@@ -180,7 +180,7 @@ still require a mounted host's `ondiagnostic`.
 ## Interactions (host props / children, not PortableSpec fields)
 
 Opt-in host capabilities: `<Inspect />` for tooltips, crosshairs, and axis
-readouts (`crosshair="x"|"y"|"xy"|"none"` chooses guides independently of
+readouts (`crosshair="x"|"y"|"xy"|"none"` decouples guides from
 `mode`; `tooltip={false}` keeps crosshair guides and axis readouts with no
 tooltip card); `select` / `zoom` on `<GGPlot>`; legend emphasis and
 data-changing filter via `<GuideLegend channel="color" focus />` / `filter` or
@@ -217,7 +217,7 @@ writing interactive or linked-view code.
   guides, and each guide has a Markdown copy at `/guide/<slug>.md`.
 - Errors, warnings, and hints: `/guide/errors`; editions of the defaults:
   `/reference/schema#editions` (specs are stamped with the
-  current appearance edition, currently 4). Edits for a new version, newest
+  current appearance edition, 4). Edits for a new version, newest
   first: `/guide/changelog`, with the notes for 0.x in `/guide/upgrading`.
 - References in this skill — read the one that matches the task:
   [geoms-and-stats.md](references/geoms-and-stats.md) (all 49 geoms, 28 stats,

@@ -7,6 +7,7 @@ import { wcagViolations } from "./helpers/wcag";
 
 const WIDTHS = [375, 768, 1024, 1280, 1600] as const;
 const DESKTOP = { width: 1440, height: 900 };
+const LAPTOP = { width: 1280, height: 800 };
 const PHONE = { width: 375, height: 812 };
 
 const list = (page: Page, name = "Palettes") => page.getByRole("group", { name, exact: true });
@@ -329,7 +330,7 @@ test("the palettes page loads the chart code when the reader uses the list", asy
 });
 
 for (const mode of ["light", "dark"]) {
-  for (const viewport of [DESKTOP, PHONE]) {
+  for (const viewport of [DESKTOP, LAPTOP, PHONE]) {
     test(`the palettes pages have no WCAG AA violation at ${String(viewport.width)}px in ${mode} mode`, async ({
       page,
     }) => {
@@ -347,17 +348,21 @@ for (const mode of ["light", "dark"]) {
   }
 }
 
-test("palettes has no horizontal overflow at all five widths", async ({ page }) => {
-  for (const route of ["/palettes", "/palettes/ramps"]) {
-    await page.goto(route);
-    await waitForHydration(page);
-    for (const width of WIDTHS) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.waitForFunction(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-        undefined,
-        { timeout: 10_000 },
-      );
+for (const mode of ["light", "dark"] as const) {
+  test(`palettes has no horizontal overflow at all five widths in ${mode} mode`, async ({
+    page,
+  }) => {
+    for (const route of ["/palettes", "/palettes/ramps"]) {
+      await page.goto(`${route}?theme=${mode}`);
+      await waitForHydration(page);
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: width === 375 ? 812 : 800 });
+        await page.waitForFunction(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+          undefined,
+          { timeout: 10_000 },
+        );
+      }
     }
-  }
-});
+  });
+}

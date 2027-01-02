@@ -7,6 +7,11 @@ import { countScriptBytes } from "./helpers/scripts";
 import { wcagViolations } from "./helpers/wcag";
 
 const WIDTHS = [375, 768, 1024, 1280, 1600] as const;
+const MATRIX_VIEWPORTS = [
+  [1440, 900],
+  [1280, 800],
+  [375, 812],
+] as const;
 
 const GROUP_HEADINGS = [
   "Editorial and Publication",
@@ -188,50 +193,52 @@ test("switching themes before the live chart chunk finishes shows the static fal
 });
 
 for (const mode of ["light", "dark"] as const) {
-  test(`solarized cards use authentic grounds and pass WCAG AA text contrast in ${mode} mode`, async ({
-    page,
-  }) => {
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto(`/themes?theme=${mode}`);
+  for (const [width, height] of MATRIX_VIEWPORTS) {
+    test(`solarized cards use authentic grounds and pass WCAG AA text contrast at ${String(width)}px in ${mode} mode`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto(`/themes?theme=${mode}`);
 
-    const expectations = [
-      { label: "Solarized", name: "solarized", bg: "rgb(253, 246, 227)", dark: false },
-      { label: "Solarized 2", name: "solarized_2", bg: "rgb(238, 232, 213)", dark: false },
-      { label: "Solarized Dark", name: "solarizeddark", bg: "rgb(0, 43, 54)", dark: true },
-      { label: "Solarized 2 Dark", name: "solarized_2dark", bg: "rgb(7, 54, 66)", dark: true },
-    ];
+      const expectations = [
+        { label: "Solarized", name: "solarized", bg: "rgb(253, 246, 227)", dark: false },
+        { label: "Solarized 2", name: "solarized_2", bg: "rgb(238, 232, 213)", dark: false },
+        { label: "Solarized Dark", name: "solarizeddark", bg: "rgb(0, 43, 54)", dark: true },
+        { label: "Solarized 2 Dark", name: "solarized_2dark", bg: "rgb(7, 54, 66)", dark: true },
+      ];
 
-    for (const item of expectations) {
-      const chart = themeButton(page, item.label, item.name).locator(".chart");
-      const bg = await chart.evaluate((el) => getComputedStyle(el).backgroundColor);
-      expect(bg, item.name).toBe(item.bg);
-      if (item.dark) {
-        expect(relativeLuminance(bg), item.name).toBeLessThan(0.1);
+      for (const item of expectations) {
+        const chart = themeButton(page, item.label, item.name).locator(".chart");
+        const bg = await chart.evaluate((el) => getComputedStyle(el).backgroundColor);
+        expect(bg, item.name).toBe(item.bg);
+        if (item.dark) {
+          expect(relativeLuminance(bg), item.name).toBeLessThan(0.1);
+        }
+
+        const texts = await chart.evaluate((el) =>
+          [...el.querySelectorAll("svg text")].map((node) => {
+            const strip = node.closest(".gg-strip");
+            const stripRect = strip?.querySelector("rect");
+            return {
+              text: node.textContent ?? "",
+              fill: getComputedStyle(node).fill,
+              background:
+                stripRect === null || stripRect === undefined
+                  ? getComputedStyle(el).backgroundColor
+                  : getComputedStyle(stripRect).fill,
+            };
+          }),
+        );
+        expect(texts.length, item.name).toBeGreaterThan(5);
+        for (const entry of texts) {
+          expect(
+            contrastRatio(entry.fill, entry.background),
+            `${item.name} "${entry.text}" (${entry.fill} on ${entry.background})`,
+          ).toBeGreaterThanOrEqual(4.5);
+        }
       }
-
-      const texts = await chart.evaluate((el) =>
-        [...el.querySelectorAll("svg text")].map((node) => {
-          const strip = node.closest(".gg-strip");
-          const stripRect = strip?.querySelector("rect");
-          return {
-            text: node.textContent ?? "",
-            fill: getComputedStyle(node).fill,
-            background:
-              stripRect === null || stripRect === undefined
-                ? getComputedStyle(el).backgroundColor
-                : getComputedStyle(stripRect).fill,
-          };
-        }),
-      );
-      expect(texts.length, item.name).toBeGreaterThan(5);
-      for (const entry of texts) {
-        expect(
-          contrastRatio(entry.fill, entry.background),
-          `${item.name} "${entry.text}" (${entry.fill} on ${entry.background})`,
-        ).toBeGreaterThanOrEqual(4.5);
-      }
-    }
-  });
+    });
+  }
 }
 
 test("Escape closes the tooltip of the live workbench chart", async ({ page }) => {
@@ -254,10 +261,7 @@ test("Escape closes the tooltip of the live workbench chart", async ({ page }) =
 });
 
 for (const mode of ["light", "dark"]) {
-  for (const [width, height] of [
-    [1440, 900],
-    [375, 812],
-  ] as const) {
+  for (const [width, height] of MATRIX_VIEWPORTS) {
     test(`the themes page has no WCAG AA violation at ${String(width)}px in ${mode} mode`, async ({
       page,
     }) => {
@@ -284,19 +288,21 @@ for (const mode of ["light", "dark"]) {
   }
 }
 
-test("themes has no horizontal overflow at all five widths", async ({ page }) => {
-  await page.goto("/themes?theme=light");
-  await expect(page.getByRole("heading", { name: "Editorial and Publication" })).toBeVisible();
+for (const mode of ["light", "dark"] as const) {
+  test(`themes has no horizontal overflow at all five widths in ${mode} mode`, async ({ page }) => {
+    await page.goto(`/themes?theme=${mode}`);
+    await expect(page.getByRole("heading", { name: "Editorial and Publication" })).toBeVisible();
 
-  for (const width of WIDTHS) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.waitForFunction(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-      undefined,
-      { timeout: 10_000 },
-    );
-  }
-});
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: width === 375 ? 812 : 800 });
+      await page.waitForFunction(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+        undefined,
+        { timeout: 10_000 },
+      );
+    }
+  });
+}
 
 test("a theme card has a visible focus ring, border, and active highlight in forced colors", async ({
   page,

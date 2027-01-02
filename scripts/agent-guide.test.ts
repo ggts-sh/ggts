@@ -101,14 +101,21 @@ describe("Agent sandboxes", () => {
     const shell = blocks.filter((block) => block.language === "sh").map((block) => block.source);
     expect(shell.length).toBeGreaterThan(5);
     for (const line of shell.join("\n").split("\n"))
-      expect(line).toMatch(/^(?:mkdir|cp|bun|bunx|claude|curl|docker|export|\. |[A-Z_]+=| {2}\S)/);
+      expect(line).toMatch(
+        /^(?:mkdir|cp|bun|bunx|ggts|claude|curl|docker|export|\. |[A-Z_]+=| {2}\S)/,
+      );
   });
 
-  it("uses Bun, and links the schema, the index, and the diagnostics", () => {
+  it("runs the container on Node 24 for ggts and links the schema, index, and diagnostics", () => {
+    const dockerfile = blocks.find((block) => block.language === "dockerfile")?.source ?? "";
+    expect(dockerfile).toContain("FROM node:24-slim");
+    expect(dockerfile).not.toContain("FROM oven/bun");
+    expect(dockerfile).toContain("npm install -g @anthropic-ai/claude-code @ggts-sh/cli@");
     const code = blocks.map((block) => block.source).join("\n");
-    expect(code).not.toMatch(/\b(?:npm|npx|pnpm|yarn)\b/);
-    expect(code).toContain("bunx ggts check chart.json");
-    expect(code).toContain("bunx ggts render chart.json > chart.svg");
+    expect(code).not.toMatch(/\b(?:npx|pnpm|yarn)\b/);
+    expect(code).not.toContain("bunx ggts");
+    expect(code).toContain("ggts check chart.json");
+    expect(code).toContain("ggts render chart.json > chart.svg");
     for (const href of ["/schema/v1.json", "/llms.txt", "/guide/errors"])
       expect(html).toContain(`href="${href}"`);
   });

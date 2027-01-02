@@ -57,7 +57,7 @@ describe("theme roles, editions, and counts stay in sync with schema", () => {
   const productThemeCount = THEME_NAMES.filter((name) => name !== "test").length;
 
   it("SKILL.md and references/themes.md state CURRENT_EDITION", () => {
-    expect(skill).toContain(`appearance edition, currently ${CURRENT_EDITION}`);
+    expect(skill).toContain(`appearance edition, ${CURRENT_EDITION}`);
     expect(themes).toContain(`edition: ${CURRENT_EDITION}`);
   });
 

@@ -52,7 +52,7 @@ Two rules worth keeping in working memory:
   `<ScaleXLog10/>`. The `gg()` builder chains the same names:
   `gg(rows, aes({ x: "flipper", y: "mass" })).geomPoint({ alpha: 0.7 }).scaleXLog10().spec()`.
 - Temporal: ISO dates/date-times, four-digit-year strings, year-months, and
-  year-quarters infer time automatically. Ambiguous ordered dates need
+  year-quarters infer time. Ambiguous ordered dates need
   `"parse": "dmy"` or `"mdy"`; force `{"type": "band"}` for year-like
   identifiers; never preprocess dates into indexes. Spec-driven time scales
   also need `installTemporal()` or `registerAll()` — see Registration.

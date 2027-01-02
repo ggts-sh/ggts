@@ -44,7 +44,7 @@ Options on any position scale (`PositionScaleSpec`):
 | `naValue`          | number or null (default)                                    | Substitute for missing positional values, after OOB, before transform                                                                                                                         |
 | `guide`            | GuideSpec                                                   | Axis styling; band axes accept BandAxisGuideSpec                                                                                                                                              |
 
-Helper functions additionally accept `limits` as authoring sugar for `domain`
+Helper functions also accept `limits` as authoring sugar for `domain`
 (supplying both throws). `scaleXReverse`/`scaleYReverse` omit the `transform`
 and `reverse` options by type. Binned integer ids stay private; guides and
 events use semantic values.
@@ -135,9 +135,9 @@ install both. Categorical x/y axes also need `registerBandGuide()`.
 - **numeric-style** (size, linewidth, alpha): sequential, ordinal, binned,
   manual, identity — numeric output ranges instead of colors, identity
   transform only. `sizeUnit` applies to size only (alpha's schema drops it so
-  it cannot no-op silently). Manual domain/range length mismatch is
+  it cannot become a no-op). Manual domain/range length mismatch is
   `style-manual-domain-range`. Extra size helpers: `scaleSizeArea` /
-  `scale_size_area` (area-true scaling, ggplot2's recommended default),
+  `scale_size_area` (area-true scaling, the recommended default in ggplot2),
   `scaleSizeBinnedArea` / `scale_size_binned_area`, and `scaleRadius` /
   `scale_radius`. Bare ggplot2 names `scale_size`, `scale_linewidth`,
   `scale_alpha` alias the continuous helpers.
@@ -186,7 +186,7 @@ binding-identical ggplot2 snake_case twin, and every Color helper has a
 binding-identical Colour twin: `scaleXLog10` is `scale_x_log10`;
 `scaleColourBrewer` is `scaleColorBrewer` is `scale_color_brewer` is
 `scale_colour_brewer`. Brewer/Distiller/Fermenter and Viridis helpers accept
-ggplot2's `palette`/`option` (maps to `scheme`) and `direction` (`-1` sets
+the `palette`/`option` arguments from ggplot2 (map to `scheme`) and `direction` (`-1` sets
 `reverse: true`).
 
 ```svelte fragment
@@ -379,8 +379,8 @@ calendar legend labels.
 | `weekStart`                     | Weekday for week boundaries; default `monday`                                                                                                                                                                               |
 
 **Precedence**: explicit `breaks` outrank `dateBreaks`; `dateLabels` outranks
-`labels`. Authored labels are preserved with a diagnostic — never silently
-rotated, thinned, or truncated. Automatic temporal labels use measured panel
+`labels`. Authored labels are preserved with a diagnostic, without
+rotation, thinning, or truncation. Automatic temporal labels use measured panel
 extent and calendar boundaries; inspect `model.guidePlans` for the selected
 interval and labels.
 

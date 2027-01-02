@@ -20,7 +20,7 @@ specs so later default improvements never restyle existing stamped specs.
 - **Edition 3 (web-native `default`):** separated `default` from `hrbr` with a
   `system-ui` font stack, `fontWeight: 400`, `titleWeight: 600`,
   `subtitleWeight: 400`, muted `subtitleColor: "#4d4d4d"` (derives from
-  `axisText` overrides unless `subtitleColor` is set explicitly),
+  `axisText` overrides unless `subtitleColor` is set),
   `captionSize: 11`, dotted y-only grid (`gridX: false`,
   `gridDasharray: "2 4"`), and `axisLineX: true`. SVG output sets
   `font-variant-numeric="tabular-nums"`.
@@ -108,8 +108,8 @@ restyle without re-rendering):
   - `captionPosition`: `"plot"` (default, aligns to the outer figure) or
     `"panel"` (aligns to the panel grid).
   - `captionAlign`: `"left"` (edition-4 web default) or `"right"` (edition-3
-    and print-parity themes). Titles, subtitles, and captions wrap losslessly
-    into measured SVG lines within their selected boundary across headless,
+    and print-parity themes). Titles, subtitles, and captions wrap into measured
+    SVG lines without dropping text within their selected boundary across headless,
     React, and Svelte renderers.
   - `yTitlePosition`: `"rotated"` (default, vertical title beside the y-axis)
     or `"top"` (horizontal title above the panel grid and any top facet strips;

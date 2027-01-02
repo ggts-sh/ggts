@@ -85,7 +85,7 @@ Components: `Facet` (full `FacetInput` surface), `FacetWrap` (`field`,
 `ncol?`, `scales?`, `strip?`), `FacetGrid` (`rows?`, `cols?`, `scales?`,
 `strip?`). `field`/`rows`/`cols` accept a bare string or
 `{ field, levels?, labels? }` for authored panel order and strip text. Wrap
-form is mutually exclusive with rows/cols; a bare `<Facet/>` fails validate
+form conflicts with rows/cols; a bare `<Facet/>` fails validate
 with `facet-form-missing`.
 
 ```json fragment
@@ -117,7 +117,7 @@ independent charts into a dashboard:
   A fixed height stretches the panel ratio as the container grows.
 - Intentional strips (sparklines, event bands) set `theme.panelAspect: "free"`.
   The escape is a theme field; there is no host `aspect` prop. Without it,
-  renders warn non-blockingly with `panel-aspect-extreme` when a panel exceeds
+  renders emit a non-blocking warning with `panel-aspect-extreme` when a panel exceeds
   4:1 or falls under 0.25:1, and `panel-height-share-low` when the panel gets
   under half the plot height. Fixed, sf, and radial coordinates are excluded.
 - Choose panel spans from density and which charts readers compare. Repetition
@@ -178,7 +178,7 @@ channel). `<GuideLegend channel="color" position="bottom"/>` assembles
   direct labels where practical, or reduce the series/small-multiple structure.
   Keep labels readable; change the content or layout before shrinking text.
 - Multi-layer discrete guides that map the same field with compatible scale and
-  guide settings merge automatically into one legend with composite keys. Keep
+  guide settings merge into one legend with composite keys. Keep
   shared titles/positions/directions aligned so parallel guides merge instead
   of triggering `unmerged-parallel-guides`, and omit embedded Unicode shapes or
   line-style tags from legend labels (`unicode-shape-in-legend-label`).
@@ -192,7 +192,7 @@ channel). `<GuideLegend channel="color" position="bottom"/>` assembles
   `color`, `fill`, `size`, `linewidth`, `alpha`, `shape`, `linetype`. The
   spec type is re-exported from `@ggts-sh/svelte` as `LabsSpec`.
   Give each text field one role: title names what the chart shows (measure and
-  scope) cleanly rather than narrating conclusions or selling numbers; optional
+  scope) rather than narrating conclusions or selling numbers; optional
   subtitle adds brief contextual scope (population, period, or units) rather
   than a list of caveats; caption carries only a source credit or required
   legal note. Omit the caption unless attribution or a required disclaimer is
@@ -202,7 +202,7 @@ channel). `<GuideLegend channel="color" position="bottom"/>` assembles
   Default tooltips and humanized axis/legend titles also read from `labs`, so
   concise field labels improve both chart chrome and tooltip content.
 - **Heading alignment, wrapping, and horizontal y-axis titles:** titles,
-  subtitles, and captions wrap losslessly into measured SVG lines at narrow
+  subtitles, and captions wrap into measured SVG lines at narrow
   widths across headless, React, and Svelte renderers. Control alignment with
   `theme.titlePosition` (`"panel"` default | `"plot"`), `theme.captionPosition`
   (`"plot"` default | `"panel"`), and `theme.captionAlign` (`"left"` in the
