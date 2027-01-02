@@ -4,12 +4,13 @@
     scaleAlphaDate,
     type TemporalNumericStyleScaleOptions,
   } from "@ggts-sh/spec";
-  import "@ggts-sh/core/temporal";
+  import { installTemporal } from "@ggts-sh/core";
   import {
     createPlotLayer,
     definedProps,
   } from "../layers/plot-layer.svelte.js";
 
+  installTemporal();
   const props: TemporalNumericStyleScaleOptions = $props();
   createPlotLayer("scale", () => scaleAlphaDate(definedProps(props)));
 </script>

@@ -118,8 +118,11 @@ describe("renderShell", () => {
     expect(renderShell(date)).toContain(
       'import { scaleXDate, type TemporalScaleOptions } from "@ggts-sh/spec";',
     );
-    expect(renderShell(date)).toContain('import "@ggts-sh/core/temporal";');
-    expect(src).not.toContain('import "@ggts-sh/core/temporal";');
+    expect(renderShell(date)).toContain('import { installTemporal } from "@ggts-sh/core";');
+    expect(renderShell(date)).toContain("  installTemporal();");
+    expect(renderShell(date)).not.toContain('import "@ggts-sh/core/temporal";');
+    expect(src).not.toContain("installTemporal");
+    expect(src).not.toContain("@ggts-sh/core/temporal");
   });
 
   it("every script line of every generated shell is ≤ printWidth 80", () => {

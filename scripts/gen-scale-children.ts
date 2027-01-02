@@ -56,8 +56,9 @@ export function renderShell(spec: ShellSpec): string {
       `  } from "@ggts-sh/spec";`,
     ].join("\n");
   }
-  const temporalImport = spec.optionsType.startsWith("Temporal")
-    ? `  import "@ggts-sh/core/temporal";`
+  const isTemporal = spec.optionsType.startsWith("Temporal");
+  const temporalImport = isTemporal
+    ? `  import { installTemporal } from "@ggts-sh/core";`
     : undefined;
   // Long Omit annotations exceed printWidth; wrap the `= $props()` assignment.
   const propsSingle = `  const props: ${spec.optionsType} = $props();`;
@@ -81,6 +82,7 @@ export function renderShell(spec: ShellSpec): string {
     ...(temporalImport === undefined ? [] : [temporalImport]),
     factoryImport,
     ``,
+    ...(isTemporal ? [`  installTemporal();`] : []),
     propsBlock,
     createCall,
     `</script>`,

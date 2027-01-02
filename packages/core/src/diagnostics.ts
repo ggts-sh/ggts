@@ -75,6 +75,10 @@ export const ADVISORY_CATALOG = {
     summary:
       "A four-digit string field was inferred as calendar years; a discrete override is available.",
   },
+  "temporal-runtime-missing": {
+    summary:
+      "A date field rendered without the temporal runtime; call installTemporal() or render a date scale for full date parsing and calendar ticks.",
+  },
   "temporal-inference-ambiguous": {
     summary: "A date-like field remained discrete because multiple date orders matched.",
   },

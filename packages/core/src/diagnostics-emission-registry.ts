@@ -123,6 +123,7 @@ export const ADVISORY_EMISSION_REGISTRY = {
   "palette-inferred": { channel: "advisory" },
   "canvas-auto": { channel: "advisory" },
   "temporal-year-inferred": { channel: "advisory" },
+  "temporal-runtime-missing": { channel: "advisory" },
   "temporal-inference-ambiguous": { channel: "advisory" },
   "temporal-inference-invalid": { channel: "advisory" },
   "band-labels-wrapped": { channel: "advisory" },

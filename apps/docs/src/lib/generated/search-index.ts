@@ -22874,6 +22874,16 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["temporal-parse-failed"],
   },
   {
+    id: "diagnostic:hint:temporal-runtime-missing",
+    kind: "diagnostic",
+    title: "temporal-runtime-missing · hint",
+    summary:
+      "A date field rendered without the temporal runtime; call installTemporal() or render a date scale for full date parsing and calendar ticks.",
+    href: "/guide/errors#temporal-runtime-missing",
+    keywords: ["hint"],
+    exact: ["temporal-runtime-missing"],
+  },
+  {
     id: "diagnostic:warning:temporal-values-censored",
     kind: "diagnostic",
     title: "temporal-values-censored · warning",
