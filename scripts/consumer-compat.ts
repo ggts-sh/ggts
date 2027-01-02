@@ -2,9 +2,9 @@
  * Packed consumer compatibility harness — pack publishable packages, write a
  * clean SvelteKit fixture, install, check, and build.
  *
- * Pure planning: consumer-compat-plan.ts. Fixtures: consumer-compat-fixture.ts.
+ * Command planning: consumer-compat-plan.ts. Fixtures: consumer-compat-fixture.ts.
  */
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { spawn, spawnSync } from "node:child_process";
@@ -37,8 +37,53 @@ export { fixtureManifest, writeConsumerFixture } from "./consumer-compat-fixture
 
 interface CommandResult {
   readonly status: number | null;
+  readonly signal: NodeJS.Signals | null;
+  readonly error?: Error;
   readonly stdout: string;
   readonly stderr: string;
+}
+
+export function formatCommandFailure(
+  label: string,
+  invocation: { readonly command: string; readonly args: readonly string[] },
+  result: {
+    readonly status: number | null;
+    readonly signal?: NodeJS.Signals | null;
+    readonly error?: Error;
+  },
+): string {
+  const details: string[] = [];
+  if (result.error !== undefined) {
+    const code =
+      "code" in result.error &&
+      (typeof result.error.code === "string" || typeof result.error.code === "number")
+        ? String(result.error.code)
+        : undefined;
+    details.push(
+      code === undefined
+        ? `error: ${result.error.message}`
+        : `error ${code}: ${result.error.message}`,
+    );
+  }
+  details.push(`exit ${String(result.status)}`);
+  if (result.signal !== undefined && result.signal !== null) {
+    details.push(`signal ${result.signal}`);
+  }
+  return `${label} failed (${details.join(", ")}) for ${invocation.command} ${JSON.stringify(invocation.args)}`;
+}
+
+function assertCommandSucceeded(
+  label: string,
+  invocation: { readonly command: string; readonly args: readonly string[] },
+  result: {
+    readonly status: number | null;
+    readonly signal?: NodeJS.Signals | null;
+    readonly error?: Error;
+  },
+): void {
+  if (result.error === undefined && result.status === 0) return;
+  const message = formatCommandFailure(label, invocation, result);
+  throw new Error(message, result.error === undefined ? undefined : { cause: result.error });
 }
 
 function runCommand(
@@ -47,7 +92,7 @@ function runCommand(
   cwd: string,
   input: string | undefined,
 ): Promise<CommandResult> {
-  return new Promise((resolveResult, reject) => {
+  return new Promise((resolveResult) => {
     const child = spawn(command, args, {
       cwd,
       stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
@@ -61,9 +106,11 @@ function runCommand(
     child.stderr?.setEncoding("utf8").on("data", (chunk: string) => {
       stderr += chunk;
     });
-    child.on("error", reject);
-    child.on("close", (status) => {
-      resolveResult({ status, stdout, stderr });
+    child.on("error", (error) => {
+      resolveResult({ status: null, signal: null, error, stdout, stderr });
+    });
+    child.on("close", (status, signal) => {
+      resolveResult({ status, signal, stdout, stderr });
     });
     child.stdin?.end(input);
   });
@@ -76,8 +123,7 @@ async function run(consumer: string, step: CommandStep, cwd: string, root: strin
   console.log(`consumer-compat (${consumer}): ${step.label}`);
   if (result.stdout && step.expect === undefined) process.stdout.write(result.stdout);
   if (result.stderr) process.stderr.write(result.stderr);
-  if (result.status !== 0)
-    throw new Error(`${consumer}: ${step.label} failed with exit ${String(result.status)}`);
+  assertCommandSucceeded(`${consumer}: ${step.label}`, invocation, result);
   if (step.expect !== undefined && !result.stdout.includes(step.expect)) {
     throw new Error(
       `${consumer}: ${step.label} output did not include ${JSON.stringify(step.expect)}`,
@@ -102,9 +148,7 @@ function verifyPackageManagerVersion(
     shell: false,
   });
   if (result.stderr) process.stderr.write(result.stderr);
-  if (result.status !== 0) {
-    throw new Error(`${packageManager} version check failed with exit ${String(result.status)}`);
-  }
+  assertCommandSucceeded(`${packageManager} version check`, invocation, result);
   const actualVersion = result.stdout.trim();
   if (
     expectedVersion !== undefined &&
@@ -140,7 +184,7 @@ function pack(root: string, artifacts: string): string[] {
       stdio: "inherit",
       shell: false,
     });
-    if (result.status !== 0) throw new Error(`packing packages/${packageDirectory} failed`);
+    assertCommandSucceeded(`packing packages/${packageDirectory}`, invocation, result);
   }
   const tarballs = packageTarballNames(versions).map((name) => join(artifacts, name));
   for (const tarball of tarballs) {
@@ -156,7 +200,8 @@ async function main(): Promise<void> {
     throw new Error(`unknown package manager: ${packageManager}`);
   }
   const root = resolve(import.meta.dir, "..");
-  const temporaryRoot = mkdtempSync(join(tmpdir(), "ggsvelte-compat-"));
+  // Expand Windows 8.3 short names (e.g. RUNNER~1) so cwd matches Vite's canonical paths.
+  const temporaryRoot = realpathSync.native(mkdtempSync(join(tmpdir(), "ggsvelte-compat-")));
   const artifacts = join(temporaryRoot, "packed artifacts");
   const fixture = join(temporaryRoot, "consumer space ü");
   mkdirSync(artifacts, { recursive: true });
