@@ -4,7 +4,7 @@
  *
  * Command planning: consumer-compat-plan.ts. Fixtures: consumer-compat-fixture.ts.
  */
-import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { spawn, spawnSync } from "node:child_process";
@@ -200,7 +200,8 @@ async function main(): Promise<void> {
     throw new Error(`unknown package manager: ${packageManager}`);
   }
   const root = resolve(import.meta.dir, "..");
-  const temporaryRoot = mkdtempSync(join(tmpdir(), "ggsvelte-compat-"));
+  // Expand Windows 8.3 short names (e.g. RUNNER~1) so cwd matches Vite's canonical paths.
+  const temporaryRoot = realpathSync.native(mkdtempSync(join(tmpdir(), "ggsvelte-compat-")));
   const artifacts = join(temporaryRoot, "packed artifacts");
   const fixture = join(temporaryRoot, "consumer space ü");
   mkdirSync(artifacts, { recursive: true });
