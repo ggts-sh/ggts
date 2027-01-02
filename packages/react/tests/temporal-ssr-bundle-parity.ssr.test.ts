@@ -1,6 +1,6 @@
 /**
- * Parity between unbundled Node.js/Bun SSR and `bun build` output for
- * `@ggts-sh/react` and `@ggts-sh/react/lean` (#2389).
+ * Bare-import check for `@ggts-sh/react` and `@ggts-sh/react/lean`, plus parity
+ * between unbundled Node.js SSR and `bun build` output for `@ggts-sh/react` (#2389).
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { spawnSync } from "node:child_process";

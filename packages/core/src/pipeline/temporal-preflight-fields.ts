@@ -7,10 +7,13 @@ import {
 } from "@ggts-sh/spec";
 import { kindReducesFullValue } from "@ggts-sh/spec/temporal-core";
 
-import type { CellValue, ColumnTable } from "../table.js";
-import { getTemporalRuntime } from "../temporal-runtime.js";
+import type { ColumnTable } from "../table.js";
 import { requireTemporalSupport } from "../temporal-support-registry.js";
 
+import {
+  throwRequestedTemporalMissingRuntime,
+  tryReportRuntimeMissing,
+} from "./temporal-date-like.js";
 import type { PositionConversionContext } from "./temporal-position.js";
 import {
   assertTemporalConfiguration,
@@ -88,6 +91,7 @@ function assertRequestedTemporal(input: {
   const acceptsCyclicalValue =
     kindReducesFullValue(conversion.requestedKind) && columnAcceptsTimeOfDay(table, field);
   if (!conversion.requestedTime || decision.status === "temporal" || acceptsCyclicalValue) return;
+  throwRequestedTemporalMissingRuntime(input);
   const candidates =
     decision.candidates.length > 0 ? ` Candidates: ${decision.candidates.join(", ")}.` : "";
   const message = `The ${axis} scale requests temporal values, but field "${field}" could not be parsed strictly.${candidates} Set scales.${axis}.parse explicitly or use type: "band".`;
@@ -145,85 +149,6 @@ function assertTemporalKind(input: {
   });
 }
 
-const YEAR_RE = /^\d{4}$/;
-const YM_RE = /^\d{4}[-/.](?:0?[1-9]|1[0-2])$/;
-const MY_RE = /^(?:0?[1-9]|1[0-2])[-/.]\d{4}$/;
-const YQ_RE = /^\d{4}[-/.]?Q[1-4]$/i;
-const DASH_YMD_PREFIX_RE = /^\d{4}-\d{2}-\d{2}/;
-const ORDERED_DATE_RE =
-  /^(?:\d{4}([-/.])\d{1,2}\1\d{1,2}|\d{1,2}([-/.])\d{1,2}\2\d{4})(?:[T ]\d{2}:\d{2}(?::\d{2})?)?$/;
-const DATE_LIKE_PATTERNS = [YEAR_RE, YM_RE, MY_RE, YQ_RE, ORDERED_DATE_RE] as const;
-
-function matchesDateLikePattern(pattern: RegExp, value: string): boolean {
-  if (pattern === ORDERED_DATE_RE && value.includes("-") && DASH_YMD_PREFIX_RE.test(value)) {
-    return false;
-  }
-  return pattern.test(value);
-}
-
-function looksLikeTemporalStrings(raw: readonly CellValue[]): boolean {
-  let nonNullCount = 0;
-  let matching: readonly RegExp[] = DATE_LIKE_PATTERNS;
-  for (const value of raw) {
-    if (value === null || value === undefined) continue;
-    if (typeof value !== "string") return false;
-    nonNullCount++;
-    matching = matching.filter((pattern) => matchesDateLikePattern(pattern, value));
-    if (matching.length === 0) return false;
-  }
-  return nonNullCount > 0;
-}
-
-function reportRuntimeMissing(input: {
-  table: ColumnTable;
-  axis: Axis;
-  field: string;
-  conversion: PositionConversionContext;
-  decision: TemporalDecision;
-  outputs: PreflightOutputs;
-}): boolean {
-  const { table, axis, field, conversion, decision, outputs } = input;
-  if (conversion.parser !== "auto" || getTemporalRuntime() !== null) return false;
-  const leanTemporal = decision.status === "temporal";
-  if (!leanTemporal && !looksLikeTemporalStrings(table.column(field))) return false;
-  const scaleComponent = `<Scale${axis.toUpperCase()}Date />`;
-  const chosen = leanTemporal
-    ? `field "${field}" rendered on a lean time scale without calendar tick formatting`
-    : `field "${field}" remained discrete because the temporal runtime is not loaded`;
-  const howToOverride = leanTemporal
-    ? `Call installTemporal() or render ${scaleComponent} for calendar-aware ticks and formatting.`
-    : `Call installTemporal() or render ${scaleComponent} to parse date strings, or use scale${axis.toUpperCase()}Discrete() to keep them categorical.`;
-  outputs.advisories.push({
-    code: "temporal-runtime-missing",
-    path: `scales.${axis}`,
-    chosen,
-    howToOverride,
-  });
-  outputs.diagnostics.push({
-    code: "temporal-runtime-missing",
-    severity: "advisory",
-    path: `/scales/${axis}`,
-    problem: leanTemporal
-      ? `Field "${field}" used lean date parsing without the temporal runtime.`
-      : `Field "${field}" matches a date format, but the temporal runtime is not loaded.`,
-    cause: "The chart did not call installTemporal() or render a date scale component.",
-    fixes: [
-      { description: `Call installTemporal() before rendering or render ${scaleComponent}.` },
-      ...(leanTemporal
-        ? []
-        : [
-            {
-              description: "Keep the values as discrete categories.",
-              portable: { scales: { [axis]: { type: "band" as const } } },
-              typescript: `.scale${axis.toUpperCase()}Discrete()`,
-            },
-          ]),
-    ],
-    documentationUrl: temporalPreflightDocs("temporal-runtime-missing"),
-  });
-  return true;
-}
-
 function reportInference(input: {
   table: ColumnTable;
   axis: Axis;
@@ -232,7 +157,7 @@ function reportInference(input: {
   decision: TemporalDecision;
   outputs: PreflightOutputs;
 }): void {
-  if (reportRuntimeMissing(input)) return;
+  if (tryReportRuntimeMissing(input)) return;
   const { axis, field, conversion, decision, outputs } = input;
   if (
     conversion.parser === "auto" &&

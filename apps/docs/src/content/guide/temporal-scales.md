@@ -53,7 +53,8 @@ at render time.
 
 ## Load the date code
 
-Temporal parsing code loads when the chart renders a date scale component. Without a date scale
+Rendering a date scale component (`ScaleXDate`, `ScaleXDatetime`, or another date scale) calls
+`installTemporal()` and installs temporal support for the current runtime. Without a date scale
 component, call `installTemporal()` before the first render.
 
 ```ts fragment

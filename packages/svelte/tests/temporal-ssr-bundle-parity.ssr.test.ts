@@ -1,6 +1,6 @@
 /**
- * Parity between unbundled SSR and bundled Vite output for `@ggts-sh/svelte`
- * and `@ggts-sh/svelte/lean` (#2389).
+ * Bare-import check for `@ggts-sh/svelte` and `@ggts-sh/svelte/lean`, plus
+ * parity between unbundled SSR and bundled Vite SSR output for `@ggts-sh/svelte` (#2389).
  */
 import { afterEach, describe, expect, it } from "vitest";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
@@ -12,6 +12,7 @@ import { build } from "vite";
 import { getTemporalRuntime } from "../../core/dist/temporal-runtime.js";
 import { render } from "svelte/server";
 import { GGPlot, GeomLine, ScaleXDate, installTemporal } from "../src/lib/index.js";
+import * as lean from "../src/lib/lean.js";
 
 const svelteRoot = resolve(import.meta.dirname, "..");
 const tempDirs: string[] = [];
@@ -108,6 +109,7 @@ describe("Svelte temporal SSR and bundle parity (#2389)", () => {
     void GeomLine;
     void ScaleXDate;
     void installTemporal;
+    void lean;
     expect(getTemporalRuntime()).toBeNull();
   });
 

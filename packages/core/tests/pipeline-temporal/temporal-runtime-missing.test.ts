@@ -97,6 +97,12 @@ describe("temporal-runtime-missing advisory (#2389)", () => {
     ["mixed year and text", ["1835", "bad"]],
     ["mixed iso and text", ["2026-03-04", "bad"]],
     ["invalid iso dash date", ["2024-99-99", "2024-99-98"]],
+    ["invalid slash date", ["2024/99/99", "2024/99/98"]],
+    ["impossible calendar date", ["2024/02/30", "2024/02/28"]],
+    ["invalid time bounds", ["2024/03/04 99:99", "2024/03/05 25:60"]],
+    ["mixed date orders", ["2026/03/04", "04/03/2026"]],
+    ["mixed date and datetime", ["23/04/2024", "24/04/2024 10:30"]],
+    ["single-digit dash date mixed with slash date", ["2024-3-4", "23/04/2024"]],
   ])("does not emit temporal-runtime-missing for %s", (_label, values) => {
     const model = runPipeline(
       gg(
@@ -108,6 +114,97 @@ describe("temporal-runtime-missing advisory (#2389)", () => {
       size,
     );
     expect(model.advisories.some((entry) => entry.code === "temporal-runtime-missing")).toBe(false);
+  });
+
+  it("recommends the matching datetime or time scale component", () => {
+    const isoDatetime = runPipeline(
+      gg(
+        [
+          { x: "2026-03-04T09:30:00Z", y: 1 },
+          { x: "2026-03-05T09:30:00Z", y: 2 },
+        ],
+        aes({ x: "x", y: "y" }),
+      )
+        .geomLine()
+        .spec(),
+      size,
+    );
+    expect(
+      isoDatetime.advisories.find((entry) => entry.code === "temporal-runtime-missing")
+        ?.howToOverride,
+    ).toContain("<ScaleXDatetime />");
+
+    const orderedDatetime = runPipeline(
+      gg(
+        [
+          { x: "23/04/2024 10:30", y: 1 },
+          { x: "24/04/2024 10:30", y: 2 },
+        ],
+        aes({ x: "x", y: "y" }),
+      )
+        .geomLine()
+        .spec(),
+      size,
+    );
+    expect(
+      orderedDatetime.advisories.find((entry) => entry.code === "temporal-runtime-missing")
+        ?.howToOverride,
+    ).toContain("<ScaleXDatetime />");
+
+    const timeScale = runPipeline(
+      gg(
+        [
+          { x: "2026-03-04T09:30:00Z", y: 1 },
+          { x: "2026-03-05T09:30:00Z", y: 2 },
+        ],
+        aes({ x: "x", y: "y" }),
+      )
+        .geomLine()
+        .scaleXTime()
+        .spec(),
+      size,
+    );
+    expect(
+      timeScale.advisories.find((entry) => entry.code === "temporal-runtime-missing")
+        ?.howToOverride,
+    ).toContain("<ScaleXTime />");
+  });
+
+  it("notes ambiguity and parse option for ambiguous ordered dates", () => {
+    const model = runPipeline(
+      gg(
+        [
+          { x: "03/04/2024", y: 1 },
+          { x: "04/05/2024", y: 2 },
+        ],
+        aes({ x: "x", y: "y" }),
+      )
+        .geomLine()
+        .spec(),
+      size,
+    );
+    const advisory = model.advisories.find((entry) => entry.code === "temporal-runtime-missing");
+    expect(advisory?.chosen).toContain("ambiguous");
+    expect(advisory?.howToOverride).toContain("installTemporal()");
+    expect(advisory?.howToOverride).toContain("parse");
+  });
+
+  it("names installTemporal() when scaleXDate() fails on unparsed date-like strings without runtime", () => {
+    expect(() =>
+      runPipeline(
+        gg(
+          [
+            { x: "1835", y: 1 },
+            { x: "2026", y: 2 },
+          ],
+          aes({ x: "x", y: "y" }),
+        )
+          .geomLine()
+          .scaleXDate()
+          .spec(),
+        size,
+      ),
+    ).toThrow(/installTemporal\(\)/);
   });
 
   it("does not emit temporal-runtime-missing when scaleXDiscrete is explicit", () => {
