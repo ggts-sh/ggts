@@ -63,6 +63,7 @@
 
 <style>
   a {
+    position: relative;
     display: grid;
     overflow: hidden;
     border: 1px solid var(--site-line);
