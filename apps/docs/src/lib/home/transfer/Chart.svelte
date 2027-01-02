@@ -3,6 +3,7 @@
     GeomPoint,
     GeomSmooth,
     GGPlot,
+    GuideLegend,
     Inspect,
     Labs,
     ScaleColorBrewer,
@@ -14,7 +15,6 @@
 <GGPlot
   data={palmerPenguins}
   aes={{ x: "flipperLengthMm", y: "bodyMassG", color: "species" }}
-  height={480}
 >
   <GeomPoint alpha={0.7} />
   <GeomSmooth method="lm" se={false} />
@@ -22,13 +22,14 @@
     palette="Dark2"
     domain={["Adelie", "Chinstrap", "Gentoo"]}
   />
+  <GuideLegend channel="color" position="bottom" />
   <ThemeMinimal />
   <Labs
-    title="Heavier penguins have longer flippers"
+    title="Palmer penguin body mass and flipper length"
     subtitle="Adults on three Antarctic islands, 2007 to 2009"
     x="Flipper length (mm)"
     y="Body mass (g)"
     color="Species"
   />
-  <Inspect mode="xy" />
+  <Inspect mode="xy" pin />
 </GGPlot>

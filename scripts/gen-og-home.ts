@@ -4,10 +4,10 @@
  * The card shows the mark, the headline, and the sandbox example. The size is
  * the standard 1200×630 social card.
  *
- *   bun scripts/gen-og-home.ts          # rewrite apps/docs/static/og/home-v8.png
+ *   bun scripts/gen-og-home.ts          # rewrite apps/docs/static/og/home-v9.png
  *   bun scripts/gen-og-home.ts --check  # assert committed PNG dimensions + IHDR
  *
- * Bump OG_HOME_FILENAME in docs-seo-image.ts (home-v8.png …) when iterating the
+ * Bump OG_HOME_FILENAME in docs-seo-image.ts (home-v9.png …) when iterating the
  * design so scrapers cannot serve a stale cached card after deploy.
  */
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -135,7 +135,7 @@ function cardHtml(chartSvg: string): string {
   <div class="card">
     <div>
       <p class="brand">${BRAND_MARK_SVG}<span>ggts</span></p>
-      <h1>ggplot2’s grammar for TypeScript</h1>
+      <h1>Grammar of graphics in TypeScript</h1>
       <p class="meta">React, Svelte, CLI<br>ggts.sh</p>
     </div>
     <div class="panel">${chartSvg}</div>

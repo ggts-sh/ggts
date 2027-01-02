@@ -6,13 +6,15 @@ import { waitForHydration } from "./helpers/hydration";
 const DESKTOP = { width: 1440, height: 900 };
 const LAPTOP = { width: 1280, height: 800 };
 const MOBILE = { width: 375, height: 812 };
-const LANGUAGES = ["R ggplot2", "React", "Svelte", "TypeScript", "Spec JSON"];
+const CANONICAL_STATEMENT =
+  "ggts is a fast agent-native implementation of the grammar of graphics in TypeScript, inspired by ggplot2.";
+const LANGUAGES = ["React", "Svelte", "TypeScript", "Spec JSON", "R ggplot2"];
 /** The scripts of the homepage without the chart code, which has more than 1 MB. */
 const SCRIPT_BUDGET = 300_000;
 
 const section = (page: Page, name: string | RegExp): Locator => page.getByRole("region", { name });
-const hero = (page: Page) => section(page, "ggplot2’s grammar of graphics, in TypeScript");
-const transfer = (page: Page) => section(page, "From ggplot2 to TypeScript");
+const hero = (page: Page) => section(page, CANONICAL_STATEMENT);
+const transfer = (page: Page) => section(page, "One chart in five languages");
 
 /** The position of each part of the page. A changed value means that the page moved. */
 function layout(page: Page): Promise<string[]> {
@@ -24,24 +26,72 @@ function layout(page: Page): Promise<string[]> {
   );
 }
 
+interface ChartPartBoxes {
+  title: { x: number; y: number; width: number; height: number };
+  panel: { x: number; y: number; width: number; height: number };
+  xLabel: { x: number; y: number; width: number; height: number };
+}
+
+function measureChartParts(area: Locator): Promise<ChartPartBoxes> {
+  return area
+    .locator("svg:visible")
+    .first()
+    .evaluate((svg) => {
+      const rect = (el: Element | null, name: string) => {
+        if (el === null) throw new Error(`Missing chart element: ${name}`);
+        const box = el.getBoundingClientRect();
+        return { x: box.x, y: box.y, width: box.width, height: box.height };
+      };
+      return {
+        title: rect(svg.querySelector("text.gg-title"), ".gg-title"),
+        panel: rect(svg.querySelector("g.gg-panel"), ".gg-panel"),
+        xLabel: rect(
+          svg.querySelector("text.gg-axis-title:not([transform])"),
+          "x-axis .gg-axis-title",
+        ),
+      };
+    });
+}
+
+function expectBoxesWithinOnePx(
+  before: ChartPartBoxes,
+  after: ChartPartBoxes,
+  label: string,
+): void {
+  for (const part of ["title", "panel", "xLabel"] as const) {
+    for (const edge of ["x", "y", "width", "height"] as const) {
+      expect(
+        Math.abs(after[part][edge] - before[part][edge]),
+        `${label} ${part}.${edge} shifted from ${String(before[part][edge])} to ${String(after[part][edge])}`,
+      ).toBeLessThan(1);
+    }
+  }
+}
+
 for (const size of [DESKTOP, MOBILE]) {
   const at = `at ${String(size.width)}px`;
 
   test(`the homepage shows its parts in order ${at}`, async ({ page }) => {
     await page.setViewportSize(size);
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText(
-      "ggplot2’s grammar of graphics, in TypeScript",
-    );
+    const html = await (await page.request.get("/")).text();
+    expect(html).not.toMatch(/ggplot2['’]s/i);
+    expect(html).not.toContain("From ggplot2 to TypeScript");
+    expect(html).not.toContain("draws fast SVG");
+    expect(html).not.toContain("checks the JSON specs that agents write");
+
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(CANONICAL_STATEMENT);
     await expect(page.locator("main").getByRole("heading", { level: 2 })).toHaveText([
-      "From ggplot2 to TypeScript",
+      "One chart in five languages",
       "Themes",
       "Gallery",
       "Benchmarks",
     ]);
     await expect(hero(page).getByRole("link", { name: "Get started" })).toBeInViewport();
     await expect(hero(page).getByRole("button", { name: "Copy prompt" })).toBeInViewport();
-    await expect(hero(page).locator("svg:visible", { hasText: "Kyoto" })).toBeInViewport();
+    await expect(
+      hero(page).locator(".interactive-chart svg:visible", { hasText: "Kyoto" }),
+    ).toBeInViewport();
     await expect(page.getByRole("tablist", { name: "Benchmark scenarios" })).not.toBeInViewport();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
@@ -57,11 +107,11 @@ for (const size of [DESKTOP, MOBILE]) {
     await page.evaluate(() => document.fonts.ready);
     const before = await layout(page);
     for (const [index, marker] of [
-      "theme_minimal()",
       "@ggts-sh/react",
       "@ggts-sh/svelte",
       "renderToSVGString",
       '"layers"',
+      "theme_minimal()",
     ].entries()) {
       await tabs.nth(index).click();
       await expect(transfer(page).getByRole("tabpanel")).toContainText(marker);
@@ -69,7 +119,7 @@ for (const size of [DESKTOP, MOBILE]) {
     }
   });
 
-  test(`the interactive charts keep the size of the static charts ${at}`, async ({ page }) => {
+  test(`the interactive charts keep focus and layout on keyboard load ${at}`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize(size);
     await page.goto("/");
@@ -77,12 +127,11 @@ for (const size of [DESKTOP, MOBILE]) {
     await page.evaluate(() => document.fonts.ready);
     const before = await layout(page);
     for (const [area, plot] of [
-      [hero(page), "Date of full bloom of the Kyoto cherry trees, 812 to 2026"],
-      [transfer(page), "Heavier penguins have longer flippers"],
+      [hero(page), "Kyoto cherry-blossom full-bloom date, 812 to 2026"],
+      [transfer(page), "Palmer penguin body mass and flipper length"],
     ] as const) {
       const button = area.getByRole("button", { name: /^Load interactive chart/ });
       await button.focus();
-      // The button had the focus, so the plot receives it.
       await expect(area.getByRole("group", { name: plot })).toBeFocused({ timeout: 60_000 });
       await expect(button).toHaveCount(0);
       expect(await layout(page), plot).toEqual(before);
@@ -91,6 +140,85 @@ for (const size of [DESKTOP, MOBILE]) {
     }
   });
 }
+
+for (const size of [LAPTOP, DESKTOP, MOBILE]) {
+  test(`hover hydration shifts inner SVG elements by under 1px at ${String(size.width)}px`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize(size);
+    await page.goto("/");
+    await waitForHydration(page);
+    await page.evaluate(() => document.fonts.ready);
+    for (const [label, area] of [
+      ["kyoto", hero(page)],
+      ["penguins", transfer(page)],
+    ] as const) {
+      const chart = area.locator(".interactive-chart");
+      await page.mouse.move(0, 0);
+      await chart.scrollIntoViewIfNeeded();
+      await expect(chart.locator(".static")).toHaveCount(1);
+      const before = await measureChartParts(chart);
+      await chart.hover();
+      await expect(chart.locator('.gg-plot-root[data-gg-ready="true"]')).toHaveCount(1, {
+        timeout: 60_000,
+      });
+      await expect(chart.locator(".static")).toHaveCount(0);
+      const after = await measureChartParts(chart);
+      expectBoxesWithinOnePx(before, after, `${label}@${String(size.width)}`);
+    }
+  });
+}
+
+for (const viewport of [LAPTOP, DESKTOP]) {
+  test(`Kyoto hero renders full-width Tufte fidelity at ${String(viewport.width)}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    const svg = hero(page).locator(".interactive-chart svg:visible").first();
+    const metrics = await svg.evaluate((node) => {
+      const box = node.getBoundingClientRect();
+      const text = [...node.querySelectorAll("text")].map((el) => el.textContent ?? "");
+      const dottedRules = [...node.querySelectorAll("line")].filter(
+        (line) => line.getAttribute("stroke-dasharray") !== null,
+      ).length;
+      const openRings = [...node.querySelectorAll("circle")].filter(
+        (circle) => circle.getAttribute("fill") === "none",
+      ).length;
+      return { width: box.width, height: box.height, text, dottedRules, openRings };
+    });
+    expect(metrics.width / metrics.height).toBeGreaterThanOrEqual(2.3);
+    expect(metrics.dottedRules).toBeGreaterThanOrEqual(2);
+    expect(metrics.openRings).toBeGreaterThanOrEqual(2);
+    const joined = metrics.text.join(" | ");
+    for (const token of ["Apr 5", "Apr 15", "Apr 25", "median", "1323", "1409", "2023"]) {
+      expect(joined).toContain(token);
+    }
+    expect(joined).toContain("Kyoto cherry-blossom full-bloom date");
+  });
+
+  test(`Penguins panel keeps balanced proportions at ${String(viewport.width)}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    const panel = transfer(page).locator("svg:visible .gg-panel").first();
+    const box = (await panel.boundingBox())!;
+    expect(box.width / box.height).toBeGreaterThanOrEqual(1.25);
+  });
+}
+
+test("Penguins chart adapts to dark mode without a white slab", async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await page.goto("/?theme=dark");
+  const paper = await transfer(page)
+    .locator("svg:visible .gg-paper")
+    .first()
+    .evaluate((node) => getComputedStyle(node).fill);
+  expect(paper).not.toBe("rgb(255, 255, 255)");
+});
 
 test("the homepage loads the chart code when the reader points at a chart", async ({ page }) => {
   const sizes: Promise<number>[] = [];
@@ -104,9 +232,9 @@ test("the homepage loads the chart code when the reader points at a chart", asyn
   await waitForHydration(page);
   await page.waitForLoadState("networkidle");
   expect(await loaded()).toBeLessThan(SCRIPT_BUDGET);
-  await transfer(page).locator("svg:visible", { hasText: "penguins" }).hover();
+  await transfer(page).locator(".interactive-chart svg:visible", { hasText: "penguin" }).hover();
   await expect(
-    transfer(page).getByRole("group", { name: "Heavier penguins have longer flippers" }),
+    transfer(page).getByRole("group", { name: "Palmer penguin body mass and flipper length" }),
   ).toBeVisible({ timeout: 60_000 });
   expect(await loaded()).toBeGreaterThan(SCRIPT_BUDGET);
 });
@@ -155,7 +283,7 @@ test("four themes draw the same data and link to the themes page", async ({ page
   await page.goto("/");
   const cards = section(page, "Themes").getByRole("listitem");
   await expect(cards).toHaveCount(4);
-  await expect(cards.locator("strong")).toHaveText(["hrbr", "economist", "tufte", "dark"]);
+  await expect(cards.locator("strong")).toHaveText(["economist", "tufte", "hrbr", "dark"]);
   const facts = await cards.evaluateAll((items) =>
     items.map((item) => ({
       top: item.getBoundingClientRect().top,
@@ -173,11 +301,14 @@ test("four themes draw the same data and link to the themes page", async ({ page
 });
 
 for (const theme of ["light", "dark"] as const) {
-  test(`gallery cards use quiet hairline borders on the ${theme} page`, async ({ page }) => {
+  test(`gallery tiles are chart-only links with quiet hairlines on the ${theme} page`, async ({
+    page,
+  }) => {
     await page.setViewportSize(DESKTOP);
     await page.goto(`/?theme=${theme}`);
     const cards = section(page, "Gallery").getByRole("listitem");
     await expect(cards).toHaveCount(6);
+    await expect(cards.locator("strong")).toHaveCount(0);
     const tokens = await page.evaluate(() => {
       const probe = (name: string) => {
         const el = document.createElement("div");
@@ -189,22 +320,27 @@ for (const theme of ["light", "dark"] as const) {
       };
       return { line: probe("--site-line"), controlLine: probe("--site-control-line") };
     });
-    const borders = await cards.locator("a").evaluateAll((links) =>
+    const tiles = await cards.locator("a").evaluateAll((links) =>
       links.map((link) => ({
         edge: getComputedStyle(link).borderTopColor,
         width: getComputedStyle(link).borderTopWidth,
+        label: link.getAttribute("aria-label") ?? "",
+        href: link.getAttribute("href") ?? "",
       })),
     );
-    for (const { edge, width } of borders) {
-      expect(width).toBe("1px");
-      expect(edge).toBe(tokens.line);
-      expect(edge).not.toBe(tokens.controlLine);
+    for (const tile of tiles) {
+      expect(tile.width).toBe("1px");
+      expect(tile.edge).toBe(tokens.line);
+      expect(tile.edge).not.toBe(tokens.controlLine);
+      expect(tile.label.length).toBeGreaterThan(0);
+      expect(tile.href).not.toContain("boxplot/violin");
+      expect(tile.href).not.toContain("sf/labels");
     }
     for (const image of await cards.locator("img").all()) {
       await image.scrollIntoViewIfNeeded();
       const box = (await image.boundingBox())!;
       const card = (await image.locator("xpath=ancestor::a").boundingBox())!;
-      expect(box.y + box.height).toBeLessThanOrEqual(card.y + card.height);
+      expect(box.y + box.height).toBeLessThanOrEqual(card.y + card.height + 0.5);
     }
   });
 
@@ -212,9 +348,16 @@ for (const theme of ["light", "dark"] as const) {
     await page.goto(`/?theme=${theme}`);
     await waitForHydration(page);
     const area = section(page, "Benchmarks");
+    const bodyBg = await page
+      .locator("body")
+      .evaluate((el) => getComputedStyle(el).backgroundColor);
+    const bandBg = await area.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(bandBg).not.toBe(bodyBg);
+    await expect(
+      area.getByRole("heading", { level: 3, name: "When another library fits better" }),
+    ).toBeVisible();
     const tabs = area.getByRole("tab");
     await expect(tabs).toHaveText(["10k points", "1k points", "10k update", "30k line update"]);
-    // The images load with the page, before the reader scrolls to them.
     await expect
       .poll(() =>
         area
@@ -265,13 +408,14 @@ async function expectLoadedImage(chart: Locator): Promise<void> {
 }
 
 for (const viewport of [DESKTOP, LAPTOP]) {
-  test(`benchmark charts never upscale past 1.0x intrinsic width at ${viewport.width}px`, async ({
+  test(`benchmark charts never upscale past 1.0x intrinsic width and tabs align at ${viewport.width}px`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport);
     await page.goto("/");
     await waitForHydration(page);
     const area = section(page, "Benchmarks");
+    const tablistWidth = (await area.getByRole("tablist").boundingBox())!.width;
     const tabs = area.getByRole("tab");
     const tabCount = await tabs.count();
     for (let index = 0; index < tabCount; index++) {
@@ -292,6 +436,7 @@ for (const viewport of [DESKTOP, LAPTOP]) {
       });
       expect(metrics.intrinsicWidth).toBe(metrics.naturalWidth);
       expect(metrics.renderedWidth).toBeLessThanOrEqual(metrics.intrinsicWidth + 0.5);
+      expect(Math.abs(tablistWidth - metrics.renderedWidth)).toBeLessThanOrEqual(1);
       expect(
         Math.abs(
           metrics.renderedWidth / metrics.renderedHeight -

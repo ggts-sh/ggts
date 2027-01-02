@@ -705,6 +705,7 @@
 /* Homepage benchmark tabs. Keep styles external for the site's CSP. */
 .bench-tabs {
   min-width: 0;
+  width: min(100%, 620px);
   max-width: 100%;
   overflow-x: clip;
 }

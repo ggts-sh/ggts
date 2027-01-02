@@ -24,14 +24,16 @@ describe("homepage chart in five languages", () => {
     const result = validate(spec);
     if (!result.ok) throw new Error(JSON.stringify(result.errors));
     registerAll();
-    const svg = renderToSVGString(result.spec, { width: 640, height: 480 });
+    const svg = renderToSVGString(result.spec, { width: 680, height: 430 });
     expect(typescript.stdout.toString().trimEnd()).toBe(svg);
   });
 
-  it("has the same labels in each language", () => {
+  it("has the same labels and bottom legend in each language", () => {
     for (const file of ["chart.R", "Chart.tsx", "Chart.svelte", "chart.ts"]) {
       const source = readFileSync(join(DIR, file), "utf8");
       for (const label of Object.values(spec.labs)) expect(source, file).toContain(`"${label}"`);
+      expect(source, file).toContain('"bottom"');
     }
+    expect(spec.labs["title"]).toBe("Palmer penguin body mass and flipper length");
   });
 });

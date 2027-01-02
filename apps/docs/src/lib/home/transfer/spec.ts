@@ -1,3 +1,5 @@
+import type { PortableSpec } from "@ggts-sh/spec";
+
 /** The Spec JSON tab of the homepage: the chart in `chart.json` with its data. */
 interface Penguin {
   readonly flipperLengthMm: number;
@@ -23,4 +25,8 @@ ${columns.join(",\n")}
   }
 }
 `;
+}
+
+export function parseTransferSpec(chartJson: string, penguins: readonly Penguin[]): PortableSpec {
+  return JSON.parse(withPenguins(chartJson, penguins)) as PortableSpec;
 }

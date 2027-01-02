@@ -184,7 +184,7 @@ test("the homepage and the sidebar lead to the ggplot2 guide, which shows R besi
 }) => {
   await page.goto("/");
   await page
-    .getByRole("region", { name: "From ggplot2 to TypeScript" })
+    .getByRole("region", { name: "One chart in five languages" })
     .getByRole("link", { name: "Coming from ggplot2" })
     .click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Coming from ggplot2");

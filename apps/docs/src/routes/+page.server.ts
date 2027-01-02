@@ -4,7 +4,7 @@ import { FEATURED_EXAMPLES, galleryCatalog } from "$lib/catalog/gallery";
 import { EXAMPLES } from "$lib/examples-manifest";
 import { kyotoCharts, themeCharts, transferCharts } from "$lib/home/static-charts";
 
-/** The page has static charts, so the browser loads no chart code for the first view. */
+/** The page renders static SVGs so the browser loads zero chart JS for first paint. */
 export function load() {
   return {
     prompt: PROJECT_PROMPT,

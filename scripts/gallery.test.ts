@@ -25,6 +25,8 @@ describe("gallery catalog", () => {
   test("has each example one time, and the featured examples first", () => {
     const catalog = ENTRIES.map((entry) => entry.id);
     expect(catalog.slice(0, 6)).toEqual([...FEATURED_EXAMPLES]);
+    expect(FEATURED_EXAMPLES).not.toContain("boxplot/violin");
+    expect(FEATURED_EXAMPLES).not.toContain("sf/labels");
     expect(catalog.toSorted()).toEqual(EXAMPLES.map((entry) => entry.id).toSorted());
   });
 

@@ -12,8 +12,8 @@ export const FEATURED_EXAMPLES = [
   "path/trajectory",
   "hex/basic",
   "area/stacked",
-  "boxplot/violin",
-  "sf/labels",
+  "jitter/basic",
+  "smooth/loess-scatter",
   "facet/ordered-side-strips",
 ] as const;
 
