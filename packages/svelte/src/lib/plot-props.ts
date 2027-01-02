@@ -70,7 +70,7 @@ export interface GGPlotProps<
   /**
    * @deprecated since 0.21.0 — use `identity` on `<Inspect>`, object-form
    * `select={{ type, identity }}`, or `createPlotInteraction({ identity })`.
-   * Still honoured (dual-read) until 0.22.0; emits DEPRECATED_PLOT_PROP.
+   * Still honoured (dual-read) until 2.0.0; emits DEPRECATED_PLOT_PROP.
    * Default when no surface sets identity: `id` column when present, else
    * row index. Ordinary charts should omit identity entirely.
    * Migration: https://ggts.sh/guide/upgrading#row-identity-on-interaction
@@ -84,13 +84,13 @@ export interface GGPlotProps<
   zoom?: ZoomInput;
   /**
    * @deprecated since 0.19.0 — use `<GuideLegend channel="…" focus />` instead.
-   * Still honoured (plot-wide enablement) until 0.20.0; emits DEPRECATED_PLOT_PROP.
+   * Still honoured (plot-wide enablement) until 2.0.0; emits DEPRECATED_PLOT_PROP.
    * Migration: https://ggts.sh/guide/upgrading#legend-focus-on-guidelegend
    */
   legendFocus?: LegendFocusInput;
   /**
    * @deprecated since 0.19.0 — use `<GuideLegend channel="…" filter />` instead.
-   * Still honoured (plot-wide enablement) until 0.20.0; emits DEPRECATED_PLOT_PROP.
+   * Still honoured (plot-wide enablement) until 2.0.0; emits DEPRECATED_PLOT_PROP.
    * Migration: https://ggts.sh/guide/upgrading#legend-filter-on-guidelegend
    */
   legendFilter?: LegendFilterInput;
@@ -133,7 +133,7 @@ export type ResolvedPlotCapabilities = {
  * Input is a plain bag (not `Pick<GGPlotProps, …>`) so dual-read of the
  * deprecated `legendFocus` / `legendFilter` props does not trip
  * `typescript/no-deprecated` at every resolveCapabilities call site during
- * the 0.19→0.20 window.
+ * the window until 2.0.0.
  */
 export function resolveCapabilities(props: {
   readonly inspect?: InspectInput;
@@ -158,7 +158,7 @@ export function resolveCapabilities(props: {
 export function readLegacyPlotKey(
   props: EnginePlotProps | GGPlotProps,
 ): EnginePlotProps["key"] | undefined {
-  // Dual-read until 0.22.0 — prefer interaction-surface identity.
+  // Dual-read until 2.0.0 — prefer interaction-surface identity.
   // oxlint-disable-next-line typescript/no-deprecated -- intentional dual-read
   return props.key;
 }
@@ -170,7 +170,7 @@ export function readLegacyPlotKey(
 export function readLegacyPlotLegendFocus(
   props: EnginePlotProps | GGPlotProps,
 ): LegendFocusInput | undefined {
-  // Dual-read until 0.20.0 — prefer <GuideLegend focus>.
+  // Dual-read until 2.0.0 — prefer <GuideLegend focus>.
   // oxlint-disable-next-line typescript/no-deprecated -- intentional dual-read
   return props.legendFocus;
 }
@@ -182,7 +182,7 @@ export function readLegacyPlotLegendFocus(
 export function readLegacyPlotLegendFilter(
   props: EnginePlotProps | GGPlotProps,
 ): LegendFilterInput | undefined {
-  // Dual-read until 0.20.0 — prefer <GuideLegend filter>.
+  // Dual-read until 2.0.0 — prefer <GuideLegend filter>.
   // oxlint-disable-next-line typescript/no-deprecated -- intentional dual-read
   return props.legendFilter;
 }
@@ -217,7 +217,7 @@ export function widenPlotProps<
     get(target, prop, receiver) {
       // Six precise casts — only these fields change assignability.
       if (prop === "key") {
-        // Dual-read until 0.22.0 — prefer interaction-surface identity.
+        // Dual-read until 2.0.0 — prefer interaction-surface identity.
         // oxlint-disable-next-line typescript/no-deprecated -- intentional dual-read
         return target.key as EnginePlotProps["key"];
       }

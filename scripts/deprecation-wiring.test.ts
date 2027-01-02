@@ -67,6 +67,39 @@ function deprecatedBlocks(source: string): string[] {
   return blocks;
 }
 
+type Semver = readonly [number, number, number];
+
+function parseSemver(version: string, context: string): Semver {
+  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version);
+  expect(match, `${context}: expected X.Y.Z version, got "${version}"`).not.toBeNull();
+  return [Number(match![1]), Number(match![2]), Number(match![3])];
+}
+
+function compareSemver(a: Semver, b: Semver): number {
+  for (let i = 0; i < 3; i++) {
+    if (a[i]! !== b[i]!) return a[i]! - b[i]!;
+  }
+  return 0;
+}
+
+/** Argument text of each `deprecatedPropDiagnostic(…)` call, skipping declarations and JSDoc links. */
+function deprecatedPropCalls(source: string): string[] {
+  const calls: string[] = [];
+  for (const match of source.matchAll(/\bdeprecatedPropDiagnostic\s*\(/g)) {
+    const before = source.slice(Math.max(0, match.index - 16), match.index);
+    if (/\bfunction\s+$/.test(before) || /@link\s+$/.test(before)) continue;
+    let depth = 1;
+    let i = match.index + match[0].length;
+    while (i < source.length && depth > 0) {
+      if (source[i] === "(") depth++;
+      else if (source[i] === ")") depth--;
+      i++;
+    }
+    calls.push(source.slice(match.index, i));
+  }
+  return calls;
+}
+
 describe("deprecated surfaces link migration guidance", () => {
   const packages = ["spec", "core", "compose", "react", "svelte", "cli"];
 
@@ -82,6 +115,37 @@ describe("deprecated surfaces link migration guidance", () => {
         }
       }
     }
+  });
+
+  it("every deprecatedPropDiagnostic removeIn version is a future major version", () => {
+    let callCount = 0;
+    for (const pkg of packages) {
+      const pkgJson = JSON.parse(
+        readFileSync(join(ROOT, "packages", pkg, "package.json"), "utf8"),
+      ) as { version: string };
+      const current = parseSemver(pkgJson.version, `packages/${pkg}/package.json`);
+      const minMajor = Math.max(2, current[0] + 1);
+      for (const file of walkSources(join(ROOT, "packages", pkg, "src"))) {
+        const source = readFileSync(file, "utf8");
+        for (const call of deprecatedPropCalls(source)) {
+          callCount++;
+          const prop = /prop:\s*["']([^"']+)["']/.exec(call)?.[1] ?? "<unknown>";
+          const removeInRaw = /removeIn:\s*["']([^"']+)["']/.exec(call)?.[1];
+          const context = `${file} deprecatedPropDiagnostic(${prop})`;
+          expect(removeInRaw, `${context}: needs a literal removeIn version`).toBeDefined();
+          const removeIn = parseSemver(removeInRaw!, context);
+          expect(
+            compareSemver(removeIn, current),
+            `${context}: removeIn ${removeInRaw} must be greater than ${pkgJson.version}`,
+          ).toBeGreaterThan(0);
+          expect(
+            removeIn[0],
+            `${context}: removeIn ${removeInRaw} must target major >= ${String(minMajor)}`,
+          ).toBeGreaterThanOrEqual(minMajor);
+        }
+      }
+    }
+    expect(callCount).toBeGreaterThan(0);
   });
 });
 

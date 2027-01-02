@@ -164,7 +164,39 @@ describe("deprecated plot-level key advisory", () => {
         severity: "advisory",
         prop: "key",
         since: "0.21.0",
-        removeIn: "0.22.0",
+        removeIn: "2.0.0",
+      });
+  });
+
+  it("advises DEPRECATED_PLOT_PROP when GGPlot legendFocus or legendFilter is set", async () => {
+    const { diagnostics, ondiagnostic } = collect();
+    render(GGPlot, {
+      ...base,
+      // oxlint-disable-next-line typescript/no-deprecated -- dual-read under test
+      legendFocus: true,
+      // oxlint-disable-next-line typescript/no-deprecated -- dual-read under test
+      legendFilter: true,
+      ondiagnostic,
+    });
+    await expect
+      .poll(() =>
+        diagnostics.find((d) => d.code === "DEPRECATED_PLOT_PROP" && d.prop === "legendFocus"),
+      )
+      .toMatchObject({
+        severity: "advisory",
+        prop: "legendFocus",
+        since: "0.19.0",
+        removeIn: "2.0.0",
+      });
+    await expect
+      .poll(() =>
+        diagnostics.find((d) => d.code === "DEPRECATED_PLOT_PROP" && d.prop === "legendFilter"),
+      )
+      .toMatchObject({
+        severity: "advisory",
+        prop: "legendFilter",
+        since: "0.19.0",
+        removeIn: "2.0.0",
       });
   });
 

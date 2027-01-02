@@ -171,7 +171,7 @@ export function createPlotEngineDiagnostics(input: PlotEngineDiagnosticsInput): 
       deprecatedPropDiagnostic({
         prop: "key",
         since: "0.21.0",
-        removeIn: "0.22.0",
+        removeIn: "2.0.0",
         suggestions: [
           'Use <Inspect identity="year" /> (or inspect={{ identity: "year" }})',
           'Use select={{ type: "point", identity: "year" }} when selection owns the key',
@@ -183,7 +183,7 @@ export function createPlotEngineDiagnostics(input: PlotEngineDiagnosticsInput): 
   });
   deliverAdvisoriesOnce(() => deprecatedKeyDiagnostics);
 
-  // Deprecated plot-level legendFocus → GuideLegend.focus (one minor window).
+  // Deprecated plot-level legendFocus → GuideLegend.focus (removed in 2.0.0).
   const deprecatedLegendFocusDiagnostics = $derived.by((): PlotDiagnostic[] => {
     const plotProp = readLegacyPlotLegendFocus(input.props);
     if (plotProp === undefined || plotProp === false) return [];
@@ -191,7 +191,7 @@ export function createPlotEngineDiagnostics(input: PlotEngineDiagnosticsInput): 
       deprecatedPropDiagnostic({
         prop: "legendFocus",
         since: "0.19.0",
-        removeIn: "0.20.0",
+        removeIn: "2.0.0",
         suggestions: [
           'Use <GuideLegend channel="color" focus /> (or the aesthetic that owns the discrete legend)',
           "focus={{ preview: false }} on GuideLegend replaces legendFocus={{ preview: false }}",
@@ -202,7 +202,7 @@ export function createPlotEngineDiagnostics(input: PlotEngineDiagnosticsInput): 
   });
   deliverAdvisoriesOnce(() => deprecatedLegendFocusDiagnostics);
 
-  // Deprecated plot-level legendFilter → GuideLegend.filter (one minor window).
+  // Deprecated plot-level legendFilter → GuideLegend.filter (removed in 2.0.0).
   const deprecatedLegendFilterDiagnostics = $derived.by((): PlotDiagnostic[] => {
     const plotProp = readLegacyPlotLegendFilter(input.props);
     if (plotProp === undefined || plotProp === false) return [];
@@ -210,7 +210,7 @@ export function createPlotEngineDiagnostics(input: PlotEngineDiagnosticsInput): 
       deprecatedPropDiagnostic({
         prop: "legendFilter",
         since: "0.19.0",
-        removeIn: "0.20.0",
+        removeIn: "2.0.0",
         suggestions: [
           'Use <GuideLegend channel="color" filter /> (or the aesthetic that owns the discrete legend)',
           'filter={{ mode: "include", multiple: false }} on GuideLegend replaces legendFilter={{ … }}',
