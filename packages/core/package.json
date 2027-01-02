@@ -1,6 +1,6 @@
 {
   "name": "@ggts-sh/core",
-  "version": "0.65.0",
+  "version": "1.0.0",
   "description": "ggts core: framework-agnostic grammar-of-graphics pipeline, scale stability, layout, and the pure SVG-string renderer.",
   "keywords": [
     "canvas",
@@ -101,7 +101,7 @@
     "provenance": true
   },
   "dependencies": {
-    "@ggts-sh/spec": "^0.65.0"
+    "@ggts-sh/spec": "^1.0.0"
   },
   "devDependencies": {
     "typescript": "7.1.0-beta"
