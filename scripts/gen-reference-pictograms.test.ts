@@ -16,6 +16,10 @@ import { STAT_PICTOGRAMS } from "../apps/docs/src/lib/generated/reference-pictog
 
 const REPO_ROOT = join(import.meta.dir, "..");
 
+function scaleLinePath(slug: string): string | undefined {
+  return /<path d="([^"]+)"/.exec(SCALE_PICTOGRAMS[slug]!)?.[1];
+}
+
 function assertValidPictogram(key: string, svg: string): void {
   expect(svg, key).toMatch(/^<svg\b/);
   expect(svg, key).toContain('width="30"');
@@ -95,12 +99,11 @@ describe("dogfooded reference pictograms (#2410)", () => {
 
     expect(SCALE_PICTOGRAMS["color_grey"]).not.toContain("var(--site-accent)");
     expect(SCALE_PICTOGRAMS["color_continuous"]).not.toContain("var(--site-muted)");
-    const linePath = (slug: string) => /<path d="([^"]+)"/.exec(SCALE_PICTOGRAMS[slug]!)?.[1];
-    expect(linePath("x_log10")).toBeDefined();
-    expect(linePath("x_sqrt")).toBeDefined();
-    expect(linePath("x_continuous")).toBeDefined();
-    expect(linePath("x_log10")).not.toBe(linePath("x_continuous"));
-    expect(linePath("x_sqrt")).not.toBe(linePath("x_continuous"));
-    expect(linePath("x_log10")).not.toBe(linePath("x_sqrt"));
+    expect(scaleLinePath("x_log10")).toBeDefined();
+    expect(scaleLinePath("x_sqrt")).toBeDefined();
+    expect(scaleLinePath("x_continuous")).toBeDefined();
+    expect(scaleLinePath("x_log10")).not.toBe(scaleLinePath("x_continuous"));
+    expect(scaleLinePath("x_sqrt")).not.toBe(scaleLinePath("x_continuous"));
+    expect(scaleLinePath("x_log10")).not.toBe(scaleLinePath("x_sqrt"));
   });
 });
