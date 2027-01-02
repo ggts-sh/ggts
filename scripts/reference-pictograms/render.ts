@@ -67,7 +67,7 @@ export function fixedAes(opts: {
 
 /** Create a chrome-free sparkline builder ready for a compact pictogram layer. */
 export function miniPlot(
-  data: readonly Record<string, unknown>[],
+  data: Parameters<typeof gg>[0],
   mapping: Parameters<typeof aes>[0],
 ): GGBuilder {
   return gg(data, aes(mapping)).guides(HIDDEN_GUIDES).labs({ x: "", y: "" }).theme("sparkline");
@@ -75,7 +75,7 @@ export function miniPlot(
 
 /** Create a compact icon builder with structural L-axes (no ticks, labels, or grid). */
 export function miniAxesPlot(
-  data: readonly Record<string, unknown>[],
+  data: Parameters<typeof gg>[0],
   mapping: Parameters<typeof aes>[0],
 ): GGBuilder {
   return gg(data, aes(mapping)).guides(NON_POSITION_HIDDEN_GUIDES).labs({ x: "", y: "" }).theme({

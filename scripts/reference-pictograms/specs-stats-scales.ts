@@ -248,14 +248,14 @@ export function buildStatPictograms(): Record<StatName, string> {
     ),
     sf: s(
       "sf",
-      miniPlot(SF_DATA, { geometry: "geometry" }).geomSf({
+      miniPlot(SF_DATA, {}).geomSf({
         linewidth: 2,
         aes: fixedAes({ fill: ACCENT, color: INK }),
       }),
     ),
     sf_coordinates: s(
       "sf_coordinates",
-      miniPlot(SF_DATA, { geometry: "geometry", label: "label" })
+      miniPlot(SF_DATA, { label: "label" })
         .geomSf({ linewidth: 1.5, aes: fixedAes({ fill: LINE, color: MUTED }) })
         .geomSfText({ size: 22, aes: fixedAes({ color: INK }) }),
     ),

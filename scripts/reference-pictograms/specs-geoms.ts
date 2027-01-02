@@ -314,20 +314,20 @@ export function buildGeomPictograms(): Record<GeomName, string> {
     ),
     sf: g(
       "sf",
-      miniPlot(SF_DATA, { geometry: "geometry" }).geomSf({
+      miniPlot(SF_DATA, {}).geomSf({
         linewidth: 2,
         aes: fixedAes({ fill: ACCENT, color: INK }),
       }),
     ),
     sf_text: g(
       "sf_text",
-      miniPlot(SF_DATA, { geometry: "geometry", label: "label" })
+      miniPlot(SF_DATA, { label: "label" })
         .geomSf({ linewidth: 1.5, aes: fixedAes({ fill: LINE, color: MUTED }) })
         .geomSfText({ size: 22, aes: fixedAes({ color: INK }) }),
     ),
     sf_label: g(
       "sf_label",
-      miniPlot(SF_DATA, { geometry: "geometry", label: "label" })
+      miniPlot(SF_DATA, { label: "label" })
         .geomSf({ linewidth: 1.5, aes: fixedAes({ fill: LINE, color: MUTED }) })
         .geomSfLabel({ size: 18, padding: 2, aes: fixedAes({ color: INK, fill: LINE }) }),
     ),
