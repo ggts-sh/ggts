@@ -144,6 +144,44 @@ describe("committed bench SVGs", () => {
     expect([...svg.matchAll(/>[\d,.]+ ms<\/text>/g)]).toHaveLength(16);
     expect(svg).toContain(">Median time including paint · Lower is better</text>");
   });
+
+  it("sizes single-card SVGs for wide 1.0x rendering with compact bars and clean subtitles", () => {
+    for (const card of BENCHMARK_CHART_CARDS) {
+      expect(card.width, card.id).toBeGreaterThanOrEqual(560);
+      expect(card.height, card.id).toBeLessThanOrEqual(230);
+      expect(card.width / card.height, card.id).toBeGreaterThanOrEqual(2.4);
+
+      const svg = file(card.path.replace("/benchmarks/", ""));
+      const [width, height] = numbers(svg, / width="([\d.]+)" height="([\d.]+)"/);
+      expect([width, height], card.id).toEqual([card.width, card.height]);
+
+      const [titleX] = numbers(svg, /class="gg-title" x="([\d.]+)"/);
+      const [panelX] = numbers(
+        svg,
+        /class="gg-panel" data-panel="0" transform="translate\(([\d.]+),/,
+      );
+      expect(titleX!, card.id).toBeLessThan(panelX! - 20);
+
+      const subtitle = /class="gg-subtitle"[^>]*>([^<]+)</.exec(svg)?.[1] ?? "";
+      expect(subtitle, card.id).toContain("ms");
+      expect(subtitle, card.id).not.toContain("·");
+      expect(subtitle, card.id).not.toContain(";");
+      expect(card.alt, card.id).not.toContain("·");
+
+      const marks = svg.slice(svg.indexOf('class="gg-batch gg-rects"'));
+      const rects = [
+        ...marks.matchAll(/<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)"/g),
+      ].map((match) => ({ y: Number(match[1]), height: Number(match[2]) }));
+      expect(rects, card.id).toHaveLength(4);
+      const sorted = rects.toSorted((a, b) => a.y - b.y);
+      const barHeight = sorted[0]!.height;
+      const gap = sorted[1]!.y - (sorted[0]!.y + barHeight);
+      expect(barHeight, card.id).toBeGreaterThanOrEqual(17);
+      expect(barHeight, card.id).toBeLessThanOrEqual(23);
+      expect(gap, card.id).toBeLessThanOrEqual(11);
+      expect(gap, card.id).toBeLessThan(barHeight * 0.6);
+    }
+  });
 });
 
 /** Attribute values of the first element that `pattern` finds. */
@@ -205,17 +243,18 @@ describe("published chart cards", () => {
         /viewBox="(-?[\d.]+) (-?[\d.]+) ([\d.]+) ([\d.]+)"/,
       );
       const card =
-        /<rect class="bench-frame" x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)" rx="[1-9]\d*" fill="(#\w{6})" stroke="(#\w{6})"/.exec(
+        /<rect class="bench-frame" x="([^"]+)" y="([^"]+)" width="([^"]+)" height="([^"]+)" rx="[1-9]\d*" fill="(#\w{6})" stroke="(#\w{6})" vector-effect="non-scaling-stroke"/.exec(
           svg,
-        )!;
-      expect(card.slice(1, 5).map(Number), name).toEqual([
+        );
+      expect(card, `${name} frame with non-scaling-stroke`).not.toBeNull();
+      expect(card!.slice(1, 5).map(Number), name).toEqual([
         left! + 0.5,
         top! + 0.5,
         width! - 1,
         height! - 1,
       ]);
-      const paper = card[5]!;
-      expect(card[6], name).not.toBe(paper);
+      const paper = card![5]!;
+      expect(card![6], name).not.toBe(paper);
       const textColors = [...svg.matchAll(/<text [^>]*fill="var\(--[\w-]+, (#\w{6})\)"/g)].map(
         (match) => match[1]!,
       );

@@ -135,9 +135,10 @@ export function benchmarkChartSpec(
   mode: BenchmarkMode = "light",
 ): PortableSpec {
   return {
-    ...benchmarkBarsSpec(libsByAscendingValue(input.bars), mode),
+    ...benchmarkBarsSpec(libsByAscendingValue(input.bars), mode, 0.68),
     data: { values: input.bars.map((bar) => ({ ...bar })) },
     labs: { title: input.title, subtitle: input.subtitle, x: "" },
+    theme: { ...benchmarkTheme(mode), titlePosition: "plot" },
   };
 }
 
@@ -146,7 +147,11 @@ function timeScale(room: number): NonNullable<NonNullable<PortableSpec["scales"]
   return { type: "linear", zero: true, nice: false, expand: { mult: [0, room] } };
 }
 
-function benchmarkBarsSpec(libs: readonly string[], mode: BenchmarkMode): PortableSpec {
+function benchmarkBarsSpec(
+  libs: readonly string[],
+  mode: BenchmarkMode,
+  barWidth = 0.6,
+): PortableSpec {
   const colors = BENCHMARK_COLORS[mode];
   return {
     aes: { x: { field: "lib" }, y: { field: "value" } },
@@ -154,7 +159,7 @@ function benchmarkBarsSpec(libs: readonly string[], mode: BenchmarkMode): Portab
       {
         geom: "col",
         aes: { fill: { field: "kind" } },
-        params: { width: 0.6 },
+        params: { width: barWidth },
       },
       {
         geom: "text",
@@ -336,7 +341,7 @@ function framed(
   label: string,
 ): string {
   const { left, top } = FRAME_INSET;
-  const card = `<rect class="bench-frame" x="${0.5 - left}" y="${0.5 - top}" width="${width - 1}" height="${height - 1}" rx="${FRAME_RADIUS}" fill="${colors.paper}" stroke="${colors.frame}"/>`;
+  const card = `<rect class="bench-frame" x="${0.5 - left}" y="${0.5 - top}" width="${width - 1}" height="${height - 1}" rx="${FRAME_RADIUS}" fill="${colors.paper}" stroke="${colors.frame}" vector-effect="non-scaling-stroke"/>`;
   let out = replaceIn(
     svg,
     / width="[^"]*" height="[^"]*" viewBox="[^"]*"/,
