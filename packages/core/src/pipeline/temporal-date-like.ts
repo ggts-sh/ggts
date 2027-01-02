@@ -16,7 +16,7 @@ import type { PreflightOutputs } from "./temporal-preflight-fields.js";
 import { temporalPreflightDocs } from "./temporal-preflight-shared.js";
 import { PipelineError } from "./types.js";
 
-export interface DateLikeSummary {
+interface DateLikeSummary {
   readonly kind: "date" | "datetime";
   readonly ambiguous: boolean;
 }
@@ -95,7 +95,7 @@ function matchesOrder(parts: readonly [string, string, string], order: DateOrder
  * Return the inferred kind and ambiguity when every non-null cell is a string
  * matching one temporal period or ordered-date family, or `null` otherwise.
  */
-export function classifyDateLikeStrings(raw: readonly CellValue[]): DateLikeSummary | null {
+function classifyDateLikeStrings(raw: readonly CellValue[]): DateLikeSummary | null {
   const strings: string[] = [];
   for (const value of raw) {
     if (value === null || value === undefined) continue;
