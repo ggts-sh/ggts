@@ -62,6 +62,8 @@ const LABEL_GAP = 7;
 /** Space after the longest value label; in the grid, the next panel starts there. */
 const LABEL_END_GAP = 8;
 const LABEL_SIZE = 13;
+const SINGLE_BAR_WIDTH = 0.68;
+const GRID_BAR_WIDTH = 0.6;
 /** The x position that the renderer gives a y-axis label when ticks are hidden. */
 const RENDERED_AXIS_LABEL_X = -3;
 
@@ -135,9 +137,10 @@ export function benchmarkChartSpec(
   mode: BenchmarkMode = "light",
 ): PortableSpec {
   return {
-    ...benchmarkBarsSpec(libsByAscendingValue(input.bars), mode),
+    ...benchmarkBarsSpec(libsByAscendingValue(input.bars), mode, SINGLE_BAR_WIDTH),
     data: { values: input.bars.map((bar) => ({ ...bar })) },
     labs: { title: input.title, subtitle: input.subtitle, x: "" },
+    theme: { ...benchmarkTheme(mode), titlePosition: "plot" },
   };
 }
 
@@ -146,7 +149,11 @@ function timeScale(room: number): NonNullable<NonNullable<PortableSpec["scales"]
   return { type: "linear", zero: true, nice: false, expand: { mult: [0, room] } };
 }
 
-function benchmarkBarsSpec(libs: readonly string[], mode: BenchmarkMode): PortableSpec {
+function benchmarkBarsSpec(
+  libs: readonly string[],
+  mode: BenchmarkMode,
+  barWidth = GRID_BAR_WIDTH,
+): PortableSpec {
   const colors = BENCHMARK_COLORS[mode];
   return {
     aes: { x: { field: "lib" }, y: { field: "value" } },
@@ -154,7 +161,7 @@ function benchmarkBarsSpec(libs: readonly string[], mode: BenchmarkMode): Portab
       {
         geom: "col",
         aes: { fill: { field: "kind" } },
-        params: { width: 0.6 },
+        params: { width: barWidth },
       },
       {
         geom: "text",
@@ -336,7 +343,7 @@ function framed(
   label: string,
 ): string {
   const { left, top } = FRAME_INSET;
-  const card = `<rect class="bench-frame" x="${0.5 - left}" y="${0.5 - top}" width="${width - 1}" height="${height - 1}" rx="${FRAME_RADIUS}" fill="${colors.paper}" stroke="${colors.frame}"/>`;
+  const card = `<rect class="bench-frame" x="${0.5 - left}" y="${0.5 - top}" width="${width - 1}" height="${height - 1}" rx="${FRAME_RADIUS}" fill="${colors.paper}" stroke="${colors.frame}" vector-effect="non-scaling-stroke"/>`;
   let out = replaceIn(
     svg,
     / width="[^"]*" height="[^"]*" viewBox="[^"]*"/,
