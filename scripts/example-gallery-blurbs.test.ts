@@ -18,6 +18,9 @@ const examplesRoot = join(root, "examples");
 /** Sibling-cross-ref slop: "The same columns…", "The same deaths as…". */
 const THE_SAME_FORMULA = /\bThe same\b/;
 
+const SOFT_TEACHING_FORMULA =
+  /\b(?:Use this when|Copy this pattern when|when you|Use a \w+ when|and you want)\b/i;
+
 function readMeta(id: string): { title: string; description: string } {
   return JSON.parse(readFileSync(join(root, "examples", id, "meta.json"), "utf8")) as {
     title: string;
@@ -88,7 +91,13 @@ describe("example gallery blurbs match the drawn chart", () => {
     expect(meta.description.toLowerCase()).not.toContain("dodge");
   });
 
-  test('no gallery copy uses the "The same …" cross-reference formula', () => {
+  test("featured titles stand alone without orphaned cross-reference formulas", () => {
+    expect(readMeta("sf/labels").title).toBe("John Snow's 1854 Soho water pumps");
+    expect(readMeta("boxplot/violin").title).toBe("Michelson speed-of-light runs, violin density");
+    expect(readMeta("boxplot/by-category").title).toBe("Michelson speed-of-light runs, boxplots");
+  });
+
+  test('no gallery copy uses "The same …" or soft-teaching filler', () => {
     const offenders: string[] = [];
     for (const id of walkExampleIds(examplesRoot)) {
       const meta = readMeta(id);
@@ -97,6 +106,9 @@ describe("example gallery blurbs match the drawn chart", () => {
       }
       if (THE_SAME_FORMULA.test(meta.description)) {
         offenders.push(`${id} meta.description: ${meta.description}`);
+      }
+      if (SOFT_TEACHING_FORMULA.test(meta.description)) {
+        offenders.push(`${id} soft-teaching: ${meta.description}`);
       }
       for (const title of chartTitles(id)) {
         if (THE_SAME_FORMULA.test(title)) {

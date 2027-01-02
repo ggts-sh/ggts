@@ -1,6 +1,6 @@
 {
-  "title": "Boxplots for five runs of the same experiment",
-  "description": "Category boxplots for comparing distributions side by side.",
+  "title": "Michelson speed-of-light runs, boxplots",
+  "description": "Category boxplots comparing velocity distributions across five Michelson runs.",
   "tags": ["boxplot", "stat", "summary", "outliers", "theme"],
   "task": "Distributions"
 }

@@ -26,7 +26,7 @@
   />
   <ThemeFew />
   <Labs
-    title="Violin plots for the same five runs"
+    title="Michelson speed-of-light runs, violin density"
     subtitle="Mirrored density of velocity so the shape of each run is visible"
     x="Run"
     y="Velocity (km/s − 299,000)"

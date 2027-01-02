@@ -1,6 +1,6 @@
 {
   "title": "Mean and standard error in each x class",
-  "description": "Summary error bars after binning x when you need mean and uncertainty together.",
+  "description": "Mean child height and standard error within one-inch mid-parent height bins.",
   "tags": ["errorbar", "summary_bin", "bin", "mean-se", "line", "stat"],
   "task": "Relationships"
 }

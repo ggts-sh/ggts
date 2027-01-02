@@ -1,7 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
 
+import { INTERNAL_GALLERY_FIXTURES } from "../../apps/docs/src/lib/catalog/gallery.js";
 import { EXAMPLE_TASKS, EXAMPLES } from "../../examples/manifest.js";
 import { waitForHydration } from "./helpers/hydration";
+
+const PUBLIC_EXAMPLES = EXAMPLES.filter((example) => !INTERNAL_GALLERY_FIXTURES.has(example.id));
 
 for (const [route, name] of [
   ["/", "Load interactive chart: Kyoto cherry blossoms"],
@@ -35,16 +38,23 @@ for (const [route, name] of [
 }
 
 const cards = (page: Page) => page.getByRole("main").getByRole("listitem").getByRole("link");
-const MAPS = EXAMPLES.filter((example) => example.task === "Maps").length;
+const MAPS = PUBLIC_EXAMPLES.filter((example) => example.task === "Maps").length;
 const task = (page: Page, name: string) =>
   page.getByRole("group", { name: "Task" }).getByRole("button", { name });
 
-test("the gallery shows each example one time, in the group of its task", async ({ page }) => {
+test("the gallery shows each public example one time, purged of internal fixtures and removed intro subtitle", async ({
+  page,
+}) => {
   await page.goto("/examples");
-  await expect(cards(page)).toHaveCount(EXAMPLES.length);
+  await expect(cards(page)).toHaveCount(PUBLIC_EXAMPLES.length);
   await expect(page.getByRole("heading", { level: 2 })).toHaveText([...EXAMPLE_TASKS]);
+  await expect(page.getByText("Some also have React code.")).toHaveCount(0);
+  // Secondary DOM-text checks; the structural fixture guard is the href loop below.
+  await expect(page.getByText(/No data to display/i)).toHaveCount(0);
+  await expect(page.getByText(/at index thumbnail size/i)).toHaveCount(0);
+  await expect(page.getByText(/layout specimen/i)).toHaveCount(0);
   for (const name of EXAMPLE_TASKS) {
-    const expected = EXAMPLES.filter((example) => example.task === name);
+    const expected = PUBLIC_EXAMPLES.filter((example) => example.task === name);
     const group = page.getByRole("region", { name, exact: true }).getByRole("link");
     const links = await group.evaluateAll((nodes) =>
       nodes.map((node) => node.getAttribute("href")),
@@ -53,17 +63,90 @@ test("the gallery shows each example one time, in the group of its task", async 
     expect(new Set(links), name).toEqual(new Set(expected.map(({ id }) => `/examples/${id}`)));
     await expect(task(page, name)).toHaveText(`${name} ${String(expected.length)}`);
   }
+  for (const hiddenId of INTERNAL_GALLERY_FIXTURES) {
+    await expect(page.locator(`a[href="/examples/${hiddenId}"]`)).toHaveCount(0);
+  }
 });
+
+test("gallery cards render frameless chart-only tiles with no duplicate HTML title footers", async ({
+  page,
+}) => {
+  await page.goto("/examples");
+  const details = await cards(page).evaluateAll((links) =>
+    links.map((link) => {
+      const strong = link.querySelector("strong");
+      const caption = link.querySelector(".caption");
+      return {
+        href: link.getAttribute("href"),
+        accessibleName: link.getAttribute("aria-label") ?? link.textContent?.trim() ?? "",
+        hasStrong: strong !== null,
+        hasVisibleCaption: caption !== null,
+        captionText: caption?.textContent?.trim() ?? "",
+      };
+    }),
+  );
+  expect(details).toHaveLength(PUBLIC_EXAMPLES.length);
+  for (const card of details) {
+    expect(card.accessibleName.length, String(card.href)).toBeGreaterThan(0);
+    expect(card.hasStrong, String(card.href)).toBe(false);
+    if (card.href === "/examples/showcase/kyoto-sakura") {
+      expect(card.hasVisibleCaption, card.href).toBe(true);
+      expect(card.captionText, card.href).toBe("Kyoto cherry blossoms, 812–2026");
+    } else {
+      expect(card.hasVisibleCaption, String(card.href)).toBe(false);
+    }
+  }
+});
+
+for (const [width, height] of [
+  [1024, 900],
+  [1280, 900],
+  [1440, 900],
+] as const) {
+  test(`wide and tall previews render at natural aspect ratio and >= 0.5x scale at ${String(width)} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/examples");
+    for (const id of [
+      "tile/heatmap",
+      "interaction/legend-focus",
+      "path/trajectory",
+      "interaction/linked-views",
+    ] as const) {
+      const img = page.locator(`a[href="/examples/${id}"] img`);
+      await img.scrollIntoViewIfNeeded();
+      await img.evaluate((node: HTMLImageElement) => {
+        node.loading = "eager";
+        return node.decode();
+      });
+      const metrics = await img.evaluate((node: HTMLImageElement) => {
+        const box = node.getBoundingClientRect();
+        return {
+          naturalWidth: node.naturalWidth,
+          naturalHeight: node.naturalHeight,
+          renderedWidth: box.width,
+          renderedHeight: box.height,
+        };
+      });
+      const naturalRatio = metrics.naturalWidth / metrics.naturalHeight;
+      const renderedRatio = metrics.renderedWidth / metrics.renderedHeight;
+      const scale = metrics.renderedWidth / metrics.naturalWidth;
+      expect(Math.abs(renderedRatio - naturalRatio) / naturalRatio, id).toBeLessThan(0.02);
+      expect(scale, `${id} scale at ${String(width)}px`).toBeGreaterThanOrEqual(0.5);
+    }
+  });
+}
 
 test("the first image of the gallery has priority, and the images below load later", async ({
   page,
 }) => {
   const html = await (await page.request.get("/examples")).text();
   const images = html.match(/<img [^>]*previews[^>]*>/g) ?? [];
-  expect(images).toHaveLength(EXAMPLES.length);
+  expect(images).toHaveLength(PUBLIC_EXAMPLES.length);
   expect(images.filter((image) => image.includes('fetchpriority="high"'))).toEqual([images[0]]);
   expect(images.filter((image) => image.includes('loading="lazy"'))).toHaveLength(
-    EXAMPLES.length - 3,
+    PUBLIC_EXAMPLES.length - 3,
   );
 });
 
@@ -113,7 +196,7 @@ for (const colorScheme of ["light", "dark"] as const) {
           }),
         ),
       );
-      expect(found).toHaveLength(EXAMPLES.length);
+      expect(found).toHaveLength(PUBLIC_EXAMPLES.length);
       for (const card of found) {
         expect(card.borderWidth, card.name).toBe("1px");
         expect(card.border, card.name).toBe(tokens.line);
@@ -161,7 +244,7 @@ test("the gallery filters by task, word, and tag, and the address holds the filt
   await expect(task(page, "Maps")).toHaveAttribute("aria-pressed", "true");
   await expect(task(page, "Maps")).toBeFocused();
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Maps"]);
-  await expect(status).toHaveText(`${String(MAPS)} of ${String(EXAMPLES.length)} examples`);
+  await expect(status).toHaveText(`${String(MAPS)} of ${String(PUBLIC_EXAMPLES.length)} examples`);
 
   const search = page.getByRole("searchbox", { name: "Search" });
   await search.fill("hol");
@@ -177,7 +260,7 @@ test("the gallery filters by task, word, and tag, and the address holds the filt
   await expect(cards(page)).toHaveCount(MAPS);
   await page.goBack();
   await expect(task(page, "All")).toHaveAttribute("aria-pressed", "true");
-  await expect(cards(page)).toHaveCount(EXAMPLES.length);
+  await expect(cards(page)).toHaveCount(PUBLIC_EXAMPLES.length);
   await page.goForward();
   await page.goForward();
   await expect(cards(page)).toHaveCount(1);
@@ -185,7 +268,7 @@ test("the gallery filters by task, word, and tag, and the address holds the filt
   await page.getByLabel("Tag").selectOption("canvas");
   await expect(page.getByText("No example matches the filter.")).toBeVisible();
   await page.getByRole("button", { name: "Show all examples" }).click();
-  await expect(cards(page)).toHaveCount(EXAMPLES.length);
+  await expect(cards(page)).toHaveCount(PUBLIC_EXAMPLES.length);
   await expect(page).toHaveURL(/\?vr=1$/);
 });
 
@@ -197,7 +280,9 @@ test("a gallery address opens its filter, and an unknown task shows all examples
   await expect(page.getByRole("searchbox", { name: "Search" })).toHaveValue("free");
 
   await page.goto("/examples?vr=1&task=unknown&tag=nope&category=bar");
-  await expect(page.getByRole("status")).toContainText(`${String(EXAMPLES.length)} examples`);
+  await expect(page.getByRole("status")).toContainText(
+    `${String(PUBLIC_EXAMPLES.length)} examples`,
+  );
   await expect(page.getByRole("status")).toContainText("unknown task or tag");
   await expect(page).toHaveURL(/\?vr=1$/);
 });

@@ -1,6 +1,6 @@
 {
   "title": "Raw points with a manual mean per group",
-  "description": "Manual summary stats when you want both the cloud and the group mean on one panel.",
+  "description": "Twenty velocity readings per Michelson run with a computed mean per group.",
   "tags": ["point", "manual", "stat", "mean", "group", "theme"],
   "task": "Distributions"
 }

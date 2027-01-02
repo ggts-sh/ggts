@@ -12843,7 +12843,7 @@ export const DOCS_ROUTES = [
     path: "/examples/area/basic",
     title: "Survivors from a cohort of one thousand — ggts gallery",
     description:
-      "A single series drawn as a filled area under the curve. Use this when the area itself carries the quantity.",
+      "Life-table survivors from birth to old age drawn as a filled area under the curve.",
     canonicalPath: "/examples/area/basic",
     kind: "page",
     index: true,
@@ -12893,7 +12893,7 @@ export const DOCS_ROUTES = [
   {
     path: "/examples/bar/stacked",
     title: "Stacked counts inside each bag — ggts gallery",
-    description: "Stacked bars when you need counts and composition in the same mark.",
+    description: "Counts of sovereign coins per bag stacked by deviation from standard weight.",
     canonicalPath: "/examples/bar/stacked",
     kind: "page",
     index: true,
@@ -12913,7 +12913,7 @@ export const DOCS_ROUTES = [
   {
     path: "/examples/blank/axes-only",
     title: "Axes without marks — ggts gallery",
-    description: "Blank axes when you need the trained domain without a geom.",
+    description: "Trained axes and domain without a mark layer.",
     canonicalPath: "/examples/blank/axes-only",
     kind: "page",
     index: true,
@@ -12932,8 +12932,8 @@ export const DOCS_ROUTES = [
   },
   {
     path: "/examples/boxplot/by-category",
-    title: "Boxplots for five runs of the same experiment — ggts gallery",
-    description: "Category boxplots for comparing distributions side by side.",
+    title: "Michelson speed-of-light runs, boxplots — ggts gallery",
+    description: "Category boxplots comparing velocity distributions across five Michelson runs.",
     canonicalPath: "/examples/boxplot/by-category",
     kind: "page",
     index: true,
@@ -12942,9 +12942,8 @@ export const DOCS_ROUTES = [
   },
   {
     path: "/examples/boxplot/violin",
-    title: "Violin plots for the same five runs — ggts gallery",
-    description:
-      "Violins when the full shape of each group matters more than the five-number summary alone.",
+    title: "Michelson speed-of-light runs, violin density — ggts gallery",
+    description: "Mirrored kernel density of velocity across five Michelson runs.",
     canonicalPath: "/examples/boxplot/violin",
     kind: "page",
     index: true,
@@ -13038,8 +13037,7 @@ export const DOCS_ROUTES = [
   {
     path: "/examples/curve/connectors",
     title: "Paired points joined by a curve — ggts gallery",
-    description:
-      "Curved connectors when straight segments would crowd and you want origin→end pairs.",
+    description: "Paired rows joined by curved connectors between origin and end points.",
     canonicalPath: "/examples/curve/connectors",
     kind: "page",
     index: true,
@@ -13113,7 +13111,7 @@ export const DOCS_ROUTES = [
   {
     path: "/examples/errorbar/summary-bin",
     title: "Mean and standard error in each x class — ggts gallery",
-    description: "Summary error bars after binning x when you need mean and uncertainty together.",
+    description: "Mean child height and standard error within one-inch mid-parent height bins.",
     canonicalPath: "/examples/errorbar/summary-bin",
     kind: "page",
     index: true,
@@ -13164,7 +13162,7 @@ export const DOCS_ROUTES = [
   {
     path: "/examples/freqpoly/basic",
     title: "Frequency polygon through bin centres — ggts gallery",
-    description: "Frequency polygons when you want a histogram's bins without the solid bars.",
+    description: "Frequency polygon of Michelson speed-of-light runs joined at bin centers.",
     canonicalPath: "/examples/freqpoly/basic",
     kind: "page",
     index: true,
@@ -13271,7 +13269,7 @@ export const DOCS_ROUTES = [
     path: "/examples/jitter/basic",
     title: "Menu calories, spread so items do not stack — ggts gallery",
     description:
-      "Jittered entrée calories by restaurant. Use this when many points share a category and would otherwise cover each other.",
+      "Entrée calories by restaurant with horizontal jitter separating overlapping points.",
     canonicalPath: "/examples/jitter/basic",
     kind: "page",
     index: true,
@@ -13492,8 +13490,7 @@ export const DOCS_ROUTES = [
   {
     path: "/examples/point/quantile-lines",
     title: "Flavor against aroma in cupping scores — ggts gallery",
-    description:
-      "Quantile lines through coffee cupping scores. Use this when a mean smooth hides how the spread of y moves with x.",
+    description: "Lower quartile, median, and upper quartile of coffee flavor against aroma.",
     canonicalPath: "/examples/point/quantile-lines",
     kind: "page",
     index: true,
@@ -13513,8 +13510,7 @@ export const DOCS_ROUTES = [
   {
     path: "/examples/point/stat-manual-mean",
     title: "Raw points with a manual mean per group — ggts gallery",
-    description:
-      "Manual summary stats when you want both the cloud and the group mean on one panel.",
+    description: "Twenty velocity readings per Michelson run with a computed mean per group.",
     canonicalPath: "/examples/point/stat-manual-mean",
     kind: "page",
     index: true,
@@ -13609,8 +13605,7 @@ export const DOCS_ROUTES = [
   {
     path: "/examples/raster/grid",
     title: "Where chocolate reviews cluster — ggts gallery",
-    description:
-      "A complete cocoa-percent × rating grid of bar counts. Use a raster when your table is already a regular grid of fill values.",
+    description: "Cocoa percent by bar rating rendered as a regular raster grid of review counts.",
     canonicalPath: "/examples/raster/grid",
     kind: "page",
     index: true,
@@ -13673,8 +13668,7 @@ export const DOCS_ROUTES = [
   {
     path: "/examples/rule/data-driven",
     title: "A rug of every cupping score — ggts gallery",
-    description:
-      "One vertical rule per coffee lot on total cup points. Use this when you want a 1-D sample drawn as a strip of marks.",
+    description: "One vertical rule per coffee lot plotted across total cup points.",
     canonicalPath: "/examples/rule/data-driven",
     kind: "page",
     index: true,
@@ -13734,9 +13728,8 @@ export const DOCS_ROUTES = [
   },
   {
     path: "/examples/sf/labels",
-    title: "Snow's pumps, named in place — ggts gallery",
-    description:
-      "The thirteen Soho neighbourhoods with each pump's street name set at the centre of the area it served, positioned from the geometry rather than from x and y.",
+    title: "John Snow's 1854 Soho water pumps — ggts gallery",
+    description: "Thirteen Soho pump areas with each street name placed at the polygon centroid.",
     canonicalPath: "/examples/sf/labels",
     kind: "page",
     index: true,
@@ -13757,8 +13750,7 @@ export const DOCS_ROUTES = [
   {
     path: "/examples/smooth/loess-scatter",
     title: "Cocoa percent against bar rating — ggts gallery",
-    description:
-      "Loess through a sample of chocolate reviews, with a confidence band. Copy this pattern when you want a smooth trend on a dense scatter.",
+    description: "Loess smooth and confidence band through cocoa percent and bar rating.",
     canonicalPath: "/examples/smooth/loess-scatter",
     kind: "page",
     index: true,

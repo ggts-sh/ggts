@@ -2,7 +2,9 @@ import { describe, expect, test } from "bun:test";
 
 import {
   FEATURED_EXAMPLES,
+  INTERNAL_GALLERY_FIXTURES,
   galleryCatalog,
+  toGalleryEntry,
   type GalleryEntry,
 } from "../apps/docs/src/lib/catalog/gallery.js";
 import {
@@ -14,6 +16,26 @@ import {
 } from "../apps/docs/src/lib/gallery-filter.js";
 import { EXAMPLE_TASKS, EXAMPLES } from "../examples/manifest.js";
 
+const EXPECTED_EXCLUDED = [
+  "blank/axes-only",
+  "blank/domain-expand",
+  "col/long-labels",
+  "col/mixed-outlier-labels",
+  "crossbar/boxes",
+  "errorbar/caps",
+  "jitter/spread",
+  "label/basic",
+  "linerange/stems",
+  "pointrange/midpoints",
+  "qq/cloud",
+  "qq_line/match",
+  "rug/ticks",
+  "spoke/rays",
+  "step/stairs",
+  "text/labels",
+] as const;
+
+const PUBLIC_EXAMPLES = EXAMPLES.filter((entry) => !INTERNAL_GALLERY_FIXTURES.has(entry.id));
 const ENTRIES = galleryCatalog(EXAMPLES);
 const ALL: GalleryFilter = { query: "", task: "", tag: "" };
 
@@ -22,30 +44,51 @@ function ids(filter: Partial<GalleryFilter>): string[] {
 }
 
 describe("gallery catalog", () => {
-  test("has each example one time, and the featured examples first", () => {
+  test("excludes internal fixtures and keeps the remaining examples once, featured first", () => {
     const catalog = ENTRIES.map((entry) => entry.id);
+    expect([...INTERNAL_GALLERY_FIXTURES].toSorted()).toEqual([...EXPECTED_EXCLUDED]);
+    for (const id of EXPECTED_EXCLUDED) {
+      expect(catalog).not.toContain(id);
+    }
     expect(catalog.slice(0, 6)).toEqual([...FEATURED_EXAMPLES]);
     expect(FEATURED_EXAMPLES).not.toContain("boxplot/violin");
     expect(FEATURED_EXAMPLES).not.toContain("sf/labels");
-    expect(catalog.toSorted()).toEqual(EXAMPLES.map((entry) => entry.id).toSorted());
+    expect(catalog.toSorted()).toEqual(PUBLIC_EXAMPLES.map((entry) => entry.id).toSorted());
+    expect(catalog).toHaveLength(EXAMPLES.length - EXPECTED_EXCLUDED.length);
   });
 
-  test("gives each example its preview and the paper color of its chart", () => {
-    const papers = new Map(ENTRIES.map((entry) => [entry.id, entry.paper]));
+  test("gives each example its preview, dimensions, embedded-title flag, and paper color", () => {
+    const byId = new Map(ENTRIES.map((entry) => [entry.id, entry]));
     for (const entry of ENTRIES) {
       expect(entry.previewPath).toBe(`/previews/${entry.id.replaceAll("/", "-")}-light.png`);
+      expect(entry.previewWidth).toBeGreaterThan(0);
+      expect(entry.previewHeight).toBeGreaterThan(0);
     }
-    expect(papers.get("hex/basic")).toBe("#ffffff");
-    expect(papers.get("line/multi-series")).toBe("#d5e4eb");
-    expect(Number.parseInt(papers.get("point/abline-identity")!.slice(1, 3), 16)).toBeLessThan(64);
+    expect(byId.get("hex/basic")?.paper).toBe("#ffffff");
+    expect(byId.get("line/multi-series")?.paper).toBe("#d5e4eb");
+    expect(Number.parseInt(byId.get("point/abline-identity")!.paper.slice(1, 3), 16)).toBeLessThan(
+      64,
+    );
+    expect(byId.get("tile/heatmap")).toMatchObject({ previewWidth: 1200, previewHeight: 380 });
+    expect(byId.get("interaction/legend-focus")).toMatchObject({
+      previewWidth: 960,
+      previewHeight: 310,
+    });
+    expect(byId.get("path/trajectory")).toMatchObject({ previewWidth: 960, previewHeight: 718 });
+    expect(byId.get("interaction/linked-views")).toMatchObject({
+      previewWidth: 640,
+      previewHeight: 736,
+    });
+    expect(byId.get("showcase/kyoto-sakura")?.hasEmbeddedTitle).toBe(false);
+    expect(byId.get("tile/heatmap")?.hasEmbeddedTitle).toBe(true);
   });
 });
 
 describe("gallery filter", () => {
-  test("puts each example in the group of one task", () => {
+  test("puts each public example in the group of one task", () => {
     const grouped = EXAMPLE_TASKS.flatMap((task) => ids({ task }));
-    expect(grouped).toHaveLength(EXAMPLES.length);
-    expect(new Set(grouped).size).toBe(EXAMPLES.length);
+    expect(grouped).toHaveLength(PUBLIC_EXAMPLES.length);
+    expect(new Set(grouped).size).toBe(PUBLIC_EXAMPLES.length);
     expect(ids({ task: "Maps" })).toContain("path/trajectory");
     expect(ids({ task: "Trends" })).toContain("line/multi-series");
     expect(ids({ task: "Rankings" })).toContain("bar/horizontal");
@@ -53,7 +96,7 @@ describe("gallery filter", () => {
   });
 
   test("finds an example by words from its id, title, description, task, or tags", () => {
-    expect(ids({})).toHaveLength(EXAMPLES.length);
+    expect(ids({})).toHaveLength(PUBLIC_EXAMPLES.length);
     expect(ids({ query: "  MULTI-series\t line " })).toContain("line/multi-series");
     expect(ids({ query: "choropleth maps" })).toEqual(["map/choropleth", "polygon/regions"]);
     expect(ids({ query: "no such chart" })).toEqual([]);
@@ -105,6 +148,15 @@ describe("related examples", () => {
     }
     expect(related("bar/stacked")[0]).toStartWith("bar/");
     expect(related("interaction/linked-views")[0]).toStartWith("interaction/");
+  });
+
+  test("returns only public related examples when given a hidden internal fixture", () => {
+    const hidden = EXAMPLES.find((entry) => entry.id === "blank/axes-only")!;
+    const found = related("blank/axes-only", [...ENTRIES, toGalleryEntry(hidden)]);
+    expect(found).toHaveLength(3);
+    for (const id of found) {
+      expect(INTERNAL_GALLERY_FIXTURES.has(id)).toBe(false);
+    }
   });
 
   test("adds one point for each shared tag and two for the category, and keeps ties in order", () => {

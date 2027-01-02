@@ -34,8 +34,8 @@ Write and check `Example.tsx` before the React tab can appear.
 - `bin2d/basic` — Two-dimensional bins for a dense cloud
 - `blank/axes-only` — Axes without marks
 - `blank/domain-expand` — Expanded domain with no marks
-- `boxplot/by-category` — Boxplots for five runs of the same experiment
-- `boxplot/violin` — Violin plots for the same five runs
+- `boxplot/by-category` — Michelson speed-of-light runs, boxplots
+- `boxplot/violin` — Michelson speed-of-light runs, violin density
 - `col/long-labels` — Long category labels at a narrow width
 - `col/mixed-outlier-labels` — One long label among short ones
 - `col/theme-linedraw` — Linedraw theme on chest-size columns
@@ -100,7 +100,7 @@ Write and check `Example.tsx` before the React tab can appear.
 - `sf/boxed-labels` — Pump names on measured boxes
 - `sf/geometry-collection` — One feature with two separate polygons
 - `sf/holes` — Polygons with holes
-- `sf/labels` — Snow's pumps, named in place
+- `sf/labels` — John Snow's 1854 Soho water pumps
 - `showcase/kyoto-sakura` — Kyoto cherry blossoms, 812–2026
 - `spoke/rays` — Eight rays from one origin
 - `spoke/vector-field` — Direction and length from each point

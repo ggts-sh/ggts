@@ -19115,8 +19115,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "example:area:basic",
     kind: "example",
     title: "Survivors from a cohort of one thousand",
-    summary:
-      "A single series drawn as a filled area under the curve. Use this when the area itself carries the quantity.",
+    summary: "Life-table survivors from birth to old age drawn as a filled area under the curve.",
     href: "/examples/area/basic",
     keywords: [
       "Survivors from a cohort of one thousand",
@@ -19206,7 +19205,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "example:bar:stacked",
     kind: "example",
     title: "Stacked counts inside each bag",
-    summary: "Stacked bars when you need counts and composition in the same mark.",
+    summary: "Counts of sovereign coins per bag stacked by deviation from standard weight.",
     href: "/examples/bar/stacked",
     keywords: [
       "Stacked counts inside each bag",
@@ -19240,7 +19239,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "example:blank:axes-only",
     kind: "example",
     title: "Axes without marks",
-    summary: "Blank axes when you need the trained domain without a geom.",
+    summary: "Trained axes and domain without a mark layer.",
     href: "/examples/blank/axes-only",
     keywords: ["Axes without marks", "Trends", "blank", "scales", "domain", "theme"],
     exact: ["Axes without marks"],
@@ -19265,11 +19264,11 @@ export const DOCS_SEARCH_INDEX = [
   {
     id: "example:boxplot:by-category",
     kind: "example",
-    title: "Boxplots for five runs of the same experiment",
-    summary: "Category boxplots for comparing distributions side by side.",
+    title: "Michelson speed-of-light runs, boxplots",
+    summary: "Category boxplots comparing velocity distributions across five Michelson runs.",
     href: "/examples/boxplot/by-category",
     keywords: [
-      "Boxplots for five runs of the same experiment",
+      "Michelson speed-of-light runs, boxplots",
       "Distributions",
       "boxplot",
       "stat",
@@ -19277,24 +19276,23 @@ export const DOCS_SEARCH_INDEX = [
       "outliers",
       "theme",
     ],
-    exact: ["Boxplots for five runs of the same experiment"],
+    exact: ["Michelson speed-of-light runs, boxplots"],
   },
   {
     id: "example:boxplot:violin",
     kind: "example",
-    title: "Violin plots for the same five runs",
-    summary:
-      "Violins when the full shape of each group matters more than the five-number summary alone.",
+    title: "Michelson speed-of-light runs, violin density",
+    summary: "Mirrored kernel density of velocity across five Michelson runs.",
     href: "/examples/boxplot/violin",
     keywords: [
-      "Violin plots for the same five runs",
+      "Michelson speed-of-light runs, violin density",
       "Distributions",
       "violin",
       "density",
       "distribution",
       "boxplot",
     ],
-    exact: ["Violin plots for the same five runs"],
+    exact: ["Michelson speed-of-light runs, violin density"],
   },
   {
     id: "example:col:basic",
@@ -19430,7 +19428,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "example:curve:connectors",
     kind: "example",
     title: "Paired points joined by a curve",
-    summary: "Curved connectors when straight segments would crowd and you want origin→end pairs.",
+    summary: "Paired rows joined by curved connectors between origin and end points.",
     href: "/examples/curve/connectors",
     keywords: [
       "Paired points joined by a curve",
@@ -19557,7 +19555,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "example:errorbar:summary-bin",
     kind: "example",
     title: "Mean and standard error in each x class",
-    summary: "Summary error bars after binning x when you need mean and uncertainty together.",
+    summary: "Mean child height and standard error within one-inch mid-parent height bins.",
     href: "/examples/errorbar/summary-bin",
     keywords: [
       "Mean and standard error in each x class",
@@ -19637,7 +19635,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "example:freqpoly:basic",
     kind: "example",
     title: "Frequency polygon through bin centres",
-    summary: "Frequency polygons when you want a histogram's bins without the solid bars.",
+    summary: "Frequency polygon of Michelson speed-of-light runs joined at bin centers.",
     href: "/examples/freqpoly/basic",
     keywords: [
       "Frequency polygon through bin centres",
@@ -19816,8 +19814,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "example:jitter:basic",
     kind: "example",
     title: "Menu calories, spread so items do not stack",
-    summary:
-      "Jittered entrée calories by restaurant. Use this when many points share a category and would otherwise cover each other.",
+    summary: "Entrée calories by restaurant with horizontal jitter separating overlapping points.",
     href: "/examples/jitter/basic",
     keywords: [
       "Menu calories, spread so items do not stack",
@@ -20173,8 +20170,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "example:point:quantile-lines",
     kind: "example",
     title: "Flavor against aroma in cupping scores",
-    summary:
-      "Quantile lines through coffee cupping scores. Use this when a mean smooth hides how the spread of y moves with x.",
+    summary: "Lower quartile, median, and upper quartile of coffee flavor against aroma.",
     href: "/examples/point/quantile-lines",
     keywords: [
       "Flavor against aroma in cupping scores",
@@ -20208,7 +20204,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "example:point:stat-manual-mean",
     kind: "example",
     title: "Raw points with a manual mean per group",
-    summary: "Manual summary stats when you want both the cloud and the group mean on one panel.",
+    summary: "Twenty velocity readings per Michelson run with a computed mean per group.",
     href: "/examples/point/stat-manual-mean",
     keywords: [
       "Raw points with a manual mean per group",
@@ -20355,8 +20351,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "example:raster:grid",
     kind: "example",
     title: "Where chocolate reviews cluster",
-    summary:
-      "A complete cocoa-percent × rating grid of bar counts. Use a raster when your table is already a regular grid of fill values.",
+    summary: "Cocoa percent by bar rating rendered as a regular raster grid of review counts.",
     href: "/examples/raster/grid",
     keywords: [
       "Where chocolate reviews cluster",
@@ -20435,8 +20430,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "example:rule:data-driven",
     kind: "example",
     title: "A rug of every cupping score",
-    summary:
-      "One vertical rule per coffee lot on total cup points. Use this when you want a 1-D sample drawn as a strip of marks.",
+    summary: "One vertical rule per coffee lot plotted across total cup points.",
     href: "/examples/rule/data-driven",
     keywords: ["A rug of every cupping score", "Distributions", "rule", "distribution", "rug"],
     exact: ["A rug of every cupping score"],
@@ -20537,12 +20531,11 @@ export const DOCS_SEARCH_INDEX = [
   {
     id: "example:sf:labels",
     kind: "example",
-    title: "Snow's pumps, named in place",
-    summary:
-      "The thirteen Soho neighbourhoods with each pump's street name set at the centre of the area it served, positioned from the geometry rather than from x and y.",
+    title: "John Snow's 1854 Soho water pumps",
+    summary: "Thirteen Soho pump areas with each street name placed at the polygon centroid.",
     href: "/examples/sf/labels",
     keywords: [
-      "Snow's pumps, named in place",
+      "John Snow's 1854 Soho water pumps",
       "Maps",
       "sf",
       "sf_text",
@@ -20551,7 +20544,7 @@ export const DOCS_SEARCH_INDEX = [
       "centroid",
       "map",
     ],
-    exact: ["Snow's pumps, named in place"],
+    exact: ["John Snow's 1854 Soho water pumps"],
   },
   {
     id: "example:showcase:kyoto-sakura",
@@ -20576,8 +20569,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "example:smooth:loess-scatter",
     kind: "example",
     title: "Cocoa percent against bar rating",
-    summary:
-      "Loess through a sample of chocolate reviews, with a confidence band. Copy this pattern when you want a smooth trend on a dense scatter.",
+    summary: "Loess smooth and confidence band through cocoa percent and bar rating.",
     href: "/examples/smooth/loess-scatter",
     keywords: [
       "Cocoa percent against bar rating",
