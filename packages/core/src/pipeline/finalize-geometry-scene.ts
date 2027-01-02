@@ -12,6 +12,7 @@ import { buildGeometryBatches } from "./assemble-geometry-batches.js";
 import { collectResolvedStyleScales } from "./geometry-style.js";
 import { assembleScene } from "./assemble-scene-build.js";
 import type { PanelLayoutResult } from "./panel-layout.js";
+import { resolveFrameDodgeOverrides } from "./position-dodge.js";
 import type { PreparedPanels } from "./prepare-panels.js";
 import type { TrainedPipelineScales } from "./train-pipeline-scales.js";
 import type { PipelineWarning, RunOptions } from "./types.js";
@@ -60,6 +61,11 @@ export function finalizeGeometryAndScene(input: {
   // it keeps each layer's batches contiguous so strata planning (contiguous
   // same-backend batches share a stratum) never fragments on facet panels.
   const geometryStart = perfNow();
+  const dodgeOverrides = resolveFrameDodgeOverrides(panelFrames, {
+    fill: fillResolution.resolved,
+    color: colorResolution.resolved,
+    scalesConfig: trained.scalesConfig,
+  });
   const batches = buildGeometryBatches({
     layerCount: normalized.layers.length,
     facetPanels,
@@ -72,6 +78,7 @@ export function finalizeGeometryAndScene(input: {
     flip,
     coordProjectors,
     warnings,
+    dodgeOverrides,
   });
   perfStage("ggts:geometry", geometryStart);
 

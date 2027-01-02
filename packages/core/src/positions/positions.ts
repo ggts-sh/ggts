@@ -103,7 +103,7 @@ export interface DodgeResult {
 /**
  * Dodge slot assignment, PER X (ggplot2 position_dodge default,
  * preserve = "total", R-fixture-pinned): within each x, the distinct groups
- * present split the band evenly, ordered by `order` when given (then group id).
+ * present split the band evenly, ordered by `order` when given (or group id on ties).
  */
 export function positionDodge(input: DodgeInput): DodgeResult {
   const { slots, groups, order } = input;

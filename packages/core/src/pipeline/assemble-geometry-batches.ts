@@ -191,6 +191,7 @@ export function buildGeometryBatches(input: {
   flip: boolean;
   coordProjectors: readonly PanelCoordProjector[];
   warnings: PipelineWarning[];
+  dodgeOverrides?: ReadonlyMap<LayerFrame, NonNullable<LayerFrame["dodge"]>> | null;
 }): GeometryBatch[] {
   const {
     layerCount,
@@ -204,12 +205,15 @@ export function buildGeometryBatches(input: {
     flip,
     coordProjectors,
     warnings,
+    dodgeOverrides,
   } = input;
   const batches: GeometryBatch[] = [];
   for (let index = 0; index < layerCount; index++) {
     for (let p = 0; p < facetPanels.length; p++) {
-      const frame = panelFrames[p]?.[index];
-      if (frame === undefined) continue;
+      const baseFrame = panelFrames[p]?.[index];
+      if (baseFrame === undefined) continue;
+      const dodge = dodgeOverrides?.get(baseFrame);
+      const frame = dodge === undefined ? baseFrame : { ...baseFrame, dodge };
       const placement = placements[p]!;
       const projector = coordProjectors[p];
       const panelBatches = buildPanelGeometryBatches({

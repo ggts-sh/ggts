@@ -9,7 +9,6 @@ import type { ColumnTable } from "../table.js";
 
 import type { FacetPanelDef } from "./facets.js";
 import { collectAxisInputs } from "./scale-axis-collect.js";
-import { refineFrameDodgeOrders } from "./position-dodge.js";
 import { trainAxis } from "./scale-axis-train.js";
 import { resolveColorScale } from "./scale-color.js";
 import type { StyleResolution } from "./scale-style-types.js";
@@ -130,11 +129,6 @@ export function trainPipelineScales(input: TrainPipelineScalesInput): TrainedPip
     editionDefaults,
     warnings,
     advisories,
-  });
-  refineFrameDodgeOrders(position.allFrames, {
-    fill: color.fillResolution.resolved,
-    color: color.colorResolution.resolved,
-    scalesConfig,
   });
   const styles = trainPipelineStyleScales({
     scalesConfig,

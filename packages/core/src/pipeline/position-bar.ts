@@ -4,11 +4,9 @@
 import { positionStack } from "../positions/positions.js";
 
 import { TRANSFORMED_ZERO_BASELINE } from "./position-baseline.js";
-import { applyFrameDodge, barSlotKeys } from "./position-dodge.js";
+import { applyFrameDodge, positionSlotKeys } from "./position-dodge.js";
 import { isBarLike } from "./scale-axis-train.js";
 import type { LayerFrame } from "./types.js";
-
-export { barSlotKeys };
 
 /**
  * Signed segment height from stack/fill ymin/ymax.
@@ -33,7 +31,7 @@ export function applyBarLikePosition(frame: LayerFrame): boolean {
   const y = frame.yNumeric;
 
   if (position === "stack" || position === "fill") {
-    const slots = barSlotKeys(frame)!;
+    const slots = positionSlotKeys(frame)!;
     const { ymin, ymax } = positionStack({ slots, groups: frame.groups, y, mode: position });
     frame.ymin = ymin;
     frame.ymax = ymax;
@@ -66,7 +64,7 @@ export function applyBarLikePosition(frame: LayerFrame): boolean {
   frame.ymin = ymin;
   frame.ymax = ymax;
   if (position === "dodge") {
-    applyFrameDodge(frame, barSlotKeys(frame)!);
+    applyFrameDodge(frame, positionSlotKeys(frame)!);
   }
   return true;
 }
