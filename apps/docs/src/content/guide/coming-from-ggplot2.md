@@ -171,17 +171,15 @@ The [stats reference](/reference/stats) lists each stat and its `after_stat` col
 
 ## Coordinates
 
-`coordTransform()` comes from `@ggts-sh/spec`. Add that package to your project.
-
-| ggplot2                                         | ggts                                                                                 |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `coord_flip()`                                  | `<CoordFlip />`                                                                      |
-| `coord_fixed(ratio = 1)`                        | `<CoordFixed ratio={1} />`                                                           |
-| `coord_polar(theta = "y")`                      | `<CoordPolar theta="y" />`                                                           |
-| `coord_radial(theta = "y", inner.radius = 0.5)` | `<CoordRadial theta="y" innerRadius={0.5} />`                                        |
-| `coord_sf()`                                    | `<CoordSf />`                                                                        |
-| `coord_transform(x = "log10")`                  | `<Coord value={coordTransform({ x: "log10" })} />`                                   |
-| `coord_cartesian(xlim = c(2, 5))`               | `<Coord value={coordTransform({ x: { transform: "identity", limits: [2, 5] } })} />` |
+| ggplot2                                         | ggts                                          |
+| ----------------------------------------------- | --------------------------------------------- |
+| `coord_flip()`                                  | `<CoordFlip />`                               |
+| `coord_fixed(ratio = 1)`                        | `<CoordFixed ratio={1} />`                    |
+| `coord_polar(theta = "y")`                      | `<CoordPolar theta="y" />`                    |
+| `coord_radial(theta = "y", inner.radius = 0.5)` | `<CoordRadial theta="y" innerRadius={0.5} />` |
+| `coord_sf()`                                    | `<CoordSf />`                                 |
+| `coord_transform(x = "log10")`                  | `<CoordTransform x="log10" />`                |
+| `coord_cartesian(xlim = c(2, 5))`               | `<CoordTransform x={{ limits: [2, 5] }} />`   |
 
 Both `@ggts-sh/react` and `@ggts-sh/svelte` export `<CoordPolar />` as an alias for
 `<CoordRadial />` with `clip` defaulting to `true` and `direction: -1` mapped to `reverse: "theta"`.

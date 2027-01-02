@@ -10,6 +10,7 @@ import {
   type ColorstepsGuideOptions,
   type CoordFixedOptions,
   type CoordSfOptions,
+  type CoordSpec,
   type GuidesSpec,
   type Labs as LabsSpec,
   type LegendGuideOptions,
@@ -44,8 +45,13 @@ export function Scale(props: { value: Scales }): ReactNode {
   return null;
 }
 
-export function Coord(props: { value: "flip" | { type: string } }): ReactNode {
-  usePlotLayerValue("coord", () => props.value as "flip");
+export function Coord(props: { value: CoordSpec | "flip" }): ReactNode {
+  usePlotLayerValue("coord", () => props.value);
+  return null;
+}
+
+export function CoordCartesian(): ReactNode {
+  usePlotLayerValue("coord", () => ({ type: "cartesian" as const }));
   return null;
 }
 

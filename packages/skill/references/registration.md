@@ -68,9 +68,8 @@ brings back `registerBasic()`. One forgotten call fails at render:
   facet wrap/grid layout and strip contrast, `registerCoordTransform()` for
   `coordTransform()` projection and tessellation, and `registerPolar()` for
   polar/radial coordinates (calls `registerCoordTransform()`).
-  `<Facet>`, `<FacetWrap>`, `<FacetGrid>`, `<CoordPolar>`, and `<CoordRadial>`
-  self-register in Svelte and React; `<CoordTransform>` self-registers in
-  Svelte.
+  `<Facet>`, `<FacetWrap>`, `<FacetGrid>`, `<CoordPolar>`, `<CoordRadial>`, and
+  `<CoordTransform>` self-register in Svelte and React.
 - Legends: `registerDiscreteLegend()` / `registerContinuousLegend()` (the
   matching color register also pulls these).
 - Named themes: `@ggts-sh/core/headless` resolves only `default` and `void`.

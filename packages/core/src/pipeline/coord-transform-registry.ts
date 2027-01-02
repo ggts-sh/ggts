@@ -30,7 +30,7 @@ export function requireCoordTransformRuntime(): CoordTransformRuntime {
     throw new PipelineError(
       "unsupported-param",
       "/coord",
-      "Coordinate transform projection is not registered in this build. Call registerCoordTransform() from @ggts-sh/core/headless/register at startup, call registerBasic() / registerAll() from @ggts-sh/core, or render <CoordTransform> (Svelte).",
+      "Coordinate transform projection is not registered in this build. Call registerCoordTransform() from @ggts-sh/core/headless/register at startup, call registerBasic() / registerAll() from @ggts-sh/core, or render <CoordTransform>.",
     );
   }
   return runtime;

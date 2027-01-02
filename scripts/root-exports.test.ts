@@ -9,19 +9,16 @@ import { join } from "node:path";
 
 const PACKAGES = join(import.meta.dir, "..", "packages");
 
-/** Names in the `export { … }` lists of a barrel. The Svelte barrel imports components, so Bun cannot load it. */
-function exportedNames(file: string): string[] {
+/** Names in the `export { … }` lists of a barrel (plus `export type { … }` unless `valuesOnly`). The Svelte barrel imports components, so Bun cannot load it. */
+function exportedNames(file: string, { valuesOnly = false } = {}): string[] {
   const source = readFileSync(join(PACKAGES, file), "utf8");
-  return [...source.matchAll(/^export (?:type )?\{([^}]*)\}/gm)].flatMap((match) =>
+  const pattern = valuesOnly ? /^export \{([^}]*)\}/gm : /^export (?:type )?\{([^}]*)\}/gm;
+  return [...source.matchAll(pattern)].flatMap((match) =>
     match[1]!
       .split(",")
-      .map((name) =>
-        name
-          .trim()
-          .replace(/^type /, "")
-          .replace(/^.* as /, ""),
-      )
-      .filter((name) => name !== ""),
+      .map((name) => name.trim())
+      .filter((name) => name !== "" && (!valuesOnly || !name.startsWith("type ")))
+      .map((name) => (valuesOnly ? name : name.replace(/^type /, "")).replace(/^.* as /, "")),
   );
 }
 
@@ -71,6 +68,32 @@ describe("root entry points", () => {
     for (const [root, names] of Object.entries(ROOTS)) {
       const leaks = names.filter((name) => internal.test(name) && !documented.test(name));
       expect(leaks, root).toEqual([]);
+    }
+  });
+
+  it("exports the same Coord* components from React and Svelte lean barrels", () => {
+    const reactCoords = exportedNames("react/src/lean.ts", { valuesOnly: true })
+      .filter((name) => name.startsWith("Coord"))
+      .toSorted();
+    const svelteCoords = exportedNames("svelte/src/lib/lean.ts", { valuesOnly: true })
+      .filter((name) => name.startsWith("Coord"))
+      .toSorted();
+    expect(reactCoords).toEqual(svelteCoords);
+    expect(reactCoords).toEqual([
+      "Coord",
+      "CoordCartesian",
+      "CoordEqual",
+      "CoordFixed",
+      "CoordFlip",
+      "CoordPolar",
+      "CoordRadial",
+      "CoordSf",
+      "CoordTransform",
+    ]);
+    for (const entry of ["react/src/index.ts", "svelte/src/lib/index.ts"]) {
+      expect(readFileSync(join(PACKAGES, entry), "utf8"), entry).toContain(
+        'export * from "./lean.js";',
+      );
     }
   });
 

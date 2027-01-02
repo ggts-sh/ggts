@@ -78,10 +78,13 @@ export type {
 } from "./interaction.js";
 
 export { CoordPolar, CoordRadial } from "./coord-polar.js";
+export { CoordTransform } from "./coord-transform.js";
 export { Facet, FacetGrid, FacetWrap } from "./facets.js";
 export {
   Coord,
+  CoordCartesian,
   CoordFixed,
+  CoordFixed as CoordEqual,
   CoordFlip,
   CoordSf,
   GuideAxis,
@@ -318,7 +321,14 @@ export {
 } from "./themes.js";
 
 export { aes, gg, normalize, validate, lintSpec, toPortable, isPortable } from "@ggts-sh/spec";
-export type { AesInput, LayerInput, PortableSpec, SpecInput } from "@ggts-sh/spec";
+export type {
+  AesInput,
+  CoordSpec,
+  CoordTransformOptions,
+  LayerInput,
+  PortableSpec,
+  SpecInput,
+} from "@ggts-sh/spec";
 
 export {
   installTemporal,
