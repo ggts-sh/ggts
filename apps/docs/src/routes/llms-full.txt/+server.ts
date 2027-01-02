@@ -10,18 +10,9 @@ import { buildLlmsFull, docsDiscoveryFacts, pruneSpecData } from "$scripts/gen-l
 import { EXAMPLES } from "$lib/examples-manifest";
 import { indexExampleModulesById, requireExampleModule } from "$lib/example-module-index";
 import { docsBuildConfig } from "$lib/server/build-config";
+import { SKILL_FILES } from "$lib/server/skill-files";
 
 export const prerender = true;
-
-const SKILL_DIR = "../../../../../packages/skill/";
-const skillSources = import.meta.glob<string>(
-  ["../../../../../packages/skill/SKILL.md", "../../../../../packages/skill/references/*.md"],
-  { query: "?raw", import: "default", eager: true },
-);
-/** SKILL.md sorts first, because uppercase letters come before lowercase letters. */
-const skill = Object.keys(skillSources)
-  .toSorted()
-  .map((path) => ({ path: path.slice(SKILL_DIR.length), markdown: skillSources[path] }));
 
 const specs = import.meta.glob<{ default: PortableSpec }>("$examples/*/*/spec.ts", {
   eager: true,
@@ -67,7 +58,10 @@ export function GET(): Response {
       ),
     };
   });
-  return new Response(buildLlmsFull(skill, examples, docsDiscoveryFacts(config.canonicalBase)), {
-    headers: { "content-type": "text/plain; charset=utf-8" },
-  });
+  return new Response(
+    buildLlmsFull(SKILL_FILES, examples, docsDiscoveryFacts(config.canonicalBase)),
+    {
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    },
+  );
 }

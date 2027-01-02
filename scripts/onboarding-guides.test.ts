@@ -146,14 +146,17 @@ describe("Coming from ggplot2", () => {
 });
 
 describe("guide Markdown for agents", () => {
-  it("has no directive and no old heading id of the site, and gives the Bun command", () => {
+  it("has no directive and no old heading id of the site, and keeps all three package managers", () => {
     for (const page of GUIDE_PAGES) {
       expect(buildGuideMarkdown(page, FACTS)).not.toMatch(/^:::|^#.*\{#/m);
     }
     expect(buildLlmsFull([], [], FACTS)).not.toMatch(/^#.*\{#/m);
-    const page = GUIDE_PAGES.find(({ slug }) => slug === "getting-started")!;
-    expect(buildGuideMarkdown(page, FACTS)).toContain(
-      "```sh\nbun add @ggts-sh/react @ggts-sh/core\n```",
+    const gettingStarted = buildGuideMarkdown(
+      GUIDE_PAGES.find(({ slug }) => slug === "getting-started")!,
+      FACTS,
     );
+    expect(gettingStarted).toContain("bun add @ggts-sh/react @ggts-sh/core");
+    expect(gettingStarted).toContain("npm install @ggts-sh/react @ggts-sh/core");
+    expect(gettingStarted).toContain("pnpm add @ggts-sh/react @ggts-sh/core");
   });
 });

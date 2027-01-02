@@ -119,9 +119,13 @@ test("Copy prompt copies a prompt for an agent", async ({ page, context }) => {
   await hero(page).getByRole("button", { name: "Copy prompt" }).click();
   await expect(hero(page).getByRole("status")).toHaveText("Copied");
   const prompt = await page.evaluate(() => navigator.clipboard.readText());
-  expect(prompt).toContain("bun add --dev @ggts-sh/cli @ggts-sh/skill");
-  expect(prompt).toContain("https://ggts.sh/schema/v1.json");
-  expect(prompt).toContain("bunx ggts check chart.json");
+  expect(prompt.trim().split("\n")).toHaveLength(4);
+  expect(prompt).toContain("https://ggts.sh/llms.txt");
+  expect(prompt).toContain("package.json");
+  expect(prompt).not.toMatch(/\bbun\b/i);
+  expect(prompt).not.toContain("node_modules");
+  expect(prompt).not.toContain("v1.json");
+  expect(prompt).not.toMatch(/ggplot2['’]s/i);
 });
 
 test("the homepage gives another source if the browser refuses the copy", async ({ page }) => {
