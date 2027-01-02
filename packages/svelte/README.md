@@ -3,7 +3,7 @@
 [![codecov](https://codecov.io/gh/ggts-sh/ggts/branch/main/graph/badge.svg?component=packages-svelte)](https://app.codecov.io/gh/ggts-sh/ggts/tree/main/packages%2Fsvelte)
 
 Svelte 5 components for ggts. Re-exports `@ggts-sh/spec` and
-`@ggts-sh/core`. The agent skill ships separately as
+`@ggts-sh/core`. The agent skill ships as
 [`@ggts-sh/skill`](https://www.npmjs.com/package/@ggts-sh/skill), and the
 `ggts render` CLI as
 [`@ggts-sh/cli`](https://www.npmjs.com/package/@ggts-sh/cli) — install both in
@@ -88,7 +88,7 @@ anywhere in the app brings back the full basic registration.
 
 ## Agent skill
 
-Published separately as
+Published as
 [`@ggts-sh/skill`](https://www.npmjs.com/package/@ggts-sh/skill):
 `node_modules/@ggts-sh/skill/SKILL.md`. Copy it into your agent's skills
 directory as `ggts/` and re-copy on version bumps — dependabot surfaces

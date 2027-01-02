@@ -73,7 +73,7 @@ export interface CoordReferenceEntry {
 
 const COORD_SUMMARIES: Readonly<Record<CoordTypeName, string>> = Object.freeze({
   cartesian:
-    'Default Cartesian coordinates. Omit coord or use CoordCartesian to clear a prior REPLACE-family coord; normalize() drops bare { type: "cartesian" }.',
+    'Default Cartesian coordinates. Omit coord or use CoordCartesian to clear a prior coord layer; normalize() drops bare { type: "cartesian" }.',
   flip: "Swap display axes so semantic x paints vertically and y horizontally. The mechanism for horizontal bar charts; stack, dodge, and hit-testing follow the flip.",
   transform:
     "Post-stat coordinate projection with independent x/y transforms (identity, log10, sqrt), semantic viewport limits, reverse, and panel clipping. Distinct from pre-stat scale transforms.",

@@ -17,7 +17,7 @@ export const COORD_REFERENCE_DATA = {
     alsoExportedAs: [],
     builderMethods: ["coord"],
     summary:
-      'Default Cartesian coordinates. Omit coord or use CoordCartesian to clear a prior REPLACE-family coord; normalize() drops bare { type: "cartesian" }.',
+      'Default Cartesian coordinates. Omit coord or use CoordCartesian to clear a prior coord layer; normalize() drops bare { type: "cartesian" }.',
     params: [],
     axisParams: [],
   },

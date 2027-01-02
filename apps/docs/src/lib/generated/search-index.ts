@@ -16305,7 +16305,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "api",
     title: "CoordCartesian",
     summary:
-      'CoordCartesian: Default Cartesian coordinates. Omit coord or use CoordCartesian to clear a prior REPLACE-family coord; normalize() drops bare { type: "cartesian" }.',
+      'CoordCartesian: Default Cartesian coordinates. Omit coord or use CoordCartesian to clear a prior coord layer; normalize() drops bare { type: "cartesian" }.',
     href: "/reference/coords/cartesian",
     keywords: [],
     exact: ["CoordCartesian"],
@@ -16315,7 +16315,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Svelte component",
     summary:
-      'Svelte component in CoordCartesian. CoordCartesian: Default Cartesian coordinates. Omit coord or use CoordCartesian to clear a prior REPLACE-family coord; normalize() drops bare { type: "cartesian" }.',
+      'Svelte component in CoordCartesian. CoordCartesian: Default Cartesian coordinates. Omit coord or use CoordCartesian to clear a prior coord layer; normalize() drops bare { type: "cartesian" }.',
     href: "/reference/coords/cartesian#svelte",
     keywords: ["CoordCartesian", "documentation"],
     exact: ["Svelte component"],
@@ -16325,7 +16325,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "JSON and helpers",
     summary:
-      'JSON and helpers in CoordCartesian. CoordCartesian: Default Cartesian coordinates. Omit coord or use CoordCartesian to clear a prior REPLACE-family coord; normalize() drops bare { type: "cartesian" }.',
+      'JSON and helpers in CoordCartesian. CoordCartesian: Default Cartesian coordinates. Omit coord or use CoordCartesian to clear a prior coord layer; normalize() drops bare { type: "cartesian" }.',
     href: "/reference/coords/cartesian#json",
     keywords: ["CoordCartesian", "documentation"],
     exact: ["JSON and helpers"],
@@ -16335,7 +16335,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Props",
     summary:
-      'Props in CoordCartesian. CoordCartesian: Default Cartesian coordinates. Omit coord or use CoordCartesian to clear a prior REPLACE-family coord; normalize() drops bare { type: "cartesian" }.',
+      'Props in CoordCartesian. CoordCartesian: Default Cartesian coordinates. Omit coord or use CoordCartesian to clear a prior coord layer; normalize() drops bare { type: "cartesian" }.',
     href: "/reference/coords/cartesian#props",
     keywords: ["CoordCartesian", "documentation"],
     exact: ["Props"],
@@ -16345,7 +16345,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Related",
     summary:
-      'Related in CoordCartesian. CoordCartesian: Default Cartesian coordinates. Omit coord or use CoordCartesian to clear a prior REPLACE-family coord; normalize() drops bare { type: "cartesian" }.',
+      'Related in CoordCartesian. CoordCartesian: Default Cartesian coordinates. Omit coord or use CoordCartesian to clear a prior coord layer; normalize() drops bare { type: "cartesian" }.',
     href: "/reference/coords/cartesian#related",
     keywords: ["CoordCartesian", "documentation"],
     exact: ["Related"],

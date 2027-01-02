@@ -68,7 +68,8 @@
   <h2 id="default-for">Default for geoms</h2>
   {#if entry.defaultForGeoms.length === 0}
     <p>
-      No geom uses this as its default position. Set it explicitly when needed.
+      No geom uses this as its default position. Set it on the layer when
+      needed.
     </p>
   {:else}
     <ul class="token-list">

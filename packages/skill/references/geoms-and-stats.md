@@ -108,7 +108,7 @@ layers. Stats either compute new columns (read them with the after-stat aes form
 **Computed-y rule:** when the stat computes y (bar/histogram/freqpoly, line + stat bin or
 ecdf, density, function, dotplot/bindot), `aes.y` must NOT map a field — that is the
 `computed-y-mapped` error. Leave y unmapped (the default after-stat mapping applies), map
-`{"stat": "..."}` explicitly, or unset an inherited y with `null`:
+`{"stat": "..."}`, or unset an inherited y with `null`:
 
 ```json fragment
 {
@@ -122,7 +122,7 @@ ecdf, density, function, dotplot/bindot), `aes.y` must NOT map a field — that 
 that publish color columns — `bin_2d` and `bin_hex` (count, density, ncount, ndensity)
 and `density_2d` / `density_2d_filled` (level, density). On every other stat an
 after-stat color mapping is dropped; those geoms already default fill to the right
-after-stat column, so usually map nothing at all.
+after-stat column, so omit the mapping.
 
 | stat                | computed columns                                          | typical geoms                                                                    | key params                                                              |
 | ------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
@@ -171,7 +171,7 @@ app startup, imported from `@ggts-sh/svelte`:
 `registerManual()`, `stat="unique"` → `registerUnique()`, `stat="connect"` →
 `registerConnect()`, `stat="align"` → `registerAlign()`, `stat="ellipse"` →
 `registerEllipse()`. (One `registerAll()` covers all of them.) Missing
-registration fails loudly: 'Stat "…" is not registered in this build.',
+registration throws: 'Stat "…" is not registered in this build.',
 naming the fix. Lean headless geom families
 (`registerBasicPoints()`, `registerBasicLines()`, …) live on
 `@ggts-sh/core/headless/register`. Full inventory: SKILL.md Registration.
@@ -248,7 +248,7 @@ separated along `direction` (`"y"` default, or `"x"`) by at least `minGap` (defa
 so displaced labels can sit beside the panel. **Right-edge gutter reservation** activates
 only when `direction` is `"y"` (the default), `params.anchor` is `"start"`, and
 `params.dx > 0`; layout then measures the rightmost visible endpoint labels and reserves
-right-margin space automatically. Set `leader: true` to draw segments (`leaderWidth`
+right-margin space. Set `leader: true` to draw segments (`leaderWidth`
 default `1` px, `leaderColor` default label text color) from each label's original
 pre-offset data anchor to its displaced position. Pair `position: "repel"` with
 `stat: "manual"` and `params: { fun: "last" }` for direct endpoint labels on line charts
@@ -272,7 +272,7 @@ There is no `Annotate` API — annotate with ordinary geom layers:
   - `labelOffset`: non-negative px gap between rule and label (default `4`).
   - `halo`: `boolean | string` (default `false`; `true` uses `theme.panel`, falling back
     to `theme.paper` when `"none"`, then `#ffffff`; a CSS color string sets the halo
-    stroke color directly).
+    stroke color).
 - **Sloped line:** `abline` with `params.slope` and `params.intercept` (annotation only —
   no data-mapped slope).
 - **Text and label halos / overlap:** `text` / `label` with layer-local inline data or
@@ -283,7 +283,7 @@ There is no `Annotate` API — annotate with ordinary geom layers:
   `haloWidth` (px, default `3`) and `haloColor` (CSS color, default `theme.panel` ->
   `theme.paper` -> `#ffffff`). Unlike rule labels, `halo` here is boolean-only; pass
   `haloColor` to override the stroke color. On `text` and `label`, `checkOverlap: true`
-  greedily drops labels that collide with an earlier retained label in draw order
+  drops labels that collide with an earlier retained label in draw order
   (default `false`, which emits a `text-label-overlap` warning on collisions).
 - **Arrows and callout paths:** `segment` (straight; x, y, xend, yend) or `curve` (same
   channels plus curvature/angle/ncp).

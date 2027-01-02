@@ -5,7 +5,7 @@
   "task": "Interactions",
   "vrHeight": 760,
   "journey": {
-    "pointer": "Choose a facet preset and drag inside one panel. Union accumulates independently drawn panel intervals; cross-panel projects one domain through every compatible panel.",
+    "pointer": "Choose a facet preset and drag inside one panel. Union accumulates per-panel intervals; cross-panel projects one domain through every compatible panel.",
     "keyboard": "Choose a preset, focus the chart, press Enter for the first corner, move with Arrow keys, press Enter again to commit, and Delete to clear.",
     "touch": "Drag or tap two corners inside one facet panel to select an interval.",
     "references": [

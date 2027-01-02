@@ -102,7 +102,7 @@ Rules:
 2. For multi-layer maps and stories (**Minard-class** charts), keep **one primary
    story family** on the map panel (troop path). Furniture stays quiet with
    `inspect={false}` (rivers, city labels, strength text). Do not invent a second
-   hit series just to drive cross-chart selection when the underlying tables are
+   hit series to drive cross-chart selection when the underlying tables are
    different cardinalities (Minard's nine cold readings vs many path vertices).
 3. When a summary layer sits on a raw scatter (mean–SE errorbar over points), prefer
    inspecting the summary and set `inspect={false}` on the background cloud unless
@@ -136,7 +136,7 @@ cannot route both audiences).
 | -------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `<Inspect>`    | child of `<GGPlot>` (options as props)                                      | Tooltip, semantic crosshair, keyboard traversal, pinning. **Preferred.** Options: `mode` (`"auto" \| "exact" \| "x" \| "y" \| "xy"`), `pin`, `maxDistance` (CSS px), `contentMode` (`"informational" \| "interactive"`), `muteSiblings`, `tooltipTotal` (`"auto" \| "off" \| "top" \| "bottom"`), `crosshair` (`"x" \| "y" \| "xy" \| "none"`, default follows `mode`), `tooltip` (default `true`), `identity` (column or accessor), `content` (Snippet, see Tooltip below). Do not put `inspect=` on `<GGPlot>` in new examples. |
 | `select`       | `false \| "point" \| "interval" \| SelectOptions`                           | Point or interval selection. Options: `type` (`"point" \| "interval"`), `mode` (`"x" \| "y" \| "xy"`, interval only), `multiple`, `persistent`, `preset` (faceted intervals, below), `identity` (column or accessor).                                                                                                                                                                                                                                                                                                             |
-| `zoom`         | `boolean \| ZoomOptions`                                                    | Brush zoom. Options: `mode` (`"x" \| "y" \| "xy"`), `trigger` (`"brush"`). Currently requires one unfaceted panel.                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `zoom`         | `boolean \| ZoomOptions`                                                    | Brush zoom. Options: `mode` (`"x" \| "y" \| "xy"`), `trigger` (`"brush"`). Requires one unfaceted panel.                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `focus`        | `boolean \| { preview?: boolean }` on `<GuideLegend>` / `<GuideColorsteps>` | Discrete or binned-bin preview, focus, and linked emphasis **for that aesthetic channel**. Emphasis only — never changes included rows. Mark hover previews the containing colorsteps bin without requiring `<Inspect>`; `preview: false` disables transient previews. Continuous colorbar ramps stay static. Mute de-emphasizes non-focused marks; dashed rings appear only on sparse point marks (≤48 anchors), never on paths/areas/bars/segments/text. Host-only — not a PortableSpec / guide-helper field.                   |
 | `filter`       | `boolean \| LegendFilterOptions` on `<GuideLegend>` / `<GuideColorsteps>`   | Data-changing filtering on **that aesthetic's** discrete legend or binned colorsteps: changes included rows and reruns the grammar while preserving stable color identity. `GeomBin2d` filters post-stat `count` bins. Options: `mode` (`"exclude" \| "include"`), `multiple`. Combine with focus: `<GuideColorsteps channel="fill" focus filter />`.                                                                                                                                                                             |
 | `identity`     | column or `(row, index) => PropertyKey` on Inspect / Select / controller    | Durable row identity for public interaction payloads. **Default:** `id` column when present, else row index (order-stable only). Prefer this over plot-level `key`.                                                                                                                                                                                                                                                                                                                                                               |
@@ -168,7 +168,7 @@ facet panels:
 
 `union` and `cross-panel` use the resolved row identity (default `id` / index,
 or an explicit `identity` override on Select / Inspect / controller). The
-engine always supplies an identity, so these presets no longer fail solely
+engine always supplies an identity, so these presets no longer fail
 because identity was omitted.
 
 ## Controller: durable shared state
@@ -247,7 +247,7 @@ swapped under coord flip) in tabular numerals, and every
 `PlotInspectionChange` carries `axisLabels` (`{ x, y }`).
 `<Inspect mode="xy" tooltip={false} />` paints the crosshair guides and axis
 readouts without mounting a tooltip card. `crosshair` picks the guides
-independently of `mode`: `crosshair="xy"` with `mode="x"` locks pointer hits
+separate from `mode`: `crosshair="xy"` with `mode="x"` locks pointer hits
 to the x axis while painting both guides and readouts. Pin, keyboard
 traversal, and `oninspect` are unchanged.
 
@@ -262,11 +262,11 @@ does not dump every series:
    order — so tiny early series cannot crowd out the large contributors.
 3. A **Total** row appears only when the group includes a **stack** or **fill**
    layer. It sums unique numeric contributions in the full group across layers
-   (not just the capped hover window or the focus layer). Multi-layer paints of
+   (beyond the capped hover window or the focus layer). Multi-layer paints of
    the same series (line+point) count once; a thin overlay over a stack still
    includes every distinct series in the total. Parallel multi-series lines or
    points (`position: identity` / dodge) omit Total — their y-values are not
-   parts of a whole. Axis-group modes show this Total automatically. Exact /
+   parts of a whole. Axis-group modes show this Total. Exact /
    xy inspection does not — set `tooltipTotal="bottom"` or `"top"` on
    `<Inspect>` (or `inspect={{ tooltipTotal: "bottom" }}`) to show one Total
    without switching `mode` to `"x"` / `"y"`. `"off"` hides it even in axis

@@ -160,7 +160,7 @@ keeps text readable over grid lines.
 
 The `stat="manual"` override needs one call at app startup:
 `import { registerManual } from "@ggts-sh/svelte"; registerManual();`
-(or `registerAll()`). `<GeomText>` self-registers `repel` automatically.
+(or `registerAll()`). `<GeomText>` self-registers `repel`.
 
 ## Error bars from raw values (stat summary)
 

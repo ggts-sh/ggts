@@ -10021,7 +10021,7 @@ export const DOCS_ROUTES = [
     path: "/reference/coords/cartesian",
     title: "CoordCartesian — ggts",
     description:
-      'CoordCartesian: Default Cartesian coordinates. Omit coord or use CoordCartesian to clear a prior REPLACE-family coord; normalize() drops bare { type: "cartesian" }.',
+      'CoordCartesian: Default Cartesian coordinates. Omit coord or use CoordCartesian to clear a prior coord layer; normalize() drops bare { type: "cartesian" }.',
     canonicalPath: "/reference/coords/cartesian",
     kind: "page",
     index: true,

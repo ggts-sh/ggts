@@ -44,7 +44,7 @@ Use this reference for a Svelte target. Shared grammar and validation live in
 Convention (ggplot2 thinking order): mark layers first, then scales / coords /
 facets, then theme / guides / labs, then host-only `<Inspect>` last. Grammar
 **layers** (theme/scale/coord/facet/guides/labs/legend) render no markup and
-register declaratively as non-mark `Layer` kinds; mark-layer registration
+register as non-mark `Layer` kinds; mark-layer registration
 order is z-order (points above smooth here). Interleave does not change the
 assembled PortableSpec beyond mark z-order and last-wins folds within a
 family. Every geom takes aesthetics through one `aes` object prop

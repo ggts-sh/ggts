@@ -7,6 +7,7 @@ import { wcagViolations } from "./helpers/wcag";
 
 const WIDTHS = [375, 768, 1024, 1280, 1600] as const;
 const DESKTOP = { width: 1440, height: 900 };
+const LAPTOP = { width: 1280, height: 800 };
 const PHONE = { width: 375, height: 812 };
 
 const list = (page: Page, name = "Palettes") => page.getByRole("group", { name, exact: true });
@@ -329,7 +330,7 @@ test("the palettes page loads the chart code when the reader uses the list", asy
 });
 
 for (const mode of ["light", "dark"]) {
-  for (const viewport of [DESKTOP, PHONE]) {
+  for (const viewport of [DESKTOP, LAPTOP, PHONE]) {
     test(`the palettes pages have no WCAG AA violation at ${String(viewport.width)}px in ${mode} mode`, async ({
       page,
     }) => {

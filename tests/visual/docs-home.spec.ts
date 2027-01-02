@@ -68,7 +68,7 @@ function expectBoxesWithinOnePx(
   }
 }
 
-for (const size of [DESKTOP, MOBILE]) {
+for (const size of [LAPTOP, DESKTOP, MOBILE]) {
   const at = `at ${String(size.width)}px`;
 
   test(`the homepage shows its parts in order ${at}`, async ({ page }) => {
@@ -141,33 +141,35 @@ for (const size of [DESKTOP, MOBILE]) {
   });
 }
 
-for (const size of [LAPTOP, DESKTOP, MOBILE]) {
-  test(`hover hydration shifts inner SVG elements by under 1px at ${String(size.width)}px`, async ({
-    page,
-  }) => {
-    test.setTimeout(120_000);
-    await page.setViewportSize(size);
-    await page.goto("/");
-    await waitForHydration(page);
-    await page.evaluate(() => document.fonts.ready);
-    for (const [label, area] of [
-      ["kyoto", hero(page)],
-      ["penguins", transfer(page)],
-    ] as const) {
-      const chart = area.locator(".interactive-chart");
-      await page.mouse.move(0, 0);
-      await chart.scrollIntoViewIfNeeded();
-      await expect(chart.locator(".static")).toHaveCount(1);
-      const before = await measureChartParts(chart);
-      await chart.hover();
-      await expect(chart.locator('.gg-plot-root[data-gg-ready="true"]')).toHaveCount(1, {
-        timeout: 60_000,
-      });
-      await expect(chart.locator(".static")).toHaveCount(0);
-      const after = await measureChartParts(chart);
-      expectBoxesWithinOnePx(before, after, `${label}@${String(size.width)}`);
-    }
-  });
+for (const theme of ["light", "dark"] as const) {
+  for (const size of [LAPTOP, DESKTOP, MOBILE]) {
+    test(`hover hydration shifts inner SVG elements by under 1px at ${String(size.width)}px in ${theme} mode`, async ({
+      page,
+    }) => {
+      test.setTimeout(120_000);
+      await page.setViewportSize(size);
+      await page.goto(`/?theme=${theme}`);
+      await waitForHydration(page);
+      await page.evaluate(() => document.fonts.ready);
+      for (const [label, area] of [
+        ["kyoto", hero(page)],
+        ["penguins", transfer(page)],
+      ] as const) {
+        const chart = area.locator(".interactive-chart");
+        await page.mouse.move(0, 0);
+        await chart.scrollIntoViewIfNeeded();
+        await expect(chart.locator(".static")).toHaveCount(1);
+        const before = await measureChartParts(chart);
+        await chart.hover();
+        await expect(chart.locator('.gg-plot-root[data-gg-ready="true"]')).toHaveCount(1, {
+          timeout: 60_000,
+        });
+        await expect(chart.locator(".static")).toHaveCount(0);
+        const after = await measureChartParts(chart);
+        expectBoxesWithinOnePx(before, after, `${label}@${String(size.width)}-${theme}`);
+      }
+    });
+  }
 }
 
 for (const viewport of [LAPTOP, DESKTOP]) {
@@ -407,42 +409,44 @@ async function expectLoadedImage(chart: Locator): Promise<void> {
     .toBe(true);
 }
 
-for (const viewport of [DESKTOP, LAPTOP]) {
-  test(`benchmark charts never upscale past 1.0x intrinsic width and tabs align at ${viewport.width}px`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(viewport);
-    await page.goto("/");
-    await waitForHydration(page);
-    const area = section(page, "Benchmarks");
-    const tablistWidth = (await area.getByRole("tablist").boundingBox())!.width;
-    const tabs = area.getByRole("tab");
-    const tabCount = await tabs.count();
-    for (let index = 0; index < tabCount; index++) {
-      await tabs.nth(index).click();
-      const chart = area.locator("img.bench-chart-img:visible");
-      await expect(chart).toHaveCount(1);
-      await chart.scrollIntoViewIfNeeded();
-      await expectLoadedImage(chart);
-      const metrics = await chart.evaluate((image: HTMLImageElement) => {
-        const rect = image.getBoundingClientRect();
-        return {
-          renderedWidth: rect.width,
-          renderedHeight: rect.height,
-          intrinsicWidth: Number(image.getAttribute("width")),
-          intrinsicHeight: Number(image.getAttribute("height")),
-          naturalWidth: image.naturalWidth,
-        };
-      });
-      expect(metrics.intrinsicWidth).toBe(metrics.naturalWidth);
-      expect(metrics.renderedWidth).toBeLessThanOrEqual(metrics.intrinsicWidth + 0.5);
-      expect(Math.abs(tablistWidth - metrics.renderedWidth)).toBeLessThanOrEqual(1);
-      expect(
-        Math.abs(
-          metrics.renderedWidth / metrics.renderedHeight -
-            metrics.intrinsicWidth / metrics.intrinsicHeight,
-        ),
-      ).toBeLessThan(0.02);
-    }
-  });
+for (const theme of ["light", "dark"] as const) {
+  for (const viewport of [DESKTOP, LAPTOP]) {
+    test(`benchmark charts never upscale past 1.0x intrinsic width and tabs align at ${viewport.width}px in ${theme} mode`, async ({
+      page,
+    }) => {
+      await page.setViewportSize(viewport);
+      await page.goto(`/?theme=${theme}`);
+      await waitForHydration(page);
+      const area = section(page, "Benchmarks");
+      const tablistWidth = (await area.getByRole("tablist").boundingBox())!.width;
+      const tabs = area.getByRole("tab");
+      const tabCount = await tabs.count();
+      for (let index = 0; index < tabCount; index++) {
+        await tabs.nth(index).click();
+        const chart = area.locator("img.bench-chart-img:visible");
+        await expect(chart).toHaveCount(1);
+        await chart.scrollIntoViewIfNeeded();
+        await expectLoadedImage(chart);
+        const metrics = await chart.evaluate((image: HTMLImageElement) => {
+          const rect = image.getBoundingClientRect();
+          return {
+            renderedWidth: rect.width,
+            renderedHeight: rect.height,
+            intrinsicWidth: Number(image.getAttribute("width")),
+            intrinsicHeight: Number(image.getAttribute("height")),
+            naturalWidth: image.naturalWidth,
+          };
+        });
+        expect(metrics.intrinsicWidth).toBe(metrics.naturalWidth);
+        expect(metrics.renderedWidth).toBeLessThanOrEqual(metrics.intrinsicWidth + 0.5);
+        expect(Math.abs(tablistWidth - metrics.renderedWidth)).toBeLessThanOrEqual(1);
+        expect(
+          Math.abs(
+            metrics.renderedWidth / metrics.renderedHeight -
+              metrics.intrinsicWidth / metrics.intrinsicHeight,
+          ),
+        ).toBeLessThan(0.02);
+      }
+    });
+  }
 }

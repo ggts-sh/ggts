@@ -127,25 +127,39 @@ test("Reference routes pass stale-copy checks, desktop wide-table width, and mob
   }
 });
 
-test("upgraded Reference pages have zero WCAG AA violations in light and dark mode", async ({
+test("upgraded Reference pages have zero WCAG AA violations and zero overflow in light and dark mode", async ({
   page,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(120_000);
   await page.addInitScript({ content: axe.source });
-  for (const theme of ["light", "dark"] as const) {
-    for (const path of [
-      "/reference",
-      "/reference/geoms",
-      "/reference/stats",
-      "/reference/positions",
-      "/reference/scales",
-      "/reference/facets",
-      "/reference/coords",
-      "/reference/cli",
-    ]) {
-      await page.goto(`${path}?theme=${theme}`);
-      const violations = await wcagViolations(page);
-      expect(violations, `${path} (${theme}): ${JSON.stringify(violations, null, 2)}`).toEqual([]);
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 1280, height: 800 },
+    { width: 375, height: 812 },
+  ] as const) {
+    await page.setViewportSize(viewport);
+    for (const theme of ["light", "dark"] as const) {
+      for (const path of [
+        "/reference",
+        "/reference/geoms",
+        "/reference/stats",
+        "/reference/positions",
+        "/reference/scales",
+        "/reference/facets",
+        "/reference/coords",
+        "/reference/cli",
+      ]) {
+        await page.goto(`${path}?theme=${theme}`);
+        const violations = await wcagViolations(page);
+        expect(
+          violations,
+          `${path} (${theme} ${String(viewport.width)}): ${JSON.stringify(violations, null, 2)}`,
+        ).toEqual([]);
+        const noOverflow = await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+        );
+        expect(noOverflow, `${path} (${theme} ${String(viewport.width)}) overflow`).toBe(true);
+      }
     }
   }
 });
