@@ -268,8 +268,12 @@ it("does not paint the marks again when the pointer moves inside the focused gro
     },
     ...size,
   });
-  await until(() => container.querySelectorAll(".gg-legend-target").length === 2);
-  container.querySelector<HTMLButtonElement>(".gg-legend-target")!.click();
+  await until(
+    () =>
+      container.querySelectorAll(".gg-legend-target").length === 2 &&
+      container.querySelector<HTMLElement>(".gg-plot-root")?.dataset["ggReady"] === "true",
+  );
+  const target = container.querySelector<HTMLButtonElement>(".gg-legend-target")!;
   const capture = container.querySelector(".gg-capture")!;
   const paints = vi.spyOn(CanvasRenderingContext2D.prototype, "clearRect");
   const hover = async (id: number) => {
@@ -291,6 +295,11 @@ it("does not paint the marks again when the pointer moves inside the focused gro
     return paints.mock.calls.length;
   };
   try {
+    target.click();
+    await until(() => target.getAttribute("aria-pressed") === "true");
+    await until(() => paints.mock.calls.length > 0);
+    await afterFrame();
+    await afterFrame();
     await hover(0);
     expect(await hover(1)).toBe(0);
     expect(await hover(2)).toBeGreaterThan(0);
