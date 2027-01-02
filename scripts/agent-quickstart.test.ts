@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { runCommand } from "../packages/cli/src/index.ts";
 import {
+  PROJECT_PROMPT,
   SANDBOX_SPEC,
   SANDBOX_SPEC_JSON,
   TYPESCRIPT_QUICKSTART_SOURCE,
@@ -51,4 +52,34 @@ test("the complete TypeScript quickstart renders the penguin chart", () => {
   expect(result.exitCode).toBe(0);
   expect(result.stdout.toString()).toContain("<svg");
   expect(result.stdout.toString()).toContain("Flipper length (mm)");
+});
+
+test("PROJECT_PROMPT is 3-4 lines, tool-agnostic, and points agents to llms.txt and package.json", () => {
+  const lines = PROJECT_PROMPT.trim().split("\n");
+  expect(lines.length).toBeGreaterThanOrEqual(3);
+  expect(lines.length).toBeLessThanOrEqual(4);
+  expect(PROJECT_PROMPT).toContain("https://ggts.sh/llms.txt");
+  expect(PROJECT_PROMPT).toContain("package.json");
+  expect(PROJECT_PROMPT).toContain("@ggts-sh/react");
+  expect(PROJECT_PROMPT).toContain("@ggts-sh/svelte");
+  expect(PROJECT_PROMPT).toContain("@ggts-sh/core");
+  expect(PROJECT_PROMPT).toContain("<GGPlot>");
+  expect(PROJECT_PROMPT).toContain("gg()");
+  expect(PROJECT_PROMPT).toContain("PortableSpec");
+  expect(PROJECT_PROMPT).toContain("@ggts-sh/cli");
+  for (const forbidden of [
+    /\bbun\b/i,
+    /\bbunx\b/i,
+    /\bnpm\b/i,
+    /\bpnpm\b/i,
+    /\byarn\b/i,
+    /node_modules/,
+    /v1\.json/,
+    /chart\.json/,
+    /ggplot2['’]s/i,
+    /ggts draws charts/i,
+    /Ask me which data/i,
+  ]) {
+    expect(PROJECT_PROMPT).not.toMatch(forbidden);
+  }
 });

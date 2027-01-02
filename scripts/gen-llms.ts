@@ -8,6 +8,7 @@
  */
 import { CURRENT_EDITION, THEME_NAMES } from "@ggts-sh/spec";
 
+import { NAVIGATION } from "../apps/docs/src/lib/catalog/navigation";
 import { installCommands } from "../apps/docs/src/lib/install-commands";
 import { EXAMPLE_TASKS, type ExampleTask } from "../examples/manifest";
 import sveltePackage from "../packages/svelte/package.json";
@@ -15,7 +16,26 @@ import { REACT_SPEC_HOST_SOURCE } from "./agent-quickstart";
 import { buildDiagnosticsMd } from "./diagnostic-guides";
 import type { GuidePage } from "./guide-pages";
 
-const SKILL_ON_GITHUB = "https://github.com/ggts-sh/ggts/blob/main/packages/skill/";
+const SKILL_BASE = "/skill/";
+
+const REFERENCE_DESCRIPTIONS: Readonly<Partial<Record<string, string>>> = {
+  "/reference/geoms": "each Geom* layer with its defaults, stats, positions, and params",
+  "/reference/stats": "each stat with its after_stat columns and compatible geoms",
+  "/reference/positions": "each position adjustment with its positionParams and compatible geoms",
+  "/reference/scales": "each Scale* layer for position, color, fill, and style channels",
+  "/reference/guides": "GuideLegend, GuideColorbar, GuideColorsteps, GuideAxis, and GuideNone",
+  "/reference/axes": "axis guides, breaks, tick labels, and grid lines",
+  "/reference/labels": "plot titles, tick labels, and data labels",
+  "/reference/labs": "title, subtitle, caption, and axis or legend titles",
+  "/reference/facets": "FacetWrap, FacetGrid, field specs, strips, and facet diagnostics",
+  "/reference/coords": "each Coord* layer with its helpers and props",
+  "/reference/themes": "Theme* layers, role tokens, CSS variables, and overrides",
+  "/reference/palettes": "categorical and sequential scheme names and scale helpers",
+  "/reference/interactions": "inspection, selection, zoom, events, and accessibility",
+  "/reference/cli": "flags, streams, exit codes, ggts check, and ggts render",
+  "/guide/errors": "every error, warning, and hint code",
+  "/reference/schema": "PortableSpec JSON Schema v1 and appearance editions",
+};
 
 export interface LlmsExampleEntry {
   id: string;
@@ -65,7 +85,7 @@ export function markdownOutsideFences(markdown: string): string {
     .join("\n");
 }
 
-function absoluteMarkdownLinks(markdown: string, canonicalBase: string): string {
+export function absoluteMarkdownLinks(markdown: string, canonicalBase: string): string {
   const origin = canonicalBase.replace(/\/$/, "");
   let fenced = false;
   return markdown
@@ -98,7 +118,13 @@ export function buildLlmsIndex(
   const lines = [
     "# ggts",
     "",
-    "> ggplot2's grammar of graphics for TypeScript. A chart is a PortableSpec: strict JSON with data, aesthetics, and layers. The CLI checks and renders a spec without a browser. React and Svelte components render the same spec. validate() returns errors with { code, path, message, fix }, and fix.example is a value to put at path.",
+    "> ggts is a fast agent-native implementation of the grammar of graphics in TypeScript, inspired by ggplot2.",
+    "",
+    "## Choose the workflow",
+    "",
+    "- **React, Svelte, or TypeScript apps:** inspect `package.json`, install the matching package (`@ggts-sh/react`, `@ggts-sh/svelte`, or `@ggts-sh/core` with `@ggts-sh/spec`), and write `<GGPlot>` mark layers and grammar layers (or `gg()` builder calls). Do not route app coding agents through `chart.json` CLI output.",
+    "- **Sandboxed runtime agents or headless pipelines:** write `PortableSpec` JSON (`layers[]` holds mark layers; scales, theme, coord, facet, labs, guides, and legend live in sibling top-level keys), check with `ggts check` or `validate(spec)`, render headless SVG with `ggts render`, or mount in `<GGPlot spec={spec}>` after calling `registerAll()`.",
+    '- **Do not mix the two syntaxes:** framework `aes` props accept bare strings (`x: "displ"`); `PortableSpec` JSON requires channel objects (`{ "field": "displ" }`). `validate()` returns errors with `{ code, path, message, fix }`, and `fix.example` is a value to put at `path`.',
     "",
     "## Current release",
     "",
@@ -106,9 +132,9 @@ export function buildLlmsIndex(
     "",
     "## Start here",
     "",
-    "- [JSON Schema v1](/schema/v1.json): the schema of a PortableSpec",
-    "- [llms-full.txt](/llms-full.txt): the text of the @ggts-sh/skill package, every diagnostic, and every example",
-    `- [@ggts-sh/skill](${SKILL_ON_GITHUB}SKILL.md): the agent skill, installed from npm with @ggts-sh/cli`,
+    `- [@ggts-sh/skill](${SKILL_BASE}SKILL.md): raw Markdown agent skill rules (also installed with @ggts-sh/cli in sandboxes)`,
+    "- [llms-full.txt](/llms-full.txt): the full text of @ggts-sh/skill, every diagnostic, and every example",
+    "- [JSON Schema v1](/schema/v1.json): PortableSpec JSON Schema for sandboxed and headless JSON pipelines",
     "",
     "## Guides",
     "",
@@ -116,17 +142,15 @@ export function buildLlmsIndex(
     "",
     "## Reference",
     "",
-    "- [Geoms](/reference/geoms): each Geom* component with its defaults, stats, positions, and params",
-    "- [Stats](/reference/stats): each stat with its after_stat columns and geoms",
-    "- [Positions](/reference/positions): each position adjustment with its positionParams and geoms",
-    "- [Scales](/reference/scales): each Scale* component for position, color, fill, and style channels",
-    "- [Guides and legends](/reference/guides): GuideLegend, GuideColorbar, GuideColorsteps, GuideAxis, and GuideNone",
-    "- [Axes and ticks](/reference/axes): axis guides, breaks, tick labels, and grid lines",
-    "- [Labels](/reference/labels): plot titles, tick labels, and data labels",
-    "- [Labs](/reference/labs): title, subtitle, caption, and the title of each axis and legend",
-    "- [Coords](/reference/coords): each Coord* component",
-    "- [Interactions](/reference/interactions): inspection, selection, zoom, events, and accessibility",
-    "- [CLI](/reference/cli): ggts check and ggts render",
+    "- [Reference](/reference.md): index of all Reference sections",
+    ...NAVIGATION.reference.flatMap((group) =>
+      group.entries.map((entry) => {
+        const description = REFERENCE_DESCRIPTIONS[entry.path];
+        return description === undefined
+          ? `- [${entry.label}](${entry.path}.md)`
+          : `- [${entry.label}](${entry.path}.md): ${description}`;
+      }),
+    ),
     "",
     "## Examples",
   ];
@@ -153,22 +177,23 @@ const SKILL_REFERENCES: Readonly<Record<string, string>> = {
   "coming-from-ggplot2": "references/geoms-and-stats.md",
   "statistics-positions": "references/geoms-and-stats.md",
   "scales-guides": "references/scales-and-palettes.md",
+  "temporal-scales": "references/scales-and-palettes.md",
   "facets-coordinates": "references/composition-surfaces.md",
   interactions: "references/interactions.md",
   "interaction-reference": "references/interactions.md",
 };
 
-/** `/guide/<slug>.md`: one guide, with the addresses of the schema, the skill, and the index. */
+/** Guides that document the PortableSpec JSON contract and CLI validation loop. */
+const SPEC_PREAMBLE_SLUGS = new Set(["agents", "errors"]);
+
+/** `/guide/<slug>.md`: one guide, with raw same-origin skill and index links. */
 export function buildGuideMarkdown(page: GuidePage, facts: DocsDiscoveryFacts): string {
   const [title = "", ...body] = page.markdown.trim().split("\n");
   const skill = SKILL_REFERENCES[page.slug] ?? "SKILL.md";
-  const markdown = [
-    title,
-    "",
-    `> ggts ${facts.packageVersion}, for agents: check a spec against the [JSON Schema](/schema/v1.json). Read [${skill}](${SKILL_ON_GITHUB}${skill}) in @ggts-sh/skill for the rules. [llms.txt](/llms.txt) lists every page.`,
-    ...body,
-    "",
-  ].join("\n");
+  const preamble = SPEC_PREAMBLE_SLUGS.has(page.slug)
+    ? `> ggts ${facts.packageVersion}, for agents: validate PortableSpec JSON against [JSON Schema v1](/schema/v1.json). Rules: [${skill}](${SKILL_BASE}${skill}). Index: [llms.txt](/llms.txt).`
+    : `> ggts ${facts.packageVersion}. Rules: [${skill}](${SKILL_BASE}${skill}). Index: [llms.txt](/llms.txt).`;
+  const markdown = [title, "", preamble, ...body, ""].join("\n");
   return absoluteMarkdownLinks(
     plainHeadings(plainFences(plainDirectives(markdown))),
     facts.canonicalBase,
@@ -187,20 +212,22 @@ function plainFences(markdown: string): string {
   );
 }
 
-/** Remove the `:::` directives of the site, and write each `install` fence as its Bun command. */
+/** Remove the `:::` directives of the site, and keep all package-manager commands in each `install` fence. */
 function plainDirectives(markdown: string): string {
-  return markdown
-    .replaceAll(/^:::.*\n+/gm, "")
-    .replaceAll(
-      /^```install .*\n(.*)$/gm,
-      (_match, packages: string) => `\`\`\`sh\n${installCommands(packages)[0]!.code}`,
-    );
+  return markdown.replaceAll(/^:::.*\n+/gm, "").replaceAll(
+    /^```install .*\n(.*)$/gm,
+    (_match, packages: string) =>
+      `\`\`\`sh\n${installCommands(packages)
+        .map(({ code }) => code)
+        .join("\n# or: ")}`,
+  );
 }
 
-/** A link between two skill files leads to the file on GitHub. */
-function skillLinks(markdown: string, file: string): string {
+/** A link between two skill files leads to its raw same-origin `/skill/` Markdown endpoint. */
+function skillLinks(markdown: string, file: string, canonicalBase: string): string {
+  const origin = canonicalBase.replace(/\/$/, "");
   return markdown.replaceAll(/\]\((?!https?:|\/|#)([^)\s]+)\)/g, (_match, target: string) => {
-    return `](${new URL(target, SKILL_ON_GITHUB + file).href})`;
+    return `](${new URL(target, `${origin}${SKILL_BASE}${file}`).href})`;
   });
 }
 
@@ -276,7 +303,7 @@ export function buildLlmsFull(
   ];
   const text = [
     ...skill.map(({ path, markdown }) =>
-      skillLinks(markdown.replace(/^---\n[\s\S]*?\n---\n/, ""), path),
+      skillLinks(markdown.replace(/^---\n[\s\S]*?\n---\n/, ""), path, facts.canonicalBase),
     ),
     buildDiagnosticsMd(),
   ];

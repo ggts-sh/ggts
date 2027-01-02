@@ -97,6 +97,30 @@ describe("docs route inventory", () => {
     }
   });
 
+  it("publishes raw Markdown endpoints for Reference and skill files outside search engines", () => {
+    const inventory = createDocsRouteInventory();
+    for (const path of [
+      "/reference.md",
+      "/reference/facets.md",
+      "/reference/schema.md",
+      "/reference/themes.md",
+      "/reference/palettes.md",
+      "/reference/geoms.md",
+      "/reference/geoms/point.md",
+      "/skill/SKILL.md",
+      "/skill/references/themes.md",
+    ]) {
+      expect(
+        inventory.find((entry) => entry.path === path),
+        path,
+      ).toMatchObject({
+        kind: "endpoint",
+        index: false,
+        sitemap: false,
+      });
+    }
+  });
+
   it("publishes the geom reference inside the one Reference hierarchy", () => {
     const inventory = createDocsRouteInventory();
     const index = inventory.find((entry) => entry.path === "/reference/geoms");
@@ -108,7 +132,9 @@ describe("docs route inventory", () => {
       sitemap: true,
       shell: "docs",
     });
-    const details = inventory.filter((entry) => entry.path.startsWith("/reference/geoms/"));
+    const details = inventory.filter(
+      (entry) => entry.kind === "page" && entry.path.startsWith("/reference/geoms/"),
+    );
     expect(details.length).toBe(49);
     expect(inventory.find((entry) => entry.path === "/reference/geoms/point")?.title).toBe(
       "GeomPoint — ggts",
@@ -126,7 +152,9 @@ describe("docs route inventory", () => {
       sitemap: true,
       shell: "docs",
     });
-    const details = inventory.filter((entry) => entry.path.startsWith("/reference/stats/"));
+    const details = inventory.filter(
+      (entry) => entry.kind === "page" && entry.path.startsWith("/reference/stats/"),
+    );
     expect(details.length).toBe(29);
     expect(inventory.find((entry) => entry.path === "/reference/stats/count")?.title).toBe(
       "stat count — ggts",
@@ -144,7 +172,9 @@ describe("docs route inventory", () => {
       sitemap: true,
       shell: "docs",
     });
-    const details = inventory.filter((entry) => entry.path.startsWith("/reference/positions/"));
+    const details = inventory.filter(
+      (entry) => entry.kind === "page" && entry.path.startsWith("/reference/positions/"),
+    );
     expect(details.length).toBe(7);
     expect(inventory.find((entry) => entry.path === "/reference/positions/stack")?.title).toBe(
       "position stack — ggts",
@@ -162,7 +192,9 @@ describe("docs route inventory", () => {
       sitemap: true,
       shell: "docs",
     });
-    const details = inventory.filter((entry) => entry.path.startsWith("/reference/scales/"));
+    const details = inventory.filter(
+      (entry) => entry.kind === "page" && entry.path.startsWith("/reference/scales/"),
+    );
     expect(details.length).toBe(128);
     expect(
       inventory.find((entry) => entry.path === "/reference/scales/color_continuous")?.title,
@@ -180,7 +212,9 @@ describe("docs route inventory", () => {
       sitemap: true,
       shell: "docs",
     });
-    const details = inventory.filter((entry) => entry.path.startsWith("/reference/coords/"));
+    const details = inventory.filter(
+      (entry) => entry.kind === "page" && entry.path.startsWith("/reference/coords/"),
+    );
     expect(details.length).toBe(6);
     expect(inventory.find((entry) => entry.path === "/reference/coords/flip")?.title).toBe(
       "CoordFlip — ggts",
@@ -204,7 +238,9 @@ describe("docs route inventory", () => {
       sitemap: true,
       shell: "docs",
     });
-    const details = inventory.filter((entry) => entry.path.startsWith("/reference/guides/"));
+    const details = inventory.filter(
+      (entry) => entry.kind === "page" && entry.path.startsWith("/reference/guides/"),
+    );
     expect(details.length).toBe(5);
     expect(inventory.find((entry) => entry.path === "/reference/guides/legend")?.title).toBe(
       "GuideLegend — ggts",

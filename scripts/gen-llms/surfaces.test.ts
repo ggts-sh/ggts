@@ -3,6 +3,7 @@ import { describe, expect, it } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
+import { NAVIGATION } from "../../apps/docs/src/lib/catalog/navigation.ts";
 import { EXAMPLES } from "../../examples/manifest.ts";
 import { ERROR_CATALOG } from "../../packages/spec/src/error-catalog.ts";
 import {
@@ -36,32 +37,69 @@ describe("llms surfaces", () => {
     expect(txt).not.toMatch(/\]\(\//);
   });
 
-  it("llms.txt lists the schema, the Markdown copy of every guide, and every example", () => {
+  it("llms.txt opens with the canonical definition, workflow guardrail, and no ggplot2 possessive", () => {
+    const txt = buildLlmsIndex(GUIDE_PAGES, EXAMPLES, FACTS);
+    expect(
+      txt.startsWith(
+        "# ggts\n\n> ggts is a fast agent-native implementation of the grammar of graphics in TypeScript, inspired by ggplot2.\n",
+      ),
+    ).toBe(true);
+    expect(txt).not.toContain("ggplot2's");
+    expect(txt).not.toContain("ggplot2’s");
+    expect(txt).toContain("@ggts-sh/react");
+    expect(txt).toContain("@ggts-sh/svelte");
+    expect(txt).toContain("PortableSpec");
+    expect(txt).toContain("layers[]");
+    expect(txt).toContain('{ "field": "displ" }');
+    expect(txt).toContain("registerAll()");
+    expect(txt).toContain("ggts check");
+    expect(txt).toContain("ggts render");
+  });
+
+  it("llms.txt lists the schema, raw skill Markdown, every guide, every NAVIGATION.reference .md page, and every example", () => {
     const txt = buildLlmsIndex(GUIDE_PAGES, EXAMPLES);
     expect(txt.startsWith("# ggts\n")).toBe(true);
     expect(txt).toContain("(https://ggts.sh/schema/v1.json)");
     expect(txt).toContain("(https://ggts.sh/llms-full.txt)");
+    expect(txt).toContain("(https://ggts.sh/skill/SKILL.md)");
+    expect(txt).not.toMatch(/https:\/\/github\.com\/ggts-sh\/ggts\/blob\//);
     for (const page of GUIDE_PAGES)
       expect(txt).toContain(`(https://ggts.sh/guide/${page.slug}.md)`);
+    expect(txt).toContain("(https://ggts.sh/reference.md)");
+    for (const group of NAVIGATION.reference) {
+      for (const entry of group.entries) {
+        expect(txt, entry.path).toContain(`(https://ggts.sh${entry.path}.md)`);
+      }
+    }
     for (const ex of EXAMPLES) expect(txt).toContain(`(https://ggts.sh/examples/${ex.id})`);
   });
 
-  it("gives an agent the text of a guide with the schema, the skill, and the index", () => {
+  it("gives guide Markdown raw same-origin skill links and scopes the schema preamble to spec guides", () => {
+    const specSlugs = new Set(["agents", "errors"]);
     for (const page of GUIDE_PAGES) {
       const markdown = buildGuideMarkdown(page, FACTS);
       const title = page.markdown.split("\n")[0]!.replace(/ \{#.*\}$/, "");
       expect(markdown.split("\n")[0]).toBe(title);
-      for (const link of [
-        "(https://preview.example/schema/v1.json)",
-        "(https://preview.example/llms.txt)",
-        "/packages/skill/",
-      ]) {
-        expect(markdown, page.slug).toContain(link);
+      expect(markdown, page.slug).toContain("(https://preview.example/llms.txt)");
+      expect(markdown, page.slug).toContain("(https://preview.example/skill/");
+      expect(markdown, page.slug).not.toMatch(
+        /https:\/\/github\.com\/ggts-sh\/ggts\/blob\/main\/packages\/skill\//,
+      );
+      const preamble = markdown.split("\n")[2] ?? "";
+      expect(preamble, page.slug).not.toMatch(/https:\/\/github\.com\/ggts-sh\/ggts\/blob\//);
+      if (specSlugs.has(page.slug)) {
+        expect(preamble, page.slug).toContain("(https://preview.example/schema/v1.json)");
+      } else {
+        expect(preamble, page.slug).not.toContain("/schema/v1.json");
       }
       expect(markdownOutsideFences(markdown), page.slug).not.toMatch(/\]\(\//);
       // `complete`, `fragment`, and `prompt` are notes for this repository.
       expect(markdown, page.slug).not.toMatch(/^```(?:\w+ |prompt)/m);
     }
+    const temporal = GUIDE_PAGES.find((page) => page.slug === "temporal-scales")!;
+    expect(buildGuideMarkdown(temporal, FACTS)).toContain(
+      "(https://preview.example/skill/references/scales-and-palettes.md)",
+    );
   });
 
   it("keeps first-party interaction examples focused on the current API", () => {
@@ -92,13 +130,14 @@ describe("llms surfaces", () => {
     expect(txt).not.toContain("# Getting started");
   });
 
-  it("llms-full.txt resolves the links between the skill files", () => {
+  it("llms-full.txt resolves links between skill files to raw same-origin /skill/ URLs", () => {
     const txt = markdownOutsideFences(buildLlmsFull(SKILL, [], FACTS));
     const targets = [...txt.matchAll(/\]\(([^)\s]+)\)/g)].map((match) => match[1]!);
     expect(targets.filter((target) => !/^(?:https:\/\/|#)/.test(target))).toEqual([]);
-    expect(targets).toContain(
-      "https://github.com/ggts-sh/ggts/blob/main/packages/skill/references/themes.md",
+    expect(targets.filter((target) => target.includes("github.com/ggts-sh/ggts/blob/"))).toEqual(
+      [],
     );
+    expect(targets).toContain("https://preview.example/skill/references/themes.md");
   });
 
   it("llms-full.txt has the spec and the component source of each example", () => {

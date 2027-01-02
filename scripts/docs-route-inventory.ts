@@ -1,3 +1,6 @@
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+
 import { EXAMPLES } from "../examples/manifest.ts";
 import { EXAMPLE_ALIASES } from "../apps/docs/src/lib/example-aliases.ts";
 import { GUIDE_CATALOG } from "../apps/docs/src/lib/catalog/guide.ts";
@@ -15,6 +18,7 @@ import {
   scaleDetailRoutes,
   statDetailRoutes,
 } from "./docs-route-inventory-reference.ts";
+import { REFERENCE_SECTION_SLUGS, referenceDetailEntries } from "./gen-llms/reference-md.ts";
 
 /** Script-side name for the shared route metadata contract (`DocsRouteMetadata`). */
 export type DocsRouteRecord = DocsRouteMetadata;
@@ -28,18 +32,63 @@ function exampleSeoDescription(entry: {
   return entry.description.trim() === "" ? entry.title : entry.description;
 }
 
-function markdownRoute({ slug, title }: { slug: string; title: string }): DocsRouteRecord {
-  const path = `/guide/${slug}.md`;
+function endpointRoute(path: string, title: string, description: string): DocsRouteRecord {
   return {
     path,
-    title: `${title} (Markdown)`,
-    description: `The Markdown copy of /guide/${slug} for agents.`,
+    title,
+    description,
     canonicalPath: path,
     kind: "endpoint",
     index: false,
     sitemap: false,
     shell: "site",
   };
+}
+
+function markdownRoute({ slug, title }: { slug: string; title: string }): DocsRouteRecord {
+  return endpointRoute(
+    `/guide/${slug}.md`,
+    `${title} (Markdown)`,
+    `The Markdown copy of /guide/${slug} for agents.`,
+  );
+}
+
+function referenceMarkdownRoutes(): DocsRouteRecord[] {
+  return [
+    endpointRoute("/reference.md", "Reference (Markdown)", "Markdown index of Reference sections."),
+    ...REFERENCE_SECTION_SLUGS.map((slug) =>
+      endpointRoute(
+        `/reference/${slug}.md`,
+        `Reference: ${slug} (Markdown)`,
+        `The Markdown copy of /reference/${slug} for agents.`,
+      ),
+    ),
+    ...referenceDetailEntries().map(({ section, name }) =>
+      endpointRoute(
+        `/reference/${section}/${name}.md`,
+        `Reference: ${section}/${name} (Markdown)`,
+        `The Markdown copy of /reference/${section}/${name} for agents.`,
+      ),
+    ),
+  ];
+}
+
+function skillMarkdownRoutes(): DocsRouteRecord[] {
+  const referencesDir = join(import.meta.dir, "..", "packages", "skill", "references");
+  const files = [
+    "SKILL.md",
+    ...readdirSync(referencesDir)
+      .filter((name) => name.endsWith(".md"))
+      .toSorted()
+      .map((name) => `references/${name}`),
+  ];
+  return files.map((file) =>
+    endpointRoute(
+      `/skill/${file}`,
+      `Skill: ${file}`,
+      `Raw Markdown copy of @ggts-sh/skill/${file}.`,
+    ),
+  );
 }
 
 export function createDocsRouteInventory(): DocsRouteRecord[] {
@@ -92,6 +141,8 @@ export function createDocsRouteInventory(): DocsRouteRecord[] {
     ...examples,
     ...aliases,
     ...GUIDE_CATALOG.map((guide) => markdownRoute(guide)),
+    ...referenceMarkdownRoutes(),
+    ...skillMarkdownRoutes(),
     ...ENDPOINT_ROUTES,
     ...PERFORMANCE_ROUTES,
   ]);

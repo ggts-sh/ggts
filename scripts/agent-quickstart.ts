@@ -24,12 +24,10 @@ Run bunx ggts check chart.json, read its diagnostics, and fix any errors.
 Render chart.svg with bunx ggts render chart.json > chart.svg and inspect the chart.`;
 
 /** For an agent in a project that does not have ggts. */
-export const PROJECT_PROMPT = `Add ggts to this project. ggts draws charts from a JSON spec, with ggplot2's grammar of graphics.
-Install the CLI and the skill: bun add --dev @ggts-sh/cli @ggts-sh/skill
-Read node_modules/@ggts-sh/skill/SKILL.md. The PortableSpec schema is https://ggts.sh/schema/v1.json.
-Ask me which data to chart. Save the PortableSpec to chart.json.
-Run bunx ggts check chart.json, read its diagnostics, and fix any errors.
-Render chart.svg with bunx ggts render chart.json > chart.svg and inspect the chart.`;
+export const PROJECT_PROMPT = `Read https://ggts.sh/llms.txt.
+Inspect package.json to match this repo's package manager and target (React, Svelte, or TypeScript).
+Install @ggts-sh/react, @ggts-sh/svelte, or @ggts-sh/core with @ggts-sh/spec, then write <GGPlot> layers or gg() headless SVG code.
+Use PortableSpec JSON and @ggts-sh/cli in sandboxed or headless JSON pipelines.`;
 
 /** Getting Started shows one chart in three targets. */
 export const REACT_QUICKSTART_SOURCE = `import { GeomPoint, GGPlot, Labs } from "@ggts-sh/react";
