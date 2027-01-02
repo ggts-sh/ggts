@@ -11,8 +11,11 @@ Upgrade all `@ggts-sh` packages together. For Svelte, replace `@ggts-sh/react` w
 
 ## 1.0.0
 
-{{releaseOfVersion1}}Upgrading from 0.65 requires no source edits. From an older release, apply each
-version below in order.
+{{releaseOfVersion1}}Upgrading from 0.65 requires no source edits unless a React or Svelte chart
+relies on unbundled server imports to parse non-ISO dates or format date ticks without a date scale
+component; in that case, call `installTemporal()`
+([details](/guide/temporal-scales#load-the-date-code)). From an older release, apply each version
+below in order.
 
 ## 0.65.0
 
