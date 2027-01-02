@@ -14,6 +14,13 @@ import { pathToFileURL } from "node:url";
 
 import { deprecatedGrammarPropPattern } from "../packages/compose/src/grammar-families.ts";
 import { ggplotOpenAttrs, plotLevelInteractionOffenders } from "./ggplot-open-attrs.ts";
+import {
+  BANNED_ADVERBS,
+  GGSVELTE,
+  POSSESSIVE_GGPLOT2,
+  PRE_1_0,
+  STALE_DOCS_ROUTES,
+} from "./readme-copy-rules.ts";
 
 const ROOT = join(import.meta.dir, "..");
 const PACKAGES = join(ROOT, "packages");
@@ -68,7 +75,35 @@ describe("package README npm front doors", () => {
       expect(markdown).not.toMatch(/planned removal in 0\.13\.0/i);
       expect(markdown).not.toMatch(/removable in 0\.13\.0/i);
     });
+
+    it(`${name}: 1.0-ready copy without Pre-1.0, ggsvelte, possessive ggplot2, stale routes, or banned adverbs`, () => {
+      expect(markdown).not.toMatch(PRE_1_0);
+      expect(markdown).not.toMatch(GGSVELTE);
+      expect(markdown).not.toMatch(POSSESSIVE_GGPLOT2);
+      expect(markdown).not.toMatch(STALE_DOCS_ROUTES);
+      expect(markdown).not.toMatch(BANNED_ADVERBS);
+      expect(markdown).toMatch(/https:\/\/ggts\.sh\//);
+    });
+
+    it(`${name}: install commands are Bun-first multi-manager`, () => {
+      const shBlocks = fences(markdown).filter((block) => block.language === "sh");
+      const installBlock = shBlocks.find((block) =>
+        /(?:bun add|npm install|pnpm add) /.test(block.source),
+      );
+      expect(installBlock).toBeDefined();
+      expect(installBlock!.source).toMatch(/^bun add /m);
+      expect(installBlock!.source).toContain("npm install");
+      expect(installBlock!.source).toContain("pnpm add");
+      expect(installBlock!.source.indexOf("bun add")).toBeLessThan(
+        installBlock!.source.indexOf("npm install"),
+      );
+    });
   }
+
+  it("skill/SKILL.md avoids possessive ggplot2 wording", () => {
+    const skill = readFileSync(join(PACKAGES, "skill", "SKILL.md"), "utf8");
+    expect(skill).not.toMatch(POSSESSIVE_GGPLOT2);
+  });
 
   it("svelte: Svelte fences use child layers, not removed grammar props", () => {
     const svelte = readmes.find((r) => r.name === "svelte")!;

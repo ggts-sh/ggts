@@ -11,7 +11,8 @@ every sandbox where an agent authors specs.
 
 ```sh
 bun add @ggts-sh/svelte @ggts-sh/core
-# or: npm install @ggts-sh/svelte @ggts-sh/core
+# npm install @ggts-sh/svelte @ggts-sh/core
+# pnpm add @ggts-sh/svelte @ggts-sh/core
 ```
 
 Requires Node.js 22+ and Svelte 5.33.1+. The example imports bundled data
@@ -103,13 +104,14 @@ If you still have pre-0.13 sources with grammar props on `<GGPlot>`, the
 codemod rewrites them to children:
 
 ```sh
-npm exec --package=@ggts-sh/svelte -- ggts-codemod src          # show what would change
-npm exec --package=@ggts-sh/svelte -- ggts-codemod --write src  # apply
+bunx --package=@ggts-sh/svelte ggts-codemod src          # show what would change
+bunx --package=@ggts-sh/svelte ggts-codemod --write src  # apply
+# npm exec --package=@ggts-sh/svelte -- ggts-codemod src
+# pnpm dlx --package=@ggts-sh/svelte ggts-codemod src
 ```
 
-Shapes it will not rewrite mechanically are printed as `manual change
-required` with a link to the [notes for
-0.x](https://ggts.sh/guide/upgrading), and the codemod does not change them.
+Shapes the codemod skips print as `manual change required` with a link to the
+[notes for 0.x](https://ggts.sh/guide/upgrading).
 
 ## Links
 
@@ -121,7 +123,7 @@ required` with a link to the [notes for
 - [CLI (`@ggts-sh/cli`)](https://www.npmjs.com/package/@ggts-sh/cli)
 - [Repository](https://github.com/ggts-sh/ggts)
 
-Pre-1.0. The [production guide](https://ggts.sh/guide/production#compatibility)
+The [production guide](https://ggts.sh/guide/production#compatibility)
 lists the runtimes that CI tests.
 
 [MIT](https://github.com/ggts-sh/ggts/blob/main/LICENSE) © Liam O'Dea

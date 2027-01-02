@@ -5,8 +5,9 @@ description: Build data visualizations with ggts, a grammar-of-graphics charting
 
 # ggts
 
-ggplot2’s layered grammar for TypeScript, with headless rendering and React
-and Svelte adapters. A chart spec carries the same grammar between surfaces.
+ggts is a fast agent-native implementation of the grammar of graphics in
+TypeScript, inspired by ggplot2. Headless rendering and React and Svelte
+adapters share the same spec.
 
 ## Outside ggts
 
@@ -41,8 +42,8 @@ graph layout; use the chosen graph library or a supported chart instead.
    change, including responsive reflow: label wrapping, rotation, thinning,
    temporal ticks, and legend placement are width-dependent. Apply the ≤480px
    viewport and <320px panel rules at that final size. Headless SVG cannot
-   validate tooltip content; hover and pin in a browser. A local npm install
-   exposes these commands through `npm exec -- ggts`.
+   validate tooltip content; hover and pin in a browser. A local Bun or npm
+   install exposes these commands through `bunx ggts` or `npm exec -- ggts`.
 
 ## Registration (call these)
 

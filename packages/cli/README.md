@@ -14,7 +14,7 @@ An embedded analytics agent writes a spec, the host webapp renders it with
 the spec blind: a spec can be schema-valid yet draw a misleading chart, and
 the pipeline's warnings (degenerate stacks, single-observation groups, scale
 inference problems) fire in the webapp where nobody reads them. With the CLI,
-the agent renders locally, reads the JSONL diagnostics on stderr, and fixes
+the agent renders, reads the JSONL diagnostics on stderr, and fixes
 the spec before anyone sees it.
 
 If you embed spec-writing agents, treat this package as part of the install
@@ -50,9 +50,13 @@ and runtime key/lineage diagnostics still need a mounted host. See
 ## Install
 
 ```sh
-npm install --save-dev --save-exact @ggts-sh/cli
-npm exec -- ggts check spec.json
-npm exec -- ggts render spec.json > out.svg
+bun add --dev --exact @ggts-sh/cli
+# npm install --save-dev --save-exact @ggts-sh/cli
+# pnpm add --save-dev --save-exact @ggts-sh/cli
+bunx ggts check spec.json
+bunx ggts render spec.json > out.svg
+# npm exec -- ggts check spec.json
+# pnpm exec ggts check spec.json
 ```
 
 In an agent sandbox image:
@@ -90,15 +94,15 @@ ggts render --inspect xy spec.json > out.svg   # host inspect intent
 
 ## Exit codes
 
-| Code | Meaning                                                      |
-| ---- | ------------------------------------------------------------ |
-| 0    | checked or rendered                                          |
-| 1    | render failed (pipeline error — spec was structurally valid) |
-| 2    | usage error (bad flags, unreadable input, invalid JSON)      |
-| 3    | invalid spec (validation errors — see stderr JSON lines)     |
+| Code | Meaning                                                  |
+| ---- | -------------------------------------------------------- |
+| 0    | checked or rendered                                      |
+| 1    | render failed (pipeline error — spec was schema-valid)   |
+| 2    | usage error (bad flags, unreadable input, invalid JSON)  |
+| 3    | invalid spec (validation errors — see stderr JSON lines) |
 
 An agent loop: render, and on exit 3 apply the `fix.example` from each stderr
-error at its `path`, re-render; on exit 0 still read stderr — warnings and
+error at its `path`, re-render; on exit 0 read stderr — warnings and
 advisories are chart-quality feedback.
 
 ## Reference

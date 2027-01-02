@@ -4,13 +4,16 @@
 
 Grammar pipeline (stats, positions, facets, scales, layout) and pure SVG-string
 renderer. The main entry has no DOM — Node, edge runtimes, workers. Canvas and
-hit-testing live under `@ggts-sh/core/dom`. Pre-1.0.
+hit-testing live under `@ggts-sh/core/dom`.
 
 ```sh
-bun add @ggts-sh/core     # or: npm install @ggts-sh/core
+bun add @ggts-sh/core
+# npm install @ggts-sh/core
+# pnpm add @ggts-sh/core
 ```
 
-For server, CLI, and agent rendering. Svelte apps use
+For server, CLI, and agent rendering. React and Svelte apps use
+[`@ggts-sh/react`](https://www.npmjs.com/package/@ggts-sh/react) or
 [`@ggts-sh/svelte`](https://www.npmjs.com/package/@ggts-sh/svelte).
 
 ## Quick example
@@ -21,7 +24,7 @@ Author with the builder from `@ggts-sh/spec`, render here:
 import { registerAll, renderToSVGString, runPipeline } from "@ggts-sh/core";
 import { aes, gg } from "@ggts-sh/spec";
 
-// The barrel is side-effect-free: register the grammar explicitly (or import
+// The barrel is side-effect-free: call registerAll() (or import
 // "@ggts-sh/core/render" for identity charts only).
 registerAll();
 
