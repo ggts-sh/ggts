@@ -42,11 +42,13 @@ const HIGHLIGHTS = [
   },
 ] as const;
 
+const CARD_SIZE = { width: 620, height: 200 };
+
 export function buildCards(renderer: BrowserResults): readonly ChartCard[] {
   return HIGHLIGHTS.map(({ caseId, slug, title, metric, tab }) => {
     const id = `core-${slug}-${metric}`;
     const operation = metric === "mount" ? "First render" : "Data update";
-    const subtitle = `SVG ${operation.toLowerCase()}, median ms (lower is better)`;
+    const subtitle = `SVG ${operation.toLowerCase()}, median ms`;
     const bars = BENCHMARK_LIBRARIES.map(([lib, label]): BenchmarkBar => {
       const value = timingMs(renderer, lib, caseId, metric);
       return {
@@ -60,14 +62,13 @@ export function buildCards(renderer: BrowserResults): readonly ChartCard[] {
       id,
       tab,
       facetLabel: `${title} · ${operation}`,
-      width: 620,
-      height: 200,
+      ...CARD_SIZE,
       chart: {
         id,
         title,
         subtitle,
         bars,
-        ariaLabel: `${title}. ${subtitle}. ${bars.map((bar) => `${bar.lib} ${bar.label}`).join(", ")}.`,
+        ariaLabel: `${title}. ${subtitle}. Lower is better. ${bars.map((bar) => `${bar.lib} ${bar.label}`).join(", ")}.`,
       },
     };
   });

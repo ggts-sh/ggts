@@ -62,6 +62,8 @@ const LABEL_GAP = 7;
 /** Space after the longest value label; in the grid, the next panel starts there. */
 const LABEL_END_GAP = 8;
 const LABEL_SIZE = 13;
+const SINGLE_BAR_WIDTH = 0.68;
+const GRID_BAR_WIDTH = 0.6;
 /** The x position that the renderer gives a y-axis label when ticks are hidden. */
 const RENDERED_AXIS_LABEL_X = -3;
 
@@ -135,7 +137,7 @@ export function benchmarkChartSpec(
   mode: BenchmarkMode = "light",
 ): PortableSpec {
   return {
-    ...benchmarkBarsSpec(libsByAscendingValue(input.bars), mode, 0.68),
+    ...benchmarkBarsSpec(libsByAscendingValue(input.bars), mode, SINGLE_BAR_WIDTH),
     data: { values: input.bars.map((bar) => ({ ...bar })) },
     labs: { title: input.title, subtitle: input.subtitle, x: "" },
     theme: { ...benchmarkTheme(mode), titlePosition: "plot" },
@@ -150,7 +152,7 @@ function timeScale(room: number): NonNullable<NonNullable<PortableSpec["scales"]
 function benchmarkBarsSpec(
   libs: readonly string[],
   mode: BenchmarkMode,
-  barWidth = 0.6,
+  barWidth = GRID_BAR_WIDTH,
 ): PortableSpec {
   const colors = BENCHMARK_COLORS[mode];
   return {

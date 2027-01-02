@@ -167,20 +167,26 @@ describe("committed bench SVGs", () => {
       expect(subtitle, card.id).not.toContain("·");
       expect(subtitle, card.id).not.toContain(";");
       expect(card.alt, card.id).not.toContain("·");
+      expect(card.alt, card.id).not.toContain(";");
 
-      const marks = svg.slice(svg.indexOf('class="gg-batch gg-rects"'));
-      const rects = [
-        ...marks.matchAll(/<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)"/g),
-      ].map((match) => ({ y: Number(match[1]), height: Number(match[2]) }));
-      expect(rects, card.id).toHaveLength(4);
-      const sorted = rects.toSorted((a, b) => a.y - b.y);
-      const barHeight = sorted[0]!.height;
-      const gap = sorted[1]!.y - (sorted[0]!.y + barHeight);
+      const bars = readPanels(svg)[0]!.bars.toSorted((a, b) => a.top - b.top);
+      expect(bars, card.id).toHaveLength(4);
+      const barHeight = bars[0]!.height;
+      const gap = bars[1]!.top - (bars[0]!.top + barHeight);
       expect(barHeight, card.id).toBeGreaterThanOrEqual(17);
       expect(barHeight, card.id).toBeLessThanOrEqual(23);
       expect(gap, card.id).toBeLessThanOrEqual(11);
       expect(gap, card.id).toBeLessThan(barHeight * 0.6);
     }
+  });
+
+  it("retains the LayerCake 11 double-draw mount disclosure in methodology docs", () => {
+    const methodology = readFileSync(
+      join(import.meta.dir, "..", "benchmarks", "competitive", "README.md"),
+      "utf8",
+    );
+    expect(methodology).toContain("LayerCake draws twice on mount.");
+    expect(methodology).toContain("LayerCake 11 measures its container in the browser.");
   });
 });
 
@@ -202,6 +208,8 @@ function readPanels(svg: string) {
       const bars = [
         ...marks.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g),
       ].map((match) => ({
+        top: Number(match[2]),
+        height: Number(match[4]),
         end: Number(match[1]) + Number(match[3]),
         middle: Number(match[2]) + Number(match[4]) / 2,
       }));

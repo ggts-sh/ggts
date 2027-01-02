@@ -5,6 +5,7 @@ import { contrastRatio } from "./helpers/contrast";
 import { waitForHydration } from "./helpers/hydration";
 
 const DESKTOP = { width: 1440, height: 900 };
+const LAPTOP = { width: 1280, height: 800 };
 const MOBILE = { width: 375, height: 812 };
 const LANGUAGES = ["R ggplot2", "React", "Svelte", "TypeScript", "Spec JSON"];
 /** The scripts of the homepage without the chart code, which has more than 1 MB. */
@@ -228,11 +229,7 @@ for (const theme of ["light", "dark"] as const) {
       for (const library of ["ggts", "LayerCake", "TanStack", "Unovis"]) {
         await expect(chart).toHaveAttribute("alt", new RegExp(`${library} [\\d.,]+ ms`));
       }
-      await expect
-        .poll(() =>
-          chart.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
-        )
-        .toBe(true);
+      await expectLoadedImage(chart);
     }
     await tabs.first().focus();
     await tabs.first().press("End");
@@ -246,7 +243,15 @@ for (const theme of ["light", "dark"] as const) {
   });
 }
 
-for (const viewport of [DESKTOP, { width: 1280, height: 800 }]) {
+async function expectLoadedImage(chart: Locator): Promise<void> {
+  await expect
+    .poll(() =>
+      chart.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
+    )
+    .toBe(true);
+}
+
+for (const viewport of [DESKTOP, LAPTOP]) {
   test(`benchmark charts never upscale past 1.0x intrinsic width at ${viewport.width}px`, async ({
     page,
   }) => {
@@ -261,11 +266,7 @@ for (const viewport of [DESKTOP, { width: 1280, height: 800 }]) {
       const chart = area.locator("img.bench-chart-img:visible");
       await expect(chart).toHaveCount(1);
       await chart.scrollIntoViewIfNeeded();
-      await expect
-        .poll(() =>
-          chart.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0),
-        )
-        .toBe(true);
+      await expectLoadedImage(chart);
       const metrics = await chart.evaluate((image: HTMLImageElement) => {
         const rect = image.getBoundingClientRect();
         return {
