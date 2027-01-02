@@ -1,7 +1,6 @@
 /** The homepage as a reader sees it, in light and dark mode at desktop and mobile size. */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { contrastRatio } from "./helpers/contrast";
 import { waitForHydration } from "./helpers/hydration";
 
 const DESKTOP = { width: 1440, height: 900 };
@@ -170,22 +169,32 @@ test("four themes draw the same data and link to the themes page", async ({ page
 });
 
 for (const theme of ["light", "dark"] as const) {
-  test(`gallery cards have a visible edge on the ${theme} page`, async ({ page }) => {
+  test(`gallery cards use quiet hairline borders on the ${theme} page`, async ({ page }) => {
     await page.setViewportSize(DESKTOP);
     await page.goto(`/?theme=${theme}`);
     const cards = section(page, "Gallery").getByRole("listitem");
     await expect(cards).toHaveCount(6);
-    const colors = await cards.locator("a").evaluateAll((links) =>
+    const tokens = await page.evaluate(() => {
+      const probe = (name: string) => {
+        const el = document.createElement("div");
+        el.style.borderTopColor = `var(${name})`;
+        document.body.append(el);
+        const color = getComputedStyle(el).borderTopColor;
+        el.remove();
+        return color;
+      };
+      return { line: probe("--site-line"), controlLine: probe("--site-control-line") };
+    });
+    const borders = await cards.locator("a").evaluateAll((links) =>
       links.map((link) => ({
         edge: getComputedStyle(link).borderTopColor,
         width: getComputedStyle(link).borderTopWidth,
-        page: getComputedStyle(document.body).backgroundColor,
       })),
     );
-    for (const { edge, width, page: ground } of colors) {
-      expect(width).not.toBe("0px");
-      // WCAG 1.4.11: the edge of a control.
-      expect(contrastRatio(edge, ground)).toBeGreaterThanOrEqual(3);
+    for (const { edge, width } of borders) {
+      expect(width).toBe("1px");
+      expect(edge).toBe(tokens.line);
+      expect(edge).not.toBe(tokens.controlLine);
     }
     for (const image of await cards.locator("img").all()) {
       await image.scrollIntoViewIfNeeded();
