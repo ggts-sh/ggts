@@ -268,13 +268,33 @@ it("does not paint the marks again when the pointer moves inside the focused gro
     },
     ...size,
   });
-  await until(() => container.querySelectorAll(".gg-legend-target").length === 2);
-  container.querySelector<HTMLButtonElement>(".gg-legend-target")!.click();
+  await until(
+    () =>
+      container.querySelectorAll(".gg-legend-target").length === 2 &&
+      container.querySelector<HTMLElement>(".gg-plot-root")?.dataset["ggReady"] === "true",
+  );
+  const target = container.querySelector<HTMLButtonElement>(".gg-legend-target")!;
   const capture = container.querySelector(".gg-capture")!;
   const paints = vi.spyOn(CanvasRenderingContext2D.prototype, "clearRect");
+  const afterTwoFrames = async () => {
+    await afterFrame();
+    await afterFrame();
+  };
+  const settlePaints = async () => {
+    const deadline = performance.now() + 3000;
+    let seen = paints.mock.calls.length;
+    while (performance.now() <= deadline) {
+      await afterTwoFrames();
+      const next = paints.mock.calls.length;
+      if (next === seen) return;
+      seen = next;
+    }
+    throw new Error("settlePaints() timed out while canvas kept painting");
+  };
   const hover = async (id: number) => {
     const { x, y } = model!.candidates.candidate(id)!;
     const rect = capture.getBoundingClientRect();
+    await settlePaints();
     paints.mockClear();
     capture.dispatchEvent(
       new PointerEvent("pointermove", {
@@ -283,14 +303,16 @@ it("does not paint the marks again when the pointer moves inside the focused gro
         bubbles: true,
       }),
     );
-    await afterFrame();
-    await afterFrame();
+    await afterTwoFrames();
     await expect
       .poll(() => container.querySelector(".gg-tooltip")?.textContent)
       .toContain(`${id + 1}`);
     return paints.mock.calls.length;
   };
   try {
+    target.click();
+    await until(() => target.getAttribute("aria-pressed") === "true");
+    await until(() => paints.mock.calls.length > 0);
     await hover(0);
     expect(await hover(1)).toBe(0);
     expect(await hover(2)).toBeGreaterThan(0);
