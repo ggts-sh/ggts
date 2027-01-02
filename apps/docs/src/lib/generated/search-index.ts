@@ -52,12 +52,12 @@ export const DOCS_SEARCH_INDEX = [
   {
     id: "page:palettes-ramps",
     kind: "page",
-    title: "Sequential and diverging ramps",
+    title: "Sequential, diverging, multi-sequential, and cyclic ramps",
     summary:
-      "Compare the sequential, diverging, and cyclic ramps on a map, and copy the scale for one.",
+      "Compare sequential, diverging, multi-sequential, and cyclic ramps on a map, and copy the scale for one.",
     href: "/palettes/ramps",
     keywords: [],
-    exact: ["Sequential and diverging ramps"],
+    exact: ["Sequential, diverging, multi-sequential, and cyclic ramps"],
   },
   {
     id: "page:roadmap",

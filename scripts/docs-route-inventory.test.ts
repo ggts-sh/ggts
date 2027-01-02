@@ -381,9 +381,9 @@ describe("docs route inventory", () => {
   it("publishes the sequential ramps destination alongside /palettes", () => {
     expect(createDocsRouteInventory().find((entry) => entry.path === "/palettes/ramps")).toEqual({
       path: "/palettes/ramps",
-      title: "Sequential and diverging ramps — ggts",
+      title: "Sequential, diverging, multi-sequential, and cyclic ramps — ggts",
       description:
-        "Compare the sequential, diverging, and cyclic ramps on a map, and copy the scale for one.",
+        "Compare sequential, diverging, multi-sequential, and cyclic ramps on a map, and copy the scale for one.",
       canonicalPath: "/palettes/ramps",
       kind: "page",
       index: true,

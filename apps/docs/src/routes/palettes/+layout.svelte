@@ -11,7 +11,10 @@
 
   const TABS = [
     { path: "/palettes", label: "Categorical" },
-    { path: "/palettes/ramps", label: "Sequential and diverging" },
+    {
+      path: "/palettes/ramps",
+      label: "Sequential, diverging, multi-sequential, and cyclic",
+    },
   ] as const;
   const active = $derived(TABS.findIndex(({ path }) => page.route.id === path));
 
@@ -33,9 +36,8 @@
   <header>
     <h1>Palettes</h1>
     <p>
-      A categorical palette gives each group a color. A ramp gives each number a
-      color. The <a href={`${base}/reference/palettes`}>palettes reference</a> lists
-      the scale components that accept each name.
+      The <a href={`${base}/reference/palettes`}>palettes reference</a> lists the
+      scale components for each name.
     </p>
   </header>
 
@@ -91,7 +93,8 @@
 
   .tabs {
     display: flex;
-    gap: 1.5rem;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
     margin-bottom: 1.5rem;
     border-bottom: 1px solid var(--site-line);
   }
@@ -101,10 +104,12 @@
     min-height: 44px;
     align-items: center;
     margin-bottom: -1px;
+    padding-block: 0.45rem;
     border-bottom: 2px solid transparent;
     color: var(--site-muted);
     font-size: 0.95rem;
     font-weight: 500;
+    line-height: 1.25;
     text-decoration: none;
   }
 
