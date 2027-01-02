@@ -27,7 +27,15 @@ describe("@ggts-sh/react public surface", () => {
     expect(react.ScaleColorDiscrete).toBeTypeOf("function");
     expect(react.Labs).toBeTypeOf("function");
     expect(react.FacetWrap).toBeTypeOf("function");
+    expect(react.Coord).toBeTypeOf("function");
+    expect(react.CoordCartesian).toBeTypeOf("function");
+    expect(react.CoordEqual).toBe(react.CoordFixed);
+    expect(react.CoordFixed).toBeTypeOf("function");
     expect(react.CoordFlip).toBeTypeOf("function");
+    expect(react.CoordPolar).toBeTypeOf("function");
+    expect(react.CoordRadial).toBeTypeOf("function");
+    expect(react.CoordSf).toBeTypeOf("function");
+    expect(react.CoordTransform).toBeTypeOf("function");
     expect(react.GuideLegend).toBeTypeOf("function");
     expect(react.Inspect).toBeTypeOf("function");
     expect(react.createPlotInteraction).toBeTypeOf("function");

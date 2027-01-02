@@ -9,7 +9,19 @@ import { join } from "node:path";
 
 const PACKAGES = join(import.meta.dir, "..", "packages");
 
-/** Names in the `export { … }` lists of a barrel. The Svelte barrel imports components, so Bun cannot load it. */
+/** Value names in `export { … }` lists of a barrel. The Svelte barrel imports components, so Bun cannot load it. */
+function exportedValueNames(file: string): string[] {
+  const source = readFileSync(join(PACKAGES, file), "utf8");
+  return [...source.matchAll(/^export \{([^}]*)\}/gm)].flatMap((match) =>
+    match[1]!
+      .split(",")
+      .map((name) => name.trim())
+      .filter((name) => name !== "" && !name.startsWith("type "))
+      .map((name) => name.replace(/^.* as /, "")),
+  );
+}
+
+/** Names in the `export { … }` and `export type { … }` lists of a barrel. */
 function exportedNames(file: string): string[] {
   const source = readFileSync(join(PACKAGES, file), "utf8");
   return [...source.matchAll(/^export (?:type )?\{([^}]*)\}/gm)].flatMap((match) =>
@@ -72,6 +84,30 @@ describe("root entry points", () => {
       const leaks = names.filter((name) => internal.test(name) && !documented.test(name));
       expect(leaks, root).toEqual([]);
     }
+  });
+
+  it("exports the same Coord* components from React and Svelte lean barrels", () => {
+    const reactCoords = exportedValueNames("react/src/lean.ts")
+      .filter((name) => name.startsWith("Coord"))
+      .toSorted();
+    const svelteCoords = exportedValueNames("svelte/src/lib/lean.ts")
+      .filter((name) => name.startsWith("Coord"))
+      .toSorted();
+    expect(reactCoords).toEqual(svelteCoords);
+    expect(reactCoords).toEqual([
+      "Coord",
+      "CoordCartesian",
+      "CoordEqual",
+      "CoordFixed",
+      "CoordFlip",
+      "CoordPolar",
+      "CoordRadial",
+      "CoordSf",
+      "CoordTransform",
+    ]);
+    expect(readFileSync(join(PACKAGES, "react/src/index.ts"), "utf8")).toContain(
+      'export * from "./lean.js";',
+    );
   });
 
   it("shares no name with an internal entry", async () => {

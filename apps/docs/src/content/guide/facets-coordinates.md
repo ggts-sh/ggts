@@ -104,10 +104,7 @@ a fit.
 :::code
 
 ```tsx fragment
-import { Coord } from "@ggts-sh/react";
-import { coordTransform } from "@ggts-sh/spec";
-
-export const zoom = <Coord value={coordTransform({ x: { limits: [0, 50] } })} />;
+<CoordTransform x={{ limits: [0, 50] }} />
 ```
 
 ```svelte fragment
