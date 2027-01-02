@@ -1,8 +1,9 @@
 /*
  * One panel at a time, chosen with radio inputs. The markup comes from
- * `src/lib/code-block.ts`. It works without a script.
+ * `src/lib/code-block.ts` and `scripts/guide-markdown.ts`. It works without a script.
  */
-.switch-panel {
+.switch-panel,
+.switch-chart {
   display: none;
 }
 
@@ -10,7 +11,12 @@
 .switch:has(> .switch-options > :nth-child(2) > input:checked) > .switch-panel:nth-child(3),
 .switch:has(> .switch-options > :nth-child(3) > input:checked) > .switch-panel:nth-child(4),
 .switch:has(> .switch-options > :nth-child(4) > input:checked) > .switch-panel:nth-child(5),
-.switch:has(> .switch-options > :nth-child(5) > input:checked) > .switch-panel:nth-child(6) {
+.switch:has(> .switch-options > :nth-child(5) > input:checked) > .switch-panel:nth-child(6),
+.switch:has(> .switch-options > :nth-child(1) > input:checked) > .switch-chart[data-in-1],
+.switch:has(> .switch-options > :nth-child(2) > input:checked) > .switch-chart[data-in-2],
+.switch:has(> .switch-options > :nth-child(3) > input:checked) > .switch-chart[data-in-3],
+.switch:has(> .switch-options > :nth-child(4) > input:checked) > .switch-chart[data-in-4],
+.switch:has(> .switch-options > :nth-child(5) > input:checked) > .switch-chart[data-in-5] {
   display: block;
 }
 

@@ -10,7 +10,7 @@ export const GUIDE_CATALOG = [
     slug: "agents",
     title: "Agent sandboxes",
     description:
-      "Run an agent in a Cloudflare Sandbox or in Docker that writes, checks, and renders a chart.",
+      "Run a sandboxed agent in Cloudflare Containers or Docker that writes, checks, and renders a PortableSpec chart.",
   },
   {
     slug: "getting-started",
@@ -20,7 +20,7 @@ export const GUIDE_CATALOG = [
   {
     slug: "coming-from-ggplot2",
     title: "Coming from ggplot2",
-    description: "The ggts form of ggplot2 aesthetics, geoms, stats, scales, facets, and themes.",
+    description: "Map ggplot2 aesthetics, geoms, stats, scales, facets, and themes to ggts.",
   },
   {
     slug: "statistics-positions",

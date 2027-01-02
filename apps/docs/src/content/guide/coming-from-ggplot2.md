@@ -1,28 +1,13 @@
 # Coming from ggplot2
 
-ggts keeps the names of ggplot2's aesthetics, geoms, stats, positions, and scales. In React and
-Svelte, each `+` becomes a child of `<GGPlot>`. In TypeScript, each `+` becomes a method.
+ggts is an independent TypeScript implementation inspired by ggplot2, hrbrthemes, and ggthemes, with
+no affiliation to those projects. It adopts familiar names for aesthetics, geoms, stats, positions,
+and scales. In React and Svelte, each `+` becomes a child of `<GGPlot>`. In TypeScript, each `+`
+becomes a method.
 
 ## One chart, four languages
 
 :::code
-
-```r fragment
-library(ggplot2)
-
-ggplot(mpg, aes(x = displ, y = hwy)) +
-  geom_point(aes(color = drv), alpha = 0.6) +
-  geom_smooth(method = "loess", color = "#333333") +
-  facet_wrap(~year) +
-  scale_color_brewer(palette = "Dark2") +
-  theme_minimal() +
-  labs(
-    title = "Highway fuel economy by engine size",
-    x = "Engine size (litres)",
-    y = "Miles per gallon",
-    color = "Drive"
-  )
-```
 
 ```tsx complete
 import {
@@ -82,12 +67,28 @@ const spec = gg(mpg, aes({ x: "displ", y: "hwy" }))
 console.log(renderToSVGString(spec, { width: 640, height: 400 }));
 ```
 
+```r fragment
+library(ggplot2)
+
+ggplot(mpg, aes(x = displ, y = hwy)) +
+  geom_point(aes(color = drv), alpha = 0.6) +
+  geom_smooth(method = "loess", color = "#333333") +
+  facet_wrap(~year) +
+  scale_color_brewer(palette = "Dark2") +
+  theme_minimal() +
+  labs(
+    title = "Highway fuel economy by engine size",
+    x = "Engine size (litres)",
+    y = "Miles per gallon",
+    color = "Drive"
+  )
+```
+
 :::
 
 :::chart fuel-economy
 
-`domain` sets the order of the colors. ggplot2 sorts discrete values. ggts keeps the order of the
-rows, on axes and in legends too.
+`domain` sets color order. ggplot2 sorts discrete values; ggts keeps row order on axes and legends.
 
 ## Aesthetics
 
@@ -172,14 +173,19 @@ The [stats reference](/reference/stats) lists each stat and its `after_stat` col
 
 `coordTransform()` comes from `@ggts-sh/spec`. Add that package to your project.
 
-| ggplot2                           | ggts                                                                                 |
-| --------------------------------- | ------------------------------------------------------------------------------------ |
-| `coord_flip()`                    | `<CoordFlip />`                                                                      |
-| `coord_fixed(ratio = 1)`          | `<CoordFixed ratio={1} />`                                                           |
-| `coord_polar(theta = "y")`        | `<CoordPolar theta="y" />`                                                           |
-| `coord_sf()`                      | `<CoordSf />`                                                                        |
-| `coord_transform(x = "log10")`    | `<Coord value={coordTransform({ x: "log10" })} />`                                   |
-| `coord_cartesian(xlim = c(2, 5))` | `<Coord value={coordTransform({ x: { transform: "identity", limits: [2, 5] } })} />` |
+| ggplot2                                         | ggts                                                                                 |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `coord_flip()`                                  | `<CoordFlip />`                                                                      |
+| `coord_fixed(ratio = 1)`                        | `<CoordFixed ratio={1} />`                                                           |
+| `coord_polar(theta = "y")`                      | `<CoordPolar theta="y" />`                                                           |
+| `coord_radial(theta = "y", inner.radius = 0.5)` | `<CoordRadial theta="y" innerRadius={0.5} />`                                        |
+| `coord_sf()`                                    | `<CoordSf />`                                                                        |
+| `coord_transform(x = "log10")`                  | `<Coord value={coordTransform({ x: "log10" })} />`                                   |
+| `coord_cartesian(xlim = c(2, 5))`               | `<Coord value={coordTransform({ x: { transform: "identity", limits: [2, 5] } })} />` |
+
+Both `@ggts-sh/react` and `@ggts-sh/svelte` export `<CoordPolar />` as an alias for
+`<CoordRadial />` with `clip` defaulting to `true` and `direction: -1` mapped to `reverse: "theta"`.
+Prefer `<CoordRadial />` for partial arcs, `innerRadius`, and `reverse`.
 
 ## Themes
 

@@ -192,9 +192,22 @@ test("the homepage and the sidebar lead to the ggplot2 guide, which shows R besi
 
   const languages = page.getByRole("radiogroup", { name: "Language" });
   await expect(languages.getByRole("radio")).toHaveCount(4);
+  await expect(languages.locator("label span")).toHaveText([
+    "React",
+    "Svelte",
+    "TypeScript",
+    "R ggplot2",
+  ]);
+  await expect(languages.getByRole("radio", { name: "React" })).toBeChecked();
+  await expect(page.getByText("library(ggplot2)")).toBeHidden();
+  const codeGroup = page.locator(".switch-code").first();
+  const panelHeight = (await codeGroup.locator(".switch-code-panels").boundingBox())!.height;
+  await languages.getByRole("radio", { name: "R ggplot2" }).click();
   await expect(page.getByText("library(ggplot2)")).toBeVisible();
+  expect((await codeGroup.locator(".switch-code-panels").boundingBox())!.height).toBe(panelHeight);
   await languages.getByRole("radio", { name: "Svelte" }).click();
   await expect(page.getByText("library(ggplot2)")).toBeHidden();
+  expect((await codeGroup.locator(".switch-code-panels").boundingBox())!.height).toBe(panelHeight);
   await expect(
     page.getByRole("img", { name: /Highway fuel economy/ }).filter({ visible: true }),
   ).toHaveCount(1);
@@ -213,4 +226,43 @@ test("the ggplot2 guide fits a phone", async ({ page }) => {
   await page.setViewportSize(MOBILE);
   await page.goto("/guide/coming-from-ggplot2");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(MOBILE.width);
+});
+
+test("the docs overview orients human readers and states negative scope", async ({ page }) => {
+  await page.goto("/docs");
+  await expect(page.locator("main")).not.toContainText("Agents read");
+  await expect(page.locator("main")).not.toContainText("llms.txt");
+  for (const name of [
+    "Getting started",
+    "Coming from ggplot2",
+    "Guides",
+    "Agent sandboxes",
+    "Reference",
+  ]) {
+    await expect(
+      page.locator("main").getByRole("link", { name, exact: true }).first(),
+    ).toBeVisible();
+  }
+  await expect(
+    page.getByRole("heading", { name: "When another library fits better" }),
+  ).toBeVisible();
+});
+
+test("getting started renders one shared chart specimen without cross-target bleed", async ({
+  page,
+}) => {
+  await page.goto("/guide/getting-started");
+  await waitForHydration(page);
+  await expect(page.locator("article .guide-chart")).toHaveCount(1);
+  await expect(page.locator("article")).not.toContainText("Save the chart as");
+  await expect(page.locator("article")).not.toContainText("can run the file too");
+  await target(page, "TypeScript headless").click();
+  await expect(
+    page.locator("article > .switch > .switch-panel").filter({ visible: true }),
+  ).not.toContainText("<GGPlot>");
+  await target(page, "Agent sandbox").click();
+  await expect(
+    page.locator("article > .switch > .switch-panel").filter({ visible: true }),
+  ).toContainText("validate(spec)");
+  await expect(page.locator("article .switch-chart").filter({ visible: true })).toHaveCount(0);
 });

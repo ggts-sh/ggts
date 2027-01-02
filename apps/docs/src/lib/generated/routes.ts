@@ -10409,7 +10409,7 @@ export const DOCS_ROUTES = [
     path: "/guide/agents",
     title: "Agent sandboxes — ggts",
     description:
-      "Run an agent in a Cloudflare Sandbox or in Docker that writes, checks, and renders a chart.",
+      "Run a sandboxed agent in Cloudflare Containers or Docker that writes, checks, and renders a PortableSpec chart.",
     canonicalPath: "/guide/agents",
     kind: "page",
     index: true,
@@ -10422,13 +10422,13 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "cloudflare-sandbox",
-        title: "Cloudflare Sandbox",
+        id: "cloudflare-containers",
+        title: "Cloudflare Containers",
         level: 3,
       },
       {
-        id: "local-or-docker",
-        title: "Local or Docker",
+        id: "docker",
+        title: "Docker",
         level: 3,
       },
       {
@@ -10504,14 +10504,9 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "your-data",
-        title: "Your data",
-        level: 2,
-      },
-      {
         id: "check-a-spec",
         title: "Check a spec",
-        level: 2,
+        level: 3,
       },
       {
         id: "bundled-data",
@@ -10523,7 +10518,7 @@ export const DOCS_ROUTES = [
   {
     path: "/guide/coming-from-ggplot2",
     title: "Coming from ggplot2 — ggts",
-    description: "The ggts form of ggplot2 aesthetics, geoms, stats, scales, facets, and themes.",
+    description: "Map ggplot2 aesthetics, geoms, stats, scales, facets, and themes to ggts.",
     canonicalPath: "/guide/coming-from-ggplot2",
     kind: "page",
     index: true,
