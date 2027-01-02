@@ -108,7 +108,7 @@
   <p>
     <code>labs</code> is a keyed-merge family. Two <code>&lt;Labs&gt;</code>
     children that set different keys both survive. Two children that set the same
-    key give the hint <code>DUPLICATE_MERGE_KEY</code>, and the later value
+    key emit the hint <code>DUPLICATE_MERGE_KEY</code>, and the later value
     wins.
   </p>
   <CopyCode language="svelte" code={mergeExample} />

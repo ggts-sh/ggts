@@ -52,7 +52,7 @@ const guides = {
   <h1 id="axes-heading">Axes and ticks</h1>
   <p>
     Axis titles, tick positions, tick label text, and tick collision policy come
-    from three cooperating surfaces: <strong>labs</strong> (plot-level titles),
+    from three surfaces: <strong>labs</strong> (plot-level titles),
     <strong>scales</strong> (where ticks fall and how they format), and
     <strong>guides</strong> (whether the axis draws ticks/labels and how crowded labels
     behave). Grid lines are theme chrome, not axis-guide options.
@@ -104,7 +104,7 @@ const guides = {
     <code
       >guides: &#123; x: &#123; type: "axis", showTicks: false &#125; &#125;</code
     >. Prefer the shell when the shape is fixed; use
-    <code>&lt;Guides value=&#123;…&#125; /&gt;</code> for multi-channel bags.
+    <code>&lt;Guides value=&#123;…&#125; /&gt;</code> for dynamic multi-channel objects.
   </p>
   <dl class="param-list">
     <div>
@@ -134,8 +134,8 @@ const guides = {
       <dt id="opt-collision"><code>collision</code></dt>
       <dd>
         <code>"auto"</code> (default layout), <code>"preserve"</code> (keep full
-        labels even when crowded), or <code>"ellipsis"</code> (truncate with ellipsis
-        under pressure).
+        labels even when crowded), or <code>"ellipsis"</code> (truncate overflowing
+        labels with an ellipsis).
       </dd>
     </div>
     <div>
@@ -168,9 +168,9 @@ const guides = {
       <code>labels</code> — format string, not a parallel array. Numeric:
       <code>",d"</code>, <code>".1f"</code>, <code>".0%"</code>,
       <code>"~s"</code>. Time: strftime-style such as <code>"%Y-%m"</code> or
-      <code>"%b %d"</code>. Temporal authors usually prefer
-      <code>dateLabels</code> + <code>locale</code> over the soft-fallback
-      <code>labels</code> field — see
+      <code>"%b %d"</code>. For temporal scales, prefer
+      <code>dateLabels</code> and <code>locale</code> over <code>labels</code> —
+      see
       <a href={`${base}/guide/temporal-scales`}>Dates without preprocessing</a>.
     </li>
     <li>
@@ -193,8 +193,8 @@ const guides = {
   <h2 id="band-axis-layout">Band axis label layout</h2>
   <p>
     Discrete (band) position scales accept a scale-local
-    <code>guide</code> object with band layout fields retained separately from axis
-    appearance:
+    <code>guide</code> object with band layout fields kept outside
+    <code>GuideAxis</code>:
   </p>
   <ul>
     <li>
@@ -209,9 +209,9 @@ const guides = {
   </ul>
   <CopyCode language="svelte" code={bandGuideExample} />
   <p>
-    Top-level guide children still replace a scale-local guide on the same
-    channel whole. The shells carry no scale knowledge: wrong guide types fail
-    loudly rather than degrading.
+    Top-level guide children replace a scale-local guide on the same channel
+    whole. The shells do not inspect scale types: wrong guide types fail with a
+    diagnostic rather than degrading.
   </p>
 
   <h2 id="builder-and-json">Builder and JSON</h2>

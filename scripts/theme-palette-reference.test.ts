@@ -71,7 +71,7 @@ describe("theme reference catalog", () => {
       expect(THEMES_PAGE.includes(name), name).toBe(true);
     }
     expect(THEMES_PAGE).toMatch(/elevated tooltip/i);
-    expect(THEMES_PAGE).toMatch(/elevated package unless[\s\S]*tooltipPaper/i);
+    expect(THEMES_PAGE).toMatch(/elevated tooltip defaults unless[\s\S]*tooltipPaper/i);
   });
 });
 

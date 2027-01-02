@@ -1,14 +1,27 @@
 <script lang="ts">
   import { base } from "$app/paths";
 
+  import { codeSwitchHtml } from "$lib/code-block";
   import CopyCode from "$lib/components/CopyCode.svelte";
+  import { INSTALL_LABEL, installCommands } from "$lib/install-commands";
+  import { attachSwitches } from "$lib/switch-controls";
 
   import type { PageProps } from "./$types";
 
   const { data }: PageProps = $props();
+  const installHtml = codeSwitchHtml(
+    "cli-install",
+    INSTALL_LABEL,
+    installCommands("--dev --exact @ggts-sh/cli @ggts-sh/skill"),
+    "install",
+  );
 </script>
 
-<article class="cli-reference prose" aria-labelledby="cli-heading">
+<article
+  class="cli-reference prose"
+  aria-labelledby="cli-heading"
+  {@attach attachSwitches}
+>
   <h1 id="cli-heading">Command-line reference</h1>
   <p>
     <code>ggts check</code> reads a spec and reports its errors, warnings, and
@@ -17,10 +30,12 @@
 
   <h2 id="install">Install</h2>
   <p>
-    The command is in the package <code>@ggts-sh/cli</code>. The React and
-    Svelte packages do not contain it.
+    Install <code>@ggts-sh/cli</code> and <code>@ggts-sh/skill</code> as exact local
+    dev dependencies so the CLI and skill stay at the same version. The React and
+    Svelte packages do not include the CLI.
   </p>
-  <CopyCode language="bash" code="npm install -g @ggts-sh/cli" />
+  <!-- eslint-disable-next-line svelte/no-at-html-tags -- generated from static package names via codeSwitchHtml -->
+  {@html installHtml}
 
   <h2 id="input-and-output">Input and output</h2>
   <p>Name a JSON file, or send the spec on stdin. The SVG goes to stdout.</p>

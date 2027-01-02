@@ -9,6 +9,8 @@
     type FacetOption,
   } from "$lib/catalog/facets";
   import CodeTabs from "$lib/CodeTabs.svelte";
+  import ReferencePictogram from "$lib/components/ReferencePictogram.svelte";
+  import { FACET_PICTOGRAMS } from "$lib/generated/reference-pictograms/facets";
 
   const wrap = [
     {
@@ -73,7 +75,9 @@
             <td><code>{name}</code></td>
             <td><code>{value}</code></td>
             <td
-              >{#if fallback}<code>{fallback}</code>{:else}—{/if}</td
+              >{#if fallback}<code>{fallback}</code>{:else}<span
+                  class="empty-cell">—</span
+                >{/if}</td
             >
             <td>{description}</td>
           </tr>
@@ -91,11 +95,17 @@
     <a href={`${base}/guide/facets-coordinates`}>facets guide</a> has examples.
   </p>
 
-  <h2 id="facet-wrap">FacetWrap</h2>
+  <div class="facet-heading">
+    <ReferencePictogram svg={FACET_PICTOGRAMS["wrap"] ?? ""} />
+    <h2 id="facet-wrap">FacetWrap</h2>
+  </div>
   <CodeTabs tabs={wrap} />
   {@render options(FACET_WRAP, "Props of FacetWrap")}
 
-  <h2 id="facet-grid">FacetGrid</h2>
+  <div class="facet-heading">
+    <ReferencePictogram svg={FACET_PICTOGRAMS["grid"] ?? ""} />
+    <h2 id="facet-grid">FacetGrid</h2>
+  </div>
   <CodeTabs tabs={grid} />
   {@render options(FACET_GRID, "Props of FacetGrid")}
 
@@ -124,3 +134,20 @@
     {/each}
   </ul>
 </article>
+
+<style>
+  .facet-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    margin: 2.75rem 0 0.75rem;
+  }
+
+  .facet-heading h2 {
+    margin: 0;
+  }
+
+  .empty-cell {
+    color: var(--site-muted);
+  }
+</style>

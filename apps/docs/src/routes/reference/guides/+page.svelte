@@ -35,9 +35,8 @@
 <article class="guide-reference" aria-labelledby="reference-heading">
   <h1 id="reference-heading">Guides and legends</h1>
   <p class="intro">
-    A guide shows the values of a scale: an axis, a legend, or a color bar. Set
-    it with a component such as <code>GuideLegend</code> or a function such as
-    <code>guideLegend</code>.
+    Set an axis, legend, colorbar, or colorsteps guide with a component such as
+    <code>GuideLegend</code> or a helper such as <code>guideLegend</code>.
   </p>
 
   <label for="guide-search">Search</label>
@@ -107,7 +106,7 @@ guides({ color: guideLegend({ position: "bottom" }) })
     language="ts"
   />
   <p>
-    For a computed multi-channel bag, use the escape hatch
+    For a computed multi-channel object, use the escape hatch
     <code>&lt;Guides value=&#123;…&#125; /&gt;</code>. Suppress one channel with
     <a href={`${base}/reference/guides/none`}><code>GuideNone</code></a>.
   </p>
@@ -119,9 +118,8 @@ guides({ color: guideLegend({ position: "bottom" }) })
     <code>&lt;GuideLegend filter /&gt;</code> is enabled for that aesthetic. Do
     not put <code>legendFocus</code> / <code>legendFilter</code> on
     <code>&lt;GGPlot&gt;</code> — those plot props are deprecated dual-reads.
-    Focus is presentation emphasis only; Clear legend focus restores the
-    unfocused view without changing data. Filter changes included rows.
-    Authoring the guide itself is separate — see
+    Focus dims other groups; Clear legend focus restores the unfocused view
+    without changing data. Filter changes included rows. See
     <a href={`${base}/reference/guides/legend`}><code>GuideLegend</code></a>,
     the
     <a href={`${base}/guide/interaction-reference#legendfocus`}
@@ -135,12 +133,12 @@ guides({ color: guideLegend({ position: "bottom" }) })
 
 <style>
   .guide-reference {
-    max-width: 52rem;
-    margin: 2rem 0 4rem;
+    max-width: var(--site-reference-max);
+    margin: 0 0 4rem;
   }
 
   h1 {
-    margin: 0.15rem 0 0.6rem;
+    margin: 0 0 0.6rem;
   }
 
   .intro {
@@ -162,7 +160,7 @@ guides({ color: guideLegend({ position: "bottom" }) })
     width: min(100%, 28rem);
     padding: 0.55rem 0.75rem;
     border: 1px solid var(--site-control-line);
-    border-radius: 0.4rem;
+    border-radius: var(--site-radius);
     background: var(--site-wash, transparent);
     color: var(--site-ink);
     font: inherit;

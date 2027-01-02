@@ -109,8 +109,8 @@
 
 <style>
   .stat-detail {
-    max-width: 52rem;
-    margin: 2rem 0 4rem;
+    max-width: var(--site-reference-max);
+    margin: 0 0 4rem;
   }
 
   h1 {
@@ -121,7 +121,7 @@
     display: inline-block;
     margin-left: 0.35rem;
     padding: 0.05rem 0.4rem;
-    border-radius: 999px;
+    border-radius: var(--site-radius);
     background: color-mix(in srgb, var(--site-ink) 8%, transparent);
     color: var(--site-muted);
     font-size: 0.72rem;

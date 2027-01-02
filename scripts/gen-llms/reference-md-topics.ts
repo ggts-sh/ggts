@@ -29,7 +29,7 @@ function facetTable(rows: readonly FacetOption[]): string[] {
     "| --- | --- | --- | --- |",
     ...rows.map(
       (row) =>
-        `| \`${escapeMarkdownCell(row.name)}\` | \`${escapeMarkdownCell(row.value)}\` | ${row.fallback === undefined ? "" : `\`${escapeMarkdownCell(row.fallback)}\``} | ${escapeMarkdownCell(row.description)} |`,
+        `| \`${escapeMarkdownCell(row.name)}\` | \`${escapeMarkdownCell(row.value)}\` | ${row.fallback === undefined ? "—" : `\`${escapeMarkdownCell(row.fallback)}\``} | ${escapeMarkdownCell(row.description)} |`,
     ),
   ];
 }
@@ -139,7 +139,7 @@ export function buildPalettesMd(): string {
     "| --- | --- | --- |",
     ...CATEGORICAL_SCHEME_REFS.map(
       (entry) =>
-        `| \`${entry.name}\` | ${entry.helpers.map((h) => `\`${h}\``).join(", ")} | ${escapeMarkdownCell(entry.notes ?? "")} |`,
+        `| \`${entry.name}\` | ${entry.helpers.map((h) => `\`${h}\``).join(", ")} | ${escapeMarkdownCell(entry.notes ?? "—")} |`,
     ),
     "",
     "## Sequential schemes",
@@ -148,7 +148,7 @@ export function buildPalettesMd(): string {
     "| --- | --- | --- |",
     ...SEQUENTIAL_SCHEME_REFS.map(
       (entry) =>
-        `| \`${entry.name}\` | ${entry.helpers.map((h) => `\`${h}\``).join(", ")} | ${escapeMarkdownCell(entry.notes ?? "")} |`,
+        `| \`${entry.name}\` | ${entry.helpers.map((h) => `\`${h}\``).join(", ")} | ${escapeMarkdownCell(entry.notes ?? "—")} |`,
     ),
   ].join("\n");
 }
@@ -179,7 +179,17 @@ export function buildCliMd(): string {
     "",
     "> Reference: [Reference](/reference.md) | [llms.txt](/llms.txt).",
     "",
-    "`ggts check` validates a `PortableSpec` JSON file or stdin and prints JSON-line diagnostics on stderr. `ggts render` runs the same checks and writes SVG to stdout. Install `@ggts-sh/cli`.",
+    "`ggts check` validates a `PortableSpec` JSON file or stdin and prints JSON-line diagnostics on stderr. `ggts render` runs the same checks and writes SVG to stdout.",
+    "",
+    "## Install",
+    "",
+    "Install `@ggts-sh/cli` and `@ggts-sh/skill` as exact local dev dependencies so the CLI and skill stay at the same version:",
+    "",
+    "```sh",
+    "bun add --dev --exact @ggts-sh/cli @ggts-sh/skill",
+    "npm install --save-dev --save-exact @ggts-sh/cli @ggts-sh/skill",
+    "pnpm add --save-dev --save-exact @ggts-sh/cli @ggts-sh/skill",
+    "```",
     "",
     "## Options",
     "",
@@ -187,7 +197,7 @@ export function buildCliMd(): string {
     "| --- | --- | --- | --- | --- |",
     ...CLI_REFERENCE_OPTIONS.map(
       (opt) =>
-        `| \`${escapeMarkdownCell(opt.flag)}\` | ${opt.value === "" ? "" : `\`${escapeMarkdownCell(opt.value)}\``} | ${escapeMarkdownCell(opt.description)} | ${opt.aliases.join(", ")} | ${opt.detail === undefined ? "" : `\`${escapeMarkdownCell(opt.detail)}\``} |`,
+        `| \`${escapeMarkdownCell(opt.flag)}\` | ${opt.value === "" ? "—" : `\`${escapeMarkdownCell(opt.value)}\``} | ${escapeMarkdownCell(opt.description)} | ${opt.aliases.length === 0 ? "—" : opt.aliases.join(", ")} | ${opt.detail === undefined ? "—" : `\`${escapeMarkdownCell(opt.detail)}\``} |`,
     ),
     "",
     "## Exit codes",
@@ -209,7 +219,7 @@ export function buildSchemaMd(): string {
     "",
     "## Schema",
     "",
-    "[/schema/v1.json](/schema/v1.json) is the JSON Schema of a `PortableSpec` for sandboxed runtime agents and headless JSON pipelines.",
+    "[/schema/v1.json](/schema/v1.json) (`@ggts-sh/spec/schema/v1.json`) is the JSON Schema of a `PortableSpec`. Use it with `$schema` for editor completion, with `validate()` for runtime checks, or with constrained decoding for agents.",
     "",
     "```json",
     SCHEMA_SPEC,
@@ -217,7 +227,7 @@ export function buildSchemaMd(): string {
     "",
     "## Editions",
     "",
-    `The \`edition\` field selects default theme looks, the default palette, and the default ramp. \`gg().spec()\` and \`normalize()\` stamp \`edition: ${String(CURRENT_EDITION)}\`. Unknown editions fall back to the latest defaults with [\`unknown-edition\`](/guide/errors.md#unknown-edition).`,
+    `The \`edition\` field fixes defaults for built-in themes, the default palette, and the default ramp. \`gg().spec()\` and \`normalize()\` stamp \`edition: ${String(CURRENT_EDITION)}\`. Unknown editions fall back to the latest defaults and emit [\`unknown-edition\`](/guide/errors.md#unknown-edition).`,
   ].join("\n");
 }
 

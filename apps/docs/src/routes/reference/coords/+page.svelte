@@ -2,6 +2,8 @@
   import { base } from "$app/paths";
 
   import CopyCode from "$lib/components/CopyCode.svelte";
+  import ReferencePictogram from "$lib/components/ReferencePictogram.svelte";
+  import { COORD_PICTOGRAMS } from "$lib/generated/reference-pictograms/coords";
   import {
     coordReferenceList,
     type CoordReferenceEntry,
@@ -40,8 +42,8 @@
   <p class="intro">
     Plot coordinate systems. Compose declaration-only shells such as
     <code>CoordFlip</code> and <code>CoordFixed</code>, or portable helpers such
-    as <code>coordTransform</code>. Coords are a REPLACE family (last
-    registration wins). Narrative guide:
+    as <code>coordTransform</code>. One coord applies per plot; the last
+    registered coord wins. Guide:
     <a href={`${base}/guide/facets-coordinates`}>Facets and coordinates</a>.
   </p>
 
@@ -67,19 +69,22 @@
       {#each results as entry (entry.name)}
         <li>
           <a href={`${base}/reference/coords/${entry.slug}`}>
-            <strong><code>{entry.component}</code></strong>
-            <span class="meta">
-              type <code>"{entry.typeLiteral}"</code>
-              {#if entry.params.length > 0}
-                · {entry.params.map((p) => p.name).join(", ")}
-              {:else}
-                · no options
-              {/if}
-              {#if entry.helper}
-                · <code>{entry.helper}</code>
-              {/if}
+            <ReferencePictogram svg={COORD_PICTOGRAMS[entry.name] ?? ""} />
+            <span class="body">
+              <strong><code>{entry.component}</code></strong>
+              <span class="meta">
+                type <code>"{entry.typeLiteral}"</code>
+                {#if entry.params.length > 0}
+                  · {entry.params.map((p) => p.name).join(", ")}
+                {:else}
+                  · no options
+                {/if}
+                {#if entry.helper}
+                  · <code>{entry.helper}</code>
+                {/if}
+              </span>
+              <span class="summary">{entry.summary}</span>
             </span>
-            <span class="summary">{entry.summary}</span>
           </a>
         </li>
       {/each}
@@ -143,19 +148,19 @@ const coord = condition ? { type: "flip" } : { type: "fixed", ratio: 2 };
   <p>
     <code>&lt;CoordCartesian /&gt;</code> registers
     <code>&#123; type: "cartesian" &#125;</code>, which
-    <code>normalize()</code> drops when bare — useful mid-migration under REPLACE
-    so a child can clear a prior flip or fixed coord.
+    <code>normalize()</code> drops when bare, so a child can reset a prior flip or
+    fixed coord to Cartesian.
   </p>
 </article>
 
 <style>
   .coord-reference {
-    max-width: 52rem;
-    margin: 2rem 0 4rem;
+    max-width: var(--site-reference-max);
+    margin: 0 0 4rem;
   }
 
   h1 {
-    margin: 0.15rem 0 0.6rem;
+    margin: 0 0 0.6rem;
   }
 
   .intro {
@@ -177,7 +182,7 @@ const coord = condition ? { type: "flip" } : { type: "fixed", ratio: 2 };
     width: min(100%, 28rem);
     padding: 0.55rem 0.75rem;
     border: 1px solid var(--site-control-line);
-    border-radius: 0.4rem;
+    border-radius: var(--site-radius);
     background: var(--site-wash, transparent);
     color: var(--site-ink);
     font: inherit;
@@ -201,10 +206,18 @@ const coord = condition ? { type: "flip" } : { type: "fixed", ratio: 2 };
 
   .results a {
     display: grid;
-    gap: 0.25rem;
-    padding: 0.9rem 0;
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 0.25rem 0.9rem;
+    align-items: start;
+    padding: 0.85rem 0;
     color: var(--site-ink);
     text-decoration: none;
+  }
+
+  .body {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
   }
 
   .results a:hover strong {

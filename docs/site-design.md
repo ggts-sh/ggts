@@ -49,7 +49,7 @@ The mark shows Cartesian L-axes and three rising points, with the last point in 
 
 - **Three-column docs shell:** chapter sidebar, main article, and page contents rail. On narrower screens, the contents rail collapses into a popover and chapter navigation opens in a native dialog.
 - **Reading measure:** guide prose articles cap at `42.5rem` (`680px`, `--site-article-max`).
-- **Reference width:** Reference pages decouple from the `680px` prose track via `--site-reference-max` (`56rem`) on `.docs-layout--reference` so multi-column Reference tables render past `680px` (remaining `52rem` scoped caps and rounded badges on individual Reference pages are cleaned up in #2410).
+- **Reference width:** Reference pages decouple from the `680px` prose track via `--site-reference-max` (`56rem`) on `.docs-layout--reference` so multi-column Reference tables render past `680px`.
 - **Tables:** wrap rendered tables in `.table-wrap` (`overflow-x: auto`) so wide multi-column tables scroll inside `.table-wrap` on mobile without overflowing the viewport. Apply `table-layout: fixed` (`50/50` columns) through `.table-compare` to explicit comparison tables (`ggplot2`/`R` vs `ggts`), never to 2-column key-value tables.
 - **Section spacing:** separate sections with whitespace and headings. Do not draw rules between sections or under every row of an index list.
 
