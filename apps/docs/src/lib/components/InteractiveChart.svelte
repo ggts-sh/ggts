@@ -3,52 +3,65 @@
 
   import { observeUserIntent } from "$lib/load-on-intent";
 
+  interface ChartSize {
+    readonly width: number;
+    readonly height: number;
+  }
+
+  interface LivePlotProps {
+    narrow?: boolean;
+    width: number;
+    height: number;
+  }
+
   /**
-   * A static chart that becomes interactive when the reader points at it or
-   * moves the focus into it. The chart code loads at that moment, because it
-   * blocks the page for some time.
-   *
-   * The static chart and the live chart have the same height at each width, so
-   * the page does not move. The button is for the keyboard: the static chart
-   * has no other focus target. After the change, the focus goes to the plot
-   * (#1362).
+   * A static chart that swaps atomically to a live plot on user intent.
+   * Both static and live render at the exact same canonical width, height,
+   * viewBox, and 480px narrow breakpoint so geometry shifts by < 1px across
+   * hydration and container widths without letterboxing or fade ghosting.
    */
   const {
     title,
     wide,
     narrow,
-    height,
+    sizes,
     load,
   }: {
     title: string;
-    /** SVG text for a frame of 520px or more. */
+    /** SVG text for a container of 480px or more. */
     wide: string;
-    /** SVG text for a smaller frame. */
+    /** SVG text for a container below 480px. */
     narrow: string;
-    /** Height in px of the static chart and of the live chart. */
-    height: { wide: number; narrow: number };
-    load: () => Promise<{ default: Component }>;
+    /** Canonical pixel dimensions shared by static and live SVGs. */
+    sizes: { wide: ChartSize; narrow: ChartSize };
+    load: () => Promise<{ default: Component<LivePlotProps> }>;
   } = $props();
 
   let host = $state<HTMLElement | null>(null);
-  let Live = $state<Component | null>(null);
+  let containerWidth = $state(0);
+  let Live = $state<Component<LivePlotProps> | null>(null);
   let loadStarted = $state(false);
   let liveReady = $state(false);
-  let staticVisible = $state(true);
   let mounted = $state(false);
-  /** The focus was in the static chart, so the live chart receives it. */
+  /** Keyboard focus began inside the static placeholder, so restore it to the plot. */
   let restoreFocus = $state(false);
+
+  const isNarrow = $derived(containerWidth > 0 && containerWidth < 480);
+  const ratioOf = (size: ChartSize) =>
+    `${String(size.width)} / ${String(size.height)}`;
+  const activeSize = $derived(isNarrow ? sizes.narrow : sizes.wide);
+  const wideRatio = $derived(ratioOf(sizes.wide));
+  const narrowRatio = $derived(ratioOf(sizes.narrow));
+  const chartRatio = $derived(isNarrow ? narrowRatio : wideRatio);
 
   function startLoad(): void {
     if (loadStarted) return;
+    if (containerWidth === 0 && host !== null)
+      containerWidth = host.clientWidth;
     loadStarted = true;
     void load().then((module) => {
       Live = module.default;
     });
-  }
-
-  function hideStatic(): void {
-    if (liveReady) staticVisible = false;
   }
 
   function onFocusIn(): void {
@@ -56,7 +69,6 @@
   }
 
   function onFocusOut(event: FocusEvent): void {
-    // No related target: the focused button left the page.
     const next = event.relatedTarget;
     if (!(next instanceof Node) || host?.contains(next) === true) return;
     restoreFocus = false;
@@ -67,7 +79,7 @@
     return host === null ? undefined : observeUserIntent(host, startLoad);
   });
 
-  /** Calls `done` when `find` finds an element in the frame. */
+  /** Calls `done` once `selector` appears inside the frame. */
   function whenPresent(
     selector: string,
     done: (found: HTMLElement) => void,
@@ -101,48 +113,36 @@
     });
   });
 
-  // Reduced motion has no transition, so no transition event.
-  $effect(() => {
-    if (!liveReady) return;
-    const timer = setTimeout(hideStatic, 250);
-    return () => {
-      clearTimeout(timer);
-    };
-  });
-
   $effect(() => {
     if (!liveReady || !restoreFocus) return;
     return whenPresent(".gg-capture", (capture) => {
       restoreFocus = false;
       const { activeElement, body } = document;
-      if (activeElement === null || activeElement === body)
+      if (activeElement === null || activeElement === body) {
         capture.focus({ preventScroll: true });
+      }
     });
   });
 </script>
 
 <div
   class="interactive-chart"
-  style:--wide-height={`${String(height.wide)}px`}
-  style:--narrow-height={`${String(height.narrow)}px`}
+  style:--wide-ratio={wideRatio}
+  style:--narrow-ratio={narrowRatio}
+  style:--chart-ratio={chartRatio}
   bind:this={host}
+  bind:clientWidth={containerWidth}
   onfocusin={onFocusIn}
   onfocusout={onFocusOut}
 >
   <div class="frame">
-    {#if staticVisible}
-      <div
-        class="static"
-        class:fade-out={liveReady}
-        ontransitionend={hideStatic}
-      >
+    {#if !liveReady}
+      <div class="static">
         <!-- eslint-disable svelte/no-at-html-tags -- SVG text from renderToSVGString -->
         <div class="wide">{@html wide}</div>
         <div class="narrow">{@html narrow}</div>
         <!-- eslint-enable svelte/no-at-html-tags -->
       </div>
-    {/if}
-    {#if !liveReady}
       <button
         type="button"
         class="load-interactive"
@@ -156,8 +156,12 @@
       </button>
     {/if}
     {#if Live !== null}
-      <div class="live" class:revealed={liveReady}>
-        <Live />
+      <div class={["live", { revealed: liveReady }]}>
+        <Live
+          narrow={isNarrow}
+          width={activeSize.width}
+          height={activeSize.height}
+        />
       </div>
     {/if}
   </div>
@@ -171,35 +175,35 @@
 
   .frame {
     position: relative;
-    height: var(--narrow-height);
+    aspect-ratio: var(--narrow-ratio);
   }
 
   .static {
     position: absolute;
     z-index: 1;
     inset: 0;
-    transition: opacity var(--site-duration-popover) var(--site-ease-out);
   }
 
-  .static.fade-out {
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  .static > div,
-  .static :global(svg) {
+  .live {
+    position: relative;
     width: 100%;
-    height: 100%;
+    line-height: 0;
+  }
+
+  .static :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
   }
 
   .wide {
     display: none;
   }
 
-  /* `KyotoPlot.svelte` changes its labels at the same width. */
-  @container (min-width: 520px) {
+  /* Matches core's 480px responsive guide breakpoint. */
+  @container (min-width: 480px) {
     .frame {
-      height: var(--wide-height);
+      aspect-ratio: var(--wide-ratio);
     }
 
     .wide {
@@ -211,15 +215,24 @@
     }
   }
 
-  .live {
-    height: 100%;
-  }
-
   .live:not(.revealed) {
     position: absolute;
     inset: 0;
     opacity: 0;
     pointer-events: none;
+  }
+
+  .live :global(.gg-plot-root) {
+    display: block;
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: var(--chart-ratio);
+  }
+
+  .live :global(.gg-plot-root > svg.gg-plot) {
+    display: block;
+    width: 100%;
+    height: auto;
   }
 
   .load-interactive {

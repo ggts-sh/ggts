@@ -9,8 +9,9 @@ ggplot(
   geom_smooth(method = "lm", se = FALSE) +
   scale_color_brewer(palette = "Dark2") +
   theme_minimal() +
+  theme(legend.position = "bottom") +
   labs(
-    title = "Heavier penguins have longer flippers",
+    title = "Palmer penguin body mass and flipper length",
     subtitle = "Adults on three Antarctic islands, 2007 to 2009",
     x = "Flipper length (mm)",
     y = "Body mass (g)",

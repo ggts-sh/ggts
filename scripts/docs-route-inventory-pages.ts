@@ -14,7 +14,7 @@ export const TOP_LEVEL_ROUTES: readonly DocsRouteRecord[] = [
     path: "/",
     title: "ggts — grammar of graphics in TypeScript",
     description:
-      "ggplot2's grammar of graphics in TypeScript: SVG and canvas charts for React and Svelte, and JSON chart specs for agents.",
+      "ggts is a fast agent-native implementation of the grammar of graphics in TypeScript, inspired by ggplot2.",
     canonicalPath: "/",
     kind: "page",
     index: true,

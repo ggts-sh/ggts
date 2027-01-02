@@ -4,7 +4,6 @@
   import CodeTabs from "$lib/CodeTabs.svelte";
   import BenchmarkTabs from "$lib/components/BenchmarkTabs.svelte";
   import CopyPrompt from "$lib/components/CopyPrompt.svelte";
-  import ExampleCard from "$lib/components/ExampleCard.svelte";
   import InteractiveChart from "$lib/components/InteractiveChart.svelte";
   import UiButton from "$lib/components/UiButton.svelte";
 
@@ -13,13 +12,12 @@
   const { data }: PageProps = $props();
 </script>
 
-<section class="hero split" aria-labelledby="home-heading">
-  <div class="pitch">
-    <h1 id="home-heading">ggplot2’s grammar of graphics, in TypeScript</h1>
-    <p>
-      ggts draws fast SVG and canvas charts in React and Svelte, and it checks
-      the JSON specs that agents write.
-    </p>
+<section class="hero" aria-labelledby="home-heading">
+  <div class="hero-top">
+    <h1 id="home-heading">
+      ggts is a fast agent-native implementation of the grammar of graphics in
+      TypeScript, inspired by ggplot2.
+    </h1>
     <div class="actions" role="group" aria-label="Start">
       <UiButton variant="primary" href={`${base}/guide/getting-started`}
         >Get started</UiButton
@@ -27,7 +25,7 @@
       <CopyPrompt prompt={data.prompt} />
     </div>
   </div>
-  <div class="chart-card kyoto">
+  <div class="kyoto editorial-chart">
     <InteractiveChart
       title="Kyoto cherry blossoms"
       {...data.kyoto}
@@ -38,7 +36,7 @@
 
 <section aria-labelledby="transfer-heading">
   <header>
-    <h2 id="transfer-heading">From ggplot2 to TypeScript</h2>
+    <h2 id="transfer-heading">One chart in five languages</h2>
     <p>
       <a href={`${base}/guide/coming-from-ggplot2`}>Coming from ggplot2</a>
     </p>
@@ -46,13 +44,13 @@
   <div class="transfer">
     <CodeTabs
       tabs={data.transfer.tabs}
-      height={`${String(data.transfer.chart.height.wide)}px`}
+      height={`${String(data.transfer.chart.sizes.wide.height)}px`}
     />
-    <div class="chart-card" style:background={data.transfer.paper}>
+    <div class="chart-card transfer-chart editorial-chart">
       <InteractiveChart
-        title="Penguin flippers and body mass"
+        title="Palmer penguin body mass and flipper length"
         {...data.transfer.chart}
-        load={() => import("$lib/home/transfer/Chart.svelte")}
+        load={() => import("$lib/home/TransferPlot.svelte")}
       />
     </div>
   </div>
@@ -84,28 +82,58 @@
     <p><a href={`${base}/examples`}>All examples</a></p>
   </header>
   <ul class="examples">
-    {#each data.examples as example (example.id)}
-      <li><ExampleCard {...example} /></li>
+    {#each data.examples as { id, title, previewPath, paper } (id)}
+      <li>
+        <a
+          class="gallery-tile"
+          href={`${base}/examples/${id}`}
+          aria-label={title}
+          style:background={paper}
+        >
+          <img
+            src={`${base}${previewPath}`}
+            alt=""
+            decoding="async"
+            loading="lazy"
+          />
+        </a>
+      </li>
     {/each}
   </ul>
 </section>
 
-<section class="split" aria-labelledby="benchmarks-heading">
-  <div class="pitch">
-    <h2 id="benchmarks-heading">Benchmarks</h2>
-    <p>Median time to draw or update an SVG chart in Chromium.</p>
-    <p>
-      <a href="https://github.com/ggts-sh/ggts/tree/main/benchmarks/competitive"
-        >Benchmarks on GitHub</a
-      >
-    </p>
+<section class="proof-band" aria-labelledby="benchmarks-heading">
+  <div class="proof-grid">
+    <div class="proof-copy">
+      <h2 id="benchmarks-heading">Benchmarks</h2>
+      <p>Median time to draw or update an SVG chart in Chromium.</p>
+      <p>
+        <a
+          href="https://github.com/ggts-sh/ggts/tree/main/benchmarks/competitive"
+          >Benchmarks on GitHub</a
+        >
+      </p>
+      <div class="negative-scope">
+        <h3>When another library fits better</h3>
+        <ul>
+          <li>
+            Streaming telemetry libraries such as uPlot fit high-frequency live
+            line streams.
+          </li>
+          <li>
+            WebGL libraries such as ECharts or deck.gl fit 3D scenes, globes,
+            and tiled slippy maps.
+          </li>
+        </ul>
+      </div>
+    </div>
+    <BenchmarkTabs />
   </div>
-  <BenchmarkTabs />
 </section>
 
 <style>
   section {
-    padding-top: clamp(3.5rem, 7vw, 6rem);
+    padding-top: clamp(3.5rem, 6vw, 5.5rem);
   }
 
   header {
@@ -132,85 +160,107 @@
     list-style: none;
   }
 
-  .split {
-    display: grid;
-    align-items: center;
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-    gap: 2rem clamp(2rem, 4vw, 4rem);
-  }
-
   .hero {
-    padding-top: clamp(1.5rem, 4vw, 3.5rem);
+    padding-top: clamp(1rem, 2.5vw, 2rem);
   }
 
-  .pitch p {
-    max-width: 34rem;
-    margin: 0.75rem 0 0;
-    color: var(--site-muted);
-  }
-
-  .hero .pitch p {
-    margin-top: 1.25rem;
-    font-size: 1.15rem;
-    line-height: 1.55;
+  .hero-top {
+    display: grid;
+    align-items: end;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1.25rem 2rem;
+    margin-bottom: clamp(1.25rem, 2.5vw, 2rem);
   }
 
   h1 {
+    max-width: 54rem;
     margin: 0;
-    font-size: clamp(2.2rem, 4.2vw, 3.6rem);
-    letter-spacing: -0.035em;
-    line-height: 1.05;
+    font-size: clamp(1.55rem, 2.55vw, 2.15rem);
+    letter-spacing: -0.025em;
+    line-height: 1.18;
     text-wrap: balance;
   }
 
   .actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0.75rem;
-    margin-top: 1.75rem;
+  }
+
+  .editorial-chart {
+    --gg-ink: var(--site-ink);
+    --gg-subtitleColor: var(--site-muted);
+    --gg-axisText: var(--site-muted);
+    --gg-interactionInk: var(--site-ink);
+    --gg-focusRing: var(--site-accent);
+    --gg-crosshair: var(--site-muted);
+    --gg-selectionFill: color-mix(in srgb, var(--site-accent) 18%, transparent);
+    --gg-selectionStroke: var(--site-accent);
+    --gg-tooltipPaper: var(--site-card);
+    --gg-tooltipInk: var(--site-ink);
+    --gg-tooltipBorder: var(--site-line);
+  }
+
+  .kyoto {
+    min-width: 0;
+    --gg-paper: var(--site-paper);
+    --gg-panel: var(--site-paper);
+    --gg-letterboxFill: var(--site-paper);
+    --gg-axisLine: var(--site-line);
+    --gg-tickColor: var(--site-line);
+    --gg-grid: transparent;
+    --kyoto-warm: #f5edc4;
+    --kyoto-cold: #dce8f2;
+    --kyoto-industrial: #f3dcda;
+    --kyoto-epoch: #545b66;
+    --kyoto-ref: #b7c1cd;
+    --kyoto-baseline: #6b7075;
+    --kyoto-dot: #4a5568;
+    --kyoto-line: var(--site-ink);
+    --kyoto-latest: #2c5282;
+    --kyoto-earliest: #c53030;
+    --kyoto-record: #b3452f;
+  }
+
+  :global(:root[data-theme="dark"]) .kyoto {
+    --kyoto-warm: #353022;
+    --kyoto-cold: #1e2d3b;
+    --kyoto-industrial: #3b2628;
+    --kyoto-epoch: #b2b8c2;
+    --kyoto-ref: #4a5360;
+    --kyoto-baseline: #98a0ac;
+    --kyoto-dot: #98a2b3;
+    --kyoto-line: var(--site-ink);
+    --kyoto-latest: #7bb0eb;
+    --kyoto-earliest: #f27474;
+    --kyoto-record: #f0866a;
   }
 
   .chart-card {
     min-width: 0;
-    padding: 1.25rem;
+    padding: 0.75rem;
     border: 1px solid var(--site-line);
     border-radius: var(--site-card-radius);
     background: var(--site-card);
   }
 
-  /* The chart reads these variables, so it follows the mode of the page. */
-  .kyoto {
-    --gg-paper: var(--site-card);
-    --gg-panel: var(--site-card);
-    --gg-ink: var(--site-ink);
-    --gg-subtitleColor: var(--site-muted);
-    --gg-axisText: var(--site-muted);
-    --gg-grid: var(--site-line);
-    --kyoto-warm: #faf6e2;
-    --kyoto-cold: #eaf1f8;
-    --kyoto-industrial: #f9eae9;
-    --kyoto-epoch: var(--site-muted);
-    --kyoto-dot: #4a5568;
-    --kyoto-line: var(--site-ink);
-    --kyoto-record: #b3452f;
-  }
-
-  :global(:root[data-theme="dark"]) .kyoto {
-    --kyoto-warm: #302e24;
-    --kyoto-cold: #1f2c38;
-    --kyoto-industrial: #382729;
-    --kyoto-dot: #a5aebb;
-    --kyoto-record: #f0866a;
-  }
-
   .transfer {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
     gap: 1.25rem;
   }
 
   .transfer :global(.code-block) {
     margin: 0;
+  }
+
+  .transfer-chart {
+    --gg-paper: var(--site-card);
+    --gg-panel: var(--site-card);
+    --gg-letterboxFill: var(--site-card);
+    --gg-grid: var(--site-line);
   }
 
   .themes {
@@ -242,7 +292,7 @@
 
   .themes strong {
     display: block;
-    padding: 0.7rem 0.9rem;
+    padding: 0.65rem 0.9rem;
     border-top: 1px solid var(--site-line);
     font: 600 0.85rem/1.4 var(--site-code-font);
   }
@@ -250,12 +300,78 @@
   .examples {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 1.25rem;
+    gap: 1rem;
+  }
+
+  .gallery-tile {
+    display: block;
+    aspect-ratio: 8 / 5;
+    padding: 0.5rem;
+    overflow: hidden;
+    border: 1px solid var(--site-line);
+    border-radius: var(--site-card-radius);
+    text-decoration: none;
+  }
+
+  .gallery-tile img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .themes a:hover,
+    .gallery-tile:hover {
+      border-color: var(--site-accent);
+    }
+  }
+
+  .proof-band {
+    margin-top: clamp(3.5rem, 6vw, 5.5rem);
+    margin-bottom: -5rem;
+    padding-block: clamp(2.75rem, 5vw, 4rem);
+    background: var(--site-wash);
+    box-shadow: 0 0 0 100vmax var(--site-wash);
+    clip-path: inset(0 -100vmax);
+  }
+
+  .proof-grid {
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr) min(100%, 620px);
+    gap: 2rem clamp(2rem, 4vw, 4rem);
+  }
+
+  .proof-copy p {
+    max-width: 28rem;
+    margin: 0.65rem 0 0;
+    color: var(--site-muted);
+  }
+
+  .negative-scope {
+    margin-top: 1.75rem;
+  }
+
+  .negative-scope h3 {
+    margin: 0 0 0.5rem;
+    font-size: 1rem;
+  }
+
+  .negative-scope ul {
+    display: grid;
+    gap: 0.35rem;
+    padding-left: 1.1rem;
+    list-style: disc;
+    color: var(--site-muted);
+    font-size: 0.92rem;
+    line-height: 1.45;
   }
 
   @media (max-width: 64rem) {
-    .split,
-    .transfer {
+    .hero-top,
+    .transfer,
+    .proof-grid {
       grid-template-columns: minmax(0, 1fr);
     }
 
@@ -265,12 +381,18 @@
     }
   }
 
+  @media (max-width: 47.99rem) {
+    .proof-band {
+      margin-bottom: -4rem;
+    }
+  }
+
   @media (max-width: 42rem) {
     .chart-card {
-      padding: 0.6rem;
+      padding: 0.45rem;
     }
 
-    /* A row that the reader scrolls: small charts would not be readable. */
+    /* Horizontal snap rows keep small-screen charts legible. */
     .themes,
     .examples {
       grid-auto-columns: min(82vw, 20rem);
@@ -283,7 +405,8 @@
       scroll-padding-inline: 1rem;
     }
 
-    li {
+    .themes li,
+    .examples li {
       scroll-snap-align: start;
     }
   }

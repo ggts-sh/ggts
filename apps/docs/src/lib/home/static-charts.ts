@@ -12,7 +12,7 @@ import r from "./transfer/chart.R?raw";
 import typescript from "./transfer/chart.ts?raw";
 import svelte from "./transfer/Chart.svelte?raw";
 import react from "./transfer/Chart.tsx?raw";
-import { withPenguins } from "./transfer/spec";
+import { parseTransferSpec, withPenguins } from "./transfer/spec";
 
 registerAll();
 
@@ -22,38 +22,51 @@ function svg(spec: PortableSpec, id: string, width: number, height: number): str
 }
 
 export function kyotoCharts() {
-  const height = { wide: 460, narrow: 360 };
+  const sizes = {
+    wide: { width: 1240, height: 460 },
+    narrow: { width: 343, height: 340 },
+  };
   return {
-    height,
-    wide: svg(kyotoChart({ narrow: false }), "kyoto-wide", 720, height.wide),
-    narrow: svg(kyotoChart({ narrow: true }), "kyoto-narrow", 330, height.narrow),
+    sizes,
+    wide: svg(kyotoChart({ narrow: false }), "kyoto-wide", sizes.wide.width, sizes.wide.height),
+    narrow: svg(
+      kyotoChart({ narrow: true }),
+      "kyoto-narrow",
+      sizes.narrow.width,
+      sizes.narrow.height,
+    ),
   };
 }
 
-/** One chart, and its code in R and in each surface of ggts. */
+/** One chart, and its code in each ggts surface plus R ggplot2. */
 export function transferCharts() {
-  // `Chart.svelte` is also the live chart, with this height at each width.
-  const height = { wide: 480, narrow: 480 };
+  const sizes = {
+    wide: { width: 680, height: 430 },
+    narrow: { width: 343, height: 380 },
+  };
   const json = withPenguins(chartJson, palmerPenguins);
-  const spec = JSON.parse(json) as PortableSpec;
-  const wide = svg(spec, "transfer-wide", 620, height.wide);
+  const spec = parseTransferSpec(chartJson, palmerPenguins);
+  const wide = svg(spec, "transfer-wide", sizes.wide.width, sizes.wide.height);
   return {
-    chart: { height, wide, narrow: svg(spec, "transfer-narrow", 330, height.narrow) },
-    paper: paperOf(wide),
+    chart: {
+      sizes,
+      wide,
+      narrow: svg(spec, "transfer-narrow", sizes.narrow.width, sizes.narrow.height),
+    },
     tabs: [
-      { label: "R ggplot2", code: r, language: "r" },
       { label: "React", code: react, language: "tsx" },
       { label: "Svelte", code: svelte, language: "svelte" },
       { label: "TypeScript", code: typescript, language: "ts" },
       { label: "Spec JSON", code: json, language: "json" },
+      { label: "R ggplot2", code: r, language: "r" },
     ],
   };
 }
 
 const THEMES: readonly { theme: ThemeName; scheme: SchemeName }[] = [
-  { theme: "hrbr", scheme: "ipsum" },
   { theme: "economist", scheme: "economist" },
   { theme: "tufte", scheme: "few" },
+  { theme: "hrbr", scheme: "ipsum" },
   { theme: "dark", scheme: "observable10" },
 ];
 
