@@ -8,6 +8,7 @@ import {
   commandInvocation,
   commandPlan,
   fixtureManifest,
+  formatCommandFailure,
   packagePackInvocation,
   packageTarballNames,
   resolveConsumerOptions,
@@ -52,7 +53,26 @@ describe("packed consumer compatibility harness", () => {
       command: "npm",
       args: ["pack", ".", "--pack-destination", "/artifacts", "--ignore-scripts", "--silent"],
     });
-    expect(packagePackInvocation("C:\\artifacts", "win32").command).toBe("npm.cmd");
+    expect(packagePackInvocation("C:\\artifacts", "win32", { envPath: "" }).command).toBe(
+      "npm.cmd",
+    );
+  });
+
+  test("packs through node and npm-cli.js on Windows while preserving spaces and Unicode", () => {
+    const nodeDir = "C:\\Program Files\\nodejs";
+    const npmCmd = `${nodeDir}\\npm.cmd`;
+    const npmCli = `${nodeDir}\\node_modules\\npm\\bin\\npm-cli.js`;
+    const artifacts = "C:\\temp\\packed artifacts ü";
+    const existing = new Set([npmCmd, npmCli]);
+    expect(
+      packagePackInvocation(artifacts, "win32", {
+        envPath: nodeDir,
+        fileExists: (path) => existing.has(path),
+      }),
+    ).toEqual({
+      command: "node",
+      args: [npmCli, "pack", ".", "--pack-destination", artifacts, "--ignore-scripts", "--silent"],
+    });
   });
 
   test("reads matrix options from the environment without shell-specific expansion", () => {
@@ -79,6 +99,70 @@ describe("packed consumer compatibility harness", () => {
       command: "node",
       args: [join("/repo", "node_modules", "pnpm", "bin", "pnpm.mjs"), "--version"],
     });
+  });
+
+  test("invokes npm-cli.js through node on Windows without a shell", () => {
+    const nodeDir = "C:\\hostedtoolcache\\windows\\node\\24.11.0\\x64";
+    const npmCmd = `${nodeDir}\\npm.cmd`;
+    const npmCli = `${nodeDir}\\node_modules\\npm\\bin\\npm-cli.js`;
+    const existing = new Set([npmCmd, npmCli]);
+    expect(
+      commandInvocation("npm", ["--version"], "D:\\repo", "win32", {
+        envPath: `C:\\empty;"${nodeDir}"`,
+        fileExists: (path) => existing.has(path),
+      }),
+    ).toEqual({
+      command: "node",
+      args: [npmCli, "--version"],
+    });
+  });
+
+  test("falls back to npm.cmd when the first Windows npm.cmd has no sibling npm-cli.js", () => {
+    const shimDir = "C:\\shims";
+    const nodeDir = "C:\\Program Files\\nodejs";
+    const existing = new Set([
+      `${shimDir}\\npm.cmd`,
+      `${nodeDir}\\npm.cmd`,
+      `${nodeDir}\\node_modules\\npm\\bin\\npm-cli.js`,
+    ]);
+    expect(
+      commandInvocation("npm", ["--version"], "D:\\repo", "win32", {
+        envPath: `${shimDir};${nodeDir}`,
+        fileExists: (path) => existing.has(path),
+      }),
+    ).toEqual({
+      command: "npm.cmd",
+      args: ["--version"],
+    });
+  });
+
+  test("formats spawn errors, exit status, signal, and command details", () => {
+    const spawnError = Object.assign(new Error("spawn EINVAL"), { code: "EINVAL" });
+    expect(
+      formatCommandFailure(
+        "packing packages/spec",
+        { command: "npm.cmd", args: ["pack", ".", "--pack-destination", "C:\\packed artifacts"] },
+        { status: null, signal: null, error: spawnError },
+      ),
+    ).toBe(
+      'packing packages/spec failed (error EINVAL: spawn EINVAL, exit null) for npm.cmd ["pack",".","--pack-destination","C:\\\\packed artifacts"]',
+    );
+    expect(
+      formatCommandFailure(
+        "npm version check",
+        { command: "node", args: ["npm-cli.js", "--version"] },
+        { status: null, signal: "SIGTERM" },
+      ),
+    ).toBe(
+      'npm version check failed (exit null, signal SIGTERM) for node ["npm-cli.js","--version"]',
+    );
+    expect(
+      formatCommandFailure(
+        "packing packages/core",
+        { command: "node", args: ["npm-cli.js", "pack"] },
+        { status: 2, signal: null },
+      ),
+    ).toBe('packing packages/core failed (exit 2) for node ["npm-cli.js","pack"]');
   });
 
   test.each(["npm", "pnpm", "bun"] as const)(

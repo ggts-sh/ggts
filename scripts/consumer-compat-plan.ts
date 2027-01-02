@@ -2,7 +2,8 @@
  * Pure packed-consumer command planning (package managers, pack/install steps).
  * Fixture templates: consumer-compat-fixture.ts. CLI harness: consumer-compat.ts.
  */
-import { join } from "node:path";
+import { existsSync } from "node:fs";
+import { join, win32 } from "node:path";
 
 import { loadSupportMatrix, type PackageManager } from "./support-matrix.js";
 
@@ -65,11 +66,33 @@ export function resolveConsumerOptions(
   };
 }
 
+export interface CommandInvocationOptions {
+  readonly envPath?: string | undefined;
+  readonly fileExists?: (path: string) => boolean;
+}
+
+function resolveWindowsNpmCli(options?: CommandInvocationOptions): string | undefined {
+  const envPath = options?.envPath ?? process.env["PATH"] ?? process.env["Path"] ?? "";
+  const fileExists = options?.fileExists ?? existsSync;
+  for (const rawEntry of envPath.split(";")) {
+    const entry = rawEntry
+      .trim()
+      .replace(/^"(.*)"$/, "$1")
+      .trim();
+    if (entry.length === 0) continue;
+    if (!fileExists(win32.join(entry, "npm.cmd"))) continue;
+    const npmCli = win32.join(entry, "node_modules", "npm", "bin", "npm-cli.js");
+    return fileExists(npmCli) ? npmCli : undefined;
+  }
+  return undefined;
+}
+
 export function commandInvocation(
   command: string,
   args: string[],
   root: string,
   platform = process.platform,
+  options?: CommandInvocationOptions,
 ): { command: string; args: string[] } {
   if (command === "pnpm") {
     return {
@@ -77,17 +100,27 @@ export function commandInvocation(
       args: [join(root, "node_modules", "pnpm", "bin", "pnpm.mjs"), ...args],
     };
   }
+  if (command === "npm" && platform === "win32") {
+    const npmCli = resolveWindowsNpmCli(options);
+    if (npmCli !== undefined) {
+      return { command: "node", args: [npmCli, ...args] };
+    }
+  }
   return { command: commandExecutable(command, platform), args };
 }
 
 export function packagePackInvocation(
   artifacts: string,
   platform = process.platform,
+  options?: CommandInvocationOptions,
 ): { command: string; args: string[] } {
-  return {
-    command: commandExecutable("npm", platform),
-    args: ["pack", ".", "--pack-destination", artifacts, "--ignore-scripts", "--silent"],
-  };
+  return commandInvocation(
+    "npm",
+    ["pack", ".", "--pack-destination", artifacts, "--ignore-scripts", "--silent"],
+    "",
+    platform,
+    options,
+  );
 }
 
 function runner(packageManager: PackageManager, binary: string, args: string[]): CommandStep {

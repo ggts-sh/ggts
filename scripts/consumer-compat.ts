@@ -37,8 +37,39 @@ export { fixtureManifest, writeConsumerFixture } from "./consumer-compat-fixture
 
 interface CommandResult {
   readonly status: number | null;
+  readonly signal: NodeJS.Signals | null;
+  readonly error?: Error;
   readonly stdout: string;
   readonly stderr: string;
+}
+
+export function formatCommandFailure(
+  label: string,
+  invocation: { readonly command: string; readonly args: readonly string[] },
+  result: {
+    readonly status: number | null;
+    readonly signal?: NodeJS.Signals | null;
+    readonly error?: Error;
+  },
+): string {
+  const details: string[] = [];
+  if (result.error !== undefined) {
+    const code =
+      "code" in result.error &&
+      (typeof result.error.code === "string" || typeof result.error.code === "number")
+        ? `${result.error.code}`
+        : undefined;
+    details.push(
+      code === undefined
+        ? `error: ${result.error.message}`
+        : `error ${code}: ${result.error.message}`,
+    );
+  }
+  details.push(`exit ${String(result.status)}`);
+  if (result.signal !== undefined && result.signal !== null) {
+    details.push(`signal ${result.signal}`);
+  }
+  return `${label} failed (${details.join(", ")}) for ${invocation.command} ${JSON.stringify(invocation.args)}`;
 }
 
 function runCommand(
@@ -47,7 +78,7 @@ function runCommand(
   cwd: string,
   input: string | undefined,
 ): Promise<CommandResult> {
-  return new Promise((resolveResult, reject) => {
+  return new Promise((resolveResult) => {
     const child = spawn(command, args, {
       cwd,
       stdio: [input === undefined ? "ignore" : "pipe", "pipe", "pipe"],
@@ -61,9 +92,11 @@ function runCommand(
     child.stderr?.setEncoding("utf8").on("data", (chunk: string) => {
       stderr += chunk;
     });
-    child.on("error", reject);
-    child.on("close", (status) => {
-      resolveResult({ status, stdout, stderr });
+    child.on("error", (error) => {
+      resolveResult({ status: null, signal: null, error, stdout, stderr });
+    });
+    child.on("close", (status, signal) => {
+      resolveResult({ status, signal, stdout, stderr });
     });
     child.stdin?.end(input);
   });
@@ -76,8 +109,9 @@ async function run(consumer: string, step: CommandStep, cwd: string, root: strin
   console.log(`consumer-compat (${consumer}): ${step.label}`);
   if (result.stdout && step.expect === undefined) process.stdout.write(result.stdout);
   if (result.stderr) process.stderr.write(result.stderr);
-  if (result.status !== 0)
-    throw new Error(`${consumer}: ${step.label} failed with exit ${String(result.status)}`);
+  if (result.error !== undefined || result.status !== 0) {
+    throw new Error(formatCommandFailure(`${consumer}: ${step.label}`, invocation, result));
+  }
   if (step.expect !== undefined && !result.stdout.includes(step.expect)) {
     throw new Error(
       `${consumer}: ${step.label} output did not include ${JSON.stringify(step.expect)}`,
@@ -102,8 +136,8 @@ function verifyPackageManagerVersion(
     shell: false,
   });
   if (result.stderr) process.stderr.write(result.stderr);
-  if (result.status !== 0) {
-    throw new Error(`${packageManager} version check failed with exit ${String(result.status)}`);
+  if (result.error !== undefined || result.status !== 0) {
+    throw new Error(formatCommandFailure(`${packageManager} version check`, invocation, result));
   }
   const actualVersion = result.stdout.trim();
   if (
@@ -140,7 +174,11 @@ function pack(root: string, artifacts: string): string[] {
       stdio: "inherit",
       shell: false,
     });
-    if (result.status !== 0) throw new Error(`packing packages/${packageDirectory} failed`);
+    if (result.error !== undefined || result.status !== 0) {
+      throw new Error(
+        formatCommandFailure(`packing packages/${packageDirectory}`, invocation, result),
+      );
+    }
   }
   const tarballs = packageTarballNames(versions).map((name) => join(artifacts, name));
   for (const tarball of tarballs) {
