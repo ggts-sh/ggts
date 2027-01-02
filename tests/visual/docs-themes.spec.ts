@@ -1,11 +1,24 @@
 import { expect, test, type Page } from "@playwright/test";
 import axe from "axe-core";
 
+import { contrastRatio, relativeLuminance } from "./helpers/contrast";
 import { waitForHydration } from "./helpers/hydration";
 import { countScriptBytes } from "./helpers/scripts";
 import { wcagViolations } from "./helpers/wcag";
 
 const WIDTHS = [375, 768, 1024, 1280, 1600] as const;
+
+const GROUP_HEADINGS = [
+  "Editorial and Publication",
+  "Minimal and Structural",
+  "Dark and Tinted",
+  "Utility and Canvas-free",
+];
+
+const themeButton = (page: Page, label: string, name: string) =>
+  page
+    .locator("main section ul")
+    .getByRole("button", { name: new RegExp(`^${label}\\s+${name}\\b`) });
 
 test("themes is a first-class route from site navigation", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
@@ -18,9 +31,6 @@ test("themes is a first-class route from site navigation", async ({ page }) => {
   ).toBeVisible();
 });
 
-const themeButton = (page: Page, name: string) =>
-  page.getByRole("button", { name: `${name} ${name.toLowerCase()}`, exact: true });
-
 for (const { mode, width, height, columns } of [
   { mode: "light", width: 1440, height: 900, columns: 3 },
   { mode: "dark", width: 900, height: 900, columns: 2 },
@@ -31,137 +41,216 @@ for (const { mode, width, height, columns } of [
   }) => {
     await page.setViewportSize({ width, height });
     await page.goto(`/themes?theme=${mode}`);
-    await expect(page.getByRole("heading", { level: 2 })).toHaveText([
-      "Editorial",
-      "Core and R",
-      "Classic and dark",
-    ]);
-    const cards = page.getByRole("main").getByRole("listitem");
+    await expect(page.getByRole("main")).not.toContainText("One chart in each built-in theme.");
+    const groupHeadings = page.locator("main section:not(#theme-workbench) > h2");
+    await expect(groupHeadings).toHaveText(GROUP_HEADINGS);
+    const cards = page.locator("main section:not(#theme-workbench)").getByRole("listitem");
     await expect(cards).toHaveCount(32);
     const lefts = await cards.evaluateAll((items) =>
       items.map((item) => Math.round(item.getBoundingClientRect().left)),
     );
     expect(new Set(lefts).size).toBe(columns);
+    const diffs = await cards.locator(".diff").allTextContents();
+    expect(diffs).toHaveLength(32);
+    for (const diff of diffs) {
+      expect(diff.trim().length).toBeGreaterThan(15);
+    }
   });
 }
 
-test("each theme draws the same three series", async ({ page }) => {
+test("each theme card renders the faceted multi-feature specimen", async ({ page }) => {
   await page.goto("/themes");
   const charts = await page
-    .getByRole("main")
+    .locator("main section:not(#theme-workbench)")
     .getByRole("listitem")
     .evaluateAll((cards) =>
       cards.map((card) => ({
-        points: [...card.querySelectorAll("path")]
-          .map((path) => path.getAttribute("d")!.split("L").length)
-          .filter((count) => count > 2),
-        text: [...card.querySelectorAll("text")]
-          .map((node) => node.textContent)
-          .filter((text) => !/^\d+$/.test(text)),
+        strips: [...card.querySelectorAll(".gg-strip text")].map((node) => node.textContent),
+        axisTitles: [...card.querySelectorAll(".gg-axis-title")].map((node) => node.textContent),
+        caption: [...card.querySelectorAll(".gg-caption")].map((node) => node.textContent),
+        hasArea: card.querySelectorAll(".gg-areas path").length > 0,
       })),
     );
   expect(charts).toHaveLength(32);
   for (const chart of charts) {
     expect(chart).toEqual({
-      points: [55, 55, 55],
-      text: ["Stocks, bread, and exports", "Britain, 1770 to 1824", "Stocks", "Bread", "Exports"],
+      strips: ["1770–1797", "1798–1824"],
+      axisTitles: ["Year", "Index"],
+      caption: ["Source: Playfair (1824)"],
+      hasArea: true,
     });
   }
 });
 
-test("a theme card opens a chart, a palette choice, and code to copy", async ({
+test("top workbench renders on load without a blank void and switches in place", async ({
   context,
   page,
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/themes");
   await waitForHydration(page);
-  const card = themeButton(page, "Economist");
-  await card.focus();
-  await page.keyboard.press("Enter");
 
-  const dialog = page.getByRole("dialog", { name: "Economist", exact: true });
-  const chart = (theme: string, palette: string) =>
-    page.getByRole("group", {
+  const workbench = page.locator("#theme-workbench");
+  await expect(workbench).toBeVisible();
+  const workbenchBox = (await workbench.boundingBox())!;
+  const firstGroupBox = (await page
+    .getByRole("heading", { name: "Editorial and Publication" })
+    .boundingBox())!;
+  expect(workbenchBox.y).toBeLessThan(firstGroupBox.y);
+
+  const stage = workbench.locator(".chart");
+  const heightBefore = (await stage.boundingBox())!.height;
+  const staticSvg = workbench.locator("svg").first();
+  await expect(staticSvg).toBeVisible();
+  expect((await staticSvg.boundingBox())!.height).toBeGreaterThan(200);
+
+  const liveChart = (theme: string, palette: string) =>
+    workbench.getByRole("group", {
       name: `Stocks, bread, and exports with the theme ${theme} and the palette ${palette}`,
     });
   const strokes = () =>
-    dialog
+    workbench
       .getByRole("img", { name: /^Stocks, bread/ })
       .locator("path[stroke^='#']")
       .evaluateAll((lines) => [...new Set(lines.map((line) => line.getAttribute("stroke")))]);
-  await expect(chart("economist", "economist")).toBeVisible({ timeout: 60_000 });
-  await expect(dialog.getByRole("combobox", { name: "Palette" })).toHaveValue("economist");
-  expect(await strokes()).toEqual(["#6794a7", "#014d64", "#01a2d9"]);
 
-  await dialog.getByRole("combobox", { name: "Palette" }).selectOption({ label: "Colorblind" });
+  await workbench.getByRole("combobox", { name: "Palette" }).selectOption({ label: "Colorblind" });
+  await expect(liveChart("economist", "colorblind")).toBeVisible({ timeout: 60_000 });
   await expect.poll(strokes).toContain("#E69F00");
-  const code = dialog.getByRole("region", { name: "Code example" });
+  const heightAfter = (await stage.boundingBox())!.height;
+  expect(Math.abs(heightAfter - heightBefore)).toBeLessThan(1);
+
+  const code = workbench.getByRole("region", { name: "Code example" });
   await expect(code).toContainText('<ScaleColorDiscrete scheme="colorblind" />');
   await expect(code).toContainText('<Theme name="economist" />');
 
-  // A theme brings its own palette.
-  await dialog.getByRole("combobox", { name: "Theme" }).selectOption({ label: "WSJ" });
-  await expect(page.getByRole("dialog", { name: "WSJ" })).toBeVisible();
-  await expect(chart("wsj", "wsj")).toBeVisible();
-  await page.getByRole("tab", { name: "TypeScript" }).click();
-  await page.getByRole("button", { name: "Copy code" }).click();
+  await workbench.getByRole("combobox", { name: "Theme" }).selectOption({ label: "WSJ" });
+  await expect(workbench.getByRole("heading", { name: "WSJ" })).toBeVisible();
+  await expect(liveChart("wsj", "wsj")).toBeVisible();
+  await workbench.getByRole("tab", { name: "TypeScript" }).click();
+  await workbench.getByRole("button", { name: "Copy code" }).click();
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toContain('.scaleColorDiscrete({ scheme: "wsj" })\n  .theme("wsj")');
 
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(card).toBeFocused();
+  const darkCard = themeButton(page, "Dark", "dark");
+  await darkCard.click();
+  await expect(workbench.getByRole("heading", { name: "Dark" })).toBeVisible();
+  await expect(liveChart("dark", "flexoki")).toBeVisible();
+  await expect(darkCard).toHaveAttribute("aria-pressed", "true");
 });
 
-test("Escape closes the tooltip of the chart, and then the dialog", async ({ page }) => {
-  await page.goto("/themes");
-  await waitForHydration(page);
-  await themeButton(page, "Dark").click();
-  const chart = page.getByRole("dialog").getByRole("group", { name: /^Stocks, bread/ });
-  await chart.focus({ timeout: 60_000 });
-  await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("tooltip")).toContainText("Exports");
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("tooltip")).toHaveCount(0);
-  await expect(page.getByRole("dialog")).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(themeButton(page, "Dark")).toBeFocused();
-});
-
-test("a click on the backdrop closes the dialog, and a text selection does not", async ({
+test("switching themes before the live chart chunk finishes shows the static fallback", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/themes");
-  await waitForHydration(page);
-  await themeButton(page, "Economist").click();
-  const dialog = page.getByRole("dialog");
-  const code = (await dialog.getByRole("region", { name: "Code example" }).boundingBox())!;
-  await page.mouse.move(code.x + 40, code.y + 40);
-  await page.mouse.down();
-  await page.mouse.move(5, 400, { steps: 5 });
-  await page.mouse.up();
-  await expect(dialog).toBeVisible();
-  await page.mouse.click(5, 400);
-  await expect(dialog).toHaveCount(0);
-});
-
-test("the themes page loads the chart code when a card opens", async ({ page }) => {
   const loaded = countScriptBytes(page);
   await page.goto("/themes");
   await waitForHydration(page);
-  await themeButton(page, "Economist").hover();
-  await page.waitForLoadState("networkidle");
-  // The chart code has more than 1 MB.
+  // Chart stack stays deferred until user intent on the workbench.
   expect(await loaded()).toBeLessThan(400_000);
-  await themeButton(page, "Economist").click();
-  await expect(page.getByRole("dialog").getByRole("group", { name: /^Stocks/ })).toBeVisible({
-    timeout: 60_000,
+
+  let held = 0;
+  let release: (() => void) | undefined;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
   });
-  expect(await loaded()).toBeGreaterThan(1_000_000);
+  await page.route("**/_app/immutable/chunks/*.js", async (route) => {
+    held += 1;
+    await gate;
+    await route.continue();
+  });
+
+  const workbench = page.locator("#theme-workbench");
+  await workbench
+    .getByRole("combobox", { name: "Theme" })
+    .selectOption({ label: "Solarized Dark" });
+  await expect(workbench.locator(".chart")).toHaveCSS("background-color", "rgb(0, 43, 54)");
+  const fallbackSvg = workbench.locator(".static svg");
+  await expect(fallbackSvg).toBeVisible();
+  expect((await fallbackSvg.boundingBox())!.height).toBeGreaterThan(200);
+  await expect.poll(() => held).toBeGreaterThan(0);
+
+  release?.();
+  await expect(
+    workbench.getByRole("group", {
+      name: "Stocks, bread, and exports with the theme solarizeddark and the palette solarized",
+    }),
+  ).toBeVisible({ timeout: 60_000 });
+  const totalScriptBytes = await page.evaluate(() =>
+    performance
+      .getEntriesByType("resource")
+      .filter((entry) => (entry as PerformanceResourceTiming).initiatorType === "script")
+      .reduce((sum, entry) => sum + (entry as PerformanceResourceTiming).decodedBodySize, 0),
+  );
+  expect(totalScriptBytes).toBeGreaterThan(1_000_000);
+});
+
+for (const mode of ["light", "dark"] as const) {
+  test(`solarized cards use authentic grounds and pass WCAG AA text contrast in ${mode} mode`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/themes?theme=${mode}`);
+
+    const expectations = [
+      { label: "Solarized", name: "solarized", bg: "rgb(253, 246, 227)", dark: false },
+      { label: "Solarized 2", name: "solarized_2", bg: "rgb(238, 232, 213)", dark: false },
+      { label: "Solarized Dark", name: "solarizeddark", bg: "rgb(0, 43, 54)", dark: true },
+      { label: "Solarized 2 Dark", name: "solarized_2dark", bg: "rgb(7, 54, 66)", dark: true },
+    ];
+
+    for (const item of expectations) {
+      const chart = themeButton(page, item.label, item.name).locator(".chart");
+      const bg = await chart.evaluate((el) => getComputedStyle(el).backgroundColor);
+      expect(bg, item.name).toBe(item.bg);
+      if (item.dark) {
+        expect(relativeLuminance(bg), item.name).toBeLessThan(0.1);
+      }
+
+      const texts = await chart.evaluate((el) =>
+        [...el.querySelectorAll("svg text")].map((node) => {
+          const strip = node.closest(".gg-strip");
+          const stripRect = strip?.querySelector("rect");
+          return {
+            text: node.textContent ?? "",
+            fill: getComputedStyle(node).fill,
+            background:
+              stripRect === null || stripRect === undefined
+                ? getComputedStyle(el).backgroundColor
+                : getComputedStyle(stripRect).fill,
+          };
+        }),
+      );
+      expect(texts.length, item.name).toBeGreaterThan(5);
+      for (const entry of texts) {
+        expect(
+          contrastRatio(entry.fill, entry.background),
+          `${item.name} "${entry.text}" (${entry.fill} on ${entry.background})`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+}
+
+test("Escape closes the tooltip of the live workbench chart", async ({ page }) => {
+  await page.goto("/themes");
+  await waitForHydration(page);
+  const workbench = page.locator("#theme-workbench");
+  await themeButton(page, "Solarized", "solarized").click();
+  const solarizedChart = workbench.getByRole("group", { name: /^Stocks, bread/ });
+  await solarizedChart.focus({ timeout: 60_000 });
+  await page.keyboard.press("ArrowRight");
+  const tooltip = page.getByRole("tooltip");
+  await expect(tooltip).toContainText("Exports");
+  const tipColors = await tooltip.evaluate((el) => ({
+    fg: getComputedStyle(el).color,
+    bg: getComputedStyle(el).backgroundColor,
+  }));
+  expect(contrastRatio(tipColors.fg, tipColors.bg)).toBeGreaterThanOrEqual(4.5);
+  await page.keyboard.press("Escape");
+  await expect(tooltip).toHaveCount(0);
 });
 
 for (const mode of ["light", "dark"]) {
@@ -169,31 +258,27 @@ for (const mode of ["light", "dark"]) {
     [1440, 900],
     [375, 812],
   ] as const) {
-    test(`the theme dialog fits and has no WCAG AA violation at ${String(width)}px in ${mode} mode`, async ({
+    test(`the themes page has no WCAG AA violation at ${String(width)}px in ${mode} mode`, async ({
       page,
     }) => {
       await page.addInitScript({ content: axe.source });
       await page.setViewportSize({ width, height });
       await page.goto(`/themes?theme=${mode}`);
       await waitForHydration(page);
-      for (const name of ["Economist", "Void", "Solarized"]) {
-        await themeButton(page, name).click();
-        const dialog = page.getByRole("dialog");
-        await expect(dialog.getByRole("group", { name: /^Stocks/ })).toBeVisible({
+      const workbench = page.locator("#theme-workbench");
+      for (const name of [
+        "Economist",
+        "Void",
+        "Solarized",
+        "Solarized 2",
+        "Solarized Dark",
+        "Solarized 2 Dark",
+      ]) {
+        await workbench.getByRole("combobox", { name: "Theme" }).selectOption({ label: name });
+        await expect(workbench.getByRole("group", { name: /^Stocks/ })).toBeVisible({
           timeout: 60_000,
         });
-        const box = (await dialog.boundingBox())!;
-        expect(box.y).toBeGreaterThanOrEqual(0);
-        expect(box.y + box.height).toBeLessThanOrEqual(height);
-        expect(await dialog.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
         expect(await wcagViolations(page), name).toEqual([]);
-        await dialog.evaluate((node) => {
-          node.scrollTo(0, node.scrollHeight);
-        });
-        const close = dialog.getByRole("button", { name: "Close" });
-        expect((await close.boundingBox())!.y).toBeGreaterThanOrEqual(0);
-        await close.click();
-        await expect(dialog).toHaveCount(0);
       }
     });
   }
@@ -201,7 +286,7 @@ for (const mode of ["light", "dark"]) {
 
 test("themes has no horizontal overflow at all five widths", async ({ page }) => {
   await page.goto("/themes?theme=light");
-  await expect(page.getByRole("heading", { name: "Editorial" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Editorial and Publication" })).toBeVisible();
 
   for (const width of WIDTHS) {
     await page.setViewportSize({ width, height: 900 });
@@ -213,16 +298,25 @@ test("themes has no horizontal overflow at all five widths", async ({ page }) =>
   }
 });
 
-test("a theme card has a visible focus ring and border in forced colors", async ({ page }) => {
+test("a theme card has a visible focus ring, border, and active highlight in forced colors", async ({
+  page,
+}) => {
   await page.emulateMedia({ forcedColors: "active", reducedMotion: "reduce" });
   await page.goto("/themes?theme=light");
   await waitForHydration(page);
-  // Tab: a style can show the ring for the keyboard only.
-  await page.getByRole("link", { name: "themes reference" }).focus();
+  const card = themeButton(page, "Economist", "economist");
+  await expect(card).toHaveAttribute("aria-pressed", "true");
+  const activeStyle = await card.evaluate((node) => {
+    const { outlineStyle, outlineWidth } = getComputedStyle(node);
+    return { outlineStyle, outlineWidth };
+  });
+  expect(activeStyle.outlineStyle).not.toBe("none");
+  expect(Number(activeStyle.outlineWidth.replace("px", ""))).toBeGreaterThanOrEqual(2);
+  await card.focus();
   await page.keyboard.press("Tab");
-  const card = themeButton(page, "Economist");
-  await expect(card).toBeFocused();
-  const style = await card.evaluate((node) => {
+  const next = themeButton(page, "Economist White", "economist_white");
+  await expect(next).toBeFocused();
+  const style = await next.evaluate((node) => {
     const { borderTopStyle, outlineStyle, outlineWidth } = getComputedStyle(node);
     return { borderTopStyle, outlineStyle, outlineWidth };
   });

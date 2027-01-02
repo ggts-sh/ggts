@@ -6,6 +6,16 @@ import {
   THEME_OPTIONS,
   VIRIDIS_COLORS,
 } from "../apps/docs/src/lib/catalog/themes.ts";
+import {
+  paperOf,
+  SPECIMEN_INK_OVERRIDES,
+  SPECIMEN_TOOLTIP_INK_OVERRIDES,
+  themeSpecimenChart,
+} from "../apps/docs/src/lib/theme-specimens/comparison.ts";
+import { themeSnippets } from "../apps/docs/src/lib/theme-specimens/snippets.ts";
+import { themeCardSvg } from "../apps/docs/src/lib/theme-specimens/static-svg.ts";
+import { contrastRatio } from "../packages/core/src/color-contrast.ts";
+import { BUILTIN_THEMES } from "../packages/core/src/theme-builtins.ts";
 import { colorBehaviorEvidence } from "./color-evidence.ts";
 
 describe("themes catalog", () => {
@@ -101,10 +111,58 @@ describe("themes catalog", () => {
     ]);
   });
 
-  it("each theme is in one group of the Themes page", () => {
+  it("groups all 32 canonical themes into four visual classes with differentiators", () => {
+    expect(THEME_GROUPS.map(({ label, themes }) => ({ label, themes }))).toEqual([
+      {
+        label: "Editorial and Publication",
+        themes: [
+          "economist",
+          "economist_white",
+          "fivethirtyeight",
+          "wsj",
+          "hrbr",
+          "tufte",
+          "few",
+          "clean",
+          "hc",
+        ],
+      },
+      {
+        label: "Minimal and Structural",
+        themes: [
+          "default",
+          "minimal",
+          "light",
+          "classic",
+          "bw",
+          "linedraw",
+          "ggplot2",
+          "igray",
+          "base",
+          "pander",
+          "stata",
+          "stata_s1color",
+        ],
+      },
+      {
+        label: "Dark and Tinted",
+        themes: ["dark", "hcdark", "solarized", "solarized_2", "solarizeddark", "solarized_2dark"],
+      },
+      {
+        label: "Utility and Canvas-free",
+        themes: ["void", "map", "solid", "sparkline", "test"],
+      },
+    ]);
     expect(THEME_GROUPS.flatMap(({ themes }) => themes).toSorted()).toEqual(
       THEME_OPTIONS.map(({ name }) => name).toSorted(),
     );
+    const descriptions = THEME_OPTIONS.map(({ name, description }) => ({ name, description }));
+    for (const { name, description } of descriptions) {
+      expect(typeof description, name).toBe("string");
+      expect(description.trim().length, name).toBeGreaterThan(15);
+      expect(description, name).not.toContain("\n");
+    }
+    expect(new Set(descriptions.map(({ description }) => description)).size).toBe(32);
   });
 
   it("reports incompatible schemes and palette exhaustion through public boundaries", () => {
@@ -127,5 +185,63 @@ describe("themes catalog", () => {
           "Palette exhausted: 3 discrete values but range has only 2 entries and onExhaust is 'error'. Provide a larger range or an explicit domain.",
       },
     });
+  });
+
+  it("resolves authentic panel grounds for paper: none themes and passes Solarized AA contrast", () => {
+    expect(paperOf(themeCardSvg("solarized", "solarized"))).toBe("#fdf6e3");
+    expect(paperOf(themeCardSvg("solarized_2", "solarized"))).toBe("#eee8d5");
+    expect(paperOf(themeCardSvg("solarizeddark", "solarized"))).toBe("#002b36");
+    expect(paperOf(themeCardSvg("solarized_2dark", "solarized"))).toBe("#073642");
+    expect(paperOf(themeCardSvg("economist", "economist"))).toBe("#d5e4eb");
+    for (const canvasFree of ["void", "map", "solid", "sparkline"] as const) {
+      expect(paperOf(themeCardSvg(canvasFree, "colorblind")), canvasFree).toBe("#ffffff");
+    }
+
+    for (const name of ["solarized", "solarized_2", "solarizeddark", "solarized_2dark"] as const) {
+      const ground = paperOf(themeCardSvg(name, "solarized"));
+      const ink = SPECIMEN_INK_OVERRIDES[name];
+      expect(ink, name).toBeDefined();
+      expect(contrastRatio(ink!, ground)!, name).toBeGreaterThanOrEqual(4.5);
+
+      const tooltipInk = SPECIMEN_TOOLTIP_INK_OVERRIDES[name] ?? BUILTIN_THEMES[name].tooltipInk;
+      const tooltipPaper = BUILTIN_THEMES[name].tooltipPaper;
+      expect(contrastRatio(tooltipInk, tooltipPaper)!, `${name} tooltip`).toBeGreaterThanOrEqual(
+        4.5,
+      );
+    }
+  });
+
+  it("renders a unique multi-feature specimen exercising accent, facets, axis titles, and caption", () => {
+    const rendered = new Map<string, string>();
+    for (const { name } of THEME_OPTIONS) {
+      const svg = themeCardSvg(name, "colorblind");
+      expect(themeSpecimenChart(name, "colorblind").facet, name).toBeDefined();
+      expect(svg, name).toContain('class="gg-batch gg-areas"');
+      expect(svg, name).toContain("var(--gg-accent");
+      expect(svg, name).toContain('class="gg-strip"');
+      expect(svg, name).toContain('class="gg-axis-title"');
+      expect(svg, name).toContain('class="gg-caption"');
+      expect(svg, name).toContain("Source: Playfair (1824)");
+      const normalized = svg.replaceAll(`theme-${name}-`, "theme-");
+      expect(rendered.has(normalized), `${name} duplicates ${rendered.get(normalized)}`).toBe(
+        false,
+      );
+      rendered.set(normalized, name);
+    }
+    expect(rendered.size).toBe(32);
+  });
+
+  it("provides at least two distinct years per facet in workbench copy snippets", () => {
+    const tsSnippet = themeSnippets("economist", "economist").find(
+      (tab) => tab.label === "TypeScript",
+    )!.code;
+    for (const period of ["1770–1797", "1798–1824"]) {
+      const years = new Set(
+        [...tsSnippet.matchAll(new RegExp(`year: (\\d+)[^\\n]*period: "${period}"`, "g"))].map(
+          (match) => match[1],
+        ),
+      );
+      expect(years.size, period).toBeGreaterThanOrEqual(2);
+    }
   });
 });
