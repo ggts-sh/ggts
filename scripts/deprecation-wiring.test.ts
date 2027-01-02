@@ -6,6 +6,8 @@
  *   "since <version>" and an absolute upgrade-guide URL whose page and
  *   anchor really exist (anchors come from the same renderer the docs site
  *   uses — never a re-derived slug algorithm).
+ * - Every `deprecatedPropDiagnostic` call in published package sources passes
+ *   a literal `removeIn` targeting a future major version (at least 2.0.0).
  * - Every pending changeset with a minor or major bump for a published
  *   package carries an explicit `Migration:` line — either a resolving
  *   guide URL or "none — additive" (optional trailing note allowed). An
@@ -67,6 +69,30 @@ function deprecatedBlocks(source: string): string[] {
   return blocks;
 }
 
+function parseMajor(version: string, context: string): number {
+  const match = /^(\d+)\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.exec(version);
+  expect(match, `${context}: expected semver X.Y.Z version, got "${version}"`).not.toBeNull();
+  return Number(match![1]);
+}
+
+/** Argument text of each `deprecatedPropDiagnostic(…)` call, skipping declarations and JSDoc links. */
+function deprecatedPropCalls(source: string): string[] {
+  const calls: string[] = [];
+  for (const match of source.matchAll(/\bdeprecatedPropDiagnostic\s*\(/g)) {
+    const before = source.slice(Math.max(0, match.index - 16), match.index);
+    if (/\bfunction\s+$/.test(before) || /@link\s+$/.test(before)) continue;
+    let depth = 1;
+    let i = match.index + match[0].length;
+    while (i < source.length && depth > 0) {
+      if (source[i] === "(") depth++;
+      else if (source[i] === ")") depth--;
+      i++;
+    }
+    calls.push(source.slice(match.index, i));
+  }
+  return calls;
+}
+
 describe("deprecated surfaces link migration guidance", () => {
   const packages = ["spec", "core", "compose", "react", "svelte", "cli"];
 
@@ -82,6 +108,33 @@ describe("deprecated surfaces link migration guidance", () => {
         }
       }
     }
+  });
+
+  it("every deprecatedPropDiagnostic removeIn version is a future major version", () => {
+    let callCount = 0;
+    for (const pkg of packages) {
+      const pkgJson = JSON.parse(
+        readFileSync(join(ROOT, "packages", pkg, "package.json"), "utf8"),
+      ) as { version: string };
+      const currentMajor = parseMajor(pkgJson.version, `packages/${pkg}/package.json`);
+      const minMajor = Math.max(2, currentMajor + 1);
+      for (const file of walkSources(join(ROOT, "packages", pkg, "src"))) {
+        const source = readFileSync(file, "utf8");
+        for (const call of deprecatedPropCalls(source)) {
+          callCount++;
+          const prop = /prop:\s*["']([^"']+)["']/.exec(call)?.[1] ?? "<unknown>";
+          const removeInRaw = /removeIn:\s*["']([^"']+)["']/.exec(call)?.[1];
+          const context = `${file} deprecatedPropDiagnostic(${prop})`;
+          expect(removeInRaw, `${context}: needs a literal removeIn version`).toBeDefined();
+          const removeInMajor = parseMajor(removeInRaw!, context);
+          expect(
+            removeInMajor,
+            `${context}: removeIn ${removeInRaw} must target major >= ${String(minMajor)} (current ${pkgJson.version})`,
+          ).toBeGreaterThanOrEqual(minMajor);
+        }
+      }
+    }
+    expect(callCount).toBeGreaterThan(0);
   });
 });
 
