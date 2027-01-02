@@ -187,8 +187,9 @@
       <a href={`${base}/palettes`}>Categorical palettes</a> — each one on a chart
     </li>
     <li>
-      <a href={`${base}/palettes/ramps`}>Sequential and diverging ramps</a> — each
-      one on a map
+      <a href={`${base}/palettes/ramps`}
+        >Sequential, diverging, multi-sequential, and cyclic ramps</a
+      > — each one on a map
     </li>
     <li>
       <a href={`${base}/reference/themes`}>Themes reference</a> — paper, ink, and

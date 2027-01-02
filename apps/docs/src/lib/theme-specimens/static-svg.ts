@@ -21,8 +21,8 @@ export function themeCardSvg(theme: ThemeName, scheme: SchemeName): string {
 /** The chart that the Palettes page shows before the chart code loads. */
 export function paletteSvg(row: PaletteRow): string {
   return renderToSVGString(paletteChart({ row, reverse: false, paper: "light" }), {
-    width: 560,
-    height: 400,
+    width: 544,
+    height: 380,
     idPrefix: `palette-${row.name}`,
   });
 }

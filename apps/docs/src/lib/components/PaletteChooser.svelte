@@ -8,14 +8,12 @@
   import { MediaQuery } from "svelte/reactivity";
 
   import {
-    domainNote,
     filterPalettes,
     paletteDetail,
-    paletteUsage,
     type PaletteFilters,
     type PaletteRow,
   } from "$lib/catalog/palette-chooser";
-  import CopyCode from "$lib/components/CopyCode.svelte";
+  import PalettePreview from "$lib/components/PalettePreview.svelte";
   import { observeUserIntent } from "$lib/load-on-intent";
 
   const {
@@ -36,7 +34,10 @@
   const narrow = new MediaQuery("(width < 64rem)", false);
 
   let host = $state<HTMLElement>();
+  let searchInput = $state<HTMLInputElement>();
   let Chart = $state<typeof import("./PaletteChart.svelte").default>();
+  let loadStarted = $state(false);
+  let destroyed = false;
 
   let query = $state("");
   let minimum = $state(0);
@@ -48,37 +49,64 @@
 
   // svelte-ignore state_referenced_locally (the first palette is the default)
   const first = rows[0]!.name;
-  let selected = $state(first);
+  let pinned = $state(first);
+  let hovered = $state<string | null>(null);
   /** On a narrow screen no chart is open before the reader selects a row. */
   let open = $state(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let lastPointer: { x: number; y: number } | null = null;
 
   const ramps = $derived(noun === "ramps");
   const types = $derived([...new Set(rows.flatMap((row) => row.type ?? []))]);
   const visible = $derived(
     filterPalettes(rows, { query, minimum, colorblindSafe, type, sort }),
   );
-  const shown = $derived(rows.find(({ name }) => name === selected)!);
-  const note = $derived(domainNote(shown.type));
-  const hasStaticChart = $derived(
+  const shown = $derived(
+    rows.find(({ name }) => name === (hovered ?? pinned)) ?? rows[0]!,
+  );
+  const isInitialStatic = $derived(
     shown.name === first && !reverse && paper === "light",
   );
 
-  /** Each movement starts the time again. A page that scrolls below the pointer does not. */
+  function resetFilters(): void {
+    query = "";
+    minimum = 0;
+    colorblindSafe = false;
+    type = "";
+    sort = "source";
+    searchInput?.focus();
+  }
+
+  /** Each coordinate change restarts the rest timer; scroll events with unchanged coords do not. */
   function movePointer(event: PointerEvent, name: string): void {
-    if (event.movementX === 0 && event.movementY === 0) return;
-    clearTimeout(timer);
     if (event.pointerType === "touch" || narrow.current) return;
+    if (
+      lastPointer !== null &&
+      event.clientX === lastPointer.x &&
+      event.clientY === lastPointer.y
+    ) {
+      return;
+    }
+    lastPointer = { x: event.clientX, y: event.clientY };
+    clearTimeout(timer);
     timer = setTimeout(() => {
-      selected = name;
+      hovered = name;
     }, REST_MS);
+  }
+
+  function leaveList(): void {
+    clearTimeout(timer);
+    hovered = null;
+    lastPointer = null;
   }
 
   /** Another chart can close above the row, so the page scrolls to keep the row in place. */
   async function select(name: string, input: HTMLElement): Promise<void> {
     clearTimeout(timer);
+    hovered = null;
+    loadChart();
     const { top } = input.getBoundingClientRect();
-    selected = name;
+    pinned = name;
     open = true;
     if (!narrow.current) return;
     await tick();
@@ -89,16 +117,23 @@
   }
 
   function loadChart(): void {
-    void import("./PaletteChart.svelte").then((module) => {
-      Chart = module.default;
-    });
+    if (loadStarted) return;
+    loadStarted = true;
+    void import("./PaletteChart.svelte")
+      .then((module) => {
+        if (!destroyed) Chart = module.default;
+      })
+      .catch(() => {
+        loadStarted = false;
+      });
   }
 
   // The address can select a palette, for example `?scheme=viridis`.
   $effect(() => {
     const name = page.url.searchParams.get("scheme");
     if (name === null || !rows.some((row) => row.name === name)) return;
-    selected = name;
+    pinned = name;
+    hovered = null;
     open = true;
     loadChart();
     void tick().then(() => {
@@ -110,45 +145,29 @@
 
   onMount(() => (host ? observeUserIntent(host, loadChart) : undefined));
   onDestroy(() => {
+    destroyed = true;
     clearTimeout(timer);
   });
 </script>
 
 {#snippet preview()}
-  <section class="preview" aria-label="Preview">
-    {#if !narrow.current}
-      <h2>{shown.label}</h2>
-      <p>{paletteDetail(shown)}</p>
-    {/if}
-    <div class="chart">
-      {#if Chart !== undefined}
-        <Chart row={shown} {reverse} {paper} />
-      {:else if hasStaticChart}
-        <!-- eslint-disable-next-line svelte/no-at-html-tags -- SVG text from renderToSVGString -->
-        {@html staticChart}
-      {/if}
-    </div>
-    <div class="settings">
-      <label class="check">
-        <input type="checkbox" bind:checked={reverse} />
-        Reverse
-      </label>
-      <label class="check">
-        <input
-          type="checkbox"
-          checked={paper === "dark"}
-          onchange={(event) => {
-            paper = event.currentTarget.checked ? "dark" : "light";
-          }}
-        />
-        Dark paper
-      </label>
-    </div>
-    <CopyCode language="svelte" code={paletteUsage(shown, reverse)} />
-    {#if note !== undefined}
-      <p class="note">{note}</p>
-    {/if}
-  </section>
+  <PalettePreview
+    row={shown}
+    {staticChart}
+    {isInitialStatic}
+    chartComponent={Chart}
+    {reverse}
+    {paper}
+    narrow={narrow.current}
+    onReverseChange={(next) => {
+      reverse = next;
+      loadChart();
+    }}
+    onPaperChange={(next) => {
+      paper = next;
+      loadChart();
+    }}
+  />
 {/snippet}
 
 <div class="chooser" bind:this={host}>
@@ -156,7 +175,12 @@
     <div class="filters">
       <div class="search">
         <label for={`${uid}-search`}>Search</label>
-        <input id={`${uid}-search`} type="search" bind:value={query} />
+        <input
+          id={`${uid}-search`}
+          type="search"
+          bind:this={searchInput}
+          bind:value={query}
+        />
       </div>
       {#if ramps}
         <div>
@@ -211,20 +235,25 @@
       <legend class="visually-hidden">
         {ramps ? "Ramps" : "Palettes"}
       </legend>
-      <ul onpointerleave={() => clearTimeout(timer)}>
+      <ul onpointerleave={leaveList}>
         {#each visible as row (row.name)}
           <li>
             <label
               id={`${uid}-${row.name}`}
-              class="row"
+              class={["row", row.name === hovered && "previewed"]}
               onpointermove={(event) => movePointer(event, row.name)}
             >
               <input
                 type="radio"
                 name={`${uid}-palette`}
                 value={row.name}
-                checked={row.name === selected}
-                onclick={(event) => select(row.name, event.currentTarget)}
+                checked={row.name === pinned}
+                onclick={(event) => void select(row.name, event.currentTarget)}
+                onchange={(event) => {
+                  if (pinned !== row.name || !open) {
+                    void select(row.name, event.currentTarget);
+                  }
+                }}
               />
               <span class="name">{row.label}</span>
               <span class="detail">{paletteDetail(row)}</span>
@@ -240,9 +269,16 @@
                 {/if}
               </span>
             </label>
-            {#if narrow.current && open && row.name === selected}
+            {#if narrow.current && open && row.name === pinned}
               {@render preview()}
             {/if}
+          </li>
+        {:else}
+          <li class="empty">
+            <p>No {noun} match this filter.</p>
+            <button type="button" class="reset" onclick={resetFilters}>
+              Reset filters
+            </button>
           </li>
         {/each}
       </ul>
@@ -344,8 +380,13 @@
   }
 
   .row:hover,
+  .row.previewed,
   .row:has(input:checked) {
     background: var(--site-wash);
+  }
+
+  .row:has(input:checked) {
+    box-shadow: inset 2px 0 0 var(--site-accent);
   }
 
   .row input {
@@ -386,47 +427,34 @@
     overflow: auto;
   }
 
-  .preview {
-    padding: 1rem;
-    border: 1px solid var(--site-line);
-    border-radius: var(--site-card-radius);
-    background: var(--site-card);
-  }
-
-  .preview h2 {
-    margin: 0;
-    font-size: 1.2rem;
-  }
-
-  .preview p {
-    margin: 0.15rem 0 0.75rem;
-    color: var(--site-muted);
-    font-size: 0.88rem;
-  }
-
-  .preview .note {
-    margin: 0.5rem 0 0;
-  }
-
-  .chart {
-    height: 400px;
-    overflow: hidden;
-    border-radius: 4px;
-  }
-
-  .chart :global(svg) {
-    display: block;
-    max-width: 100%;
-  }
-
-  .settings {
+  .empty {
     display: flex;
-    gap: 1.5rem;
-    margin-top: 0.5rem;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem 1rem;
+    padding: 1rem 0.6rem;
   }
 
-  .preview :global(.code-block) {
-    margin: 0.5rem 0 0;
+  .empty p {
+    margin: 0;
+    color: var(--site-muted);
+    font-size: 0.92rem;
+  }
+
+  .reset {
+    min-height: 44px;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid var(--site-control-line);
+    border-radius: var(--site-radius);
+    background: var(--site-card);
+    color: var(--site-ink);
+    font: 500 0.88rem/1.2 var(--site-font);
+    cursor: pointer;
+  }
+
+  .reset:hover {
+    background: var(--site-wash);
   }
 
   @media (width < 64rem) {
@@ -437,11 +465,6 @@
     /* The HTML of the server has the chart beside the list. */
     aside {
       display: none;
-    }
-
-    .preview {
-      margin: 0 0 0.75rem;
-      padding: 0.75rem;
     }
   }
 

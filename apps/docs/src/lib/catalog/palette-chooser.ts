@@ -13,13 +13,36 @@ export interface PaletteRow {
 }
 
 /**
- * The palettes that their authors declare colorblind-safe (see the comments in
- * packages/core/src/scales/categorical-palettes.ts). No audit covers the others.
+ * Author-declared CVD-safe qualitative palettes: Okabe-Ito/ggthemes (colorblind,
+ * pander), Tableau Color Blind, Paul Tol SRON/EPS/TN/09-002 (ptol), and Fabio
+ * Crameri Scientific colour maps v8.0.1 (*S).
  */
 export const COLORBLIND_SAFE_SCHEMES = [
   "colorblind",
   "tableau_colorblind",
   "pander",
+  "ptol",
+  "actonS",
+  "bamakoS",
+  "batlowS",
+  "batlowWS",
+  "batlowKS",
+  "bilbaoS",
+  "budaS",
+  "davosS",
+  "devonS",
+  "glasgowS",
+  "grayCS",
+  "hawaiiS",
+  "imolaS",
+  "lajollaS",
+  "lapazS",
+  "lipariS",
+  "naviaS",
+  "nuukS",
+  "osloS",
+  "tokyoS",
+  "turkuS",
 ] as const satisfies readonly (typeof CATEGORICAL_SCHEME_NAMES)[number][];
 
 const COLORBLIND_SAFE = new Set<string>(COLORBLIND_SAFE_SCHEMES);

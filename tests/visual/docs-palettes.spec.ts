@@ -88,20 +88,132 @@ test("a pointer selects a palette when it rests, not when it moves", async ({ pa
 
   await list(page).getByText("Colorblind", { exact: true }).hover();
   await expect(status(page)).toContainText("Colorblind, 8 colors, colorblind-safe");
-  await expect(row(page, "Colorblind")).toBeChecked();
   await expect(preview(page).getByRole("heading", { name: "Colorblind" })).toBeVisible();
   await expect(preview(page).locator("svg [fill='#E69F00' i]").first()).toBeVisible();
+  // Hover previews without mutating the pinned radio input.
+  await expect(row(page, "Observable 10")).toBeChecked();
+  await expect(row(page, "Colorblind")).not.toBeChecked();
 
-  // The palette stays when the pointer goes to the chart, and when the page scrolls.
+  // Moving the pointer into the preview pane restores the pinned palette.
   const box = (await preview(page).boundingBox())!;
   await page.mouse.move(box.x + 100, box.y + 100, { steps: 20 });
-  await page.waitForTimeout(400);
-  await expect(status(page)).toContainText("Colorblind, 8 colors");
+  await expect(status(page)).toContainText("Observable 10, 10 colors");
+  await expect(row(page, "Observable 10")).toBeChecked();
+
+  // Clicking pins Economist; hovering Colorblind then moving to preview preserves Economist.
   await list(page).getByText("Economist", { exact: true }).click();
+  await expect(row(page, "Economist")).toBeChecked();
+  await list(page).getByText("Colorblind", { exact: true }).hover();
+  await expect(status(page)).toContainText("Colorblind, 8 colors, colorblind-safe");
+  await expect(row(page, "Economist")).toBeChecked();
+  await expect(row(page, "Colorblind")).not.toBeChecked();
+  await page.mouse.move(box.x + 100, box.y + 100, { steps: 20 });
+  await expect(status(page)).toContainText("Economist, 9 colors");
+  await expect(row(page, "Economist")).toBeChecked();
+
+  // Scrolling the page under the pointer keeps the pinned palette.
   await page.mouse.wheel(0, 700);
   await page.waitForTimeout(500);
   await expect(status(page)).toContainText("Economist, 9 colors");
   await expect(row(page, "Economist")).toBeChecked();
+});
+
+test("palettes removes filler copy and exposes all 25 colorblind-safe palettes and empty-state reset", async ({
+  page,
+}) => {
+  await open(page, "/palettes");
+  const body = await page.locator("body").textContent();
+  expect(body).not.toContain("gives each group a color");
+  expect(body).not.toContain("on the roadmap");
+
+  await page.getByRole("checkbox", { name: "Colorblind-safe" }).check();
+  await expect(list(page).getByRole("radio")).toHaveCount(25);
+  await expect(row(page, "Paul Tol")).toBeVisible();
+  await expect(row(page, "actonS")).toBeVisible();
+  await expect(row(page, "turkuS")).toBeVisible();
+
+  await page.getByRole("searchbox", { name: "Search" }).fill("no-such-palette");
+  await expect(list(page).getByRole("radio")).toHaveCount(0);
+  await expect(page.getByText("No palettes match this filter.")).toBeVisible();
+  await page.getByRole("button", { name: "Reset filters" }).click();
+  await expect(list(page).getByRole("radio")).toHaveCount(47);
+
+  await open(page, "/palettes/ramps");
+  await page.getByRole("searchbox", { name: "Search" }).fill("no-such-ramp");
+  await expect(list(page, "Ramps").getByRole("radio")).toHaveCount(0);
+  await expect(page.getByText("No ramps match this filter.")).toBeVisible();
+  await page.getByRole("button", { name: "Reset filters" }).click();
+  await expect(list(page, "Ramps").getByRole("radio")).toHaveCount(59);
+});
+
+test("preview transitions from static to live with sub-pixel shift and fits 720-768px viewports without clipping", async ({
+  page,
+}) => {
+  const aspectOf = (viewBox: string | null): number => {
+    const [, , w, h] = (viewBox ?? "").trim().split(/\s+/).map(Number);
+    return w !== undefined && h !== undefined && h > 0 ? w / h : 0;
+  };
+
+  for (const viewport of [
+    { width: 1440, height: 900 },
+    { width: 1280, height: 720 },
+  ]) {
+    await open(page, "/palettes", viewport);
+    const staticSvg = preview(page).locator(".chart svg").first();
+    await expect(staticSvg).toBeVisible();
+    const before = (await staticSvg.boundingBox())!;
+    const beforeAspect = aspectOf(await staticSvg.getAttribute("viewBox"));
+
+    await page.getByRole("checkbox", { name: "Reverse" }).evaluate((element) => {
+      (element as HTMLElement).focus({ preventScroll: true });
+    });
+    const livePlot = preview(page).locator('.gg-plot-root[data-gg-ready="true"]');
+    await expect(livePlot).toBeVisible();
+    const liveSvg = livePlot.locator("svg").first();
+    const after = (await liveSvg.boundingBox())!;
+    const afterAspect = aspectOf(await liveSvg.getAttribute("viewBox"));
+    expect(Math.abs(after.width - before.width)).toBeLessThan(1);
+    expect(Math.abs(after.height - before.height)).toBeLessThan(1);
+    expect(Math.abs(after.x - before.x)).toBeLessThan(1);
+    expect(Math.abs(after.y - before.y)).toBeLessThan(1);
+    expect(Math.abs(afterAspect - beforeAspect)).toBeLessThan(0.01);
+  }
+
+  for (const viewport of [
+    { width: 1280, height: 720 },
+    { width: 1280, height: 768 },
+    { width: 1024, height: 720 },
+    { width: 1024, height: 768 },
+  ]) {
+    for (const [route, reverse] of [
+      ["/palettes", false],
+      ["/palettes/ramps?scheme=roma", true],
+    ] as const) {
+      await open(page, route, viewport);
+      if (reverse) await page.getByRole("checkbox", { name: "Reverse" }).check();
+      const aside = page.locator("aside");
+      const code = preview(page).getByRole("code");
+      await expect(code).toBeVisible();
+      await aside.scrollIntoViewIfNeeded();
+      const label = `${route} ${String(viewport.width)}x${String(viewport.height)}`;
+      const hasNestedOverflow = await aside.evaluate((el) => el.scrollHeight > el.clientHeight + 1);
+      expect(hasNestedOverflow, `${label} aside nested scroll`).toBe(false);
+      const asideBox = (await aside.boundingBox())!;
+      const codeBox = (await code.boundingBox())!;
+      expect(codeBox.y + codeBox.height, label).toBeLessThanOrEqual(viewport.height);
+      expect(codeBox.y + codeBox.height, label).toBeLessThanOrEqual(
+        asideBox.y + asideBox.height + 1,
+      );
+      const note = preview(page).locator(".note");
+      if ((await note.count()) > 0) {
+        const noteBox = (await note.boundingBox())!;
+        expect(noteBox.y + noteBox.height, label).toBeLessThanOrEqual(viewport.height);
+        expect(noteBox.y + noteBox.height, label).toBeLessThanOrEqual(
+          asideBox.y + asideBox.height + 1,
+        );
+      }
+    }
+  }
 });
 
 test("the keyboard selects a palette, and the chart and the code follow", async ({ page }) => {
@@ -130,14 +242,18 @@ test("the keyboard selects a palette, and the chart and the code follow", async 
 test("the ramps are a tab of the Palettes page with an address of their own", async ({ page }) => {
   await open(page, "/palettes");
   const palettes = page.getByRole("tab", { name: "Categorical" });
-  const ramps = page.getByRole("tab", { name: "Sequential and diverging" });
+  const ramps = page.getByRole("tab", {
+    name: "Sequential, diverging, multi-sequential, and cyclic",
+  });
   await expect(palettes).toHaveAttribute("aria-selected", "true");
   await palettes.focus();
   await page.keyboard.press("ArrowRight");
   await expect(page).toHaveURL(/\/palettes\/ramps$/);
   await expect(ramps).toBeFocused();
   await expect(ramps).toHaveAttribute("aria-selected", "true");
-  await expect(page.getByRole("tabpanel", { name: "Sequential and diverging" })).toBeVisible();
+  await expect(
+    page.getByRole("tabpanel", { name: "Sequential, diverging, multi-sequential, and cyclic" }),
+  ).toBeVisible();
   await expect(list(page, "Ramps").getByRole("radio")).toHaveCount(59);
   await page.keyboard.press("ArrowLeft");
   await expect(page).toHaveURL(/\/palettes$/);
