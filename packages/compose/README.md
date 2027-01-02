@@ -1,10 +1,12 @@
 # @ggts-sh/compose
 
 Framework-free PortableSpec assembly: fold grammar layers, merge plot props,
-and produce the same spec the `gg()` builder emits. No DOM. Pre-1.0.
+and produce the same spec the `gg()` builder emits. No DOM.
 
 ```sh
-bun add @ggts-sh/compose     # or: npm install @ggts-sh/compose
+bun add @ggts-sh/compose
+# npm install @ggts-sh/compose
+# pnpm add @ggts-sh/compose
 ```
 
 Hosts (`@ggts-sh/svelte`, `@ggts-sh/react`) import this package so

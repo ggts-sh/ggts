@@ -5,10 +5,12 @@
 PortableSpec types, published JSON Schema, `normalize()`, two-tier
 `validate()` with the agent error contract
 (`{ code, path, message, allowed?, fix }`), `lintSpec()`, and the fluent
-`gg()` / `aes()` builder. No DOM, no d3. Pre-1.0.
+`gg()` / `aes()` builder. No DOM, no d3.
 
 ```sh
-bun add @ggts-sh/spec     # or: npm install @ggts-sh/spec
+bun add @ggts-sh/spec
+# npm install @ggts-sh/spec
+# pnpm add @ggts-sh/spec
 ```
 
 Install alone for validation and authoring without a renderer.
@@ -65,11 +67,13 @@ if (!result.ok) {
 - CLI loop (validation + warnings on stderr):
   [`@ggts-sh/cli`](https://www.npmjs.com/package/@ggts-sh/cli)
   (`ggts render`)
+- React 18.2 / 19:
+  [`@ggts-sh/react`](https://www.npmjs.com/package/@ggts-sh/react)
 - Svelte 5:
   [`@ggts-sh/svelte`](https://www.npmjs.com/package/@ggts-sh/svelte)
 
 Schema: [schema/v1.json](https://ggts.sh/schema/v1.json) · Docs:
-[ggts.sh](https://ggts.sh/) · Repo:
-[github.com/ggts-sh/ggts](https://github.com/ggts-sh/ggts)
+[ggts.sh](https://ggts.sh/) · [Changelog](https://ggts.sh/guide/changelog) ·
+Repo: [github.com/ggts-sh/ggts](https://github.com/ggts-sh/ggts)
 
 [MIT](https://github.com/ggts-sh/ggts/blob/main/LICENSE) © Liam O'Dea

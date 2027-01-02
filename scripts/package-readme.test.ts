@@ -68,7 +68,36 @@ describe("package README npm front doors", () => {
       expect(markdown).not.toMatch(/planned removal in 0\.13\.0/i);
       expect(markdown).not.toMatch(/removable in 0\.13\.0/i);
     });
+
+    it(`${name}: 1.0-ready copy without Pre-1.0, ggsvelte, possessive ggplot2, stale routes, or banned adverbs`, () => {
+      expect(markdown).not.toMatch(/pre-1\.0/i);
+      expect(markdown).not.toMatch(/ggsvelte/i);
+      expect(markdown).not.toMatch(/ggplot2['’]s/i);
+      expect(markdown).not.toMatch(/ggts\.sh\/(?:roadmap|guide\/lifecycle|guide\/advisories)/);
+      expect(markdown).not.toMatch(
+        /\b(very|really|just|simply|actually|extremely|incredibly|truly|quite|mechanically|explicitly|locally|structurally)\b/i,
+      );
+    });
+
+    it(`${name}: install commands are Bun-first multi-manager`, () => {
+      const shBlocks = fences(markdown).filter((block) => block.language === "sh");
+      const installBlock = shBlocks.find((block) =>
+        /(?:bun add|npm install|pnpm add) /.test(block.source),
+      );
+      expect(installBlock).toBeDefined();
+      expect(installBlock!.source).toMatch(/^bun add /m);
+      expect(installBlock!.source).toContain("npm install");
+      expect(installBlock!.source).toContain("pnpm add");
+      expect(installBlock!.source.indexOf("bun add")).toBeLessThan(
+        installBlock!.source.indexOf("npm install"),
+      );
+    });
   }
+
+  it("skill/SKILL.md avoids possessive ggplot2 wording", () => {
+    const skill = readFileSync(join(PACKAGES, "skill", "SKILL.md"), "utf8");
+    expect(skill).not.toMatch(/ggplot2['’]s/i);
+  });
 
   it("svelte: Svelte fences use child layers, not removed grammar props", () => {
     const svelte = readmes.find((r) => r.name === "svelte")!;

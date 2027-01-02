@@ -24,36 +24,34 @@ export function kyotoChart({ narrow }: { narrow: boolean }) {
     label: narrow ? band.short : band.name,
   }));
 
-  const records = [
-    {
-      year: 1323,
-      bloomDate: "05-04",
-      label: narrow ? "1323 · May 4" : "1323 · May 4, latest on record",
-      labelYear: narrow ? 1300 : 1305,
-      labelDate: "05-07",
-    },
-    {
-      year: 1409,
-      bloomDate: "03-27",
-      label: narrow ? "1409 · Mar 27" : "1409 · March 27, earliest for six centuries",
-      labelYear: narrow ? 1396 : 1400,
-      labelDate: "03-22",
-    },
-    {
-      year: 2023,
-      bloomDate: "03-25",
-      label: narrow ? "2023 · Mar 25" : "2023 · March 25,",
-      labelYear: narrow ? 2005 : 2016,
-      labelDate: "03-20",
-    },
-  ];
+  const latest = {
+    year: 1323,
+    bloomDate: "05-04",
+    label: narrow ? "1323 · May 4" : "1323 · May 4, latest on record",
+    labelYear: narrow ? 1300 : 1305,
+    labelDate: "05-07",
+  };
+  const earliest = {
+    year: 1409,
+    bloomDate: "03-27",
+    label: narrow ? "1409 · Mar 27" : "1409 · March 27, earliest for six centuries",
+    labelYear: narrow ? 1396 : 1400,
+    labelDate: "03-22",
+  };
+  const recent = {
+    year: 2023,
+    bloomDate: "03-25",
+    label: narrow ? "2023 · Mar 25" : "2023 · March 25,",
+    labelYear: narrow ? 2005 : 2016,
+    labelDate: "03-20",
+  };
+  const records = [latest, earliest, recent];
   const recordSecondLine = [
     { labelYear: 2016, labelDate: "03-20", label: "earliest in 1,200 years" },
   ];
   const baselineLabel = [
     { year: 812, bloomDate: "04-15", label: narrow ? "median" : "pre-industrial median" },
   ];
-  const [latest, earliest, recent] = records;
   const ringLatest = [{ year: latest.year, bloomDate: latest.bloomDate }];
   const ringEarliest = [{ year: earliest.year, bloomDate: earliest.bloomDate }];
   const recordRecent = [{ year: recent.year, bloomDate: recent.bloomDate }];

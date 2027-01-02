@@ -19,7 +19,9 @@ npm-check-updates) tell you when the bundled skill in your repo is stale.
 ## Install
 
 ```sh
-npm install --save-dev --save-exact @ggts-sh/skill @ggts-sh/cli
+bun add --dev --exact @ggts-sh/skill @ggts-sh/cli
+# npm install --save-dev --save-exact @ggts-sh/skill @ggts-sh/cli
+# pnpm add --save-dev --save-exact @ggts-sh/skill @ggts-sh/cli
 ```
 
 The package root **is** the skill directory: `SKILL.md` sits next to this

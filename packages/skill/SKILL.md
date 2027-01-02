@@ -5,8 +5,9 @@ description: Build data visualizations with ggts, a grammar-of-graphics charting
 
 # ggts
 
-ggplot2’s layered grammar for TypeScript, with headless rendering and React
-and Svelte adapters. A chart spec carries the same grammar between surfaces.
+ggts is a fast agent-native implementation of the grammar of graphics in
+TypeScript, inspired by ggplot2, with headless rendering and React and Svelte
+adapters. A chart spec carries the same grammar between surfaces.
 
 ## Outside ggts
 

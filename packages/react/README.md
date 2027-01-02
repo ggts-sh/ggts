@@ -2,10 +2,12 @@
 
 React DOM adapter for ggts. ggplot2-named components
 (`GGPlot`, `GeomPoint`, `ScaleXLog10`, `ThemeMinimal`, …) over the
-framework-agnostic `@ggts-sh/core` pipeline. Pre-1.0.
+framework-agnostic `@ggts-sh/core` pipeline.
 
 ```sh
-npm install @ggts-sh/react @ggts-sh/core
+bun add @ggts-sh/react @ggts-sh/core
+# npm install @ggts-sh/react @ggts-sh/core
+# pnpm add @ggts-sh/react @ggts-sh/core
 ```
 
 Peers: `react` and `react-dom` ^18.2 or ^19. Does not depend on
@@ -48,15 +50,15 @@ export default function CarsChart() {
 ```
 
 Children are declaration-only: they register into the plot and render
-nothing themselves. You can also pass a `spec` from `gg()`, or `data` /
-`aes` / `layers` as props. `spec` wins.
+nothing themselves. Pass a `spec` from `gg()`, or pass `data` / `aes` /
+`layers` as props. `spec` wins.
 
 Use a ref for `resetScales()`, `setZoom()`, `exportSvg()`, and `exportPng()`.
 Both export methods are async (return promises) and load `@ggts-sh/core/export`
 on demand. Exports accept optional `width` and `height`; PNG also accepts
 `scale` (default `2`). Both omit interaction chrome and elements marked
 `data-export-exclude`.
-Specialty geoms still need their family `register*` (or `registerAll`) when you
+Specialty geoms require their family `register*` (or `registerAll`) when you
 override `stat`. Temporal scale children import `@ggts-sh/core/temporal`.
 
 ## Smaller bundles: the lean entry
