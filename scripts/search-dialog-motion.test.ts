@@ -2,7 +2,7 @@
  * Click-opened search is a centered modal on wide viewports and opacity-only
  * on the full-viewport mobile dialog. Tokens and discrete display must exist.
  */
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { describe, expect, it } from "bun:test";
@@ -10,7 +10,9 @@ import { describe, expect, it } from "bun:test";
 const ROOT = join(import.meta.dir, "..");
 const TOKENS = join(ROOT, "apps/docs/src/styles/tokens.css");
 const SEARCH = join(ROOT, "apps/docs/src/lib/components/SiteSearch.svelte");
-const DESIGN = join(ROOT, "DESIGN.md");
+const SITE_DESIGN = join(ROOT, "docs/site-design.md");
+const CHART_DESIGN = join(ROOT, "docs/chart-design.md");
+const OLD_DESIGN = join(ROOT, "DESIGN.md");
 
 function styleBlock(source: string): string {
   const match = source.match(/<style[^>]*>([\s\S]*?)<\/style>/);
@@ -20,7 +22,7 @@ function styleBlock(source: string): string {
 describe("search dialog motion", () => {
   const tokens = readFileSync(TOKENS, "utf8");
   const css = styleBlock(readFileSync(SEARCH, "utf8"));
-  const design = readFileSync(DESIGN, "utf8");
+  const siteDesign = readFileSync(SITE_DESIGN, "utf8");
 
   it("defines modal enter/exit duration tokens", () => {
     expect(tokens).toMatch(/--site-duration-modal-enter\s*:\s*200ms/);
@@ -45,8 +47,10 @@ describe("search dialog motion", () => {
     expect(mobile).not.toMatch(/scale\(0\.97\)/);
   });
 
-  it("names click-opened search in the DESIGN.md motion allowlist", () => {
-    expect(design).toMatch(/click-opened search/i);
-    expect(design).toMatch(/full-viewport/);
+  it("names click-opened search in the docs/site-design.md motion allowlist", () => {
+    expect(existsSync(OLD_DESIGN)).toBe(false);
+    expect(existsSync(CHART_DESIGN)).toBe(true);
+    expect(siteDesign).toMatch(/click-opened search/i);
+    expect(siteDesign).toMatch(/full-viewport/);
   });
 });

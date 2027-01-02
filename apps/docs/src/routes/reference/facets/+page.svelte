@@ -57,28 +57,30 @@
 </script>
 
 {#snippet options(rows: readonly FacetOption[], label: string)}
-  <table aria-label={label}>
-    <thead>
-      <tr>
-        <th scope="col">Name</th>
-        <th scope="col">Value</th>
-        <th scope="col">Default</th>
-        <th scope="col">Effect</th>
-      </tr>
-    </thead>
-    <tbody>
-      {#each rows as { name, value, fallback, description } (name)}
+  <div class="table-wrap">
+    <table aria-label={label}>
+      <thead>
         <tr>
-          <td><code>{name}</code></td>
-          <td><code>{value}</code></td>
-          <td
-            >{#if fallback}<code>{fallback}</code>{/if}</td
-          >
-          <td>{description}</td>
+          <th scope="col">Name</th>
+          <th scope="col">Value</th>
+          <th scope="col">Default</th>
+          <th scope="col">Effect</th>
         </tr>
-      {/each}
-    </tbody>
-  </table>
+      </thead>
+      <tbody>
+        {#each rows as { name, value, fallback, description } (name)}
+          <tr>
+            <td><code>{name}</code></td>
+            <td><code>{value}</code></td>
+            <td
+              >{#if fallback}<code>{fallback}</code>{:else}—{/if}</td
+            >
+            <td>{description}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+  </div>
 {/snippet}
 
 <article class="prose" aria-labelledby="reference-heading">

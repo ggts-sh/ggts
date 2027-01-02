@@ -37,12 +37,13 @@
   font-size: inherit;
 }
 
-/* A tab panel is the scroller of its code. */
+/* A tab panel is the scroller of its code; copy control lives in the tab bar. */
 .code-tabs pre {
   overflow: visible;
 }
 
-.code-tabs code {
+.code-tabs code,
+.switch-code code {
   padding-right: 1rem;
 }
 
@@ -74,7 +75,7 @@
     transform var(--site-duration-press) var(--site-ease-out);
 }
 
-/* 32px visual, 44px hit region (DESIGN.md hit-region floor). */
+/* 32px visual, 44px hit region (docs/site-design.md hit-region floor). */
 .copy-button::after {
   content: "";
   position: absolute;
@@ -96,11 +97,16 @@
   z-index: 1;
   top: 0;
   right: 0;
+}
+
+.code-block > .copy-button,
+.switch-code-bar > .copy-button {
   width: 2.75rem;
   height: 2.75rem;
 }
 
-.code-block > .copy-button::after {
+.code-block > .copy-button::after,
+.switch-code-bar > .copy-button::after {
   inset: 0;
 }
 
@@ -136,6 +142,12 @@
 .code-block .copy-status {
   top: 0.6rem;
   right: 2.9rem;
+}
+
+/* Keep Copied clear of tab labels in the header bar, including on mobile. */
+.switch-code > .copy-status {
+  right: 0.5rem;
+  bottom: 0.5rem;
 }
 
 /*

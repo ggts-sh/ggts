@@ -31,12 +31,23 @@ export function attachSwitches(node: HTMLElement): () => void {
     if (!(target instanceof HTMLInputElement) || target.type !== "radio") return;
     const { sync } = target.dataset;
     if (sync !== undefined) {
-      for (const input of node.querySelectorAll<HTMLInputElement>(`input[data-sync="${sync}"]`))
+      for (const input of node.querySelectorAll<HTMLInputElement>(
+        `input[data-sync="${CSS.escape(sync)}"]`,
+      ))
         if (input.value === target.value) input.checked = true;
     } else if (node.querySelector(`#${CSS.escape(target.value)}`) !== null) {
       const url = new URL(location.href);
       url.hash = target.value;
       replaceState(url, page.state);
+      const switcher = target.closest<HTMLElement>(".switch:not(.switch-code)");
+      const header = document.querySelector<HTMLElement>(".site-header");
+      if (switcher !== null) {
+        const headerBottom = header?.getBoundingClientRect().bottom ?? 0;
+        const delta = switcher.getBoundingClientRect().top - headerBottom;
+        if (delta < -1) {
+          window.scrollTo({ top: Math.max(0, window.scrollY + delta), behavior: "instant" });
+        }
+      }
     }
   }
 

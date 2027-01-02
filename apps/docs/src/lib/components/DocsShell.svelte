@@ -62,7 +62,9 @@
   {/if}
 </div>
 
-<div class="docs-layout">
+<div
+  class={["docs-layout", { "docs-layout--reference": owner === "reference" }]}
+>
   <aside id="guide-chapters" class="docs-rail" tabindex="-1">
     <DocsSidebar {owner} {path} />
   </aside>

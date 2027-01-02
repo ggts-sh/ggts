@@ -40,7 +40,7 @@
 
 .site-version {
   padding: 0.2rem 0.45rem;
-  border-radius: 999px;
+  border-radius: var(--site-radius);
   background: var(--site-wash);
   color: var(--site-muted);
   font: 400 0.72rem/1.2 var(--site-code-font);
@@ -298,7 +298,7 @@
 }
 
 .site-footer p {
-  max-width: 22rem;
+  max-width: 26rem;
   margin: 0.35rem 0 0;
   color: var(--site-muted);
   font-size: 0.9rem;
@@ -339,6 +339,14 @@
   gap: clamp(2rem, 4vw, 4rem);
 }
 
+.docs-layout--reference {
+  grid-template-columns: var(--site-sidebar-width) minmax(0, var(--site-reference-max)) minmax(
+      10.5rem,
+      var(--site-contents-width)
+    );
+  gap: clamp(1.5rem, 3vw, 3rem);
+}
+
 .docs-rail,
 .contents-rail {
   min-width: 0;
@@ -361,6 +369,7 @@
 .on-this-page h2 {
   margin: 0 0 0.55rem;
   color: var(--site-ink);
+  font-family: var(--site-font);
   font-size: 0.85rem;
   font-weight: 600;
   letter-spacing: 0;
@@ -506,6 +515,10 @@
 @media (max-width: 74.99rem) {
   .docs-layout {
     grid-template-columns: minmax(0, var(--site-article-max));
+  }
+
+  .docs-layout--reference {
+    grid-template-columns: minmax(0, var(--site-reference-max));
   }
 
   .docs-rail,
@@ -716,7 +729,7 @@
   cursor: pointer;
 }
 
-/* 36px visual height, 44px hit height (DESIGN.md hit-region floor). */
+/* 36px visual height, 44px hit height (docs/site-design.md hit-region floor). */
 .bench-tabs-trigger::after {
   content: "";
   position: absolute;

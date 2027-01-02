@@ -1,7 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
 import { EXAMPLE_TASKS, EXAMPLES } from "../../examples/manifest.js";
-import { contrastRatio } from "./helpers/contrast";
 import { waitForHydration } from "./helpers/hydration";
 
 for (const [route, name] of [
@@ -73,15 +72,25 @@ for (const colorScheme of ["light", "dark"] as const) {
     [1440, 900],
     [375, 812],
   ] as const) {
-    test(`each gallery card is distinct from the ${colorScheme} page at ${String(width)} px`, async ({
+    test(`each gallery card uses a quiet hairline border on the ${colorScheme} page at ${String(width)} px`, async ({
       page,
     }) => {
       await page.emulateMedia({ colorScheme });
       await page.setViewportSize({ width, height });
       await page.goto("/examples");
-      const found = await cards(page).evaluateAll((links) => {
-        const pageColor = getComputedStyle(document.body).backgroundColor;
-        return Promise.all(
+      const tokens = await page.evaluate(() => {
+        const probe = (name: string) => {
+          const el = document.createElement("div");
+          el.style.borderTopColor = `var(${name})`;
+          document.body.append(el);
+          const color = getComputedStyle(el).borderTopColor;
+          el.remove();
+          return color;
+        };
+        return { line: probe("--site-line"), controlLine: probe("--site-control-line") };
+      });
+      const found = await cards(page).evaluateAll((links) =>
+        Promise.all(
           links.map(async (link) => {
             const image = link.querySelector("img")!;
             image.loading = "eager";
@@ -94,19 +103,21 @@ for (const colorScheme of ["light", "dark"] as const) {
             const [card, box] = [link.getBoundingClientRect(), image.getBoundingClientRect()];
             return {
               name: link.textContent.trim(),
-              pageColor,
               border: getComputedStyle(link).borderTopColor,
+              borderWidth: getComputedStyle(link).borderTopWidth,
               // The card continues the paper of the chart.
               samePaper: getComputedStyle(frame).backgroundColor === `rgb(${corner})`,
               margin: Math.min(box.left - card.left, card.right - box.right, box.top - card.top),
               overflow: document.documentElement.scrollWidth - window.innerWidth,
             };
           }),
-        );
-      });
+        ),
+      );
       expect(found).toHaveLength(EXAMPLES.length);
       for (const card of found) {
-        expect(contrastRatio(card.border, card.pageColor), card.name).toBeGreaterThanOrEqual(3);
+        expect(card.borderWidth, card.name).toBe("1px");
+        expect(card.border, card.name).toBe(tokens.line);
+        expect(card.border, card.name).not.toBe(tokens.controlLine);
         expect(card.samePaper, card.name).toBe(true);
         expect(card.margin, card.name).toBeGreaterThanOrEqual(8);
         expect(card.overflow, card.name).toBeLessThanOrEqual(0);

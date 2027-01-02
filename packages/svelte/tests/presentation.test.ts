@@ -26,7 +26,7 @@ function pointer(capture: Element, type: "pointerdown" | "pointermove", x: numbe
   );
 }
 
-describe("DESIGN.md interaction presentation", () => {
+describe("docs/chart-design.md interaction presentation", () => {
   it("exposes theme-role variables on plot root without mounting a tool rail", () => {
     const { container } = render(GGPlot, {
       data: rows,

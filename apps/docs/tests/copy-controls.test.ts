@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import CodeTabs from "$lib/CodeTabs.svelte";
-import { promptCalloutHtml } from "../src/lib/code-block.js";
+import { codeSwitchHtml, promptCalloutHtml } from "../src/lib/code-block.js";
 import CopyCode from "$lib/components/CopyCode.svelte";
 import { attachCopyControls } from "../src/lib/copy-controls.js";
 
@@ -109,6 +109,36 @@ describe("copy controls", () => {
     await vi.waitFor(() => {
       expect(document.querySelector('[role="tabpanel"]')?.textContent).toContain("const b");
     });
+    button.click();
+    await vi.waitFor(() => {
+      expect(written).toEqual(["const b = 2;"]);
+    });
+  });
+
+  it("copies the checked radio panel of a switch-code block", async () => {
+    const written: string[] = [];
+    const { button } = setup(
+      () => {
+        const node = document.createElement("div");
+        node.innerHTML = codeSwitchHtml(
+          "lang-test",
+          "Language",
+          [
+            { value: "tsx", label: "React", language: "tsx", code: "const a = 1;" },
+            { value: "svelte", label: "Svelte", language: "svelte", code: "const b = 2;" },
+          ],
+          "language",
+        );
+        document.body.append(node);
+        return node;
+      },
+      (text) => {
+        written.push(text);
+        return Promise.resolve();
+      },
+    );
+    const radios = document.querySelectorAll<HTMLInputElement>('input[name="lang-test"]');
+    radios[1].checked = true;
     button.click();
     await vi.waitFor(() => {
       expect(written).toEqual(["const b = 2;"]);

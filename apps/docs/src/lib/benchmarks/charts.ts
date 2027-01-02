@@ -33,19 +33,19 @@ interface BenchmarkColors {
  */
 export const BENCHMARK_COLORS: Readonly<Record<BenchmarkMode, BenchmarkColors>> = {
   light: {
-    paper: "#ffffff",
-    frame: "#e3e0d8",
-    ink: "#1d2530",
-    mutedInk: "#565f6b",
-    subject: "#3558b8",
+    paper: "#fcfbf8",
+    frame: "#dedad0",
+    ink: "#1c2026",
+    mutedInk: "#545b66",
+    subject: "#0f6b7a",
     peer: "#cbc8bf",
   },
   dark: {
-    paper: "#1e2126",
-    frame: "#32363d",
-    ink: "#eceae5",
-    mutedInk: "#a9adb5",
-    subject: "#8fabf5",
+    paper: "#1d2026",
+    frame: "#30353d",
+    ink: "#edebe6",
+    mutedInk: "#a8aeb7",
+    subject: "#5cc2d1",
     peer: "#555b65",
   },
 };
@@ -56,7 +56,7 @@ export const BENCHMARK_COLORS: Readonly<Record<BenchmarkMode, BenchmarkColors>> 
  * make the visible space the same on all four sides.
  */
 const FRAME_INSET = { top: 16, right: 8, bottom: 0, left: 18 };
-const FRAME_RADIUS = 8;
+const FRAME_RADIUS = 2;
 /** Space between a bar and the text on each side of it. */
 const LABEL_GAP = 7;
 /** Space after the longest value label; in the grid, the next panel starts there. */

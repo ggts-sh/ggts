@@ -58,13 +58,18 @@ describe("renderMarkdown", () => {
     expect(html).not.toMatch(/<pre|<code/);
   });
 
-  it("renders a table with a header row, and keeps an escaped pipe in a cell", () => {
-    const html = renderMarkdown("| R | ggts |\n| --- | --- |\n| `a \\| b` | [c](/c) |", "/docs");
-    expect(html).toContain(
+  it("wraps tables in a scroll container and marks only comparison tables", () => {
+    const compare = renderMarkdown("| R | ggts |\n| --- | --- |\n| `a \\| b` | [c](/c) |", "/docs");
+    expect(compare).toContain('<div class="table-wrap"><table class="table-compare">');
+    expect(compare).toContain(
       '<thead><tr><th scope="col">R</th><th scope="col">ggts</th></tr></thead>',
     );
-    expect(html).toContain("<td><code>a | b</code></td>");
-    expect(html).toContain('<td><a href="/docs/c">c</a></td>');
+    expect(compare).toContain("<td><code>a | b</code></td>");
+    expect(compare).toContain('<td><a href="/docs/c">c</a></td>');
+
+    const kv = renderMarkdown("| Exit code | Meaning |\n| --- | --- |\n| `0` | Success |");
+    expect(kv).toContain('<div class="table-wrap"><table>');
+    expect(kv).not.toContain("table-compare");
   });
 
   it("gives an install fence one command for each package manager, with bun first", () => {
@@ -92,11 +97,16 @@ describe("renderMarkdown", () => {
     expect(html.indexOf('<h2 id="after">')).toBeGreaterThan(html.lastIndexOf("</section>"));
   });
 
-  it("renders a code group with one option for each language", () => {
+  it("renders a synced code group with one copy control in the tab bar", () => {
     const html = renderMarkdown(":::code\n```r\nx\n```\n```tsx\ny\n```\n:::");
     expect(html).toContain('role="radiogroup" aria-label="Language"');
-    expect(html).toMatch(/value="r" checked>.*R ggplot2/);
-    expect(html).toMatch(/value="tsx">.*React/);
+    expect(html).toContain('class="switch switch-code" data-copy-block');
+    expect(html).toContain('<div class="switch-code-bar">');
+    expect(html).toContain('<div class="switch-code-panels">');
+    expect(html).toMatch(/value="r" data-sync="language" checked>.*R ggplot2/);
+    expect(html).toMatch(/value="tsx" data-sync="language">.*React/);
+    expect(html.match(/<button type="button"[^>]*aria-label="Copy code"/g)).toHaveLength(1);
+    expect(html.match(/role="status"/g)).toHaveLength(1);
     expect(html.match(/<pre /g)).toHaveLength(2);
   });
 
