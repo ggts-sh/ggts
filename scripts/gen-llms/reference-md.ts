@@ -49,7 +49,7 @@ export const REFERENCE_SECTION_SLUGS = [
   "schema",
 ] as const;
 
-export type ReferenceSectionSlug = (typeof REFERENCE_SECTION_SLUGS)[number];
+type ReferenceSectionSlug = (typeof REFERENCE_SECTION_SLUGS)[number];
 
 export function buildReferenceIndexMarkdown(canonicalBase: string): string {
   const lines = [

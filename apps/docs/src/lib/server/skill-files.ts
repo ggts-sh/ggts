@@ -10,4 +10,4 @@ const skillSources = import.meta.glob<string>(
 /** SKILL.md sorts first because uppercase letters come before lowercase letters. */
 export const SKILL_FILES: readonly SkillFile[] = Object.keys(skillSources)
   .toSorted()
-  .map((path) => ({ path: path.slice(SKILL_DIR.length), markdown: skillSources[path]! }));
+  .map((path) => ({ path: path.slice(SKILL_DIR.length), markdown: skillSources[path] }));

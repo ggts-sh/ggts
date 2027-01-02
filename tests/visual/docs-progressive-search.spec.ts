@@ -117,7 +117,13 @@ test("a guide has a Markdown copy, and Copy for AI writes it to the clipboard", 
   expect(response.ok()).toBe(true);
   const markdown = await response.text();
   expect(markdown).toMatch(/^# Scales and guides\n/);
-  expect(markdown).toContain("/schema/v1.json)");
+  expect(markdown).toContain("/skill/");
+  expect(markdown).toContain("/llms.txt");
+  expect(markdown).not.toContain("/schema/v1.json)");
+
+  const agentsResponse = await page.request.get("/guide/agents.md");
+  expect(agentsResponse.ok()).toBe(true);
+  expect(await agentsResponse.text()).toContain("/schema/v1.json");
 
   await page.getByRole("button", { name: "Copy for AI" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Copied" })).toBeVisible();
