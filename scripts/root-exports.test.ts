@@ -9,31 +9,16 @@ import { join } from "node:path";
 
 const PACKAGES = join(import.meta.dir, "..", "packages");
 
-/** Value names in `export { … }` lists of a barrel. The Svelte barrel imports components, so Bun cannot load it. */
-function exportedValueNames(file: string): string[] {
+/** Names in the `export { … }` lists of a barrel (plus `export type { … }` unless `valuesOnly`). The Svelte barrel imports components, so Bun cannot load it. */
+function exportedNames(file: string, { valuesOnly = false } = {}): string[] {
   const source = readFileSync(join(PACKAGES, file), "utf8");
-  return [...source.matchAll(/^export \{([^}]*)\}/gm)].flatMap((match) =>
+  const pattern = valuesOnly ? /^export \{([^}]*)\}/gm : /^export (?:type )?\{([^}]*)\}/gm;
+  return [...source.matchAll(pattern)].flatMap((match) =>
     match[1]!
       .split(",")
       .map((name) => name.trim())
-      .filter((name) => name !== "" && !name.startsWith("type "))
-      .map((name) => name.replace(/^.* as /, "")),
-  );
-}
-
-/** Names in the `export { … }` and `export type { … }` lists of a barrel. */
-function exportedNames(file: string): string[] {
-  const source = readFileSync(join(PACKAGES, file), "utf8");
-  return [...source.matchAll(/^export (?:type )?\{([^}]*)\}/gm)].flatMap((match) =>
-    match[1]!
-      .split(",")
-      .map((name) =>
-        name
-          .trim()
-          .replace(/^type /, "")
-          .replace(/^.* as /, ""),
-      )
-      .filter((name) => name !== ""),
+      .filter((name) => name !== "" && (!valuesOnly || !name.startsWith("type ")))
+      .map((name) => (valuesOnly ? name : name.replace(/^type /, "")).replace(/^.* as /, "")),
   );
 }
 
@@ -87,10 +72,10 @@ describe("root entry points", () => {
   });
 
   it("exports the same Coord* components from React and Svelte lean barrels", () => {
-    const reactCoords = exportedValueNames("react/src/lean.ts")
+    const reactCoords = exportedNames("react/src/lean.ts", { valuesOnly: true })
       .filter((name) => name.startsWith("Coord"))
       .toSorted();
-    const svelteCoords = exportedValueNames("svelte/src/lib/lean.ts")
+    const svelteCoords = exportedNames("svelte/src/lib/lean.ts", { valuesOnly: true })
       .filter((name) => name.startsWith("Coord"))
       .toSorted();
     expect(reactCoords).toEqual(svelteCoords);
@@ -105,9 +90,11 @@ describe("root entry points", () => {
       "CoordSf",
       "CoordTransform",
     ]);
-    expect(readFileSync(join(PACKAGES, "react/src/index.ts"), "utf8")).toContain(
-      'export * from "./lean.js";',
-    );
+    for (const entry of ["react/src/index.ts", "svelte/src/lib/index.ts"]) {
+      expect(readFileSync(join(PACKAGES, entry), "utf8"), entry).toContain(
+        'export * from "./lean.js";',
+      );
+    }
   });
 
   it("shares no name with an internal entry", async () => {

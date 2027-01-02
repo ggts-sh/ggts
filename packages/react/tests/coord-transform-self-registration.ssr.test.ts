@@ -34,8 +34,7 @@ describe("React coord-transform component self-registration (SSR)", () => {
     expect(html).toContain("gg-plot-root");
     const cx = circleCx(html);
     expect(cx).toHaveLength(3);
-    const [x1, x10, x100] = cx as [number, number, number];
-    const ratio = (x10 - x1) / (x100 - x1);
+    const ratio = (cx[1]! - cx[0]!) / (cx[2]! - cx[0]!);
     expect(ratio).toBeCloseTo(0.5, 2);
   });
 });
