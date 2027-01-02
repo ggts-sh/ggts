@@ -2,7 +2,7 @@
  * Packed consumer compatibility harness — pack publishable packages, write a
  * clean SvelteKit fixture, install, check, and build.
  *
- * Pure planning: consumer-compat-plan.ts. Fixtures: consumer-compat-fixture.ts.
+ * Command planning: consumer-compat-plan.ts. Fixtures: consumer-compat-fixture.ts.
  */
 import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -57,7 +57,7 @@ export function formatCommandFailure(
     const code =
       "code" in result.error &&
       (typeof result.error.code === "string" || typeof result.error.code === "number")
-        ? `${result.error.code}`
+        ? String(result.error.code)
         : undefined;
     details.push(
       code === undefined
@@ -70,6 +70,20 @@ export function formatCommandFailure(
     details.push(`signal ${result.signal}`);
   }
   return `${label} failed (${details.join(", ")}) for ${invocation.command} ${JSON.stringify(invocation.args)}`;
+}
+
+function assertCommandSucceeded(
+  label: string,
+  invocation: { readonly command: string; readonly args: readonly string[] },
+  result: {
+    readonly status: number | null;
+    readonly signal?: NodeJS.Signals | null;
+    readonly error?: Error;
+  },
+): void {
+  if (result.error === undefined && result.status === 0) return;
+  const message = formatCommandFailure(label, invocation, result);
+  throw new Error(message, result.error === undefined ? undefined : { cause: result.error });
 }
 
 function runCommand(
@@ -109,9 +123,7 @@ async function run(consumer: string, step: CommandStep, cwd: string, root: strin
   console.log(`consumer-compat (${consumer}): ${step.label}`);
   if (result.stdout && step.expect === undefined) process.stdout.write(result.stdout);
   if (result.stderr) process.stderr.write(result.stderr);
-  if (result.error !== undefined || result.status !== 0) {
-    throw new Error(formatCommandFailure(`${consumer}: ${step.label}`, invocation, result));
-  }
+  assertCommandSucceeded(`${consumer}: ${step.label}`, invocation, result);
   if (step.expect !== undefined && !result.stdout.includes(step.expect)) {
     throw new Error(
       `${consumer}: ${step.label} output did not include ${JSON.stringify(step.expect)}`,
@@ -136,9 +148,7 @@ function verifyPackageManagerVersion(
     shell: false,
   });
   if (result.stderr) process.stderr.write(result.stderr);
-  if (result.error !== undefined || result.status !== 0) {
-    throw new Error(formatCommandFailure(`${packageManager} version check`, invocation, result));
-  }
+  assertCommandSucceeded(`${packageManager} version check`, invocation, result);
   const actualVersion = result.stdout.trim();
   if (
     expectedVersion !== undefined &&
@@ -174,11 +184,7 @@ function pack(root: string, artifacts: string): string[] {
       stdio: "inherit",
       shell: false,
     });
-    if (result.error !== undefined || result.status !== 0) {
-      throw new Error(
-        formatCommandFailure(`packing packages/${packageDirectory}`, invocation, result),
-      );
-    }
+    assertCommandSucceeded(`packing packages/${packageDirectory}`, invocation, result);
   }
   const tarballs = packageTarballNames(versions).map((name) => join(artifacts, name));
   for (const tarball of tarballs) {

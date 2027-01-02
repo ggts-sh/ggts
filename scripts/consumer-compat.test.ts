@@ -60,17 +60,18 @@ describe("packed consumer compatibility harness", () => {
 
   test("packs through node and npm-cli.js on Windows while preserving spaces and Unicode", () => {
     const nodeDir = "C:\\Program Files\\nodejs";
+    const nodeExe = `${nodeDir}\\node.exe`;
     const npmCmd = `${nodeDir}\\npm.cmd`;
     const npmCli = `${nodeDir}\\node_modules\\npm\\bin\\npm-cli.js`;
     const artifacts = "C:\\temp\\packed artifacts ü";
-    const existing = new Set([npmCmd, npmCli]);
+    const existing = new Set([nodeExe, npmCmd, npmCli]);
     expect(
       packagePackInvocation(artifacts, "win32", {
         envPath: nodeDir,
         fileExists: (path) => existing.has(path),
       }),
     ).toEqual({
-      command: "node",
+      command: nodeExe,
       args: [npmCli, "pack", ".", "--pack-destination", artifacts, "--ignore-scripts", "--silent"],
     });
   });
@@ -101,14 +102,37 @@ describe("packed consumer compatibility harness", () => {
     });
   });
 
-  test("invokes npm-cli.js through node on Windows without a shell", () => {
+  test("invokes npm-cli.js through sibling node.exe on Windows and skips relative PATH entries", () => {
     const nodeDir = "C:\\hostedtoolcache\\windows\\node\\24.11.0\\x64";
+    const nodeExe = `${nodeDir}\\node.exe`;
     const npmCmd = `${nodeDir}\\npm.cmd`;
     const npmCli = `${nodeDir}\\node_modules\\npm\\bin\\npm-cli.js`;
+    const existing = new Set([
+      "relative\\node\\npm.cmd",
+      "relative\\node\\node_modules\\npm\\bin\\npm-cli.js",
+      nodeExe,
+      npmCmd,
+      npmCli,
+    ]);
+    expect(
+      commandInvocation("npm", ["--version"], "D:\\repo", "win32", {
+        envPath: `relative\\node;C:\\empty;"${nodeDir}"`,
+        fileExists: (path) => existing.has(path),
+      }),
+    ).toEqual({
+      command: nodeExe,
+      args: [npmCli, "--version"],
+    });
+  });
+
+  test("falls back to bare node when npm.cmd and npm-cli.js lack a sibling node.exe", () => {
+    const globalNpmDir = "C:\\Users\\runner\\AppData\\Roaming\\npm";
+    const npmCmd = `${globalNpmDir}\\npm.cmd`;
+    const npmCli = `${globalNpmDir}\\node_modules\\npm\\bin\\npm-cli.js`;
     const existing = new Set([npmCmd, npmCli]);
     expect(
       commandInvocation("npm", ["--version"], "D:\\repo", "win32", {
-        envPath: `C:\\empty;"${nodeDir}"`,
+        envPath: globalNpmDir,
         fileExists: (path) => existing.has(path),
       }),
     ).toEqual({
@@ -147,6 +171,13 @@ describe("packed consumer compatibility harness", () => {
     ).toBe(
       'packing packages/spec failed (error EINVAL: spawn EINVAL, exit null) for npm.cmd ["pack",".","--pack-destination","C:\\\\packed artifacts"]',
     );
+    expect(
+      formatCommandFailure(
+        "packing packages/spec",
+        { command: "npm.cmd", args: ["pack"] },
+        { status: null, error: new Error("cannot start") },
+      ),
+    ).toBe('packing packages/spec failed (error: cannot start, exit null) for npm.cmd ["pack"]');
     expect(
       formatCommandFailure(
         "npm version check",

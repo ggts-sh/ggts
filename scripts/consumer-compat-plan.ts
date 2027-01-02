@@ -1,5 +1,5 @@
 /**
- * Pure packed-consumer command planning (package managers, pack/install steps).
+ * Packed-consumer command planning (package managers, pack/install steps).
  * Fixture templates: consumer-compat-fixture.ts. CLI harness: consumer-compat.ts.
  */
 import { existsSync } from "node:fs";
@@ -71,7 +71,12 @@ export interface CommandInvocationOptions {
   readonly fileExists?: (path: string) => boolean;
 }
 
-function resolveWindowsNpmCli(options?: CommandInvocationOptions): string | undefined {
+interface WindowsNpmResolution {
+  readonly node: string;
+  readonly cli: string;
+}
+
+function resolveWindowsNpm(options?: CommandInvocationOptions): WindowsNpmResolution | undefined {
   const envPath = options?.envPath ?? process.env["PATH"] ?? process.env["Path"] ?? "";
   const fileExists = options?.fileExists ?? existsSync;
   for (const rawEntry of envPath.split(";")) {
@@ -79,10 +84,12 @@ function resolveWindowsNpmCli(options?: CommandInvocationOptions): string | unde
       .trim()
       .replace(/^"(.*)"$/, "$1")
       .trim();
-    if (entry.length === 0) continue;
+    if (entry.length === 0 || !win32.isAbsolute(entry)) continue;
     if (!fileExists(win32.join(entry, "npm.cmd"))) continue;
-    const npmCli = win32.join(entry, "node_modules", "npm", "bin", "npm-cli.js");
-    return fileExists(npmCli) ? npmCli : undefined;
+    const cli = win32.join(entry, "node_modules", "npm", "bin", "npm-cli.js");
+    if (!fileExists(cli)) return undefined;
+    const nodeExe = win32.join(entry, "node.exe");
+    return { node: fileExists(nodeExe) ? nodeExe : "node", cli };
   }
   return undefined;
 }
@@ -101,9 +108,9 @@ export function commandInvocation(
     };
   }
   if (command === "npm" && platform === "win32") {
-    const npmCli = resolveWindowsNpmCli(options);
-    if (npmCli !== undefined) {
-      return { command: "node", args: [npmCli, ...args] };
+    const npm = resolveWindowsNpm(options);
+    if (npm !== undefined) {
+      return { command: npm.node, args: [npm.cli, ...args] };
     }
   }
   return { command: commandExecutable(command, platform), args };
