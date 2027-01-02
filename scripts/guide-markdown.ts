@@ -76,11 +76,32 @@ export interface MarkdownHeading {
   title: string;
 }
 
+function openFence(line: string): { length: number; close: RegExp } | undefined {
+  const match = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+  if (match === null) return undefined;
+  const [, marker = "", info = ""] = match;
+  if (marker.startsWith("`") && info.includes("`")) return undefined;
+  return {
+    length: marker.length,
+    close: new RegExp(`^ {0,3}${marker[0]!}{${String(marker.length)},}\\s*$`),
+  };
+}
+
 /** Extract the exact heading ids used by renderMarkdown for page navigation. */
 export function extractMarkdownHeadings(md: string): MarkdownHeading[] {
   const headingId = createHeadingId();
   const headings: MarkdownHeading[] = [];
+  let fence: { close: RegExp } | undefined;
   for (const line of md.split("\n")) {
+    if (fence !== undefined) {
+      if (fence.close.test(line)) fence = undefined;
+      continue;
+    }
+    const opened = openFence(line);
+    if (opened !== undefined) {
+      fence = opened;
+      continue;
+    }
     const heading = /^(#{1,4}) (.*)$/.exec(line);
     if (heading === null) continue;
     const { title } = splitHeading(heading[2]!);
@@ -146,8 +167,8 @@ function closingLine(lines: readonly string[], start: number, marker: string): n
   throw new Error(`Not closed: ${lines[start]!}`);
 }
 
-function fenceLanguage(line: string): string {
-  const [language = ""] = line.slice(3).trim().split(/\s+/);
+function fenceLanguage(line: string, markerLength = 3): string {
+  const [language = ""] = line.slice(markerLength).trim().split(/\s+/);
   return /^[a-z0-9-]*$/i.test(language) ? language : "";
 }
 
@@ -285,10 +306,19 @@ function blocksHtml(
     const line = lines[index]!;
     const [, marks, heading] = /^(#{1,4}) (.*)$/.exec(line) ?? [];
     const [, directive, argument = ""] = /^:::(\w*)\s*(.*)$/.exec(line) ?? [];
-    if (line.startsWith("```")) {
+    const opened = openFence(line);
+    if (opened !== undefined) {
       flush();
-      const end = closingLine(lines, index, "```");
-      html.push(fenceHtml(fenceLanguage(line), lines.slice(index + 1, end).join("\n"), page));
+      let end = index + 1;
+      while (end < lines.length && !opened.close.test(lines[end]!)) end += 1;
+      if (end === lines.length) throw new Error(`Not closed: ${line}`);
+      html.push(
+        fenceHtml(
+          fenceLanguage(line.trimStart(), opened.length),
+          lines.slice(index + 1, end).join("\n"),
+          page,
+        ),
+      );
       index = end;
     } else if (directive === "chart") {
       flush();

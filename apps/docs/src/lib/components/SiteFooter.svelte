@@ -28,7 +28,6 @@
       </ul>
       <ul>
         <li><a href={`${base}/guide/changelog`}>Changelog</a></li>
-        <li><a href={`${base}/roadmap`}>Roadmap</a></li>
         <li><a href={`${base}/llms.txt`}>llms.txt</a></li>
         <li><a href={`${base}/schema/v1.json`}>Schema</a></li>
         <li><a href={repository} rel="external">GitHub</a></li>

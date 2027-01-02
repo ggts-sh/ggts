@@ -11,7 +11,6 @@ export const requiredPages = [
   "guide/interaction-reference.html",
   "guide/changelog.html",
   "guide/upgrading.html",
-  "roadmap.html",
   "themes.html",
   "palettes.html",
   "reference/interactions.html",

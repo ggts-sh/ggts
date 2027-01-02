@@ -63,8 +63,13 @@ describe("llms surfaces", () => {
     expect(txt).toContain("(https://ggts.sh/llms-full.txt)");
     expect(txt).toContain("(https://ggts.sh/skill/SKILL.md)");
     expect(txt).not.toMatch(/https:\/\/github\.com\/ggts-sh\/ggts\/blob\//);
-    for (const page of GUIDE_PAGES)
-      expect(txt).toContain(`(https://ggts.sh/guide/${page.slug}.md)`);
+    for (const page of GUIDE_PAGES) {
+      if (page.slug === "upgrading") {
+        expect(txt).not.toContain("(https://ggts.sh/guide/upgrading.md)");
+      } else {
+        expect(txt).toContain(`(https://ggts.sh/guide/${page.slug}.md)`);
+      }
+    }
     expect(txt).toContain("(https://ggts.sh/reference.md)");
     for (const group of NAVIGATION.reference) {
       for (const entry of group.entries) {

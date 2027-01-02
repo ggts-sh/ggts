@@ -140,7 +140,9 @@ export function buildLlmsIndex(
     "",
     "## Guides",
     "",
-    ...pages.map((page) => `- [${page.title}](/guide/${page.slug}.md): ${page.description}`),
+    ...pages
+      .filter((page) => page.slug !== "upgrading")
+      .map((page) => `- [${page.title}](/guide/${page.slug}.md): ${page.description}`),
     "",
     "## Reference",
     "",

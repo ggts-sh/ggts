@@ -12,10 +12,12 @@ import {
   validate,
 } from "@ggts-sh/spec";
 
+import { GUIDE_CATALOG } from "../apps/docs/src/lib/catalog/guide.ts";
 import { positionReferenceList } from "../packages/spec/src/position-reference.ts";
 import { STAT_REFERENCE } from "../packages/spec/src/stat-reference.ts";
 import { codeBlocks } from "./guide-code-contract.ts";
 import { guideMarkdown } from "./guide-files.ts";
+import { extractMarkdownHeadings } from "./guide-markdown.ts";
 
 beforeAll(registerAll);
 
@@ -175,5 +177,70 @@ describe("Interactions", () => {
     expect(callbacks.length).toBeGreaterThan(5);
     const page = guideMarkdown("interactions");
     expect(callbacks.filter((name) => !page.includes(`\`${name}\``))).toEqual([]);
+  });
+});
+
+const CORE_GUIDE_SLUGS = [
+  "statistics-positions",
+  "scales-guides",
+  "temporal-scales",
+  "facets-coordinates",
+  "interactions",
+  "production",
+] as const;
+
+function codeDirectiveLanguages(markdown: string): string[][] {
+  return [...markdown.matchAll(/^:::code\n([\s\S]*?)^:::$/gm)].map((match) =>
+    codeBlocks(match[1]!).map((block) => block.language),
+  );
+}
+
+describe("Core guide contracts", () => {
+  it("orders every :::code group React-first and includes TypeScript on Dates", () => {
+    for (const slug of [...CORE_GUIDE_SLUGS, "interaction-reference"] as const) {
+      const groups = codeDirectiveLanguages(guideMarkdown(slug));
+      expect(groups.length, slug).toBeGreaterThan(0);
+      for (const languages of groups) expect(languages[0], slug).toBe("tsx");
+    }
+    expect(codeDirectiveLanguages(guideMarkdown("temporal-scales"))[0]).toEqual([
+      "tsx",
+      "svelte",
+      "ts",
+    ]);
+  });
+
+  it("matches guide catalog titles to rendered H1s for core guides, reference, and changelog", () => {
+    for (const slug of [...CORE_GUIDE_SLUGS, "interaction-reference", "changelog"] as const) {
+      const entry = GUIDE_CATALOG.find((item) => item.slug === slug);
+      const h1 = extractMarkdownHeadings(guideMarkdown(slug)).find((h) => h.level === 1)?.title;
+      expect<string | undefined>(entry?.title, slug).toBe(h1);
+    }
+  });
+
+  it("uses current terminology, canonical links, and concrete limits", () => {
+    const stats = guideMarkdown("statistics-positions");
+    const temporal = guideMarkdown("temporal-scales");
+    const facets = guideMarkdown("facets-coordinates");
+    const interactions = guideMarkdown("interactions");
+    const reference = guideMarkdown("interaction-reference");
+    const production = guideMarkdown("production");
+
+    for (const slug of CORE_GUIDE_SLUGS) {
+      expect(guideMarkdown(slug), slug).not.toMatch(/\badvisory\b/i);
+    }
+    expect(reference.slice(0, reference.indexOf("## Diagnostics"))).not.toMatch(/\badvisory\b/i);
+    expect(stats).not.toContain("Change the rows without a summary");
+    expect(temporal).not.toContain("In this chart");
+    expect(facets).toContain("64 px");
+    expect(facets).toContain("CoordPolar");
+    expect(facets).toContain("CoordRadial");
+    expect(interactions).not.toContain("/examples/interactions/interval-selection");
+    expect(interactions).toContain("/examples/interaction/brush-zoom");
+    expect(reference).not.toContain("row `key` values");
+    expect(reference).not.toContain("`key` is a field name");
+    expect(reference).not.toContain("The heading id stays");
+    expect(reference).toContain("`identity`");
+    expect(production).toContain("```install ");
+    expect(production).not.toContain("bun add --dev @ggts-sh/cli");
   });
 });

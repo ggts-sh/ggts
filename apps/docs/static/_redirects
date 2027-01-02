@@ -19,6 +19,7 @@
 /guide/compatibility /guide/production 301
 /guide/lifecycle /guide/production 301
 /changelog /guide/changelog 301
+/roadmap /guide/changelog 301
 /interactions /guide/interactions 301
 /interactions/brush-zoom /examples/interaction/brush-zoom 301
 /interactions/facet-intervals /examples/interaction/facet-intervals 301
