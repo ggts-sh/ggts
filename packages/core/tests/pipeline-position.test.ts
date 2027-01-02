@@ -8,7 +8,7 @@ import { aes, gg } from "@ggts-sh/spec";
 
 import { bindLayer } from "../src/pipeline/bind-layer.ts";
 import { buildFrame } from "../src/pipeline/frame.ts";
-import { barSlotKeys } from "../src/pipeline/position-bar.ts";
+import { positionSlotKeys } from "../src/pipeline/position-dodge.ts";
 import { applyPosition } from "../src/pipeline/position.ts";
 import { runPipeline } from "../src/pipeline.ts";
 import { ColumnTable, type CellValue } from "../src/table.ts";
@@ -16,25 +16,25 @@ import type { Advisory, LayerFrame } from "../src/pipeline/types.ts";
 
 const size = { width: 640, height: 400 };
 
-describe("barSlotKeys", () => {
+describe("positionSlotKeys", () => {
   it("prefers band categories, then numeric centers, else null", () => {
     const base = {
       xValues: null as CellValue[] | null,
       xNumeric: null as Float64Array | null,
     };
-    expect(barSlotKeys(fromPartial<LayerFrame>(base))).toBeNull();
-    expect(barSlotKeys(fromPartial<LayerFrame>({ ...base, xValues: ["a", "b"] }))).toEqual([
+    expect(positionSlotKeys(fromPartial<LayerFrame>(base))).toBeNull();
+    expect(positionSlotKeys(fromPartial<LayerFrame>({ ...base, xValues: ["a", "b"] }))).toEqual([
       "a",
       "b",
     ]);
     // Typed categories with colliding labels occupy distinct slots, matching
     // the band scale's typed identity (encodeKey: strings pass through).
-    expect(barSlotKeys(fromPartial<LayerFrame>({ ...base, xValues: [1, "1"] }))).toEqual([
+    expect(positionSlotKeys(fromPartial<LayerFrame>({ ...base, xValues: [1, "1"] }))).toEqual([
       "@n:1",
       "1",
     ]);
     expect(
-      barSlotKeys(fromPartial<LayerFrame>({ ...base, xNumeric: Float64Array.of(1.5, 2.5) })),
+      positionSlotKeys(fromPartial<LayerFrame>({ ...base, xNumeric: Float64Array.of(1.5, 2.5) })),
     ).toEqual([1.5, 2.5]);
   });
 });

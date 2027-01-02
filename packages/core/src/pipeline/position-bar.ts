@@ -1,10 +1,10 @@
 /**
  * Bar-like stack/fill/dodge position adjustments (from zero baseline).
  */
-import { positionDodge, positionStack } from "../positions/positions.js";
-import { encodeKey } from "../scales/state.js";
+import { positionStack } from "../positions/positions.js";
 
 import { TRANSFORMED_ZERO_BASELINE } from "./position-baseline.js";
+import { applyFrameDodge, positionSlotKeys } from "./position-dodge.js";
 import { isBarLike } from "./scale-axis-train.js";
 import type { LayerFrame } from "./types.js";
 
@@ -21,23 +21,6 @@ export function signedStackSegmentHeight(ymin: number, ymax: number): number {
   return height;
 }
 
-/** Per-row slot keys: band categories, or bin centers for binned bars.
- * `encodeKey` matches the band scale's typed identity, so categories with
- * colliding labels (`1` vs `"1"`) occupy distinct slots. */
-export function barSlotKeys(frame: LayerFrame): (number | string)[] | null {
-  // A binned position scale groups by the stable integer bin id, NOT the
-  // rendered float center: raw source values inside one bin stack/dodge
-  // together with no float-equality fragility and no id leak into geometry.
-  const bin = frame.bin;
-  const xBinId = bin === undefined || bin === null ? null : bin.xId;
-  if (frame.binding?.xBinning !== undefined && xBinId !== null) {
-    return Array.from(xBinId);
-  }
-  if (frame.xValues !== null) return frame.xValues.map((v) => encodeKey(v));
-  if (frame.xNumeric !== null) return Array.from(frame.xNumeric);
-  return null;
-}
-
 /** Apply stack/fill/dodge for bar-like geoms. Returns true when handled. */
 export function applyBarLikePosition(frame: LayerFrame): boolean {
   const { binding } = frame;
@@ -48,7 +31,7 @@ export function applyBarLikePosition(frame: LayerFrame): boolean {
   const y = frame.yNumeric;
 
   if (position === "stack" || position === "fill") {
-    const slots = barSlotKeys(frame)!;
+    const slots = positionSlotKeys(frame)!;
     const { ymin, ymax } = positionStack({ slots, groups: frame.groups, y, mode: position });
     frame.ymin = ymin;
     frame.ymax = ymax;
@@ -81,8 +64,7 @@ export function applyBarLikePosition(frame: LayerFrame): boolean {
   frame.ymin = ymin;
   frame.ymax = ymax;
   if (position === "dodge") {
-    const dodge = positionDodge({ slots: barSlotKeys(frame)!, groups: frame.groups });
-    frame.dodge = { slot: dodge.slot, slotCounts: dodge.slotCount };
+    applyFrameDodge(frame, positionSlotKeys(frame)!);
   }
   return true;
 }
