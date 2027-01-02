@@ -1,10 +1,12 @@
 /** Getting Started and Coming from ggplot2: the first two pages that a new reader opens. */
 import { describe, expect, it } from "bun:test";
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { renderToSVGString } from "@ggts-sh/core";
 import * as datasets from "@ggts-sh/core/data";
 
+import { GUIDE_CATALOG } from "../apps/docs/src/lib/catalog/guide.ts";
 import { GUIDE_CHARTS, guideChartHtml } from "../apps/docs/src/lib/guide-charts.ts";
 import { codeBlocks } from "./guide-code-contract.ts";
 import { GUIDE_PAGES, guideMarkdown } from "./guide-files.ts";
@@ -19,6 +21,10 @@ function code(slug: string, language: string): string {
   );
   if (block === undefined) throw new Error(`${slug} has no complete ${language} code`);
   return block.source;
+}
+
+function textOf(fragment: string): string {
+  return fragment.replaceAll(/<[^>]+>/g, "");
 }
 
 /** Run code as a reader of the examples workspace, which has React and every ggts package. */
@@ -116,6 +122,55 @@ describe("Getting Started", () => {
       );
     }
   });
+
+  it("scopes every section to its target with zero cross-target bleed", () => {
+    const panels = new Map(
+      [
+        ...html.matchAll(
+          /<section class="switch-panel" aria-labelledby="([^"]+)">([\s\S]*?)<\/section>/g,
+        ),
+      ].map(([, id, body]) => [id!, body!]),
+    );
+    for (const id of ["react", "svelte"]) {
+      const panel = panels.get(id)!;
+      expect(panel, id).toContain("&lt;GGPlot&gt;");
+      expect(panel, id).toContain("mark layers");
+      expect(panel, id).toContain("grammar layers");
+      expect(panel, id).toContain("400 px");
+      expect(panel, id).not.toContain("PortableSpec");
+      expect(textOf(panel), id).not.toContain("validate(spec)");
+    }
+    const ts = panels.get("typescript-headless")!;
+    expect(ts).not.toContain("&lt;GGPlot&gt;");
+    expect(ts).not.toMatch(/400 ?px/);
+    expect(ts).not.toContain("PortableSpec");
+    expect(textOf(ts)).not.toContain("validate(spec)");
+
+    const sandbox = panels.get("agent-sandbox")!;
+    expect(sandbox).not.toContain("&lt;GGPlot&gt;");
+    expect(sandbox).not.toMatch(/400 ?px/);
+    expect(sandbox).toContain("PortableSpec");
+    expect(textOf(sandbox)).toContain("validate(spec)");
+    expect(sandbox).toContain('id="check-a-spec"');
+    expect(sandbox).not.toContain('<span id="check-a-spec"></span>');
+
+    const outside = html.slice(html.lastIndexOf("</section>"));
+    expect(outside).not.toContain("&lt;GGPlot&gt;");
+    expect(outside).not.toMatch(/400 ?px/);
+    expect(outside).not.toContain("PortableSpec");
+    expect(textOf(outside)).not.toContain("validate(spec)");
+
+    expect(markdown).not.toContain("Save the chart as");
+    expect(markdown).not.toContain("can run the file too");
+  });
+
+  it("deduplicates the shared Penguins chart below 100 KB of rendered HTML", () => {
+    expect(html.match(/class="guide-chart"/g)).toHaveLength(1);
+    expect(html.match(/<div class="(?:wide|narrow)">/g)).toHaveLength(2);
+    expect(Buffer.byteLength(html)).toBeLessThan(100_000);
+    expect(html).toContain('class="switch-chart" data-in-1 data-in-2 data-in-3');
+    expect(html).not.toContain("data-in-4");
+  });
 });
 
 describe("Coming from ggplot2", () => {
@@ -137,11 +192,53 @@ describe("Coming from ggplot2", () => {
     }
   });
 
-  it("shows the worked example in R and in each surface of ggts", () => {
+  it("shows the worked example React-first with synced language tabs and comparison tables", () => {
     const html = renderMarkdown(markdown, "", guideChartHtml());
-    expect(html).toContain('role="radiogroup" aria-label="Language"');
-    for (const label of ["R ggplot2", "React", "Svelte", "TypeScript"])
-      expect(html).toContain(`<span>${label}</span>`);
+    const [, options] = /role="radiogroup" aria-label="Language">(.*?)<\/div>/.exec(html)!;
+    expect([...options!.matchAll(/<span>([^<]+)<\/span>/g)].map((match) => match[1])).toEqual([
+      "React",
+      "Svelte",
+      "TypeScript",
+      "R ggplot2",
+    ]);
+    expect(html).toContain('data-sync="language"');
+    expect(html.match(/class="table-compare"/g)).toHaveLength(8);
+  });
+
+  it("uses non-affiliating inspiration attribution, omits too, and documents CoordRadial", () => {
+    const catalogEntry = GUIDE_CATALOG.find(({ slug }) => slug === "coming-from-ggplot2")!;
+    expect(markdown).not.toMatch(/ggplot2['’]s/i);
+    expect(catalogEntry.description).not.toMatch(/ggplot2['’]s/i);
+    expect(catalogEntry.description).not.toContain("The ggts form of ggplot2");
+    expect(markdown).toContain("independent TypeScript implementation");
+    expect(markdown).toContain("inspired by ggplot2");
+    expect(markdown).toContain("hrbrthemes");
+    expect(markdown).toContain("ggthemes");
+    expect(markdown).toContain("no affiliation");
+    expect(markdown).not.toMatch(/\btoo\b/i);
+    expect(markdown).toContain("<CoordPolar");
+    expect(markdown).toContain("<CoordRadial");
+  });
+});
+
+describe("Docs overview", () => {
+  const overview = readFileSync(
+    join(import.meta.dir, "../apps/docs/src/routes/docs/+page.svelte"),
+    "utf8",
+  );
+
+  it("orients human readers without an agent-feed opener and states negative scope", () => {
+    expect(overview).not.toContain("Agents read");
+    expect(overview).not.toContain("llms.txt");
+    for (const target of [
+      "/guide/getting-started",
+      "/guide/coming-from-ggplot2",
+      "/guide/agents",
+      "/reference",
+    ]) {
+      expect(overview).toContain(target);
+    }
+    expect(overview).toContain("When another library fits better");
   });
 });
 

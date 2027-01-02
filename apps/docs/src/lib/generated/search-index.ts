@@ -16894,7 +16894,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "page",
     title: "Agent sandboxes",
     summary:
-      "Run an agent in a Cloudflare Sandbox or in Docker that writes, checks, and renders a chart.",
+      "Run a sandboxed agent in Cloudflare Containers or Docker that writes, checks, and renders a PortableSpec chart.",
     href: "/guide/agents",
     keywords: ["Agents"],
     exact: ["Agent sandboxes"],
@@ -16904,37 +16904,37 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Human setup",
     summary:
-      "Human setup in Agent sandboxes. Run an agent in a Cloudflare Sandbox or in Docker that writes, checks, and renders a chart.",
+      "Human setup in Agent sandboxes. Run a sandboxed agent in Cloudflare Containers or Docker that writes, checks, and renders a PortableSpec chart.",
     href: "/guide/agents#human-setup",
     keywords: ["Agent sandboxes", "Agents"],
     exact: ["Human setup"],
   },
   {
-    id: "heading:guide-agents:cloudflare-sandbox",
+    id: "heading:guide-agents:cloudflare-containers",
     kind: "heading",
-    title: "Cloudflare Sandbox",
+    title: "Cloudflare Containers",
     summary:
-      "Cloudflare Sandbox in Agent sandboxes. Run an agent in a Cloudflare Sandbox or in Docker that writes, checks, and renders a chart.",
-    href: "/guide/agents#cloudflare-sandbox",
+      "Cloudflare Containers in Agent sandboxes. Run a sandboxed agent in Cloudflare Containers or Docker that writes, checks, and renders a PortableSpec chart.",
+    href: "/guide/agents#cloudflare-containers",
     keywords: ["Agent sandboxes", "Agents"],
-    exact: ["Cloudflare Sandbox"],
+    exact: ["Cloudflare Containers"],
   },
   {
-    id: "heading:guide-agents:local-or-docker",
+    id: "heading:guide-agents:docker",
     kind: "heading",
-    title: "Local or Docker",
+    title: "Docker",
     summary:
-      "Local or Docker in Agent sandboxes. Run an agent in a Cloudflare Sandbox or in Docker that writes, checks, and renders a chart.",
-    href: "/guide/agents#local-or-docker",
+      "Docker in Agent sandboxes. Run a sandboxed agent in Cloudflare Containers or Docker that writes, checks, and renders a PortableSpec chart.",
+    href: "/guide/agents#docker",
     keywords: ["Agent sandboxes", "Agents"],
-    exact: ["Local or Docker"],
+    exact: ["Docker"],
   },
   {
     id: "heading:guide-agents:test-the-image-without-a-model",
     kind: "heading",
     title: "Test the image without a model",
     summary:
-      "Test the image without a model in Agent sandboxes. Run an agent in a Cloudflare Sandbox or in Docker that writes, checks, and renders a chart.",
+      "Test the image without a model in Agent sandboxes. Run a sandboxed agent in Cloudflare Containers or Docker that writes, checks, and renders a PortableSpec chart.",
     href: "/guide/agents#test-the-image-without-a-model",
     keywords: ["Agent sandboxes", "Agents"],
     exact: ["Test the image without a model"],
@@ -16944,7 +16944,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Show the chart in an application",
     summary:
-      "Show the chart in an application in Agent sandboxes. Run an agent in a Cloudflare Sandbox or in Docker that writes, checks, and renders a chart.",
+      "Show the chart in an application in Agent sandboxes. Run a sandboxed agent in Cloudflare Containers or Docker that writes, checks, and renders a PortableSpec chart.",
     href: "/guide/agents#show-the-chart-in-an-application",
     keywords: ["Agent sandboxes", "Agents"],
     exact: ["Show the chart in an application"],
@@ -16954,7 +16954,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Agent loop",
     summary:
-      "Agent loop in Agent sandboxes. Run an agent in a Cloudflare Sandbox or in Docker that writes, checks, and renders a chart.",
+      "Agent loop in Agent sandboxes. Run a sandboxed agent in Cloudflare Containers or Docker that writes, checks, and renders a PortableSpec chart.",
     href: "/guide/agents#agent-loop",
     keywords: ["Agent sandboxes", "Agents"],
     exact: ["Agent loop"],
@@ -16964,7 +16964,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "1. Write the spec",
     summary:
-      "1. Write the spec in Agent sandboxes. Run an agent in a Cloudflare Sandbox or in Docker that writes, checks, and renders a chart.",
+      "1. Write the spec in Agent sandboxes. Run a sandboxed agent in Cloudflare Containers or Docker that writes, checks, and renders a PortableSpec chart.",
     href: "/guide/agents#1-write-the-spec",
     keywords: ["Agent sandboxes", "Agents"],
     exact: ["1. Write the spec"],
@@ -16974,7 +16974,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "2. Check it",
     summary:
-      "2. Check it in Agent sandboxes. Run an agent in a Cloudflare Sandbox or in Docker that writes, checks, and renders a chart.",
+      "2. Check it in Agent sandboxes. Run a sandboxed agent in Cloudflare Containers or Docker that writes, checks, and renders a PortableSpec chart.",
     href: "/guide/agents#2-check-it",
     keywords: ["Agent sandboxes", "Agents"],
     exact: ["2. Check it"],
@@ -16984,7 +16984,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "3. Render it",
     summary:
-      "3. Render it in Agent sandboxes. Run an agent in a Cloudflare Sandbox or in Docker that writes, checks, and renders a chart.",
+      "3. Render it in Agent sandboxes. Run a sandboxed agent in Cloudflare Containers or Docker that writes, checks, and renders a PortableSpec chart.",
     href: "/guide/agents#3-render-it",
     keywords: ["Agent sandboxes", "Agents"],
     exact: ["3. Render it"],
@@ -16994,7 +16994,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "4. Inspect the SVG",
     summary:
-      "4. Inspect the SVG in Agent sandboxes. Run an agent in a Cloudflare Sandbox or in Docker that writes, checks, and renders a chart.",
+      "4. Inspect the SVG in Agent sandboxes. Run a sandboxed agent in Cloudflare Containers or Docker that writes, checks, and renders a PortableSpec chart.",
     href: "/guide/agents#4-inspect-the-svg",
     keywords: ["Agent sandboxes", "Agents"],
     exact: ["4. Inspect the SVG"],
@@ -17004,7 +17004,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Reference",
     summary:
-      "Reference in Agent sandboxes. Run an agent in a Cloudflare Sandbox or in Docker that writes, checks, and renders a chart.",
+      "Reference in Agent sandboxes. Run a sandboxed agent in Cloudflare Containers or Docker that writes, checks, and renders a PortableSpec chart.",
     href: "/guide/agents#reference",
     keywords: ["Agent sandboxes", "Agents"],
     exact: ["Reference"],
@@ -17059,16 +17059,6 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["Agent sandbox"],
   },
   {
-    id: "heading:guide-getting-started:your-data",
-    kind: "heading",
-    title: "Your data",
-    summary:
-      "Your data in Getting started. Draw a first chart in React, Svelte, TypeScript, or an agent sandbox.",
-    href: "/guide/getting-started#your-data",
-    keywords: ["Getting started", "Start"],
-    exact: ["Your data"],
-  },
-  {
     id: "heading:guide-getting-started:check-a-spec",
     kind: "heading",
     title: "Check a spec",
@@ -17092,7 +17082,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "page:guide-coming-from-ggplot2",
     kind: "page",
     title: "Coming from ggplot2",
-    summary: "The ggts form of ggplot2 aesthetics, geoms, stats, scales, facets, and themes.",
+    summary: "Map ggplot2 aesthetics, geoms, stats, scales, facets, and themes to ggts.",
     href: "/guide/coming-from-ggplot2",
     keywords: ["Start"],
     exact: ["Coming from ggplot2"],
@@ -17102,7 +17092,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "One chart, four languages",
     summary:
-      "One chart, four languages in Coming from ggplot2. The ggts form of ggplot2 aesthetics, geoms, stats, scales, facets, and themes.",
+      "One chart, four languages in Coming from ggplot2. Map ggplot2 aesthetics, geoms, stats, scales, facets, and themes to ggts.",
     href: "/guide/coming-from-ggplot2#one-chart-four-languages",
     keywords: ["Coming from ggplot2", "Start"],
     exact: ["One chart, four languages"],
@@ -17112,7 +17102,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Aesthetics",
     summary:
-      "Aesthetics in Coming from ggplot2. The ggts form of ggplot2 aesthetics, geoms, stats, scales, facets, and themes.",
+      "Aesthetics in Coming from ggplot2. Map ggplot2 aesthetics, geoms, stats, scales, facets, and themes to ggts.",
     href: "/guide/coming-from-ggplot2#aesthetics",
     keywords: ["Coming from ggplot2", "Start"],
     exact: ["Aesthetics"],
@@ -17122,7 +17112,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Mark layers",
     summary:
-      "Mark layers in Coming from ggplot2. The ggts form of ggplot2 aesthetics, geoms, stats, scales, facets, and themes.",
+      "Mark layers in Coming from ggplot2. Map ggplot2 aesthetics, geoms, stats, scales, facets, and themes to ggts.",
     href: "/guide/coming-from-ggplot2#mark-layers",
     keywords: ["Coming from ggplot2", "Start"],
     exact: ["Mark layers"],
@@ -17132,7 +17122,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Grammar layers",
     summary:
-      "Grammar layers in Coming from ggplot2. The ggts form of ggplot2 aesthetics, geoms, stats, scales, facets, and themes.",
+      "Grammar layers in Coming from ggplot2. Map ggplot2 aesthetics, geoms, stats, scales, facets, and themes to ggts.",
     href: "/guide/coming-from-ggplot2#grammar-layers",
     keywords: ["Coming from ggplot2", "Start"],
     exact: ["Grammar layers"],
@@ -17142,7 +17132,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Stats",
     summary:
-      "Stats in Coming from ggplot2. The ggts form of ggplot2 aesthetics, geoms, stats, scales, facets, and themes.",
+      "Stats in Coming from ggplot2. Map ggplot2 aesthetics, geoms, stats, scales, facets, and themes to ggts.",
     href: "/guide/coming-from-ggplot2#stats",
     keywords: ["Coming from ggplot2", "Start"],
     exact: ["Stats"],
@@ -17152,7 +17142,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Scales",
     summary:
-      "Scales in Coming from ggplot2. The ggts form of ggplot2 aesthetics, geoms, stats, scales, facets, and themes.",
+      "Scales in Coming from ggplot2. Map ggplot2 aesthetics, geoms, stats, scales, facets, and themes to ggts.",
     href: "/guide/coming-from-ggplot2#scales",
     keywords: ["Coming from ggplot2", "Start"],
     exact: ["Scales"],
@@ -17162,7 +17152,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Facets",
     summary:
-      "Facets in Coming from ggplot2. The ggts form of ggplot2 aesthetics, geoms, stats, scales, facets, and themes.",
+      "Facets in Coming from ggplot2. Map ggplot2 aesthetics, geoms, stats, scales, facets, and themes to ggts.",
     href: "/guide/coming-from-ggplot2#facets",
     keywords: ["Coming from ggplot2", "Start"],
     exact: ["Facets"],
@@ -17172,7 +17162,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Coordinates",
     summary:
-      "Coordinates in Coming from ggplot2. The ggts form of ggplot2 aesthetics, geoms, stats, scales, facets, and themes.",
+      "Coordinates in Coming from ggplot2. Map ggplot2 aesthetics, geoms, stats, scales, facets, and themes to ggts.",
     href: "/guide/coming-from-ggplot2#coordinates",
     keywords: ["Coming from ggplot2", "Start"],
     exact: ["Coordinates"],
@@ -17182,7 +17172,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Themes",
     summary:
-      "Themes in Coming from ggplot2. The ggts form of ggplot2 aesthetics, geoms, stats, scales, facets, and themes.",
+      "Themes in Coming from ggplot2. Map ggplot2 aesthetics, geoms, stats, scales, facets, and themes to ggts.",
     href: "/guide/coming-from-ggplot2#themes",
     keywords: ["Coming from ggplot2", "Start"],
     exact: ["Themes"],
@@ -17192,7 +17182,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Differences",
     summary:
-      "Differences in Coming from ggplot2. The ggts form of ggplot2 aesthetics, geoms, stats, scales, facets, and themes.",
+      "Differences in Coming from ggplot2. Map ggplot2 aesthetics, geoms, stats, scales, facets, and themes to ggts.",
     href: "/guide/coming-from-ggplot2#differences",
     keywords: ["Coming from ggplot2", "Start"],
     exact: ["Differences"],

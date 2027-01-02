@@ -178,20 +178,66 @@ function codeDirectiveHtml(lines: readonly string[], page: PageContext): string 
   return codeSwitchHtml(page.groupName(), "Language", options, "language");
 }
 
+function collectSharedCharts(slices: readonly (readonly string[])[]): Map<string, number[]> {
+  const owners = new Map<string, number[]>();
+  for (const [index, slice] of slices.entries()) {
+    let inFence = false;
+    let depth = 0;
+    const seen = new Set<string>();
+    for (const line of slice) {
+      if (line.startsWith("```")) {
+        inFence = !inFence;
+        continue;
+      }
+      if (inFence) continue;
+      if (/^:::(?:switch|code)\b/.test(line)) {
+        depth += 1;
+        continue;
+      }
+      if (line.trimEnd() === ":::" && depth > 0) {
+        depth -= 1;
+        continue;
+      }
+      if (depth > 0) continue;
+      const match = /^:::chart\s+(.+)$/.exec(line);
+      if (match === null) continue;
+      const name = match[1]!;
+      if (seen.has(name)) continue;
+      seen.add(name);
+      const list = owners.get(name) ?? [];
+      list.push(index + 1);
+      owners.set(name, list);
+    }
+  }
+  for (const [name, list] of owners) {
+    if (list.length < 2) owners.delete(name);
+  }
+  return owners;
+}
+
 /** `:::switch` holds sections. Each heading at the level of the first one starts a section. */
 function switchDirectiveHtml(label: string, lines: readonly string[], page: PageContext): string {
   const first = lines.find((line) => line.trim() !== "") ?? "";
   const marker = /^#+ /.exec(first)?.[0];
   if (marker === undefined) throw new Error(`:::switch starts with a heading, not with: ${first}`);
   const starts = lines.flatMap((line, index) => (line.startsWith(marker) ? [index] : []));
+  const slices = starts.map((start, position) => lines.slice(start, starts[position + 1]));
+  const shared = collectSharedCharts(slices);
+  const suppressed = shared.size === 0 ? undefined : new Set(shared.keys());
   const options: SwitchOption[] = [];
-  const panels = starts.map((start, position) => {
-    const html = blocksHtml(lines.slice(start, starts[position + 1]), page);
+  const panels = slices.map((slice) => {
+    const html = blocksHtml(slice, page, suppressed);
     const id = /^<h\d id="([^"]+)"/.exec(html[0]!)![1]!;
-    options.push({ value: id, label: headingText(lines[start]!.slice(marker.length)) });
+    options.push({ value: id, label: headingText(slice[0]!.slice(marker.length)) });
     return `<section class="switch-panel" aria-labelledby="${id}">${html.join("\n")}</section>`;
   });
-  return `<div class="switch">${switchOptionsHtml(page.groupName(), label, options)}${panels.join("")}</div>`;
+  const sharedCharts = [...shared].flatMap(([name, indices]) => {
+    const rendered = page.chart(name);
+    if (rendered === "") return [];
+    const attrs = indices.map((i) => `data-in-${String(i)}`).join(" ");
+    return [`<div class="switch-chart" ${attrs}>${rendered}</div>`];
+  });
+  return `<div class="switch">${switchOptionsHtml(page.groupName(), label, options)}${panels.join("")}${sharedCharts.join("")}</div>`;
 }
 
 type TextKind = "paragraph" | "list" | "table";
@@ -224,7 +270,11 @@ function textBlocksHtml(lines: readonly string[], base: string): string[] {
   return blocks.map((block) => textHtml(block.kind, block.lines, base));
 }
 
-function blocksHtml(lines: readonly string[], page: PageContext): string[] {
+function blocksHtml(
+  lines: readonly string[],
+  page: PageContext,
+  suppressedCharts?: ReadonlySet<string>,
+): string[] {
   const html: string[] = [];
   let text: string[] = [];
   const flush = () => {
@@ -242,7 +292,7 @@ function blocksHtml(lines: readonly string[], page: PageContext): string[] {
       index = end;
     } else if (directive === "chart") {
       flush();
-      html.push(page.chart(argument));
+      if (suppressedCharts?.has(argument) !== true) html.push(page.chart(argument));
     } else if (directive === "switch" || directive === "code") {
       flush();
       const end = closingLine(lines, index, ":::");

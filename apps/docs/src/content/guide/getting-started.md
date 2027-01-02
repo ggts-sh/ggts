@@ -8,16 +8,21 @@
 @ggts-sh/react @ggts-sh/core
 ```
 
-Save the chart as `PenguinChart.tsx`.
-
 ```tsx complete
 {{reactQuickstart}}
 ```
 
-:::chart penguins
+ggts supports React DOM `{{reactRange}}`. Next.js App Router components require `"use client"` on
+line 1.
 
-ggts supports React DOM `{{reactRange}}`. In a Next.js app, `"use client"` goes on the first line of
-the file.
+`data` takes an array of objects, and `aes` maps column names to channels (`x`, `y`, `color`,
+`size`). [Geoms](/reference/geoms) (mark layers) and grammar layers (scales, facets, coords, guides,
+labs, and themes) render as children of `<GGPlot>`.
+
+Charts fill container width and default to `400 px` height. [Production](/guide/production) covers
+fixed sizes, server rendering, and export.
+
+:::chart penguins
 
 ## Svelte
 
@@ -25,23 +30,26 @@ the file.
 @ggts-sh/svelte @ggts-sh/core
 ```
 
-Save the chart as `src/routes/+page.svelte`.
-
 ```svelte complete
 {{svelteQuickstart}}
 ```
 
-:::chart penguins
-
 ggts supports Svelte `{{svelteRange}}`.
+
+`data` takes an array of objects, and `aes` maps column names to channels (`x`, `y`, `color`,
+`size`). [Geoms](/reference/geoms) (mark layers) and grammar layers (scales, facets, coords, guides,
+labs, and themes) render as children of `<GGPlot>`.
+
+Charts fill container width and default to `400 px` height. [Production](/guide/production) covers
+fixed sizes, server rendering, and export.
+
+:::chart penguins
 
 ## TypeScript headless
 
 ```install complete
 @ggts-sh/core @ggts-sh/spec
 ```
-
-Save the chart as `chart.ts`. It needs no browser and no framework.
 
 ```ts complete
 {{typescriptQuickstart}}
@@ -51,7 +59,13 @@ Save the chart as `chart.ts`. It needs no browser and no framework.
 bun chart.ts > chart.svg
 ```
 
-Node.js 22.18 and later can run the file too: `node chart.ts > chart.svg`.
+The script runs without a browser or DOM. Node.js 22.18 and later run the file with
+`node chart.ts > chart.svg`.
+
+`gg(data, aes(...))` takes an array of objects and maps column names to channels (`x`, `y`, `color`,
+`size`). Chain [geoms](/reference/geoms) (mark layers such as `.geomPoint()`) and grammar layers
+(such as `.labs()`). `renderToSVGString(spec, { width, height })` takes explicit pixel dimensions.
+[Production](/guide/production) covers server rendering and export.
 
 :::chart penguins
 
@@ -65,26 +79,16 @@ Node.js 22.18 and later can run the file too: `node chart.ts > chart.svg`.
 {{sandboxPrompt}}
 ```
 
-Without Bun, use `npx` in place of `bunx`. The agent writes a spec, `ggts check` returns each error
-with a fix, and `ggts render` writes the SVG.
-[Agent sandboxes](/guide/agents) covers the setup and the exit codes.
+Without Bun, replace `bunx` with `npx`. The agent writes a `PortableSpec` JSON file, `ggts check`
+returns errors with fixes on stderr, and `ggts render` writes SVG to stdout.
+[Agent sandboxes](/guide/agents) covers container setup and exit codes.
 
-:::
+### Check a spec
 
-## Your data
-
-`data` takes an array of objects, and `aes` names the column for each channel: `x`, `y`, `color`,
-`size`. [Geoms](/reference/geoms), scales, facets, and themes are children of `<GGPlot>`.
-
-A chart fills the width of its container and is 400px high. [Production](/guide/production) covers
-fixed sizes, server rendering, and export.
-
-## Check a spec
-
-`<GGPlot>` children and `gg()` build a `PortableSpec`: JSON without functions. The CLI and the
-renderers read the same JSON. `@ggts-sh/react`, `@ggts-sh/svelte`, and `@ggts-sh/spec` export
-`validate()`. It checks a spec against the [schema](/schema/v1.json) and
-returns a code, a path, and a fix for each error.
+In `PortableSpec` JSON, `layers[]` holds mark layers; scales, theme, coord, facet, labs, guides,
+and legend sit in sibling top-level keys. `@ggts-sh/spec`, `@ggts-sh/react`, and `@ggts-sh/svelte`
+export `validate()`, which checks a spec against the [schema](/schema/v1.json) and returns a code,
+path, and fix for each error.
 
 ```ts fragment
 import { validate } from "@ggts-sh/spec";
@@ -97,7 +101,9 @@ if (!result.ok) {
 }
 ```
 
-[Diagnostics](/guide/errors) lists every code.
+[Diagnostics](/guide/errors) lists each code.
+
+:::
 
 ## Bundled data
 

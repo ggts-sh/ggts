@@ -122,6 +122,17 @@ describe("renderMarkdown", () => {
     );
   });
 
+  it("renders a chart shared across switch panels once with matching panel markers", () => {
+    const md =
+      ":::switch Target\n## A\n\n:::chart shared\n\n## B\n\n:::chart shared\n\n:::chart only-b\n\n## C\n\ntext\n:::";
+    const html = renderMarkdown(md, "", (name) => `<svg>${name}</svg>`);
+    expect(html.match(/<svg>shared<\/svg>/g)).toHaveLength(1);
+    expect(html).toContain('<div class="switch-chart" data-in-1 data-in-2><svg>shared</svg></div>');
+    expect(html).not.toContain("data-in-3");
+    expect(html.match(/<svg>only-b<\/svg>/g)).toHaveLength(1);
+    expect(html).not.toContain('<div class="switch-chart" data-in-2>');
+  });
+
   it("rejects an unknown, an empty, and an unclosed directive", () => {
     expect(() => renderMarkdown(":::video x")).toThrow("Unknown directive");
     expect(() => renderMarkdown(":::switch Target\ntext\n## A\n:::")).toThrow("heading");

@@ -1,6 +1,7 @@
 /** The guide Agent sandboxes: who does each step, and what the CLI answers in the agent loop. */
 import { describe, expect, it } from "bun:test";
 
+import { GUIDE_CATALOG } from "../apps/docs/src/lib/catalog/guide.ts";
 import { runCommand } from "../packages/cli/src/index.ts";
 import { codeBlocks } from "./guide-code-contract.ts";
 import { guideMarkdown } from "./guide-files.ts";
@@ -40,21 +41,57 @@ async function ggts(command: "check" | "render", spec: unknown) {
 }
 
 describe("Agent sandboxes", () => {
-  it("has one section for the person and one for the agent, and each says who acts", () => {
-    const sections = [...html.matchAll(/<h2 [^>]*>([^<]+)<\/h2>\s*<p>(.*?)<\/p>/g)].map(
-      ([, title, first]) => [title, first],
-    );
-    expect(sections.map(([title]) => title).slice(0, 2)).toEqual(["Human setup", "Agent loop"]);
-    expect(sections[0]![1]).toStartWith("You do every step of this section");
-    expect(sections[1]![1]).toStartWith("The agent does every step of this section");
+  it("separates local app coding agents from sandboxed runtime agents", () => {
+    const intro = html.slice(0, html.indexOf('<h2 id="human-setup"'));
+    expect(intro).toContain("/guide/getting-started");
+    expect(intro).toContain("/llms.txt");
+    expect(intro).toContain("&lt;GGPlot&gt;");
+    expect(intro).toContain("gg()");
+    expect(intro).toContain("PortableSpec");
+    expect(intro).toMatch(/sandboxed runtime agents/i);
   });
 
-  it("starts with Cloudflare Sandbox and has a tab for a local machine or Docker", () => {
+  it("omits metadiscourse openers, colon narration, stale pins, and instead", () => {
+    expect(markdown).not.toContain("You do every step of this section");
+    expect(markdown).not.toContain("The agent does every step of this section");
+    expect(markdown).not.toContain("Install Wrangler:");
+    expect(markdown).not.toContain("Start the Worker:");
+    expect(markdown).not.toContain("@anthropic-ai/claude-code@2.1.358");
+    expect(markdown).not.toContain("Bash(bunx ggts *)");
+    expect(markdown).not.toContain("/sandbox/coding-agents/");
+    expect(markdown).not.toMatch(/\binstead\b/i);
+    expect(markdown).not.toMatch(/:\n\n```/m);
+    expect(markdown).not.toContain("/guide/getting-started#check-a-spec");
+  });
+
+  it("starts with Cloudflare Containers and has a Docker tab with no local repo mode", () => {
     const [, options] = /role="radiogroup" aria-label="Sandbox">(.*?)<\/div>/.exec(html)!;
     expect([...options!.matchAll(/<span>([^<]+)<\/span>/g)].map((match) => match[1])).toEqual([
-      "Cloudflare Sandbox",
-      "Local or Docker",
+      "Cloudflare Containers",
+      "Docker",
     ]);
+    const catalogEntry = GUIDE_CATALOG.find(({ slug }) => slug === "agents")!;
+    expect(catalogEntry.description).toContain("Cloudflare Containers");
+    expect(catalogEntry.description).not.toContain("Cloudflare Sandbox");
+    expect(html).toContain("https://developers.cloudflare.com/containers/");
+    expect(html).toContain("bun add --dev wrangler");
+    expect(html).toContain("npm install --save-dev wrangler");
+    expect(html).toContain("pnpm add --save-dev wrangler");
+  });
+
+  it("shows a host GGPlot spec snippet with registerAll, validate(input, {}), and --inspect", () => {
+    const hostSnippet = blocks.find((block) => block.language === "tsx")?.source ?? "";
+    expect(hostSnippet).toContain("registerAll()");
+    expect(hostSnippet).toContain("validate(input, {})");
+    expect(hostSnippet).toContain("normalize(");
+    expect(hostSnippet).toContain("<GGPlot spec=");
+    expect(markdown).toContain("ggts render --inspect");
+    expect(markdown).toContain("Warnings and hints");
+  });
+
+  it("has Human setup and Agent loop sections", () => {
+    const headings = [...html.matchAll(/<h2 [^>]*>([^<]+)<\/h2>/g)].map(([, title]) => title);
+    expect(headings.slice(0, 2)).toEqual(["Human setup", "Agent loop"]);
   });
 
   it("puts the prompt in a callout, and commands in shell blocks", () => {
