@@ -3,7 +3,7 @@
   "entries": {
     "area/basic": {
       "filename": "area-basic-light.png",
-      "sourceSha256": "86ba995a84e3354790d7138f00b546a6cc1cb3d7e8e565f472b57ffcd702fa02",
+      "sourceSha256": "f5d78cdec390346df53cde816922e76746d68f1815274badae041fe74342c79a",
       "pngSha256": "4e36a9d60db19bf274c94dda962096d1f73e1dc94741d8973920f0076c8553c8"
     },
     "area/stacked": {
@@ -28,7 +28,7 @@
     },
     "bar/stacked": {
       "filename": "bar-stacked-light.png",
-      "sourceSha256": "5e4d8dc959ecd90d2f84798d4f3078ee0e5751ea41674091cc378861183610b2",
+      "sourceSha256": "85906c84d92759211d04ee73d3db0d41467189077d789032266bc18e1431ae2a",
       "pngSha256": "fcd8e6383c263447ad93e3d3959f287ac7b4cf0a3208f3cd1b9fc541730a78ea"
     },
     "bin2d/basic": {
@@ -38,7 +38,7 @@
     },
     "blank/axes-only": {
       "filename": "blank-axes-only-light.png",
-      "sourceSha256": "7315549b9a40c38ad81389bbdbd1e32640fc327a0b92b66466d8bbabdc981557",
+      "sourceSha256": "bebcd9a0633c663c0493fe39b7408a1fc33ba63fefc564a55e7b7c6d95ce8330",
       "pngSha256": "d71f605298ff47ac0de43896cc628459bc4c919f603b12bfc9a658982ccdb26d"
     },
     "blank/domain-expand": {
@@ -48,13 +48,13 @@
     },
     "boxplot/by-category": {
       "filename": "boxplot-by-category-light.png",
-      "sourceSha256": "f55e24fdf1e0917d0931f7d9e38b096fb284dab07a68e8db334e59fa2379a3f2",
+      "sourceSha256": "394d3166264b2c119fbb173afc101f7e83ebc90147417bab9c6d8f903ec84273",
       "pngSha256": "d17b0c2fa16a02ea480599e456e69a22c87647b13a60317dab198453617719fc"
     },
     "boxplot/violin": {
       "filename": "boxplot-violin-light.png",
-      "sourceSha256": "4574663c4782bcf63b1e35e661ca9d297e0ebe33b969d58d9e1c125582866767",
-      "pngSha256": "43536d04b258f0cdf2db6e629856153b1823a490b225cff8a5cb9ee9b346c6de"
+      "sourceSha256": "05cdd8d6915993305998c23d3163f3f99636dd699248ddcc4263581bb704600c",
+      "pngSha256": "b30f0495504efe0025dcffe91eee9959c19c5f714dcd9ba3d5d22c8b46c4c45d"
     },
     "col/basic": {
       "filename": "col-basic-light.png",
@@ -98,7 +98,7 @@
     },
     "curve/connectors": {
       "filename": "curve-connectors-light.png",
-      "sourceSha256": "2dc02558b22e2f2159d34409684e8b2b0d4118b8301e809db0febdcbcede6812",
+      "sourceSha256": "742c5583d8e4926ada993ad1828f4936a63cfda1bce2b76a7b88fde66255f015",
       "pngSha256": "54a18f7c4ef232d36c702473470d1214f3319b05d32e9c8baf6c1fafd2827c5f"
     },
     "density/kde-2d": {
@@ -133,7 +133,7 @@
     },
     "errorbar/summary-bin": {
       "filename": "errorbar-summary-bin-light.png",
-      "sourceSha256": "02d9b29fe0f4f76543e2abdd98ab9aa46f94857521905649422440972cec244e",
+      "sourceSha256": "593f69976825e8ec54bda29ed7ad1536722ffb6829fe375d1f25e3be472a4c38",
       "pngSha256": "66a2838706f58357c42aa28d5d363330d93752aee6270da074f6215dc9e7073e"
     },
     "facet/grid-space": {
@@ -158,7 +158,7 @@
     },
     "freqpoly/basic": {
       "filename": "freqpoly-basic-light.png",
-      "sourceSha256": "40cddfae9541019c83488e7bf1bd8ae9da892eb446f2274cafa6dee966ab6aba",
+      "sourceSha256": "796b8795b782c9d175f97649e3ca27e978fe0f8cbe3cc377056a3582730fe4fe",
       "pngSha256": "4e8ab80269b86ebd69936a6d66e7d992990530e909f8aaf7fdada8d1d84f11a6"
     },
     "hex/basic": {
@@ -208,7 +208,7 @@
     },
     "jitter/basic": {
       "filename": "jitter-basic-light.png",
-      "sourceSha256": "2b2de422c90eb356d0d530a1b9e8fa7eeeca8e8ac37160789a859589cc70eb18",
+      "sourceSha256": "b5c894d6a9e8d65e8778b92363228fa537c5c99d60c91fdd94e567c21e876ec4",
       "pngSha256": "e793eaae00d6b2c9efd1880ae36459e57f9ed518596c24016dc1d3faadd09d56"
     },
     "jitter/spread": {
@@ -313,7 +313,7 @@
     },
     "point/quantile-lines": {
       "filename": "point-quantile-lines-light.png",
-      "sourceSha256": "ddcfc2973ec52f617ffbfda808fed1f82c3374169d6aeaf86671cb27bb04ccdd",
+      "sourceSha256": "682a875aa99d6931f0c993b0b0273ec3c0fe38b8cd0d36f2ebf0066b1be9355d",
       "pngSha256": "d3c043449900a3cff203e9390f2157fc1b55840ec2b2d757f91a7bc7346bb4ed"
     },
     "point/scatter-color": {
@@ -323,7 +323,7 @@
     },
     "point/stat-manual-mean": {
       "filename": "point-stat-manual-mean-light.png",
-      "sourceSha256": "2c8ad4184adce3478f8a4bb1c5b7a27f50fff53fb79233130d9073d1e1c5b780",
+      "sourceSha256": "54a75f3dcdc2a772a512dc87d6a7480872f17f5e4b25fcb0a15d413bfd75d7b8",
       "pngSha256": "67a6016b1ede09856249f307daab2fd78e1eca12e038850c293059fc0d183ecc"
     },
     "point/stat-unique": {
@@ -368,7 +368,7 @@
     },
     "raster/grid": {
       "filename": "raster-grid-light.png",
-      "sourceSha256": "112324f8fe68651e3eef99563c8883383ae4d63f0b6b99c3a849597e6da0e0a8",
+      "sourceSha256": "26650a348315b5d9ea166062f265c3f0d51eb1f43f43b40266ce8de1484327da",
       "pngSha256": "a6be65b3b9a15a2609e7638e39b80c58483426e82a4d54399065048252e66eae"
     },
     "rect/regions": {
@@ -398,7 +398,7 @@
     },
     "rule/data-driven": {
       "filename": "rule-data-driven-light.png",
-      "sourceSha256": "f2adca473a50c63e298105e360ad8c3ff9f4ac7d1c3e929ee015d578685b9e7f",
+      "sourceSha256": "442ae4108caad3b431f920759aa1fd1947a689b4caab47ece010e04801958eaf",
       "pngSha256": "056a1d387471fdbc43f924a393e10a9fb8be2ee2be9baf5d0454008146dfbf4f"
     },
     "segment/annotations": {
@@ -428,7 +428,7 @@
     },
     "sf/labels": {
       "filename": "sf-labels-light.png",
-      "sourceSha256": "e02e0fde84908df4d6409fc1b7604796b5c69032e4120670ce0bc4cf75976341",
+      "sourceSha256": "4f98f1d4a99da8e91a7476a2f2358f46eb6661cfa1b35ca9ccfdb80bb506755f",
       "pngSha256": "f92f79610311758c5a5993b98456de7b4010dc3932927148d3ee296f943057b6"
     },
     "showcase/kyoto-sakura": {
@@ -438,7 +438,7 @@
     },
     "smooth/loess-scatter": {
       "filename": "smooth-loess-scatter-light.png",
-      "sourceSha256": "3a894ad1c483e4320142f07b4ca319b99fef459b146c7eee013ca77e300f0b3a",
+      "sourceSha256": "603025392089ff2a5ffe7cee4f736f33e91a1f62b5fa8bb92ae527ecc7e783e0",
       "pngSha256": "151661868920ecd73d8b2ff4997dbb4218b752d897d93459829e962bca04723a"
     },
     "spoke/rays": {

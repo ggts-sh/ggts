@@ -1,6 +1,6 @@
 {
   "title": "Survivors from a cohort of one thousand",
-  "description": "A single series drawn as a filled area under the curve. Use this when the area itself carries the quantity.",
+  "description": "Life-table survivors from birth to old age drawn as a filled area under the curve.",
   "tags": ["area", "line", "layers", "theme"],
   "task": "Trends"
 }

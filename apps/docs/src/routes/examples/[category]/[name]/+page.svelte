@@ -6,7 +6,7 @@
   } from "$scripts/example-source-tabs";
 
   import CodeTabs from "$lib/CodeTabs.svelte";
-  import { galleryCatalog } from "$lib/catalog/gallery";
+  import { galleryCatalog, toGalleryEntry } from "$lib/catalog/gallery";
   import ExampleCard from "$lib/components/ExampleCard.svelte";
   import ExampleLiveFrame from "$lib/components/ExampleLiveFrame.svelte";
   import { EXAMPLES } from "$lib/examples-manifest";
@@ -25,7 +25,14 @@
     typeof data.spec.theme === "string" ? data.spec.theme : undefined,
   );
   const galleryEntries = galleryCatalog(EXAMPLES);
-  const related = $derived(rankRelatedExamples(data.entry.id, galleryEntries));
+  const related = $derived(
+    rankRelatedExamples(
+      data.entry.id,
+      galleryEntries.some((entry) => entry.id === data.entry.id)
+        ? galleryEntries
+        : [...galleryEntries, toGalleryEntry(data.entry)],
+    ),
+  );
   const task = $derived(data.entry.task);
   const taskHref = $derived(
     `${base}/examples?${serializeGalleryFilter({ query: "", task, tag: "" }).toString()}`,
@@ -142,8 +149,18 @@
       <a href={`${base}/examples`}>All {galleryEntries.length}</a>
     </div>
     <ul>
-      {#each related as { id, title, previewPath, paper } (id)}
-        <li><ExampleCard {id} {title} {previewPath} {paper} /></li>
+      {#each related as { id, title, previewPath, previewWidth, previewHeight, paper, hasEmbeddedTitle } (id)}
+        <li>
+          <ExampleCard
+            {id}
+            {title}
+            {previewPath}
+            {previewWidth}
+            {previewHeight}
+            {paper}
+            {hasEmbeddedTitle}
+          />
+        </li>
       {/each}
     </ul>
   </section>
@@ -256,6 +273,7 @@
 
   .related ul {
     display: grid;
+    align-items: start;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1rem;
     margin: 1rem 0 0;

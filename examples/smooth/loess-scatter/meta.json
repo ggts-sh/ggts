@@ -1,6 +1,6 @@
 {
   "title": "Cocoa percent against bar rating",
-  "description": "Loess through a sample of chocolate reviews, with a confidence band. Copy this pattern when you want a smooth trend on a dense scatter.",
+  "description": "Loess smooth and confidence band through cocoa percent and bar rating.",
   "tags": ["smooth", "loess", "ribbon", "scatter"],
   "task": "Relationships"
 }

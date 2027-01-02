@@ -109,7 +109,7 @@ export const GALLERY_PREVIEWS = [
     width: 640,
     height: 400,
     paper: "#ffffff",
-    sha256: "43536d04b258f0cdf2db6e629856153b1823a490b225cff8a5cb9ee9b346c6de",
+    sha256: "b30f0495504efe0025dcffe91eee9959c19c5f714dcd9ba3d5d22c8b46c4c45d",
   },
   {
     id: "col/basic",

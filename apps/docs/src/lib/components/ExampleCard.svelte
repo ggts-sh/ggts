@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
-   * A gallery example: the preview on a card, and the title. The card has the paper
-   * color of the chart, so the labels at the edge of the chart have a margin.
+   * A gallery tile showing the chart preview on its own paper with a quiet
+   * hairline perimeter. Only untitled charts render a compact HTML caption.
    */
   import { base } from "$app/paths";
 
@@ -11,60 +11,89 @@
     id,
     title,
     previewPath,
+    previewWidth,
+    previewHeight,
     paper,
+    hasEmbeddedTitle = true,
     loading = "lazy",
     fetchpriority = "auto",
-  }: Pick<GalleryEntry, "id" | "title" | "previewPath" | "paper"> & {
-    loading?: "eager" | "lazy";
-    fetchpriority?: "high" | "auto";
-  } = $props();
+  }: Pick<GalleryEntry, "id" | "title" | "previewPath" | "paper"> &
+    Partial<
+      Pick<GalleryEntry, "previewWidth" | "previewHeight" | "hasEmbeddedTitle">
+    > & {
+      loading?: "eager" | "lazy";
+      fetchpriority?: "high" | "auto";
+    } = $props();
+
+  function channelLuminance(byte: number): number {
+    const s = byte / 255;
+    return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+  }
+
+  function isDarkHex(hex: string): boolean {
+    const clean = hex.startsWith("#") ? hex.slice(1) : hex;
+    if (clean.length !== 6) return false;
+    const r = channelLuminance(Number.parseInt(clean.slice(0, 2), 16));
+    const g = channelLuminance(Number.parseInt(clean.slice(2, 4), 16));
+    const b = channelLuminance(Number.parseInt(clean.slice(4, 6), 16));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b <= 0.179;
+  }
+
+  const darkPaper = $derived(isDarkHex(paper));
 </script>
 
-<a href={`${base}/examples/${id}`}>
+<a href={`${base}/examples/${id}`} aria-label={title} style:background={paper}>
   <span class="preview" style:background={paper}>
     <img
       src={`${base}${previewPath}`}
       alt=""
+      width={previewWidth}
+      height={previewHeight}
       decoding="async"
       {loading}
       {fetchpriority}
     />
   </span>
-  <strong>{title}</strong>
+  {#if hasEmbeddedTitle}
+    <span class="sr-only">{title}</span>
+  {:else}
+    <span class={["caption", darkPaper && "caption--dark"]}>{title}</span>
+  {/if}
 </a>
 
 <style>
   a {
+    position: relative;
     display: grid;
-    height: 100%;
-    grid-template-rows: auto 1fr;
     overflow: hidden;
     border: 1px solid var(--site-line);
     border-radius: var(--site-card-radius);
-    background: var(--site-card);
     color: var(--site-ink);
     text-decoration: none;
   }
 
   .preview {
     display: block;
-    aspect-ratio: 8 / 5;
-    padding: 0.75rem;
+    padding: 0.65rem;
     box-sizing: border-box;
   }
 
   img {
     display: block;
     width: 100%;
-    height: 100%;
-    object-fit: contain;
+    height: auto;
   }
 
-  strong {
-    padding: 0.7rem 0.9rem;
-    border-top: 1px solid var(--site-line);
-    font-size: 0.9rem;
-    font-weight: 600;
+  .caption {
+    padding: 0 0.65rem 0.6rem;
+    color: #1c2026;
+    font-size: 0.85rem;
+    font-weight: 500;
+    line-height: 1.3;
+  }
+
+  .caption--dark {
+    color: #edebe6;
   }
 
   @media (hover: hover) and (pointer: fine) {

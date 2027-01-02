@@ -1,6 +1,6 @@
 {
   "title": "Stacked counts inside each bag",
-  "description": "Stacked bars when you need counts and composition in the same mark.",
+  "description": "Counts of sovereign coins per bag stacked by deviation from standard weight.",
   "tags": ["bar", "stack", "fill", "legend", "weight", "theme", "palette"],
   "task": "Rankings"
 }

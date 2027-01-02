@@ -1,6 +1,6 @@
 {
-  "title": "Violin plots for the same five runs",
-  "description": "Violins when the full shape of each group matters more than the five-number summary alone.",
+  "title": "Michelson speed-of-light runs, violin density",
+  "description": "Mirrored kernel density of velocity across five Michelson runs.",
   "tags": ["violin", "density", "distribution", "boxplot"],
   "task": "Distributions"
 }

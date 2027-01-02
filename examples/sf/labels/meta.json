@@ -1,6 +1,6 @@
 {
-  "title": "Snow's pumps, named in place",
-  "description": "The thirteen Soho neighbourhoods with each pump's street name set at the centre of the area it served, positioned from the geometry rather than from x and y.",
+  "title": "John Snow's 1854 Soho water pumps",
+  "description": "Thirteen Soho pump areas with each street name placed at the polygon centroid.",
   "tags": ["sf", "sf_text", "label", "geojson", "centroid", "map"],
   "task": "Maps"
 }

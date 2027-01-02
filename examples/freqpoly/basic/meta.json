@@ -1,6 +1,6 @@
 {
   "title": "Frequency polygon through bin centres",
-  "description": "Frequency polygons when you want a histogram's bins without the solid bars.",
+  "description": "Frequency polygon of Michelson speed-of-light runs joined at bin centers.",
   "tags": ["freqpoly", "bin", "line", "stat", "rule", "annotation", "theme"],
   "task": "Distributions"
 }

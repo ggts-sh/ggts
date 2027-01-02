@@ -59,6 +59,31 @@
     timer = setTimeout(() => writeAddress(page.url.searchParams.has("q")), 180);
   }
 
+  const PANORAMIC_RATIO = 2.2;
+  const LARGE_MAP_WIDTH = 900;
+  const LARGE_MAP_MIN_RATIO = 1.1;
+  const SHOWCASE_WIDE_WIDTH = 768;
+  const SHOWCASE_WIDE_MIN_RATIO = 1.6;
+  const TALL_MAX_RATIO = 1.0;
+
+  function tileLayout(
+    width: number,
+    height: number,
+  ): "wide" | "large" | "tall" | "standard" {
+    const ratio = width / height;
+    // Panoramic strips (tile/heatmap, legend-focus) span two columns.
+    if (ratio >= PANORAMIC_RATIO) return "wide";
+    // Large multi-panel maps (Minard) span 2x2 so labels stay legible.
+    if (width >= LARGE_MAP_WIDTH && ratio >= LARGE_MAP_MIN_RATIO)
+      return "large";
+    // Wider showcases (kyoto-sakura) span two columns rather than shrinking below 0.5x.
+    if (width >= SHOWCASE_WIDE_WIDTH && ratio >= SHOWCASE_WIDE_MIN_RATIO)
+      return "wide";
+    // Portrait examples (linked-views) span two rows next to standard tiles.
+    if (ratio < TALL_MAX_RATIO) return "tall";
+    return "standard";
+  }
+
   afterNavigate(({ type, from, to }) => {
     // `writeAddress` starts this navigation. The filter is newer than the address.
     if (type === "goto" && from?.route.id === to?.route.id) return;
@@ -70,10 +95,6 @@
 
 <header class="gallery-intro">
   <h1>Gallery</h1>
-  <p>
-    Each example has its data and its code in Svelte, TypeScript, and JSON. Some
-    also have React code.
-  </p>
 </header>
 
 <form class="filters" onsubmit={(event) => event.preventDefault()}>
@@ -129,15 +150,19 @@
   <section aria-labelledby={`gallery-${group.task}`}>
     <h2 id={`gallery-${group.task}`}>{group.task}</h2>
     <ul>
-      {#each group.entries as { id, title, previewPath, paper }, index (id)}
+      {#each group.entries as { id, title, previewPath, previewWidth, previewHeight, paper, hasEmbeddedTitle }, index (id)}
         <!-- The first row loads with the page, and the first image has priority (#1364). -->
         {@const first = groupIndex === 0 && index < 3}
-        <li>
+        {@const layout = tileLayout(previewWidth, previewHeight)}
+        <li class={layout === "standard" ? undefined : `tile-${layout}`}>
           <ExampleCard
             {id}
             {title}
             {previewPath}
+            {previewWidth}
+            {previewHeight}
             {paper}
+            {hasEmbeddedTitle}
             loading={first ? "eager" : "lazy"}
             fetchpriority={first && index === 0 ? "high" : "auto"}
           />
@@ -165,12 +190,6 @@
     font-size: clamp(2rem, 4vw, 2.75rem);
     letter-spacing: -0.03em;
     line-height: 1.1;
-  }
-
-  .gallery-intro p {
-    margin: 0.85rem 0 0;
-    color: var(--site-muted);
-    font-size: 1.02rem;
   }
 
   .filters {
@@ -255,7 +274,7 @@
 
   ul {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
     margin: 0 -0.4rem;
     padding: 0;
@@ -264,6 +283,7 @@
 
   /* The padding holds the focus ring, which `content-visibility` cuts (#1364). */
   li {
+    align-self: start;
     contain-intrinsic-size: auto 19rem;
     content-visibility: auto;
     padding: 0.4rem;
@@ -271,6 +291,32 @@
 
   .clear {
     margin-left: 0.5rem;
+  }
+
+  @media (min-width: 46rem) {
+    ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    li.tile-wide,
+    li.tile-large {
+      grid-column: span 2;
+    }
+  }
+
+  /* Enable 3 columns at 74rem (1184px) so 640px portrait tiles stay >= 0.5x scale. */
+  @media (min-width: 74rem) {
+    ul {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    li.tile-large {
+      grid-row: span 2;
+    }
+
+    li.tile-tall {
+      grid-row: span 2;
+    }
   }
 
   @media (max-width: 42rem) {

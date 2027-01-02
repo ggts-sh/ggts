@@ -1,6 +1,6 @@
 {
   "title": "Flavor against aroma in cupping scores",
-  "description": "Quantile lines through coffee cupping scores. Use this when a mean smooth hides how the spread of y moves with x.",
+  "description": "Lower quartile, median, and upper quartile of coffee flavor against aroma.",
   "tags": ["point", "quantile", "scatter", "stat"],
   "task": "Relationships"
 }

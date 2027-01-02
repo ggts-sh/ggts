@@ -1,6 +1,6 @@
 {
   "title": "Axes without marks",
-  "description": "Blank axes when you need the trained domain without a geom.",
+  "description": "Trained axes and domain without a mark layer.",
   "tags": ["blank", "scales", "domain", "theme"],
   "task": "Trends"
 }
