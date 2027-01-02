@@ -113,7 +113,7 @@
                   label={entry.name}
                 />
               {:else}
-                —
+                <span class="empty-cell">—</span>
               {/if}
             </td>
             <td>
@@ -125,7 +125,11 @@
                 <span class="more">+{entry.helpers.length - 4}</span>
               {/if}
             </td>
-            <td>{entry.notes ?? "—"}</td>
+            <td
+              >{#if entry.notes}{entry.notes}{:else}<span class="empty-cell"
+                  >—</span
+                >{/if}</td
+            >
           </tr>
         {/each}
       </tbody>
@@ -162,7 +166,7 @@
                   label={entry.name}
                 />
               {:else}
-                —
+                <span class="empty-cell">—</span>
               {/if}
             </td>
             <td>
@@ -174,7 +178,11 @@
                 <span class="more">+{entry.helpers.length - 4}</span>
               {/if}
             </td>
-            <td>{entry.notes ?? "—"}</td>
+            <td
+              >{#if entry.notes}{entry.notes}{:else}<span class="empty-cell"
+                  >—</span
+                >{/if}</td
+            >
           </tr>
         {/each}
       </tbody>
@@ -201,15 +209,19 @@
     </li>
     <li>
       <a href={`${base}/guide/errors#palette-exhausted`}>palette-exhausted</a> — when
-      a discrete domain outruns the finite palette
+      a discrete domain has more values than the palette
     </li>
   </ul>
 </article>
 
 <style>
   .palette-reference {
-    max-width: 52rem;
-    margin: 2rem 0 4rem;
+    max-width: var(--site-reference-max);
+    margin: 0 0 4rem;
+  }
+
+  .empty-cell {
+    color: var(--site-muted);
   }
 
   .shell-list {

@@ -96,21 +96,21 @@
   <h2 id="color-and-interaction-roles">Color and interaction roles</h2>
   <p>
     These props are CSS colors (or, for <code>interactionMuted</code>, a 0–1
-    opacity). Color roles ride <code>--gg-*</code> custom properties so a host
+    opacity). Color roles map to <code>--gg-*</code> custom properties so a host
     can restyle without re-authoring the plot. Interaction roles also publish
     <code>--gg-theme-*</code> on the plot root for tooltips, focus rings, legend
     clear controls, and selection chrome — keep <code>tooltipPaper</code> /
-    <code>tooltipInk</code> and <code>interactionInk</code> contrasty so
+    <code>tooltipInk</code> and <code>interactionInk</code> at high contrast so
     recovery controls like legend <strong>Clear</strong> stay readable on dark bases.
   </p>
   <p>
-    Named bases that share paper and panel paint elevated tooltip chrome so tips
-    read as a card off the chart surface:
+    Named bases that share paper and panel use elevated tooltip tokens distinct
+    from the chart surface:
     <code>solarized</code>, <code>solarized_2</code>,
     <code>solarizeddark</code>, <code>solarized_2dark</code>,
     <code>dark</code>, <code>hcdark</code>, <code>fivethirtyeight</code>, and
     <code>economist</code>. A <code>ThemeSpec</code> object or named shell that
-    only overrides non-tip roles keeps that elevated package unless
+    overrides non-tip roles keeps those elevated tooltip defaults unless
     <code>tooltipPaper</code>, <code>tooltipInk</code>, or
     <code>tooltipBorder</code> is set.
   </p>
@@ -167,8 +167,7 @@
   <ul>
     <li>
       Prefer typed theme props (<code>&lt;ThemeDark paper="#0b0b0b" /&gt;</code
-      >) when authoring in Svelte — values land in PortableSpec and stay
-      edition-stable.
+      >) — values land in PortableSpec and stay edition-stable.
     </li>
     <li>
       Host CSS on <code>--gg-ink</code>, <code>--gg-paper</code>, and the other
@@ -210,8 +209,8 @@
 
 <style>
   .theme-reference {
-    max-width: 52rem;
-    margin: 2rem 0 4rem;
+    max-width: var(--site-reference-max);
+    margin: 0 0 4rem;
   }
 
   .table-wrap {

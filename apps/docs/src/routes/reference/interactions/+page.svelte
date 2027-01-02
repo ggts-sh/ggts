@@ -18,12 +18,10 @@
 </script>
 
 <article class="reference-search" aria-labelledby="reference-heading">
-  <p class="eyebrow">v0.1 chart-local API</p>
   <h1 id="reference-heading">Search interaction reference</h1>
   <p class="intro">
-    Find the exact opt-in prop, callback, event phase, diagnostic, or keyboard
-    behavior. The linked-chart controller is planned for R1 and is not part of
-    this reference.
+    Search opt-in props, callbacks, event phases, diagnostics, keyboard
+    defaults, and <code>createPlotInteraction()</code>.
   </p>
 
   <label for="interaction-search">Search capabilities and events</label>
@@ -41,9 +39,7 @@
   </p>
 
   {#if results.length === 0}
-    <p class="empty">
-      No exact match. Try a capability, callback, or input method.
-    </p>
+    <p class="empty">No match. Try a capability, callback, or input method.</p>
   {:else}
     <ul class="results">
       {#each results as entry (entry.id)}
@@ -60,25 +56,16 @@
 
 <style>
   .reference-search {
-    max-width: 52rem;
-    margin: 2rem 0 4rem;
+    max-width: var(--site-reference-max);
+    margin: 0 0 4rem;
   }
 
   h1 {
-    margin: 0.15rem 0 0.6rem;
+    margin: 0 0 0.6rem;
   }
 
   .intro {
     max-width: 44rem;
-  }
-
-  .eyebrow {
-    margin: 0;
-    color: var(--site-muted);
-    font-size: 0.76rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
   }
 
   label {
@@ -121,7 +108,7 @@
     gap: 0.3rem;
     height: 100%;
     border: 1px solid var(--site-line);
-    border-radius: 0.55rem;
+    border-radius: var(--site-card-radius);
     padding: 0.9rem;
     color: inherit;
     text-decoration: none;

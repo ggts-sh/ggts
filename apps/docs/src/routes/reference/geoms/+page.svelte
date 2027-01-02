@@ -6,7 +6,8 @@
     type GeomReferenceEntry,
   } from "$spec/geom-reference.js";
 
-  import { thumbnailPathForGeom } from "$lib/geom-thumbnails";
+  import ReferencePictogram from "$lib/components/ReferencePictogram.svelte";
+  import { GEOM_PICTOGRAMS } from "$lib/generated/reference-pictograms/geoms";
 
   let query = $state("");
   const all = geomReferenceList();
@@ -33,11 +34,6 @@
       .toLocaleLowerCase();
     return haystack.includes(q);
   }
-
-  function thumbSrc(entry: GeomReferenceEntry): string | undefined {
-    const path = thumbnailPathForGeom(entry.name);
-    return path === undefined ? undefined : `${base}${path}`;
-  }
 </script>
 
 <article class="geom-reference" aria-labelledby="reference-heading">
@@ -63,21 +59,9 @@
   {:else}
     <ul class="results">
       {#each results as entry (entry.name)}
-        {@const thumb = thumbSrc(entry)}
         <li>
           <a href={`${base}/reference/geoms/${entry.slug}`}>
-            {#if thumb !== undefined}
-              <span class="thumb" aria-hidden="true">
-                <img
-                  src={thumb}
-                  alt=""
-                  width="96"
-                  height="96"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </span>
-            {/if}
+            <ReferencePictogram svg={GEOM_PICTOGRAMS[entry.name] ?? ""} />
             <span class="body">
               <strong><code>{entry.component}</code></strong>
               <span class="meta">
@@ -115,12 +99,12 @@
 
 <style>
   .geom-reference {
-    max-width: 52rem;
-    margin: 2rem 0 4rem;
+    max-width: var(--site-reference-max);
+    margin: 0 0 4rem;
   }
 
   h1 {
-    margin: 0.15rem 0 0.6rem;
+    margin: 0 0 0.6rem;
   }
 
   h2 {
@@ -137,7 +121,7 @@
     width: min(100%, 28rem);
     padding: 0.55rem 0.75rem;
     border: 1px solid var(--site-control-line);
-    border-radius: 0.4rem;
+    border-radius: var(--site-radius);
     background: var(--site-wash, transparent);
     color: var(--site-ink);
     font: inherit;
@@ -161,35 +145,16 @@
 
   .results a {
     display: grid;
-    grid-template-columns: 5.5rem minmax(0, 1fr);
-    gap: 0.9rem 1rem;
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 0.25rem 0.9rem;
     align-items: start;
-    padding: 0.9rem 0;
+    padding: 0.85rem 0;
     color: var(--site-ink);
     text-decoration: none;
   }
 
   .results a:hover strong {
     text-decoration: underline;
-  }
-
-  .thumb {
-    display: block;
-    width: 5.5rem;
-    aspect-ratio: 1;
-    overflow: hidden;
-    border: 1px solid var(--site-line);
-    border-radius: 0.45rem;
-    background: color-mix(in srgb, var(--site-ink) 3%, transparent);
-  }
-
-  .thumb img {
-    display: block;
-    width: 100%;
-    height: 100%;
-    /* Crop title/legend chrome; bias into the panel so the mark is central. */
-    object-fit: cover;
-    object-position: center 58%;
   }
 
   .body {
@@ -209,17 +174,6 @@
     font-size: 0.92rem;
   }
 
-  @media (max-width: 36rem) {
-    .results a {
-      grid-template-columns: 4.25rem minmax(0, 1fr);
-      gap: 0.75rem;
-    }
-
-    .thumb {
-      width: 4.25rem;
-    }
-  }
-
   .shared-props {
     margin: 1rem 0 0;
   }
@@ -236,7 +190,9 @@
   }
 
   .shared-props dd {
+    min-width: 0;
     margin: 0;
+    overflow-wrap: anywhere;
   }
 
   .shared-props .type {
@@ -247,5 +203,12 @@
 
   .shared-props p {
     margin: 0;
+  }
+
+  @media (max-width: 40rem) {
+    .shared-props > div {
+      grid-template-columns: 1fr;
+      gap: 0.35rem;
+    }
   }
 </style>

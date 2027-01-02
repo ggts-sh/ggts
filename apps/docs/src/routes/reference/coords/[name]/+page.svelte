@@ -25,7 +25,7 @@
       if (entry.name === "flip") {
         return `// Builder\nimport { gg } from "@ggts-sh/spec";\n\ngg(rows, aes({ x: "category", y: "value" }))\n  .geomCol()\n  .coordFlip()\n  .build();\n// → { …, coord: { type: "flip" } }`;
       }
-      return `// Default when coord is omitted. Explicit clear under REPLACE:\n// <CoordCartesian /> → { type: "cartesian" } (normalize() drops bare cartesian)`;
+      return `// Default when coord is omitted. Explicit reset to Cartesian:\n// <CoordCartesian /> → { type: "cartesian" } (normalize() drops bare cartesian)`;
     }
     if (entry.name === "transform") {
       return `import { ${entry.helper} } from "@ggts-sh/spec";\n\n${entry.helper}({ x: "log10", y: { transform: "sqrt", reverse: true }, clip: true })\n// → { type: "transform", x: { transform: "log10" }, y: { transform: "sqrt", reverse: true } }`;
@@ -61,8 +61,8 @@
   <CopyCode code={svelteSnippet} language="svelte" />
   <p class="meta-note">
     Declaration-only: emits no markup. Registers a live coord layer on init;
-    inert without a <code>&lt;GGPlot&gt;</code> ancestor. Coords are REPLACE — the
-    last registered coord wins.
+    inert without a <code>&lt;GGPlot&gt;</code> ancestor. One coord applies per plot;
+    the last registered coord wins.
   </p>
 
   <h2 id="json">JSON and helpers</h2>
@@ -85,7 +85,7 @@
       <code>builder.coordFlip()</code>, or <code>builder.coord("flip")</code>.
     {:else}
       No free-standing helper — omit coord, or use
-      <code>&lt;CoordCartesian /&gt;</code> to clear under REPLACE.
+      <code>&lt;CoordCartesian /&gt;</code> to reset to Cartesian.
     {/if}
     Schema type: <code>{entry.schemaType}</code>. Portable
     <code>type</code>: <code>"{entry.typeLiteral}"</code>. Builder: {#each entry.builderMethods as m, i (m)}
@@ -202,8 +202,8 @@
 
 <style>
   .coord-detail {
-    max-width: 52rem;
-    margin: 2rem 0 4rem;
+    max-width: var(--site-reference-max);
+    margin: 0 0 4rem;
   }
 
   h1 {
@@ -232,7 +232,9 @@
   }
 
   .param-list dd {
+    min-width: 0;
     margin: 0;
+    overflow-wrap: anywhere;
   }
 
   .param-list .type {
@@ -245,11 +247,18 @@
     margin: 0;
   }
 
+  @media (max-width: 40rem) {
+    .param-list > div {
+      grid-template-columns: 1fr;
+      gap: 0.35rem;
+    }
+  }
+
   .badge {
     display: inline-block;
     margin-left: 0.35rem;
     padding: 0.05rem 0.35rem;
-    border-radius: 0.25rem;
+    border-radius: var(--site-radius);
     background: var(--site-line);
     font-size: 0.72rem;
     font-weight: 600;

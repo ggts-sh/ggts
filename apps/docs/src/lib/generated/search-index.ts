@@ -73,7 +73,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "page",
     title: "Reference",
     summary:
-      "Each geom, stat, position, scale, guide, coord, theme, palette, CLI flag, and diagnostic.",
+      "Geoms, stats, positions, scales, guides, facets, coords, themes, palettes, interactions, CLI flags, diagnostics, and schema.",
     href: "/reference",
     keywords: [],
     exact: ["Reference"],
@@ -323,12 +323,12 @@ export const DOCS_SEARCH_INDEX = [
   {
     id: "heading:reference-guides:legend-focus",
     kind: "heading",
-    title: "Legend focus and clear recovery",
+    title: "Legend focus, filter, and clear recovery",
     summary:
-      "Legend focus and clear recovery in Guides and legends. GuideLegend, GuideColorbar, GuideColorsteps, GuideAxis, and GuideNone.",
+      "Legend focus, filter, and clear recovery in Guides and legends. GuideLegend, GuideColorbar, GuideColorsteps, GuideAxis, and GuideNone.",
     href: "/reference/guides#legend-focus",
     keywords: ["Guides and legends", "Guides"],
-    exact: ["Legend focus and clear recovery"],
+    exact: ["Legend focus, filter, and clear recovery"],
   },
   {
     id: "page:reference-labs",

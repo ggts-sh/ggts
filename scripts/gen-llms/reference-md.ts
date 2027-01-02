@@ -103,7 +103,7 @@ function buildStatsMd(): string {
     "| --- | --- | --- | --- |",
     ...statReferenceList().map(
       (entry) =>
-        `| [\`${entry.name}\`](/reference/stats/${entry.slug}.md) | ${entry.generatedColumns.map((c) => `\`${c}\``).join(", ")} | ${entry.defaultForGeoms.join(", ")} | ${escapeMarkdownCell(entry.summary)} |`,
+        `| [\`${entry.name}\`](/reference/stats/${entry.slug}.md) | ${entry.generatedColumns.length === 0 ? "—" : entry.generatedColumns.map((c) => `\`${c}\``).join(", ")} | ${entry.defaultForGeoms.length === 0 ? "—" : entry.defaultForGeoms.join(", ")} | ${escapeMarkdownCell(entry.summary)} |`,
     ),
   ].join("\n");
 }
@@ -118,7 +118,7 @@ function buildPositionsMd(): string {
     "| --- | --- | --- |",
     ...positionReferenceList().map(
       (entry) =>
-        `| [\`${entry.name}\`](/reference/positions/${entry.slug}.md) | ${entry.defaultForGeoms.join(", ")} | ${escapeMarkdownCell(entry.summary)} |`,
+        `| [\`${entry.name}\`](/reference/positions/${entry.slug}.md) | ${entry.defaultForGeoms.length === 0 ? "—" : entry.defaultForGeoms.join(", ")} | ${escapeMarkdownCell(entry.summary)} |`,
     ),
   ].join("\n");
 }
@@ -170,7 +170,7 @@ function buildCoordsMd(): string {
     "| --- | --- | --- | --- |",
     ...coordReferenceList().map(
       (entry) =>
-        `| [\`${entry.component}\`](/reference/coords/${entry.slug}.md) | \`${entry.typeLiteral}\` | ${entry.helper === "" ? "" : `\`${entry.helper}\``} | ${escapeMarkdownCell(entry.summary)} |`,
+        `| [\`${entry.component}\`](/reference/coords/${entry.slug}.md) | \`${entry.typeLiteral}\` | ${entry.helper === "" ? "—" : `\`${entry.helper}\``} | ${escapeMarkdownCell(entry.summary)} |`,
     ),
   ].join("\n");
 }

@@ -12,24 +12,27 @@
 
   <h2 id="schema">Schema</h2>
   <p>
-    <a href={`${base}/schema/v1.json`}><code>/schema/v1.json</code></a> is the
-    JSON Schema of a <code>PortableSpec</code>. With <code>$schema</code> in a spec,
-    an editor completes its keys and marks wrong keys and values.
+    <a href={`${base}/schema/v1.json`}><code>/schema/v1.json</code></a>
+    (published as <code>@ggts-sh/spec/schema/v1.json</code>) is the JSON Schema
+    of a
+    <code>PortableSpec</code>. Use it with <code>$schema</code> for editor
+    completion, with <code>validate()</code> for runtime checks, or with constrained
+    decoding for agents.
   </p>
   <CopyCode language="json" code={SCHEMA_SPEC} />
 
   <h2 id="editions">Editions</h2>
   <p>
-    The edition of a spec selects the look of each built-in theme, the default
-    palette, and the default ramp. <code>gg().spec()</code> and
-    <code>normalize()</code> write <code>edition: {CURRENT_EDITION}</code> into the
-    spec. Without an edition, a chart has the defaults of the installed version.
+    The edition fixes defaults for built-in themes, the default palette, and the
+    default ramp. <code>gg().spec()</code> and <code>normalize()</code> write
+    <code>edition: {CURRENT_EDITION}</code> into the spec. Without an edition, a chart
+    uses the defaults of the installed version.
   </p>
   <p>
-    A later release can add an edition with other defaults, and a spec with
-    <code>edition: {CURRENT_EDITION}</code> keeps its look. If the installed
-    version does not know an edition, it uses its latest defaults and gives the
-    warning
+    A later release can add an edition with other defaults, while a spec with
+    <code>edition: {CURRENT_EDITION}</code> retains those defaults. If the
+    installed version does not recognize an edition, it falls back to its latest
+    defaults and emits
     <a href={`${base}/guide/errors#unknown-edition`}
       ><code>unknown-edition</code></a
     >.

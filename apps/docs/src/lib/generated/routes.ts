@@ -79,7 +79,7 @@ export const DOCS_ROUTES = [
     path: "/reference",
     title: "Reference — ggts",
     description:
-      "Each geom, stat, position, scale, guide, coord, theme, palette, CLI flag, and diagnostic.",
+      "Geoms, stats, positions, scales, guides, facets, coords, themes, palettes, interactions, CLI flags, diagnostics, and schema.",
     canonicalPath: "/reference",
     kind: "page",
     index: true,
@@ -255,7 +255,7 @@ export const DOCS_ROUTES = [
       },
       {
         id: "legend-focus",
-        title: "Legend focus and clear recovery",
+        title: "Legend focus, filter, and clear recovery",
         level: 2,
       },
     ],

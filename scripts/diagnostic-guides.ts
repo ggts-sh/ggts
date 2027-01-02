@@ -36,7 +36,7 @@ replaces an earlier one, an old prop, or a valid chart that can mislead its read
   settings of a date scale give a \`SpecValidationError\`. Both expect a valid spec: call \`validate()\`
   first if the spec comes from a file or a model.
 - \`onrender\` of \`<GGPlot>\` receives the model with its \`warnings\` and its \`advisories\`, which are the
-  hints. \`ondiagnostic\` receives the codes in capital letters. The chart renders, also if their
+  hints. \`ondiagnostic\` receives the codes in capital letters. The chart renders even when their
   \`severity\` is \`error\`. Without \`ondiagnostic\`, they go to the console in development.
 - \`gg().spec()\` throws a \`SpecValidationError\`, and \`validate()\` returns its \`errors\`. With
   \`{ lint: true }\`, \`validate()\` returns \`advisories\` too.

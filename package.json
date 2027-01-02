@@ -75,6 +75,8 @@
     "schema:emit": "bun packages/spec/scripts/emit-schema.ts",
     "reference:catalogs:gen": "bun scripts/gen-reference-catalogs.ts",
     "reference:catalogs:check": "bun scripts/gen-reference-catalogs.ts --check",
+    "reference:pictograms:gen": "bun scripts/gen-reference-pictograms.ts",
+    "reference:pictograms:check": "bun scripts/gen-reference-pictograms.ts --check",
     "test:components": "cd packages/svelte && bun run --bun test && cd ../react && bun run --bun test && cd ../../apps/docs && bun run --bun test",
     "bench": "cd benchmarks && bun run bench",
     "bench:smoke": "cd benchmarks && bun run bench:smoke",

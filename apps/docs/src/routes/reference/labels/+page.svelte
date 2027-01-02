@@ -20,8 +20,8 @@
 <article class="labels-reference prose" aria-labelledby="labels-heading">
   <h1 id="labels-heading">Labels</h1>
   <p>
-    “Label” means three different contracts in ggsvelte. Use the right surface
-    so titles, ticks, and per-mark text do not get mixed up.
+    “Label” means three different contracts in ggts. Use the right surface so
+    titles, ticks, and per-mark text stay distinct.
   </p>
 
   <h2 id="three-kinds">Three kinds of labels</h2>
@@ -61,7 +61,7 @@
   <p>
     One text mark per data row at <code>(x, y)</code>. Requires
     <code>x</code>, <code>y</code>, and <code>label</code> channels. Labels draw
-    exactly where placed unless you opt into <code>checkOverlap</code>
+    where placed unless you opt into <code>checkOverlap</code>
     (<code>params.checkOverlap</code> in JSON), which drops labels that would
     overlap an earlier one in the same layer and panel. Offset with
     <code>dx</code>/<code>dy</code> or <code>position="nudge"</code> plus
@@ -113,8 +113,8 @@
     <code>auto</code> / <code>preserve</code> / <code>ellipsis</code>; legends
     and colorbars may use <code>ellipsis</code>, <code>wrap</code>, or
     <code>error</code>. A guide with <code>collision: "error"</code>
-    that cannot fit fails with a guide-collision diagnostic rather than silently clipping
-    (see <a href={`${base}/guide/errors`}>Diagnostics</a>).
+    that cannot fit fails with a guide-collision diagnostic rather than clipping without
+    a diagnostic (see <a href={`${base}/guide/errors`}>Diagnostics</a>).
   </p>
   <p>
     Data-label geoms measure each rendered text box after stats, positions, and
@@ -123,12 +123,12 @@
     Within one layer and one panel, overlapping marks emit the
     <code>text-label-overlap</code> warning; the message names the layer index
     and the number of unique overlapping marks. <code>checkOverlap</code>
-    defaults to <code>false</code>, which draws every label and only warns. With
-    <code>checkOverlap: true</code>, labels are kept greedily in draw order: a
-    label that would overlap an earlier retained label is dropped, so earlier
-    rows win, later collisions disappear, and the warning stays silent. Overlaps
-    are never nudged or repelled — the opt-in only skips colliding marks. Layers
-    and panels are measured independently, so labels in different layers or
+    defaults to <code>false</code>, which draws every label and warns. With
+    <code>checkOverlap: true</code>, labels are kept in draw order: a label that
+    would overlap an earlier retained label is dropped, so earlier rows win,
+    later colliding labels are dropped, and ggts emits no warning. Overlaps are
+    never nudged or repelled — the opt-in skips colliding marks. ggts checks
+    overlaps inside each layer and panel, so labels in different layers or
     facets do not count as colliding.
   </p>
 

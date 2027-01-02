@@ -87,7 +87,7 @@ export const TOP_LEVEL_ROUTES: readonly DocsRouteRecord[] = [
     path: "/reference",
     title: "Reference — ggts",
     description:
-      "Each geom, stat, position, scale, guide, coord, theme, palette, CLI flag, and diagnostic.",
+      "Geoms, stats, positions, scales, guides, facets, coords, themes, palettes, interactions, CLI flags, diagnostics, and schema.",
     canonicalPath: "/reference",
     kind: "page",
     index: true,
@@ -185,7 +185,7 @@ export const TOP_LEVEL_ROUTES: readonly DocsRouteRecord[] = [
     headings: [
       { id: "all-guides", title: "All guides", level: 2 },
       { id: "how-to-set", title: "How to set a guide", level: 2 },
-      { id: "legend-focus", title: "Legend focus and clear recovery", level: 2 },
+      { id: "legend-focus", title: "Legend focus, filter, and clear recovery", level: 2 },
     ],
   },
   {

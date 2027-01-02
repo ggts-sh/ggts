@@ -2,6 +2,8 @@
   import { base } from "$app/paths";
 
   import CopyCode from "$lib/components/CopyCode.svelte";
+  import ReferencePictogram from "$lib/components/ReferencePictogram.svelte";
+  import { SCALE_PICTOGRAMS } from "$lib/generated/reference-pictograms/scales";
   import {
     SCALE_FAMILY_LABELS,
     scaleReferenceByFamily,
@@ -107,16 +109,21 @@
         {#each group.entries as entry (entry.slug)}
           <li>
             <a href={`${base}/reference/scales/${entry.slug}`}>
-              <strong><code>{entry.component}</code></strong>
-              <span class="meta">
-                <code>{entry.helper}</code>
-                · {entry.aesthetics.join(", ")}
-                · {entry.scaleType}
-                {#if entry.aliasOf !== undefined}
-                  · alias
-                {/if}
+              <ReferencePictogram
+                svg={SCALE_PICTOGRAMS[entry.aliasOf ?? entry.slug] ?? ""}
+              />
+              <span class="body">
+                <strong><code>{entry.component}</code></strong>
+                <span class="meta">
+                  <code>{entry.helper}</code>
+                  · {entry.aesthetics.join(", ")}
+                  · {entry.scaleType}
+                  {#if entry.aliasOf !== undefined}
+                    · alias
+                  {/if}
+                </span>
+                <span class="summary">{entry.summary}</span>
               </span>
-              <span class="summary">{entry.summary}</span>
             </a>
           </li>
         {/each}
@@ -150,12 +157,12 @@
 
 <style>
   .scale-reference {
-    max-width: 52rem;
-    margin: 2rem 0 4rem;
+    max-width: var(--site-reference-max);
+    margin: 0 0 4rem;
   }
 
   h1 {
-    margin: 0.15rem 0 0.6rem;
+    margin: 0 0 0.6rem;
   }
 
   .lede {
@@ -182,7 +189,7 @@
     width: min(100%, 28rem);
     padding: 0.55rem 0.75rem;
     border: 1px solid var(--site-control-line);
-    border-radius: 0.4rem;
+    border-radius: var(--site-radius);
     background: var(--site-wash, transparent);
     color: var(--site-ink);
     font: inherit;
@@ -210,10 +217,18 @@
 
   .results a {
     display: grid;
-    gap: 0.25rem;
-    padding: 0.9rem 0;
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 0.25rem 0.9rem;
+    align-items: start;
+    padding: 0.85rem 0;
     color: var(--site-ink);
     text-decoration: none;
+  }
+
+  .body {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
   }
 
   .results a:hover strong {

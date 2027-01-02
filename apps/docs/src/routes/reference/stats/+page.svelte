@@ -2,6 +2,8 @@
   import { base } from "$app/paths";
 
   import CopyCode from "$lib/components/CopyCode.svelte";
+  import ReferencePictogram from "$lib/components/ReferencePictogram.svelte";
+  import { STAT_PICTOGRAMS } from "$lib/generated/reference-pictograms/stats";
   import {
     statReferenceList,
     type StatReferenceEntry,
@@ -55,20 +57,23 @@
       {#each results as entry (entry.name)}
         <li>
           <a href={`${base}/reference/stats/${entry.slug}`}>
-            <strong><code>{entry.name}</code></strong>
-            <span class="meta">
-              {#if entry.generatedColumns.length > 0}
-                after_stat: {entry.generatedColumns.join(", ")}
-              {:else}
-                no after_stat columns
-              {/if}
-              · {entry.compatibleGeoms.length}
-              {entry.compatibleGeoms.length === 1 ? "geom" : "geoms"}
-              {#if entry.defaultForGeoms.length > 0}
-                · default for {entry.defaultForGeoms.length}
-              {/if}
+            <ReferencePictogram svg={STAT_PICTOGRAMS[entry.name] ?? ""} />
+            <span class="body">
+              <strong><code>{entry.name}</code></strong>
+              <span class="meta">
+                {#if entry.generatedColumns.length > 0}
+                  after_stat: {entry.generatedColumns.join(", ")}
+                {:else}
+                  no after_stat columns
+                {/if}
+                · {entry.compatibleGeoms.length}
+                {entry.compatibleGeoms.length === 1 ? "geom" : "geoms"}
+                {#if entry.defaultForGeoms.length > 0}
+                  · default for {entry.defaultForGeoms.length}
+                {/if}
+              </span>
+              <span class="summary">{entry.summary}</span>
             </span>
-            <span class="summary">{entry.summary}</span>
           </a>
         </li>
       {/each}
@@ -94,12 +99,12 @@
 
 <style>
   .stat-reference {
-    max-width: 52rem;
-    margin: 2rem 0 4rem;
+    max-width: var(--site-reference-max);
+    margin: 0 0 4rem;
   }
 
   h1 {
-    margin: 0.15rem 0 0.6rem;
+    margin: 0 0 0.6rem;
   }
 
   h2 {
@@ -116,7 +121,7 @@
     width: min(100%, 28rem);
     padding: 0.55rem 0.75rem;
     border: 1px solid var(--site-control-line);
-    border-radius: 0.4rem;
+    border-radius: var(--site-radius);
     background: var(--site-wash, transparent);
     color: var(--site-ink);
     font: inherit;
@@ -140,10 +145,18 @@
 
   .results a {
     display: grid;
-    gap: 0.25rem;
-    padding: 0.9rem 0;
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 0.25rem 0.9rem;
+    align-items: start;
+    padding: 0.85rem 0;
     color: var(--site-ink);
     text-decoration: none;
+  }
+
+  .body {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
   }
 
   .results a:hover strong {
