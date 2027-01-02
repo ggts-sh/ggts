@@ -1,7 +1,7 @@
 {
   "name": "@ggts-sh/svelte",
   "version": "0.65.0",
-  "description": "ggts: a layered grammar of graphics for Svelte 5 with ggplot2 semantics, JSON-serializable specs, structured validation, and hybrid SVG/canvas rendering. The ggts render CLI ships as @ggts-sh/cli.",
+  "description": "ggts: a layered grammar of graphics for Svelte 5 with ggplot2 semantics, JSON-serializable specs, structured validation, and hybrid SVG/canvas rendering. The ggts CLI ships as @ggts-sh/cli.",
   "keywords": [
     "charts",
     "components",
