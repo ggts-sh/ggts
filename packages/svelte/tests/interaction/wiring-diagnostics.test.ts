@@ -149,7 +149,7 @@ describe("handler-without-capability advisory", () => {
   });
 });
 
-describe("deprecated plot-level key advisory", () => {
+describe("deprecated plot-level prop advisories", () => {
   it("advises DEPRECATED_PLOT_PROP when GGPlot key is set", async () => {
     const { diagnostics, ondiagnostic } = collect();
     render(GGPlot, {
@@ -166,6 +166,10 @@ describe("deprecated plot-level key advisory", () => {
         since: "0.21.0",
         removeIn: "2.0.0",
       });
+    const keyDiagnostic = diagnostics.find(
+      (d) => d.code === "DEPRECATED_PLOT_PROP" && d.prop === "key",
+    );
+    expect(keyDiagnostic?.message).toContain("will be removed in 2.0.0");
   });
 
   it("advises DEPRECATED_PLOT_PROP when GGPlot legendFocus or legendFilter is set", async () => {
@@ -178,26 +182,20 @@ describe("deprecated plot-level key advisory", () => {
       legendFilter: true,
       ondiagnostic,
     });
-    await expect
-      .poll(() =>
-        diagnostics.find((d) => d.code === "DEPRECATED_PLOT_PROP" && d.prop === "legendFocus"),
-      )
-      .toMatchObject({
-        severity: "advisory",
-        prop: "legendFocus",
-        since: "0.19.0",
-        removeIn: "2.0.0",
-      });
-    await expect
-      .poll(() =>
-        diagnostics.find((d) => d.code === "DEPRECATED_PLOT_PROP" && d.prop === "legendFilter"),
-      )
-      .toMatchObject({
-        severity: "advisory",
-        prop: "legendFilter",
-        since: "0.19.0",
-        removeIn: "2.0.0",
-      });
+    for (const prop of ["legendFocus", "legendFilter"] as const) {
+      await expect
+        .poll(() => diagnostics.find((d) => d.code === "DEPRECATED_PLOT_PROP" && d.prop === prop))
+        .toMatchObject({
+          severity: "advisory",
+          prop,
+          since: "0.19.0",
+          removeIn: "2.0.0",
+        });
+      const diagnostic = diagnostics.find(
+        (d) => d.code === "DEPRECATED_PLOT_PROP" && d.prop === prop,
+      );
+      expect(diagnostic?.message).toContain("will be removed in 2.0.0");
+    }
   });
 
   it("stays silent when identity comes from createPlotInteraction", async () => {
