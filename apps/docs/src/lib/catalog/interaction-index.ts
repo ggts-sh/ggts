@@ -67,7 +67,7 @@ export const INTERACTION_REFERENCE_INDEX: readonly InteractionReferenceEntry[] =
   {
     id: "controlled-tool",
     name: "Controlled tool",
-    summary: "Bind active Inspect / Select area / Zoom area to Svelte state.",
+    summary: "Bind active Inspect / Select area / Zoom area to React or Svelte state.",
     href: "/guide/interaction-reference#controlled-tool",
     keywords: ["tool", "state", "mode"],
   },
@@ -81,9 +81,9 @@ export const INTERACTION_REFERENCE_INDEX: readonly InteractionReferenceEntry[] =
   {
     id: "identity",
     name: "Stable identity",
-    summary: "Unique application keys for inspection and selection across updates.",
+    summary: "Unique application datum keys for inspection and selection across updates.",
     href: "/guide/interaction-reference#identity",
-    keywords: ["key", "lineage", "sourceKeys"],
+    keywords: ["identity", "datum key", "lineage", "sourceKeys"],
   },
   {
     id: "events",

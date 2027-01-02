@@ -1,9 +1,9 @@
 # Changelog
 
-Each version that needs an edit, newest first. The latest version on npm is {{ggtsVersion}}. The
-[releases on GitHub](https://github.com/ggts-sh/ggts/releases) list all changes.
+Breaking changes and required migration edits, newest first. Latest npm release: {{ggtsVersion}}.
+[GitHub releases](https://github.com/ggts-sh/ggts/releases) list all changes.
 
-Update all the packages that you use at the same time. For Svelte, use `@ggts-sh/svelte`:
+Upgrade all `@ggts-sh` packages together. For Svelte, replace `@ggts-sh/react` with `@ggts-sh/svelte`.
 
 ```install complete
 @ggts-sh/react@latest @ggts-sh/core@latest
@@ -11,13 +11,13 @@ Update all the packages that you use at the same time. For Svelte, use `@ggts-sh
 
 ## 1.0.0
 
-{{releaseOfVersion1}}From 0.65, the source needs no edit. From an older version, make the edits of each version
-after it.
+{{releaseOfVersion1}}Upgrading from 0.65 requires no source edits. From an older release, apply each
+version below in order.
 
 ## 0.65.0
 
-Names that only ggts used are gone from the root entries
-([all groups of names](/guide/upgrading#root-entries-export-only-the-public-api)).
+Internal helpers moved off the root entries
+([all removed groups](/guide/upgrading#root-entries-export-only-the-public-api)).
 
 ```diff fragment
 - import { planTemporalAxis, sceneToSVGString } from "@ggts-sh/core";
@@ -33,14 +33,11 @@ Names that only ggts used are gone from the root entries
 + import { parseTemporalColumn } from "@ggts-sh/spec/temporal-core";
 ```
 
-If your project does not have these packages, add them:
-
 ```install fragment
 @ggts-sh/compose @ggts-sh/spec
 ```
 
-The JSON Schema has version 1. This edit is optional, because the address of version 0 returns the
-same schema.
+The `PortableSpec` JSON Schema is v1. The v0 URL aliases v1, so updating `$schema` is optional.
 
 ```diff fragment
 - "$schema": "https://ggts.sh/schema/v0.json"
@@ -49,15 +46,16 @@ same schema.
 
 ## 0.64.0
 
-`exportSvg()` returns a promise.
+`exportSvg()` and `exportPng()` return promises
+([details](/guide/upgrading#async-exportsvg-and-exportpng)).
 
 ```diff fragment
 - const svg = plot.exportSvg({ width: 1200, height: 800 });
 + const svg = await plot.exportSvg({ width: 1200, height: 800 });
 ```
 
-In the lean and headless entries, a chart from a spec needs a call at startup for facets, for
-`coordTransform()`, and for polar or radial coordinates
+In lean and headless entries, spec-driven charts require startup registration for facets,
+`coordTransform()`, and polar or radial coordinates
 ([all cases](/guide/upgrading#opt-in-facet-coord-transform-and-polar-registration)).
 
 ```diff fragment
@@ -68,8 +66,16 @@ In the lean and headless entries, a chart from a spec needs a call at startup fo
 + registerPolar();
 ```
 
-In React, a chart without a date scale component needs `installTemporal()` if it sets a date parser, a
-time zone other than UTC, or the breaks or labels of a date axis
+```diff fragment
+  import { renderToSVGString } from "@ggts-sh/core/headless";
++ import { registerCoordTransform, registerFacets, registerPolar } from "@ggts-sh/core/headless/register";
++ registerFacets();
++ registerCoordTransform();
++ registerPolar();
+```
+
+In React, charts without a date scale component require `installTemporal()` when they set a date
+parser, a non-UTC time zone, or date axis breaks or labels
 ([all cases](/guide/upgrading#non-date-react-scale-components-stop-installing-temporal-formatting)).
 
 ```diff fragment
@@ -77,7 +83,8 @@ time zone other than UTC, or the breaks or labels of a date axis
 + installTemporal();
 ```
 
-Code that calls `runPipeline()` and reads `model.viewport` needs `installCandidates()`.
+Call `installCandidates()` before reading `model.viewport` from `runPipeline()`
+([details](/guide/upgrading#rendermodel-viewport-requires-installcandidates)).
 
 ```diff fragment
 + import { installCandidates } from "@ggts-sh/core";

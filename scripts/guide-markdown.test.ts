@@ -159,4 +159,23 @@ describe("renderMarkdown", () => {
     expect(html).toContain('<h2 id="onselect-event"><code>onselect</code> event</h2>');
     expect(html).toContain('<h2 id="onselect-event-2"><code>onselect</code> event</h2>');
   });
+
+  it("ignores hash comments inside backtick and tilde fenced code blocks", () => {
+    const md = [
+      "# Real title",
+      "",
+      "```sh fragment",
+      "# not a heading",
+      "cp -R a b",
+      "```",
+      "",
+      "~~~\n## also not a heading\n~~~",
+      "",
+      "## Real section",
+    ].join("\n");
+    expect(extractMarkdownHeadings(md)).toEqual([
+      { level: 1, id: "real-title", title: "Real title" },
+      { level: 2, id: "real-section", title: "Real section" },
+    ]);
+  });
 });

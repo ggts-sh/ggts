@@ -92,16 +92,19 @@ function skillMarkdownRoutes(): DocsRouteRecord[] {
 }
 
 export function createDocsRouteInventory(): DocsRouteRecord[] {
-  const guides: DocsRouteRecord[] = GUIDE_CATALOG.map((entry) => ({
-    path: `/guide/${entry.slug}`,
-    title: `${entry.title} — ggts`,
-    description: entry.description,
-    canonicalPath: `/guide/${entry.slug}`,
-    kind: "page",
-    index: true,
-    sitemap: true,
-    shell: "docs",
-  }));
+  const guides: DocsRouteRecord[] = GUIDE_CATALOG.map((entry) => {
+    const archived = entry.slug === "upgrading";
+    return {
+      path: `/guide/${entry.slug}`,
+      title: `${entry.title} — ggts`,
+      description: entry.description,
+      canonicalPath: `/guide/${entry.slug}`,
+      kind: "page",
+      index: !archived,
+      sitemap: !archived,
+      shell: "docs",
+    };
+  });
 
   const examples: DocsRouteRecord[] = EXAMPLES.map((entry) => ({
     path: `/examples/${entry.id}`,

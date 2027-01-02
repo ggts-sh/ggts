@@ -66,16 +66,6 @@ export const DOCS_ROUTES = [
     shell: "site",
   },
   {
-    path: "/roadmap",
-    title: "Roadmap — ggts",
-    description: "Work planned for the ggts 1.x releases, in order.",
-    canonicalPath: "/roadmap",
-    kind: "page",
-    index: true,
-    sitemap: true,
-    shell: "site",
-  },
-  {
     path: "/reference",
     title: "Reference — ggts",
     description:
@@ -10580,8 +10570,7 @@ export const DOCS_ROUTES = [
   {
     path: "/guide/statistics-positions",
     title: "Statistics and positions — ggts",
-    description:
-      "Compute summaries and control how derived marks occupy the same coordinate space.",
+    description: "Summaries, binning, fits, maps, and position adjustments on mark layers.",
     canonicalPath: "/guide/statistics-positions",
     kind: "page",
     index: true,
@@ -10629,8 +10618,8 @@ export const DOCS_ROUTES = [
         level: 2,
       },
       {
-        id: "change-the-rows-without-a-summary",
-        title: "Change the rows without a summary",
+        id: "transform-rows-without-summarizing",
+        title: "Transform rows without summarizing",
         level: 2,
       },
       {
@@ -10653,7 +10642,7 @@ export const DOCS_ROUTES = [
   {
     path: "/guide/scales-guides",
     title: "Scales and guides — ggts",
-    description: "Translate data domains into position, color, labels, axes, and legends.",
+    description: "Map data domains to position, color, size, shape, axes, and legends.",
     canonicalPath: "/guide/scales-guides",
     kind: "page",
     index: true,
@@ -10725,7 +10714,8 @@ export const DOCS_ROUTES = [
   {
     path: "/guide/facets-coordinates",
     title: "Facets and coordinates — ggts",
-    description: "Repeat one grammar across panels and choose how axes compose the view.",
+    description:
+      "Split rows into panels and set flipped, transformed, fixed-aspect, or polar coordinates.",
     canonicalPath: "/guide/facets-coordinates",
     kind: "page",
     index: true,
@@ -10776,8 +10766,9 @@ export const DOCS_ROUTES = [
   },
   {
     path: "/guide/temporal-scales",
-    title: "Dates without preprocessing — ggts",
-    description: "Value-driven date inference, strict parsers, overrides, and diagnostics.",
+    title: "Dates — ggts",
+    description:
+      "Parse date strings, set explicit parsers and intervals, and format calendar ticks.",
     canonicalPath: "/guide/temporal-scales",
     kind: "page",
     index: true,
@@ -10829,7 +10820,7 @@ export const DOCS_ROUTES = [
   {
     path: "/guide/interactions",
     title: "Interactions — ggts",
-    description: "Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
+    description: "Inspect, select, zoom, filter legends, and share interaction state across plots.",
     canonicalPath: "/guide/interactions",
     kind: "page",
     index: true,
@@ -10887,7 +10878,7 @@ export const DOCS_ROUTES = [
     path: "/guide/production",
     title: "Production — ggts",
     description:
-      "Responsive sizing, SVG/canvas rendering, SSR and export, and tested runtime support.",
+      "Responsive sizing, SVG and canvas rendering, lean bundles, SSR, export, and runtime support.",
     canonicalPath: "/guide/production",
     kind: "page",
     index: true,
@@ -10934,7 +10925,7 @@ export const DOCS_ROUTES = [
   {
     path: "/guide/interaction-reference",
     title: "Interaction reference — ggts",
-    description: "Search interaction props, callbacks, event phases, and diagnostic codes.",
+    description: "Interaction props, callbacks, event phases, and diagnostic codes.",
     canonicalPath: "/guide/interaction-reference",
     kind: "page",
     index: true,
@@ -12428,7 +12419,7 @@ export const DOCS_ROUTES = [
   {
     path: "/guide/changelog",
     title: "Changelog — ggts",
-    description: "The edits that each version needs, newest first.",
+    description: "Breaking changes and required migration edits, newest first.",
     canonicalPath: "/guide/changelog",
     kind: "page",
     index: true,
@@ -12463,8 +12454,8 @@ export const DOCS_ROUTES = [
     description: "The edits from each 0.x version to the next, newest first.",
     canonicalPath: "/guide/upgrading",
     kind: "page",
-    index: true,
-    sitemap: true,
+    index: false,
+    sitemap: false,
     shell: "docs",
     headings: [
       {
@@ -13910,7 +13901,7 @@ export const DOCS_ROUTES = [
   },
   {
     path: "/guide/temporal-scales.md",
-    title: "Dates without preprocessing (Markdown)",
+    title: "Dates (Markdown)",
     description: "The Markdown copy of /guide/temporal-scales for agents.",
     canonicalPath: "/guide/temporal-scales.md",
     kind: "endpoint",

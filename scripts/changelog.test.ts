@@ -55,6 +55,17 @@ describe("Changelog", () => {
     );
     expect(notes.map(({ id }) => id).filter((id) => !linked.has(id))).toEqual([]);
   });
+
+  it("does not duplicate 0.65 or 0.64 under All notes for 0.x", () => {
+    const allNotes = changelog.slice(changelog.indexOf("## All notes for 0.x"));
+    expect(allNotes).not.toMatch(/^- \*\*0\.65:/m);
+    expect(allNotes).not.toMatch(/^- \*\*0\.64:/m);
+    expect(allNotes).toMatch(/^- \*\*0\.61:/m);
+  });
+
+  it("shows the headless register import for 0.64.0", () => {
+    expect(changelog).toContain('from "@ggts-sh/core/headless/register"');
+  });
 });
 
 describe("archive of the notes for 0.x", () => {

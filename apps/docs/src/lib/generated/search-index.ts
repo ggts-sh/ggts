@@ -60,15 +60,6 @@ export const DOCS_SEARCH_INDEX = [
     exact: ["Sequential, diverging, multi-sequential, and cyclic ramps"],
   },
   {
-    id: "page:roadmap",
-    kind: "page",
-    title: "Roadmap",
-    summary: "Work planned for the ggts 1.x releases, in order.",
-    href: "/roadmap",
-    keywords: [],
-    exact: ["Roadmap"],
-  },
-  {
     id: "page:reference",
     kind: "page",
     title: "Reference",
@@ -17191,7 +17182,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "page:guide-statistics-positions",
     kind: "page",
     title: "Statistics and positions",
-    summary: "Compute summaries and control how derived marks occupy the same coordinate space.",
+    summary: "Summaries, binning, fits, maps, and position adjustments on mark layers.",
     href: "/guide/statistics-positions",
     keywords: ["Core grammar"],
     exact: ["Statistics and positions"],
@@ -17201,7 +17192,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Choose a layer",
     summary:
-      "Choose a layer in Statistics and positions. Compute summaries and control how derived marks occupy the same coordinate space.",
+      "Choose a layer in Statistics and positions. Summaries, binning, fits, maps, and position adjustments on mark layers.",
     href: "/guide/statistics-positions#choose-a-layer",
     keywords: ["Statistics and positions", "Core grammar"],
     exact: ["Choose a layer"],
@@ -17211,7 +17202,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Groups",
     summary:
-      "Groups in Statistics and positions. Compute summaries and control how derived marks occupy the same coordinate space.",
+      "Groups in Statistics and positions. Summaries, binning, fits, maps, and position adjustments on mark layers.",
     href: "/guide/statistics-positions#groups",
     keywords: ["Statistics and positions", "Core grammar"],
     exact: ["Groups"],
@@ -17221,7 +17212,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Map a computed column",
     summary:
-      "Map a computed column in Statistics and positions. Compute summaries and control how derived marks occupy the same coordinate space.",
+      "Map a computed column in Statistics and positions. Summaries, binning, fits, maps, and position adjustments on mark layers.",
     href: "/guide/statistics-positions#map-a-computed-column",
     keywords: ["Statistics and positions", "Core grammar"],
     exact: ["Map a computed column"],
@@ -17231,7 +17222,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Bins",
     summary:
-      "Bins in Statistics and positions. Compute summaries and control how derived marks occupy the same coordinate space.",
+      "Bins in Statistics and positions. Summaries, binning, fits, maps, and position adjustments on mark layers.",
     href: "/guide/statistics-positions#bins",
     keywords: ["Statistics and positions", "Core grammar"],
     exact: ["Bins"],
@@ -17241,7 +17232,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Summaries",
     summary:
-      "Summaries in Statistics and positions. Compute summaries and control how derived marks occupy the same coordinate space.",
+      "Summaries in Statistics and positions. Summaries, binning, fits, maps, and position adjustments on mark layers.",
     href: "/guide/statistics-positions#summaries",
     keywords: ["Statistics and positions", "Core grammar"],
     exact: ["Summaries"],
@@ -17251,7 +17242,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Fits",
     summary:
-      "Fits in Statistics and positions. Compute summaries and control how derived marks occupy the same coordinate space.",
+      "Fits in Statistics and positions. Summaries, binning, fits, maps, and position adjustments on mark layers.",
     href: "/guide/statistics-positions#fits",
     keywords: ["Statistics and positions", "Core grammar"],
     exact: ["Fits"],
@@ -17261,7 +17252,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Contours and 2D density",
     summary:
-      "Contours and 2D density in Statistics and positions. Compute summaries and control how derived marks occupy the same coordinate space.",
+      "Contours and 2D density in Statistics and positions. Summaries, binning, fits, maps, and position adjustments on mark layers.",
     href: "/guide/statistics-positions#contours-and-2d-density",
     keywords: ["Statistics and positions", "Core grammar"],
     exact: ["Contours and 2D density"],
@@ -17271,27 +17262,27 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Maps",
     summary:
-      "Maps in Statistics and positions. Compute summaries and control how derived marks occupy the same coordinate space.",
+      "Maps in Statistics and positions. Summaries, binning, fits, maps, and position adjustments on mark layers.",
     href: "/guide/statistics-positions#maps",
     keywords: ["Statistics and positions", "Core grammar"],
     exact: ["Maps"],
   },
   {
-    id: "heading:guide-statistics-positions:change-the-rows-without-a-summary",
+    id: "heading:guide-statistics-positions:transform-rows-without-summarizing",
     kind: "heading",
-    title: "Change the rows without a summary",
+    title: "Transform rows without summarizing",
     summary:
-      "Change the rows without a summary in Statistics and positions. Compute summaries and control how derived marks occupy the same coordinate space.",
-    href: "/guide/statistics-positions#change-the-rows-without-a-summary",
+      "Transform rows without summarizing in Statistics and positions. Summaries, binning, fits, maps, and position adjustments on mark layers.",
+    href: "/guide/statistics-positions#transform-rows-without-summarizing",
     keywords: ["Statistics and positions", "Core grammar"],
-    exact: ["Change the rows without a summary"],
+    exact: ["Transform rows without summarizing"],
   },
   {
     id: "heading:guide-statistics-positions:positions",
     kind: "heading",
     title: "Positions",
     summary:
-      "Positions in Statistics and positions. Compute summaries and control how derived marks occupy the same coordinate space.",
+      "Positions in Statistics and positions. Summaries, binning, fits, maps, and position adjustments on mark layers.",
     href: "/guide/statistics-positions#positions",
     keywords: ["Statistics and positions", "Core grammar"],
     exact: ["Positions"],
@@ -17301,7 +17292,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Stacked areas with missing x values",
     summary:
-      "Stacked areas with missing x values in Statistics and positions. Compute summaries and control how derived marks occupy the same coordinate space.",
+      "Stacked areas with missing x values in Statistics and positions. Summaries, binning, fits, maps, and position adjustments on mark layers.",
     href: "/guide/statistics-positions#stacked-areas-with-missing-x-values",
     keywords: ["Statistics and positions", "Core grammar"],
     exact: ["Stacked areas with missing x values"],
@@ -17311,7 +17302,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Reference lines and annotations",
     summary:
-      "Reference lines and annotations in Statistics and positions. Compute summaries and control how derived marks occupy the same coordinate space.",
+      "Reference lines and annotations in Statistics and positions. Summaries, binning, fits, maps, and position adjustments on mark layers.",
     href: "/guide/statistics-positions#reference-lines-and-annotations",
     keywords: ["Statistics and positions", "Core grammar"],
     exact: ["Reference lines and annotations"],
@@ -17320,7 +17311,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "page:guide-scales-guides",
     kind: "page",
     title: "Scales and guides",
-    summary: "Translate data domains into position, color, labels, axes, and legends.",
+    summary: "Map data domains to position, color, size, shape, axes, and legends.",
     href: "/guide/scales-guides",
     keywords: ["Core grammar"],
     exact: ["Scales and guides"],
@@ -17330,7 +17321,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Limits",
     summary:
-      "Limits in Scales and guides. Translate data domains into position, color, labels, axes, and legends.",
+      "Limits in Scales and guides. Map data domains to position, color, size, shape, axes, and legends.",
     href: "/guide/scales-guides#limits",
     keywords: ["Scales and guides", "Core grammar"],
     exact: ["Limits"],
@@ -17340,7 +17331,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Log and square root axes",
     summary:
-      "Log and square root axes in Scales and guides. Translate data domains into position, color, labels, axes, and legends.",
+      "Log and square root axes in Scales and guides. Map data domains to position, color, size, shape, axes, and legends.",
     href: "/guide/scales-guides#log-and-square-root-axes",
     keywords: ["Scales and guides", "Core grammar"],
     exact: ["Log and square root axes"],
@@ -17350,7 +17341,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Breaks and labels",
     summary:
-      "Breaks and labels in Scales and guides. Translate data domains into position, color, labels, axes, and legends.",
+      "Breaks and labels in Scales and guides. Map data domains to position, color, size, shape, axes, and legends.",
     href: "/guide/scales-guides#breaks-and-labels",
     keywords: ["Scales and guides", "Core grammar"],
     exact: ["Breaks and labels"],
@@ -17360,7 +17351,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Date and time axes",
     summary:
-      "Date and time axes in Scales and guides. Translate data domains into position, color, labels, axes, and legends.",
+      "Date and time axes in Scales and guides. Map data domains to position, color, size, shape, axes, and legends.",
     href: "/guide/scales-guides#date-and-time-axes",
     keywords: ["Scales and guides", "Core grammar"],
     exact: ["Date and time axes", "date axis"],
@@ -17370,7 +17361,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Binned positions",
     summary:
-      "Binned positions in Scales and guides. Translate data domains into position, color, labels, axes, and legends.",
+      "Binned positions in Scales and guides. Map data domains to position, color, size, shape, axes, and legends.",
     href: "/guide/scales-guides#binned-positions",
     keywords: ["Scales and guides", "Core grammar"],
     exact: ["Binned positions"],
@@ -17380,7 +17371,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Categorical axis labels",
     summary:
-      "Categorical axis labels in Scales and guides. Translate data domains into position, color, labels, axes, and legends.",
+      "Categorical axis labels in Scales and guides. Map data domains to position, color, size, shape, axes, and legends.",
     href: "/guide/scales-guides#categorical-axis-labels",
     keywords: ["Scales and guides", "Core grammar"],
     exact: ["Categorical axis labels"],
@@ -17390,7 +17381,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Categorical color",
     summary:
-      "Categorical color in Scales and guides. Translate data domains into position, color, labels, axes, and legends.",
+      "Categorical color in Scales and guides. Map data domains to position, color, size, shape, axes, and legends.",
     href: "/guide/scales-guides#categorical-color",
     keywords: ["Scales and guides", "Core grammar"],
     exact: ["Categorical color"],
@@ -17400,7 +17391,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Continuous, binned, manual, and identity color",
     summary:
-      "Continuous, binned, manual, and identity color in Scales and guides. Translate data domains into position, color, labels, axes, and legends.",
+      "Continuous, binned, manual, and identity color in Scales and guides. Map data domains to position, color, size, shape, axes, and legends.",
     href: "/guide/scales-guides#continuous-binned-manual-and-identity-color",
     keywords: ["Scales and guides", "Core grammar"],
     exact: ["Continuous, binned, manual, and identity color"],
@@ -17410,7 +17401,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Size, shape, and line styles",
     summary:
-      "Size, shape, and line styles in Scales and guides. Translate data domains into position, color, labels, axes, and legends.",
+      "Size, shape, and line styles in Scales and guides. Map data domains to position, color, size, shape, axes, and legends.",
     href: "/guide/scales-guides#size-shape-and-line-styles",
     keywords: ["Scales and guides", "Core grammar"],
     exact: ["Size, shape, and line styles"],
@@ -17420,7 +17411,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Layers for each style",
     summary:
-      "Layers for each style in Scales and guides. Translate data domains into position, color, labels, axes, and legends.",
+      "Layers for each style in Scales and guides. Map data domains to position, color, size, shape, axes, and legends.",
     href: "/guide/scales-guides#layers-for-each-style",
     keywords: ["Scales and guides", "Core grammar"],
     exact: ["Layers for each style"],
@@ -17430,7 +17421,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Set a style for all marks",
     summary:
-      "Set a style for all marks in Scales and guides. Translate data domains into position, color, labels, axes, and legends.",
+      "Set a style for all marks in Scales and guides. Map data domains to position, color, size, shape, axes, and legends.",
     href: "/guide/scales-guides#set-a-style-for-all-marks",
     keywords: ["Scales and guides", "Core grammar"],
     exact: ["Set a style for all marks"],
@@ -17440,7 +17431,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Responsive guide presentation",
     summary:
-      "Responsive guide presentation in Scales and guides. Translate data domains into position, color, labels, axes, and legends.",
+      "Responsive guide presentation in Scales and guides. Map data domains to position, color, size, shape, axes, and legends.",
     href: "/guide/scales-guides#responsive-guide-presentation",
     keywords: ["Scales and guides", "Core grammar"],
     exact: ["Responsive guide presentation"],
@@ -17449,7 +17440,8 @@ export const DOCS_SEARCH_INDEX = [
     id: "page:guide-facets-coordinates",
     kind: "page",
     title: "Facets and coordinates",
-    summary: "Repeat one grammar across panels and choose how axes compose the view.",
+    summary:
+      "Split rows into panels and set flipped, transformed, fixed-aspect, or polar coordinates.",
     href: "/guide/facets-coordinates",
     keywords: ["Core grammar"],
     exact: ["Facets and coordinates"],
@@ -17459,7 +17451,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Facet a comparison",
     summary:
-      "Facet a comparison in Facets and coordinates. Repeat one grammar across panels and choose how axes compose the view.",
+      "Facet a comparison in Facets and coordinates. Split rows into panels and set flipped, transformed, fixed-aspect, or polar coordinates.",
     href: "/guide/facets-coordinates#facet-a-comparison",
     keywords: ["Facets and coordinates", "Core grammar"],
     exact: ["Facet a comparison"],
@@ -17469,7 +17461,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Panel scales",
     summary:
-      "Panel scales in Facets and coordinates. Repeat one grammar across panels and choose how axes compose the view.",
+      "Panel scales in Facets and coordinates. Split rows into panels and set flipped, transformed, fixed-aspect, or polar coordinates.",
     href: "/guide/facets-coordinates#panel-scales",
     keywords: ["Facets and coordinates", "Core grammar"],
     exact: ["Panel scales"],
@@ -17479,7 +17471,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Panel titles",
     summary:
-      "Panel titles in Facets and coordinates. Repeat one grammar across panels and choose how axes compose the view.",
+      "Panel titles in Facets and coordinates. Split rows into panels and set flipped, transformed, fixed-aspect, or polar coordinates.",
     href: "/guide/facets-coordinates#panel-titles",
     keywords: ["Facets and coordinates", "Core grammar"],
     exact: ["Panel titles"],
@@ -17489,7 +17481,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Size grid panels by scale length",
     summary:
-      "Size grid panels by scale length in Facets and coordinates. Repeat one grammar across panels and choose how axes compose the view.",
+      "Size grid panels by scale length in Facets and coordinates. Split rows into panels and set flipped, transformed, fixed-aspect, or polar coordinates.",
     href: "/guide/facets-coordinates#size-grid-panels-by-scale-length",
     keywords: ["Facets and coordinates", "Core grammar"],
     exact: ["Size grid panels by scale length"],
@@ -17499,7 +17491,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Horizontal bars",
     summary:
-      "Horizontal bars in Facets and coordinates. Repeat one grammar across panels and choose how axes compose the view.",
+      "Horizontal bars in Facets and coordinates. Split rows into panels and set flipped, transformed, fixed-aspect, or polar coordinates.",
     href: "/guide/facets-coordinates#horizontal-bars",
     keywords: ["Facets and coordinates", "Core grammar"],
     exact: ["Horizontal bars"],
@@ -17509,7 +17501,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Scale transforms and coordinate transforms",
     summary:
-      "Scale transforms and coordinate transforms in Facets and coordinates. Repeat one grammar across panels and choose how axes compose the view.",
+      "Scale transforms and coordinate transforms in Facets and coordinates. Split rows into panels and set flipped, transformed, fixed-aspect, or polar coordinates.",
     href: "/guide/facets-coordinates#scale-transforms-and-coordinate-transforms",
     keywords: ["Facets and coordinates", "Core grammar"],
     exact: ["Scale transforms and coordinate transforms"],
@@ -17519,7 +17511,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Fixed aspect",
     summary:
-      "Fixed aspect in Facets and coordinates. Repeat one grammar across panels and choose how axes compose the view.",
+      "Fixed aspect in Facets and coordinates. Split rows into panels and set flipped, transformed, fixed-aspect, or polar coordinates.",
     href: "/guide/facets-coordinates#fixed-aspect",
     keywords: ["Facets and coordinates", "Core grammar"],
     exact: ["Fixed aspect"],
@@ -17529,7 +17521,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Polar coordinates and maps",
     summary:
-      "Polar coordinates and maps in Facets and coordinates. Repeat one grammar across panels and choose how axes compose the view.",
+      "Polar coordinates and maps in Facets and coordinates. Split rows into panels and set flipped, transformed, fixed-aspect, or polar coordinates.",
     href: "/guide/facets-coordinates#polar-coordinates-and-maps",
     keywords: ["Facets and coordinates", "Core grammar"],
     exact: ["Polar coordinates and maps"],
@@ -17537,20 +17529,20 @@ export const DOCS_SEARCH_INDEX = [
   {
     id: "page:guide-temporal-scales",
     kind: "page",
-    title: "Dates without preprocessing",
-    summary: "Value-driven date inference, strict parsers, overrides, and diagnostics.",
+    title: "Dates",
+    summary: "Parse date strings, set explicit parsers and intervals, and format calendar ticks.",
     href: "/guide/temporal-scales",
     keywords: ["Core grammar"],
-    exact: ["Dates without preprocessing"],
+    exact: ["Dates"],
   },
   {
     id: "heading:guide-temporal-scales:load-the-date-code",
     kind: "heading",
     title: "Load the date code",
     summary:
-      "Load the date code in Dates without preprocessing. Value-driven date inference, strict parsers, overrides, and diagnostics.",
+      "Load the date code in Dates. Parse date strings, set explicit parsers and intervals, and format calendar ticks.",
     href: "/guide/temporal-scales#load-the-date-code",
-    keywords: ["Dates without preprocessing", "Core grammar"],
+    keywords: ["Dates", "Core grammar"],
     exact: ["Load the date code"],
   },
   {
@@ -17558,9 +17550,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Values that become dates",
     summary:
-      "Values that become dates in Dates without preprocessing. Value-driven date inference, strict parsers, overrides, and diagnostics.",
+      "Values that become dates in Dates. Parse date strings, set explicit parsers and intervals, and format calendar ticks.",
     href: "/guide/temporal-scales#values-that-become-dates",
-    keywords: ["Dates without preprocessing", "Core grammar"],
+    keywords: ["Dates", "Core grammar"],
     exact: ["Values that become dates"],
   },
   {
@@ -17568,9 +17560,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Name the format",
     summary:
-      "Name the format in Dates without preprocessing. Value-driven date inference, strict parsers, overrides, and diagnostics.",
+      "Name the format in Dates. Parse date strings, set explicit parsers and intervals, and format calendar ticks.",
     href: "/guide/temporal-scales#name-the-format",
-    keywords: ["Dates without preprocessing", "Core grammar"],
+    keywords: ["Dates", "Core grammar"],
     exact: ["Name the format"],
   },
   {
@@ -17578,9 +17570,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Responsive calendar labels",
     summary:
-      "Responsive calendar labels in Dates without preprocessing. Value-driven date inference, strict parsers, overrides, and diagnostics.",
+      "Responsive calendar labels in Dates. Parse date strings, set explicit parsers and intervals, and format calendar ticks.",
     href: "/guide/temporal-scales#responsive-calendar-labels",
-    keywords: ["Dates without preprocessing", "Core grammar"],
+    keywords: ["Dates", "Core grammar"],
     exact: ["Responsive calendar labels"],
   },
   {
@@ -17588,9 +17580,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Explicit intervals",
     summary:
-      "Explicit intervals in Dates without preprocessing. Value-driven date inference, strict parsers, overrides, and diagnostics.",
+      "Explicit intervals in Dates. Parse date strings, set explicit parsers and intervals, and format calendar ticks.",
     href: "/guide/temporal-scales#explicit-intervals",
-    keywords: ["Dates without preprocessing", "Core grammar"],
+    keywords: ["Dates", "Core grammar"],
     exact: ["Explicit intervals"],
   },
   {
@@ -17598,9 +17590,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Formatting",
     summary:
-      "Formatting in Dates without preprocessing. Value-driven date inference, strict parsers, overrides, and diagnostics.",
+      "Formatting in Dates. Parse date strings, set explicit parsers and intervals, and format calendar ticks.",
     href: "/guide/temporal-scales#formatting",
-    keywords: ["Dates without preprocessing", "Core grammar"],
+    keywords: ["Dates", "Core grammar"],
     exact: ["Formatting"],
   },
   {
@@ -17608,9 +17600,9 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Read the decision",
     summary:
-      "Read the decision in Dates without preprocessing. Value-driven date inference, strict parsers, overrides, and diagnostics.",
+      "Read the decision in Dates. Parse date strings, set explicit parsers and intervals, and format calendar ticks.",
     href: "/guide/temporal-scales#read-the-decision",
-    keywords: ["Dates without preprocessing", "Core grammar"],
+    keywords: ["Dates", "Core grammar"],
     exact: ["Read the decision"],
   },
   {
@@ -17618,16 +17610,16 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Dates in a JSON spec",
     summary:
-      "Dates in a JSON spec in Dates without preprocessing. Value-driven date inference, strict parsers, overrides, and diagnostics.",
+      "Dates in a JSON spec in Dates. Parse date strings, set explicit parsers and intervals, and format calendar ticks.",
     href: "/guide/temporal-scales#dates-in-a-json-spec",
-    keywords: ["Dates without preprocessing", "Core grammar"],
+    keywords: ["Dates", "Core grammar"],
     exact: ["Dates in a JSON spec"],
   },
   {
     id: "page:guide-interactions",
     kind: "page",
     title: "Interactions",
-    summary: "Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
+    summary: "Inspect, select, zoom, filter legends, and share interaction state across plots.",
     href: "/guide/interactions",
     keywords: ["Interactions"],
     exact: ["Interactions"],
@@ -17637,7 +17629,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Inspection",
     summary:
-      "Inspection in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
+      "Inspection in Interactions. Inspect, select, zoom, filter legends, and share interaction state across plots.",
     href: "/guide/interactions#inspection",
     keywords: ["Interactions", "Interactions"],
     exact: ["Inspection", "tooltip"],
@@ -17647,7 +17639,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Identity",
     summary:
-      "Identity in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
+      "Identity in Interactions. Inspect, select, zoom, filter legends, and share interaction state across plots.",
     href: "/guide/interactions#identity",
     keywords: ["Interactions", "Interactions"],
     exact: ["Identity"],
@@ -17657,7 +17649,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Point and interval selection",
     summary:
-      "Point and interval selection in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
+      "Point and interval selection in Interactions. Inspect, select, zoom, filter legends, and share interaction state across plots.",
     href: "/guide/interactions#point-and-interval-selection",
     keywords: ["Interactions", "Interactions"],
     exact: ["Point and interval selection"],
@@ -17667,7 +17659,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Brush zoom",
     summary:
-      "Brush zoom in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
+      "Brush zoom in Interactions. Inspect, select, zoom, filter legends, and share interaction state across plots.",
     href: "/guide/interactions#brush-zoom",
     keywords: ["Interactions", "Interactions"],
     exact: ["Brush zoom"],
@@ -17677,7 +17669,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Legend focus",
     summary:
-      "Legend focus in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
+      "Legend focus in Interactions. Inspect, select, zoom, filter legends, and share interaction state across plots.",
     href: "/guide/interactions#legend-focus",
     keywords: ["Interactions", "Interactions"],
     exact: ["Legend focus"],
@@ -17687,7 +17679,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Legend filtering",
     summary:
-      "Legend filtering in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
+      "Legend filtering in Interactions. Inspect, select, zoom, filter legends, and share interaction state across plots.",
     href: "/guide/interactions#legend-filtering",
     keywords: ["Interactions", "Interactions"],
     exact: ["Legend filtering"],
@@ -17697,7 +17689,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Shared controlled state",
     summary:
-      "Shared controlled state in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
+      "Shared controlled state in Interactions. Inspect, select, zoom, filter legends, and share interaction state across plots.",
     href: "/guide/interactions#shared-controlled-state",
     keywords: ["Interactions", "Interactions"],
     exact: ["Shared controlled state"],
@@ -17707,7 +17699,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Events",
     summary:
-      "Events in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
+      "Events in Interactions. Inspect, select, zoom, filter legends, and share interaction state across plots.",
     href: "/guide/interactions#events",
     keywords: ["Interactions", "Interactions"],
     exact: ["Events"],
@@ -17717,7 +17709,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Keyboard and screen readers",
     summary:
-      "Keyboard and screen readers in Interactions. Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
+      "Keyboard and screen readers in Interactions. Inspect, select, zoom, filter legends, and share interaction state across plots.",
     href: "/guide/interactions#keyboard-and-screen-readers",
     keywords: ["Interactions", "Interactions"],
     exact: ["Keyboard and screen readers"],
@@ -17726,7 +17718,8 @@ export const DOCS_SEARCH_INDEX = [
     id: "page:guide-production",
     kind: "page",
     title: "Production",
-    summary: "Responsive sizing, SVG/canvas rendering, SSR and export, and tested runtime support.",
+    summary:
+      "Responsive sizing, SVG and canvas rendering, lean bundles, SSR, export, and runtime support.",
     href: "/guide/production",
     keywords: ["Production"],
     exact: ["Production"],
@@ -17736,7 +17729,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Responsive sizing",
     summary:
-      "Responsive sizing in Production. Responsive sizing, SVG/canvas rendering, SSR and export, and tested runtime support.",
+      "Responsive sizing in Production. Responsive sizing, SVG and canvas rendering, lean bundles, SSR, export, and runtime support.",
     href: "/guide/production#responsive-sizing",
     keywords: ["Production", "Production"],
     exact: ["Responsive sizing"],
@@ -17746,7 +17739,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Rendering",
     summary:
-      "Rendering in Production. Responsive sizing, SVG/canvas rendering, SSR and export, and tested runtime support.",
+      "Rendering in Production. Responsive sizing, SVG and canvas rendering, lean bundles, SSR, export, and runtime support.",
     href: "/guide/production#rendering",
     keywords: ["Production", "Production"],
     exact: ["Rendering", "canvas selection"],
@@ -17756,7 +17749,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Bundle size",
     summary:
-      "Bundle size in Production. Responsive sizing, SVG/canvas rendering, SSR and export, and tested runtime support.",
+      "Bundle size in Production. Responsive sizing, SVG and canvas rendering, lean bundles, SSR, export, and runtime support.",
     href: "/guide/production#bundle-size",
     keywords: ["Production", "Production"],
     exact: ["Bundle size"],
@@ -17766,7 +17759,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Static charts",
     summary:
-      "Static charts in Production. Responsive sizing, SVG/canvas rendering, SSR and export, and tested runtime support.",
+      "Static charts in Production. Responsive sizing, SVG and canvas rendering, lean bundles, SSR, export, and runtime support.",
     href: "/guide/production#static-charts",
     keywords: ["Production", "Production"],
     exact: ["Static charts"],
@@ -17776,7 +17769,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Error text in production",
     summary:
-      "Error text in production in Production. Responsive sizing, SVG/canvas rendering, SSR and export, and tested runtime support.",
+      "Error text in production in Production. Responsive sizing, SVG and canvas rendering, lean bundles, SSR, export, and runtime support.",
     href: "/guide/production#error-text-in-production",
     keywords: ["Production", "Production"],
     exact: ["Error text in production"],
@@ -17786,7 +17779,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Server and export",
     summary:
-      "Server and export in Production. Responsive sizing, SVG/canvas rendering, SSR and export, and tested runtime support.",
+      "Server and export in Production. Responsive sizing, SVG and canvas rendering, lean bundles, SSR, export, and runtime support.",
     href: "/guide/production#server-and-export",
     keywords: ["Production", "Production"],
     exact: ["Server and export", "server render"],
@@ -17796,7 +17789,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Compatibility",
     summary:
-      "Compatibility in Production. Responsive sizing, SVG/canvas rendering, SSR and export, and tested runtime support.",
+      "Compatibility in Production. Responsive sizing, SVG and canvas rendering, lean bundles, SSR, export, and runtime support.",
     href: "/guide/production#compatibility",
     keywords: ["Production", "Production"],
     exact: ["Compatibility"],
@@ -17805,7 +17798,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "page:guide-interaction-reference",
     kind: "page",
     title: "Interaction reference",
-    summary: "Search interaction props, callbacks, event phases, and diagnostic codes.",
+    summary: "Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference",
     keywords: [],
     exact: ["Interaction reference"],
@@ -17815,7 +17808,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Static default",
     summary:
-      "Static default in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "Static default in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#static-default",
     keywords: ["Interaction reference", "documentation"],
     exact: ["Static default"],
@@ -17825,7 +17818,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Capability props",
     summary:
-      "Capability props in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "Capability props in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#capability-props",
     keywords: ["Interaction reference", "documentation"],
     exact: ["Capability props"],
@@ -17835,7 +17828,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "inspect",
     summary:
-      "inspect in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "inspect in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#inspect",
     keywords: ["Interaction reference", "documentation"],
     exact: ["inspect"],
@@ -17845,7 +17838,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Point selection",
     summary:
-      "Point selection in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "Point selection in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#point-selection",
     keywords: ["Interaction reference", "documentation"],
     exact: ["Point selection"],
@@ -17855,7 +17848,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Interval selection",
     summary:
-      "Interval selection in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "Interval selection in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interval-selection",
     keywords: ["Interaction reference", "documentation"],
     exact: ["Interval selection"],
@@ -17865,7 +17858,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "zoom",
     summary:
-      "zoom in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "zoom in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#zoom",
     keywords: ["Interaction reference", "documentation"],
     exact: ["zoom"],
@@ -17875,7 +17868,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "legendFocus",
     summary:
-      "legendFocus in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "legendFocus in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#legendfocus",
     keywords: ["Interaction reference", "documentation"],
     exact: ["legendFocus"],
@@ -17885,7 +17878,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "legendFilter",
     summary:
-      "legendFilter in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "legendFilter in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#legendfilter",
     keywords: ["Interaction reference", "documentation"],
     exact: ["legendFilter"],
@@ -17895,7 +17888,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Controlled tool",
     summary:
-      "Controlled tool in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "Controlled tool in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#controlled-tool",
     keywords: ["Interaction reference", "documentation"],
     exact: ["Controlled tool"],
@@ -17905,7 +17898,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Shared controller",
     summary:
-      "Shared controller in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "Shared controller in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#shared-controller",
     keywords: ["Interaction reference", "documentation"],
     exact: ["Shared controller"],
@@ -17915,7 +17908,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Identity",
     summary:
-      "Identity in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "Identity in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#identity",
     keywords: ["Interaction reference", "documentation"],
     exact: ["Identity"],
@@ -17925,7 +17918,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Events",
     summary:
-      "Events in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "Events in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#events",
     keywords: ["Interaction reference", "documentation"],
     exact: ["Events"],
@@ -17935,7 +17928,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "oninspect",
     summary:
-      "oninspect in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "oninspect in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#oninspect",
     keywords: ["Interaction reference", "documentation"],
     exact: ["oninspect"],
@@ -17945,7 +17938,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "onselect",
     summary:
-      "onselect in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "onselect in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#onselect",
     keywords: ["Interaction reference", "documentation"],
     exact: ["onselect"],
@@ -17955,7 +17948,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "onzoom",
     summary:
-      "onzoom in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "onzoom in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#onzoom",
     keywords: ["Interaction reference", "documentation"],
     exact: ["onzoom"],
@@ -17965,7 +17958,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "onlegendfocus",
     summary:
-      "onlegendfocus in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "onlegendfocus in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#onlegendfocus",
     keywords: ["Interaction reference", "documentation"],
     exact: ["onlegendfocus"],
@@ -17975,7 +17968,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "onlegendfilter",
     summary:
-      "onlegendfilter in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "onlegendfilter in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#onlegendfilter",
     keywords: ["Interaction reference", "documentation"],
     exact: ["onlegendfilter"],
@@ -17985,7 +17978,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "oninteraction",
     summary:
-      "oninteraction in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "oninteraction in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#oninteraction",
     keywords: ["Interaction reference", "documentation"],
     exact: ["oninteraction"],
@@ -17995,7 +17988,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "ondiagnostic",
     summary:
-      "ondiagnostic in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "ondiagnostic in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#ondiagnostic",
     keywords: ["Interaction reference", "documentation"],
     exact: ["ondiagnostic"],
@@ -18005,7 +17998,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Diagnostics",
     summary:
-      "Diagnostics in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "Diagnostics in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#diagnostics",
     keywords: ["Interaction reference", "documentation"],
     exact: ["Diagnostics"],
@@ -18015,7 +18008,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_INTERVAL_FACET_UNSUPPORTED",
     summary:
-      "INTERACTION_INTERVAL_FACET_UNSUPPORTED in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_INTERVAL_FACET_UNSUPPORTED in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-interval-facet-unsupported",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_INTERVAL_FACET_UNSUPPORTED"],
@@ -18025,7 +18018,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_INVALID_MAX_DISTANCE",
     summary:
-      "INTERACTION_INVALID_MAX_DISTANCE in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_INVALID_MAX_DISTANCE in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-invalid-max-distance",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_INVALID_MAX_DISTANCE"],
@@ -18035,7 +18028,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_POINT_REQUIRES_KEY",
     summary:
-      "INTERACTION_POINT_REQUIRES_KEY in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_POINT_REQUIRES_KEY in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-point-requires-key",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_POINT_REQUIRES_KEY"],
@@ -18045,7 +18038,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_INTERVAL_PRESET_REQUIRES_KEY",
     summary:
-      "INTERACTION_INTERVAL_PRESET_REQUIRES_KEY in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_INTERVAL_PRESET_REQUIRES_KEY in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-interval-preset-requires-key",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_INTERVAL_PRESET_REQUIRES_KEY"],
@@ -18055,7 +18048,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_INVALID_KEY",
     summary:
-      "INTERACTION_INVALID_KEY in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_INVALID_KEY in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-invalid-key",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_INVALID_KEY"],
@@ -18065,7 +18058,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_DUPLICATE_KEY",
     summary:
-      "INTERACTION_DUPLICATE_KEY in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_DUPLICATE_KEY in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-duplicate-key",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_DUPLICATE_KEY"],
@@ -18075,7 +18068,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_UNSTABLE_KEY",
     summary:
-      "INTERACTION_UNSTABLE_KEY in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_UNSTABLE_KEY in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-unstable-key",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_UNSTABLE_KEY"],
@@ -18085,7 +18078,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_MISSING_LINEAGE",
     summary:
-      "INTERACTION_MISSING_LINEAGE in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_MISSING_LINEAGE in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-missing-lineage",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_MISSING_LINEAGE"],
@@ -18095,7 +18088,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_LEGEND_REQUIRES_KEY",
     summary:
-      "INTERACTION_LEGEND_REQUIRES_KEY in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_LEGEND_REQUIRES_KEY in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-legend-requires-key",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_LEGEND_REQUIRES_KEY"],
@@ -18105,7 +18098,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_LEGEND_DISCRETE_ONLY",
     summary:
-      "INTERACTION_LEGEND_DISCRETE_ONLY in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_LEGEND_DISCRETE_ONLY in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-legend-discrete-only",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_LEGEND_DISCRETE_ONLY"],
@@ -18115,7 +18108,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_INTERVAL_SCALE_UNSUPPORTED",
     summary:
-      "INTERACTION_INTERVAL_SCALE_UNSUPPORTED in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_INTERVAL_SCALE_UNSUPPORTED in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-interval-scale-unsupported",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_INTERVAL_SCALE_UNSUPPORTED"],
@@ -18125,7 +18118,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_TOOL_UNAVAILABLE",
     summary:
-      "INTERACTION_TOOL_UNAVAILABLE in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_TOOL_UNAVAILABLE in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-tool-unavailable",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_TOOL_UNAVAILABLE"],
@@ -18135,7 +18128,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_SCOPE_WITHOUT_CONTROLLER",
     summary:
-      "INTERACTION_SCOPE_WITHOUT_CONTROLLER in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_SCOPE_WITHOUT_CONTROLLER in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-scope-without-controller",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_SCOPE_WITHOUT_CONTROLLER"],
@@ -18145,7 +18138,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_HANDLER_WITHOUT_CAPABILITY",
     summary:
-      "INTERACTION_HANDLER_WITHOUT_CAPABILITY in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_HANDLER_WITHOUT_CAPABILITY in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-handler-without-capability",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_HANDLER_WITHOUT_CAPABILITY"],
@@ -18155,7 +18148,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_INSPECT_X_ON_COL",
     summary:
-      "INTERACTION_INSPECT_X_ON_COL in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_INSPECT_X_ON_COL in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-inspect-x-on-col",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_INSPECT_X_ON_COL"],
@@ -18165,7 +18158,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_INSPECT_X_ON_BAR",
     summary:
-      "INTERACTION_INSPECT_X_ON_BAR in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_INSPECT_X_ON_BAR in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-inspect-x-on-bar",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_INSPECT_X_ON_BAR"],
@@ -18175,7 +18168,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_INSPECT_X_BISECTS_COL_LABELS",
     summary:
-      "INTERACTION_INSPECT_X_BISECTS_COL_LABELS in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_INSPECT_X_BISECTS_COL_LABELS in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-inspect-x-bisects-col-labels",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_INSPECT_X_BISECTS_COL_LABELS"],
@@ -18185,7 +18178,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_INSPECT_X_BISECTS_BAR_LABELS",
     summary:
-      "INTERACTION_INSPECT_X_BISECTS_BAR_LABELS in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_INSPECT_X_BISECTS_BAR_LABELS in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-inspect-x-bisects-bar-labels",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_INSPECT_X_BISECTS_BAR_LABELS"],
@@ -18195,7 +18188,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_INSPECT_AXIS_ON_VIOLIN",
     summary:
-      "INTERACTION_INSPECT_AXIS_ON_VIOLIN in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_INSPECT_AXIS_ON_VIOLIN in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-inspect-axis-on-violin",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_INSPECT_AXIS_ON_VIOLIN"],
@@ -18205,7 +18198,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_INSPECT_AXIS_ON_BOXPLOT",
     summary:
-      "INTERACTION_INSPECT_AXIS_ON_BOXPLOT in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_INSPECT_AXIS_ON_BOXPLOT in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-inspect-axis-on-boxplot",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_INSPECT_AXIS_ON_BOXPLOT"],
@@ -18215,7 +18208,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_INSPECT_AXIS_ON_ERRORBAR",
     summary:
-      "INTERACTION_INSPECT_AXIS_ON_ERRORBAR in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_INSPECT_AXIS_ON_ERRORBAR in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-inspect-axis-on-errorbar",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_INSPECT_AXIS_ON_ERRORBAR"],
@@ -18225,7 +18218,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_INSPECT_AXIS_ON_LINERANGE",
     summary:
-      "INTERACTION_INSPECT_AXIS_ON_LINERANGE in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_INSPECT_AXIS_ON_LINERANGE in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-inspect-axis-on-linerange",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_INSPECT_AXIS_ON_LINERANGE"],
@@ -18235,7 +18228,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_INSPECT_AXIS_ON_POINTRANGE",
     summary:
-      "INTERACTION_INSPECT_AXIS_ON_POINTRANGE in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_INSPECT_AXIS_ON_POINTRANGE in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-inspect-axis-on-pointrange",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_INSPECT_AXIS_ON_POINTRANGE"],
@@ -18245,7 +18238,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_INSPECT_AXIS_ON_CROSSBAR",
     summary:
-      "INTERACTION_INSPECT_AXIS_ON_CROSSBAR in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_INSPECT_AXIS_ON_CROSSBAR in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-inspect-axis-on-crossbar",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_INSPECT_AXIS_ON_CROSSBAR"],
@@ -18255,7 +18248,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_INSPECT_HIGH_CARDINALITY_DISCRETE",
     summary:
-      "INTERACTION_INSPECT_HIGH_CARDINALITY_DISCRETE in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_INSPECT_HIGH_CARDINALITY_DISCRETE in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-inspect-high-cardinality-discrete",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_INSPECT_HIGH_CARDINALITY_DISCRETE"],
@@ -18265,7 +18258,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_INSPECT_IDENTITY_DROPPED",
     summary:
-      "INTERACTION_INSPECT_IDENTITY_DROPPED in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_INSPECT_IDENTITY_DROPPED in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-inspect-identity-dropped",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_INSPECT_IDENTITY_DROPPED"],
@@ -18275,7 +18268,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "INTERACTION_DUPLICATE_INSPECT_CAPABILITY",
     summary:
-      "INTERACTION_DUPLICATE_INSPECT_CAPABILITY in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "INTERACTION_DUPLICATE_INSPECT_CAPABILITY in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#interaction-duplicate-inspect-capability",
     keywords: ["Interaction reference", "documentation"],
     exact: ["INTERACTION_DUPLICATE_INSPECT_CAPABILITY"],
@@ -18285,7 +18278,7 @@ export const DOCS_SEARCH_INDEX = [
     kind: "heading",
     title: "Accessibility",
     summary:
-      "Accessibility in Interaction reference. Search interaction props, callbacks, event phases, and diagnostic codes.",
+      "Accessibility in Interaction reference. Interaction props, callbacks, event phases, and diagnostic codes.",
     href: "/guide/interaction-reference#accessibility",
     keywords: ["Interaction reference", "documentation"],
     exact: ["Accessibility"],
@@ -18321,7 +18314,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "page:guide-changelog",
     kind: "page",
     title: "Changelog",
-    summary: "The edits that each version needs, newest first.",
+    summary: "Breaking changes and required migration edits, newest first.",
     href: "/guide/changelog",
     keywords: [],
     exact: ["Changelog"],
@@ -18330,7 +18323,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "heading:guide-changelog:1-0-0",
     kind: "heading",
     title: "1.0.0",
-    summary: "1.0.0 in Changelog. The edits that each version needs, newest first.",
+    summary: "1.0.0 in Changelog. Breaking changes and required migration edits, newest first.",
     href: "/guide/changelog#1-0-0",
     keywords: ["Changelog", "documentation"],
     exact: ["1.0.0"],
@@ -18339,7 +18332,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "heading:guide-changelog:0-65-0",
     kind: "heading",
     title: "0.65.0",
-    summary: "0.65.0 in Changelog. The edits that each version needs, newest first.",
+    summary: "0.65.0 in Changelog. Breaking changes and required migration edits, newest first.",
     href: "/guide/changelog#0-65-0",
     keywords: ["Changelog", "documentation"],
     exact: ["0.65.0"],
@@ -18348,7 +18341,7 @@ export const DOCS_SEARCH_INDEX = [
     id: "heading:guide-changelog:0-64-0",
     kind: "heading",
     title: "0.64.0",
-    summary: "0.64.0 in Changelog. The edits that each version needs, newest first.",
+    summary: "0.64.0 in Changelog. Breaking changes and required migration edits, newest first.",
     href: "/guide/changelog#0-64-0",
     keywords: ["Changelog", "documentation"],
     exact: ["0.64.0"],
@@ -18357,749 +18350,11 @@ export const DOCS_SEARCH_INDEX = [
     id: "heading:guide-changelog:all-notes-for-0-x",
     kind: "heading",
     title: "All notes for 0.x",
-    summary: "All notes for 0.x in Changelog. The edits that each version needs, newest first.",
+    summary:
+      "All notes for 0.x in Changelog. Breaking changes and required migration edits, newest first.",
     href: "/guide/changelog#all-notes-for-0-x",
     keywords: ["Changelog", "documentation"],
     exact: ["All notes for 0.x"],
-  },
-  {
-    id: "page:guide-upgrading",
-    kind: "page",
-    title: "Upgrade notes for 0.x",
-    summary: "The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading",
-    keywords: [],
-    exact: ["Upgrade notes for 0.x"],
-  },
-  {
-    id: "heading:guide-upgrading:0-64-to-0-65",
-    kind: "heading",
-    title: "0.64 to 0.65",
-    summary:
-      "0.64 to 0.65 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-64-to-0-65",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.64 to 0.65"],
-  },
-  {
-    id: "heading:guide-upgrading:root-entries-export-only-the-public-api",
-    kind: "heading",
-    title: "Root entries export only the public API",
-    summary:
-      "Root entries export only the public API in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#root-entries-export-only-the-public-api",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Root entries export only the public API"],
-  },
-  {
-    id: "heading:guide-upgrading:0-63-to-0-64",
-    kind: "heading",
-    title: "0.63 to 0.64",
-    summary:
-      "0.63 to 0.64 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-63-to-0-64",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.63 to 0.64"],
-  },
-  {
-    id: "heading:guide-upgrading:opt-in-facet-coord-transform-and-polar-registration",
-    kind: "heading",
-    title: "Opt-in facet, coord-transform, and polar registration",
-    summary:
-      "Opt-in facet, coord-transform, and polar registration in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#opt-in-facet-coord-transform-and-polar-registration",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Opt-in facet, coord-transform, and polar registration"],
-  },
-  {
-    id: "heading:guide-upgrading:non-date-react-scale-components-stop-installing-temporal-formatting",
-    kind: "heading",
-    title: "Non-date React scale components stop installing Temporal formatting",
-    summary:
-      "Non-date React scale components stop installing Temporal formatting in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#non-date-react-scale-components-stop-installing-temporal-formatting",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Non-date React scale components stop installing Temporal formatting"],
-  },
-  {
-    id: "heading:guide-upgrading:async-exportsvg-and-exportpng",
-    kind: "heading",
-    title: "Async exportSvg and exportPng",
-    summary:
-      "Async exportSvg and exportPng in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#async-exportsvg-and-exportpng",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Async exportSvg and exportPng"],
-  },
-  {
-    id: "heading:guide-upgrading:rendermodel-viewport-requires-installcandidates",
-    kind: "heading",
-    title: "RenderModel.viewport requires installCandidates",
-    summary:
-      "RenderModel.viewport requires installCandidates in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#rendermodel-viewport-requires-installcandidates",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["RenderModel.viewport requires installCandidates"],
-  },
-  {
-    id: "heading:guide-upgrading:0-60-to-0-61",
-    kind: "heading",
-    title: "0.60 to 0.61",
-    summary:
-      "0.60 to 0.61 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-60-to-0-61",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.60 to 0.61"],
-  },
-  {
-    id: "heading:guide-upgrading:live-svg-patching-api-and-rectsbatch-field-removal",
-    kind: "heading",
-    title: "Live SVG patching API and RectsBatch field removal",
-    summary:
-      "Live SVG patching API and RectsBatch field removal in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#live-svg-patching-api-and-rectsbatch-field-removal",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Live SVG patching API and RectsBatch field removal"],
-  },
-  {
-    id: "heading:guide-upgrading:opaque-legendentrykeyindex-and-shared-legend-modules",
-    kind: "heading",
-    title: "Opaque LegendEntryKeyIndex and shared legend modules",
-    summary:
-      "Opaque LegendEntryKeyIndex and shared legend modules in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#opaque-legendentrykeyindex-and-shared-legend-modules",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Opaque LegendEntryKeyIndex and shared legend modules"],
-  },
-  {
-    id: "heading:guide-upgrading:candidatestore-contract-and-staticquadtree-move",
-    kind: "heading",
-    title: "CandidateStore contract and StaticQuadtree move",
-    summary:
-      "CandidateStore contract and StaticQuadtree move in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#candidatestore-contract-and-staticquadtree-move",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["CandidateStore contract and StaticQuadtree move"],
-  },
-  {
-    id: "heading:guide-upgrading:replace-trainzoombaseline-with-preparezoompipeline",
-    kind: "heading",
-    title: "Replace trainZoomBaseline with prepareZoomPipeline",
-    summary:
-      "Replace trainZoomBaseline with prepareZoomPipeline in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#replace-trainzoombaseline-with-preparezoompipeline",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Replace trainZoomBaseline with prepareZoomPipeline"],
-  },
-  {
-    id: "heading:guide-upgrading:0-59-to-0-60",
-    kind: "heading",
-    title: "0.59 to 0.60",
-    summary:
-      "0.59 to 0.60 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-59-to-0-60",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.59 to 0.60"],
-  },
-  {
-    id: "heading:guide-upgrading:time-zones-without-a-date-scale-component-in-react",
-    kind: "heading",
-    title: "Time zones without a date scale component in React",
-    summary:
-      "Time zones without a date scale component in React in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#time-zones-without-a-date-scale-component-in-react",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Time zones without a date scale component in React"],
-  },
-  {
-    id: "heading:guide-upgrading:selectors-for-axes-and-legends-in-svelte",
-    kind: "heading",
-    title: "Selectors for axes and legends in Svelte",
-    summary:
-      "Selectors for axes and legends in Svelte in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#selectors-for-axes-and-legends-in-svelte",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Selectors for axes and legends in Svelte"],
-  },
-  {
-    id: "heading:guide-upgrading:0-57-to-0-58",
-    kind: "heading",
-    title: "0.57 to 0.58",
-    summary:
-      "0.57 to 0.58 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-57-to-0-58",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.57 to 0.58"],
-  },
-  {
-    id: "heading:guide-upgrading:data-keys-resolve-by-row-number",
-    kind: "heading",
-    title: "Data keys resolve by row number",
-    summary:
-      "Data keys resolve by row number in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#data-keys-resolve-by-row-number",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Data keys resolve by row number"],
-  },
-  {
-    id: "heading:guide-upgrading:0-56-to-0-57",
-    kind: "heading",
-    title: "0.56 to 0.57",
-    summary:
-      "0.56 to 0.57 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-56-to-0-57",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.56 to 0.57"],
-  },
-  {
-    id: "heading:guide-upgrading:the-tooltip-follows-the-pointer",
-    kind: "heading",
-    title: "The tooltip follows the pointer",
-    summary:
-      "The tooltip follows the pointer in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#the-tooltip-follows-the-pointer",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["The tooltip follows the pointer"],
-  },
-  {
-    id: "heading:guide-upgrading:0-51-to-0-52",
-    kind: "heading",
-    title: "0.51 to 0.52",
-    summary:
-      "0.51 to 0.52 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-51-to-0-52",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.51 to 0.52"],
-  },
-  {
-    id: "heading:guide-upgrading:removed-the-built-in-tool-rail",
-    kind: "heading",
-    title: "Removed the built-in tool rail",
-    summary:
-      "Removed the built-in tool rail in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#removed-the-built-in-tool-rail",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Removed the built-in tool rail"],
-  },
-  {
-    id: "heading:guide-upgrading:0-44-to-0-45",
-    kind: "heading",
-    title: "0.44 to 0.45",
-    summary:
-      "0.44 to 0.45 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-44-to-0-45",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.44 to 0.45"],
-  },
-  {
-    id: "heading:guide-upgrading:removed-the-magma-sequential-scheme",
-    kind: "heading",
-    title: "Removed the magma sequential scheme",
-    summary:
-      "Removed the magma sequential scheme in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#removed-the-magma-sequential-scheme",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Removed the magma sequential scheme"],
-  },
-  {
-    id: "heading:guide-upgrading:0-42-to-0-43",
-    kind: "heading",
-    title: "0.42 to 0.43",
-    summary:
-      "0.42 to 0.43 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-42-to-0-43",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.42 to 0.43"],
-  },
-  {
-    id: "heading:guide-upgrading:ggsvelte-is-now-ggts",
-    kind: "heading",
-    title: "ggsvelte is now ggts",
-    summary:
-      "ggsvelte is now ggts in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#ggsvelte-is-now-ggts",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["ggsvelte is now ggts"],
-  },
-  {
-    id: "heading:guide-upgrading:0-38-to-0-39",
-    kind: "heading",
-    title: "0.38 to 0.39",
-    summary:
-      "0.38 to 0.39 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-38-to-0-39",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.38 to 0.39"],
-  },
-  {
-    id: "heading:guide-upgrading:explicit-temporal-registration-for-spec-driven-charts",
-    kind: "heading",
-    title: "Explicit Temporal registration for spec-driven charts",
-    summary:
-      "Explicit Temporal registration for spec-driven charts in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#explicit-temporal-registration-for-spec-driven-charts",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Explicit Temporal registration for spec-driven charts"],
-  },
-  {
-    id: "heading:guide-upgrading:0-28-to-0-29",
-    kind: "heading",
-    title: "0.28 to 0.29",
-    summary:
-      "0.28 to 0.29 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-28-to-0-29",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.28 to 0.29"],
-  },
-  {
-    id: "heading:guide-upgrading:removed-tableau-10-summer-winter-and-stone-schemes",
-    kind: "heading",
-    title: "Removed Tableau 10, Summer, Winter, and stone schemes",
-    summary:
-      "Removed Tableau 10, Summer, Winter, and stone schemes in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#removed-tableau-10-summer-winter-and-stone-schemes",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Removed Tableau 10, Summer, Winter, and stone schemes"],
-  },
-  {
-    id: "heading:guide-upgrading:0-27-to-0-28",
-    kind: "heading",
-    title: "0.27 to 0.28",
-    summary:
-      "0.27 to 0.28 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-27-to-0-28",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.27 to 0.28"],
-  },
-  {
-    id: "heading:guide-upgrading:removed-spreadsheet-highcharts-and-extra-stata-schemes-and-themes",
-    kind: "heading",
-    title: "Removed spreadsheet, Highcharts, and extra Stata schemes and themes",
-    summary:
-      "Removed spreadsheet, Highcharts, and extra Stata schemes and themes in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#removed-spreadsheet-highcharts-and-extra-stata-schemes-and-themes",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Removed spreadsheet, Highcharts, and extra Stata schemes and themes"],
-  },
-  {
-    id: "heading:guide-upgrading:removed-accent-paired-grey-google-docs-and-tableau-multi-hue-schemes",
-    kind: "heading",
-    title: "Removed Accent, Paired, Grey, Google Docs, and Tableau multi-hue schemes",
-    summary:
-      "Removed Accent, Paired, Grey, Google Docs, and Tableau multi-hue schemes in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#removed-accent-paired-grey-google-docs-and-tableau-multi-hue-schemes",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Removed Accent, Paired, Grey, Google Docs, and Tableau multi-hue schemes"],
-  },
-  {
-    id: "heading:guide-upgrading:0-26-to-0-27",
-    kind: "heading",
-    title: "0.26 to 0.27",
-    summary:
-      "0.26 to 0.27 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-26-to-0-27",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.26 to 0.27"],
-  },
-  {
-    id: "heading:guide-upgrading:explicit-registration-for-spec-driven-charts",
-    kind: "heading",
-    title: "Explicit registration for spec-driven charts",
-    summary:
-      "Explicit registration for spec-driven charts in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#explicit-registration-for-spec-driven-charts",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Explicit registration for spec-driven charts"],
-  },
-  {
-    id: "heading:guide-upgrading:skill-moved-to-ggsvelte-skill",
-    kind: "heading",
-    title: "Skill moved to @ggsvelte/skill",
-    summary:
-      "Skill moved to @ggsvelte/skill in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#skill-moved-to-ggsvelte-skill",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Skill moved to @ggsvelte/skill"],
-  },
-  {
-    id: "heading:guide-upgrading:0-22-to-0-23",
-    kind: "heading",
-    title: "0.22 to 0.23",
-    summary:
-      "0.22 to 0.23 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-22-to-0-23",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.22 to 0.23"],
-  },
-  {
-    id: "heading:guide-upgrading:cli-moved-to-ggsvelte-cli",
-    kind: "heading",
-    title: "CLI moved to @ggsvelte/cli",
-    summary:
-      "CLI moved to @ggsvelte/cli in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#cli-moved-to-ggsvelte-cli",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["CLI moved to @ggsvelte/cli"],
-  },
-  {
-    id: "heading:guide-upgrading:0-20-to-0-21",
-    kind: "heading",
-    title: "0.20 to 0.21",
-    summary:
-      "0.20 to 0.21 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-20-to-0-21",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.20 to 0.21"],
-  },
-  {
-    id: "heading:guide-upgrading:row-identity-on-interaction",
-    kind: "heading",
-    title: "Row identity on interaction",
-    summary:
-      "Row identity on interaction in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#row-identity-on-interaction",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Row identity on interaction"],
-  },
-  {
-    id: "heading:guide-upgrading:0-18-to-0-19",
-    kind: "heading",
-    title: "0.18 to 0.19",
-    summary:
-      "0.18 to 0.19 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-18-to-0-19",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.18 to 0.19"],
-  },
-  {
-    id: "heading:guide-upgrading:legend-focus-on-guidelegend",
-    kind: "heading",
-    title: "Legend focus on GuideLegend",
-    summary:
-      "Legend focus on GuideLegend in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#legend-focus-on-guidelegend",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Legend focus on GuideLegend"],
-  },
-  {
-    id: "heading:guide-upgrading:legend-filter-on-guidelegend",
-    kind: "heading",
-    title: "Legend filter on GuideLegend",
-    summary:
-      "Legend filter on GuideLegend in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#legend-filter-on-guidelegend",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Legend filter on GuideLegend"],
-  },
-  {
-    id: "heading:guide-upgrading:0-12-to-0-13",
-    kind: "heading",
-    title: "0.12 to 0.13",
-    summary:
-      "0.12 to 0.13 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-12-to-0-13",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.12 to 0.13"],
-  },
-  {
-    id: "heading:guide-upgrading:grammar-props-removed-from-ggplot",
-    kind: "heading",
-    title: "Grammar props removed from <GGPlot>",
-    summary:
-      "Grammar props removed from <GGPlot> in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#grammar-props-removed-from-ggplot",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Grammar props removed from <GGPlot>"],
-  },
-  {
-    id: "heading:guide-upgrading:normalize-returns-the-post-normalize-geom-union",
-    kind: "heading",
-    title: "normalize() returns the post-normalize geom union",
-    summary:
-      "normalize() returns the post-normalize geom union in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#normalize-returns-the-post-normalize-geom-union",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["normalize() returns the post-normalize geom union"],
-  },
-  {
-    id: "heading:guide-upgrading:0-11-to-0-12",
-    kind: "heading",
-    title: "0.11 to 0.12",
-    summary:
-      "0.11 to 0.12 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-11-to-0-12",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.11 to 0.12"],
-  },
-  {
-    id: "heading:guide-upgrading:manual-color-domain-range-diagnostic-code",
-    kind: "heading",
-    title: "Manual color domain/range diagnostic code",
-    summary:
-      "Manual color domain/range diagnostic code in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#manual-color-domain-range-diagnostic-code",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Manual color domain/range diagnostic code"],
-  },
-  {
-    id: "heading:guide-upgrading:0-10-to-0-11",
-    kind: "heading",
-    title: "0.10 to 0.11",
-    summary:
-      "0.10 to 0.11 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-10-to-0-11",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.10 to 0.11"],
-  },
-  {
-    id: "heading:guide-upgrading:compose-the-theme-as-a-child-layer",
-    kind: "heading",
-    title: "Compose the theme as a child layer",
-    summary:
-      "Compose the theme as a child layer in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#compose-the-theme-as-a-child-layer",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Compose the theme as a child layer"],
-  },
-  {
-    id: "heading:guide-upgrading:compose-scales-as-child-layers",
-    kind: "heading",
-    title: "Compose scales as child layers",
-    summary:
-      "Compose scales as child layers in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#compose-scales-as-child-layers",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Compose scales as child layers"],
-  },
-  {
-    id: "heading:guide-upgrading:compose-coord-as-a-child-layer",
-    kind: "heading",
-    title: "Compose coord as a child layer",
-    summary:
-      "Compose coord as a child layer in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#compose-coord-as-a-child-layer",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Compose coord as a child layer"],
-  },
-  {
-    id: "heading:guide-upgrading:compose-facet-as-a-child-layer",
-    kind: "heading",
-    title: "Compose facet as a child layer",
-    summary:
-      "Compose facet as a child layer in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#compose-facet-as-a-child-layer",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Compose facet as a child layer"],
-  },
-  {
-    id: "heading:guide-upgrading:compose-labs-as-a-child-layer",
-    kind: "heading",
-    title: "Compose labs as a child layer",
-    summary:
-      "Compose labs as a child layer in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#compose-labs-as-a-child-layer",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Compose labs as a child layer"],
-  },
-  {
-    id: "heading:guide-upgrading:compose-guides-as-child-layers",
-    kind: "heading",
-    title: "Compose guides as child layers",
-    summary:
-      "Compose guides as child layers in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#compose-guides-as-child-layers",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Compose guides as child layers"],
-  },
-  {
-    id: "heading:guide-upgrading:compose-legend-as-a-child-layer",
-    kind: "heading",
-    title: "Compose legend as a child layer",
-    summary:
-      "Compose legend as a child layer in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#compose-legend-as-a-child-layer",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Compose legend as a child layer"],
-  },
-  {
-    id: "heading:guide-upgrading:migrate-the-grammar-props-with-the-codemod",
-    kind: "heading",
-    title: "Migrate the grammar props with the codemod",
-    summary:
-      "Migrate the grammar props with the codemod in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#migrate-the-grammar-props-with-the-codemod",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Migrate the grammar props with the codemod"],
-  },
-  {
-    id: "heading:guide-upgrading:diagnostic-handlers-receive-plotdiagnostic",
-    kind: "heading",
-    title: "Diagnostic handlers receive PlotDiagnostic",
-    summary:
-      "Diagnostic handlers receive PlotDiagnostic in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#diagnostic-handlers-receive-plotdiagnostic",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Diagnostic handlers receive PlotDiagnostic"],
-  },
-  {
-    id: "heading:guide-upgrading:0-8-to-0-9",
-    kind: "heading",
-    title: "0.8 to 0.9",
-    summary:
-      "0.8 to 0.9 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-8-to-0-9",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.8 to 0.9"],
-  },
-  {
-    id: "heading:guide-upgrading:constrain-the-data-rectangle-instead-of-the-outer-box",
-    kind: "heading",
-    title: "Constrain the data rectangle instead of the outer box",
-    summary:
-      "Constrain the data rectangle instead of the outer box in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#constrain-the-data-rectangle-instead-of-the-outer-box",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Constrain the data rectangle instead of the outer box"],
-  },
-  {
-    id: "heading:guide-upgrading:0-7-to-0-8",
-    kind: "heading",
-    title: "0.7 to 0.8",
-    summary:
-      "0.7 to 0.8 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-7-to-0-8",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.7 to 0.8"],
-  },
-  {
-    id: "heading:guide-upgrading:map-style-semantics-instead-of-precomputing-outputs",
-    kind: "heading",
-    title: "Map style semantics instead of precomputing outputs",
-    summary:
-      "Map style semantics instead of precomputing outputs in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#map-style-semantics-instead-of-precomputing-outputs",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Map style semantics instead of precomputing outputs"],
-  },
-  {
-    id: "heading:guide-upgrading:move-guide-layout-into-the-guide-api",
-    kind: "heading",
-    title: "Move guide layout into the guide API",
-    summary:
-      "Move guide layout into the guide API in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#move-guide-layout-into-the-guide-api",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Move guide layout into the guide API"],
-  },
-  {
-    id: "heading:guide-upgrading:0-6-to-0-7",
-    kind: "heading",
-    title: "0.6 to 0.7",
-    summary:
-      "0.6 to 0.7 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-6-to-0-7",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.6 to 0.7"],
-  },
-  {
-    id: "heading:guide-upgrading:choose-explicit-color-fill-families",
-    kind: "heading",
-    title: "Choose explicit color/fill families",
-    summary:
-      "Choose explicit color/fill families in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#choose-explicit-color-fill-families",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Choose explicit color/fill families"],
-  },
-  {
-    id: "heading:guide-upgrading:0-5-to-0-6",
-    kind: "heading",
-    title: "0.5 to 0.6",
-    summary:
-      "0.5 to 0.6 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-5-to-0-6",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.5 to 0.6"],
-  },
-  {
-    id: "heading:guide-upgrading:move-position-transforms-before-statistics",
-    kind: "heading",
-    title: "Move position transforms before statistics",
-    summary:
-      "Move position transforms before statistics in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#move-position-transforms-before-statistics",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Move position transforms before statistics"],
-  },
-  {
-    id: "heading:guide-upgrading:review-limits-zoom-and-transformed-units",
-    kind: "heading",
-    title: "Review limits, zoom, and transformed units",
-    summary:
-      "Review limits, zoom, and transformed units in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#review-limits-zoom-and-transformed-units",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Review limits, zoom, and transformed units"],
-  },
-  {
-    id: "heading:guide-upgrading:update-scale-and-interaction-inspection",
-    kind: "heading",
-    title: "Update scale and interaction inspection",
-    summary:
-      "Update scale and interaction inspection in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#update-scale-and-interaction-inspection",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Update scale and interaction inspection"],
-  },
-  {
-    id: "heading:guide-upgrading:0-2-to-0-3",
-    kind: "heading",
-    title: "0.2 to 0.3",
-    summary:
-      "0.2 to 0.3 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-2-to-0-3",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.2 to 0.3"],
-  },
-  {
-    id: "heading:guide-upgrading:replace-custom-hit-indexes-with-candidatestore",
-    kind: "heading",
-    title: "Replace custom hit indexes with CandidateStore",
-    summary:
-      "Replace custom hit indexes with CandidateStore in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#replace-custom-hit-indexes-with-candidatestore",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Replace custom hit indexes with CandidateStore"],
-  },
-  {
-    id: "heading:guide-upgrading:0-1-to-0-2",
-    kind: "heading",
-    title: "0.1 to 0.2",
-    summary:
-      "0.1 to 0.2 in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#0-1-to-0-2",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["0.1 to 0.2"],
-  },
-  {
-    id: "heading:guide-upgrading:optional-shared-interaction-state-with-a-controller",
-    kind: "heading",
-    title: "Optional: shared interaction state with a controller",
-    summary:
-      "Optional: shared interaction state with a controller in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#optional-shared-interaction-state-with-a-controller",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Optional: shared interaction state with a controller"],
-  },
-  {
-    id: "heading:guide-upgrading:deprecated-type-aliases",
-    kind: "heading",
-    title: "Deprecated type aliases",
-    summary:
-      "Deprecated type aliases in Upgrade notes for 0.x. The edits from each 0.x version to the next, newest first.",
-    href: "/guide/upgrading#deprecated-type-aliases",
-    keywords: ["Upgrade notes for 0.x", "documentation"],
-    exact: ["Deprecated type aliases"],
   },
   {
     id: "example:area:basic",

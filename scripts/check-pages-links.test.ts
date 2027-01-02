@@ -19,7 +19,6 @@ describe("packed Pages link checks", () => {
     "guide/interaction-reference.html",
     "guide/changelog.html",
     "guide/upgrading.html",
-    "roadmap.html",
     "themes.html",
     "palettes.html",
     "reference/interactions.html",
@@ -127,6 +126,7 @@ describe("packed Pages link checks", () => {
     expect(requiredPages).toContain("docs.html");
     expect(requiredPages).toContain("reference.html");
     expect(requiredPages).not.toContain("playground.html");
+    expect(requiredPages).not.toContain("roadmap.html");
     expect(requiredPages).toContain("themes.html");
     expect(requiredPages).toContain("palettes.html");
     expect(requiredPages).not.toContain("interactions.html");

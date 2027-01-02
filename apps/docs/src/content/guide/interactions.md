@@ -1,7 +1,7 @@
 # Interactions
 
-A chart is static until you turn on an interaction. Each interaction works with a pointer, with touch,
-and from the keyboard.
+Charts remain static until you enable an interaction. Every capability supports pointer, touch, and
+keyboard input.
 
 | To let a reader                   | Add                                      | Event            |
 | --------------------------------- | ---------------------------------------- | ---------------- |
@@ -12,22 +12,15 @@ and from the keyboard.
 | Highlight a group from the legend | `<GuideLegend channel="color" focus />`  | `onlegendfocus`  |
 | Hide a group from the legend      | `<GuideLegend channel="color" filter />` | `onlegendfilter` |
 
-React and Svelte use the same names. The [interaction reference](/guide/interaction-reference) lists
+React and Svelte share these names. The [interaction reference](/guide/interaction-reference) lists
 every option, event, and diagnostic.
 
 ## Inspection
 
-`<Inspect />` adds a tooltip, a crosshair, and keyboard steps from mark to mark. A click or Enter pins
-the tooltip.
+`<Inspect />` adds a tooltip, crosshair, and keyboard stepping across marks. Click or Enter pins the
+tooltip.
 
 :::code
-
-```svelte fragment
-<GGPlot {data} aes={{ x: "date", y: "value", color: "series" }}>
-  <GeomLine />
-  <Inspect mode="x" />
-</GGPlot>
-```
 
 ```tsx fragment
 <GGPlot data={data} aes={{ x: "date", y: "value", color: "series" }}>
@@ -36,27 +29,41 @@ the tooltip.
 </GGPlot>
 ```
 
+```svelte fragment
+<GGPlot {data} aes={{ x: "date", y: "value", color: "series" }}>
+  <GeomLine />
+  <Inspect mode="x" />
+</GGPlot>
+```
+
 :::
 
-| `mode`  | The tooltip shows                                                              |
-| ------- | ------------------------------------------------------------------------------ |
-| `auto`  | The default. ggts picks a mode from the layer: `x` for lines, `exact` for bars |
-| `exact` | The mark under the pointer                                                     |
-| `x`     | One value per series at the nearest x                                          |
-| `y`     | One value per series at the nearest y                                          |
-| `xy`    | The mark nearest to the pointer                                                |
+| `mode`  | The tooltip shows                                 |
+| ------- | ------------------------------------------------- |
+| `auto`  | Default. Picks `x` for lines and `exact` for bars |
+| `exact` | Mark under the pointer                            |
+| `x`     | One value per series at the nearest x             |
+| `y`     | One value per series at the nearest y             |
+| `xy`    | Mark nearest to the pointer                       |
 
 Keep `auto` or `exact` for bars, box plots, violins, and intervals.
 
-- With `inspect={false}` on a layer, the pointer ignores its marks. Use it for labels and backgrounds.
-- `maxDistance` is the largest distance from the pointer to a mark, in CSS pixels.
-- `muteSiblings` fades the other marks.
-- `tooltipTotal="bottom"` adds the total of a stack.
-- `crosshair` sets the guide lines, and `tooltip={false}` leaves only the crosshair.
+- `inspect={false}` on a layer ignores its marks during inspection (for labels and backgrounds).
+- `maxDistance` sets the maximum pointer-to-mark distance in CSS pixels.
+- `muteSiblings` dims non-active marks.
+- `tooltipTotal="bottom"` appends the total of a stack.
+- `crosshair` configures guide lines, and `tooltip={false}` keeps crosshair guides alone.
 
-To draw your own tooltip, pass `content`:
+Pass `content` to render a custom tooltip.
 
 :::code
+
+```tsx fragment
+<GGPlot data={data} aes={{ x: "date", y: "value" }}>
+  <GeomPoint />
+  <Inspect content={(inspection) => <strong>{String(inspection.focus.row?.name)}</strong>} />
+</GGPlot>
+```
 
 ```svelte fragment
 <GGPlot {data} aes={{ x: "date", y: "value" }}>
@@ -69,52 +76,29 @@ To draw your own tooltip, pass `content`:
 </GGPlot>
 ```
 
-```tsx fragment
-<GGPlot data={data} aes={{ x: "date", y: "value" }}>
-  <GeomPoint />
-  <Inspect content={(inspection) => <strong>{String(inspection.focus.row?.name)}</strong>} />
-</GGPlot>
-```
-
 :::
 
-If the tooltip holds buttons or links, set `contentMode="interactive"`. The reader can then move the
-focus into a pinned tooltip.
+When a tooltip contains buttons or links, set `contentMode="interactive"` so keyboard focus can enter
+a pinned tooltip.
 
 ## Identity
 
-ggts finds a selected row again by its datum key. The key is the `id` column of your data. Without an
-`id` column, the key is the row index, which changes when you sort or filter the data. `identity` names
-another column:
+ggts tracks each row across renders by its datum key. The default key reads the `id` column, falling
+back to the row index (which shifts on sort or filter). `identity` names another column or accessor.
 
-```svelte fragment
+```tsx fragment
 <Inspect identity="year" />
 ```
 
 `select={{ type: "point", identity: "year" }}` and `createPlotInteraction({ identity: "year" })` take
-the same option. Each key must be unique. ggts reports a missing or repeated key to `ondiagnostic`.
+the same option. Every key must be unique; ggts reports missing or repeated keys to `ondiagnostic`.
 
 ## Point and interval selection
 
-A point selection returns the keys of the selected rows. An interval selection returns the ranges in
-data values and the keys of the rows inside.
+Point selection returns the datum keys of selected rows. Interval selection returns data-space ranges
+and the datum keys inside the rectangle.
 
 :::code
-
-```svelte fragment
-<GGPlot
-  {data}
-  aes={{ x: "x", y: "y" }}
-  select={{ type: "interval", mode: "x" }}
-  onselect={(event) => {
-    if (event.mode !== "point" && event.phase === "end") {
-      selectedDomain = event.domain;
-    }
-  }}
->
-  <GeomPoint />
-</GGPlot>
-```
 
 ```tsx fragment
 <GGPlot
@@ -131,84 +115,78 @@ data values and the keys of the rows inside.
 </GGPlot>
 ```
 
+```svelte fragment
+<GGPlot
+  {data}
+  aes={{ x: "x", y: "y" }}
+  select={{ type: "interval", mode: "x" }}
+  onselect={(event) => {
+    if (event.mode !== "point" && event.phase === "end") {
+      selectedDomain = event.domain;
+    }
+  }}
+>
+  <GeomPoint />
+</GGPlot>
+```
+
 :::
 
-`select={{ type: "point", multiple: true }}` lets a reader select more than one point. In a chart with
-facets, `select={{ type: "interval", preset: "union" }}` sets the panels that an interval covers:
+`select={{ type: "point", multiple: true }}` enables multi-point selection. In faceted charts,
+`preset` sets how an interval spans panels.
 
-| `preset`      | Effect                                                              |
-| ------------- | ------------------------------------------------------------------- |
-| `independent` | The default. A new interval replaces the interval of the same panel |
-| `union`       | Each panel has its interval, and the event joins the keys           |
-| `cross-panel` | One interval applies to each panel                                  |
+| `preset`      | Effect                                                          |
+| ------------- | --------------------------------------------------------------- |
+| `independent` | Default. A new interval replaces the interval in the same panel |
+| `union`       | Each panel keeps its interval, and the event merges the keys    |
+| `cross-panel` | One interval applies across compatible panels                   |
 
-See [interval selection](/examples/interactions/interval-selection) and
+See [interval selection and zoom](/examples/interaction/brush-zoom) and
 [intervals in facets](/examples/interaction/facet-intervals).
 
 ## Brush zoom
 
-`zoom` lets a reader drag over an area to zoom. `zoom={{ mode: "x" }}` keeps the y axis. A double click
-or `resetScales()` on the component instance restores the axes. The event holds the new domains in data
-values, because the semantic viewport of the chart maps pixels to data values.
+`zoom` lets readers drag a rectangle to zoom; `zoom={{ mode: "x" }}` locks y. Double-click or call
+`resetScales()` on the component instance to restore natural domains. The semantic viewport maps panel
+pixels to data values and emits the new domains.
 
-```svelte fragment
+```tsx fragment
 <GGPlot data={cars} aes={{ x: "weight", y: "economy" }} zoom={{ mode: "x" }}>
   <GeomPoint />
 </GGPlot>
 ```
 
-If a chart has both an interval selection and a zoom, one drag cannot do both. Set `tool` to
-`"select-area"` or `"zoom-area"` from your own buttons. A chart with facets does not support zoom.
+When both interval selection and zoom are enabled, one drag cannot trigger both. Bind `tool` to
+`"select-area"` or `"zoom-area"` from external controls. Faceted charts do not support zoom.
 
 ## Legend focus
 
-`focus` on `GuideLegend` turns each legend entry into a button. A hover previews the group, and a click
-keeps it. The other groups fade, but the data, the scales, and the colors stay the same. Escape clears
-the focus. `GuideColorsteps` has the same prop. See the [example](/examples/interaction/legend-focus).
+`focus` on `GuideLegend` turns each legend entry into a button. Hover previews the group and click
+commits it. Other groups dim while data, scales, and colors stay unchanged. Escape clears focus.
+`GuideColorsteps` accepts the same prop. See the [example](/examples/interaction/legend-focus).
 
-```svelte fragment
+```tsx fragment
 <GuideLegend channel="color" focus />
 ```
 
 ## Legend filtering
 
-`filter` adds a checkbox for each group. A hidden group leaves the data before ggts computes the facets,
-the stats, and the scales, so a trend line changes. Each group keeps its color. See the
+`filter` adds a checkbox per group. Hidden groups leave the data before facets, stats, and scales
+compute, updating trend lines while preserving each group's color. See the
 [example](/examples/interaction/legend-filter).
 
-```svelte fragment
+```tsx fragment
 <GuideLegend channel="color" filter={{ multiple: false }} />
 ```
 
-With `multiple: false`, a click shows one group and hides the others.
+With `multiple: false`, clicking shows one group and hides the others.
 
 ## Shared controlled state
 
-`createPlotInteraction` holds the selection, the highlight, and the zoom outside a chart. Charts that
-share a controller and a scope show the same selection:
+`createPlotInteraction` holds selection, emphasis, and zoom outside the chart. Charts sharing a
+controller and scope display the same selection.
 
 :::code
-
-```svelte fragment
-<script lang="ts">
-  import { createPlotInteraction, GeomPoint, GGPlot } from "@ggts-sh/svelte";
-
-  const interaction = createPlotInteraction<string>();
-  const scope = { keys: "penguin" };
-  const link = { select: "point", interaction, interactionScope: scope } as const;
-  const selected = $derived(interaction.selected(scope));
-</script>
-
-<GGPlot {data} aes={{ x: "flipper", y: "mass" }} {...link}>
-  <GeomPoint />
-</GGPlot>
-<GGPlot {data} aes={{ x: "bill", y: "mass" }} {...link}>
-  <GeomPoint />
-</GGPlot>
-<button onclick={() => interaction.clearSelection({ scope })}>
-  Clear {selected.length} rows
-</button>
-```
 
 ```tsx fragment
 import { createPlotInteraction, GeomPoint, GGPlot } from "@ggts-sh/react";
@@ -240,20 +218,41 @@ export function LinkedCharts() {
 }
 ```
 
+```svelte fragment
+<script lang="ts">
+  import { createPlotInteraction, GeomPoint, GGPlot } from "@ggts-sh/svelte";
+
+  const interaction = createPlotInteraction<string>();
+  const scope = { keys: "penguin" };
+  const link = { select: "point", interaction, interactionScope: scope } as const;
+  const selected = $derived(interaction.selected(scope));
+</script>
+
+<GGPlot {data} aes={{ x: "flipper", y: "mass" }} {...link}>
+  <GeomPoint />
+</GGPlot>
+<GGPlot {data} aes={{ x: "bill", y: "mass" }} {...link}>
+  <GeomPoint />
+</GGPlot>
+<button onclick={() => interaction.clearSelection({ scope })}>
+  Clear {selected.length} rows
+</button>
+```
+
 :::
 
-The scope names what the keys mean. Give two charts the same `keys` name if their keys name the same
-rows. To share a zoom, add a name for each axis: `{ keys: "penguin", x: "flipper-mm" }`.
+`scope` names what datum keys represent. Reuse a `keys` name across charts whose keys identify the
+same rows. To share zoom, name each axis: `{ keys: "penguin", x: "flipper-mm" }`.
 
-A highlight, a selection, or a legend focus changes how the marks look (the semantic projection), not
-the scales or the stats. Only the chart that the reader used sends an event. After you replace the data,
-call `reconcileKeys(keys, { scope })` to drop the keys that no longer exist. See
+Hover, selection, and legend focus drive the semantic projection without changing scales or stats.
+Events fire on the chart the reader interacted with. After replacing data, call
+`reconcileKeys(keys, { scope })` to drop keys that no longer exist. See
 [linked views](/examples/interaction/linked-views).
 
 ## Events
 
-`oninteraction` receives every event. Each event has a `type`, a
-`phase`, and a `source`: `pointer`, `keyboard`, `touch`, or `programmatic`.
+`oninteraction` receives every event. Each event carries `type`, `phase`, and `source` (`pointer`,
+`keyboard`, `touch`, or `programmatic`).
 
 | Callback         | Phases                            | Main fields                                    |
 | ---------------- | --------------------------------- | ---------------------------------------------- |
@@ -263,17 +262,17 @@ call `reconcileKeys(keys, { scope })` to drop the keys that no longer exist. See
 | `onlegendfocus`  | `change`, `clear`                 | `value`, `label`, `keys`, `state`              |
 | `onlegendfilter` | `change`, `remove`, `clear`       | `clause`                                       |
 
-`focus` and `members` hold the source `row`, its `key`, and the mapped `fields`. A bar that counts rows
-has no single row: `row` is `null`, and `sourceKeys` and `lineageCount` describe the rows behind it.
+`focus` and `members` carry the source `row`, its `key`, and mapped `fields`. Aggregate marks such as
+counted bars have `row: null`, with `sourceKeys` and `lineageCount` identifying the contributing rows.
 
 ## Keyboard and screen readers
 
-| Key                 | Action                                                       |
-| ------------------- | ------------------------------------------------------------ |
-| Arrow keys          | Move from mark to mark                                       |
-| Enter or Space      | Pin the tooltip, select the mark, or set a corner of an area |
-| Delete or Backspace | Clear the selection                                          |
-| Escape              | Close the tooltip, or cancel an area                         |
+| Key                 | Action                                              |
+| ------------------- | --------------------------------------------------- |
+| Arrow keys          | Move from mark to mark                              |
+| Enter or Space      | Pin tooltip, select mark, or set a rectangle corner |
+| Delete or Backspace | Clear selection                                     |
+| Escape              | Close tooltip or cancel rectangle                   |
 
-A screen reader announces each mark that the keyboard reaches. `ariaLabel` names the chart. Without it,
-the title is the name.
+Screen readers announce each focused mark. `ariaLabel` names the chart; without it, the title serves
+as the accessible name.

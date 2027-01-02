@@ -25,39 +25,40 @@ export const GUIDE_CATALOG = [
   {
     slug: "statistics-positions",
     title: "Statistics and positions",
-    description:
-      "Compute summaries and control how derived marks occupy the same coordinate space.",
+    description: "Summaries, binning, fits, maps, and position adjustments on mark layers.",
   },
   {
     slug: "scales-guides",
     title: "Scales and guides",
-    description: "Translate data domains into position, color, labels, axes, and legends.",
+    description: "Map data domains to position, color, size, shape, axes, and legends.",
   },
   {
     slug: "facets-coordinates",
     title: "Facets and coordinates",
-    description: "Repeat one grammar across panels and choose how axes compose the view.",
+    description:
+      "Split rows into panels and set flipped, transformed, fixed-aspect, or polar coordinates.",
   },
   {
     slug: "temporal-scales",
-    title: "Dates without preprocessing",
-    description: "Value-driven date inference, strict parsers, overrides, and diagnostics.",
+    title: "Dates",
+    description:
+      "Parse date strings, set explicit parsers and intervals, and format calendar ticks.",
   },
   {
     slug: "interactions",
     title: "Interactions",
-    description: "Inspection, selection, zoom, keyboard behavior, identity, and event contracts.",
+    description: "Inspect, select, zoom, filter legends, and share interaction state across plots.",
   },
   {
     slug: "production",
     title: "Production",
     description:
-      "Responsive sizing, SVG/canvas rendering, SSR and export, and tested runtime support.",
+      "Responsive sizing, SVG and canvas rendering, lean bundles, SSR, export, and runtime support.",
   },
   {
     slug: "interaction-reference",
     title: "Interaction reference",
-    description: "Search interaction props, callbacks, event phases, and diagnostic codes.",
+    description: "Interaction props, callbacks, event phases, and diagnostic codes.",
   },
   {
     slug: "errors",
@@ -67,7 +68,7 @@ export const GUIDE_CATALOG = [
   {
     slug: "changelog",
     title: "Changelog",
-    description: "The edits that each version needs, newest first.",
+    description: "Breaking changes and required migration edits, newest first.",
   },
   {
     slug: "upgrading",

@@ -70,13 +70,22 @@ const VALUES: Readonly<Record<string, string>> = {
   playwrightVersion: supportMatrix.browsers.playwright,
 };
 
-/** One line for each 0.x version, with a link to each of its notes. */
-function upgradeNoteLinks(notes: string): string {
+/** One line for each 0.x version not already covered by a section in the changelog. */
+function upgradeNoteLinks(notes: string, changelog: string): string {
+  const covered = new Set(
+    extractMarkdownHeadings(changelog)
+      .filter(({ level }) => level === 2)
+      .map(({ title }) => /^\d+\.\d+/.exec(title)?.[0])
+      .filter((version): version is string => version !== undefined),
+  );
   const links = new Map<string, string[]>();
   let version = "";
   for (const { level, id, title } of extractMarkdownHeadings(notes)) {
-    if (level === 2) links.set((version = title.split(" to ").at(-1)!), []);
-    if (level === 3) links.get(version)!.push(`[${title}](/guide/upgrading#${id})`);
+    if (level === 2) {
+      version = title.split(" to ").at(-1)!;
+      if (!covered.has(version)) links.set(version, []);
+    }
+    if (level === 3) links.get(version)?.push(`[${title}](/guide/upgrading#${id})`);
   }
   return [...links].map(([name, list]) => `- **${name}:** ${list.join("; ")}`).join("\n");
 }
@@ -99,7 +108,10 @@ const CATALOG_PAGES: Readonly<Partial<Record<GuideSlug, () => string>>> = {
 };
 
 export function guidePages(readGuide: (slug: GuideSlug) => string): GuidePage[] {
-  const values = { ...VALUES, upgradeNotes: upgradeNoteLinks(readGuide("upgrading")) };
+  const values = {
+    ...VALUES,
+    upgradeNotes: upgradeNoteLinks(readGuide("upgrading"), readGuide("changelog")),
+  };
   return GUIDE_CATALOG.map(({ slug, title, description }) => {
     const markdown = CATALOG_PAGES[slug]?.() ?? insertValues(readGuide(slug), slug, values);
     assertGuideCodeContract(markdown, slug);

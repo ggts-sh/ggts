@@ -1380,7 +1380,7 @@ After:
 </GGPlot>
 ```
 
-A continuous or binned scale without dates now has a margin of 5% on each side, also with a
+A continuous or binned scale without dates now has a margin of 5% on each side, even with a
 `domain`. The `expand` in the example removes it.
 
 ### Review limits, zoom, and transformed units

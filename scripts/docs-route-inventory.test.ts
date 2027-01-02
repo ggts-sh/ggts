@@ -33,6 +33,7 @@ describe("docs route inventory", () => {
     expect(paths.has("/examples/point/scatter-color")).toBe(true);
     expect(paths.has("/examples/interactions/inspection")).toBe(true);
     expect(paths.has("/playground")).toBe(false);
+    expect(paths.has("/roadmap")).toBe(false);
     expect(paths.has("/themes")).toBe(true);
     expect(paths.has("/palettes")).toBe(true);
     expect(paths.has("/reference/geoms")).toBe(true);
@@ -442,6 +443,15 @@ describe("docs route inventory", () => {
       expect(entry.index).toBe(false);
       expect(entry.sitemap).toBe(false);
     }
+  });
+
+  it("keeps /guide/upgrading archived as noindex and out of the sitemap", () => {
+    const upgrading = createDocsRouteInventory().find((entry) => entry.path === "/guide/upgrading");
+    expect(upgrading).toMatchObject({
+      kind: "page",
+      index: false,
+      sitemap: false,
+    });
   });
 
   it("builds absolute canonical URLs without leaking the legacy prefix", () => {

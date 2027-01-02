@@ -1,23 +1,8 @@
 # Dates
 
-ggts reads dates from strings, so you pass the values as they are in your data. In this chart, the space
-between the points follows the calendar:
+ggts parses dates from strings without preprocessing.
 
 :::code
-
-```svelte fragment
-<GGPlot
-  data={[
-    { year: "1835", value: 12 },
-    { year: "1900", value: 19 },
-    { year: "2026", value: 31 },
-  ]}
-  aes={{ x: "year", y: "value" }}
->
-  <GeomLine />
-  <ScaleXDate />
-</GGPlot>
-```
 
 ```tsx fragment
 <GGPlot
@@ -33,15 +18,43 @@ between the points follows the calendar:
 </GGPlot>
 ```
 
+```svelte fragment
+<GGPlot
+  data={[
+    { year: "1835", value: 12 },
+    { year: "1900", value: 19 },
+    { year: "2026", value: 31 },
+  ]}
+  aes={{ x: "year", y: "value" }}
+>
+  <GeomLine />
+  <ScaleXDate />
+</GGPlot>
+```
+
+```ts fragment
+gg(
+  [
+    { year: "1835", value: 12 },
+    { year: "1900", value: 19 },
+    { year: "2026", value: 31 },
+  ],
+  aes({ x: "year", y: "value" }),
+)
+  .geomLine()
+  .scaleXDate();
+```
+
 :::
 
-`ScaleXDate` is for dates, and `ScaleXDatetime` is for dates with a time. A scale that does not match the
-column is an error.
+`ScaleXDate` requires `date` values and `ScaleXDatetime` requires `datetime` values. Pairing a `date`
+column with `ScaleXDatetime`, or a `datetime` column with `ScaleXDate`, throws `temporal-parse-failed`
+at render time.
 
 ## Load the date code
 
-A bundle contains the code for dates only if the application imports a date scale. To use dates without
-a date scale, call `installTemporal()` once before the first render:
+Bundles include temporal parsing code when the application imports a date scale. Without a date scale
+import, call `installTemporal()` before the first render.
 
 ```ts fragment
 import { installTemporal } from "@ggts-sh/react";
@@ -49,8 +62,9 @@ import { installTemporal } from "@ggts-sh/react";
 installTemporal();
 ```
 
-`@ggts-sh/svelte` and `@ggts-sh/core` export the same function, and `registerAll()` calls it. Without the
-date code, ggts reads ISO dates only and labels them as `2026-03-04`. Other formats stay categorical.
+`@ggts-sh/svelte` and `@ggts-sh/core` export the same function, and `registerAll()` calls it. Without
+temporal code, ggts parses ISO dates only and formats ticks as `2026-03-04`. Other formats stay
+categorical.
 
 ## Values that become dates
 
@@ -63,13 +77,19 @@ date code, ggts reads ISO dates only and labels them as `2026-03-04`. Other form
 | Day, month, and year in one order | `"23/04/2024"`                           |
 | `Date` object                     | `new Date()`                             |
 
-One format must fit every value of the column. If a value does not fit, the column stays categorical.
-The number `1835` stays a number. A time without a zone is in UTC.
+One format must match every value in the column; a single mismatch keeps the column categorical. The
+number `1835` stays numeric. Timestamps without a zone default to UTC.
 
 ## Name the format
 
-`"03/04/2024"` is 3 April or 4 March. ggts keeps such a column categorical and gives the advisory
-`temporal-inference-ambiguous`. Name the order with `parse`:
+`"03/04/2024"` matches both 3 April and 4 March. ggts keeps the column categorical and emits the hint
+`temporal-inference-ambiguous` in `model.advisories`. Pass `parse` to declare the order.
+
+:::code
+
+```tsx fragment
+<ScaleXDate parse="dmy" />
+```
 
 ```svelte fragment
 <ScaleXDate parse="dmy" />
@@ -82,46 +102,43 @@ gg(rows, aes({ x: "when", y: "value" }))
   .spec();
 ```
 
-`parse` takes one of these names: `{{temporalParsers}}`. For another format, pass
-`{ format: "%d.%m.%Y" }`. For numbers, pass `{ epoch: "seconds" }` or `{ epoch: "milliseconds" }`.
+:::
 
-A value that does not fit `parse` is an error. With `parseFailure: "censor"`, ggts drops the value and
-gives a warning.
+`parse` accepts `{{temporalParsers}}`. For other patterns, pass `{ format: "%d.%m.%Y" }`. For numeric
+timestamps, pass `{ epoch: "seconds" }` or `{ epoch: "milliseconds" }`.
 
-To convert a value before the chart, call a function of `@ggts-sh/spec` such as
-`dmy("04/03/2026")` or `ymd_hms("2026-03-04 09:30:00")`. It returns a `Date`.
+Values that fail `parse` throw an error. With `parseFailure: "censor"`, ggts drops invalid values and
+emits a warning.
 
-To keep years as categories, for example `"2024"` as the name of a model, use `<ScaleXDiscrete />` or
-`.scaleXDiscrete()`.
+To parse values outside the chart, call helpers from `@ggts-sh/spec` such as `dmy("04/03/2026")` or
+`ymd_hms("2026-03-04 09:30:00")`, which return `Date` objects.
+
+To treat years such as `"2024"` as categories, add `<ScaleXDiscrete />` or `.scaleXDiscrete()`.
 
 ## Responsive calendar labels
 
-ggts chooses the ticks from the width of the panel and the width of the labels. It aims for three to
-seven labels, starts each one at a calendar unit such as a month or a week, and never lets them
-overlap. When the container becomes narrow, the axis changes to a longer interval.
+ggts selects ticks from the panel width and label widths, targeting three to seven non-overlapping
+labels on calendar boundaries. Narrow containers step up to coarser intervals.
 
-Labels use the locale `en-US`, the zone UTC, and weeks that start on Monday. Set `locale`, `timezone`,
-and `weekStart` to change these values. ggts leaves out a repeated year. The full date is in the
-`<title>` of the tick.
+Defaults use locale `en-US`, time zone UTC, and Monday week starts; override with `locale`,
+`timezone`, and `weekStart`. Repeated years omit the duplicate year text, and `<title>` holds the full
+date.
 
 ## Explicit intervals
 
-Set the interval with `dateBreaks` when the reader expects one, such as a tick for each quarter:
+Set `dateBreaks` when the chart requires a fixed interval such as one tick per quarter.
 
-```svelte fragment
+```tsx fragment
 <ScaleXDate dateBreaks="1 quarter" dateMinorBreaks="1 month" dateLabels="%b %Y" locale="en-GB" />
 ```
 
-An interval is a whole number and a unit: `millisecond`, `second`, `minute`, `hour`, `day`, `week`,
-`month`, `quarter`, or `year`. ggts draws each tick that you ask for. If the labels do not fit, the
-chart keeps them and `model.scaleDiagnostics` holds the reason and a fix. An interval that gives more
-than 64 labels is an error.
+Intervals take a whole number and unit: `millisecond`, `second`, `minute`, `hour`, `day`, `week`,
+`month`, `quarter`, or `year`. ggts draws every requested tick. When labels collide, `model.scaleDiagnostics`
+records the reason and fix. Intervals producing more than 64 labels throw an error.
 
-`breaks` takes a list of dates and has priority over `dateBreaks`.
+`breaks` accepts an array of dates and takes precedence over `dateBreaks`.
 
 ## Formatting
-
-`dateLabels` sets the text of the labels:
 
 | Token            | Meaning                                          |
 | ---------------- | ------------------------------------------------ |
@@ -137,14 +154,14 @@ than 64 labels is an error.
 
 ## Read the decision
 
-`onrender` gives you the model of the chart. `model.scaleDecisions` names the format, the number of
-values, and the domain of each date scale, with a `portableOverride` that you can copy into the spec.
-`model.guidePlans` lists the ticks and labels of each axis.
+`onrender` receives the chart model. `model.scaleDecisions` records the inferred format, value count,
+domain, and a `portableOverride` snippet for each date scale. `model.guidePlans` lists every axis tick
+and label.
 
 ## Dates in a JSON spec
 
-A `PortableSpec` holds strings and numbers, not `Date` objects. `gg()` and the components change each
-`Date` into an ISO string. In JSON, the options have the same names:
+`PortableSpec` accepts strings and numbers, not `Date` objects. `gg()` and the components convert
+`Date` values to ISO strings. JSON specs use identical option names.
 
 ```json fragment
 { "scales": { "x": { "type": "time", "parse": "dmy", "dateBreaks": "1 month" } } }

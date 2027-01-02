@@ -1,12 +1,11 @@
 # Scales and guides
 
-A scale maps data values to a position, a color, or another style. A guide draws the scale as an axis or
-a legend. ggts picks a scale for each mapped field: linear for numbers, time for dates, and one band per
-value for categories.
+ggts selects a scale for each mapped field: linear for numbers, time for dates, and one band per value
+for categories.
 
 :::code
 
-```svelte fragment
+```tsx fragment
 <GGPlot data={cars} aes={{ x: "weight", y: "economy", color: "vehicleClass" }}>
   <GeomPoint />
   <ScaleXContinuous domain={[1, 6]} labels=".1f" />
@@ -14,7 +13,7 @@ value for categories.
 </GGPlot>
 ```
 
-```tsx fragment
+```svelte fragment
 <GGPlot data={cars} aes={{ x: "weight", y: "economy", color: "vehicleClass" }}>
   <GeomPoint />
   <ScaleXContinuous domain={[1, 6]} labels=".1f" />
@@ -31,46 +30,45 @@ gg(cars, aes({ x: "weight", y: "economy", color: "vehicleClass" }))
 
 :::
 
-The components have the same names and props in React and Svelte, and the builder has a method for each
-scale. The [scales reference](/reference/scales) lists every scale and its options.
+The [scales reference](/reference/scales) lists every scale and its options.
 
 ## Limits
 
-`domain` sets the limits. By default, a value outside the limits becomes missing before ggts computes
-stats, so it does not count in a fit, a bin, or a summary. `oob="squish"` moves the value to the nearest
-limit.
+`domain` sets the limits. By default, out-of-range values become missing before stats run, excluding
+them from fits, bins, and summaries. `oob="squish"` clamps out-of-range values to the nearest limit.
 
-```svelte fragment
+```tsx fragment
 <ScaleYContinuous domain={[0, 100]} oob="squish" />
 ```
 
-To zoom without removing rows, set the limits on the
+To zoom without dropping rows, set limits on
 [coordinates](/guide/facets-coordinates#scale-transforms-and-coordinate-transforms).
 
-A numeric axis is 5% longer than the data at each end. `expand={{ mult: 0, add: 0 }}` removes the
-padding.
+Numeric axes add 5% padding at each end. `expand={{ mult: 0, add: 0 }}` removes it.
 
 ## Log and square root axes
 
-```svelte fragment
-<ScaleXLog10 />
-<ScaleYSqrt />
+```tsx fragment
+<>
+  <ScaleXLog10 />
+  <ScaleYSqrt />
+</>
 ```
 
-The scale transforms the values before the stats. A linear fit on a log axis is a fit to the logarithms.
-A log axis needs values above 0. ggts drops the other values and gives the warning
+The scale transforms values before stats run. A linear fit on a log axis fits the logarithms. Log axes
+require values above 0; ggts drops non-positive values and emits the warning
 [`scale-transform-domain`](/guide/errors#scale-transform-domain).
 
 ## Breaks and labels
 
-`breaks` places the ticks, and `labels` formats them with a [d3-format](https://d3js.org/d3-format)
-string:
+`breaks` places ticks, and `labels` formats them with a [d3-format](https://d3js.org/d3-format)
+string.
 
-```svelte fragment
+```tsx fragment
 <ScaleYContinuous breaks={[0, 0.25, 0.5]} labels=".0%" />
 ```
 
-An array names each break:
+An array names each break.
 
 ```ts fragment
 gg(rows, aes({ x: "x", y: "y" }))
@@ -78,91 +76,89 @@ gg(rows, aes({ x: "x", y: "y" }))
   .scaleXContinuous({ breaks: [4, 14], labels: ["Group A", "Group B"] });
 ```
 
-The array needs one label for each break. `minorBreaks` places grid lines between the ticks. `reverse`
-flips the axis. `locale: "de-DE"` writes 15000 as `15.000` with the format `",d"`.
+The array requires one label per break. `minorBreaks` places grid lines between ticks. `reverse`
+flips the axis. `locale: "de-DE"` formats 15000 as `15.000` with `",d"`.
 
-`<Labs>` sets the titles of the axes and legends. See [axes and ticks](/reference/axes) and
+`<Labs>` sets axis and legend titles. See [axes and ticks](/reference/axes) and
 [labels](/reference/labs).
 
 ## Date and time axes
 
-`<ScaleXDate />` and `<ScaleXDatetime />` give a field with dates a time axis. [Dates](/guide/temporal-scales)
-covers formats, intervals, and time zones, and how to load the date code.
+`<ScaleXDate />` and `<ScaleXDatetime />` give date fields a time axis. [Dates](/guide/temporal-scales)
+covers formats, intervals, time zones, and `installTemporal()`.
 
 ## Binned positions
 
-`ScaleXBinned` puts numbers into bins and draws each mark at the center of its bin. Tooltips and events
-keep the original value.
+`ScaleXBinned` bins numbers and draws each mark at its bin center. Tooltips and events retain the
+original value.
 
-```svelte fragment
+```tsx fragment
 <ScaleXBinned transform="log10" breaks={[1, 10, 100, 1000]} />
 ```
 
 ## Categorical axis labels
 
-If the labels of a categorical axis do not fit, ggts wraps or rotates them. For labels that need more space, it
-hides some labels or shortens them, and gives a warning. To set the layout, pass `guide`:
+When categorical axis labels collide, ggts wraps or rotates them. ggts hides or shortens labels that
+collide after wrapping or rotation, with a warning. Pass `guide` to set the layout.
 
-```svelte fragment
+```tsx fragment
 <ScaleXDiscrete guide={{ mode: "rotate", angle: -45 }} />
 ```
 
-`mode` is `auto`, `single`, `wrap`, `rotate`, or `off`. For many long names, put the categories on the y
-axis: see [horizontal bars](/examples/bar/horizontal).
+`mode` accepts `auto`, `single`, `wrap`, `rotate`, or `off`. For long category lists, put categories
+on the y axis ([horizontal bars](/examples/bar/horizontal)).
 
 ## Categorical color
 
-The default palette has 10 colors. ggts gives them to the categories in the order of the rows. While a
-chart is on the page, each category keeps its color when you filter or sort the rows. For the same colors
-in each render, set the order with `domain`. `scheme` names another [palette](/palettes):
+The default palette has 10 colors, assigned in row order. While a chart stays mounted, each category
+keeps its color when you filter or sort rows. Set `domain` for identical color order across
+renders, and `scheme` to select another [palette](/palettes).
 
-```svelte fragment
+```tsx fragment
 <ScaleColorDiscrete scheme="Dark2" />
 ```
 
-If the data has more categories than the palette has colors, the colors repeat, and ggts gives the
-warning [`palette-exhausted`](/guide/errors#palette-exhausted-warning). `onExhaust="error"` stops the
-render instead.
+When categories exceed the palette length, colors repeat and ggts emits the warning
+[`palette-exhausted`](/guide/errors#palette-exhausted-warning). `onExhaust="error"` throws an error.
 
 ## Continuous, binned, manual, and identity color
 
-A numeric field gets the `viridis` ramp and a color bar.
+Numeric fields default to the `viridis` ramp with a color bar.
 
-| To draw                         | Use                                                                  |
-| ------------------------------- | -------------------------------------------------------------------- |
-| Another named ramp              | `<ScaleColorContinuous scheme="cividis" />`                          |
-| Two or three colors of your own | `<ScaleColorGradient />`, `<ScaleColorGradient2 />`                  |
-| A color step per interval       | `<ScaleColorBinned breaks={[0, 12, 35]} />`                          |
-| A set color per category        | `<ScaleColorManual domain={["a", "b"]} values={["#47a", "#e67"]} />` |
-| The colors in your data         | `<ScaleColorIdentity />`                                             |
+| To draw                    | Use                                                                  |
+| -------------------------- | -------------------------------------------------------------------- |
+| Another named ramp         | `<ScaleColorContinuous scheme="cividis" />`                          |
+| Two or three custom colors | `<ScaleColorGradient />`, `<ScaleColorGradient2 />`                  |
+| A color step per interval  | `<ScaleColorBinned breaks={[0, 12, 35]} />`                          |
+| A fixed color per category | `<ScaleColorManual domain={["a", "b"]} values={["#47a", "#e67"]} />` |
+| Colors stored in the data  | `<ScaleColorIdentity />`                                             |
 
-`ScaleColorGradient2` puts its middle color at the center of the domain. To put it at 0, set a domain with
-0 at its center. Each color scale has a `ScaleFill` form.
+`ScaleColorGradient2` centers its middle color on the domain. Set a domain centered on 0 to place the
+midpoint at 0. Every color scale has a matching `ScaleFill` component.
 
-```svelte fragment
+```tsx fragment
 <ScaleFillGradient2 low="#b2182b" mid="#f7f7f7" high="#2166ac" domain={[-10, 10]} />
 ```
 
-An interval of a binned scale includes its lower bound. The last interval includes both bounds.
-`naValue` is the color for a missing value. `unknownValue` is the color for a value that the scale does
-not know.
+Binned intervals include their lower bound; the last interval includes both bounds. `naValue` styles
+missing values, and `unknownValue` styles unknown values.
 
 ## Size, shape, and line styles
 
-```svelte fragment
+```tsx fragment
 <GGPlot data={cars} aes={{ x: "weight", y: "economy", size: "horsepower", shape: "drive" }}>
   <GeomPoint />
   <ScaleSizeContinuous range={[2, 10]} />
 </GGPlot>
 ```
 
-The area of a symbol, not its width, follows the value of `size`. `shape` has 7 symbols and `linetype`
-has a fixed set of dashes, so a field with more values is an error. A number needs a binned scale for
-both, such as `<ScaleShapeBinned />`.
+`size` scales symbol area, not width. `shape` has 7 symbols and `linetype` has a fixed set of dash
+patterns, so exceeding either limit throws an error. Numeric fields require a binned scale such as
+`<ScaleShapeBinned />`.
 
 ### Layers for each style
 
-A layer rejects a style that it cannot draw, with the error
+A layer rejects unsupported styles with
 [`unsupported-geom-aesthetic`](/guide/errors#unsupported-geom-aesthetic).
 
 | Style       | Layers                                                                                                                                                                                              |
@@ -173,23 +169,23 @@ A layer rejects a style that it cannot draw, with the error
 | `linewidth` | All except `GeomPoint`, `GeomJitter`, `GeomCount`, `GeomDotplot`, `GeomQq`, `GeomText`, `GeomSfText`, `GeomSfLabel`, `GeomCol`, `GeomBar`, `GeomHistogram`, `GeomArea`, `GeomDensity`, `GeomRaster` |
 | `linetype`  | The layers of `linewidth` except `GeomHex`, `GeomBin2d`, `GeomLabel`                                                                                                                                |
 
-The page of each layer in the [reference](/reference/geoms) lists its styles.
+Each layer page in the [reference](/reference/geoms) lists its supported styles.
 
 ### Set a style for all marks
 
-`aes={{ color: "species" }}` maps a field. To set one value for all marks, use a prop of the
-layer, or `value` for a color. A set value adds no legend:
+`aes={{ color: "species" }}` maps a field. Set a layer prop, or `value` for color, to apply one
+constant across all marks with no legend.
 
-```svelte fragment
+```tsx fragment
 <GeomPoint size={4} aes={{ color: { value: "#4477aa" } }} />
 ```
 
 ## Responsive guide presentation
 
-ggts puts the legend on the right. At a chart width of 480 px or less, or if the legend leaves less than
-320 px for the panel, it moves the legend below the panel.
+ggts places legends on the right. At container widths of 480 px or less, or when the legend leaves
+less than 320 px for the panel, the legend moves below the panel.
 
-```svelte fragment
+```tsx fragment
 <GGPlot data={cars} aes={{ x: "weight", y: "economy", color: "vehicleClass" }}>
   <GeomPoint />
   <GuideLegend channel="color" position="bottom" title="Class" />
@@ -198,7 +194,7 @@ ggts puts the legend on the right. At a chart width of 480 px or less, or if the
 </GGPlot>
 ```
 
-The builder takes the same options in `.guides()`:
+The builder takes the same options in `.guides()`.
 
 ```ts fragment
 import { aes, gg, guideAxis, guideLegend } from "@ggts-sh/spec";
@@ -211,14 +207,14 @@ gg(cars, aes({ x: "weight", y: "economy", color: "vehicleClass" }))
   });
 ```
 
-| Grammar layer         | Sets                                                                         |
-| --------------------- | ---------------------------------------------------------------------------- |
-| `<GuideLegend />`     | The position, direction, title, and key size of one legend                   |
-| `<GuideColorbar />`   | The position, direction, title, ticks, and labels of a color bar             |
-| `<GuideColorsteps />` | The position, direction, title, and labels of a binned color                 |
-| `<GuideAxis />`       | The title, ticks, and labels of one axis                                     |
-| `<GuideNone />`       | No axis or legend for one channel                                            |
-| `<Legend />`          | The order of the entries: `stable-domain`, `present-first-seen`, or `sorted` |
+| Grammar layer         | Sets                                                            |
+| --------------------- | --------------------------------------------------------------- |
+| `<GuideLegend />`     | Position, direction, title, and key size of one legend          |
+| `<GuideColorbar />`   | Position, direction, title, ticks, and labels of a color bar    |
+| `<GuideColorsteps />` | Position, direction, title, and labels of a binned color ramp   |
+| `<GuideAxis />`       | Title, ticks, and labels of one axis                            |
+| `<GuideNone />`       | Hides the axis or legend for one channel                        |
+| `<Legend />`          | Entry order: `stable-domain`, `present-first-seen`, or `sorted` |
 
-Two categorical channels that map the same field share one legend. The order of the entries
-does not change the colors. The [guides reference](/reference/guides) lists every option.
+Two categorical channels mapping the same field share one legend. Entry order does not change color
+assignments. The [guides reference](/reference/guides) lists every option.

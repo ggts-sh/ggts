@@ -3,6 +3,9 @@
  * code surfaces, and the prompt callout, in light and dark mode at desktop and
  * mobile size.
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { expect, test } from "@playwright/test";
 import axe from "axe-core";
 
@@ -33,7 +36,6 @@ const ROUTES = [
   "/examples",
   "/themes",
   "/palettes",
-  "/roadmap",
 ] as const;
 
 for (const viewport of VIEWPORTS) {
@@ -355,13 +357,14 @@ test("the footer displays the canonical positioning statement and links project 
       { exact: true },
     ),
   ).toBeVisible();
-  for (const name of ["Changelog", "Roadmap", "llms.txt", "Schema"]) {
+  for (const name of ["Changelog", "llms.txt", "Schema"]) {
     const href = await footer.getByRole("link", { name, exact: true }).getAttribute("href");
     expect((await page.request.get(new URL(href!, page.url()).href)).ok(), name).toBe(true);
   }
+  await expect(footer.getByRole("link", { name: "Roadmap", exact: true })).toHaveCount(0);
 });
 
-test("the Changelog has the newest version first, and the Roadmap has four items in order", async ({
+test("the Changelog has the newest version first and _redirects maps /roadmap to /guide/changelog", async ({
   page,
 }) => {
   await page.goto("/docs");
@@ -373,21 +376,17 @@ test("the Changelog has the newest version first, and the Roadmap has four items
     "0.64.0",
     "All notes for 0.x",
   ]);
+  const allNotes = page.getByRole("article").locator("ul").last();
+  await expect(allNotes).not.toContainText("0.65:");
+  await expect(allNotes).not.toContainText("0.64:");
   await page.getByRole("link", { name: "ggsvelte is now ggts" }).click();
   await expect(page.getByRole("heading", { name: "ggsvelte is now ggts" })).toBeInViewport();
 
-  await page.getByRole("contentinfo").getByRole("link", { name: "Roadmap" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Roadmap");
-  const items = page.getByRole("main").getByRole("listitem");
-  await expect(items.getByRole("heading")).toHaveText([
-    "Web Component, Vue, and Solid",
-    "Color vision audit",
-    "Online playground",
-    "More grammar and schema",
-  ]);
-  await expect(page.getByRole("main")).not.toContainText(
-    /\b20\d\d\b|\bQ[1-4]\b|\b(?:day|week|month|quarter|year)s?\b/i,
+  const redirects = readFileSync(
+    resolve(import.meta.dirname, "../../apps/docs/static/_redirects"),
+    "utf8",
   );
+  expect(redirects).toContain("/roadmap /guide/changelog 301");
 });
 
 test("wide code scrolls inside the article, and the copy control stays in view", async ({
