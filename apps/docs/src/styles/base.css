@@ -50,7 +50,9 @@ h2,
 h3,
 h4 {
   color: var(--site-ink);
-  font-weight: 650;
+  font-family: var(--site-display-font);
+  font-optical-sizing: auto;
+  font-weight: 600;
   line-height: 1.2;
   text-wrap: balance;
 }
@@ -162,6 +164,20 @@ kbd {
   overflow-wrap: anywhere;
 }
 
+.docs-layout--reference .prose {
+  max-width: var(--site-reference-max);
+}
+
+.docs-layout--reference .prose > :is(p, ul, ol, h1, h2, h3, h4) {
+  max-width: var(--site-article-max);
+}
+
+.table-wrap {
+  width: 100%;
+  margin: 1.25rem 0;
+  overflow-x: auto;
+}
+
 .prose table {
   width: 100%;
   margin: 1.25rem 0;
@@ -170,8 +186,12 @@ kbd {
   line-height: 1.5;
 }
 
-/* Two columns of code: equal widths, and long names break on a phone. */
-.prose table:not(:has(th:nth-child(3))) {
+.prose .table-wrap table {
+  margin: 0;
+}
+
+/* Equal 50/50 split for explicit comparison tables (ggplot2/R vs ggts) only. */
+.prose table.table-compare {
   table-layout: fixed;
 }
 

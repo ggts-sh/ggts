@@ -116,6 +116,25 @@ test("the target switcher stays at the top while the reader scrolls through a ta
   expect(Math.abs(bar!.y - (header!.y + header!.height))).toBeLessThanOrEqual(1);
 });
 
+test("switching from a tall target while stuck anchors the switcher top below the header", async ({
+  page,
+}) => {
+  await page.setViewportSize(MOBILE);
+  await page.goto("/guide/getting-started");
+  await waitForHydration(page);
+  await page
+    .locator("article")
+    .getByRole("img", { name: /Flipper length/ })
+    .filter({ visible: true })
+    .scrollIntoViewIfNeeded();
+  await expect(targets(page)).toBeInViewport({ ratio: 1 });
+  await target(page, "Agent sandbox").click();
+  await expectOpen(page, "Agent sandbox");
+  const header = (await page.getByRole("banner").boundingBox())!;
+  const bar = (await targets(page).boundingBox())!;
+  expect(Math.abs(bar.y - (header.y + header.height))).toBeLessThanOrEqual(2);
+});
+
 test("an address with a target opens that target", async ({ page }) => {
   await page.goto("/guide/getting-started#typescript-headless");
   await waitForHydration(page);

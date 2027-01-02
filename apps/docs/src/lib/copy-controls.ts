@@ -15,6 +15,19 @@ function show(button: HTMLButtonElement, icon: string, label: string): void {
   button.setAttribute("aria-label", label);
 }
 
+function copySource(block: Element): Element | null {
+  const inputs = block.querySelectorAll<HTMLInputElement>(
+    ':scope > .switch-code-bar > .switch-options input[type="radio"]',
+  );
+  if (inputs.length > 0) {
+    const activeIndex = [...inputs].findIndex((input) => input.checked);
+    if (activeIndex < 0) throw new Error("code switch has no checked tab");
+    const panels = block.querySelectorAll(":scope > .switch-code-panels > .switch-panel");
+    return panels[activeIndex]?.querySelector("[data-copy-source]") ?? null;
+  }
+  return block.querySelector("[data-copy-source]");
+}
+
 /** Svelte attachment: copies the `[data-copy-source]` text of the clicked block. */
 export function attachCopyControls(node: HTMLElement): () => void {
   const timers = new Map<HTMLButtonElement, ReturnType<typeof setTimeout>>();
@@ -22,7 +35,7 @@ export function attachCopyControls(node: HTMLElement): () => void {
   async function copy(button: HTMLButtonElement): Promise<void> {
     const label = button.dataset["copy"];
     const block = button.closest("[data-copy-block]");
-    const source = block?.querySelector("[data-copy-source]");
+    const source = block === null ? null : copySource(block);
     const status = block?.querySelector('[role="status"]');
     if (label === undefined || !source || !status)
       throw new Error("copy control outside a copy block");

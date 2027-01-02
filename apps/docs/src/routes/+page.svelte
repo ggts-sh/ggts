@@ -222,7 +222,7 @@
   .themes a {
     display: block;
     overflow: hidden;
-    border: 1px solid var(--site-control-line);
+    border: 1px solid var(--site-line);
     border-radius: var(--site-card-radius);
     background: var(--site-card);
     color: var(--site-ink);

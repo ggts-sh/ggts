@@ -99,8 +99,9 @@
   white-space: nowrap;
 }
 
-/* The options are the title bar of the code block below them. */
+/* The options and copy control form the title bar; panels stack for 0px shift. */
 .switch-code {
+  position: relative;
   overflow: hidden;
   margin: 1.5rem 0;
   border: 1px solid var(--site-line);
@@ -108,14 +109,63 @@
   background: var(--site-code-paper);
 }
 
-.switch-code > .switch-options {
-  padding-inline: 1rem;
+.switch-code-bar {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0 0 1rem;
+  border-bottom: 1px solid var(--site-line);
+}
+
+.switch-code-bar > .switch-options {
+  min-width: 0;
+  flex: 1;
+  border-bottom: 0;
+}
+
+.switch-code-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.switch-code-panels > .switch-panel {
+  grid-area: 1 / 1;
+  display: block;
+  min-width: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.switch-code:has(> .switch-code-bar > .switch-options > :nth-child(1) > input:checked)
+  > .switch-code-panels
+  > .switch-panel:nth-child(1),
+.switch-code:has(> .switch-code-bar > .switch-options > :nth-child(2) > input:checked)
+  > .switch-code-panels
+  > .switch-panel:nth-child(2),
+.switch-code:has(> .switch-code-bar > .switch-options > :nth-child(3) > input:checked)
+  > .switch-code-panels
+  > .switch-panel:nth-child(3),
+.switch-code:has(> .switch-code-bar > .switch-options > :nth-child(4) > input:checked)
+  > .switch-code-panels
+  > .switch-panel:nth-child(4),
+.switch-code:has(> .switch-code-bar > .switch-options > :nth-child(5) > input:checked)
+  > .switch-code-panels
+  > .switch-panel:nth-child(5) {
+  pointer-events: auto;
+  visibility: visible;
 }
 
 .switch-code .code-block {
   margin: 0;
   border: 0;
   border-radius: 0;
+}
+
+@media (max-width: 30rem) {
+  .switch-code-bar {
+    padding-left: 0.75rem;
+  }
 }
 
 /* Forced colors paint a transparent border, so every option would look selected. */

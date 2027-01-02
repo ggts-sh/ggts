@@ -102,16 +102,24 @@ function tableCells(line: string): string[] {
     .map((cell) => cell.trim().replaceAll("\\|", "|"));
 }
 
+function isComparisonTable(headers: readonly string[]): boolean {
+  return (
+    headers.length === 2 &&
+    headers[1] === "ggts" &&
+    (headers[0] === "ggplot2" || headers[0] === "R")
+  );
+}
+
 function tableHtml(lines: readonly string[], base: string): string {
   const [head = "", rule = "", ...body] = lines;
   if (!/^[|\s:-]+$/.test(rule)) throw new Error(`A table needs a rule below its header: ${head}`);
-  const row = (line: string, open: string, close: string): string =>
-    `<tr>${tableCells(line)
-      .map((cell) => `${open}${inline(cell, base)}${close}`)
-      .join("")}</tr>`;
-  return `<table><thead>${row(head, '<th scope="col">', "</th>")}</thead><tbody>${body
-    .map((line) => row(line, "<td>", "</td>"))
-    .join("")}</tbody></table>`;
+  const headers = tableCells(head);
+  const tableClass = isComparisonTable(headers) ? ' class="table-compare"' : "";
+  const row = (cells: readonly string[], open: string, close: string): string =>
+    `<tr>${cells.map((cell) => `${open}${inline(cell, base)}${close}`).join("")}</tr>`;
+  return `<div class="table-wrap"><table${tableClass}><thead>${row(headers, '<th scope="col">', "</th>")}</thead><tbody>${body
+    .map((line) => row(tableCells(line), "<td>", "</td>"))
+    .join("")}</tbody></table></div>`;
 }
 
 /** What the blocks of one page share. */
@@ -167,7 +175,7 @@ function codeDirectiveHtml(lines: readonly string[], page: PageContext): string 
     index = end;
   }
   if (options.length === 0) throw new Error(":::code holds no code fence");
-  return codeSwitchHtml(page.groupName(), "Language", options);
+  return codeSwitchHtml(page.groupName(), "Language", options, "language");
 }
 
 /** `:::switch` holds sections. Each heading at the level of the first one starts a section. */

@@ -39,7 +39,7 @@
     height: 100%;
     grid-template-rows: auto 1fr;
     overflow: hidden;
-    border: 1px solid var(--site-control-line);
+    border: 1px solid var(--site-line);
     border-radius: var(--site-card-radius);
     background: var(--site-card);
     color: var(--site-ink);
@@ -62,7 +62,7 @@
 
   strong {
     padding: 0.7rem 0.9rem;
-    border-top: 1px solid var(--site-control-line);
+    border-top: 1px solid var(--site-line);
     font-size: 0.9rem;
     font-weight: 600;
   }

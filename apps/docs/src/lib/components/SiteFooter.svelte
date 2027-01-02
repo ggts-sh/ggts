@@ -12,10 +12,13 @@
   <div class="site-footer__inner">
     <div>
       <a class="site-brand" href={`${base}/`} aria-label="ggts home">
-        <BrandMark />
+        <BrandMark size={22} />
         <span>ggts</span>
       </a>
-      <p>The grammar of graphics for TypeScript, inspired by ggplot2.</p>
+      <p>
+        ggts is a fast agent-native implementation of the grammar of graphics in
+        TypeScript, inspired by ggplot2.
+      </p>
     </div>
     <nav aria-label="Footer">
       <ul>

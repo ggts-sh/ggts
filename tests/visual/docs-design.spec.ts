@@ -119,13 +119,16 @@ test("the page grounds are warm off-white and charcoal", async ({ page }) => {
   expect(relativeLuminance(await ground("dark"))).toBeLessThan(0.02);
 });
 
-test("the site uses Inter and IBM Plex Mono, and the charts do not", async ({ page }) => {
+test("the site uses Source Serif 4, Inter (with italic), IBM Plex Mono, and Roboto Condensed 300/400/700", async ({
+  page,
+}) => {
   await page.goto("/guide/agents");
   const family = (selector: string) =>
     page
       .locator(selector)
       .first()
       .evaluate((node) => getComputedStyle(node).fontFamily.split(",")[0]!.replaceAll('"', ""));
+  expect(await family("main h1")).toBe("Source Serif 4");
   expect(await family("main p")).toBe("Inter");
   expect(await family("header nav a")).toBe("Inter");
   expect(await family("main pre code")).toBe("IBM Plex Mono");
@@ -136,13 +139,133 @@ test("the site uses Inter and IBM Plex Mono, and the charts do not", async ({ pa
       .filter((face) => face.status === "loaded")
       .map((face) => face.family.replaceAll('"', ""));
   });
+  expect(loaded).toContain("Source Serif 4");
   expect(loaded).toContain("Inter");
   expect(loaded).toContain("IBM Plex Mono");
+  const declared = await page.evaluate(() =>
+    [...document.fonts].map((face) => ({
+      family: face.family.replaceAll('"', ""),
+      style: face.style,
+      weight: face.weight,
+    })),
+  );
+  expect(declared).toContainEqual({ family: "Inter", style: "italic", weight: "100 900" });
+  expect(declared).toContainEqual({
+    family: "Source Serif 4",
+    style: "italic",
+    weight: "200 900",
+  });
+  for (const weight of ["300", "400", "700"]) {
+    expect(declared).toContainEqual({
+      family: "Roboto Condensed",
+      style: "normal",
+      weight,
+    });
+  }
 
   await page.goto("/examples/point/scatter-color");
   await waitForHydration(page);
   await settleVisualState(page);
   expect(await family("main svg text")).toBe("Roboto Condensed");
+});
+
+test("dark-mode code paper differs from card ground and chart cards avoid 3:1 control borders", async ({
+  page,
+}) => {
+  await page.goto("/guide/agents?theme=dark");
+  const surfaces = await page.evaluate(() => {
+    const probe = (token: string) => {
+      const el = document.createElement("div");
+      el.style.backgroundColor = `var(${token})`;
+      document.body.append(el);
+      const color = getComputedStyle(el).backgroundColor;
+      el.remove();
+      return color;
+    };
+    return {
+      card: probe("--site-card"),
+      codePaper: probe("--site-code-paper"),
+      controlLine: probe("--site-control-line"),
+    };
+  });
+  expect(surfaces.codePaper).not.toBe(surfaces.card);
+
+  for (const [route, selector] of [
+    ["/", ".themes a"],
+    ["/themes", "main ul button"],
+    ["/examples", "main ul a"],
+  ] as const) {
+    await page.goto(`${route}?theme=dark`);
+    const border = await page
+      .locator(selector)
+      .first()
+      .evaluate((el) => getComputedStyle(el).borderTopColor);
+    expect(border, route).not.toBe(surfaces.controlLine);
+  }
+});
+
+test("reference pages render wide tables past 680px and key-value tables avoid 50/50 cramping", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const route of ["/reference/themes", "/reference/palettes", "/reference/facets"]) {
+    await page.goto(route);
+    const width = (await page.locator("main table").first().boundingBox())!.width;
+    expect(width, route).toBeGreaterThan(680);
+  }
+
+  await page.goto("/guide/agents");
+  const kvWidths = await page
+    .locator("main table")
+    .first()
+    .locator("thead th")
+    .evaluateAll((cells) => cells.map((cell) => cell.getBoundingClientRect().width));
+  expect(kvWidths).toHaveLength(2);
+  expect(kvWidths[0]!).toBeLessThan(kvWidths[1]! * 0.65);
+
+  await page.goto("/guide/coming-from-ggplot2");
+  const layout = await page
+    .locator("main table")
+    .first()
+    .evaluate((table) => getComputedStyle(table).tableLayout);
+  expect(layout).toBe("fixed");
+});
+
+test("guide code tabs lock height, sync framework choice, and keep copy controls clear of code and tabs", async ({
+  context,
+  page,
+}) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/guide/interactions");
+  await waitForHydration(page);
+  const firstGroup = page.locator(".switch-code").first();
+  const secondGroup = page.locator(".switch-code").nth(1);
+  const bar = (await firstGroup.locator(".switch-code-bar").boundingBox())!;
+  const copy = (await firstGroup.getByRole("button", { name: "Copy code" }).boundingBox())!;
+  const panels = firstGroup.locator(".switch-code-panels");
+  const panelBox = (await panels.boundingBox())!;
+  expect(copy.y + copy.height).toBeLessThanOrEqual(panelBox.y);
+  expect(copy.y).toBeGreaterThanOrEqual(bar.y);
+
+  await firstGroup.getByRole("button", { name: "Copy code" }).click();
+  const status = firstGroup.getByRole("status");
+  await expect(status).toHaveText("Copied");
+  const barAfter = (await firstGroup.locator(".switch-code-bar").boundingBox())!;
+  const statusBox = (await status.boundingBox())!;
+  expect(statusBox.y).toBeGreaterThanOrEqual(barAfter.y + barAfter.height);
+
+  const heightBefore = panelBox.height;
+  const siblingTopBefore = await firstGroup.evaluate(
+    (el) => el.nextElementSibling!.getBoundingClientRect().top + scrollY,
+  );
+  await firstGroup.getByRole("radio", { name: "Svelte" }).click();
+  await expect(firstGroup.getByRole("radio", { name: "Svelte" })).toBeChecked();
+  await expect(secondGroup.getByRole("radio", { name: "Svelte" })).toBeChecked();
+  expect((await panels.boundingBox())!.height).toBe(heightBefore);
+  expect(
+    await firstGroup.evaluate((el) => el.nextElementSibling!.getBoundingClientRect().top + scrollY),
+  ).toBe(siblingTopBefore);
 });
 
 test("no style changes the color of a visited link", async ({ page }) => {
@@ -221,9 +344,17 @@ test("the header shows the mark, the version, five tabs, and GitHub", async ({ p
   expect((await page.request.get(new URL(icon!, page.url()).href)).ok()).toBe(true);
 });
 
-test("the footer links to the project pages", async ({ page }) => {
+test("the footer displays the canonical positioning statement and links project pages", async ({
+  page,
+}) => {
   await page.goto("/docs");
   const footer = page.getByRole("contentinfo");
+  await expect(
+    footer.getByText(
+      "ggts is a fast agent-native implementation of the grammar of graphics in TypeScript, inspired by ggplot2.",
+      { exact: true },
+    ),
+  ).toBeVisible();
   for (const name of ["Changelog", "Roadmap", "llms.txt", "Schema"]) {
     const href = await footer.getByRole("link", { name, exact: true }).getAttribute("href");
     expect((await page.request.get(new URL(href!, page.url()).href)).ok(), name).toBe(true);

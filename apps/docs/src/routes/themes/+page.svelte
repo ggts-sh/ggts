@@ -106,7 +106,7 @@
     width: 100%;
     overflow: hidden;
     padding: 0;
-    border: 1px solid var(--site-control-line);
+    border: 1px solid var(--site-line);
     border-radius: var(--site-card-radius);
     background: var(--site-card);
     color: var(--site-ink);
