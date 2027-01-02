@@ -140,4 +140,15 @@ describe("position dodge — ggplot2 parity (R fixtures)", () => {
     expect([...slot]).toEqual([0, 1, 2, 0, 1]);
     expect([...slotCount]).toEqual([3, 3, 3, 2, 2]);
   });
+
+  it("orders distinct groups at each x by optional per-row order key and breaks ties by group id", () => {
+    const x = ["A", "A", "B", "B", "C", "C"];
+    const groups = [0, 1, 2, 3, 4, 5];
+    // Row order flips between A (m, f) and B (f, m); domain order puts f=0, m=1.
+    // Category C omits a third group (k=0) and lists m=2 before f=1.
+    const order = [1, 0, 0, 1, 2, 1];
+    const { slot, slotCount } = positionDodge({ slots: x, groups, order });
+    expect([...slot]).toEqual([1, 0, 0, 1, 1, 0]);
+    expect([...slotCount]).toEqual([2, 2, 2, 2, 2, 2]);
+  });
 });

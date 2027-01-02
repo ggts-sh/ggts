@@ -88,10 +88,12 @@ export interface DodgeInput {
   slots: readonly (number | string)[];
   /** Group id per row. */
   groups: readonly number[];
+  /** Optional per-row order key (ascending); ties fall back to group id. */
+  order?: readonly number[] | undefined;
 }
 
 export interface DodgeResult {
-  /** Dodge slot index per row (0-based, ascending group-id rank at its x). */
+  /** Dodge slot index per row (0-based, ordered by `order` or group id at its x). */
   slot: Uint32Array;
   /** Number of dodge slots at the row's x (per-x — ggplot2 preserve="total":
    *  an x with fewer groups divides the band among the groups present). */
@@ -101,10 +103,10 @@ export interface DodgeResult {
 /**
  * Dodge slot assignment, PER X (ggplot2 position_dodge default,
  * preserve = "total", R-fixture-pinned): within each x, the distinct groups
- * present split the band evenly, ordered by ascending group id.
+ * present split the band evenly, ordered by `order` when given (then group id).
  */
 export function positionDodge(input: DodgeInput): DodgeResult {
-  const { slots, groups } = input;
+  const { slots, groups, order } = input;
   const n = groups.length;
   const byX = new Map<number | string, number[]>();
   for (let row = 0; row < n; row++) {
@@ -116,7 +118,19 @@ export function positionDodge(input: DodgeInput): DodgeResult {
   const slot = new Uint32Array(n);
   const slotCount = new Uint32Array(n);
   for (const rows of byX.values()) {
-    const distinct = [...new Set(rows.map((row) => groups[row]!))].toSorted((a, b) => a - b);
+    let distinct: number[];
+    if (order === undefined) {
+      distinct = [...new Set(rows.map((row) => groups[row]!))].toSorted((a, b) => a - b);
+    } else {
+      const groupRank = new Map<number, number>();
+      for (const row of rows) {
+        const group = groups[row]!;
+        if (!groupRank.has(group)) groupRank.set(group, order[row]!);
+      }
+      distinct = [...groupRank.keys()].toSorted(
+        (a, b) => groupRank.get(a)! - groupRank.get(b)! || a - b,
+      );
+    }
     const rank = new Map<number, number>();
     for (let i = 0; i < distinct.length; i++) rank.set(distinct[i]!, i);
     for (const row of rows) {
