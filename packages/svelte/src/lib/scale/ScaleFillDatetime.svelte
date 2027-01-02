@@ -4,12 +4,13 @@
     scaleFillDatetime,
     type TemporalColorScaleOptions,
   } from "@ggts-sh/spec";
-  import "@ggts-sh/core/temporal";
+  import { installTemporal } from "@ggts-sh/core";
   import {
     createPlotLayer,
     definedProps,
   } from "../layers/plot-layer.svelte.js";
 
+  installTemporal();
   const props: TemporalColorScaleOptions = $props();
   createPlotLayer("scale", () => scaleFillDatetime(definedProps(props)));
 </script>

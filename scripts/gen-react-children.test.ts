@@ -21,13 +21,15 @@ describe("React generated children", () => {
     await reactChildrenGroup(join(import.meta.dir, "..")).check();
   });
 
-  test("only temporal scale shells install temporal support", () => {
+  test("only temporal scale shells install temporal support on render", () => {
     const repoRoot = join(import.meta.dir, "..");
     const nonTemporal = readFileSync(join(repoRoot, "packages/react/src/scales.tsx"), "utf8");
     const temporal = readFileSync(join(repoRoot, "packages/react/src/scales-temporal.tsx"), "utf8");
     expect(nonTemporal).not.toContain("installTemporal");
     expect(nonTemporal).not.toContain("@ggts-sh/core/temporal");
-    expect(temporal).toContain('import "@ggts-sh/core/temporal";');
+    expect(temporal).not.toContain("@ggts-sh/core/temporal");
+    expect(temporal).toContain('import { installTemporal } from "@ggts-sh/core";');
+    expect(temporal).toContain("  installTemporal();");
   });
 
   test("check rejects stale output without overwriting it", async () => {

@@ -10,6 +10,10 @@ import { kindReducesFullValue } from "@ggts-sh/spec/temporal-core";
 import type { ColumnTable } from "../table.js";
 import { requireTemporalSupport } from "../temporal-support-registry.js";
 
+import {
+  throwRequestedTemporalMissingRuntime,
+  tryReportRuntimeMissing,
+} from "./temporal-date-like.js";
 import type { PositionConversionContext } from "./temporal-position.js";
 import {
   assertTemporalConfiguration,
@@ -87,6 +91,7 @@ function assertRequestedTemporal(input: {
   const acceptsCyclicalValue =
     kindReducesFullValue(conversion.requestedKind) && columnAcceptsTimeOfDay(table, field);
   if (!conversion.requestedTime || decision.status === "temporal" || acceptsCyclicalValue) return;
+  throwRequestedTemporalMissingRuntime(input);
   const candidates =
     decision.candidates.length > 0 ? ` Candidates: ${decision.candidates.join(", ")}.` : "";
   const message = `The ${axis} scale requests temporal values, but field "${field}" could not be parsed strictly.${candidates} Set scales.${axis}.parse explicitly or use type: "band".`;
@@ -145,12 +150,14 @@ function assertTemporalKind(input: {
 }
 
 function reportInference(input: {
+  table: ColumnTable;
   axis: Axis;
   field: string;
   conversion: PositionConversionContext;
   decision: TemporalDecision;
   outputs: PreflightOutputs;
 }): void {
+  if (tryReportRuntimeMissing(input)) return;
   const { axis, field, conversion, decision, outputs } = input;
   if (
     conversion.parser === "auto" &&
@@ -356,7 +363,14 @@ function processTemporalAxis(input: {
       });
     }
     assertTemporalKind({ axis, field, conversion: axisConversion, decision });
-    reportInference({ axis, field, conversion: axisConversion, decision, outputs });
+    reportInference({
+      table: layerTable,
+      axis,
+      field,
+      conversion: axisConversion,
+      decision,
+      outputs,
+    });
     const parser = inferredParser(decision);
     recordScaleDecision({
       axis,

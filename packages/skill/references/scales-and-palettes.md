@@ -347,7 +347,7 @@ restarts the palette and emits the bounded `palette-exhausted` warning once;
 ## Temporal scales
 
 **Registration:** Temporal scale children (`<ScaleXDate>`, `<ScaleYDatetime>`,
-`<ScaleColorDate>`, …) call `installTemporal()` on import. Spec-driven
+`<ScaleColorDate>`, …) call `installTemporal()` when rendered. Spec-driven
 `spec` / `layers` charts have no child: call `installTemporal()` or
 `registerAll()` when they set `type: "time"`, a named parser, timezone, date
 interval, or full Temporal guides. ISO strings with no explicit temporal

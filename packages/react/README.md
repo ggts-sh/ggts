@@ -59,7 +59,7 @@ on demand. Exports accept optional `width` and `height`; PNG also accepts
 `scale` (default `2`). Both omit interaction chrome and elements marked
 `data-export-exclude`.
 Specialty geoms require their family `register*` (or `registerAll`) when you
-override `stat`. Temporal scale children import `@ggts-sh/core/temporal`.
+override `stat`. Temporal scale children install temporal support when rendered.
 
 ## Smaller bundles: the lean entry
 

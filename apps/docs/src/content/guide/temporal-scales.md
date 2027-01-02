@@ -53,8 +53,9 @@ at render time.
 
 ## Load the date code
 
-Bundles include temporal parsing code when the application imports a date scale. Without a date scale
-import, call `installTemporal()` before the first render.
+Rendering a date scale component (`ScaleXDate`, `ScaleXDatetime`, or another date scale) calls
+`installTemporal()` and installs temporal support for the current runtime. Without a date scale
+component, call `installTemporal()` before the first render.
 
 ```ts fragment
 import { installTemporal } from "@ggts-sh/react";
