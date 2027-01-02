@@ -7,6 +7,11 @@ import { countScriptBytes } from "./helpers/scripts";
 import { wcagViolations } from "./helpers/wcag";
 
 const WIDTHS = [375, 768, 1024, 1280, 1600] as const;
+const MATRIX_VIEWPORTS = [
+  [1440, 900],
+  [1280, 800],
+  [375, 812],
+] as const;
 
 const GROUP_HEADINGS = [
   "Editorial and Publication",
@@ -188,11 +193,7 @@ test("switching themes before the live chart chunk finishes shows the static fal
 });
 
 for (const mode of ["light", "dark"] as const) {
-  for (const [width, height] of [
-    [1440, 900],
-    [1280, 800],
-    [375, 812],
-  ] as const) {
+  for (const [width, height] of MATRIX_VIEWPORTS) {
     test(`solarized cards use authentic grounds and pass WCAG AA text contrast at ${String(width)}px in ${mode} mode`, async ({
       page,
     }) => {
@@ -260,11 +261,7 @@ test("Escape closes the tooltip of the live workbench chart", async ({ page }) =
 });
 
 for (const mode of ["light", "dark"]) {
-  for (const [width, height] of [
-    [1440, 900],
-    [1280, 800],
-    [375, 812],
-  ] as const) {
+  for (const [width, height] of MATRIX_VIEWPORTS) {
     test(`the themes page has no WCAG AA violation at ${String(width)}px in ${mode} mode`, async ({
       page,
     }) => {
@@ -291,19 +288,21 @@ for (const mode of ["light", "dark"]) {
   }
 }
 
-test("themes has no horizontal overflow at all five widths", async ({ page }) => {
-  await page.goto("/themes?theme=light");
-  await expect(page.getByRole("heading", { name: "Editorial and Publication" })).toBeVisible();
+for (const mode of ["light", "dark"] as const) {
+  test(`themes has no horizontal overflow at all five widths in ${mode} mode`, async ({ page }) => {
+    await page.goto(`/themes?theme=${mode}`);
+    await expect(page.getByRole("heading", { name: "Editorial and Publication" })).toBeVisible();
 
-  for (const width of WIDTHS) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.waitForFunction(
-      () => document.documentElement.scrollWidth <= window.innerWidth,
-      undefined,
-      { timeout: 10_000 },
-    );
-  }
-});
+    for (const width of WIDTHS) {
+      await page.setViewportSize({ width, height: width === 375 ? 812 : 800 });
+      await page.waitForFunction(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+        undefined,
+        { timeout: 10_000 },
+      );
+    }
+  });
+}
 
 test("a theme card has a visible focus ring, border, and active highlight in forced colors", async ({
   page,

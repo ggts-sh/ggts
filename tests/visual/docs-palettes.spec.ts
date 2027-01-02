@@ -348,17 +348,21 @@ for (const mode of ["light", "dark"]) {
   }
 }
 
-test("palettes has no horizontal overflow at all five widths", async ({ page }) => {
-  for (const route of ["/palettes", "/palettes/ramps"]) {
-    await page.goto(route);
-    await waitForHydration(page);
-    for (const width of WIDTHS) {
-      await page.setViewportSize({ width, height: 900 });
-      await page.waitForFunction(
-        () => document.documentElement.scrollWidth <= window.innerWidth,
-        undefined,
-        { timeout: 10_000 },
-      );
+for (const mode of ["light", "dark"] as const) {
+  test(`palettes has no horizontal overflow at all five widths in ${mode} mode`, async ({
+    page,
+  }) => {
+    for (const route of ["/palettes", "/palettes/ramps"]) {
+      await page.goto(`${route}?theme=${mode}`);
+      await waitForHydration(page);
+      for (const width of WIDTHS) {
+        await page.setViewportSize({ width, height: width === 375 ? 812 : 800 });
+        await page.waitForFunction(
+          () => document.documentElement.scrollWidth <= window.innerWidth,
+          undefined,
+          { timeout: 10_000 },
+        );
+      }
     }
-  }
-});
+  });
+}

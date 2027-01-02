@@ -108,8 +108,8 @@ restyle without re-rendering):
   - `captionPosition`: `"plot"` (default, aligns to the outer figure) or
     `"panel"` (aligns to the panel grid).
   - `captionAlign`: `"left"` (edition-4 web default) or `"right"` (edition-3
-    and print-parity themes). Titles, subtitles, and captions wrap without dropping text
-    into measured SVG lines within their selected boundary across headless,
+    and print-parity themes). Titles, subtitles, and captions wrap into measured
+    SVG lines without dropping text within their selected boundary across headless,
     React, and Svelte renderers.
   - `yTitlePosition`: `"rotated"` (default, vertical title beside the y-axis)
     or `"top"` (horizontal title above the panel grid and any top facet strips;

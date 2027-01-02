@@ -44,7 +44,7 @@ for (const viewport of VIEWPORTS) {
     const mode = `${theme} mode at ${viewport.name} size`;
 
     test(`docs pages have no WCAG AA violation in ${mode}`, async ({ page }) => {
-      test.setTimeout(120_000);
+      test.setTimeout(90_000);
       await page.setViewportSize(viewport);
       // An init script bypasses the CSP of the page.
       await page.addInitScript({ content: axe.source });
@@ -53,6 +53,10 @@ for (const viewport of VIEWPORTS) {
         await waitForHydration(page);
         const found = await wcagViolations(page);
         expect(found, `${route} ${JSON.stringify(found, null, 2)}`).toEqual([]);
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+          `${route} overflow`,
+        ).toBe(true);
       }
     });
 

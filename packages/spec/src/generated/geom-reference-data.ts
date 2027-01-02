@@ -394,7 +394,7 @@ export const GEOM_REFERENCE_DATA = {
       {
         name: "binwidth",
         description:
-          "STAT BIN ONLY: bin width in data units (must be greater than 0). Takes precedence over bins. Usually the better knob: pick a width meaningful for the data.",
+          "STAT BIN ONLY: bin width in data units (must be greater than 0). Takes precedence over bins. Prefer binwidth when the data has a natural unit width.",
         typeSummary: "number",
         required: false,
       },
@@ -469,7 +469,7 @@ export const GEOM_REFERENCE_DATA = {
       {
         name: "binwidth",
         description:
-          "STAT BIN ONLY: bin width in data units (must be greater than 0). Takes precedence over bins. Usually the better knob: pick a width meaningful for the data.",
+          "STAT BIN ONLY: bin width in data units (must be greater than 0). Takes precedence over bins. Prefer binwidth when the data has a natural unit width.",
         typeSummary: "number",
         required: false,
       },

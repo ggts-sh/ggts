@@ -127,18 +127,17 @@ test("Reference routes pass stale-copy checks, desktop wide-table width, and mob
   }
 });
 
-test("upgraded Reference pages have zero WCAG AA violations and zero overflow in light and dark mode", async ({
-  page,
-}) => {
-  test.setTimeout(120_000);
-  await page.addInitScript({ content: axe.source });
-  for (const viewport of [
-    { width: 1440, height: 900 },
-    { width: 1280, height: 800 },
-    { width: 375, height: 812 },
-  ] as const) {
-    await page.setViewportSize(viewport);
-    for (const theme of ["light", "dark"] as const) {
+for (const viewport of [
+  { width: 1440, height: 900 },
+  { width: 1280, height: 800 },
+  { width: 375, height: 812 },
+] as const) {
+  for (const theme of ["light", "dark"] as const) {
+    test(`upgraded Reference pages have zero WCAG AA violations and zero overflow at ${String(viewport.width)}px in ${theme} mode`, async ({
+      page,
+    }) => {
+      await page.addInitScript({ content: axe.source });
+      await page.setViewportSize(viewport);
       for (const path of [
         "/reference",
         "/reference/geoms",
@@ -160,6 +159,6 @@ test("upgraded Reference pages have zero WCAG AA violations and zero overflow in
         );
         expect(noOverflow, `${path} (${theme} ${String(viewport.width)}) overflow`).toBe(true);
       }
-    }
+    });
   }
-});
+}

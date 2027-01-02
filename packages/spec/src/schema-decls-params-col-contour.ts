@@ -70,7 +70,7 @@ export const ParamsColContourDecls = {
         Type.Number({
           exclusiveMinimum: 0,
           description:
-            "STAT BIN ONLY: bin width in data units (must be greater than 0). Takes precedence over bins. Usually the better knob: pick a width meaningful for the data.",
+            "STAT BIN ONLY: bin width in data units (must be greater than 0). Takes precedence over bins. Prefer binwidth when the data has a natural unit width.",
         }),
       ),
       boundary: Type.Optional(

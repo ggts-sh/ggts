@@ -186,7 +186,7 @@ binding-identical ggplot2 snake_case twin, and every Color helper has a
 binding-identical Colour twin: `scaleXLog10` is `scale_x_log10`;
 `scaleColourBrewer` is `scaleColorBrewer` is `scale_color_brewer` is
 `scale_colour_brewer`. Brewer/Distiller/Fermenter and Viridis helpers accept
-the `palette`/`option` arguments from ggplot2 (maps to `scheme`) and `direction` (`-1` sets
+the `palette`/`option` arguments from ggplot2 (map to `scheme`) and `direction` (`-1` sets
 `reverse: true`).
 
 ```svelte fragment
@@ -379,8 +379,8 @@ calendar legend labels.
 | `weekStart`                     | Weekday for week boundaries; default `monday`                                                                                                                                                                               |
 
 **Precedence**: explicit `breaks` outrank `dateBreaks`; `dateLabels` outranks
-`labels`. Authored labels are preserved with a diagnostic; ggts never
-rotates, thins, or truncates them. Automatic temporal labels use measured panel
+`labels`. Authored labels are preserved with a diagnostic, without
+rotation, thinning, or truncation. Automatic temporal labels use measured panel
 extent and calendar boundaries; inspect `model.guidePlans` for the selected
 interval and labels.
 

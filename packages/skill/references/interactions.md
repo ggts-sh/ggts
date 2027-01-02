@@ -246,8 +246,8 @@ hit still wins. Setting `maxDistance` restores the distance limit.
 swapped under coord flip) in tabular numerals, and every
 `PlotInspectionChange` carries `axisLabels` (`{ x, y }`).
 `<Inspect mode="xy" tooltip={false} />` paints the crosshair guides and axis
-readouts without mounting a tooltip card. `crosshair` picks the guides
-separate from `mode`: `crosshair="xy"` with `mode="x"` locks pointer hits
+readouts without mounting a tooltip card. `crosshair` selects guides
+without following `mode`: `crosshair="xy"` with `mode="x"` locks pointer hits
 to the x axis while painting both guides and readouts. Pin, keyboard
 traversal, and `oninspect` are unchanged.
 
@@ -262,7 +262,7 @@ does not dump every series:
    order — so tiny early series cannot crowd out the large contributors.
 3. A **Total** row appears only when the group includes a **stack** or **fill**
    layer. It sums unique numeric contributions in the full group across layers
-   (beyond the capped hover window or the focus layer). Multi-layer paints of
+   (including entries outside the capped hover window and focus layer). Multi-layer paints of
    the same series (line+point) count once; a thin overlay over a stack still
    includes every distinct series in the total. Parallel multi-series lines or
    points (`position: identity` / dodge) omit Total — their y-values are not
